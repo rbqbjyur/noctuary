@@ -53,6 +53,11 @@ on, and whether it ever says a host is clean.
 - How a match that cannot be tested on a row shows (added 2026-12-16):
   in the overview only; one caveat on the row for each indicator; one
   caveat on the row for each field the row's record left out.
+- What a row with no indicator match has for a criticality (added
+  2026-12-20): "not stated"; its action's own level.
+- Where the author of a matched detection rule is named, as the rules'
+  licence asks (added 2026-12-20): on every row the rule matched; once
+  in the overview; in the third-party notices file alone.
 - Whether the overview gives the host a state of its own.
 
 ## Decision Outcome
@@ -81,7 +86,14 @@ A match that cannot be tested shows once for each field the row's
 record left out, because the missing field is what the analyst needs
 to know; one line for each indicator it left untested would bury the
 row's other values under consequences of that one fact (added
-2026-12-16).
+2026-12-16). An action's own level is the lowest a row can have, because
+the knowledge base rates each simple activity with how common it is
+already weighed, and a match is a further reason to review a row, never
+a reason to review it less; and a matched rule's author is named once,
+in the overview, because the licence asks for the author with messages
+based on matches, in any reasonable manner, not on each of them, and a
+name on every row would not help an analyst read it (added
+2026-12-20).
 
 - An indicator is a sign of bad behaviour of any kind the knowledge
   base's sources describe, a program made for attack being one kind
@@ -116,19 +128,30 @@ row's other values under consequences of that one fact (added
   action, to one of its records, or to an indicator the row matches,
   and the tie's own condition holds on the row's values. Every such
   technique is shown, the strongest tie first, as the knowledge base
-  rates it; none is cut to keep a top few.
+  rates it; none is cut to keep a top few. A tie whose strength the
+  knowledge base has not judged comes after the judged ones, shown as
+  "strength not stated", never as the weakest (added 2026-12-20). Two
+  kinds of tie put no technique on a row: one the knowledge base holds
+  as support only, showing a step before the technique or what it
+  leaves, never the technique itself; and one with a restriction held
+  in words, even where every condition that can be tested holds, since
+  the row cannot show that the restriction is met (added 2026-12-20).
 - Every row has a criticality, one of the knowledge base's five levels
   (Sigma's: informational, low, medium, high, critical), rating how far
   the row, its action with its values, calls for an analyst's review:
   how strongly it indicates malice, and how common it is on a host of
   its role. A kind of action can be common while one row of it, with
   its values, is not: running a program is common, running a credential
-  theft tool is not. The knowledge base states a criticality on each of
-  its conditions, by host role; how common an action is on a host of
-  its role is asked of it as such conditions. A row's criticality is
-  the highest that any of its matches earns (amended 2026-12-16: a
-  priority, one of a set of ordered categories agreed with the
-  knowledge base, which a row's action could also earn).
+  theft tool is not. The knowledge base states a criticality on each
+  indicator and on each simple activity, the latter weighing how common
+  it is and, for some, differing by host role. A row's criticality is
+  the highest of its action's own level and those of its matches, so a
+  match can raise it and never lower it (amended 2026-12-20: it was the
+  highest of its matches alone; amended 2026-12-16: a priority, one of a
+  set of ordered categories agreed with the knowledge base, which a
+  row's action could also earn). Where an action's level differs by host
+  role and the examined host's role is not known, its own level is not
+  stated: no role is assumed (added 2026-12-20).
 - A row of which nothing is stated has the criticality "not stated".
   It is never shown as low or as informational: only known noise is
   kept off the timeline, never the unknown. Each criticality value
@@ -149,17 +172,21 @@ row's other values under consequences of that one fact (added
   it matched, such as the indicator's behaviour or the name matched, for
   an indicator and a case indicator alike, as a sign of that behaviour,
   never as proof that it happened; its criticality; and which indicator
-  or case indicator it matched. The descriptor is what an analyst reads
-  first on a row, so the match shows there and not only in a column of
+  or case indicator it matched, an indicator converted from a detection
+  rule by the rule's title, never with its author (added 2026-12-20).
+  The descriptor is what an analyst reads first on a row, so the match
+  shows there and not only in a column of
   its own. It is not repeated in the Warnings section: a match is a lead
   in the evidence, not a doubt about the run's results.
 - The overview gives the number of rows on the timeline, the number of
   rows with an indicator match (added 2026-12-12: the console's counts
   are taken from these, ADR 0003), the number of rows at each
   criticality level, "not stated" among them, each case indicator
-  matched, with its number of rows, and each not matched, and what was
-  searched: what the run made rows of, within the date window (ADR
-  0004), not the whole collection. It lists no rows and gives the host
+  matched, with its number of rows, and each not matched, each detection
+  rule matched, once, with its author as the rule gives it (added
+  2026-12-20), and what was searched: what the run made rows of, within
+  the date window (ADR 0004), not the whole collection. It lists no
+  rows and gives the host
   no state of its own: a run with no indicator match never says a host
   is clean.
 
@@ -180,9 +207,13 @@ row's other values under consequences of that one fact (added
 - The third-party content a row carries for this is ATT&CK's technique
   and tactic IDs and names, under ATT&CK's terms, and, for an
   indicator the knowledge base converted from a detection rule, what
-  that rule's licence asks of a copy and of a match, under ADR 0006;
-  what that is is asked of the knowledge base (amended 2026-12-16:
-  ATT&CK's was the only such content).
+  that rule's licence asks of a copy and of a match, under ADR 0006
+  (amended 2026-12-16: ATT&CK's was the only such content). That licence
+  is the Detection Rule License 1.1: the overview names the author of
+  each rule matched, and the third-party notices file carries the
+  licence, the links to the rules' sources and the author of every rule
+  shipped, matched or not (amended 2026-12-20: what the licence asks was
+  still to be asked of the knowledge base).
 - The case indicator file is copied into the run folder, so the run
   shows exactly what was matched; the analyser computes no hash of an
   input of its own, and the copy is not hashed (amended 2026-12-07,
