@@ -45,6 +45,9 @@ Verification:
 - For a zip with no reference hash: check each entry extracted against
   the CRC-32 the zip stores for it, or test the whole zip once, or
   check nothing (added 2026-12-12).
+- For a file stored shorter than the size the collector recorded for it
+  (added 2026-12-20): read it as any other; leave it unread; or read
+  it and say that it is cut.
 
 The host:
 
@@ -77,8 +80,11 @@ copy (amended 2026-12-12: its files were compared with the manifest as
 they were read); check each entry extracted from a zip with no
 reference hash against its CRC-32, because that is computed on bytes
 already in hand, while a test of the whole zip reads every entry,
-those the run does not need too (added 2026-12-12); and
-take the input as one host unless something shows otherwise, because
+those the run does not need too (added 2026-12-12); read a cut file
+and say that it is cut, because what it still holds can matter in the
+first hour, while nothing else in the collection shows that the rest is
+missing (added 2026-12-20); and take the input as one host unless
+something shows otherwise, because
 the pipeline reads one collection a run, attribution needs a single
 host, and the people who run it do not mix hosts' artefacts in one
 input, with every disagreement shown rather than refused or
@@ -138,6 +144,19 @@ inside it, as the analyst's own retrieval.
 - Loose files are not hashed and are unverified, "no reference hash". A
   loose file that shares a name with a file in the collection is hashed
   against that file's manifest hash, to find a duplicate.
+- Each file the run reads, in a zip or an extracted collection, has its
+  stored length set against the size the collector recorded for it,
+  where it recorded one; nothing is read or hashed for this. A file
+  stored shorter, with no index of stored ranges beside it, is a cut
+  file: only a part of it was copied. A Velociraptor collection that
+  reaches its time limit while copying a file can leave one, with a
+  manifest row, hashes that match the bytes stored and no error
+  (the knowledge base, inferred, at `630ffe85`), so none of those shows
+  the cut. A cut file is read and never reported as whole: Warnings
+  names it, with both lengths, and processing gives WARN (ADR 0003).
+  The recorded size of a log that was in use can differ from what was
+  stored with nothing cut, so the rule for event logs is settled on
+  real collections before a release reads them (added 2026-12-20).
 - The host's name comes from the first host basis present: a SYSTEM
   hive inside the collection (or on the mounted image's Windows disk
   volume); a SYSTEM hive placed beside it, when the folder holding the
@@ -156,7 +175,8 @@ inside it, as the analyst's own retrieval.
 - The check covers the input as received, against the collector's
   log, and is only as good as that log: a zip and a log changed
   together before intake still agree. A verified zip's entries are not
-  checked against their manifest rows, and a fault in extraction or a
+  checked against their manifest rows, bar the stored length of those
+  the run reads (amended 2026-12-20), and a fault in extraction or a
   change after intake, to the zip or to an extracted entry, is not
   looked for.
 - An input no reference hash vouches for is hashed only to find a loose

@@ -149,6 +149,14 @@ An action that crosses hosts, in `Host`:
 - Source and destination, each by every name and address its records
   give.
 
+Another side whose address is one of the examined host's own, as the
+host facts give them (added 2026-12-20):
+
+- The action taken as not crossing hosts, `Host` naming the examined
+  host alone.
+- `Host` and the techniques unchanged, a caveat on the row.
+- Nothing said.
+
 A side of such an action that its records do not name:
 
 - `not determined (<reason>)` in its place.
@@ -193,8 +201,14 @@ values are written as the records give them, since a lookup made at
 analysis time says what a name resolves to then, not when the action
 happened. An unnamed side is a mark rather than the full token because
 `Host` is a narrow column read at a glance, and the reason is kept on
-the row (amended 2026-12-08). In ODS, rows past Calc's limit go on in
-further sheets because Calc drops them silently and every row must
+the row (amended 2026-12-08). A side whose address is one of the
+examined host's own gets a caveat and no more, because the registry
+gives the addresses the host last held, not when it held each, and
+under DHCP another machine may have held the same one when an older
+record was written; saying nothing would let a connection the host made
+to itself read as one from another host (added 2026-12-20). In ODS,
+rows past Calc's limit go on in further sheets because Calc drops them
+silently and every row must
 stay in the form the analyst chose; times are date-time cells so that
 Calc filters and compares them as times, cut to five digits so that
 what it shows is the CSV's value less its last two digits, never a
@@ -241,8 +255,16 @@ searching, not reading, so it takes no time on row heights or colour
   base says it means that. Where the value a record gives for the other
   side is one the knowledge base says names the examined host itself
   (such as a loopback address), the action does not cross hosts: `Host`
-  names the examined host alone, and the value goes in Details. An
-  action touching more than two hosts names its source and destination
+  names the examined host alone, and the value goes in Details. Where
+  the other side's address equals one the host facts give as the
+  examined host's own (ADR 0009), `Host` and the techniques stay as the
+  records give them, and the row's Caveats say that the examined host
+  held that address at some time, so that side may be the examined host
+  itself. An address with no such match is never taken to be another
+  host's on that ground: the registry does not hold every address a host
+  has had, such as an IPv6 link-local one (the knowledge base, inferred,
+  at `630ffe85`; added 2026-12-20). An action touching more than two
+  hosts names its source and destination
   here and the others in Details. Details keeps every value that names a
   host under its own label, as its record gives it.
 - **Source** lists each distinct artefact a row rests on once,

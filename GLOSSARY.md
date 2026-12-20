@@ -309,13 +309,15 @@ indicator tests. Never a verdict that an action was malicious.
 _Avoid_: known-bad, hit, detection, alert, finding
 
 **Criticality** *(knowledge base; the analyser's rules added)*:
-How far a match calls for an analyst's review, on Sigma's five levels:
-informational, low, medium, high and critical. The knowledge base
-states it on a condition that can mark a row, never on a kind of record
-or an action alone; where no condition matches a row, its criticality
-is not stated, never informational. The analyser's own rules: a row's
-criticality is the highest of its matches, a case indicator's is
-critical, and "not stated" sorts after every level.
+How far a match, or a simple activity alone, calls for an analyst's
+review, on Sigma's five levels: informational, low, medium, high and
+critical. The knowledge base states it on an indicator and on a simple
+activity, for some by host role, never on a kind of record or a
+composite activity; where neither a row's action nor a match has one,
+its criticality is not stated, never informational. The analyser's own
+rules: a row's criticality is the highest of its action's own level and
+those of its matches, a case indicator's is critical, and "not stated"
+sorts after every level.
 _Avoid_: priority, severity, confidence, score, tell scale
 
 **Strength** *(knowledge base)*:
@@ -448,6 +450,12 @@ _Avoid_: status, result (for this)
 A file a manifest names that the collector wrote no copy of.
 _Avoid_: collection gap, gap (alone), missing file
 
+**Cut file** *(provisional)*:
+A file of which a collection holds only a part, because the collector
+was stopped while copying it: stored shorter than the size the
+collector recorded for it, with no index of stored ranges beside it.
+_Avoid_: truncated file, partial file
+
 ### Intake
 
 **Intake**:
@@ -560,8 +568,9 @@ that is not settled, such as a time whose zone is not known to be UTC,
 a test of the analyser's own not yet reviewed, a descriptor resting on
 knowledge whose certainty is not settled, a file whose collector's
 outcome is incomplete or size changed, records that may repeat another
-file's, or a field the row's record left out that indicators read, one
-caveat for the field however many indicators it left untested.
+file's, another side's address that the examined host itself held at
+some time, or a field the row's record left out that indicators read,
+one caveat for the field however many indicators it left untested.
 _Avoid_: warning, note, marker
 
 **Not determined**:
@@ -742,8 +751,8 @@ _Avoid_: server type, machine role
 
 **Host facts**:
 What a run establishes about the examined host, such as its name, its
-Windows release, its time zone and its host role, each with what it
-rests on.
+Windows release, its time zone, its host role, the domain it belongs to
+and the addresses last recorded for it, each with what it rests on.
 _Avoid_: host profile, target info
 
 ### Runs
@@ -825,7 +834,8 @@ _Avoid_: super-timeline, merged timeline, unified timeline, report
 The analyser's output that sums up one run for the analyst: the host
 facts, its rows counted, those with an indicator match and those at
 each criticality level, the case indicators matched and not matched,
-the indicators that could not be tested, the DFIQ part, what the run
+the detection rules matched, each with its author, the indicators that
+could not be tested, the DFIQ part, what the run
 read, verified, could not read and does not know, and what its noise
 rules dropped.
 _Avoid_: summary, report
@@ -888,9 +898,9 @@ transaction logs, a name the tool does not accept).
   at **Intake**; only a **Reference hash** makes it verified
 - A row has one **Row time**, with its **Time label** and **Zone
   basis**
-- A row has one **Criticality**, the highest of its **Indicator
-  matches**; a row matching a **Case indicator** has an indicator match
-  and is critical
+- A row has one **Criticality**, the highest of its **Action**'s own
+  level and those of its **Indicator matches**; a row matching a **Case
+  indicator** has an indicator match and is critical
 - An **Indicator** applies only to a row holding a record of a kind it
   tests
 
@@ -931,7 +941,7 @@ transaction logs, a name the tool does not accept).
   analyser's spans are active windows and its date window.
 - "Workstation" is said only of a host role, never of the analysis
   machine.
-- A criticality is not certainty: it says how far a match calls for
+- A criticality is not certainty: it says how far a row calls for
   review, never how firmly the knowledge behind it is established.
 - "Finding" is not used in the analyser's outputs: a test of its own
   not yet reviewed is an unreviewed test.

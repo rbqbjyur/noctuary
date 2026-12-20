@@ -59,6 +59,13 @@ How processing is judged:
 - From each tool's console, and the records each file holds reconciled
   against the records the tool wrote out (added 2026-12-16).
 
+What gives the number of records an event log file holds (added
+2026-12-20):
+
+- The file's own header.
+- The tool's console.
+- The file's chunks, read by the analyser.
+
 What shows a hive whose transaction logs hold changes not yet written
 into it (added 2026-12-16):
 
@@ -158,8 +165,18 @@ time on provenance alone.
   the evidence's state). A run that went wrong fails too: a count of
   the tool's that does not reconcile with the files it was given (for
   RECmd, the hives it found: amended 2026-12-16), and any line at error
-  level the analyser has no reading for. What shows the records an
-  event log file or a hive holds is the knowledge base's to state.
+  level the analyser has no reading for. The analyser itself counts the
+  records an event log file holds, from the file's chunks: the records
+  each chunk's header numbers, and a walk of them. It never takes the
+  number from the file's header, whose chunk count can be out of date in
+  a log not closed cleanly, nor from the tool's console, whose count is of the
+  records the tool itself found (the knowledge base, research and
+  inferred, at `630ffe85`). A block that is not empty and has no chunk
+  signature may hold records, and a gap in the records' numbering shows
+  records that no signed chunk holds: either fails the file, since the
+  count cannot account for them (amended 2026-12-20: what shows
+  the records was still to be asked of the knowledge base). What shows
+  the records a hive holds is the knowledge base's to state.
   Outputs a tool wrote are read even where it exits 1, the failure put
   to its file. The outcome for each file goes into the analyser's
   records and is summed up in the overview. The console itself is not
@@ -171,7 +188,18 @@ time on provenance alone.
   every entry with RECmd's plugins disabled, so that each value comes
   out as itself rather than as a plugin's summary of its key (the
   project's tests showed a plugin's rows in place of the values), and
-  binary values included as their bytes.
+  binary values included as their bytes. The SECURITY hive is read too,
+  for the domain the host belongs to, and the host facts also take the
+  addresses the registry last recorded for the host, each set by hand,
+  leased or assigned by the host itself (added 2026-12-20). An address
+  among them is one the host held at some time, never shown as current
+  when the collection was made. A host with no Active Directory domain
+  is never read as joined to nothing: an Entra ID join is shown as far
+  as the knowledge base can state it, else "not determined" (added
+  2026-12-20). What these values show is mostly inferred, from few
+  hosts: the addresses' from one Windows 11 25H2 host, an Entra ID
+  join's from one Windows 10 1803 host (the knowledge base, at
+  `630ffe85`).
 - **Hives and their transaction logs.** Each hive is read with its
   logs applied where they are in the input. RECmd's own lines show
   which hives it found holding changes not yet written into them and
