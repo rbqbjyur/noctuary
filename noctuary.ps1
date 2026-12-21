@@ -9,7 +9,8 @@
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
-    date window, compiles its helpers, creates the run folder
+    date window, compiles its helpers, checks where the input and the
+    output parent lead, creates the run folder
     noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes run.log there
     (what ran, the knowledge it carries, when, by whom, where and on what),
     lists the input, recognising a Velociraptor Windows.Triage.Targets
@@ -39,12 +40,17 @@
         does not run;
       - -InputPath missing in an unprompted run, not a file-system path,
         or naming nothing that exists; an input inside the Windows folder,
-        or the system volume's root;
+        or the system volume's root, or whose final path cannot be read;
       - an -IndicatorPath that is not a file, cannot be read as UTF-8, or
         holds a line with a control character;
       - an -OutputPath that is not a file-system path, whose run folder
-        would sit inside the input, that is a file, or that cannot be
-        created; with no -OutputPath given, no default that can be used.
+        would sit inside the input, whose final path cannot be read, that
+        is a file, or that cannot be created; with no -OutputPath given, no
+        default that can be used.
+    Whether one path is inside another is judged by the final paths Windows
+    gives for both, so a junction, a link, a short name, a \\?\ path and a
+    subst or mapped drive are seen through. Not seen: that a share of this
+    machine is a folder of it, or that two server names are one server.
 
     Common parameters (-Verbose, -ErrorAction, ... and their aliases)
     are taken, typed or supplied by the caller's $PSDefaultParameterValues,
@@ -1167,6 +1173,53 @@ namespace HELPER_NAMESPACE {
 }
 '@
     }
+    @{
+        # Where a path leads: Windows' final path for an open file or folder.
+        # Nothing in PowerShell 5.1 or the .NET Framework gives it, and
+        # comparing paths as text let a \\?\ path into the Windows folder
+        # past the check (round 0.2.2).
+        Name   = 'FinalPath'
+        Source = @'
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.ComponentModel;
+    using System.Runtime.InteropServices;
+    using System.Text;
+    using Microsoft.Win32.SafeHandles;
+
+    public static class FinalPath {
+        private const uint NoAccess = 0;                       // the name only: no content, no attribute read
+        private const uint ShareReadWriteDelete = 0x7;
+        private const uint OpenExisting = 3;
+        private const uint FlagBackupSemantics = 0x02000000;   // needed to open a folder
+        private const uint VolumeNameNt = 0x2;                 // \Device\<volume>\..., with or without a drive letter
+        private const int LongestPath = 32768;                 // Windows' longest path, its closing NUL included
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateFileW")]
+        private static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security,
+            uint disposition, uint flags, IntPtr template);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetFinalPathNameByHandleW")]
+        private static extern uint GetFinalPathNameByHandle(SafeFileHandle file, StringBuilder path, uint length, uint flags);
+
+        // The final path of the file or folder at path, every junction, link
+        // and drive mapping followed. Throws Win32Exception where it cannot
+        // be opened or has no such path.
+        public static string Of(string path) {
+            using (SafeFileHandle file = CreateFile(path, NoAccess, ShareReadWriteDelete, IntPtr.Zero,
+                    OpenExisting, FlagBackupSemantics, IntPtr.Zero)) {
+                if (file.IsInvalid) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+                StringBuilder finalPath = new StringBuilder(LongestPath);
+                uint length = GetFinalPathNameByHandle(file, finalPath, (uint)finalPath.Capacity, VolumeNameNt);
+                if (length == 0) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+                if (length >= finalPath.Capacity) { throw new InvalidOperationException("a final path longer than Windows allows"); }
+                return finalPath.ToString();
+            }
+        }
+    }
+}
+'@
+    }
 )
 
 function Get-CompiledHelperTypeName {
@@ -1234,12 +1287,18 @@ function Write-CompiledHelperRecord {
     }
 }
 
+function Get-CompiledHelperType {
+    # The loaded type of the helper of that name in $CompiledHelpers; throws
+    # where it has not been compiled (Initialize-CompiledHelper).
+    param([string]$Name)
+    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq $Name })[0]
+    return [type](Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source'])
+}
+
 function New-ZipPartStream {
     # The compiled ZipPartStream over the zip parts given, in order.
     param([string[]]$Paths)
-    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq 'ZipPartStream' })[0]
-    $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
-    return (New-Object -TypeName $typeName -ArgumentList (, [string[]]$Paths))
+    return (New-Object -TypeName (Get-CompiledHelperType -Name 'ZipPartStream').FullName -ArgumentList (, [string[]]$Paths))
 }
 #endregion FUNCTIONS: CompiledHelpers
 
@@ -1257,9 +1316,10 @@ function Read-CommandLine {
     # keeps each common parameter given for the run log; refuses a call
     # noctuary does not take; keeps each parameter given in
     # $Run.Arguments and whether the run is a prompted one in $Run.Prompted;
-    # checks the input's path and reads the case indicator file. The other
-    # parameters' values are checked by the steps that use them
-    # ($CommandLineParameters, CheckedBy).
+    # checks that the input is there and reads the case indicator file. Where
+    # the input leads is checked once the helpers are compiled
+    # (Assert-InputLocation), the other parameters' values by the steps that
+    # use them ($CommandLineParameters, CheckedBy).
     param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters)
     $callerDefaults = Get-CallerParameterDefault
     $Run.CallerParameterDefaults = @(Format-ParameterDefault -Defaults $callerDefaults)
@@ -1282,10 +1342,6 @@ function Read-CommandLine {
         throw ('{0}-InputPath is needed: a run given any other parameter never prompts' -f $RefusalPrefix)
     }
     $inputFullPath = Resolve-GivenPath -ParameterName 'InputPath' -Text $Run.Arguments['InputPath']
-    $locationRefusal = Get-InputLocationRefusal -InputPath ([System.IO.Path]::GetFullPath($inputFullPath)) `
-        -WindowsFolder ([System.IO.Path]::GetFullPath([Environment]::GetFolderPath('Windows'))) `
-        -SystemVolumeRoot ([System.IO.Path]::GetPathRoot([Environment]::SystemDirectory))
-    if ($null -ne $locationRefusal) { throw ($RefusalPrefix + $locationRefusal) }
     if (-not (Test-Path -LiteralPath $inputFullPath)) {
         throw ('{0}-InputPath {1}: nothing there, or it cannot be reached' -f $RefusalPrefix, $inputFullPath)
     }
@@ -1421,9 +1477,45 @@ function ConvertTo-ComparablePath {
     return $Path.Replace('/', '\').TrimEnd('\')
 }
 
+function Get-FinalPath {
+    # The final path of a file or folder that is there (the FinalPath
+    # helper): \Device\<volume>\..., one text for one place, whatever
+    # junction, link, short name, \\?\ form or drive mapping -Path, a full
+    # path, goes through. Throws where it cannot be read. A network path's is
+    # its server and share: a share of this machine is not traced to its
+    # folder, nor two names of one server to one.
+    param([string]$Path)
+    return (Get-CompiledHelperType -Name 'FinalPath')::Of((ConvertTo-ExtendedLengthPath $Path))
+}
+
+function Get-FinalPathToCreate {
+    # The final path a folder has, or would have once made: that of the
+    # nearest folder above it that is there, then the names not there yet,
+    # which can lead nowhere else. Throws where nothing above is there, or
+    # where one cannot be opened for any other reason.
+    param([string]$Path)
+    $notThere = @(2, 3)   # ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND
+    $existing = $Path
+    $finalPath = $null
+    while ($null -eq $finalPath) {
+        try {
+            $finalPath = Get-FinalPath -Path $existing
+        } catch {
+            $cause = $_.Exception.GetBaseException()
+            if ($cause -isnot [System.ComponentModel.Win32Exception] -or $notThere -notcontains $cause.NativeErrorCode) { throw }
+            $above = [System.IO.Path]::GetDirectoryName($existing)
+            if ([string]::IsNullOrEmpty($above)) { throw }
+            $existing = $above
+        }
+    }
+    $namesNotThere = $Path.Substring($existing.Length).Trim('\')
+    if ($namesNotThere -eq '') { return $finalPath }
+    return $finalPath.TrimEnd('\') + '\' + $namesNotThere
+}
+
 function Test-PathInside {
-    # Whether -Path is -Folder or inside it, both full paths normalised
-    # ([System.IO.Path]::GetFullPath), compared without regard to case. Pure.
+    # Whether -Path is -Folder or inside it, both final paths (Get-FinalPath,
+    # Get-FinalPathToCreate), compared without regard to case. Pure.
     param([string]$Path, [string]$Folder)
     $comparablePath = ConvertTo-ComparablePath $Path
     $comparableFolder = ConvertTo-ComparablePath $Folder
@@ -1432,27 +1524,43 @@ function Test-PathInside {
 }
 
 function Get-InputLocationRefusal {
-    # Why an input is refused for its path alone: inside the analysis
-    # machine's Windows folder, or its system volume's root. $null where
-    # neither. Every path full and normalised. Pure.
+    # Why an input is refused for where it leads: inside the analysis
+    # machine's Windows folder, to its system volume's root, or somewhere
+    # that cannot be read. $null where none of these. Every path full.
     param([string]$InputPath, [string]$WindowsFolder, [string]$SystemVolumeRoot)
-    if (Test-PathInside -Path $InputPath -Folder $WindowsFolder) {
+    try {
+        $inputFinalPath = Get-FinalPath -Path $InputPath
+    } catch {
+        return ('-InputPath {0}: where it leads could not be read: {1}' -f $InputPath, $_.Exception.GetBaseException().Message)
+    }
+    if (Test-PathInside -Path $inputFinalPath -Folder (Get-FinalPath -Path $WindowsFolder)) {
         return ('-InputPath {0} is inside the Windows folder {1}' -f $InputPath, $WindowsFolder)
     }
-    if ((ConvertTo-ComparablePath $InputPath).Equals((ConvertTo-ComparablePath $SystemVolumeRoot),
+    if ((ConvertTo-ComparablePath $inputFinalPath).Equals((ConvertTo-ComparablePath (Get-FinalPath -Path $SystemVolumeRoot)),
             [StringComparison]::OrdinalIgnoreCase)) {
         return ('-InputPath {0} is the system volume''s root' -f $InputPath)
     }
     return $null
 }
 
+function Assert-InputLocation {
+    # The step 'checking where the input leads': refuses an input inside
+    # this machine's Windows folder, or its system volume's root. After the
+    # helpers are compiled, which it needs.
+    param([string]$InputPath)
+    $refusal = Get-InputLocationRefusal -InputPath $InputPath -WindowsFolder ([Environment]::GetFolderPath('Windows')) `
+        -SystemVolumeRoot ([System.IO.Path]::GetPathRoot([Environment]::SystemDirectory))
+    if ($null -ne $refusal) { throw ($RefusalPrefix + $refusal) }
+}
+
 function Select-OutputParent {
     # The default output parent: the first of -Candidates (rows @{ Name;
-    # Path }, in order; Path $null where the candidate has no file-system
-    # folder) whose run folder would sit neither inside -InputFolder (the
-    # input where it is a folder, else $null) nor inside -WindowsFolder.
-    # Paths full and normalised. Returns @{ Path; Skipped }: Path $null
-    # where none can be used; Skipped, "<name> <path>: <why>" for each
+    # Path; FinalPath; Problem }, in order; Path $null where the candidate
+    # has no file-system folder; FinalPath $null, and Problem why, where it
+    # could not be read) whose run folder would sit neither inside
+    # -InputFolder (the input where it is a folder, else $null) nor inside
+    # -WindowsFolder, both final paths. Returns @{ Path; Skipped }: Path
+    # $null where none can be used; Skipped, "<name> <path>: <why>" for each
     # candidate passed over. Pure.
     param([object[]]$Candidates, [string]$InputFolder, [string]$WindowsFolder)
     $skipped = @()
@@ -1460,9 +1568,11 @@ function Select-OutputParent {
         $path = $candidate['Path']
         if ([string]::IsNullOrEmpty($path)) {
             $skipped += ('{0}: not a file-system folder' -f $candidate['Name'])
-        } elseif (-not [string]::IsNullOrEmpty($InputFolder) -and (Test-PathInside -Path $path -Folder $InputFolder)) {
+        } elseif ($null -eq $candidate['FinalPath']) {
+            $skipped += ('{0} {1}: where it leads could not be read: {2}' -f $candidate['Name'], $path, $candidate['Problem'])
+        } elseif (-not [string]::IsNullOrEmpty($InputFolder) -and (Test-PathInside -Path $candidate['FinalPath'] -Folder $InputFolder)) {
             $skipped += ('{0} {1}: the run folder would sit inside the input' -f $candidate['Name'], $path)
-        } elseif (Test-PathInside -Path $path -Folder $WindowsFolder) {
+        } elseif (Test-PathInside -Path $candidate['FinalPath'] -Folder $WindowsFolder) {
             $skipped += ('{0} {1}: the run folder would sit inside the Windows folder' -f $candidate['Name'], $path)
         } else {
             return @{ Path = $path; Skipped = $skipped }
@@ -1474,20 +1584,26 @@ function Select-OutputParent {
 function Get-OutputParent {
     # The step 'choosing the output parent'. A given -OutputPath is used as
     # given, created where it does not exist, and refused where its run
-    # folder would sit inside the input, where it is a file or where it
-    # cannot be created. Otherwise the default: the current directory, the
+    # folder would sit inside the input (by their final paths, read before
+    # anything is created), where it is a file or where it cannot be
+    # created. Otherwise the default: the current directory, the
     # script's folder, then %TEMP%, by Select-OutputParent, each skipped
     # one kept in $Run.OutputParentsSkipped. A folder that cannot be written
     # stops the run when the run folder is created in it.
     param([hashtable]$Run)
-    $windowsFolder = [System.IO.Path]::GetFullPath([Environment]::GetFolderPath('Windows'))
     $inputFolder = $null
-    if (Test-Path -LiteralPath $Run.InputFullPath -PathType Container) {
-        $inputFolder = [System.IO.Path]::GetFullPath($Run.InputFullPath)
-    }
+    if (Test-Path -LiteralPath $Run.InputFullPath -PathType Container) { $inputFolder = Get-FinalPath -Path $Run.InputFullPath }
     if ($Run.Arguments.ContainsKey('OutputPath')) {
-        $outputParent = Resolve-GivenPath -ParameterName 'OutputPath' -Text $Run.Arguments['OutputPath']
-        if ($null -ne $inputFolder -and (Test-PathInside -Path ([System.IO.Path]::GetFullPath($outputParent)) -Folder $inputFolder)) {
+        $givenPath = Resolve-GivenPath -ParameterName 'OutputPath' -Text $Run.Arguments['OutputPath']
+        try {
+            # Normalised once (a trailing dot or space goes), so that the
+            # path checked is the path used.
+            $outputParent = [System.IO.Path]::GetFullPath($givenPath)
+            $outputFinalPath = Get-FinalPathToCreate -Path $outputParent
+        } catch {
+            throw ('{0}-OutputPath {1}: where it leads could not be read: {2}' -f $RefusalPrefix, $givenPath, $_.Exception.GetBaseException().Message)
+        }
+        if ($null -ne $inputFolder -and (Test-PathInside -Path $outputFinalPath -Folder $inputFolder)) {
             throw ('{0}-OutputPath {1}: the run folder would sit inside the input' -f $RefusalPrefix, $outputParent)
         }
         if (Test-Path -LiteralPath $outputParent -PathType Leaf) {
@@ -1512,7 +1628,17 @@ function Get-OutputParent {
         @{ Name = 'the script''s folder'; Path = [System.IO.Path]::GetDirectoryName($Run.ScriptPath) }
         @{ Name = '%TEMP%'; Path = $temporaryFolder }
     )
-    $choice = Select-OutputParent -Candidates $candidates -InputFolder $inputFolder -WindowsFolder $windowsFolder
+    foreach ($candidate in $candidates) {
+        $candidate['FinalPath'] = $null
+        if ([string]::IsNullOrEmpty($candidate['Path'])) { continue }
+        try {
+            $candidate['FinalPath'] = Get-FinalPathToCreate -Path $candidate['Path']
+        } catch {
+            $candidate['Problem'] = $_.Exception.GetBaseException().Message
+        }
+    }
+    $choice = Select-OutputParent -Candidates $candidates -InputFolder $inputFolder `
+        -WindowsFolder (Get-FinalPath -Path ([Environment]::GetFolderPath('Windows')))
     $Run.OutputParentsSkipped = @($choice['Skipped'])
     if ($null -eq $choice['Path']) {
         throw ((@('{0}no output parent can be used; give -OutputPath:' -f $RefusalPrefix) + $choice['Skipped']) -join "`n")
@@ -2853,6 +2979,7 @@ try {
     Invoke-RunStep 'checking the index limit' { $Run.IndexLimit = ConvertTo-IndexLimit -Given $Run.Arguments['IndexLimit'] }
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
     Invoke-RunStep 'compiling the helpers' { $Run.CompiledHelpers = Initialize-CompiledHelper -Helpers $CompiledHelpers }
+    Invoke-RunStep 'checking where the input leads' { Assert-InputLocation -InputPath $Run.InputFullPath }
     Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
