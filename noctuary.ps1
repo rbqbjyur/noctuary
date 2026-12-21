@@ -4,19 +4,20 @@
 
 <#
 .SYNOPSIS
-    noctuary 2.0.0-dev: the triage analyser's command line. It analyses
-    nothing yet.
+    noctuary 2.0.0-dev: the triage analyser's command line and tool
+    lookup. It analyses nothing yet.
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
     date window, creates the run folder noctuary_<yyyyMMddTHHmmss>Z in the
     output parent, writes run.log there (what ran, the knowledge it
-    carries, when, by whom, where and on what) and ends with an exit code.
+    carries, when, by whom, where and on what), finds the tools and
+    records them, and ends with an exit code.
 
     Not in this build: prompts, reading any input, running any tool, any
-    output but run.log, the verdict's checks; -ToolsFolder, -IndexLimit
-    and -WithoutTool are taken but not checked. No check runs, so a run
-    that completes ends FAIL: a verdict nothing supports is never a PASS.
+    output but run.log, the verdict's checks; -IndexLimit is taken but not
+    checked. No check runs, so a run that completes ends FAIL: a verdict
+    nothing supports is never a PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     will ask for the input and the date window; this build does not prompt
@@ -30,7 +31,8 @@
         in this release), or a second bare argument;
       - -NoCsv without -JsonLines (no output format left);
       - -StartUtc or -EndUtc not in an accepted form, or an end before the
-        start;
+        start; -ToolsFolder naming no folder; -WithoutTool naming a tool
+        noctuary does not run;
       - -InputPath missing in an unprompted run, not a file-system path,
         or naming nothing that exists; an input inside the Windows folder,
         or the system volume's root;
@@ -171,7 +173,70 @@ $TableShapes = @{
             NameStatus = 'string'; CheckedBy = 'string'
         }
     }
+    # Change 1-tools
+    ToolTable = @{
+        Form   = 'rows'
+        Fields = @{ Name = 'string'; ProgramFile = 'string'; LibraryFile = 'string'; Reads = 'string' }
+    }
+    ToolEnvironment = @{
+        Form   = 'hashtable'
+        Fields = @{
+            'Exceptionless__Enabled' = 'string'; 'Exceptionless:Enabled' = 'string-or-null'
+            'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT' = 'string'
+        }
+    }
 }
+
+# Change 1-tools: the tools 2.0.0 runs (ADR 0009), one row a tool.
+#   Name        - the tool's name, as -WithoutTool takes it and the run log
+#                 gives it
+#   ProgramFile - the file a run starts, looked for in each folder
+#   LibraryFile - the program library of the tool's .NET build beside it;
+#                 hashed and its signature read with the program file
+#   Reads       - the kind of input file it reads: an input holding none
+#                 does not need the tool
+# The file names: the knowledge base at c2d47083, the files of one install
+# of each tool's .NET 10 build (run: RECmd 2026.11.0; EvtxECmd 2026.11.0,
+# carried to 2026.12.0, extrapolated). The files of the .NET Framework 4.7.2
+# builds are not stated there.
+$ToolTable = @(
+    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs' }
+    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives' }
+)
+
+# Each tool process's own environment (ADR 0009), on top of noctuary's own:
+# each variable set to its value, or removed where the value is $null.
+# - Exceptionless__Enabled=false turns off the tools' error reporting client
+#   (the knowledge base at c2d47083: EvtxECmd inferred from its code and run
+#   with no network row, 2026.11.0 carried to 2026.12.0, extrapolated; RECmd
+#   2026.11.0 inferred from its code; the name matched case-sensitively, the
+#   value read by Boolean.TryParse; whether outputs differ with it is an
+#   open question, and the .NET Framework 4.7.2 builds' behaviour with it is
+#   not shown).
+# - Exceptionless:Enabled is removed: the client reads that name first and
+#   the one above only where no variable has that exact name, so one left in
+#   noctuary's environment would mask ours (the knowledge base at
+#   c2d47083: EvtxECmd 2026.11.0's code read with its Exceptionless
+#   6.2.0's, inferred; for RECmd, which carries the same client version,
+#   the order is not stated, and removing the name is a precaution).
+# - DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1, .NET's invariant globalisation
+#   mode: what the tools write does not depend on the analysis machine's
+#   culture (the knowledge base at c2d47083, inferred from runs under en-US,
+#   fi-FI and th-TH, EvtxECmd 2026.12.0 and RECmd 2026.11.0, .NET 10.0.16,
+#   no --dt; RECmd's RegFileTime text keeps a form of its own there).
+$ToolEnvironment = @{
+    'Exceptionless__Enabled'                = 'false'
+    'Exceptionless:Enabled'                 = $null
+    'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT' = '1'
+}
+
+# The tools' vendor, as the subject of their Authenticode signer's
+# certificate names it (the knowledge base at c2d47083, run: the program file
+# and library of one install each, RECmd 2026.11.0 and EvtxECmd 2026.11.0,
+# EvtxECmd's carried to 2026.12.0, extrapolated; the chain and revocation
+# were not recorded). A signature not Valid, or by another signer, is a
+# warning (ADR 0009), never a stop.
+$ToolVendorSignerSubject = 'CN=ZimTech LLC, O=ZimTech LLC, S=Indiana, C=US'
 
 $RunFolderPrefix = 'noctuary_'
 $RunLogFileName = 'run.log'
@@ -736,6 +801,12 @@ function New-RunState {
         CommonParameters = @()        # each common parameter given (Format-CommonParameter), taken and inert
         # Change 1-date-window
         DateWindow    = $null       # the date window (New-DateWindow), or $null where none is given
+        # Change 1-tools
+        ToolsFolder      = $null # -ToolsFolder's full path, once checked; $null where not given
+        ToolsNamedToGoWithout = @() # the tools -WithoutTool names, as the tool table names them
+        Tools            = @{}  # each tool found: its name to its record (Find-RunTool)
+        ToolsGoneWithout = @()  # the tools the run goes on without, at the analyst's request: Processing WARN
+        ToolWarnings     = @()  # lines for the Warnings section: a tool's signature not Valid, or not its vendor's
     }
 }
 
@@ -1357,7 +1428,223 @@ function Format-RunArgument {
 #endregion FUNCTIONS: Staging
 
 #region FUNCTIONS: Tools
-# Change 1-tools: finding the tools and recording them.
+# Change 1-tools: finding the tools and recording them (ADR 0009). The
+# tools are looked for in -ToolsFolder alone where it is given, else on
+# PATH; no installer's record is read.
+
+function Get-ToolLookupFolder {
+    # The folders a tool is looked for in, in order. With a tools folder: the
+    # folder, then each folder directly inside it (-ToolsSubfolderNames, in
+    # ordinal order), and nothing else. Otherwise each PATH entry in its
+    # order, trimmed; an entry that is not a full path (C:\... or \\server\...)
+    # is never looked in, since it would resolve against whatever folder is
+    # current. Pure: it reads only its parameters.
+    param([string]$ToolsFolder, [string[]]$ToolsSubfolderNames = @(), [string]$PathVariable)
+    if ($ToolsFolder) {
+        $ToolsFolder
+        $names = [string[]]@($ToolsSubfolderNames)
+        [System.Array]::Sort($names, [System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($name in $names) { [System.IO.Path]::Combine($ToolsFolder, $name) }
+        return
+    }
+    foreach ($entry in ("$PathVariable" -split ';')) {
+        $folder = $entry.Trim()
+        if ($folder -match '^[A-Za-z]:\\' -or $folder -match '^\\\\[^\\]') { $folder }
+    }
+}
+
+function Find-ToolProgram {
+    # Every path in -Folders, in their order, where the tool's program file
+    # lies. The first is the one used; the rest are recorded beside it.
+    param([hashtable]$Tool, [string[]]$Folders)
+    # Path.Combine, not Join-Path, which refuses a drive that is not there; a
+    # PATH entry holding a character no path may hold is passed over.
+    foreach ($folder in $Folders) {
+        try { $candidate = [System.IO.Path]::Combine($folder, $Tool['ProgramFile']) } catch [System.ArgumentException] { continue }
+        if ([System.IO.File]::Exists($candidate)) { $candidate }
+    }
+}
+
+function Select-NeededTool {
+    # The tools an input needs: each whose kind of input file the input
+    # holds. -KindsInInput $null (not known) needs every tool. Pure.
+    param([hashtable[]]$Tools, [string[]]$KindsInInput)
+    foreach ($tool in $Tools) {
+        if ($null -eq $KindsInInput -or $KindsInInput -contains $tool['Reads']) { $tool }
+    }
+}
+
+function ConvertTo-ToolNameList {
+    # -WithoutTool's value as the tools' own names: comma-separated, each
+    # one of -Tools' names in any letter case; anything else is refused.
+    param([string]$Value, [hashtable[]]$Tools)
+    foreach ($item in ($Value -split ',')) {
+        $name = $item.Trim()
+        $tool = @($Tools | Where-Object { $_['Name'] -ieq $name })
+        if ($name -eq '' -or $tool.Count -ne 1) {
+            throw ('{0}-WithoutTool takes the names of tools noctuary runs ({1}), comma-separated; ''{2}'' is not one' -f
+                $RefusalPrefix, (@($Tools | ForEach-Object { $_['Name'] }) -join ', '), $name)
+        }
+        $tool[0]['Name']
+    }
+}
+
+function Get-MissingToolDecision {
+    # What the run does about the tools it needs and has not found: those
+    # -WithoutTool names it goes on without; any other stops it; a named
+    # tool that is found runs as usual (ADR 0009). Pure.
+    param([string[]]$MissingNames, [string[]]$NamedToGoWithout)
+    return @{
+        GoWithout    = @($MissingNames | Where-Object { $NamedToGoWithout -contains $_ })
+        StopFor      = @($MissingNames | Where-Object { $NamedToGoWithout -notcontains $_ })
+        NamedButFound = @($NamedToGoWithout | Where-Object { $MissingNames -notcontains $_ })
+    }
+}
+
+function Get-ToolFileRecord {
+    # One program file's SHA-256, Authenticode status and signer.
+    param([string]$Path)
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path
+    $signer = $null
+    if ($null -ne $signature.SignerCertificate) { $signer = $signature.SignerCertificate.Subject }
+    return @{ Path = $Path; Sha256 = (Get-FileSha256 -Path $Path); SignatureStatus = [string]$signature.Status; Signer = $signer }
+}
+
+function Get-ToolSignatureWarning {
+    # A Warnings line for each file whose signature is not Valid, or whose
+    # signer is not the vendor's. Pure.
+    param([hashtable[]]$Files, [string]$VendorSubject)
+    foreach ($file in $Files) {
+        if ($file['SignatureStatus'] -ne 'Valid') {
+            'tool file {0}: its signature is {1}, not Valid' -f $file['Path'], $file['SignatureStatus']
+        } elseif ($file['Signer'] -cne $VendorSubject) {
+            'tool file {0}: signed by {1}, not by its vendor ({2})' -f $file['Path'], $file['Signer'], $VendorSubject
+        }
+    }
+}
+
+function Read-MissingToolChoice {
+    # A prompted run's question for the tools still missing (ADR 0009): give
+    # a folder, stop, or go on without them. Returns @{ Choice = 'folder',
+    # 'stop' or 'continue'; Folder = the folder given, else $null }. Change
+    # 1-prompts asks the question here; until it does, a prompted run stops
+    # as an unprompted one does.
+    param([string[]]$MissingNames)
+    return @{ Choice = 'stop'; Folder = $null }
+}
+
+function Read-ToolArgument {
+    # The step 'checking the tools arguments', before the run folder is
+    # made: refuses a -ToolsFolder that names no folder and a -WithoutTool
+    # naming a tool noctuary does not run, and keeps both in $Run.
+    param([hashtable]$Run)
+    if ($Run.Arguments.ContainsKey('ToolsFolder')) {
+        $item = $null
+        if ($Run.Arguments['ToolsFolder']) { $item = Get-Item -LiteralPath $Run.Arguments['ToolsFolder'] -ErrorAction SilentlyContinue }
+        if ($null -eq $item -or -not $item.PSIsContainer -or $item.PSProvider.Name -ne 'FileSystem') {
+            throw ('{0}-ToolsFolder names no folder: {1}' -f $RefusalPrefix, $Run.Arguments['ToolsFolder'])
+        }
+        $Run.ToolsFolder = $item.FullName
+    }
+    if ($Run.Arguments.ContainsKey('WithoutTool')) {
+        $Run.ToolsNamedToGoWithout = @(ConvertTo-ToolNameList -Value $Run.Arguments['WithoutTool'] -Tools $ToolTable)
+    }
+}
+
+function Find-RunTool {
+    # The step 'finding the tools': finds each tool the input needs, records
+    # each in run.log, and stops the run (a throw) for one it lacks unless
+    # the analyst chose to go on without it.
+    param([hashtable]$Run, [string[]]$KindsInInput)
+    $toolsFolder = $Run.ToolsFolder
+    $namedToGoWithout = @($Run.ToolsNamedToGoWithout)
+
+    $needed = @(Select-NeededTool -Tools $ToolTable -KindsInInput $KindsInInput)
+    $found = @{}
+    $lookedIn = @(Get-RunToolLookupFolder -ToolsFolder $toolsFolder)
+    while ($true) {
+        foreach ($tool in $needed) {
+            if ($found.ContainsKey($tool['Name'])) { continue }
+            $candidates = @(Find-ToolProgram -Tool $tool -Folders $lookedIn)
+            if ($candidates.Count -gt 0) { $found[$tool['Name']] = $candidates }
+        }
+        $missing = @($needed | Where-Object { -not $found.ContainsKey($_['Name']) } | ForEach-Object { $_['Name'] })
+        if ($missing.Count -eq 0 -or -not $Run.Prompted) { break }
+        $choice = Read-MissingToolChoice -MissingNames $missing
+        if ($choice['Choice'] -eq 'continue') { $namedToGoWithout += $missing; break }
+        if ($choice['Choice'] -ne 'folder') { break }
+        $lookedIn = @(Get-RunToolLookupFolder -ToolsFolder $choice['Folder'])
+    }
+
+    $decision = Get-MissingToolDecision -MissingNames $missing -NamedToGoWithout $namedToGoWithout
+    if ($decision.StopFor.Count -gt 0) {
+        throw ((@('a tool the input needs was not found: {0}; looked in:' -f ($decision.StopFor -join ', ')) + $lookedIn +
+            @('-ToolsFolder gives the folder holding it; -WithoutTool <name> goes on without it')) -join "`n")
+    }
+    foreach ($name in $decision.NamedButFound) { Write-RunLogField 'Tool' ('{0}: named by -WithoutTool, but found: run as usual' -f $name) }
+    $Run.ToolsGoneWithout = $decision.GoWithout
+    foreach ($name in $decision.GoWithout) { Write-RunLogField 'Tool' ('{0}: not found; not run, at the analyst''s request' -f $name) }
+
+    foreach ($tool in $needed) {
+        if (-not $found.ContainsKey($tool['Name'])) { continue }
+        $record = Get-ToolRecord -Tool $tool -Candidates $found[$tool['Name']]
+        $Run.Tools[$tool['Name']] = $record
+        $warnings = @(Get-ToolSignatureWarning -Files $record.Files -VendorSubject $ToolVendorSignerSubject)
+        $Run.ToolWarnings += $warnings
+        Write-RunLogField 'Tool' ((@(Format-ToolRecord -Name $tool['Name'] -Record $record) + $warnings) -join "`n")
+    }
+    Write-RunLogField 'Tools run with' ((@($ToolEnvironment.Keys | Sort-Object | ForEach-Object {
+        if ($null -eq $ToolEnvironment[$_]) { '{0} removed' -f $_ } else { '{0}={1}' -f $_, $ToolEnvironment[$_] }
+    })) -join "`n")
+}
+
+function Get-RunToolLookupFolder {
+    # Get-ToolLookupFolder for this machine: the tools folder's subfolders
+    # listed, or the process's PATH read.
+    param([string]$ToolsFolder)
+    if ($ToolsFolder) {
+        $names = @(Get-ChildItem -LiteralPath $ToolsFolder -Directory -Force | ForEach-Object { $_.Name })
+        return @(Get-ToolLookupFolder -ToolsFolder $ToolsFolder -ToolsSubfolderNames $names)
+    }
+    return @(Get-ToolLookupFolder -PathVariable ([System.Environment]::GetEnvironmentVariable('PATH')))
+}
+
+function Get-ToolRecord {
+    # What the run log records of a tool: its path, the versions its file
+    # states, each program file's SHA-256 and signature, and any other
+    # candidate found but not used. Which of several is the newest .NET
+    # build is not determined (a knowledge gap): the first found is used.
+    param([hashtable]$Tool, [string[]]$Candidates)
+    $programPath = $Candidates[0]
+    $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($programPath)
+    $files = @(Get-ToolFileRecord -Path $programPath)
+    $libraryPath = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($programPath), $Tool['LibraryFile'])
+    if ([System.IO.File]::Exists($libraryPath)) { $files += Get-ToolFileRecord -Path $libraryPath }
+    return @{
+        Path = $programPath; FileVersion = $versionInfo.FileVersion; ProductVersion = $versionInfo.ProductVersion
+        Files = $files; LibraryFound = [System.IO.File]::Exists($libraryPath)
+        OtherCandidates = @($Candidates | Select-Object -Skip 1)
+    }
+}
+
+function Format-ToolRecord {
+    # The run log's lines for one tool.
+    param([string]$Name, [hashtable]$Record)
+    '{0}: {1}' -f $Name, $Record.Path
+    'file version {0}; product version {1}' -f (Format-StatedValue $Record.FileVersion), (Format-StatedValue $Record.ProductVersion)
+    foreach ($file in $Record.Files) {
+        '{0}: SHA-256 {1}; signature {2}; signer {3}' -f (Split-Path -Leaf $file['Path']), $file['Sha256'],
+            $file['SignatureStatus'], (Format-StatedValue $file['Signer'])
+    }
+    if (-not $Record.LibraryFound) { 'no program library beside it' }
+    foreach ($other in $Record.OtherCandidates) { 'also found, not used: {0}' -f $other }
+}
+
+function Format-StatedValue {
+    param([string]$Value)
+    if ($Value) { return $Value }
+    return 'not stated'
+}
 #endregion FUNCTIONS: Tools
 
 #region FUNCTIONS: DateWindow
@@ -1626,10 +1913,14 @@ try {
     Invoke-RunStep 'checking the tables' { Assert-TableShape -ScriptPath $Run.ScriptPath }
     Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
     Invoke-RunStep 'checking the date window' { $Run.DateWindow = New-DateWindow -StartText $Run.Arguments['StartUtc'] -EndText $Run.Arguments['EndUtc'] }
+    Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
     Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
     Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
+    # The kinds of file the input holds come from staging (1-staging):
+    # until it gives them, $null, and every tool is needed.
+    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $null }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.
     Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
