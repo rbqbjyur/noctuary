@@ -88,7 +88,11 @@ Windows 11 with Windows PowerShell 5.1:
   in the PowerShell process from the same source (by an earlier run)
   is compiled, all in one call, and each compile is logged with its
   time; the run log says which were compiled and which were already
-  loaded.
+  loaded. One helper is compiled by itself where that call would come too
+  late: the one that reads and sets the console window's state, before a
+  prompted run's first question, and as a run ends that got no further
+  than its arguments and whose window would close with it (added
+  2026-12-21).
 - A helper is added only where a measurement shows PowerShell falls
   short. There is no timed target to measure against (amended
   2026-12-12): the time a step takes is weighed against what a first
