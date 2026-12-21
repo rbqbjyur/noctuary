@@ -4,8 +4,8 @@
 
 <#
 .SYNOPSIS
-    noctuary 2.0.0-dev: the triage analyser's command line, input listing
-    and tool lookup. It analyses nothing yet.
+    noctuary 2.0.0-dev: the triage analyser's command line, input listing,
+    intake check and tool lookup. It analyses nothing yet.
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
@@ -15,13 +15,22 @@
     (what ran, the knowledge it carries, when, by whom, where and on what),
     lists the input, recognising a Velociraptor Windows.Triage.Targets
     collection (zipped, split over zip parts, or extracted) or else reading
-    it by the loose fallback, writes not-read.csv, finds the tools and
-    records them, and ends with an exit code.
+    it by the loose fallback, writes not-read.csv, checks a zip, or a split
+    zip's parts read in order as one, against the SHA-256 in its
+    collector's log (the zip's name with .log for .zip, in its folder),
+    finds the tools and records them, and ends with an exit code.
 
-    Not in this build: prompts, reading any file's content, running any
-    tool, any output but run.log and not-read.csv, the verdict's checks.
-    No check runs, so a run that completes ends FAIL: a verdict nothing
-    supports is never a PASS.
+    A zip that does not match the hash its collector's log gives is not
+    analysed: the steps after the check do not run, and the run ends FAIL.
+    An input with no such hash (no log, a log without exactly one hash line
+    in the collector's form, a log that cannot be read, an extracted
+    collection, loose files) is unverified, "no reference hash", and is not
+    hashed; run.log says why and names it by path, size and times.
+
+    Not in this build: prompts, reading any collected file's content,
+    running any tool, any output but run.log and not-read.csv, the
+    verdict's grading. Nothing is graded PASS yet, so a run that completes
+    ends FAIL: a verdict nothing supports is never a PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     will ask for the input and the date window; this build does not prompt
@@ -370,6 +379,25 @@ $NotReadColumns = @('Path in input', 'Source path', 'Artefact', 'Reason')
 # split zip is noctuary's own rule: whether a collector splits a
 # collection is not held (knowledge gap collection-split-over-zips).
 $ZipPartNamePattern = '^(?<zip>.+\.zip)\.(?<number>[0-9]{3})$'
+
+# Change 1-intake-verify. The line of a Velociraptor offline collector's
+# log that gives its zip's SHA-256 (the knowledge base at c2d47083: the
+# line and its form, run, one collection by the offline collector 0.77.5
+# with no password; that the hash is the zip's, inferred from that run and
+# from the code of 0.77.4 and 0.77.5; with a password, the outer zip's, from
+# the code alone). The collector writes the line once, as it closes the zip,
+# and into no member of the zip; the code does not ensure that a line
+# reaches the log.
+#   $ContainerHashLinePattern - any line whose text starts as that line's
+#       does, whole or not. A file's name holding the words does not match:
+#       it stands later in its line.
+#   $ContainerHashLineForm    - the line in the collector's form, the only
+#       one a hash is taken from. Both are matched with regard to case.
+$ContainerHashLinePattern = '^\[[^\]]*\] +[^ ]+ +Container hash'
+$ContainerHashLineForm = '^\[INFO\] [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z Container hash (?<sha256>[0-9a-f]{64})$'
+# A zip is hashed in pieces of this many bytes (4 MiB): never held whole in
+# memory, and a stop of the run is acted on between two pieces.
+$HashPieceBytes = 4194304
 #endregion CONFIG
 
 #region KNOWLEDGE
@@ -885,7 +913,7 @@ function New-RunState {
         ScriptSha256  = $null       # this script's own SHA-256, lower-case hex
         OutputParent  = $null       # the folder the run folder is made in
         Folder        = $null       # the run folder, once made
-        CheckStatuses = @()         # each check's PASS, WARN or FAIL; none in this build
+        CheckStatuses = @()         # each check's PASS, WARN or FAIL; in this build only a mismatch's FAIL
         StopStep      = $null       # where a run that stopped stopped
         StopCause     = $null       # why: the error's message
         StopLine      = $null       # the script line the error came from; 0 where no error stopped it
@@ -912,6 +940,9 @@ function New-RunState {
         IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
         Intake        = $null       # the input's form and listing (Read-InputListing)
         NotReadPath   = $null       # not-read.csv's path, once written; later steps add rows to it
+        # Change 1-intake-verify
+        IntakeCheck   = $null       # the input against its reference hash (Get-IntakeCheck), once checked or skipped
+        LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
     }
 }
 
@@ -919,7 +950,15 @@ function Invoke-RunStep {
     # Runs one step of MAIN: records its name in $script:Run.Step, then runs
     # it. A step keeps what it finds in $Run; anything it leaves on the
     # pipeline is discarded, so that nothing reaches the console unformatted.
-    param([string]$Step, [scriptblock]$Action)
+    # Once a step has set $Run.LaterStepsNotRunCause (the input does not
+    # match its reference hash: FAIL, not STOPPED, ADR 0003), no later step
+    # runs: each is named in run.log instead. -EndsRun: the step that ends
+    # the run and gives its exit code, which runs all the same.
+    param([string]$Step, [scriptblock]$Action, [switch]$EndsRun)
+    if ($null -ne $script:Run.LaterStepsNotRunCause -and -not $EndsRun) {
+        Write-RunLogField 'Not run' ('{0}: {1}' -f $Step, $script:Run.LaterStepsNotRunCause)
+        return
+    }
     $script:Run.Step = $Step
     $null = & $Action
 }
@@ -2407,6 +2446,193 @@ function Write-IntakeRecord {
     Write-RunLogField 'Not read' ('{0}, each in {1} with its reason' -f (Format-Count $Intake.NotRead.Count), $NotReadFileName)
     foreach ($folder in $Intake.Unlisted) { Write-RunLogField 'Not listed' ('{0}: a folder that could not be listed' -f $folder) }
 }
+
+# Change 1-intake-verify: the input against its reference hash (ADR 0002,
+# 0003; ADR 0009, "Skipping the intake check"). In 2.0.0 that is the
+# SHA-256 a Velociraptor offline collector's log gives for its zip.
+
+function Invoke-IntakeCheck {
+    # The step 'checking the input': checks the input, or skips the check at
+    # the analyst's request, keeps the result in $Run.IntakeCheck and writes
+    # it to run.log. On a mismatch the run is graded FAIL and no later step
+    # runs. A prompted run always checks: -SkipIntakeCheck makes a run
+    # unprompted ($CommandLineParameters).
+    param([hashtable]$Run)
+    $skip = $Run.Arguments.ContainsKey('SkipIntakeCheck')
+    $Run.IntakeCheck = Get-IntakeCheck -Intake $Run.Intake -Skip $skip
+    Write-IntakeCheckRecord -IntakeCheck $Run.IntakeCheck -Intake $Run.Intake
+    if ($Run.IntakeCheck.Result -ceq 'mismatch') {
+        $Run.CheckStatuses += 'FAIL'
+        $Run.LaterStepsNotRunCause = 'the input failed the intake check'
+    }
+}
+
+function Get-IntakeCheck {
+    # The input's intake check: @{ Result; Expected; Actual; Reason;
+    # ReferencePath }. Result:
+    #   'verified'          - the zip's SHA-256 is the reference hash
+    #   'mismatch'          - it is not
+    #   'no reference hash' - nothing to check against; nothing is hashed
+    #   'not checked'       - skipped, at the analyst's request
+    # Expected is the reference hash and ReferencePath the log it came from;
+    # Actual is the zip's own SHA-256 (hex, $null where not hashed). Reason
+    # says the result in words, "`n" between its lines. A zip is checked
+    # whether or not it is recognised as a collection (with a password, the
+    # zip the log's hash covers holds the collection inside another zip). A
+    # zip that has a reference hash and cannot be read throws: its check
+    # cannot run.
+    param([hashtable]$Intake, [bool]$Skip)
+    $check = @{ Result = 'no reference hash'; Expected = $null; Actual = $null; Reason = $null; ReferencePath = $null }
+    if ($Skip) {
+        $check.Result = 'not checked'
+        $check.Reason = 'intake not checked, at the analyst''s request: not verified'
+        return $check
+    }
+    if ($Intake.ZipParts.Count -eq 0) {
+        if ($Intake.Recognised) { $kind = 'an extracted collection' } else { $kind = 'loose files' }
+        $check.Reason = "unverified, no reference hash:`n{0}: the hash in a`ncollector's log is its zip's" -f $kind
+        return $check
+    }
+    $logPath = Get-CollectorLogPath -ZipPath $Intake.ZipParts[0]
+    $reference = Read-ReferenceHash -LogPath $logPath
+    if ($null -eq $reference.Sha256) {
+        $check.Reason = "unverified, no reference hash:`n{0}`n{1}" -f $reference.Problem, $logPath
+        return $check
+    }
+    $check.Expected = $reference.Sha256
+    $check.ReferencePath = $logPath
+    $check.Actual = Get-ZipSha256 -Paths $Intake.ZipParts
+    if ($Intake.ZipParts.Count -eq 1) { $what = 'the zip''s SHA-256' } else { $what = 'the zip parts'' SHA-256, read in order as one zip,' }
+    if ($check.Actual -ceq $check.Expected) {
+        $check.Result = 'verified'
+        $check.Reason = "verified:`n{0}`nis the one its collector's log gives" -f $what
+    } else {
+        $check.Result = 'mismatch'
+        $check.Reason = "mismatch, nothing is analysed:`n{0}`nis not the one its collector's log gives" -f $what
+    }
+    return $check
+}
+
+function Get-CollectorLogPath {
+    # Where a zip's collector's log lies: beside it, the zip's name with .log
+    # for .zip (the knowledge base at c2d47083, for an offline collector made
+    # by Velociraptor's CreateCollector artifact: inferred, 0.77.4's code;
+    # seen in one run of 0.77.5); for a zip part, by its split zip's name.
+    # A renamed zip or log is not looked for: the log's hash line names no
+    # file, so nothing else would tie the two. -ZipPath ends in .zip, or
+    # .zip.<three digits>, in any letter case. Pure.
+    param([string]$ZipPath)
+    return [System.IO.Path]::ChangeExtension(($ZipPath -replace '\.[0-9]{3}$', ''), '.log')
+}
+
+function Read-ReferenceHash {
+    # The reference hash in a collector's log: @{ Sha256; Problem }, one of
+    # them $null. A log that is not there, is a link (never followed, as in
+    # the listing) or cannot be read gives none, and Problem says so.
+    param([string]$LogPath)
+    $log = New-Object System.IO.FileInfo -ArgumentList $LogPath
+    if (-not $log.Exists) { return @{ Sha256 = $null; Problem = 'no collector''s log was found at' } }
+    if (Test-ReparsePoint $log) { return @{ Sha256 = $null; Problem = 'the collector''s log is a junction or link, not followed:' } }
+    try {
+        # ReadLines gives the lines one at a time, as UTF-8.
+        return (Get-ReferenceHashFromLine -Lines ([System.IO.File]::ReadLines($LogPath)))
+    } catch {
+        return @{ Sha256 = $null; Problem = "the collector's log could not be read:`n{0}" -f $_.Exception.GetBaseException().Message }
+    }
+}
+
+function Get-ReferenceHashFromLine {
+    # The reference hash in a collector's log's lines: @{ Sha256; Problem },
+    # one of them $null. Taken only where the log holds exactly one hash
+    # line, in the collector's form. The collector writes one, so with more,
+    # equal or not, which is the zip's is not known. Pure.
+    param([System.Collections.IEnumerable]$Lines)
+    $hashLines = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($line in $Lines) {
+        if ($line -cmatch $ContainerHashLinePattern) { $hashLines.Add($line) }
+    }
+    if ($hashLines.Count -eq 0) { return @{ Sha256 = $null; Problem = 'the collector''s log holds no Container hash line:' } }
+    if ($hashLines.Count -gt 1) {
+        return @{ Sha256 = $null; Problem = 'the collector''s log holds {0} Container hash lines, not one:' -f (Format-Count $hashLines.Count) }
+    }
+    if ($hashLines[0] -cmatch $ContainerHashLineForm) { return @{ Sha256 = $Matches['sha256']; Problem = $null } }
+    return @{ Sha256 = $null; Problem = 'the log''s Container hash line is not in the collector''s form:' }
+}
+
+function Get-ZipSha256 {
+    # A zip's SHA-256, or that of a split zip's zip parts read in order as
+    # one stream, lower-case hex. Throws where a byte cannot be read.
+    param([string[]]$Paths)
+    try {
+        if ($Paths.Count -eq 1) {
+            $stream = [System.IO.File]::Open($Paths[0], [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+        } else {
+            $stream = New-ZipPartStream -Paths $Paths
+        }
+        try { return (Get-StreamSha256 -Stream $stream) } finally { $stream.Dispose() }
+    } catch {
+        throw ("the zip could not be hashed against its collector's log:`n{0}`n{1}" -f $Paths[0], $_.Exception.GetBaseException().Message)
+    }
+}
+
+function Get-StreamSha256 {
+    # The SHA-256 of a stream from where it stands to its end, lower-case
+    # hex, read in pieces of $HashPieceBytes.
+    param([System.IO.Stream]$Stream)
+    $piece = New-Object byte[] $HashPieceBytes
+    $sha256 = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
+    try {
+        while (($bytesRead = $Stream.Read($piece, 0, $piece.Length)) -gt 0) {
+            $null = $sha256.TransformBlock($piece, 0, $bytesRead, $null, 0)
+        }
+        $null = $sha256.TransformFinalBlock($piece, 0, 0)
+        return (-join ($sha256.Hash | ForEach-Object { $_.ToString('x2') }))
+    } finally {
+        $sha256.Dispose()
+    }
+}
+
+function Write-IntakeCheckRecord {
+    # The run log's lines on the intake check: its result; the reference
+    # hash, the log it came from and the zip's own hash, where there is one;
+    # else the input by path, size and times (ADR 0002, 0009), which help
+    # match a later check to it and do not show its bytes unchanged.
+    param([hashtable]$IntakeCheck, [hashtable]$Intake)
+    Write-RunLogField 'Intake check' $IntakeCheck.Reason
+    if ($null -ne $IntakeCheck.Expected) {
+        Write-RunLogField 'Reference hash' ("{0}`nfrom {1}" -f $IntakeCheck.Expected, $IntakeCheck.ReferencePath)
+        Write-RunLogField 'Zip SHA-256' $IntakeCheck.Actual
+        return
+    }
+    foreach ($description in (Get-UnverifiedInputDescription -Intake $Intake)) { Write-RunLogField 'Not hashed' $description }
+}
+
+function Get-UnverifiedInputDescription {
+    # What was given, by path, size and times: one text for the zip, each zip
+    # part or the one loose file; for a folder, one text with its files'
+    # count and lengths as listed and the folder's own times. The time last
+    # accessed is left out: listing the input may have changed it.
+    param([hashtable]$Intake)
+    $filePaths = @($Intake.ZipParts)
+    if ($Intake.Packing -ceq 'file') { $filePaths = @(ConvertTo-ExtendedLengthPath $Intake.InputPath) }
+    foreach ($filePath in $filePaths) {
+        $file = New-Object System.IO.FileInfo -ArgumentList $filePath
+        "{0}`n{1} bytes`n{2}" -f $filePath, (Format-Count $file.Length), (Format-EntryTime -Entry $file)
+    }
+    if ($filePaths.Count -eq 0) {
+        $folder = New-Object System.IO.DirectoryInfo -ArgumentList (ConvertTo-ExtendedLengthPath $Intake.InputPath)
+        $listedBytes = [long]0
+        foreach ($listedFile in $Intake.Files) { $listedBytes += $listedFile.Length }
+        "{0}`n{1} files listed, {2} bytes in all`nthe folder itself:`n{3}" -f $Intake.InputPath, (Format-Count $Intake.Files.Count),
+            (Format-Count $listedBytes), (Format-EntryTime -Entry $folder)
+    }
+}
+
+function Format-EntryTime {
+    # A file's or folder's created and modified times, in UTC.
+    param([System.IO.FileSystemInfo]$Entry)
+    return ('created {0}, modified {1}' -f (Format-UtcTime $Entry.CreationTimeUtc), (Format-UtcTime $Entry.LastWriteTimeUtc))
+}
 #endregion FUNCTIONS: Intake
 
 #region FUNCTIONS: Staging
@@ -3127,10 +3353,13 @@ try {
         Write-NotReadFile -Path $Run.NotReadPath -Rows $Run.Intake.NotRead
         Write-IntakeRecord -Intake $Run.Intake -IndexLimit $Run.IndexLimit
     }
+    # On a mismatch no step below runs but the last (Invoke-RunStep), and the
+    # run ends FAIL.
+    Invoke-RunStep 'checking the input' { Invoke-IntakeCheck -Run $Run }
     # The kinds of file the input holds come from staging (1-staging):
     # until it gives them, $null, and every tool is needed.
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $null }
-    Invoke-RunStep 'ending the run' { $Run.ExitCode = Complete-Run -Run $Run }
+    Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.
     Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
