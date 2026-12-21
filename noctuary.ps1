@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     noctuary 2.0.0-dev: the triage analyser's command line, input listing,
-    intake check and tool lookup. It analyses nothing yet.
+    intake check, tool lookup and staging. It analyses nothing yet.
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
@@ -18,7 +18,9 @@
     it by the loose fallback, writes not-read.csv, checks a zip, or a split
     zip's parts read in order as one, against the SHA-256 in its
     collector's log (the zip's name with .log for .zip, in its folder),
-    finds the tools and records them, and ends with an exit code.
+    chooses the files it reads (event logs; the SYSTEM, SOFTWARE and
+    SECURITY hives with their transaction logs), finds the tools those need
+    and records them, stages the files, and ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -27,10 +29,18 @@
     collection, loose files) is unverified, "no reference hash", and is not
     hashed; run.log says why and names it by path, size and times.
 
-    Not in this build: prompts, reading any collected file's content,
-    running any tool, any output but run.log and not-read.csv, the
-    verdict's grading. Nothing is graded PASS yet, so a run that completes
-    ends FAIL: a verdict nothing supports is never a PASS.
+    A file on disk is read where it is. A zip's entries are extracted into
+    a working folder in %TEMP%, removed as the run ends, each checked
+    against its CRC-32 in the zip unless the zip matched its reference hash;
+    an upload the collector stored by ranges is laid out there. A file that
+    fails a check, or that the collector padded, is not read: run.log and
+    not-read.csv name it. A file the collection holds only a part of is
+    read, and named.
+
+    Not in this build: prompts, running any tool, any output but run.log
+    and not-read.csv, the verdict's grading. Nothing is graded PASS yet, so
+    a run that completes ends FAIL: a verdict nothing supports is never a
+    PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     will ask for the input and the date window; this build does not prompt
@@ -245,6 +255,11 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Name = 'string'; Source = 'string' }
     }
+    # Change 1-staging
+    FilesToReadRules = @{
+        Form   = 'rows'
+        Fields = @{ Kind = 'string'; HostFolder = 'string'; NamePattern = 'string' }
+    }
 }
 
 # Change 1-tools: the tools 2.0.0 runs (ADR 0009), one row a tool.
@@ -398,6 +413,31 @@ $ContainerHashLineForm = '^\[INFO\] [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}
 # A zip is hashed in pieces of this many bytes (4 MiB): never held whole in
 # memory, and a stop of the run is acted on between two pieces.
 $HashPieceBytes = 4194304
+
+# Change 1-staging.
+# The files a run reads: the event logs, and the hives the host facts come
+# from with their transaction logs. One row a rule:
+#   Kind        - the kind of input file, as $ToolTable's Reads names it
+#   HostFolder  - in a collection, the folder the file's host path must be
+#                 in, below its drive letter, letter case aside; a loose
+#                 file is chosen by its name alone
+#   NamePattern - the file's name, a regular expression, letter case aside;
+#                 a hive's names itself 'hive', its log's ending 'log'
+# The places (the knowledge base at c2d47083): the event logs', what the
+# collector's rules take, inferred from them; the hives', run, ten
+# collections of 0.77.3. EvtxECmd takes *.evtx only (inferred, its code);
+# RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
+$FilesToReadRules = @(
+    @{ Kind = 'event logs'; HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$' }
+    @{ Kind = 'event logs'; HostFolder = 'Windows.old\Windows\System32\winevt\Logs'; NamePattern = '\.evtx$' }
+    @{ Kind = 'registry hives'; HostFolder = 'Windows\System32\config'; NamePattern = '^(?<hive>SYSTEM|SOFTWARE|SECURITY)(?<log>\.LOG[12]?)?$' }
+)
+# Less free space than this on the working folder's or the run folder's
+# volume is a warning. Provisional (5 GiB): the test runs set it.
+$FreeSpaceLeastBytes = 5368709120
+# How many problems with the collector's own records run.log names before
+# "and <n> more".
+$CollectorRecordProblemsShown = 5
 #endregion CONFIG
 
 #region KNOWLEDGE
@@ -943,6 +983,14 @@ function New-RunState {
         # Change 1-intake-verify
         IntakeCheck   = $null       # the input against its reference hash (Get-IntakeCheck), once checked or skipped
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
+        # Change 1-staging
+        FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
+        KindsInInput  = @()         # their kinds, for the tools (Find-RunTool)
+        CollectorRecords = @{ Uploads = $null; Log = $null } # the listing rows of the collector's uploads.json and log.json
+        CollectorRecordProblems = @() # each line, or file, of those two that could not be read
+        FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
+        WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
+        WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
     }
 }
 
@@ -1281,6 +1329,66 @@ namespace HELPER_NAMESPACE {
                 return finalPath.ToString();
             }
         }
+    }
+}
+'@
+    }
+    @{
+        # Change 1-staging: a stream read through it, with the CRC-32 (the
+        # zip format's: reflected polynomial 0xEDB88320) of what was read.
+        # Compiled because it works byte by byte over every entry extracted.
+        Name   = 'Crc32Stream'
+        Source = @'
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.IO;
+
+    // Reads another stream forward, unchanged; does not own it.
+    public sealed class Crc32Stream : Stream {
+        private static readonly uint[] Table = MakeTable();
+        private readonly Stream source;
+        private uint register = 0xFFFFFFFF;
+
+        public Crc32Stream(Stream source) {
+            if (source == null) { throw new ArgumentNullException("source"); }
+            this.source = source;
+        }
+
+        // The CRC-32 of the bytes read so far.
+        public uint Crc32 { get { return ~register; } }
+
+        private static uint[] MakeTable() {
+            uint[] table = new uint[256];
+            for (uint i = 0; i < 256; i++) {
+                uint value = i;
+                for (int bit = 0; bit < 8; bit++) {
+                    value = ((value & 1) != 0) ? (value >> 1) ^ 0xEDB88320 : value >> 1;
+                }
+                table[i] = value;
+            }
+            return table;
+        }
+
+        public override int Read(byte[] buffer, int offset, int count) {
+            int read = source.Read(buffer, offset, count);
+            for (int i = offset; i < offset + read; i++) {
+                register = Table[(register ^ buffer[i]) & 0xFF] ^ (register >> 8);
+            }
+            return read;
+        }
+
+        public override bool CanRead { get { return true; } }
+        public override bool CanSeek { get { return false; } }
+        public override bool CanWrite { get { return false; } }
+        public override long Length { get { throw new NotSupportedException("a forward-only stream"); } }
+        public override long Position {
+            get { throw new NotSupportedException("a forward-only stream"); }
+            set { throw new NotSupportedException("a forward-only stream"); }
+        }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) { throw new NotSupportedException("a forward-only stream"); }
+        public override void SetLength(long value) { throw new NotSupportedException("a read-only stream"); }
+        public override void Write(byte[] buffer, int offset, int count) { throw new NotSupportedException("a read-only stream"); }
     }
 }
 '@
@@ -2019,6 +2127,15 @@ function New-NotReadRow {
     return @{ Path = $Path; SourcePath = $SourcePath; Artefact = $Artefact; Reason = $Reason }
 }
 
+function Open-ZipStream {
+    # A zip, or a split zip's zip parts as one stream, opened for reading.
+    param([string[]]$Paths)
+    if ($Paths.Count -eq 1) {
+        return [System.IO.File]::Open($Paths[0], [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    }
+    return (New-ZipPartStream -Paths $Paths)
+}
+
 function Get-ZipListing {
     # A zip's entries, or a split zip's through the ZipPartStream: one row
     # an entry, Path its name as stored and Length. .NET's zip reader reads
@@ -2032,11 +2149,7 @@ function Get-ZipListing {
     Add-Type -AssemblyName System.IO.Compression
     $files = New-Object 'System.Collections.Generic.List[object]'
     $notRead = New-Object 'System.Collections.Generic.List[object]'
-    if ($Paths.Count -eq 1) {
-        $stream = [System.IO.File]::Open($Paths[0], [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
-    } else {
-        $stream = New-ZipPartStream -Paths $Paths
-    }
+    $stream = Open-ZipStream -Paths $Paths
     try {
         $archive = New-Object System.IO.Compression.ZipArchive -ArgumentList @($stream,
             [System.IO.Compression.ZipArchiveMode]::Read, $false, [System.Text.Encoding]::UTF8)
@@ -2636,7 +2749,926 @@ function Format-EntryTime {
 #endregion FUNCTIONS: Intake
 
 #region FUNCTIONS: Staging
-# Change 1-staging: what the tools read, staged from the input.
+# Change 1-staging: what the tools read, staged from the input (ADR 0002,
+# 0003, 0009; ticket "Staging evidence for the tools").
+#
+# What a Velociraptor collection records of an upload, and how it stores one
+# by ranges (the knowledge base at c2d47083):
+# - uploads.json: JSON Lines, one row an upload, an index's own row (Type
+#   'idx') among them (run, offline collectors 0.77.3, ten collections,
+#   carried to 0.77.5, extrapolated). vfs_path: the host path. _Components:
+#   the stored name's parts unescaped, uploads and the accessor first; the
+#   stored name decoded part by part equalled them joined with '/' in all
+#   24,899 rows (inferred). file_size: the size when the copy was asked for.
+#   uploaded_size: the bytes the copy counted, which for a plain copy cut by
+#   the time limit is its last read alone (inferred, code of 0.77.5). A
+#   member can have no row (inferred).
+# - An upload stored by ranges is its ranges of data one after another, with
+#   an index beside it, its name with .idx added: {"ranges": [...]}, each
+#   range with file_offset (its data's place in the stored bytes, counted
+#   from the bytes read), original_offset (its place in the file),
+#   file_length (its data's length, none for a sparse range) and length (its
+#   length in the file); a field of value 0 is left out (run, 11 indexes of
+#   0.77.3; the meanings inferred, code of 0.77.4 and 0.77.5). Laid out so,
+#   uploads matched the host's files wherever that was tested (inferred,
+#   0.77.5, one live Windows 11 25H2 host).
+# - A range that reads short is logged in log.json ('Unable to fully copy
+#   range <range> in <stored name> - padding <n> bytes') and padded with
+#   zeros, which uploaded_size does not count, so later ranges' file_offset
+#   is wrong (inferred, code of 0.77.4 and 0.77.5: no run made one). Where
+#   the collection was cancelled, some or all of the zeros can be missing
+#   (inferred). No run made a cut upload with an index.
+
+$PaddingLogPhrase = 'Unable to fully copy range'
+$RangeIndexSuffix = '.idx'
+
+function ConvertFrom-StoredName {
+    # A stored name with each part unescaped, '/' between parts: a run of
+    # %XX is the UTF-8 bytes of what it stands for. $null where a % starts no
+    # %XX (upper-case hex) or the bytes are not UTF-8: such a name is tied
+    # to no row. The escaping: the knowledge base at c2d47083, inferred from
+    # the code of 0.77.4; the forms seen, run, ten collections. Pure.
+    param([string]$StoredName)
+    if ($StoredName -cmatch '%(?![0-9A-F]{2})') { return $null }
+    $strictUtf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
+    $decoded = New-Object System.Text.StringBuilder
+    foreach ($piece in [regex]::Split($StoredName, '((?:%[0-9A-F]{2})+)')) {
+        if ($piece.StartsWith('%')) {
+            $bytes = [byte[]]@($piece.Substring(1).Split('%') | ForEach-Object { [Convert]::ToByte($_, 16) })
+            try { $piece = $strictUtf8.GetString($bytes) } catch { return $null }
+        }
+        $null = $decoded.Append($piece)
+    }
+    return $decoded.ToString()
+}
+
+function Get-JsonField {
+    # A field of an object ConvertFrom-Json made; throws where it is absent.
+    param($JsonObject, [string]$Name)
+    $property = $JsonObject.PSObject.Properties[$Name]
+    if ($null -eq $property) { throw ('it has no {0}' -f $Name) }
+    return $property.Value
+}
+
+function ConvertTo-ByteCount {
+    # A number read from JSON as a count of bytes; throws for anything but a
+    # whole number of at least 0. Pure.
+    param($Value)
+    if (($Value -isnot [int] -and $Value -isnot [long]) -or $Value -lt 0) { throw ('''{0}'' is not a count of bytes' -f $Value) }
+    return [long]$Value
+}
+
+function ConvertFrom-UploadRecordText {
+    # uploads.json's rows by the upload they name: Rows, a dictionary (case
+    # kept) from the name ConvertFrom-StoredName gives to an array of
+    # @{ HostPath; FileSize; StoredSize }, an index's own rows left out; and
+    # Problems, one line for each line that could not be read. Pure.
+    param([string]$Text)
+    $rows = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    $problems = @()
+    $lineNumber = 0
+    foreach ($line in $Text.Split("`n")) {
+        $lineNumber++
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        try {
+            $record = ConvertFrom-Json -InputObject $line
+            $type = Get-JsonField $record 'Type'
+            if ($type -ceq 'idx') { continue }
+            if ($type -cne '') { throw ('its Type ''{0}'' is not known' -f $type) }
+            $row = @{
+                HostPath   = [string](Get-JsonField $record 'vfs_path')
+                FileSize   = ConvertTo-ByteCount (Get-JsonField $record 'file_size')
+                StoredSize = ConvertTo-ByteCount (Get-JsonField $record 'uploaded_size')
+            }
+            $name = @(Get-JsonField $record '_Components') -join '/'
+            if ($rows.ContainsKey($name)) { $rows[$name] = @($rows[$name]) + $row } else { $rows[$name] = @($row) }
+        } catch {
+            $problems += ('uploads.json line {0} could not be read: {1}' -f $lineNumber, $_.Exception.Message)
+        }
+    }
+    return @{ Rows = $rows; Problems = $problems }
+}
+
+function Select-PaddingLogMessage {
+    # The messages in log.json's text (JSON Lines, its field message) that
+    # say a range was not copied whole. A line that says so and cannot be
+    # read as JSON is given as it stands. Pure.
+    param([string]$Text)
+    foreach ($line in $Text.Split("`n")) {
+        if (-not $line.Contains($PaddingLogPhrase)) { continue }
+        try { $message = [string](Get-JsonField (ConvertFrom-Json -InputObject $line) 'message') } catch { $message = $line }
+        if ($message.Contains($PaddingLogPhrase)) { $message }
+    }
+}
+
+function Test-PaddingLogged {
+    # Whether one of -Messages (Select-PaddingLogMessage) names the upload:
+    # its stored name, or that after a '/', between ' in ' and ' - padding '.
+    # Matched from the end, so that a name holding ' in ' is matched whole.
+    # Pure.
+    param([string[]]$Messages, [string]$StoredName)
+    foreach ($message in $Messages) {
+        $nameEnd = $message.LastIndexOf(' - padding ', [StringComparison]::Ordinal)
+        if ($nameEnd -lt 0) { continue }
+        $upToName = $message.Substring(0, $nameEnd)
+        if ($upToName.EndsWith(' in ' + $StoredName, [StringComparison]::Ordinal) -or
+            $upToName.EndsWith(' in /' + $StoredName, [StringComparison]::Ordinal)) { return $true }
+    }
+    return $false
+}
+
+function ConvertFrom-RangeIndexText {
+    # An index's ranges in order, each @{ FileOffset; OriginalOffset;
+    # FileLength; Length }. Throws, saying why, where the index cannot be
+    # followed: another form, or ranges that do not cover the file one after
+    # another from its start. Pure.
+    param([string]$Text)
+    $fields = @{ file_offset = 'FileOffset'; original_offset = 'OriginalOffset'; file_length = 'FileLength'; length = 'Length' }
+    $index = ConvertFrom-Json -InputObject $Text
+    if ($null -eq $index -or (@($index.PSObject.Properties | ForEach-Object { $_.Name }) -join '|') -cne 'ranges') {
+        throw 'it is not one list of ranges'
+    }
+    $ranges = @()
+    $covered = [long]0
+    foreach ($entry in @(Get-JsonField $index 'ranges')) {
+        $number = $ranges.Count + 1
+        if ($entry -isnot [System.Management.Automation.PSCustomObject]) { throw ('its range {0} is not a range' -f $number) }
+        $range = @{ FileOffset = [long]0; OriginalOffset = [long]0; FileLength = [long]0; Length = [long]0 }
+        foreach ($property in $entry.PSObject.Properties) {
+            if (-not $fields.ContainsKey($property.Name)) { throw ('its range {0} has a field not known, {1}' -f $number, $property.Name) }
+            $range[$fields[$property.Name]] = ConvertTo-ByteCount $property.Value
+        }
+        if ($range.OriginalOffset -ne $covered) {
+            throw ('its range {0} starts at byte {1} of the file, the one before ends at {2}' -f $number,
+                (Format-Count $range.OriginalOffset), (Format-Count $covered))
+        }
+        if ($range.FileLength -ne 0 -and $range.FileLength -ne $range.Length) {
+            throw ('its range {0} is {1} bytes long and has {2} of data' -f $number, (Format-Count $range.Length), (Format-Count $range.FileLength))
+        }
+        $covered += $range.Length
+        $ranges += $range
+    }
+    if ($ranges.Count -eq 0) { throw 'it lists no range' }
+    return ,$ranges
+}
+
+function Get-UploadDecision {
+    # What is done with one stored upload, judged from lengths alone (ADR
+    # 0002, 0003). With an index, S the stored bytes' length, L its ranges of
+    # data added up, R what the collector recorded as stored:
+    #   cut     S = R, below L  laid out as far as its bytes go, whether or
+    #                           not the collector logged a range not whole
+    #   padded  S above R, or that log line in any other case: not staged
+    #   whole   S = L = R       laid out
+    #   anything else           not staged
+    # S against R, since the padding zeros are stored and not counted in R;
+    # R below L alone would not tell a padded file from a cut one. S = R
+    # below L: a copy cancelled in a range logs the line too, and none of
+    # the zeros were stored, so the bytes held are at their places (all
+    # inferred, the collector's code as read: no run made either).
+    # -Records: uploads.json's rows for it (ConvertFrom-UploadRecordText);
+    # -Ranges: its index's (ConvertFrom-RangeIndexText), $null with no index.
+    # Returns @{ Action; Cut; StoredLength; WholeLength; Reason }:
+    #   Action - 'read as stored', 'lay out' or 'not staged' (Processing FAIL)
+    #   Cut    - $true where the collection holds less than the file was
+    #            (Processing WARN); WholeLength then the length it falls
+    #            short of, StoredLength what is held of it
+    #   Reason - why, or $null for a whole file. On a file read and not cut,
+    #            what is not known of it: a Warnings line, no grade
+    # Pure.
+    param([long]$StoredLength, [object[]]$Records = @(), [object[]]$Ranges = $null, [bool]$PaddingLogged = $false)
+    $decision = @{ Action = 'not staged'; Cut = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
+    if ($Records.Count -gt 1) {
+        $decision.Reason = 'the collector''s uploads.json holds {0} rows for it: which lengths are its own is not known' -f $Records.Count
+        return $decision
+    }
+    if ($null -eq $Ranges) {
+        $decision.Action = 'read as stored'
+        if ($Records.Count -eq 0) {
+            $decision.Reason = 'the collector''s uploads.json holds no row for it: whether it is whole is not determined'
+            return $decision
+        }
+        $decision.WholeLength = $Records[0].FileSize
+        if ($StoredLength -lt $Records[0].FileSize) {
+            $decision.Cut = $true
+            $decision.Reason = 'stored shorter than the file: {0} of {1} bytes' -f (Format-Count $StoredLength), (Format-Count $Records[0].FileSize)
+        } elseif ($StoredLength -ne $Records[0].StoredSize) {
+            $decision.Reason = 'stored in {0} bytes, the collector recorded {1}' -f (Format-Count $StoredLength), (Format-Count $Records[0].StoredSize)
+        }
+        return $decision
+    }
+    if ($Records.Count -eq 0) {
+        $decision.Reason = 'stored by ranges, and no row of the collector''s uploads.json is there to check its index against'
+        return $decision
+    }
+    $dataLength = [long]0
+    $laidOutLength = [long]0
+    foreach ($range in $Ranges) {
+        $dataLength += $range.FileLength
+        $laidOutLength += $range.Length
+    }
+    $recordedLength = $Records[0].StoredSize
+    $lengths = '{0} bytes stored, {1} recorded as stored, {2} of data by its index' -f (Format-Count $StoredLength),
+        (Format-Count $recordedLength), (Format-Count $dataLength)
+    $cutWithNoPadding = $StoredLength -eq $recordedLength -and $StoredLength -lt $dataLength
+    if ($PaddingLogged -and -not $cutWithNoPadding) {
+        $decision.Reason = 'stored by ranges, and the collector logged a range it could not copy whole ({0})' -f $lengths
+    } elseif ($StoredLength -gt $recordedLength) {
+        $decision.Reason = ('stored by ranges, and longer than the collector recorded as stored, the sign of a range it padded: ' +
+            'later ranges'' places cannot be relied on ({0})') -f $lengths
+    } elseif ($StoredLength -lt $recordedLength -or $StoredLength -gt $dataLength) {
+        $decision.Reason = 'stored by ranges, and its lengths do not agree ({0})' -f $lengths
+    } else {
+        $problem = Get-RangeOffsetProblem -Ranges $Ranges -StoredLength $StoredLength
+        if ($null -ne $problem) {
+            $decision.Reason = 'stored by ranges, and its index cannot be followed: {0}' -f $problem
+            return $decision
+        }
+        $decision.Action = 'lay out'
+        $decision.WholeLength = $dataLength
+        if ($cutWithNoPadding) {
+            $decision.Cut = $true
+            $decision.Reason = 'stored by ranges, shorter than the file: {0} of {1} bytes of data; zeros stand for the rest' -f
+                (Format-Count $StoredLength), (Format-Count $dataLength)
+        } elseif ($laidOutLength -lt $Records[0].FileSize) {
+            $decision.Cut = $true
+            $decision.StoredLength = $laidOutLength
+            $decision.WholeLength = $Records[0].FileSize
+            $decision.Reason = 'stored by ranges that cover less than the file: {0} of {1} bytes' -f
+                (Format-Count $laidOutLength), (Format-Count $Records[0].FileSize)
+        }
+    }
+    return $decision
+}
+
+function Get-RangeOffsetProblem {
+    # Why the ranges' places in the stored bytes cannot be followed, or
+    # $null: each range's data starts where the data before it ends, and
+    # after a cut at the stored bytes' end, since the collector counts the
+    # places from what it read. Pure.
+    param([object[]]$Ranges, [long]$StoredLength)
+    $dataBefore = [long]0
+    for ($i = 0; $i -lt $Ranges.Count; $i++) {
+        $expected = [Math]::Min($dataBefore, $StoredLength)
+        if ($Ranges[$i].FileOffset -ne $expected) {
+            return ('range {0} is placed at stored byte {1}, the data before it ends at {2}' -f ($i + 1),
+                (Format-Count $Ranges[$i].FileOffset), (Format-Count $expected))
+        }
+        $dataBefore += $Ranges[$i].FileLength
+    }
+    return $null
+}
+
+function Write-LaidOutUpload {
+    # Writes to -Target the file an upload stored by ranges stands for: each
+    # range's data from -Source, read forward once, and zeros for a range
+    # with none and for data past -StoredLength (a cut file). The zeros are
+    # written, never left to the file system. Throws where the source ends
+    # before -StoredLength bytes. The ranges: judged by Get-UploadDecision.
+    param([System.IO.Stream]$Source, [System.IO.Stream]$Target, [object[]]$Ranges, [long]$StoredLength)
+    $buffer = New-Object byte[] 1048576
+    $zeros = New-Object byte[] 1048576
+    $storedLeft = $StoredLength
+    foreach ($range in $Ranges) {
+        $dataLeft = [Math]::Min($range.FileLength, $storedLeft)
+        $zerosLeft = $range.Length - $dataLeft
+        $storedLeft -= $dataLeft
+        while ($dataLeft -gt 0) {
+            $read = $Source.Read($buffer, 0, [int][Math]::Min([long]$buffer.Length, $dataLeft))
+            if ($read -le 0) { throw ('its stored bytes ended {0} bytes early' -f (Format-Count ($dataLeft + $storedLeft))) }
+            $Target.Write($buffer, 0, $read)
+            $dataLeft -= $read
+        }
+        while ($zerosLeft -gt 0) {
+            $count = [int][Math]::Min([long]$zeros.Length, $zerosLeft)
+            $Target.Write($zeros, 0, $count)
+            $zerosLeft -= $count
+        }
+    }
+}
+
+# The files a run reads: chosen from the listing alone, then staged. One
+# record a file, in $Run.FilesToRead (New-FileToRead): the steps that run
+# the tools read each file at its ReadPath and no other. In an extracted
+# collection an upload stored by ranges stays in its folder as its bare
+# ranges: that folder is never given to a tool whole where a record in it
+# has another ReadPath, or none.
+
+function New-FileToRead {
+    # A record of $Run.FilesToRead, before staging.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$File, [string]$StoredName, [string]$Kind, [string]$Role, $HostPath, [bool]$Beside)
+    return @{
+        InputPath    = $File.Path       # its path in the input, as listed
+        StoredName   = $StoredName      # the same from the collection's root, '/' between parts
+        Kind         = $Kind            # the kind of input file ($ToolTable, Reads)
+        Role         = $Role            # 'event log', 'hive' or 'hive log'
+        Hive         = $null            # a hive log's hive: its record
+        HostPath     = $HostPath        # its path on the examined host, or $null (loose files)
+        Length       = $File.Length     # its length as the input stores it
+        Beside       = $Beside          # whether it is a loose file beside a collection
+        Index        = $null            # its index's listing row, where it is stored by ranges
+        SetCopied    = $false           # an event log, or a hive for its logs too: whether it is not read in place, one
+                                        # of them stored by ranges, or a log of the hive's not staged (Set-FileDecision)
+        Decision     = $null            # what is done with it, and why (Get-UploadDecision's form, and its Ranges)
+        # Set by staging:
+        How          = $null            # 'in place', 'extracted', 'laid out', 'copied', 'not staged' (Processing
+                                        # FAIL) or 'not needed' (its tool is not run, at the analyst's request)
+        ReadPath     = $null            # where a tool reads it (\\?\ form); $null where it is not read
+        Reason       = $null            # why it was not staged, is cut, or what is not known of it
+    }
+}
+
+$RoleArtefacts = @{
+    'event log' = 'an event log'; 'hive' = 'a registry hive'; 'hive log' = 'a registry hive''s transaction log'
+}
+
+function Get-SourcePathText {
+    # A file's source path as not-read.csv gives it. Pure.
+    param([hashtable]$File)
+    if ($null -eq $File.HostPath) { return 'not determined (a loose file)' }
+    return $File.HostPath
+}
+
+function Get-StoredHostPath {
+    # The host path (<letter>:\...) a collection's stored name stands for,
+    # the device form's \\.\ left out; $null where it stands for none. Pure.
+    param([string]$StoredName)
+    $decoded = ConvertFrom-StoredName -StoredName $StoredName
+    if ($null -eq $decoded) { return $null }
+    $uploadsFolder = [regex]::Escape($VelociraptorCollectionRoot[0]['UploadsFolder'])
+    if ($decoded -notmatch ('^{0}[^/]+/(?:\\\\\.\\)?(?<path>[a-z]:/.+)$' -f $uploadsFolder)) { return $null }
+    return $Matches['path'].Replace('/', '\')
+}
+
+function Select-FileToRead {
+    # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
+    # in a collection by name and host path; loose files, beside a
+    # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
+    # Log }: records in the listing's order, each hive followed by its logs
+    # (the files beside it of its name with .LOG, .LOG1 or .LOG2); rows for
+    # not-read.csv for the logs with no hive beside them; the listing rows of
+    # the collector's uploads.json and log.json. -CollectionRoot: the folder
+    # of the input an extracted collection's root is, '' where it is the
+    # input itself; its stored names are taken from there. Pure.
+    param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [string]$CollectionRoot = '')
+    $byRole = @{}
+    foreach ($role in $RoleArtefacts.Keys) { $byRole[$role] = New-Object 'System.Collections.Generic.List[object]' }
+    $rootPrefix = "$CollectionRoot".Replace('\', '/').TrimEnd('/')
+    if ($rootPrefix -ne '') { $rootPrefix += '/' }
+    $indexes = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    $collectorFiles = @{}
+    foreach ($file in $Files) {
+        $storedName = $file.Path.Replace('\', '/')
+        $inCollection = $Recognised -and -not $file.ContainsKey('Beside') -and
+            $storedName.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)
+        if ($inCollection) { $storedName = $storedName.Substring($rootPrefix.Length) }
+        if ($storedName.EndsWith($RangeIndexSuffix, [StringComparison]::OrdinalIgnoreCase)) {
+            $indexes[('{0}|{1}' -f $inCollection, $storedName)] = $file
+            continue
+        }
+        if ($inCollection -and -not $storedName.Contains('/')) { $collectorFiles[$storedName] = $file; continue }
+        $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
+        foreach ($rule in $Rules) {
+            if ($name -notmatch $rule['NamePattern']) { continue }
+            if ($Matches.ContainsKey('log')) { $role = 'hive log' } elseif ($Matches.ContainsKey('hive')) { $role = 'hive' } else { $role = 'event log' }
+            $hostPath = $null
+            if ($inCollection) {
+                $hostPath = Get-StoredHostPath -StoredName $storedName
+                if ($null -eq $hostPath -or $hostPath.Substring(3, [Math]::Max(0, $hostPath.LastIndexOf('\') - 3)) -ne $rule['HostFolder']) { continue }
+            }
+            $byRole[$role].Add((New-FileToRead -File $file -StoredName $storedName -Kind $rule['Kind'] -Role $role -HostPath $hostPath `
+                -Beside ($Recognised -and -not $inCollection)))
+            break
+        }
+    }
+    $logsByHive = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($log in $byRole['hive log']) {
+        $key = '{0}|{1}' -f $log.Beside, $log.StoredName.Substring(0, $log.StoredName.LastIndexOf('.'))
+        if ($logsByHive.ContainsKey($key)) { $logsByHive[$key] = @($logsByHive[$key]) + $log } else { $logsByHive[$key] = @($log) }
+    }
+    $chosen = New-Object 'System.Collections.Generic.List[object]'
+    foreach ($eventLog in $byRole['event log']) { $chosen.Add($eventLog) }
+    foreach ($hive in $byRole['hive']) {
+        $chosen.Add($hive)
+        $key = '{0}|{1}' -f $hive.Beside, $hive.StoredName
+        if (-not $logsByHive.ContainsKey($key)) { continue }
+        foreach ($log in @($logsByHive[$key] | Where-Object { $null -eq $_.Hive })) {
+            $log.Hive = $hive
+            $chosen.Add($log)
+        }
+    }
+    foreach ($file in $chosen) {
+        $indexKey = '{0}|{1}{2}' -f ($Recognised -and -not $file.Beside), $file.StoredName, $RangeIndexSuffix
+        if (-not $indexes.ContainsKey($indexKey)) { continue }
+        $file.Index = $indexes[$indexKey]
+        if ($null -ne $file.Hive) { $file.Hive.SetCopied = $true } else { $file.SetCopied = $true }
+    }
+    $notRead = @(foreach ($log in $byRole['hive log']) {
+        if ($null -eq $log.Hive) {
+            New-NotReadRow -Path $log.InputPath -SourcePath (Get-SourcePathText $log) `
+                -Artefact $RoleArtefacts['hive log'] -Reason 'no hive of its name beside it'
+        }
+    })
+    return @{
+        Files = $chosen; NotRead = $notRead
+        UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
+        Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
+    }
+}
+
+function Invoke-FileChoice {
+    # The step 'choosing the files to read': keeps the files in
+    # $Run.FilesToRead and their kinds in $Run.KindsInInput, for the tools.
+    # Reads no file.
+    param([hashtable]$Run)
+    # CollectionRoot may be absent from the intake: $null is then taken as ''.
+    $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
+        -CollectionRoot $Run.Intake['CollectionRoot']
+    $Run.FilesToRead = $chosen.Files
+    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
+    $Run.KindsInInput = @($chosen.Files | ForEach-Object { $_.Kind } | Sort-Object -Unique)
+    foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
+    $counts = @(foreach ($role in @('event log', 'hive', 'hive log')) {
+        $ofRole = @($chosen.Files | Where-Object { $_.Role -eq $role })
+        '{0}: {1}' -f $role, (Format-Count $ofRole.Count)
+    })
+    Write-RunLogField 'Files to read' ($counts -join "`n")
+}
+
+function New-Crc32Stream {
+    # The compiled Crc32Stream over a stream: reads it, and keeps the CRC-32
+    # of what was read.
+    param([System.IO.Stream]$Source)
+    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq 'Crc32Stream' })[0]
+    $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
+    return (New-Object -TypeName $typeName -ArgumentList $Source)
+}
+
+function Read-StreamPart {
+    # -Count bytes of a stream from -Offset; throws where it ends before.
+    param([System.IO.Stream]$Stream, [long]$Offset, [int]$Count)
+    if ($Offset -lt 0 -or $Offset + $Count -gt $Stream.Length) { throw 'the zip''s directory lies outside the zip' }
+    $bytes = New-Object byte[] $Count
+    $Stream.Position = $Offset
+    $filled = 0
+    while ($filled -lt $Count) {
+        $read = $Stream.Read($bytes, $filled, $Count - $filled)
+        if ($read -le 0) { throw 'the zip ended before its directory did' }
+        $filled += $read
+    }
+    return ,$bytes
+}
+
+function Get-ZipDirectoryCrc32 {
+    # Each entry's name and CRC-32 as the zip's central directory records
+    # them, in its order: @{ Names; Crc32s }. .NET Framework's zip reader
+    # neither checks a CRC-32 nor gives the recorded one. The layout: PKWARE's
+    # APPNOTE.TXT 4.3.12 (an entry), 4.3.14 to 4.3.16 (the directory's end,
+    # Zip64's among them). Throws where the directory does not follow it.
+    param([System.IO.Stream]$Stream)
+    # The end record is 22 bytes and a comment of at most 65,535.
+    $tailLength = [int][Math]::Min($Stream.Length, [long]65557)
+    $tailStart = $Stream.Length - $tailLength
+    $tail = Read-StreamPart -Stream $Stream -Offset $tailStart -Count $tailLength
+    $end = $tailLength - 22
+    while ($end -ge 0 -and [BitConverter]::ToUInt32($tail, $end) -ne 0x06054b50) { $end-- }
+    if ($end -lt 0) { throw 'the zip''s directory has no end record' }
+    $count = [long][BitConverter]::ToUInt16($tail, $end + 10)
+    $size = [long][BitConverter]::ToUInt32($tail, $end + 12)
+    $start = [long][BitConverter]::ToUInt32($tail, $end + 16)
+    # A field at its highest value stands for the Zip64 end record's.
+    if ($count -eq [uint16]::MaxValue -or $size -eq [uint32]::MaxValue -or $start -eq [uint32]::MaxValue) {
+        $locator = Read-StreamPart -Stream $Stream -Offset ($tailStart + $end - 20) -Count 20
+        if ([BitConverter]::ToUInt32($locator, 0) -ne 0x07064b50) { throw 'the zip''s Zip64 directory is not found' }
+        $record = Read-StreamPart -Stream $Stream -Offset ([BitConverter]::ToInt64($locator, 8)) -Count 56
+        if ([BitConverter]::ToUInt32($record, 0) -ne 0x06064b50) { throw 'the zip''s Zip64 directory is not found' }
+        $count = [BitConverter]::ToInt64($record, 32)
+        $size = [BitConverter]::ToInt64($record, 40)
+        $start = [BitConverter]::ToInt64($record, 48)
+    }
+    $directory = Read-StreamPart -Stream $Stream -Offset $start -Count $size
+    $names = New-Object 'System.Collections.Generic.List[string]'
+    $crc32s = New-Object 'System.Collections.Generic.List[uint32]'
+    $at = 0
+    for ($i = [long]0; $i -lt $count; $i++) {
+        if ($at + 46 -gt $directory.Length -or [BitConverter]::ToUInt32($directory, $at) -ne 0x02014b50) {
+            throw ('entry {0} of the zip''s directory cannot be read' -f ($i + 1))
+        }
+        $nameLength = [BitConverter]::ToUInt16($directory, $at + 28)
+        $crc32s.Add([BitConverter]::ToUInt32($directory, $at + 16))
+        $names.Add([System.Text.Encoding]::UTF8.GetString($directory, $at + 46, $nameLength))
+        $at += 46 + $nameLength + [BitConverter]::ToUInt16($directory, $at + 30) + [BitConverter]::ToUInt16($directory, $at + 32)
+    }
+    return @{ Names = $names; Crc32s = $crc32s }
+}
+
+function Open-InputSource {
+    # The input opened for reading its files: @{ Intake; Stream; Archive;
+    # Entries }, the last three $null where nothing is read from a zip.
+    # Entries: a zip's entries by name, each @{ Entry; Crc32 }, Crc32 the
+    # recorded one with -CheckCrc32, else $null; $null for a name two entries
+    # share. Throws where the zip's directory read for the CRC-32s is not
+    # the one .NET's zip reader read. Close with Close-InputSource.
+    param([hashtable]$Intake, [bool]$CheckCrc32)
+    $source = @{ Intake = $Intake; Stream = $null; Archive = $null; Entries = $null }
+    if ($Intake.ZipParts.Count -eq 0) { return $source }
+    Add-Type -AssemblyName System.IO.Compression
+    $source.Stream = Open-ZipStream -Paths $Intake.ZipParts
+    try {
+        if ($CheckCrc32) { $recorded = Get-ZipDirectoryCrc32 -Stream $source.Stream }
+        $source.Archive = New-Object System.IO.Compression.ZipArchive -ArgumentList @($source.Stream,
+            [System.IO.Compression.ZipArchiveMode]::Read, $false, [System.Text.Encoding]::UTF8)
+        $source.Entries = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+        $entries = $source.Archive.get_Entries()   # not the property: Get-ZipListing says why
+        if ($CheckCrc32 -and $recorded.Names.Count -ne $entries.Count) { throw 'the zip''s directory was read in two ways that differ' }
+        for ($i = 0; $i -lt $entries.Count; $i++) {
+            $name = $entries[$i].FullName
+            $crc32 = $null
+            if ($CheckCrc32) {
+                if (-not $name.Equals($recorded.Names[$i])) { throw 'the zip''s directory was read in two ways that differ' }
+                $crc32 = $recorded.Crc32s[$i]
+            }
+            if ($source.Entries.ContainsKey($name)) { $source.Entries[$name] = $null } else { $source.Entries[$name] = @{ Entry = $entries[$i]; Crc32 = $crc32 } }
+        }
+    } catch {
+        Close-InputSource -Source $source
+        throw
+    }
+    return $source
+}
+
+function Close-InputSource {
+    param([hashtable]$Source)
+    if ($null -ne $Source.Archive) { $Source.Archive.Dispose() }
+    if ($null -ne $Source.Stream) { $Source.Stream.Dispose() }
+}
+
+function Test-InZip {
+    # Whether a listed file is an entry of the input's zip, not a file on
+    # disk. Pure.
+    param([hashtable]$Intake, [bool]$Beside)
+    return ($Intake.ZipParts.Count -gt 0 -and -not $Beside)
+}
+
+function Get-InputFilePath {
+    # Where a listed file on disk is, as an extended-length path. Pure.
+    param([hashtable]$Intake, [string]$InputPath)
+    $root = ConvertTo-ExtendedLengthPath $Intake.InputPath
+    if ($Intake.Packing -eq 'file') { return $root }
+    return $root.TrimEnd('\') + '\' + $InputPath
+}
+
+function Copy-InputFile {
+    # Copies one file of the input to -Target, laid out where -Ranges gives
+    # its ranges, and throws where what was read is not the file as listed:
+    # another length than -Length, or another CRC-32 than the zip records
+    # (where Open-InputSource was asked for them). .NET Framework's zip
+    # reader reports neither.
+    param([hashtable]$Source, [string]$InputPath, [bool]$Beside, [long]$Length, [System.IO.Stream]$Target, [object[]]$Ranges = $null)
+    $crc32 = $null
+    if (Test-InZip -Intake $Source.Intake -Beside $Beside) {
+        $entry = $Source.Entries[$InputPath]
+        if ($null -eq $entry) { throw 'the zip holds two entries of its name' }
+        $crc32 = $entry.Crc32
+        $stored = $entry.Entry.Open()
+    } else {
+        $stored = [System.IO.File]::Open((Get-InputFilePath -Intake $Source.Intake -InputPath $InputPath),
+            [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    }
+    try {
+        $reader = $stored
+        if ($null -ne $crc32) { $reader = New-Crc32Stream -Source $stored }
+        if ($null -ne $Ranges) {
+            Write-LaidOutUpload -Source $reader -Target $Target -Ranges $Ranges -StoredLength $Length
+            if ($reader.ReadByte() -ne -1) { throw ('it holds more than the {0} bytes listed' -f (Format-Count $Length)) }
+        } else {
+            $reader.CopyTo($Target, 1048576)
+            if ($Target.Length -ne $Length) {
+                throw ('{0} bytes of it could be read, {1} are listed' -f (Format-Count $Target.Length), (Format-Count $Length))
+            }
+        }
+        if ($null -ne $crc32 -and $reader.Crc32 -ne $crc32) {
+            throw ('damaged in the zip: its CRC-32 is {0:x8}, the zip records {1:x8}' -f $reader.Crc32, $crc32)
+        }
+    } finally {
+        $stored.Dispose()
+    }
+}
+
+function Read-InputText {
+    # A small file of the input (a record of the collector's) as UTF-8 text,
+    # checked as Copy-InputFile checks it. -File: its listing row.
+    param([hashtable]$Source, [hashtable]$File)
+    $bytes = New-Object System.IO.MemoryStream
+    Copy-InputFile -Source $Source -InputPath $File.Path -Beside $File.ContainsKey('Beside') -Length $File.Length -Target $bytes
+    return [System.Text.Encoding]::UTF8.GetString($bytes.ToArray())
+}
+
+function Read-UploadRecord {
+    # What the collector recorded of its uploads: @{ Rows; PaddingMessages;
+    # Problems }, from uploads.json and log.json (their listing rows, $null
+    # where the input is no collection). A file that cannot be read is a
+    # problem named, and what it records is not known.
+    param([hashtable]$Source, [hashtable]$CollectorRecords)
+    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @() }
+    if ($null -ne $CollectorRecords.Uploads) {
+        try {
+            $uploads = ConvertFrom-UploadRecordText -Text (Read-InputText -Source $Source -File $CollectorRecords.Uploads)
+            $records.Rows = $uploads.Rows
+            $records.Problems += $uploads.Problems
+        } catch {
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, $_.Exception.Message)
+        }
+    }
+    if ($null -ne $CollectorRecords.Log) {
+        try {
+            $records.PaddingMessages = @(Select-PaddingLogMessage -Text (Read-InputText -Source $Source -File $CollectorRecords.Log))
+        } catch {
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Log.Path, $_.Exception.Message)
+        }
+    }
+    return $records
+}
+
+function Get-FileDecision {
+    # What is done with one file to read, in Get-UploadDecision's form. A
+    # loose file has no record to judge it by: read as stored, or, with an
+    # index beside it, not staged.
+    param([hashtable]$Source, [hashtable]$File, [hashtable]$UploadRecords)
+    $ranges = $null
+    if ($null -ne $File.Index) {
+        try {
+            $ranges = ConvertFrom-RangeIndexText -Text (Read-InputText -Source $Source -File $File.Index)
+        } catch {
+            return @{ Action = 'not staged'; Cut = $false; StoredLength = $File.Length; WholeLength = $null
+                Reason = 'stored by ranges, and its index cannot be followed: {0}' -f $_.Exception.Message }
+        }
+    } elseif ($File.Beside -or -not $Source.Intake.Recognised) {
+        return @{ Action = 'read as stored'; Cut = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
+    }
+    $rows = @()
+    $name = ConvertFrom-StoredName -StoredName $File.StoredName
+    if ($null -ne $name -and -not $File.Beside -and $UploadRecords.Rows.ContainsKey($name)) { $rows = @($UploadRecords.Rows[$name]) }
+    $paddingLogged = Test-PaddingLogged -Messages $UploadRecords.PaddingMessages -StoredName $File.StoredName
+    $decision = Get-UploadDecision -StoredLength $File.Length -Records $rows -Ranges $ranges -PaddingLogged $paddingLogged
+    $decision['Ranges'] = $ranges
+    return $decision
+}
+
+function Set-FileDecision {
+    # Decides what is done with each of $Run.FilesToRead: 'not needed' where
+    # the run goes on without the tool that reads it; not staged where names
+    # in the zip differ by letter case alone, or not at all, since the
+    # working folder holds one of them; else by Get-FileDecision. A hive one
+    # of whose logs is not staged is not read in place, where RECmd would
+    # find that log beside it: its set is copied without the log.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Run, [hashtable]$Source, [hashtable]$UploadRecords)
+    $kindsNotNeeded = @($ToolTable | Where-Object { $Run.ToolsGoneWithout -contains $_['Name'] } | ForEach-Object { $_['Reads'] })
+    $nameCounts = New-Object 'System.Collections.Generic.Dictionary[string,int]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($file in $Run.FilesToRead) {
+        if (-not (Test-InZip -Intake $Run.Intake -Beside $file.Beside)) { continue }
+        if ($nameCounts.ContainsKey($file.StoredName)) { $nameCounts[$file.StoredName] += 1 } else { $nameCounts[$file.StoredName] = 1 }
+    }
+    foreach ($file in $Run.FilesToRead) {
+        if ($kindsNotNeeded -contains $file.Kind) {
+            $file.How = 'not needed'
+            $file.Reason = 'its tool was not found and is not run, at the analyst''s request'
+        } elseif ((Test-InZip -Intake $Run.Intake -Beside $file.Beside) -and $nameCounts[$file.StoredName] -gt 1) {
+            $file.Decision = @{ Action = 'not staged'; Cut = $false; StoredLength = $file.Length; WholeLength = $null
+                Reason = 'the zip holds {0} entries of this name, letter case aside' -f $nameCounts[$file.StoredName] }
+        } else {
+            $file.Decision = Get-FileDecision -Source $Source -File $file -UploadRecords $UploadRecords
+        }
+        if ($null -ne $file.Hive -and $null -ne $file.Decision -and $file.Decision.Action -eq 'not staged') { $file.Hive.SetCopied = $true }
+    }
+}
+
+function New-WorkingFolder {
+    # Makes the working folder in %TEMP%, noctuary_<start>Z_<random>, and
+    # returns its path. Never inside the input, by where both lead, and
+    # never one already there: New-Item throws, and no run touches another's.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The run''s own temporary folder; noctuary declares no -WhatIf (no ShouldProcess support).')]
+    param([string]$TempFolder, [DateTime]$StartUtc, [string]$InputPath)
+    $name = '{0}_{1}' -f (Get-RunFolderName -StartUtc $StartUtc), [Guid]::NewGuid().ToString('N').Substring(0, 8)
+    $folder = [System.IO.Path]::Combine([System.IO.Path]::GetFullPath($TempFolder), $name)
+    if (Test-PathInside -Path (Get-FinalPathToCreate -Path $folder) -Folder (Get-FinalPath -Path $InputPath)) {
+        throw ('the working folder would sit inside the input: %TEMP% is {0}' -f $TempFolder)
+    }
+    $null = New-Item -ItemType Directory -Path $folder
+    return $folder
+}
+
+function Remove-WorkingFolder {
+    # Removes the run's working folder, where it made one: called by
+    # Complete-Run, which every ending goes through, and not a step, since no
+    # step runs after a stop. Never throws: a failure is kept in
+    # $Run.WorkingFolderNotRemoved, for the Warnings, and in run.log. The
+    # folder is forgotten last, so that where an interruption cuts this
+    # short, the ending that follows it removes what is left.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The run''s own temporary folder; noctuary declares no -WhatIf (no ShouldProcess support).')]
+    param([hashtable]$Run)
+    if ($null -eq $Run.WorkingFolder) { return }
+    $folder = $Run.WorkingFolder
+    $extendedPath = ConvertTo-ExtendedLengthPath $folder
+    try {
+        if ([System.IO.Directory]::Exists($extendedPath)) { [System.IO.Directory]::Delete($extendedPath, $true) }
+        $outcome = '{0}: removed' -f $folder
+    } catch {
+        $outcome = '{0}: could not be removed, and may hold copies of evidence: {1}' -f $folder, $_.Exception.Message
+        $Run.WorkingFolderNotRemoved = $outcome
+    }
+    try {
+        Write-RunLogField 'Working folder' $outcome
+    } catch {
+        if ($null -ne $Run.WorkingFolderNotRemoved) { $Run.WorkingFolderNotRemoved = '{0} (run.log: {1})' -f $outcome, $_.Exception.Message }
+    }
+    $Run.WorkingFolder = $null
+}
+
+function Get-WorkingFileProblem {
+    # Why a stored name cannot be a path below the working folder, or $null:
+    # each part a name Windows can hold through a \\?\ path, so none leads
+    # out of the folder or into a file's alternate stream. Reserved names and
+    # a trailing dot or space are such names. Pure.
+    param([string]$StoredName)
+    foreach ($part in $StoredName.Split('/')) {
+        if ($part -eq '' -or $part -eq '.' -or $part -eq '..' -or $part.Length -gt 255 -or $part -match '[\x00-\x1F<>:"|?*\\]') {
+            return ('its name cannot be a path on Windows, at the part ''{0}''' -f $part)
+        }
+    }
+    return $null
+}
+
+function Save-WorkingFile {
+    # Copies one file to read into the working folder, under its stored
+    # name, and returns its path (\\?\ form). Written under another name and
+    # moved to its own once Copy-InputFile's checks passed, so that a file
+    # that failed is never found beside a hive as its log. What a failure
+    # leaves goes with the working folder.
+    param([hashtable]$Source, [hashtable]$File, [object[]]$Ranges, [string]$WorkingFolder)
+    $problem = Get-WorkingFileProblem -StoredName $File.StoredName
+    if ($null -ne $problem) { throw $problem }
+    $root = ConvertTo-ExtendedLengthPath $WorkingFolder
+    $unchecked = '{0}\unchecked-{1}' -f $root, [Guid]::NewGuid().ToString('N')
+    $target = $root + '\' + $File.StoredName.Replace('/', '\')
+    $stream = [System.IO.File]::Open($unchecked, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
+    try {
+        Copy-InputFile -Source $Source -InputPath $File.InputPath -Beside $File.Beside -Length $File.Length -Target $stream -Ranges $Ranges
+        $stream.Flush()
+    } finally {
+        $stream.Dispose()
+    }
+    $null = [System.IO.Directory]::CreateDirectory($target.Substring(0, $target.LastIndexOf('\')))
+    [System.IO.File]::Move($unchecked, $target)
+    return $target
+}
+
+function Test-DiskFull {
+    # Whether an error, or one it wraps, is Windows' own for a full volume:
+    # ERROR_DISK_FULL (112) or ERROR_HANDLE_DISK_FULL (39), as an HRESULT.
+    # Pure.
+    param([System.Exception]$Exception)
+    while ($null -ne $Exception) {
+        if ($Exception.HResult -eq -2147024784 -or $Exception.HResult -eq -2147024857) { return $true }
+        $Exception = $Exception.InnerException
+    }
+    return $false
+}
+
+function Get-VolumeFreeSpace {
+    # The free bytes this account can use on a path's volume, by its drive
+    # letter; $null where that cannot be determined (a share among them).
+    param([string]$Path)
+    try {
+        $root = [System.IO.Path]::GetPathRoot($Path)
+        if ($root -notmatch '^[a-z]:\\$') { return $null }
+        return (New-Object System.IO.DriveInfo -ArgumentList $root).AvailableFreeSpace
+    } catch {
+        return $null
+    }
+}
+
+function Get-FreeSpaceWarning {
+    # A line for each of -Places (@{ Name; Path; FreeBytes }) whose volume
+    # has less than -LeastBytes free, or whose free space is not determined.
+    # Pure.
+    param([object[]]$Places, [long]$LeastBytes)
+    foreach ($place in $Places) {
+        if ($null -eq $place.FreeBytes) {
+            'the free space for {0} is not determined ({1})' -f $place.Name, $place.Path
+        } elseif ($place.FreeBytes -lt $LeastBytes) {
+            'little free space for {0}: {1} bytes, less than {2} ({3})' -f $place.Name, (Format-Count $place.FreeBytes),
+                (Format-Count $LeastBytes), $place.Path
+        }
+    }
+}
+
+function Invoke-Staging {
+    # The step 'staging the files': gives each of $Run.FilesToRead the path a
+    # tool reads it at. A file on disk is read where it is; a zip's entries
+    # are extracted into the working folder, and an upload stored by ranges
+    # is laid out there, its hive or its hive logs with it. A hive with a log
+    # that is not staged is copied there too, without that log: RECmd looks
+    # for a hive's logs in the hive's own folder (the knowledge base at
+    # c2d47083, inferred from its code, 2026.11.0). A file that fails is
+    # named and not read, and the run goes on; a full volume stops it.
+    # Change 1-prompts asks a prompted run whether to go on with little free
+    # space; until then every run goes on, with the warning.
+    param([hashtable]$Run)
+    $tempFolder = [System.IO.Path]::GetTempPath()
+    $Run.FreeSpaceWarnings = @(Get-FreeSpaceWarning -LeastBytes $FreeSpaceLeastBytes -Places @(
+        @{ Name = 'the working folder'; Path = $tempFolder; FreeBytes = Get-VolumeFreeSpace -Path $tempFolder }
+        @{ Name = 'the run folder'; Path = $Run.Folder; FreeBytes = Get-VolumeFreeSpace -Path $Run.Folder }))
+    foreach ($warning in $Run.FreeSpaceWarnings) { Write-RunLogField 'Free space' $warning }
+
+    # An entry of a zip that matched its reference hash is not checked again
+    # (ADR 0009). No check's result by here is no match.
+    $checkCrc32 = $null -eq $Run['IntakeCheck'] -or $Run['IntakeCheck']['Result'] -ne 'verified'
+    $source = Open-InputSource -Intake $Run.Intake -CheckCrc32 $checkCrc32
+    try {
+        $uploadRecords = Read-UploadRecord -Source $source -CollectorRecords $Run.CollectorRecords
+        $Run.CollectorRecordProblems = $uploadRecords.Problems
+        Set-FileDecision -Run $Run -Source $source -UploadRecords $uploadRecords
+        foreach ($file in $Run.FilesToRead) {
+            if ($file.How -eq 'not needed') { continue }
+            if ($null -ne $file.Hive) { $setCopied = $file.Hive.SetCopied } else { $setCopied = $file.SetCopied }
+            $file.Reason = $file.Decision.Reason
+            if ($file.Decision.Action -eq 'not staged') {
+                $file.How = 'not staged'
+            } elseif ($null -ne $file.Hive -and $file.Hive.How -eq 'not staged') {
+                $file.How = 'not staged'
+                $file.Reason = 'its hive was not staged'
+            } elseif (-not $setCopied -and -not (Test-InZip -Intake $Run.Intake -Beside $file.Beside)) {
+                $file.How = 'in place'
+                $file.ReadPath = Get-InputFilePath -Intake $Run.Intake -InputPath $file.InputPath
+            } else {
+                if ($null -eq $Run.WorkingFolder) {
+                    $Run.WorkingFolder = New-WorkingFolder -TempFolder $tempFolder -StartUtc $Run.StartUtc -InputPath $Run.Intake.InputPath
+                    Write-RunLogField 'Working folder' $Run.WorkingFolder
+                }
+                try {
+                    $file.ReadPath = Save-WorkingFile -Source $source -File $file -Ranges $file.Decision['Ranges'] -WorkingFolder $Run.WorkingFolder
+                    if ($file.Decision.Action -eq 'lay out') { $file.How = 'laid out' }
+                    elseif (Test-InZip -Intake $Run.Intake -Beside $file.Beside) { $file.How = 'extracted' }
+                    else { $file.How = 'copied' }
+                } catch {
+                    if (Test-DiskFull -Exception $_.Exception) {
+                        throw ('no space left in the working folder {0} for {1}: {2}' -f $Run.WorkingFolder, $file.InputPath, $_.Exception.Message)
+                    }
+                    $file.How = 'not staged'
+                    $file.Reason = $_.Exception.GetBaseException().Message
+                }
+            }
+        }
+    } finally {
+        Close-InputSource -Source $source
+    }
+    Write-StagingRecord -Run $Run -Crc32Checked $checkCrc32 -PaddingMessages $uploadRecords.PaddingMessages
+}
+
+function Write-StagingRecord {
+    # The run log's lines on staging: how many files were staged how, what
+    # was checked, each file cut or not staged with its reason, and what is
+    # not known, once for all the files it is not known of. Each file not
+    # read also goes to not-read.csv.
+    param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages)
+    $counts = @($Run.FilesToRead | Group-Object { $_.How } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
+    if ($counts.Count -eq 0) { $counts = @('no file') }
+    Write-RunLogField 'Staged' ($counts -join "`n")
+    if ($Run.Intake.ZipParts.Count -gt 0) {
+        if ($Crc32Checked) { $checked = 'each entry read, against the zip''s record of it' } else { $checked = 'not checked: the zip matched its reference hash' }
+        Write-RunLogField 'CRC-32' $checked
+    }
+    if ($null -ne $PaddingMessages -and $PaddingMessages.Count -gt 0) {
+        Write-RunLogField 'Padded' ('{0} ranges of uploads the collector logged as not copied whole' -f (Format-Count $PaddingMessages.Count))
+    }
+    $problems = @($Run.CollectorRecordProblems)
+    if ($problems.Count -gt 0) {
+        $shown = @($problems | Select-Object -First $CollectorRecordProblemsShown)
+        if ($problems.Count -gt $shown.Count) { $shown += ('and {0} more' -f (Format-Count ($problems.Count - $shown.Count))) }
+        Write-RunLogField 'Records' ($shown -join "`n")
+    }
+    $notKnown = [ordered]@{}
+    foreach ($file in $Run.FilesToRead) {
+        if ($file.How -eq 'not staged' -or $file.How -eq 'not needed') {
+            Add-NotReadRow -Path $Run.NotReadPath -Row (New-NotReadRow -Path $file.InputPath -SourcePath (Get-SourcePathText $file) `
+                -Artefact $RoleArtefacts[$file.Role] -Reason $file.Reason)
+            if ($file.How -eq 'not staged') { Write-RunLogField 'Not staged' ("{0}`n{1}" -f $file.InputPath, $file.Reason) }
+        } elseif ($file.Decision.Cut) {
+            Write-RunLogField 'Cut' ("{0}`n{1}" -f $file.InputPath, $file.Reason)
+        } elseif ($null -ne $file.Reason) {
+            if (-not $notKnown.Contains($file.Reason)) { $notKnown[$file.Reason] = @() }
+            $notKnown[$file.Reason] += $file.InputPath
+        }
+    }
+    foreach ($reason in $notKnown.Keys) { Write-RunLogField 'Read, but' ((@($reason) + $notKnown[$reason]) -join "`n") }
+}
 #endregion FUNCTIONS: Staging
 
 #region FUNCTIONS: Tools
@@ -3238,10 +4270,12 @@ function Write-ConsoleEnd {
 }
 
 function Complete-Run {
-    # The one exit path: derives the outcome, ends the run log once it is
-    # open, ends the console, and returns the exit code for MAIN's exit.
-    # A run log that cannot be ended stops the run (a failed write).
+    # The one exit path: removes the working folder, derives the outcome,
+    # ends the run log once it is open, ends the console, and returns the
+    # exit code for MAIN's exit. A run log that cannot be ended stops the
+    # run (a failed write).
     param([hashtable]$Run)
+    Remove-WorkingFolder -Run $Run
     $outcome = Get-RunOutcome -Stopped ($null -ne $Run.StopCause) -CheckStatuses $Run.CheckStatuses
     if ($null -ne $script:RunLogPath) {
         try {
@@ -3356,9 +4390,11 @@ try {
     # On a mismatch no step below runs but the last (Invoke-RunStep), and the
     # run ends FAIL.
     Invoke-RunStep 'checking the input' { Invoke-IntakeCheck -Run $Run }
-    # The kinds of file the input holds come from staging (1-staging):
-    # until it gives them, $null, and every tool is needed.
-    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $null }
+    # Before the tools: a missing one stops the run before anything is
+    # extracted, and only the kinds the input holds need theirs.
+    Invoke-RunStep 'choosing the files to read' { Invoke-FileChoice -Run $Run }
+    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $Run.KindsInInput }
+    Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.

@@ -189,7 +189,16 @@ inside it, as the analyst's own retrieval.
   bytes alone were not the file (the knowledge base, run and inferred,
   at `c2d47083`). A file whose index cannot be followed, or whose
   collector logged a range it could not copy whole, is not laid out:
-  it is named in Warnings and fails processing (added 2026-12-21).
+  it is named in Warnings and fails processing (added 2026-12-21). The
+  same holds for a file stored longer than the size the collector
+  recorded as stored: the collector fills a range it could not read
+  whole with zeros it does not count, and the places its index then
+  gives for later ranges are wrong (the knowledge base, inferred, at
+  `c2d47083`), so a padded range shows even where that log line is
+  missing. Where the stored length matches the recorded size but both
+  end before the index's ranges do, the file is a cut file, whether or
+  not that line was logged: it is laid out as far as its bytes go, zeros
+  after them, and read (added 2026-12-21).
 - The host's name comes from the first host basis present: a SYSTEM
   hive inside the collection (or on the mounted image's Windows disk
   volume); a SYSTEM hive placed beside it, when the folder holding the
