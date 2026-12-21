@@ -82,9 +82,6 @@
 
     Dot-sourced (as Pester does), the script defines its tables and
     functions and runs nothing.
-
-    Placeholder names, to be confirmed or renamed before 2.0.0 ships:
-    -JsonLines, -NoCsv, -WithoutTool, -SkipIntakeCheck.
 .PARAMETER InputPath
     The input: a collection's zip, the folder of a split zip's parts, an
     extracted collection's folder, a folder holding one of these at its top
@@ -113,17 +110,17 @@
     an address, an account; no file hashes), blank lines and lines starting
     with # skipped. Never prompted for.
 .PARAMETER JsonLines
-    Also write the outputs in the JSON Lines form. (Placeholder name.)
+    Also write the outputs in the JSON Lines form.
 .PARAMETER NoCsv
-    Write no CSV; refused unless -JsonLines is given. (Placeholder name.)
+    Write no CSV; refused unless -JsonLines is given.
 .PARAMETER WithoutTool
     Go on without the named missing tools, comma-separated in one quoted
     value ('RECmd,EvtxECmd'): their files are not read, and processing is
-    WARN. (Placeholder name.)
+    WARN.
 .PARAMETER SkipIntakeCheck
     Skip the intake check against the collection's reference hash: the run
     is labelled "intake not checked, at the analyst's request: not
-    verified" and is WARN at best. (Placeholder name.)
+    verified" and is WARN at best.
 .PARAMETER UnknownArgument
     Not a parameter: it collects every argument noctuary does not take,
     so that the run refuses it (exit 3).
@@ -151,10 +148,10 @@ param(
     [string]$ToolsFolder,
     [string]$IndexLimit,
     [string]$IndicatorPath,
-    [switch]$JsonLines,       # placeholder name
-    [switch]$NoCsv,           # placeholder name
-    [string]$WithoutTool,     # placeholder name
-    [switch]$SkipIntakeCheck, # placeholder name
+    [switch]$JsonLines,
+    [switch]$NoCsv,
+    [string]$WithoutTool,
+    [switch]$SkipIntakeCheck,
     # Every other argument lands here and is refused.
     [Parameter(ValueFromRemainingArguments = $true)]
     [object[]]$UnknownArgument
@@ -205,7 +202,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Name = 'string'; Value = 'string'; Run = 'string'; Format = 'string'
-            NameStatus = 'string'; CheckedBy = 'string'
+            CheckedBy = 'string'
         }
     }
     # Change 1-tools
@@ -313,21 +310,19 @@ $FieldLabelWidth = 14
 #                'unprompted' (given, the run is an unprompted one)
 #   Format     - 'no-csv' (it writes no CSV), 'other-format' (it writes a
 #                format besides CSV) or 'none'
-#   NameStatus - 'settled', or 'placeholder' (the owner confirms or renames
-#                it before 2.0.0 ships)
 #   CheckedBy  - the change whose step checks the value's form
 $CommandLineParameters = @(
-    @{ Name = 'InputPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-command-line' }
-    @{ Name = 'OutputPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-command-line' }
-    @{ Name = 'StartUtc'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-date-window' }
-    @{ Name = 'EndUtc'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-date-window' }
-    @{ Name = 'ToolsFolder'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-tools' }
-    @{ Name = 'IndexLimit'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-intake-forms' }
-    @{ Name = 'IndicatorPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-command-line' }
-    @{ Name = 'JsonLines'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'other-format'; NameStatus = 'placeholder'; CheckedBy = '1-command-line' }
-    @{ Name = 'NoCsv'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'no-csv'; NameStatus = 'placeholder'; CheckedBy = '1-command-line' }
-    @{ Name = 'WithoutTool'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'placeholder'; CheckedBy = '1-tools' }
-    @{ Name = 'SkipIntakeCheck'; Value = 'switch'; Run = 'unprompted'; Format = 'none'; NameStatus = 'placeholder'; CheckedBy = '1-intake-verify' }
+    @{ Name = 'InputPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-command-line' }
+    @{ Name = 'OutputPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-command-line' }
+    @{ Name = 'StartUtc'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-date-window' }
+    @{ Name = 'EndUtc'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-date-window' }
+    @{ Name = 'ToolsFolder'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-tools' }
+    @{ Name = 'IndexLimit'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-intake-forms' }
+    @{ Name = 'IndicatorPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-command-line' }
+    @{ Name = 'JsonLines'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'other-format'; CheckedBy = '1-command-line' }
+    @{ Name = 'NoCsv'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'no-csv'; CheckedBy = '1-command-line' }
+    @{ Name = 'WithoutTool'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-tools' }
+    @{ Name = 'SkipIntakeCheck'; Value = 'switch'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-intake-verify' }
 )
 # The param() block's last parameter, which collects every argument
 # noctuary does not take; not in $CommandLineParameters, since it is
