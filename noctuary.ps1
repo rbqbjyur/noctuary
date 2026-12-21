@@ -9,7 +9,8 @@
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
-    date window, compiles its helpers, creates the run folder
+    date window, compiles its helpers, checks where the input and the
+    output parent lead, creates the run folder
     noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes run.log there
     (what ran, the knowledge it carries, when, by whom, where and on what),
     lists the input, recognising a Velociraptor Windows.Triage.Targets
@@ -39,12 +40,17 @@
         does not run;
       - -InputPath missing in an unprompted run, not a file-system path,
         or naming nothing that exists; an input inside the Windows folder,
-        or the system volume's root;
+        or the system volume's root, or whose final path cannot be read;
       - an -IndicatorPath that is not a file, cannot be read as UTF-8, or
         holds a line with a control character;
       - an -OutputPath that is not a file-system path, whose run folder
-        would sit inside the input, that is a file, or that cannot be
-        created; with no -OutputPath given, no default that can be used.
+        would sit inside the input, whose final path cannot be read, that
+        is a file, or that cannot be created; with no -OutputPath given, no
+        default that can be used.
+    Whether one path is inside another is judged by the final paths Windows
+    gives for both, so a junction, a link, a short name, a \\?\ path and a
+    subst or mapped drive are seen through. Not seen: that a share of this
+    machine is a folder of it, or that two server names are one server.
 
     Common parameters (-Verbose, -ErrorAction, ... and their aliases)
     are taken, typed or supplied by the caller's $PSDefaultParameterValues,
@@ -81,8 +87,9 @@
     -JsonLines, -NoCsv, -WithoutTool, -SkipIntakeCheck.
 .PARAMETER InputPath
     The input: a collection's zip, the folder of a split zip's parts, an
-    extracted collection's folder, or a loose file. Taken literally, never
-    as a wildcard. Position 0; every other parameter is given by name.
+    extracted collection's folder, a folder holding one of these at its top
+    or one level down, or a loose file. Taken literally, never as a
+    wildcard. Position 0; every other parameter is given by name.
 .PARAMETER OutputPath
     The output parent: the folder the run folder is created in, created if
     it does not exist. Default: the current directory, then the script's
@@ -1192,6 +1199,53 @@ namespace HELPER_NAMESPACE {
 }
 '@
     }
+    @{
+        # Where a path leads: Windows' final path for an open file or folder.
+        # Nothing in PowerShell 5.1 or the .NET Framework gives it, and
+        # comparing paths as text let a \\?\ path into the Windows folder
+        # past the check (round 0.2.2).
+        Name   = 'FinalPath'
+        Source = @'
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.ComponentModel;
+    using System.Runtime.InteropServices;
+    using System.Text;
+    using Microsoft.Win32.SafeHandles;
+
+    public static class FinalPath {
+        private const uint NoAccess = 0;                       // the name only: no content, no attribute read
+        private const uint ShareReadWriteDelete = 0x7;
+        private const uint OpenExisting = 3;
+        private const uint FlagBackupSemantics = 0x02000000;   // needed to open a folder
+        private const uint VolumeNameNt = 0x2;                 // \Device\<volume>\..., with or without a drive letter
+        private const int LongestPath = 32768;                 // Windows' longest path, its closing NUL included
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "CreateFileW")]
+        private static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security,
+            uint disposition, uint flags, IntPtr template);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "GetFinalPathNameByHandleW")]
+        private static extern uint GetFinalPathNameByHandle(SafeFileHandle file, StringBuilder path, uint length, uint flags);
+
+        // The final path of the file or folder at path, every junction, link
+        // and drive mapping followed. Throws Win32Exception where it cannot
+        // be opened or has no such path.
+        public static string Of(string path) {
+            using (SafeFileHandle file = CreateFile(path, NoAccess, ShareReadWriteDelete, IntPtr.Zero,
+                    OpenExisting, FlagBackupSemantics, IntPtr.Zero)) {
+                if (file.IsInvalid) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+                StringBuilder finalPath = new StringBuilder(LongestPath);
+                uint length = GetFinalPathNameByHandle(file, finalPath, (uint)finalPath.Capacity, VolumeNameNt);
+                if (length == 0) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+                if (length >= finalPath.Capacity) { throw new InvalidOperationException("a final path longer than Windows allows"); }
+                return finalPath.ToString();
+            }
+        }
+    }
+}
+'@
+    }
 )
 
 function Get-CompiledHelperTypeName {
@@ -1259,12 +1313,18 @@ function Write-CompiledHelperRecord {
     }
 }
 
+function Get-CompiledHelperType {
+    # The loaded type of the helper of that name in $CompiledHelpers; throws
+    # where it has not been compiled (Initialize-CompiledHelper).
+    param([string]$Name)
+    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq $Name })[0]
+    return [type](Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source'])
+}
+
 function New-ZipPartStream {
     # The compiled ZipPartStream over the zip parts given, in order.
     param([string[]]$Paths)
-    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq 'ZipPartStream' })[0]
-    $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
-    return (New-Object -TypeName $typeName -ArgumentList (, [string[]]$Paths))
+    return (New-Object -TypeName (Get-CompiledHelperType -Name 'ZipPartStream').FullName -ArgumentList (, [string[]]$Paths))
 }
 #endregion FUNCTIONS: CompiledHelpers
 
@@ -1282,9 +1342,10 @@ function Read-CommandLine {
     # keeps each common parameter given for the run log; refuses a call
     # noctuary does not take; keeps each parameter given in
     # $Run.Arguments and whether the run is a prompted one in $Run.Prompted;
-    # checks the input's path and reads the case indicator file. The other
-    # parameters' values are checked by the steps that use them
-    # ($CommandLineParameters, CheckedBy).
+    # checks that the input is there and reads the case indicator file. Where
+    # the input leads is checked once the helpers are compiled
+    # (Assert-InputLocation), the other parameters' values by the steps that
+    # use them ($CommandLineParameters, CheckedBy).
     param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters)
     $callerDefaults = Get-CallerParameterDefault
     $Run.CallerParameterDefaults = @(Format-ParameterDefault -Defaults $callerDefaults)
@@ -1307,10 +1368,6 @@ function Read-CommandLine {
         throw ('{0}-InputPath is needed: a run given any other parameter never prompts' -f $RefusalPrefix)
     }
     $inputFullPath = Resolve-GivenPath -ParameterName 'InputPath' -Text $Run.Arguments['InputPath']
-    $locationRefusal = Get-InputLocationRefusal -InputPath ([System.IO.Path]::GetFullPath($inputFullPath)) `
-        -WindowsFolder ([System.IO.Path]::GetFullPath([Environment]::GetFolderPath('Windows'))) `
-        -SystemVolumeRoot ([System.IO.Path]::GetPathRoot([Environment]::SystemDirectory))
-    if ($null -ne $locationRefusal) { throw ($RefusalPrefix + $locationRefusal) }
     if (-not (Test-Path -LiteralPath $inputFullPath)) {
         throw ('{0}-InputPath {1}: nothing there, or it cannot be reached' -f $RefusalPrefix, $inputFullPath)
     }
@@ -1446,9 +1503,45 @@ function ConvertTo-ComparablePath {
     return $Path.Replace('/', '\').TrimEnd('\')
 }
 
+function Get-FinalPath {
+    # The final path of a file or folder that is there (the FinalPath
+    # helper): \Device\<volume>\..., one text for one place, whatever
+    # junction, link, short name, \\?\ form or drive mapping -Path, a full
+    # path, goes through. Throws where it cannot be read. A network path's is
+    # its server and share: a share of this machine is not traced to its
+    # folder, nor two names of one server to one.
+    param([string]$Path)
+    return (Get-CompiledHelperType -Name 'FinalPath')::Of((ConvertTo-ExtendedLengthPath $Path))
+}
+
+function Get-FinalPathToCreate {
+    # The final path a folder has, or would have once made: that of the
+    # nearest folder above it that is there, then the names not there yet,
+    # which can lead nowhere else. Throws where nothing above is there, or
+    # where one cannot be opened for any other reason.
+    param([string]$Path)
+    $notThere = @(2, 3)   # ERROR_FILE_NOT_FOUND, ERROR_PATH_NOT_FOUND
+    $existing = $Path
+    $finalPath = $null
+    while ($null -eq $finalPath) {
+        try {
+            $finalPath = Get-FinalPath -Path $existing
+        } catch {
+            $cause = $_.Exception.GetBaseException()
+            if ($cause -isnot [System.ComponentModel.Win32Exception] -or $notThere -notcontains $cause.NativeErrorCode) { throw }
+            $above = [System.IO.Path]::GetDirectoryName($existing)
+            if ([string]::IsNullOrEmpty($above)) { throw }
+            $existing = $above
+        }
+    }
+    $namesNotThere = $Path.Substring($existing.Length).Trim('\')
+    if ($namesNotThere -eq '') { return $finalPath }
+    return $finalPath.TrimEnd('\') + '\' + $namesNotThere
+}
+
 function Test-PathInside {
-    # Whether -Path is -Folder or inside it, both full paths normalised
-    # ([System.IO.Path]::GetFullPath), compared without regard to case. Pure.
+    # Whether -Path is -Folder or inside it, both final paths (Get-FinalPath,
+    # Get-FinalPathToCreate), compared without regard to case. Pure.
     param([string]$Path, [string]$Folder)
     $comparablePath = ConvertTo-ComparablePath $Path
     $comparableFolder = ConvertTo-ComparablePath $Folder
@@ -1457,27 +1550,43 @@ function Test-PathInside {
 }
 
 function Get-InputLocationRefusal {
-    # Why an input is refused for its path alone: inside the analysis
-    # machine's Windows folder, or its system volume's root. $null where
-    # neither. Every path full and normalised. Pure.
+    # Why an input is refused for where it leads: inside the analysis
+    # machine's Windows folder, to its system volume's root, or somewhere
+    # that cannot be read. $null where none of these. Every path full.
     param([string]$InputPath, [string]$WindowsFolder, [string]$SystemVolumeRoot)
-    if (Test-PathInside -Path $InputPath -Folder $WindowsFolder) {
+    try {
+        $inputFinalPath = Get-FinalPath -Path $InputPath
+    } catch {
+        return ('-InputPath {0}: where it leads could not be read: {1}' -f $InputPath, $_.Exception.GetBaseException().Message)
+    }
+    if (Test-PathInside -Path $inputFinalPath -Folder (Get-FinalPath -Path $WindowsFolder)) {
         return ('-InputPath {0} is inside the Windows folder {1}' -f $InputPath, $WindowsFolder)
     }
-    if ((ConvertTo-ComparablePath $InputPath).Equals((ConvertTo-ComparablePath $SystemVolumeRoot),
+    if ((ConvertTo-ComparablePath $inputFinalPath).Equals((ConvertTo-ComparablePath (Get-FinalPath -Path $SystemVolumeRoot)),
             [StringComparison]::OrdinalIgnoreCase)) {
         return ('-InputPath {0} is the system volume''s root' -f $InputPath)
     }
     return $null
 }
 
+function Assert-InputLocation {
+    # The step 'checking where the input leads': refuses an input inside
+    # this machine's Windows folder, or its system volume's root. After the
+    # helpers are compiled, which it needs.
+    param([string]$InputPath)
+    $refusal = Get-InputLocationRefusal -InputPath $InputPath -WindowsFolder ([Environment]::GetFolderPath('Windows')) `
+        -SystemVolumeRoot ([System.IO.Path]::GetPathRoot([Environment]::SystemDirectory))
+    if ($null -ne $refusal) { throw ($RefusalPrefix + $refusal) }
+}
+
 function Select-OutputParent {
     # The default output parent: the first of -Candidates (rows @{ Name;
-    # Path }, in order; Path $null where the candidate has no file-system
-    # folder) whose run folder would sit neither inside -InputFolder (the
-    # input where it is a folder, else $null) nor inside -WindowsFolder.
-    # Paths full and normalised. Returns @{ Path; Skipped }: Path $null
-    # where none can be used; Skipped, "<name> <path>: <why>" for each
+    # Path; FinalPath; Problem }, in order; Path $null where the candidate
+    # has no file-system folder; FinalPath $null, and Problem why, where it
+    # could not be read) whose run folder would sit neither inside
+    # -InputFolder (the input where it is a folder, else $null) nor inside
+    # -WindowsFolder, both final paths. Returns @{ Path; Skipped }: Path
+    # $null where none can be used; Skipped, "<name> <path>: <why>" for each
     # candidate passed over. Pure.
     param([object[]]$Candidates, [string]$InputFolder, [string]$WindowsFolder)
     $skipped = @()
@@ -1485,9 +1594,11 @@ function Select-OutputParent {
         $path = $candidate['Path']
         if ([string]::IsNullOrEmpty($path)) {
             $skipped += ('{0}: not a file-system folder' -f $candidate['Name'])
-        } elseif (-not [string]::IsNullOrEmpty($InputFolder) -and (Test-PathInside -Path $path -Folder $InputFolder)) {
+        } elseif ($null -eq $candidate['FinalPath']) {
+            $skipped += ('{0} {1}: where it leads could not be read: {2}' -f $candidate['Name'], $path, $candidate['Problem'])
+        } elseif (-not [string]::IsNullOrEmpty($InputFolder) -and (Test-PathInside -Path $candidate['FinalPath'] -Folder $InputFolder)) {
             $skipped += ('{0} {1}: the run folder would sit inside the input' -f $candidate['Name'], $path)
-        } elseif (Test-PathInside -Path $path -Folder $WindowsFolder) {
+        } elseif (Test-PathInside -Path $candidate['FinalPath'] -Folder $WindowsFolder) {
             $skipped += ('{0} {1}: the run folder would sit inside the Windows folder' -f $candidate['Name'], $path)
         } else {
             return @{ Path = $path; Skipped = $skipped }
@@ -1499,20 +1610,26 @@ function Select-OutputParent {
 function Get-OutputParent {
     # The step 'choosing the output parent'. A given -OutputPath is used as
     # given, created where it does not exist, and refused where its run
-    # folder would sit inside the input, where it is a file or where it
-    # cannot be created. Otherwise the default: the current directory, the
+    # folder would sit inside the input (by their final paths, read before
+    # anything is created), where it is a file or where it cannot be
+    # created. Otherwise the default: the current directory, the
     # script's folder, then %TEMP%, by Select-OutputParent, each skipped
     # one kept in $Run.OutputParentsSkipped. A folder that cannot be written
     # stops the run when the run folder is created in it.
     param([hashtable]$Run)
-    $windowsFolder = [System.IO.Path]::GetFullPath([Environment]::GetFolderPath('Windows'))
     $inputFolder = $null
-    if (Test-Path -LiteralPath $Run.InputFullPath -PathType Container) {
-        $inputFolder = [System.IO.Path]::GetFullPath($Run.InputFullPath)
-    }
+    if (Test-Path -LiteralPath $Run.InputFullPath -PathType Container) { $inputFolder = Get-FinalPath -Path $Run.InputFullPath }
     if ($Run.Arguments.ContainsKey('OutputPath')) {
-        $outputParent = Resolve-GivenPath -ParameterName 'OutputPath' -Text $Run.Arguments['OutputPath']
-        if ($null -ne $inputFolder -and (Test-PathInside -Path ([System.IO.Path]::GetFullPath($outputParent)) -Folder $inputFolder)) {
+        $givenPath = Resolve-GivenPath -ParameterName 'OutputPath' -Text $Run.Arguments['OutputPath']
+        try {
+            # Normalised once (a trailing dot or space goes), so that the
+            # path checked is the path used.
+            $outputParent = [System.IO.Path]::GetFullPath($givenPath)
+            $outputFinalPath = Get-FinalPathToCreate -Path $outputParent
+        } catch {
+            throw ('{0}-OutputPath {1}: where it leads could not be read: {2}' -f $RefusalPrefix, $givenPath, $_.Exception.GetBaseException().Message)
+        }
+        if ($null -ne $inputFolder -and (Test-PathInside -Path $outputFinalPath -Folder $inputFolder)) {
             throw ('{0}-OutputPath {1}: the run folder would sit inside the input' -f $RefusalPrefix, $outputParent)
         }
         if (Test-Path -LiteralPath $outputParent -PathType Leaf) {
@@ -1537,7 +1654,17 @@ function Get-OutputParent {
         @{ Name = 'the script''s folder'; Path = [System.IO.Path]::GetDirectoryName($Run.ScriptPath) }
         @{ Name = '%TEMP%'; Path = $temporaryFolder }
     )
-    $choice = Select-OutputParent -Candidates $candidates -InputFolder $inputFolder -WindowsFolder $windowsFolder
+    foreach ($candidate in $candidates) {
+        $candidate['FinalPath'] = $null
+        if ([string]::IsNullOrEmpty($candidate['Path'])) { continue }
+        try {
+            $candidate['FinalPath'] = Get-FinalPathToCreate -Path $candidate['Path']
+        } catch {
+            $candidate['Problem'] = $_.Exception.GetBaseException().Message
+        }
+    }
+    $choice = Select-OutputParent -Candidates $candidates -InputFolder $inputFolder `
+        -WindowsFolder (Get-FinalPath -Path ([Environment]::GetFolderPath('Windows')))
     $Run.OutputParentsSkipped = @($choice['Skipped'])
     if ($null -eq $choice['Path']) {
         throw ((@('{0}no output parent can be used; give -OutputPath:' -f $RefusalPrefix) + $choice['Skipped']) -join "`n")
@@ -2021,15 +2148,18 @@ function Get-SplitZipPart {
 
 function Read-InputListing {
     # Recognises the input's form from its listing and lists it. A folder:
-    # its root a collection (extracted); else one collection among its zips
-    # and split zips, the other files at its top loose files beside it and
-    # its subfolders not read; else the loose fallback. A zip or a zip part:
+    # its root a collection (extracted); else one collection at its top or
+    # one level down (a zip, a split zip or an extracted root), the files in
+    # the folder the collection sits in loose files beside it, everything
+    # else not read; else the loose fallback. A zip or a zip part:
     # that zip or split zip, else the loose fallback over its entries. Any
     # other file: the loose fallback, that file alone. Two collections are
     # refused. Returns the intake's state for $Run.Intake: InputPath (full),
     # Recognised, Packing ('zip', 'split zip' or 'extracted' for a
     # collection; 'folder', 'zip', 'split zip' or 'file' for the loose
-    # fallback), ZipParts (their paths, \\?\ form), Files (Path: a zip's
+    # fallback), CollectionRoot (the subfolder that is an extracted
+    # collection's root, one level down; '' otherwise), ZipParts (their
+    # paths, \\?\ form), Files (Path: a zip's
     # entry name, '/' between parts, or a path relative to the folder given,
     # '\'; Length; Beside, on a loose file beside a collection), NotRead
     # (rows for not-read.csv), Unlisted (folders not listed) and Indexed
@@ -2041,7 +2171,7 @@ function Read-InputListing {
     $fullPath = $InputPath
     $extended = ConvertTo-ExtendedLengthPath $fullPath
     $intake = @{
-        InputPath = $fullPath; Recognised = $false; Packing = $null; ZipParts = @(); Indexed = $null
+        InputPath = $fullPath; Recognised = $false; Packing = $null; CollectionRoot = ''; ZipParts = @(); Indexed = $null
         RootMembersAbsent = @()
         Files     = New-Object 'System.Collections.Generic.List[object]'
         NotRead   = New-Object 'System.Collections.Generic.List[object]'
@@ -2052,12 +2182,17 @@ function Read-InputListing {
         # A junction or link is never opened or entered: the rows beside a
         # collection, or the loose fallback's walk, name it.
         $topFiles = @($top | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
+        # Each collection found, a row: Packing and Name (as a refusal shows
+        # it); Root and Listing for an extracted one, Paths and Read for a
+        # zip or split zip; Folder ('' for the folder given, else the
+        # subfolder it sits in), its Names there and Entries, all that folder
+        # holds.
         $collections = @()
         if (Test-HoldsCollectionRootFile -Names @($topFiles | ForEach-Object { $_.Name })) {
             $listing = Get-FolderListing -Folder $extended
             $match = Get-CollectionRootMatch -Paths @($listing.Files | ForEach-Object { $_.Path })
             if ($match.Recognised) {
-                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Folder = ''; Listing = $listing }
+                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Root = ''; Listing = $listing }
             } else {
                 # Part of a collection's root: not a collection; the folder
                 # goes on to its zips, then to the loose fallback.
@@ -2066,30 +2201,30 @@ function Read-InputListing {
         }
         foreach ($found in @(Find-ZipCollection -Folder $extended -Files $topFiles -Shown '' -RefuseBroken)) {
             $found['Folder'] = ''
+            $found['Entries'] = $top
             $collections += $found
         }
         # Collections are looked for one level down too (ticket "Collections",
         # question 2), so that a second one is refused, a zip beside its own
         # extracted folder among them; each folder directly inside is looked
-        # in, an extracted collection's own included. A collection found only
-        # one level down is left to the loose fallback, which names its folder.
-        $subfolderEntryCounts = @{}
+        # in, an extracted collection's own included.
         foreach ($subfolder in @($top | Where-Object { $_ -is [System.IO.DirectoryInfo] -and -not (Test-ReparsePoint $_) })) {
             try {
                 $children = @($subfolder.EnumerateFileSystemInfos())
             } catch {
                 continue   # named by the rows beside a collection or the loose fallback's walk
             }
-            $subfolderEntryCounts[$subfolder.Name] = $children.Count
             $files = @($children | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
             if (Test-HoldsCollectionRootFile -Names @($files | ForEach-Object { $_.Name })) {
                 $subListing = Get-FolderListing -Folder $subfolder.FullName
                 if ((Get-CollectionRootMatch -Paths @($subListing.Files | ForEach-Object { $_.Path })).Recognised) {
-                    $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Folder = $subfolder.Name }
+                    $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Root = $subfolder.Name; Listing = $subListing
+                        Folder = ''; Names = @($subfolder.Name); Entries = $top }
                 }
             }
             foreach ($found in @(Find-ZipCollection -Folder $subfolder.FullName -Files $files -Shown ($subfolder.Name + '\'))) {
                 $found['Folder'] = $subfolder.Name
+                $found['Entries'] = $children
                 $collections += $found
             }
         }
@@ -2097,33 +2232,30 @@ function Read-InputListing {
             throw ('{0} holds {1} collections ({2}); this release reads one a run: give the path of one' -f
                 $fullPath, $collections.Count, (@($collections | ForEach-Object { '{0} ({1})' -f $_.Name, $_.Packing }) -join ', '))
         }
-        if ($collections.Count -eq 1 -and $collections[0].Folder -eq '' -and $collections[0].Packing -eq 'extracted') {
-            $intake.Recognised = $true
-            $intake.Packing = 'extracted'
-            Add-ListingToIntake -Intake $intake -Listing $collections[0].Listing
-            return $intake
-        }
-        if ($collections.Count -eq 1 -and $collections[0].Folder -eq '') {
+        if ($collections.Count -eq 1) {
             $collection = $collections[0]
             $intake.Recognised = $true
             $intake.Packing = $collection.Packing
-            $intake.ZipParts = $collection.Paths
-            Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
-            foreach ($child in $top) {
-                if ($collection.Names -contains $child.Name) { continue }
-                if (($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-                    $intake.NotRead.Add((New-NotReadRow -Path $child.Name -Reason 'a junction or link, not followed'))
-                } elseif ($child -is [System.IO.DirectoryInfo]) {
-                    if ($subfolderEntryCounts.ContainsKey($child.Name)) {
-                        $reason = 'a subfolder beside a collection, {0} files and folders directly in it: only the files at the top of its folder are read' -f
-                            (Format-Count $subfolderEntryCounts[$child.Name])
-                    } else {
-                        $reason = 'a subfolder beside a collection, which could not be listed: only the files at the top of its folder are read'
-                    }
-                    $intake.NotRead.Add((New-NotReadRow -Path $child.Name -Reason $reason))
-                } else {
-                    $intake.Files.Add(@{ Path = $child.Name; Length = $child.Length; Beside = $true })
-                }
+            if ($collection.Packing -eq 'extracted') {
+                $intake.CollectionRoot = $collection.Root
+                Add-ListingToIntake -Intake $intake -Listing $collection.Listing -Under $collection.Root
+                if ($collection.Root -eq '') { return $intake }   # the input is the collection: nothing sits beside it
+                $readSubfolder = $collection.Root
+            } else {
+                $intake.ZipParts = $collection.Paths
+                Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
+                $readSubfolder = $collection.Folder
+            }
+            if ($readSubfolder -ne '') {
+                # The look one level down passed over a zip it could not read.
+                # In the subfolder now read, it is refused as at the top.
+                $subfolder = New-Object System.IO.DirectoryInfo -ArgumentList ([System.IO.Path]::Combine($extended, $readSubfolder))
+                $files = @($subfolder.EnumerateFiles() | Where-Object { -not (Test-ReparsePoint $_) })
+                $null = Find-ZipCollection -Folder $subfolder.FullName -Files $files -Shown ($readSubfolder + '\') -RefuseBroken
+            }
+            Add-NeighbourToIntake -Intake $intake -Entries $collection.Entries -CollectionNames $collection.Names -Under $collection.Folder
+            if ($collection.Folder -ne '') {
+                Add-NeighbourToIntake -Intake $intake -Entries $top -CollectionNames @($collection.Folder) -FilesNotRead
             }
             return $intake
         }
@@ -2167,10 +2299,46 @@ function Read-InputListing {
     return $intake
 }
 
+function Add-NeighbourToIntake {
+    # What a folder holds bar the collection (-CollectionNames, its names
+    # there), added to the intake: a file as a loose file beside the
+    # collection, or, with -FilesNotRead (the folder given, where the
+    # collection sits in a subfolder), a row not read; a subfolder, with its
+    # count, and a junction or link, a row not read. -Under: the folder's
+    # path in the input, '' for the folder given.
+    param([hashtable]$Intake, [object[]]$Entries, [string[]]$CollectionNames, [string]$Under = '', [switch]$FilesNotRead)
+    foreach ($entry in $Entries) {
+        if ($CollectionNames -contains $entry.Name) { continue }
+        if ($Under -eq '') { $path = $entry.Name } else { $path = $Under + '\' + $entry.Name }
+        if (Test-ReparsePoint $entry) {
+            $reason = 'a junction or link, not followed'
+        } elseif ($entry -is [System.IO.DirectoryInfo]) {
+            try {
+                $holds = '{0} files and folders directly in it' -f (Format-Count @($entry.EnumerateFileSystemInfos()).Count)
+            } catch {
+                $holds = 'which could not be listed'
+            }
+            $reason = 'a subfolder beside a collection, {0}: only the files at the top of its folder are read' -f $holds
+        } elseif ($FilesNotRead) {
+            $reason = 'a file outside the subfolder the collection is in: only the files at the top of that subfolder are read'
+        } else {
+            $Intake.Files.Add(@{ Path = $path; Length = $entry.Length; Beside = $true })
+            continue
+        }
+        $Intake.NotRead.Add((New-NotReadRow -Path $path -Reason $reason))
+    }
+}
+
 function Add-ListingToIntake {
     # A listing's files, rows not read and folders not listed, added to the
-    # intake's.
-    param([hashtable]$Intake, [hashtable]$Listing)
+    # intake's. -Under: the subfolder of the input the listing is of, put
+    # before each of its paths; '' for the input itself, or a zip's entries.
+    param([hashtable]$Intake, [hashtable]$Listing, [string]$Under = '')
+    if ($Under -ne '') {
+        foreach ($row in $Listing.Files) { $row.Path = $Under + '\' + $row.Path }
+        foreach ($row in $Listing.NotRead) { $row.Path = $Under + '\' + $row.Path }
+        $Listing.Unlisted = [object[]]@($Listing.Unlisted | ForEach-Object { $Under + '\' + $_ })
+    }
     foreach ($name in @('Files', 'NotRead', 'Unlisted')) {
         if ($Listing.ContainsKey($name)) { $Intake[$name].AddRange($Listing[$name]) }
     }
@@ -2225,8 +2393,9 @@ function Write-IntakeRecord {
         Write-RunLogField 'Index limit' ('{0} ({1} files and folders indexed)' -f (Format-Count $IndexLimit), (Format-Count $Intake.Indexed))
         Write-RunLogField 'Host' 'one host assumed, not checked (the loose fallback)'
     }
-    # The zip read is named also where the input given is the folder
+    # The collection read is named also where the input given is a folder
     # holding it.
+    if ($Intake.CollectionRoot -ne '') { Write-RunLogField 'Collection at' $Intake.CollectionRoot }
     if ($Intake.ZipParts.Count -eq 1) { Write-RunLogField 'Zip' $Intake.ZipParts[0] }
     if ($Intake.ZipParts.Count -gt 1) { Write-RunLogField 'Zip parts' ($Intake.ZipParts -join "`n") }
     $beside = @($Intake.Files | Where-Object { $_.ContainsKey('Beside') }).Count
@@ -2946,6 +3115,7 @@ try {
     Invoke-RunStep 'checking the index limit' { $Run.IndexLimit = ConvertTo-IndexLimit -Given $Run.Arguments['IndexLimit'] }
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
     Invoke-RunStep 'compiling the helpers' { $Run.CompiledHelpers = Initialize-CompiledHelper -Helpers $CompiledHelpers }
+    Invoke-RunStep 'checking where the input leads' { Assert-InputLocation -InputPath $Run.InputFullPath }
     Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
