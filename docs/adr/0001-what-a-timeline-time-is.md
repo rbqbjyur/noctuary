@@ -69,11 +69,13 @@ column as if it were known.
   host's release where its evidence shows it there, or where the
   knowledge base carries it there as an expectation, with no change
   known; the verdict is kept beside the grade in the knowledge the
-  release records (ADR 0006). Where the knowledge base does not carry it to that release,
-  the time is of unknown zone (added 2026-12-21: a statement's scope
-  alone was read, so a zone shown on later releases only counted on
-  earlier ones too). A host whose release is not determined is decided
-  with the other knowledge that depends on the release.
+  release records (ADR 0006). Where the knowledge base does not carry
+  it to that release, the time is of unknown zone (added 2026-12-21: a
+  statement's scope alone was read, so a zone shown on later releases
+  only counted on earlier ones too). On a host whose release is not
+  determined, only what the knowledge base holds for every release a
+  run can read counts, a zone as well as any other knowledge that
+  depends on the release (settled 2026-12-21: it had been left open).
 - A time with no such basis is still placed, written as the tool gave
   it, unconverted and without a trailing `Z` (its value as the tool
   gave it, in the timeline's one form: amended 2026-12-12, ADR 0011),

@@ -569,9 +569,10 @@ that is not settled, such as a time whose zone is not known to be UTC,
 a test of the analyser's own not yet reviewed, a descriptor resting on
 knowledge whose certainty is not settled, a file whose collector's
 outcome is incomplete or size changed, records that may repeat another
-file's, another side's address that the examined host itself held at
-some time, or a field the row's record left out that indicators read,
-one caveat for the field however many indicators it left untested.
+file's, a join that is not settled, another side's address that the
+examined host itself held at some time, or a field the row's record
+left out that indicators read, one caveat for the field however many
+indicators it left untested.
 _Avoid_: warning, note, marker
 
 **Not determined**:
@@ -692,19 +693,21 @@ _Avoid_: potential attribution, actor attribution, temporal correlation
 **Definitive attribution**:
 Attribution where the row's own records name the account, or a
 cross-reference the knowledge base holds leads to a record that names
-it. A logon, and a logon session reconnected or disconnected, is the
-session's own account's, never that of the account that requested it;
-any other action is that of the account in a field the knowledge base
-gives the acting role on that record. A role held only under a condition
-counts where the records show the condition met. The account a failed
-logon tried is not its attribution. It names the account the records
-name, not the person at the keyboard.
+it. It holds wherever the account acted from, but never for a row timed
+only by a tool's column with no established meaning. A logon, and a
+logon session reconnected, disconnected, switched away from or back to,
+or ended, is the session's own account's, never that of the account
+that requested it; any other action is that of the account in a field
+the knowledge base gives the acting role on that record. A role held
+only under a condition counts where the records show the condition met.
+The account a failed logon tried is not its attribution. It names the
+account the records name, not the person at the keyboard.
 
 **Attribution by active window**:
-Attribution where no record names the account, so the row names every
-account with an active window containing its time, bar the active
-windows in the accounts noise file. It says who could have acted, not
-who did.
+Attribution where no record names the account of an action made on the
+examined host, so the row names every account with an active window
+containing its time, bar the active windows in the accounts noise file.
+It says who could have acted, not who did.
 
 **Attribution basis**:
 What a row's attribution rests on: definitive, by active window, or
@@ -856,14 +859,15 @@ _Avoid_: output folder, results folder
 
 **Noise file**:
 The analyser's output of the rows its noise rules dropped, in the
-timeline's columns, with one more naming the rule that dropped each.
-Kept for checking; not read by default.
+timeline's columns, with one more, `Noise rule`, just before Source,
+naming the rule that dropped each. Kept for checking; not read by
+default.
 
 **Accounts noise file**:
 The analyser's output of the active windows of logon sessions whose
 logon row a noise rule dropped, in the accounts output's columns, with
-one more naming the rule. Those active windows give no row attribution
-by active window.
+one more, `Noise rule`, just before Source, naming the rule. Those
+active windows give no row attribution by active window.
 
 **Run log**:
 The analyser's own plain-text log of one run, kept with its outputs.
@@ -939,7 +943,7 @@ transaction logs, a name the tool does not accept).
   machine and the account the run executes as; the timeline's Host
   column names the examined host, or the source host and destination
   host of an action that crosses hosts, and its Account column the
-  accounts its records name.
+  accounts the action is attributed to.
 - "Timeline" alone is the analyser's output; the Windows artefact is
   always "Windows Timeline".
 - "Session" never stands alone: an active window is not a logon

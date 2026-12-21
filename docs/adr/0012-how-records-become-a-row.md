@@ -104,12 +104,35 @@ repeat on most rows and give the analyst nothing to act on.
   knowledge base does not state how an action's records relate, the
   release names the knowledge gap (ADR 0003); the analyser has no rule
   of its own in its place. The run log and the overview count the rows
-  each rule made. No parameter turns joining off or adds a rule.
-- **A record that shows several actions** gives one row for each,
-  each row with its own time. Which of a record's times mark an action
-  is the knowledge base's. The record is still counted once in the
-  run's reconciliation (ADR 0003): in a kept row where any of its rows
-  is kept.
+  each rule made, and the overview gives each rule's certainty once; a
+  row gives none (added 2026-12-21). No parameter turns joining off or
+  adds a rule.
+- **Order and distance** (added 2026-12-21). Where a join asks for the
+  order of two records, or the time between them, the changes made to
+  the host's clock are taken out first, as far as the records of those
+  changes and the knowledge base's word on their time zone allow; the
+  overview says from when they were, or why they were not. Where the
+  clock was set back, so that two records can be ordered or spaced in
+  more than one way and the join holds in only some, they are not
+  joined, and the run counts them. A time of unknown zone is ordered
+  against, and measured from, no time but one of the same field. A
+  logon ID ties records only within one boot, and nothing is tied by
+  one where the input does not show the boot.
+- **A join that is not settled** (added 2026-12-21). A row carries a
+  caveat where a join rests on an identifier not known to be unique,
+  where the knowledge base holds a join as not shown on the examined
+  host's release, and where a record fits two actions equally well and
+  is left in a row of its own, so that the two rows may be one action.
+  Each says what is there, never that a record is missing.
+- **A record that shows several actions** gives one row for each, each
+  row with its own time. Which of a record's times mark an action is
+  the knowledge base's. Two kinds of action a record shows of one
+  happening, neither the broader (a logon over the network; a logon
+  from another host), are one action and one row, named by the more
+  telling kind, for a logon its logon type; the row keeps both kinds,
+  so an indicator of either applies to it (added 2026-12-21). The
+  record is still counted once in the run's reconciliation (ADR 0003):
+  in a kept row where any of its rows is kept.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from
@@ -117,7 +140,11 @@ repeat on most rows and give the analyst nothing to act on.
 - **The row time** of a joined row is the action's time from the field
   the knowledge base ranks highest for that kind of action, among those
   its records hold; every other time is in Details under its time label
-  (ADR 0011 sets a one-record row's).
+  (ADR 0011 sets a one-record row's). An action recorded only at a
+  later one, such as a crash at the next start, and holding no time of
+  its own, has its record-written time with a caveat; among active
+  windows it is placed just before the action it was recorded at (added
+  2026-12-21).
 - **A cross-reference** brings values from a record of another action
   onto a row, each marked as coming through it ("via logon session"),
   and they are tested by indicators and noise rules like any other row
@@ -130,13 +157,14 @@ repeat on most rows and give the analyst nothing to act on.
 - **The date window** is taken exactly as given: a record outside it
   joins nothing. ADR 0004's exception stands: records that open, close
   or split an active window, or give a row its account through a
-  cross-reference, are used
-  from outside the date window, the row saying so, and make no row
-  there. So is a record that shows whether a field of a row's own
-  record names the account that acted, such as a process start's
-  creator's own start record, where the knowledge base gives that
-  field's role only under a condition such a record tests (added
-  2026-12-21).
+  cross-reference, are used from outside the date window, the row
+  saying so, and make no row there. So is a record that shows whether a
+  field of a row's own record names the account that acted, such as a
+  process start's creator's own start record, where the knowledge base
+  gives that field's role only under a condition such a record tests
+  (added 2026-12-21), and so are the records that show the clock being
+  changed and the host starting and stopping, which give a row no
+  value, so that the row says nothing of them (added 2026-12-21).
 - **A condition over several actions** is tested after each row's own
   indicator test and before any noise rule. Every row of a group that
   meets it has an indicator match: its descriptor expanded, Indicator
@@ -148,8 +176,11 @@ repeat on most rows and give the analyst nothing to act on.
   list of what was found and not read say what the input held. Where
   the knowledge base states that an absence is itself a tell, it is
   tested as a condition over several records and marks the row.
-- **A record read twice**, such as the two readings of a dirty hive,
-  is one record before any join, wherever the two agree (ADR 0009).
+- **A record read twice**, such as the two readings of a dirty hive, is
+  one record before any join, wherever the two agree (ADR 0009). An
+  event record met in two files, such as a log and a copy of it, is
+  kept twice, each row with a caveat, until the knowledge base says
+  which fields make the two one record (added 2026-12-21).
 - **Prior art.** plaso writes one timeline entry for each time of a
   record and joins none; its separation of a record's values from its
   times is the same split as row values and row time. Sigma's correlation rules

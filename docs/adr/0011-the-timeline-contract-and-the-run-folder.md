@@ -224,101 +224,148 @@ searching, not reading, so it takes no time on row heights or colour
   `Descriptor`, `Details`, `Techniques`, `Indicator match`, `Caveats`,
   `Time label`, `Source` (amended 2026-12-16: `Criticality` and
   `Indicator match` were `Priority` and `Known-bad`, the knowledge
-  base's words taking their place). There is
-  no row ID: the order is fixed, and Timeline Explorer numbers its
-  lines. `Time (host local)` comes from the host's zone setting, `not
-  determined (...)` where the UTC time or the zone is not known. `Host`
-  names the examined host, or the source and destination where an action
-  crosses hosts. `Account` names the accounts the action is attributed
-  to, joined by `; `: for a logon, or a logon session reconnected or
-  disconnected, the session's own account, with the account that
-  requested it in Details; for any other action the account that acted,
-  with an account acted on in Details (reworded 2026-12-21: it had read
-  "the accounts that acted", which for a logon could be taken as the
-  requesting account, often the computer's). `Attribution` is `definitive`,
-  `active window (W12; W15)` naming the accounts output's active
-  windows, or `not determined (...)`. `Tactics` and `Techniques` give
-  each ID with its name, techniques strongest first; Tactics gives
-  first the tactic the row's strongest technique serves in its action,
-  then the row's other tactics in ATT&CK's matrix order. `Indicator
-  match` names the indicator, or `case indicator: <value>`, and is
-  empty where
-  none matched.
+  base's words taking their place). There is no row ID: the order is
+  fixed, and Timeline Explorer numbers its lines. `Time (host local)`
+  comes from the host's zone setting, `not determined (...)` where the
+  UTC time or the zone is not known. `Host` names the examined host, or
+  the source and destination where an action crosses hosts. `Account`
+  names the accounts the action is attributed to, joined by `; `, each
+  with its domain where the record gives one (`CORP\anna`): for a
+  logon, or a logon session reconnected, disconnected, switched away
+  from or back to, or ended, the session's own account, with the
+  account that requested a logon in Details; for any other action the
+  account that acted, with an account acted on, or one a process runs
+  as, in Details (reworded 2026-12-21: it had read "the accounts that
+  acted", which for a logon could be taken as the requesting account,
+  often the computer's). `Attribution` is `definitive`, `active window
+  (W12; W15)` naming the accounts output's active windows, or `not
+  determined (...)`; which of the three a row gets is under
+  "Attribution" below. `Tactics` and `Techniques` give each ID with its
+  name, techniques strongest first; Tactics gives first the tactic the
+  row's strongest technique serves in its action, then the row's other
+  tactics in ATT&CK's matrix order. `Indicator match` names the
+  indicator, or `case indicator: <value>`, and is empty where none
+  matched.
+- **Attribution** (added 2026-12-21). An account that the row's own
+  records, or a cross-reference the knowledge base holds, name as
+  having acted is the attribution, definitive, wherever it acted from.
+  A row timed only by a tool's column with no established meaning is
+  the exception: it is `not determined (...)`, never definitive (ADR
+  0001). A failed logon is the requesting account's where that is a
+  person's, neither the host's own nor a system account; else its
+  records are taken as naming none. The account tried is never its
+  attribution. Where none is named and the action came from another
+  host, the attribution is `not determined (...)`, never the accounts
+  active on the examined host, since who acted was on the other host;
+  so too for a failed logon whose records do not say where it came
+  from, and where a record holds values of which the knowledge base
+  does not say whether one names the account. Any other row whose
+  records name no account is attributed by active window: every account
+  with an active window containing the row's time. A row whose time is
+  of unknown zone is placed among the active windows by its
+  record-written time, where that is UTC, with a caveat; a row that
+  cannot be placed among them is `not determined (...)`. Attribution by
+  active window comes after the noise rules, since the active windows
+  of a logon session whose logon row they drop give none; so no noise
+  rule tests an account attributed that way.
 - **Host, where an action crosses hosts** (amended 2026-12-08): the
   source, ` > `, then the destination, the source first whichever side
-  is the examined host (with DC01 examined, a logon to it:
-  `WKS01, wks01.corp.example (10.0.0.5) > DC01`; a connection from it:
-  `DC01 > FS02`). The examined host is written as the host facts give
-  it, with no mark. Each other side gives every host name its row's
-  values hold for it, then every address in brackets, comma-joined,
-  each as the records give it, with no name lookup; values are put
-  together on one side only where the knowledge base says they name the
-  same machine, every distinct value kept and only a repeated one
-  written once; ports go in Details. A side its records do not name is
-  `?`, and the row's Caveats say which side and why; a placeholder
-  value such as `-` is taken as naming nothing only where the knowledge
-  base says it means that. Where the value a record gives for the other
-  side is one the knowledge base says names the examined host itself
-  (such as a loopback address), the action does not cross hosts: `Host`
-  names the examined host alone, and the value goes in Details. Where
-  the other side's address equals one the host facts give as the
-  examined host's own (ADR 0009), `Host` and the techniques stay as the
-  records give them, and the row's Caveats say that the examined host
-  held that address at some time, so that side may be the examined host
-  itself. An address with no such match is never taken to be another
-  host's on that ground: the registry does not hold every address a host
-  has had, such as an IPv6 link-local one (the knowledge base, inferred,
-  at `630ffe85`; added 2026-12-20). An action touching more than two
-  hosts names its source and destination
-  here and the others in Details. Details keeps every value that names a
-  host under its own label, as its record gives it.
+  is the examined host (with DC01 examined, a logon to it: `WKS01,
+  wks01.corp.example (10.0.0.5) > DC01`; a connection from it: `DC01 >
+  FS02`). The examined host is written as the host facts give it, with
+  no mark. Each other side gives every host name its row's values hold
+  for it, then every address in brackets, comma-joined, each as the
+  records give it, with no name lookup; values are put together on one
+  side only where the knowledge base says they name the same machine,
+  every distinct value kept and only a repeated one written once; a
+  side with addresses and no name is its addresses in their brackets
+  (`(10.0.0.5) > DC01`, added 2026-12-21); ports go in Details. A value
+  a cross-reference brings adds to a side the row's own records make,
+  and never makes an action cross hosts (added 2026-12-21). A side its
+  records do not name is `?`, and the row's Caveats say which side and
+  why; a placeholder value such as `-` is taken as naming nothing only
+  where the knowledge base says it means that. Where the value a record
+  gives for the other side is one the knowledge base says names the
+  examined host itself (such as a loopback address), the action does
+  not cross hosts: `Host` names the examined host alone, and the value
+  goes in Details. The same is done, with a caveat, where the examined
+  host's own name is all that names the other side: the host at that
+  side writes the name itself, and could write any; with an address
+  beside it the sides stay as given (added 2026-12-21). Where the other
+  side's address equals one the host facts give as the examined host's
+  own (ADR 0009), `Host` and the techniques stay as the records give
+  them, and the row's Caveats say that the examined host held that
+  address at some time, so that side may be the examined host itself.
+  An address with no such match is never taken to be another host's on
+  that ground: the registry does not hold every address a host has had,
+  such as an IPv6 link-local one (the knowledge base, inferred, at
+  `630ffe85`; added 2026-12-20). A record a domain controller writes of
+  another host's request has the controller as its destination. Where
+  the examined host was not determined, its side of a crossing is `?`
+  with a caveat, and a row that crosses no hosts has `not determined
+  (...)` (added 2026-12-21). An action touching more than two hosts
+  names its source and destination here and the others in Details.
+  Details keeps every value that names a host under its own label, as
+  its record gives it.
 - **Source** lists each distinct artefact a row rests on once,
   foundational first, joined by `; `: the file by its name where that
   name is unique in the input and the file sits where that artefact
-  normally lives, else by its source path; a file with no source path (a
-  loose file, a collection entry with no manifest row) by its name
+  normally lives, else by its source path; a file with no source path
+  (a loose file, a collection entry with no manifest row) by its name
   alone, since where it came from is not known; with, in brackets, the
-  event ID, table or key its records come from where the file holds more
-  than one (`Security.evtx [4624]`). Where each record sits in the kept
-  tool output is given in the JSON Lines form, never in the CSV.
+  event ID, table or key its records come from where the file holds
+  more than one (`Security.evtx [4624]`), one entry for each event ID,
+  table or key (`System.evtx [13]; System.evtx [6006]`, added
+  2026-12-21). Where each record sits in the kept tool output is given
+  in the JSON Lines form, never in the CSV.
 - **Formats.** CSV in UTF-8 without a byte order mark, CRLF, every cell
-  quoted, the header too. Criticality's values start with one digit
-  and a space, so that an ascending text sort puts "not stated" after
-  the stated levels. A recovered event log record's caveat is `record:
-  recovered (<how, as the tool reports it>)`. The run log and the
-  overview give the script as `noctuary <version> (SHA-256 <hex>)`. UTC
-  as `yyyy-MM-ddTHH:mm:ss.fffffffZ` on every row, one width so that a
-  text sort is a time sort; a time of unknown zone in the same form,
-  unconverted, without `Z`; host local time with its offset. A time
-  stated in host local time or the analysis machine's is converted to
-  UTC by that zone's rules for the time's own date, as the knowledge
-  base states they are read, and `Time (host local)` from UTC the same
-  way, never by the bias in force when the host was collected; its
-  caveat names what the conversion rested on, the value as written kept
-  in Details under its time label; a time in an hour a clock change
-  repeats or skips says so (amended 2026-12-16: the method was not
-  named). Rows are sorted by row time, then
-  Source, then Details, as text, so that two runs over the same input
-  write the same order. A row's time is the action's time where a field
-  of its record holds it, else the record's own time, and the date
-  window compares that same time.
+  quoted, the header too. Criticality's values start with one digit and
+  a space, so that an ascending text sort puts "not stated" after the
+  stated levels: `1 critical`, `2 high`, `3 medium`, `4 low`, `5
+  informational`, `6 not stated` (added 2026-12-21). A recovered event
+  log record's caveat is `record: recovered (<how, as the tool reports
+  it>)`. The run log and the overview give the script as `noctuary
+  <version> (SHA-256 <hex>)`. UTC as `yyyy-MM-ddTHH:mm:ss.fffffffZ`,
+  one width so that a text sort is a time sort; a time of unknown zone
+  in the same form, unconverted, without `Z`; host local time in the
+  same form and width with its offset, `+HH:MM` or `-HH:MM`, in place
+  of `Z`. A row whose records hold no time that can be read has `not
+  determined (...)` in `Time (UTC)`, and so sorts last (added
+  2026-12-21: how was not said). A time stated in host local time or
+  the analysis machine's is converted to UTC by that zone's rules for
+  the time's own date, as the knowledge base states they are read, and
+  `Time (host local)` from UTC the same way, never by the bias in force
+  when the host was collected; its caveat names what the conversion
+  rested on, the value as written kept in Details under its time label;
+  a time in an hour a clock change repeats or skips says so (amended
+  2026-12-16: the method was not named). Rows are sorted by row time,
+  then Source, then Details, each compared as text by its UTF-16 code
+  units, never by a language's rules (added 2026-12-21), so that two
+  runs over the same input write the same order. A row's time is the
+  action's time where a field of its record holds it, else the record's
+  own time, and the date window compares that same time.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
-  what happened on that line. Details gives values of one line first, as
-  `Label: value`, the most telling first, since the grid shows only the
-  first line; then each value of several lines, those under five lines
-  before longer ones, as `Label:` on a line of its own followed by the
-  value's lines as written, with a blank line before the next such
-  value; within each of the two groups, the most telling first. In the
-  CSV and ODS, a lone CR, and any other control character below U+0020
-  bar tab and LF, is written as its control picture (U+2400 plus its
-  code); the JSON Lines form keeps the exact value, as does the native
-  output.
+  what happened on that line. Details gives values of one line first,
+  as `Label: value`, the most telling first, since the grid shows only
+  the first line; then each value of several lines, those under five
+  lines before longer ones, as `Label:` on a line of its own followed
+  by the value's lines as written, with a blank line before the next
+  such value; within each of the two groups, the most telling first. A
+  line break that ends a Details value adds no line in the CSV and ODS.
+  In every other cell a line break inside a value is written as its
+  control pictures, CR as U+240D and LF as U+240A (added 2026-12-21).
+  In the CSV and ODS, a lone CR, and any other control character below
+  U+0020 bar tab and LF, is written as its control picture (U+2400 plus
+  its code); the JSON Lines form keeps the exact value, a line break
+  that ends it included, as does the native output.
 - **What a run writes.** The timeline, the noise file, the accounts
   output, the accounts noise file and the overview, each in up to three
-  formats. A run with no rows writes each output with rows as its header
-  alone (an empty file in JSON Lines), and the console and the overview
-  say there were none:
+  formats. The two noise files have one more column than the timeline
+  and the accounts output, `Noise rule`, just before `Source` (added
+  2026-12-21: it had no name and no place). A run with no rows writes
+  each output with rows as its header alone (an empty file in JSON
+  Lines), and the console and the overview say there were none:
   - CSV, always, unless `-NoCsv` is given. `-NoCsv`
     without another format is a refusal (ADR 0003). None of the three
     switches by itself makes a run unprompted.
@@ -364,12 +411,14 @@ searching, not reading, so it takes no time on row heights or colour
 - **Names.** The run folder is `noctuary_<yyyyMMddTHHmmss>Z` in the
   output parent. The outputs are `<host>_timeline`, `<host>_noise`,
   `<host>_accounts`, `<host>_accounts-noise` and `<host>_overview`, the
-  host as the host facts give it, characters other than letters, digits
-  and `-` written `_`, and no host part where it was not determined. The
-  run folder also holds `native\<tool>\` (RECmd's two readings of a hive
-  in `replayed\` and `unreplayed\` under it), `filters\`, the copy of
-  the case indicator file, `run.log` and `not-read.csv`, listing what
-  was found and not read (its path in the input, its source path, its
+  host as the host facts give it, characters other than letters,
+  decimal digits (of any script) and `-` written `_`; where the host
+  was not determined, no host part and no `_` before the name
+  (`timeline.csv`) (added 2026-12-21: any script, and the `_`). The run
+  folder also holds `native\<tool>\` (RECmd's two readings of a hive in
+  `replayed\` and `unreplayed\` under it), `filters\`, the copy of the
+  case indicator file, `run.log` and `not-read.csv`, listing what was
+  found and not read (its path in the input, its source path, its
   artefact and the reason).
 - **A run that stops** once its run folder exists writes its run log,
   naming where it stopped, and leaves the tool output written so far;
@@ -378,26 +427,37 @@ searching, not reading, so it takes no time on row heights or colour
   alone (ADR 0003).
 - **The overview** is a long-form table (Section, Item, Value, Count,
   Rests on), Warnings first.
-- **The accounts output** has one row per active window and one per host
-  running period, a `Kind` column telling them apart, sorted by start,
-  with the fields Window (`W1`, `W2`, ...), Kind, Account, Logon
+- **The accounts output** has one row per active window and one per
+  host running period, a `Kind` column telling them apart, sorted by
+  start, with the fields Window (`W1`, `W2`, ...), Kind, Account, Logon
   session, Logon kind, Source host, Start, Start because, End, End
   because, Duration, Caveats and Source. Source host is the host the
   action that began a logon session came from, in the form `Host` gives
   it, empty for a local logon session, and `?` with a caveat for a
   remote one whose records do not name it (amended 2026-12-08; the
   column renamed from Remote host, amended 2026-12-12). An active
-  window opens at a logon, unlock, resume, reconnect or switch back, and
-  closes at a lock, sleep or hibernate, disconnect, switch away, logoff,
-  shutdown or crash; a reconnect starts a new active window in the same
-  logon session. With no closing record, an active window ends at the next
-  shutdown, boot or sleep the input shows; with none, its end is not
-  determined and it runs to the input's last record for attribution,
-  saying so; likewise with no opening record. Every logon session opens
-  active windows. Where a noise rule drops a logon session's logon row,
-  its active windows go to the accounts noise file instead and give no
-  row attribution by active window; definitive attribution is
-  unaffected, and a row with an indicator match is never dropped.
+  window opens at a logon, unlock, resume, reconnect or switch back,
+  and closes at a lock, sleep or hibernate, disconnect, switch away,
+  logoff, shutdown or crash; a reconnect starts a new active window in
+  the same logon session. With no closing record, an active window ends
+  at the next shutdown, boot or sleep the input shows; with none, its
+  end is not determined and it runs to the input's last record for
+  attribution, saying so; likewise with no opening record. A resume
+  reopens the active windows the sleep closed, not one locked or
+  disconnected before it. At a boot, with no stop shown before it, a
+  caveat says that the active window's own end is not recorded. Every
+  logon session opens active windows. The logon records written beside
+  a reconnect, a switch back or an unlock begin no logon session, and
+  nor does a logon whose logon ID recurs from one session to the next,
+  so that no end can be tied to it; each keeps its row. A lock,
+  disconnect, switch away or user-initiated logoff that names one of a
+  pair of linked logons closes the active windows of both. Where the
+  input holds no record of a lock or an unlock, the overview says once
+  that an active window may run through a lock (added 2026-12-21).
+  Where a noise rule drops a logon session's logon row, its active
+  windows go to the accounts noise file instead and give no row
+  attribution by active window; definitive attribution is unaffected,
+  and a row with an indicator match is never dropped.
 - **The contract**: the column names and their order, every format
   above, the JSON Lines keys, the file names and the noise files' rule
   column. A new column is a minor release and goes before Source; a
