@@ -9,8 +9,8 @@
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
-    date window, compiles its helpers, checks where the input and the
-    output parent lead, creates the run folder
+    date window or asks for them, compiles its helpers, checks where the
+    input and the output parent lead, creates the run folder
     noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes run.log there
     (what ran, the knowledge it carries, when, by whom, where and on what),
     lists the input, recognising a Velociraptor Windows.Triage.Targets
@@ -37,15 +37,35 @@
     not-read.csv name it. A file the collection holds only a part of is
     read, and named.
 
-    Not in this build: prompts, running any tool, any output but run.log
-    and not-read.csv, the verdict's grading. Nothing is graded PASS yet, so
-    a run that completes ends FAIL: a verdict nothing supports is never a
+    Not in this build: running any tool, any output but run.log and
+    not-read.csv, the verdict's grading. Nothing is graded PASS yet, so a
+    run that completes ends FAIL: a verdict nothing supports is never a
     PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
-    will ask for the input and the date window; this build does not prompt
-    yet and stops (exit 3), naming -InputPath. Any other parameter makes
-    the run unprompted: it never prompts and needs -InputPath.
+    asks for the input (a path, in double quotes or not) and the date
+    window, and asks again after an answer it does not accept. An input
+    refused for where it is or what it holds ends the run and is not asked
+    for again. Later it asks only where a tool the input needs is missing
+    (a folder to look in, stop, or go on without it: its files are not
+    read, and processing is WARN) and where the working folder's or the
+    run folder's volume has little free space (go on, or stop). run.log
+    holds each question, and each answer as typed. Any other parameter
+    makes the run unprompted: it never prompts and needs -InputPath.
+
+    While the run works, QuickEdit is off in its own console window, so
+    that a click there cannot pause it; it is as it was found while a
+    question waits and once the work has ended. It is left alone where
+    the input or output is redirected. run.log names each change.
+
+    Where its window would close as the run ends (started from Explorer),
+    the run holds it open, however it ended: Ctrl+C or closing the window
+    finishes it, no other key does, and the exit code stays the run's own.
+    That is judged so: a visible console window with powershell.exe as its
+    only process, started with this script on its command line, without
+    -NonInteractive, and ending with it. A run in a language mode other
+    than FullLanguage, or one PowerShell refuses to load, does not hold its
+    window.
 
     Every value is taken as text and checked by the script. A refusal
     declines the run before any analysis and exits 3 (STOPPED), naming
@@ -57,6 +77,8 @@
         start; -IndexLimit not a whole number of at least 100000;
         -ToolsFolder naming no folder; -WithoutTool naming a tool noctuary
         does not run;
+      - a prompted run with nobody to answer: its input or output is
+        redirected, or its shell was started with -NonInteractive;
       - -InputPath missing in an unprompted run, not a file-system path,
         or naming nothing that exists; an input inside the Windows folder,
         or the system volume's root, or whose final path cannot be read;
@@ -262,6 +284,15 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Kind = 'string'; HostFolder = 'string'; NamePattern = 'string' }
     }
+    # Change 1-prompts
+    MissingToolChoices = @{
+        Form   = 'rows'
+        Fields = @{ Answer = 'string'; Text = 'string' }
+    }
+    FreeSpaceChoices = @{
+        Form   = 'rows'
+        Fields = @{ Answer = 'string'; Text = 'string' }
+    }
 }
 
 # Change 1-tools: the tools 2.0.0 runs (ADR 0009), one row a tool.
@@ -438,6 +469,27 @@ $FreeSpaceLeastBytes = 5368709120
 # How many problems with the collector's own records run.log names before
 # "and <n> more".
 $CollectorRecordProblemsShown = 5
+
+# Change 1-prompts.
+# The choices of a prompted run's two later questions, numbered from 1 in
+# this order. A blank answer is 'stop' in both.
+#   Answer - what the choice means to the code that asked
+#   Text   - the choice as the console shows it
+$MissingToolChoices = @(
+    @{ Answer = 'folder'; Text = 'Give a folder to look in' }
+    @{ Answer = 'stop'; Text = 'Stop the run' }
+    @{ Answer = 'continue'; Text = 'Go on without: their files are not read, processing is WARN' }
+)
+$FreeSpaceChoices = @(
+    @{ Answer = 'continue'; Text = 'Go on; a volume that fills up stops the run' }
+    @{ Answer = 'stop'; Text = 'Stop the run' }
+)
+# Two bits of a Windows console's input mode: ENABLE_QUICK_EDIT_MODE, and
+# ENABLE_EXTENDED_FLAGS, without which the mode does not tell QuickEdit's
+# state.
+$ConsoleModeQuickEdit = 0x40
+$ConsoleModeExtendedFlags = 0x80
+$ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 #endregion CONFIG
 
 #region KNOWLEDGE
@@ -991,6 +1043,9 @@ function New-RunState {
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
         WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
         WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
+        # Change 1-prompts
+        ConsoleModeFound = $null    # the console's input mode as found, while QuickEdit is cleared; else $null
+        FieldsBeforeRunLog = @()    # run-log fields from before run.log is open, @{ Label; Value }, for Write-RunRecord
     }
 }
 
@@ -1547,6 +1602,66 @@ namespace HELPER_NAMESPACE {
 }
 '@
     }
+    @{
+        # Change 1-prompts: this process's own console window. Nothing in
+        # PowerShell 5.1 or the .NET Framework reads or sets QuickEdit,
+        # counts a console's processes or tells whether its window shows.
+        Name   = 'ConsoleWindow'
+        Source = @'
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.ComponentModel;
+    using System.Runtime.InteropServices;
+
+    public static class ConsoleWindow {
+        private const int StandardInput = -10;   // STD_INPUT_HANDLE
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern IntPtr GetStdHandle(int which);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetConsoleMode(IntPtr console, out uint mode);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetConsoleMode(IntPtr console, uint mode);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern uint GetConsoleProcessList([Out] uint[] processIds, uint length);
+
+        [DllImport("kernel32.dll")]
+        private static extern IntPtr GetConsoleWindow();
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindowVisible(IntPtr window);
+
+        // The console's input mode. Throws where standard input is no console.
+        public static int GetInputMode() {
+            uint mode;
+            if (!GetConsoleMode(GetStdHandle(StandardInput), out mode)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+            return (int)mode;
+        }
+
+        public static void SetInputMode(int mode) {
+            if (!SetConsoleMode(GetStdHandle(StandardInput), (uint)mode)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+        }
+
+        // How many processes are attached to the console, this one included
+        // (the whole count, even where the list is too short to hold it).
+        public static int CountProcesses() {
+            uint[] processIds = new uint[16];
+            uint count = GetConsoleProcessList(processIds, (uint)processIds.Length);
+            if (count == 0) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+            return (int)count;
+        }
+
+        public static bool IsVisible() { return IsWindowVisible(GetConsoleWindow()); }
+    }
+}
+'@
+    }
 )
 
 function Get-CompiledHelperTypeName {
@@ -1662,17 +1777,16 @@ function Read-CommandLine {
     if ($refusals.Count -gt 0) { throw ($RefusalPrefix + ($refusals -join "`n")) }
     $Run.Arguments = ConvertTo-RunArgument -Given $BoundParameters -Parameters $CommandLineParameters
     $Run.Prompted = Test-PromptedRun -Arguments $Run.Arguments -Parameters $CommandLineParameters
-    # Change 1-prompts replaces this one call with its questions.
-    if ($Run.Prompted) { Assert-PromptedRunSupported -Parameters $CommandLineParameters }
+    if ($Run.Prompted) {
+        # It was given no value to check below.
+        Read-PromptedRunInput -Run $Run
+        return
+    }
 
     if (-not $Run.Arguments.ContainsKey('InputPath')) {
         throw ('{0}-InputPath is needed: a run given any other parameter never prompts' -f $RefusalPrefix)
     }
-    $inputFullPath = Resolve-GivenPath -ParameterName 'InputPath' -Text $Run.Arguments['InputPath']
-    if (-not (Test-Path -LiteralPath $inputFullPath)) {
-        throw ('{0}-InputPath {1}: nothing there, or it cannot be reached' -f $RefusalPrefix, $inputFullPath)
-    }
-    $Run.InputFullPath = $inputFullPath
+    $Run.InputFullPath = Resolve-InputPath -Text $Run.Arguments['InputPath']
 
     if ($Run.Arguments.ContainsKey('IndicatorPath')) {
         $indicatorFullPath = Resolve-GivenPath -ParameterName 'IndicatorPath' -Text $Run.Arguments['IndicatorPath']
@@ -1680,14 +1794,15 @@ function Read-CommandLine {
     }
 }
 
-function Assert-PromptedRunSupported {
-    # A prompted run asks for its input and its date window: change
-    # 1-prompts. Until it lands, this build stops such a run. 1-prompts
-    # replaces this function's one call, in Read-CommandLine, and removes it.
-    param([object[]]$Parameters)
-    $formatSwitches = @($Parameters | Where-Object { $_['Run'] -eq 'keeps-prompted' } | ForEach-Object { '-' + $_['Name'] })
-    throw ('this build does not prompt yet: give -InputPath (a run given no parameter bar {0} is a prompted one)' -f
-        ($formatSwitches -join ' and '))
+function Resolve-InputPath {
+    # The input's full path from the text given for it, on the command line
+    # or as an answer. Refuses one where nothing is.
+    param([string]$Text)
+    $inputFullPath = Resolve-GivenPath -ParameterName 'InputPath' -Text $Text
+    if (-not (Test-Path -LiteralPath $inputFullPath)) {
+        throw ('{0}-InputPath {1}: nothing there, or it cannot be reached' -f $RefusalPrefix, $inputFullPath)
+    }
+    return $inputFullPath
 }
 
 function Get-CallerParameterDefault {
@@ -2060,7 +2175,390 @@ function ConvertFrom-CaseIndicatorText {
 #endregion FUNCTIONS: CommandLine
 
 #region FUNCTIONS: Prompts
-# Change 1-prompts: the prompted run's questions, Ctrl+C, the closing prompt.
+# Change 1-prompts: a prompted run's questions ("Command line and removed
+# behaviours", Q4), QuickEdit kept off while the run works, and the closing
+# prompt ("The display", Q12). A Ctrl+C at a question stops the run as one
+# during the work does: PowerShell stops the script, and MAIN's finally ends
+# it (STOPPED, exit 3).
+
+function Read-PromptedRunInput {
+    # A prompted run's questions up front: the input, kept in
+    # $Run.InputFullPath, and the date window, kept in $Run.DateWindow, each
+    # shown as the run took it; QuickEdit is cleared after the last. Refuses
+    # a run with nobody to answer.
+    param([hashtable]$Run)
+    $nobodyBecause = Get-NobodyToAnswerCause -InputRedirected ([Console]::IsInputRedirected) `
+        -OutputRedirected ([Console]::IsOutputRedirected) -ProcessArguments ([System.Environment]::GetCommandLineArgs()) -ScriptPath $Run.ScriptPath
+    if ($null -ne $nobodyBecause) {
+        throw ('{0}-InputPath is needed: nobody can be asked for the input, since {1}' -f $RefusalPrefix, $nobodyBecause)
+    }
+    # Compiled before the first question, so that nothing but a call stands
+    # between the last answer and QuickEdit cleared.
+    $Run.CompiledHelpers = Initialize-ConsoleWindowHelper
+    Write-ConsoleSection -Title 'Input'
+    $Run.InputFullPath = Read-AcceptedAnswer -Run $Run -Subject 'Input' -Question @(
+        'The path of the input, with no default: a collection''s zip, the folder of a'
+        '  split zip''s parts, an extracted collection''s folder, or a loose file'
+    ) -Expected @('the path of a file or folder that is there and can be reached') `
+        -GetMeaning { param($Text) ConvertFrom-InputAnswer -Text $Text }
+    Write-ConsoleField 'Input' $Run.InputFullPath
+    Write-ConsoleSection -Title 'Date window'
+    $Run.DateWindow = Read-DateWindowAnswer -Run $Run
+    Disable-QuickEdit -Run $Run
+    Write-ConsoleField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
+}
+
+function Get-NobodyToAnswerCause {
+    # Why nobody can answer a question, or $null where somebody can. A shell
+    # started -NonInteractive shows it on its command line alone. Pure.
+    param([bool]$InputRedirected, [bool]$OutputRedirected, [string[]]$ProcessArguments, [string]$ScriptPath)
+    if ($InputRedirected) { return 'its input is redirected' }
+    if ($OutputRedirected) { return 'its output is redirected' }
+    if (Test-ShellStartedWith -ProcessArguments $ProcessArguments -ScriptPath $ScriptPath -SwitchName '-NonInteractive' -ShortestForm '-noni') {
+        return 'its shell was started with -NonInteractive'
+    }
+    return $null
+}
+
+function Test-ShellStartedWith {
+    # Whether a powershell.exe was started with a switch of its own
+    # (-SwitchName), whole or cut short to -ShortestForm at the least. Every
+    # argument before the one that names the script is looked at, since those
+    # after it are the script's; none has to be known. Pure.
+    param([string[]]$ProcessArguments, [string]$ScriptPath, [string]$SwitchName, [string]$ShortestForm)
+    $scriptFileName = [System.IO.Path]::GetFileName($ScriptPath)
+    foreach ($argument in ($ProcessArguments | Select-Object -Skip 1)) {
+        if ($argument.IndexOf($scriptFileName, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $false }
+        if ($argument.Length -ge $ShortestForm.Length -and $SwitchName.StartsWith($argument, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    }
+    return $false
+}
+
+function Initialize-ConsoleWindowHelper {
+    # Compiles the ConsoleWindow helper by itself, where it is not loaded, and
+    # returns its record (Initialize-CompiledHelper).
+    return ,(Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -eq 'ConsoleWindow' }))
+}
+
+function Write-ConsoleSection {
+    # A section's opening on the console: a blank line, a rule, the title.
+    param([string]$Title)
+    Write-ConsoleLine
+    Write-ConsoleLine ('-' * 79)
+    Write-ConsoleLine $Title
+}
+
+function Read-AcceptedAnswer {
+    # Asks a question until its answer is accepted, and returns what the
+    # answer means. -Question and -Expected: the lines of the question and of
+    # what follows "Invalid input: ". -GetMeaning: a script block that is
+    # given the text typed and returns @{ Accepted; Value }, Value a text or
+    # $null for none. The question goes to the run log once, and every answer
+    # under -Subject, as typed and as taken.
+    param([hashtable]$Run, [string]$Subject, [string[]]$Question, [string[]]$Expected, [scriptblock]$GetMeaning)
+    Add-RunLogField -Run $Run -Label 'Question' -Value ($Question -join "`n")
+    while ($true) {
+        foreach ($line in $Question) { Write-ConsoleLine $line }
+        $typed = Read-PromptLine
+        $meaning = & $GetMeaning $typed
+        if ($meaning.Accepted) {
+            if ($null -eq $meaning.Value) { $taken = 'none' } else { $taken = $meaning.Value }
+            Add-RunLogField -Run $Run -Label 'Answer' -Value ("{0}: '{1}'`ntaken as: {2}" -f $Subject, $typed, $taken)
+            return $meaning.Value
+        }
+        Add-RunLogField -Run $Run -Label 'Answer' -Value ("{0}: '{1}'`nnot accepted, asked again" -f $Subject, $typed)
+        foreach ($line in (('Invalid input: ' + ($Expected -join "`n  ")) -split "`n")) { Write-ConsoleLine $line }
+    }
+}
+
+function Read-PromptLine {
+    # One line typed at "> ". Throws where the console's input has ended.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
+        Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
+    param()
+    Write-Host '> ' -NoNewline
+    $typed = Read-Host
+    if ($null -eq $typed) { throw 'a question was not answered: the console''s input has ended' }
+    return $typed
+}
+
+function Add-RunLogField {
+    # A run-log field that may come before run.log is open: written at once
+    # where it is, else kept in $Run.FieldsBeforeRunLog, which
+    # Write-RunRecord writes.
+    param([hashtable]$Run, [string]$Label, [string]$Value)
+    if ($null -ne $script:RunLogPath) {
+        Write-RunLogField $Label $Value
+    } else {
+        $Run.FieldsBeforeRunLog += @{ Label = $Label; Value = $Value }
+    }
+}
+
+function ConvertFrom-InputAnswer {
+    # What an answer to the input's question means: the input's full path,
+    # accepted where something is there. Any refusal of the text is an answer
+    # not accepted.
+    param([string]$Text)
+    try {
+        return @{ Accepted = $true; Value = (Resolve-InputPath -Text (Get-UnquotedPath -Text $Text)) }
+    } catch {
+        return @{ Accepted = $false; Value = $null }
+    }
+}
+
+function Get-UnquotedPath {
+    # A path typed, or pasted by Explorer's "Copy as path", without the pair
+    # of double quotes around it, which no path holds; else the text as it
+    # is. Pure.
+    param([string]$Text)
+    if ($Text -match '^\s*"([^"]*)"\s*$') { return $Matches[1] }
+    return $Text
+}
+
+function Read-DateWindowAnswer {
+    # The date window from a prompted run's two answers (New-DateWindow), or
+    # $null for none. An end before the start asks for both again.
+    param([hashtable]$Run)
+    while ($true) {
+        $startText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, start' -Expected $DateWindowBoundForms `
+            -Question (@('The first time to keep (default: none):') + @($DateWindowBoundForms | ForEach-Object { '  ' + $_ })) `
+            -GetMeaning { param($Text) ConvertFrom-DateWindowBoundAnswer -Text $Text -ParameterName 'StartUtc' }
+        $endText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, end' -Expected $DateWindowBoundForms `
+            -Question @('The last time to keep, in the same forms (default: none); a day, minute or', '  second is kept whole') `
+            -GetMeaning { param($Text) ConvertFrom-DateWindowBoundAnswer -Text $Text -ParameterName 'EndUtc' }
+        try {
+            return New-DateWindow -StartText $startText -EndText $endText
+        } catch {
+            # Each bound was accepted by itself: what is left is their order.
+            Add-RunLogField -Run $Run -Label 'Answer' -Value "Date window: its end is before its start`nnot accepted, both asked again"
+            Write-ConsoleLine 'Invalid input: an end that is not before the start; both are asked again'
+        }
+    }
+}
+
+function ConvertFrom-DateWindowBoundAnswer {
+    # What an answer to a date window question means: $null (no bound) for a
+    # blank one, else the text, accepted where it is a bound. Pure.
+    param([string]$Text, [string]$ParameterName)
+    $boundText = $Text.Trim()
+    if ($boundText -eq '') { return @{ Accepted = $true; Value = $null } }
+    try {
+        $null = ConvertFrom-DateWindowBoundText -Text $boundText -ParameterName $ParameterName
+        return @{ Accepted = $true; Value = $boundText }
+    } catch {
+        return @{ Accepted = $false; Value = $null }
+    }
+}
+
+function Read-Choice {
+    # A question answered by a number: returns the Answer of the row of
+    # -Choices (@{ Answer; Text }) chosen, -DefaultAnswer for a blank answer.
+    param([hashtable]$Run, [string]$Subject, [string[]]$Question, [hashtable[]]$Choices, [string]$DefaultAnswer)
+    $numbers = @(1..$Choices.Count)
+    $choiceLines = @(foreach ($number in $numbers) {
+        $choice = $Choices[$number - 1]
+        if ($choice['Answer'] -eq $DefaultAnswer) { $mark = ' (default)' } else { $mark = '' }
+        '  {0}. {1}{2}' -f $number, $choice['Text'], $mark
+    })
+    return (Read-AcceptedAnswer -Run $Run -Subject $Subject -Question ($Question + $choiceLines) `
+        -Expected @('enter one of ' + ($numbers -join ' ')) `
+        -GetMeaning { param($Text) ConvertFrom-ChoiceAnswer -Text $Text -Choices $Choices -DefaultAnswer $DefaultAnswer })
+}
+
+function ConvertFrom-ChoiceAnswer {
+    # What an answer to a numbered question means: the Answer of the choice
+    # of that number, or -DefaultAnswer for a blank one. Pure.
+    param([string]$Text, [hashtable[]]$Choices, [string]$DefaultAnswer)
+    $numberText = $Text.Trim()
+    if ($numberText -eq '') { return @{ Accepted = $true; Value = $DefaultAnswer } }
+    foreach ($number in 1..$Choices.Count) {
+        if ($numberText -ceq [string]$number) { return @{ Accepted = $true; Value = $Choices[$number - 1]['Answer'] } }
+    }
+    return @{ Accepted = $false; Value = $null }
+}
+
+function Read-MissingToolChoice {
+    # A prompted run's question for the tools still missing (ADR 0009): give
+    # a folder, stop, or go on without them. Returns @{ Choice = 'folder',
+    # 'stop' or 'continue'; Folder = the folder given, else $null }.
+    param([hashtable]$Run, [string[]]$MissingNames, [string]$PlaceLookedIn)
+    Restore-QuickEdit -Run $Run
+    Write-ConsoleSection -Title 'Tools'
+    $folder = $null
+    do {
+        $choice = Read-Choice -Run $Run -Subject 'Missing tools' -Choices $MissingToolChoices -DefaultAnswer 'stop' -Question @(
+            'The input needs tools that were not found: {0}' -f ($MissingNames -join ', ')
+            '  looked in {0}' -f $PlaceLookedIn
+            'What next?')
+        if ($choice -eq 'folder') {
+            $folder = Read-AcceptedAnswer -Run $Run -Subject 'Tools folder' `
+                -Question @('The path of the folder holding the tools (blank: back to the choices)') `
+                -Expected @('the path of a folder that is there and can be listed') `
+                -GetMeaning { param($Text) ConvertFrom-ToolsFolderAnswer -Text $Text }
+        }
+    } while ($choice -eq 'folder' -and $null -eq $folder)
+    if ($choice -eq 'folder') { Write-ConsoleField 'Tools folder' $folder }
+    if ($choice -eq 'continue') { Write-ConsoleField 'Going without' ($MissingNames -join ', ') }
+    Disable-QuickEdit -Run $Run
+    return @{ Choice = $choice; Folder = $folder }
+}
+
+function ConvertFrom-ToolsFolderAnswer {
+    # What an answer to the tools folder's question means: $null for a blank
+    # one, else the folder's full path, accepted where it can be listed. Any
+    # refusal of the text is an answer not accepted.
+    param([string]$Text)
+    if ($Text.Trim() -eq '') { return @{ Accepted = $true; Value = $null } }
+    try {
+        $folder = Resolve-GivenPath -ParameterName 'ToolsFolder' -Text (Get-UnquotedPath -Text $Text)
+        $null = [System.IO.Directory]::GetFileSystemEntries($folder)
+        return @{ Accepted = $true; Value = $folder }
+    } catch {
+        return @{ Accepted = $false; Value = $null }
+    }
+}
+
+function Confirm-LittleFreeSpace {
+    # A prompted run's question whether to go on with little free space.
+    # -Places: those short of it, rows as Get-FreeSpaceWarning's. Throws
+    # where the answer is to stop.
+    param([hashtable]$Run, [object[]]$Places)
+    Restore-QuickEdit -Run $Run
+    Write-ConsoleSection -Title 'Free space'
+    $question = @('Less than {0} bytes free for:' -f (Format-Count $FreeSpaceLeastBytes))
+    foreach ($place in $Places) {
+        $question += '  {0}: {1} bytes' -f $place.Name, (Format-Count $place.FreeBytes)
+        $question += '    {0}' -f $place.Path
+    }
+    $choice = Read-Choice -Run $Run -Subject 'Free space' -Question ($question + 'What next?') -Choices $FreeSpaceChoices -DefaultAnswer 'stop'
+    if ($choice -eq 'stop') { throw 'stopped at the question whether to go on with little free space' }
+    Disable-QuickEdit -Run $Run
+}
+
+function Test-RunOwnsConsole {
+    # Whether the run reads and writes powershell.exe's own console: neither
+    # redirected, and not another host's (the ISE, a runspace).
+    return ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected)
+}
+
+function Get-QuickEditClearedMode {
+    # A console input mode with QuickEdit cleared and nothing else changed;
+    # $null where there is nothing to clear: QuickEdit is off, or the mode
+    # does not tell. Pure.
+    param([int]$Mode)
+    if (($Mode -band $ConsoleModeExtendedFlags) -eq 0 -or ($Mode -band $ConsoleModeQuickEdit) -eq 0) { return $null }
+    return ($Mode -band (-bnot $ConsoleModeQuickEdit))
+}
+
+function Disable-QuickEdit {
+    # Clears QuickEdit in the run's own console, so that a click there opens
+    # no selection, which would block the run's next line until it is closed.
+    # Only that console's input mode is set. The mode found is kept in
+    # $Run.ConsoleModeFound before it is changed, for Restore-QuickEdit. A
+    # mode that cannot be read or set is recorded and never stops the run.
+    param([hashtable]$Run)
+    if (-not (Test-RunOwnsConsole)) {
+        $outcome = 'left alone: no console of the run''s own'
+    } else {
+        try {
+            $console = Get-CompiledHelperType -Name 'ConsoleWindow'
+            $modeFound = $console::GetInputMode()
+            $modeCleared = Get-QuickEditClearedMode -Mode $modeFound
+            if ($null -eq $modeCleared) {
+                $outcome = 'left alone: off, or its state not told (input mode 0x{0:X4})' -f $modeFound
+            } else {
+                $Run.ConsoleModeFound = $modeFound
+                $console::SetInputMode($modeCleared)
+                $outcome = 'cleared in this console (input mode 0x{0:X4} to 0x{1:X4})' -f $modeFound, $modeCleared
+            }
+        } catch {
+            $outcome = "could not be cleared, so a click in the window can pause the run:`n{0}" -f $_.Exception.GetBaseException().Message
+        }
+    }
+    Add-RunLogField -Run $Run -Label 'QuickEdit' -Value $outcome
+}
+
+function Restore-QuickEdit {
+    # Gives the console back the input mode Disable-QuickEdit found: before a
+    # question, and as the run ends (Complete-Run, which every ending goes
+    # through). Never throws. The mode is forgotten last, so that where an
+    # interruption cuts this short, the ending that follows it restores it.
+    param([hashtable]$Run)
+    if ($null -eq $Run.ConsoleModeFound) { return }
+    try {
+        (Get-CompiledHelperType -Name 'ConsoleWindow')::SetInputMode($Run.ConsoleModeFound)
+        $outcome = 'restored (input mode 0x{0:X4})' -f $Run.ConsoleModeFound
+    } catch {
+        $outcome = "could not be restored in this console:`n{0}" -f $_.Exception.GetBaseException().Message
+        Write-ConsoleField 'QuickEdit' $outcome
+    }
+    # A run log that cannot be written is told of as its ending is written.
+    try { Add-RunLogField -Run $Run -Label 'QuickEdit' -Value $outcome } catch { }
+    $Run.ConsoleModeFound = $null
+}
+
+function Test-ShellEndsWithScript {
+    # Whether a powershell.exe started with these arguments runs the script
+    # and then ends: they name its file, and no -NoExit keeps the shell open.
+    # A script typed at a prompt is not named there.
+    # Explorer's "Run with PowerShell" puts a space either side of the path,
+    # so an argument need only hold the file's name. Pure.
+    param([string[]]$ProcessArguments, [string]$ScriptPath)
+    $scriptFileName = [System.IO.Path]::GetFileName($ScriptPath)
+    $argumentsNamingIt = @($ProcessArguments | Select-Object -Skip 1 |
+        Where-Object { $_.IndexOf($scriptFileName, [StringComparison]::OrdinalIgnoreCase) -ge 0 })
+    return ($argumentsNamingIt.Count -gt 0 -and
+        -not (Test-ShellStartedWith -ProcessArguments $ProcessArguments -ScriptPath $ScriptPath -SwitchName '-NoExit' -ShortestForm '-noe'))
+}
+
+function Test-WindowClosesWithRun {
+    # Whether a window someone can see closes as the run ends, as one opened
+    # from Explorer does: the shell ends with the script and is its console's
+    # only process, and was not started -NonInteractive, with nobody to close
+    # it. Never judged by the parent process, which is explorer.exe for a
+    # prompt that stays open too.
+    param([string]$ScriptPath)
+    $processArguments = [System.Environment]::GetCommandLineArgs()
+    if (-not [System.Environment]::UserInteractive -or -not (Test-RunOwnsConsole)) { return $false }
+    if (-not (Test-ShellEndsWithScript -ProcessArguments $processArguments -ScriptPath $ScriptPath)) { return $false }
+    if (Test-ShellStartedWith -ProcessArguments $processArguments -ScriptPath $ScriptPath -SwitchName '-NonInteractive' -ShortestForm '-noni') { return $false }
+    # A run that ended before its helpers were compiled has this one
+    # compiled here.
+    $null = Initialize-ConsoleWindowHelper
+    $console = Get-CompiledHelperType -Name 'ConsoleWindow'
+    return ($console::CountProcesses() -eq 1 -and $console::IsVisible())
+}
+
+function Wait-ClosingPrompt {
+    # Holds the window open once the run is over, where it would close with
+    # it, until a Ctrl+C; every other key is read and ignored. Ctrl+C is read
+    # as a key here, so that it does not stop the script and the exit code
+    # stays the run's own (-ExitCode). Never throws, and changes no outcome.
+    param([string]$ScriptPath, [int]$ExitCode)
+    $stoppedHere = $true
+    try {
+        if (Test-WindowClosesWithRun -ScriptPath $ScriptPath) {
+            $treatedAsInputBefore = [Console]::TreatControlCAsInput
+            [Console]::TreatControlCAsInput = $true
+            try {
+                Write-ConsoleLine $ClosingLine
+                $controlC = [char]3
+                do { $key = [Console]::ReadKey($true) } until ($key.KeyChar -eq $controlC)
+            } finally {
+                [Console]::TreatControlCAsInput = $treatedAsInputBefore
+            }
+        }
+        $stoppedHere = $false
+    } catch {
+        # Whether the window closes could not be told, or no key be read: the
+        # run ends as it would from a shell.
+        $stoppedHere = $false
+    } finally {
+        # Stopped here all the same (its host, Ctrl+Break): the code is given
+        # as an interrupted run's is, since the 'exit' that follows is lost.
+        if ($stoppedHere) { Set-InterruptedExitCode -ExitCode $ExitCode }
+    }
+}
 #endregion FUNCTIONS: Prompts
 
 #region FUNCTIONS: RunRecord
@@ -2160,6 +2658,8 @@ function Write-RunRecord {
     Write-RunLogField 'Language mode' ([string]$ExecutionContext.SessionState.LanguageMode)
     Write-RunLogField 'Output parent' $Run.OutputParent
     Write-RunLogField 'Run folder' $Run.Folder
+    if ($Run.Prompted) { $mode = 'prompted' } else { $mode = 'unprompted' }
+    Write-RunLogField 'Mode' $mode
     Write-RunLogField 'Arguments' (Format-RunArgument -Arguments $Run.Arguments -Parameters $CommandLineParameters)
     if ($Run.CommonParameters.Count -gt 0) {
         Write-RunLogField 'Common params' ("taken, changing nothing:`n" + ($Run.CommonParameters -join "`n"))
@@ -2169,6 +2669,7 @@ function Write-RunRecord {
         Write-RunLogField 'Caller defaults' ("cleared for the run:`n" + ($Run.CallerParameterDefaults -join "`n"))
     }
     if ($null -ne $Run.CaseIndicators) { Write-RunLogField 'Case indicators' ('{0} values read' -f $Run.CaseIndicators.Count) }
+    foreach ($field in $Run.FieldsBeforeRunLog) { Write-RunLogField $field.Label $field.Value }
     Write-RunLogField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
 }
 
@@ -3769,14 +4270,19 @@ function Invoke-Staging {
     # for a hive's logs in the hive's own folder (the knowledge base at
     # c2d47083, inferred from its code, 2026.11.0). A file that fails is
     # named and not read, and the run goes on; a full volume stops it.
-    # Change 1-prompts asks a prompted run whether to go on with little free
-    # space; until then every run goes on, with the warning.
+    # With little free space a prompted run asks whether to go on; an
+    # unprompted one goes on, with the warning.
     param([hashtable]$Run)
     $tempFolder = [System.IO.Path]::GetTempPath()
-    $Run.FreeSpaceWarnings = @(Get-FreeSpaceWarning -LeastBytes $FreeSpaceLeastBytes -Places @(
+    $places = @(
         @{ Name = 'the working folder'; Path = $tempFolder; FreeBytes = Get-VolumeFreeSpace -Path $tempFolder }
-        @{ Name = 'the run folder'; Path = $Run.Folder; FreeBytes = Get-VolumeFreeSpace -Path $Run.Folder }))
+        @{ Name = 'the run folder'; Path = $Run.Folder; FreeBytes = Get-VolumeFreeSpace -Path $Run.Folder }
+    )
+    $Run.FreeSpaceWarnings = @(Get-FreeSpaceWarning -LeastBytes $FreeSpaceLeastBytes -Places $places)
     foreach ($warning in $Run.FreeSpaceWarnings) { Write-RunLogField 'Free space' $warning }
+    # Space that is not determined is warned of, never asked about.
+    $placesShort = @($places | Where-Object { $null -ne $_.FreeBytes -and $_.FreeBytes -lt $FreeSpaceLeastBytes })
+    if ($Run.Prompted -and $placesShort.Count -gt 0) { Confirm-LittleFreeSpace -Run $Run -Places $placesShort }
 
     # An entry of a zip that matched its reference hash is not checked again
     # (ADR 0009). No check's result by here is no match.
@@ -3960,16 +4466,6 @@ function Get-ToolSignatureWarning {
     }
 }
 
-function Read-MissingToolChoice {
-    # A prompted run's question for the tools still missing (ADR 0009): give
-    # a folder, stop, or go on without them. Returns @{ Choice = 'folder',
-    # 'stop' or 'continue'; Folder = the folder given, else $null }. Change
-    # 1-prompts asks the question here; until it does, a prompted run stops
-    # as an unprompted one does.
-    param([string[]]$MissingNames)
-    return @{ Choice = 'stop'; Folder = $null }
-}
-
 function Read-ToolArgument {
     # The step 'checking the tools arguments', before the run folder is
     # made: refuses a -ToolsFolder that names no folder and a -WithoutTool
@@ -3999,6 +4495,7 @@ function Find-RunTool {
     $needed = @(Select-NeededTool -Tools $ToolTable -KindsInInput $KindsInInput)
     $found = @{}
     $lookedIn = @(Get-RunToolLookupFolder -ToolsFolder $toolsFolder)
+    $placeLookedIn = 'the folders on PATH'   # as a prompted run's question names it
     while ($true) {
         foreach ($tool in $needed) {
             if ($found.ContainsKey($tool['Name'])) { continue }
@@ -4007,10 +4504,11 @@ function Find-RunTool {
         }
         $missing = @($needed | Where-Object { -not $found.ContainsKey($_['Name']) } | ForEach-Object { $_['Name'] })
         if ($missing.Count -eq 0 -or -not $Run.Prompted) { break }
-        $choice = Read-MissingToolChoice -MissingNames $missing
+        $choice = Read-MissingToolChoice -Run $Run -MissingNames $missing -PlaceLookedIn $placeLookedIn
         if ($choice['Choice'] -eq 'continue') { $namedToGoWithout += $missing; break }
         if ($choice['Choice'] -ne 'folder') { break }
         $lookedIn = @(Get-RunToolLookupFolder -ToolsFolder $choice['Folder'])
+        $placeLookedIn = $choice['Folder']
     }
 
     $decision = Get-MissingToolDecision -MissingNames $missing -NamedToGoWithout $namedToGoWithout
@@ -4461,12 +4959,13 @@ function Write-ConsoleEnd {
 }
 
 function Complete-Run {
-    # The one exit path: removes the working folder, derives the outcome,
-    # ends the run log once it is open, ends the console, and returns the
-    # exit code for MAIN's exit. A run log that cannot be ended stops the
-    # run (a failed write).
+    # The one exit path: removes the working folder, restores the console's
+    # QuickEdit, derives the outcome, ends the run log once it is open, ends
+    # the console, and returns the exit code for MAIN's exit. A run log that
+    # cannot be ended stops the run (a failed write).
     param([hashtable]$Run)
     Remove-WorkingFolder -Run $Run
+    Restore-QuickEdit -Run $Run
     $outcome = Get-RunOutcome -Stopped ($null -ne $Run.StopCause) -CheckStatuses $Run.CheckStatuses
     if ($null -ne $script:RunLogPath) {
         try {
@@ -4562,10 +5061,21 @@ try {
     Invoke-RunStep 'hashing the script' { $Run.ScriptSha256 = Get-FileSha256 -Path $Run.ScriptPath }
     Invoke-RunStep 'checking the tables' { Assert-TableShape -ScriptPath $Run.ScriptPath }
     Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
-    Invoke-RunStep 'checking the date window' { $Run.DateWindow = New-DateWindow -StartText $Run.Arguments['StartUtc'] -EndText $Run.Arguments['EndUtc'] }
+    Invoke-RunStep 'checking the date window' {
+        # A prompted run's was checked as it was answered.
+        if (-not $Run.Prompted) { $Run.DateWindow = New-DateWindow -StartText $Run.Arguments['StartUtc'] -EndText $Run.Arguments['EndUtc'] }
+    }
     Invoke-RunStep 'checking the index limit' { $Run.IndexLimit = ConvertTo-IndexLimit -Given $Run.Arguments['IndexLimit'] }
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
-    Invoke-RunStep 'compiling the helpers' { $Run.CompiledHelpers = Initialize-CompiledHelper -Helpers $CompiledHelpers }
+    Invoke-RunStep 'compiling the helpers' {
+        # A prompted run has compiled one of them already, before its questions.
+        $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Name })
+        $Run.CompiledHelpers += Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -notin $compiledBefore })
+    }
+    Invoke-RunStep 'clearing QuickEdit' {
+        # A prompted run's was cleared after its last answer.
+        if (-not $Run.Prompted) { Disable-QuickEdit -Run $Run }
+    }
     Invoke-RunStep 'checking where the input leads' { Assert-InputLocation -InputPath $Run.InputFullPath }
     Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
@@ -4589,8 +5099,13 @@ try {
     Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.
-    Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
-    $Run.ExitCode = Complete-Run -Run $Run
+    # A Ctrl+C at a question could arrive here first, as the error of the
+    # read it cut short; it is left to the finally, since 'exit' would lose
+    # its code. By name, not type, to run in any language mode.
+    if ($_.CategoryInfo.Reason -ne 'PipelineStoppedException') {
+        Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
+        $Run.ExitCode = Complete-Run -Run $Run
+    }
 } finally {
     # A Ctrl+C, or the host stopping the script, skips the catch and all that
     # follows this block: only this runs. No exit code by now means the run
@@ -4599,6 +5114,7 @@ try {
     if ($null -eq $Run.ExitCode) {
         Set-InterruptedExitCode -ExitCode $ExitCodes['STOPPED']
         $Run.ExitCode = Complete-UnendedRun -Run $Run
+        Wait-ClosingPrompt -ScriptPath $Run.ScriptPath -ExitCode $Run.ExitCode
         exit $Run.ExitCode
     }
 }
@@ -4607,5 +5123,6 @@ try {
 # under 'powershell.exe -File' it becomes the process's exit code, it works
 # in every language mode, and it never closes the shell of someone who ran
 # the script from a prompt.
+Wait-ClosingPrompt -ScriptPath $Run.ScriptPath -ExitCode $Run.ExitCode
 exit $Run.ExitCode
 #endregion MAIN
