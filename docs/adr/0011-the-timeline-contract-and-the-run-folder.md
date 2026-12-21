@@ -314,10 +314,10 @@ searching, not reading, so it takes no time on row heights or colour
   formats. A run with no rows writes each output with rows as its header
   alone (an empty file in JSON Lines), and the console and the overview
   say there were none:
-  - CSV, always, unless `-NoCsv` is given (placeholder name). `-NoCsv`
+  - CSV, always, unless `-NoCsv` is given. `-NoCsv`
     without another format is a refusal (ADR 0003). None of the three
     switches by itself makes a run unprompted.
-  - JSON Lines with `-JsonLines` (placeholder name): one object per row,
+  - JSON Lines with `-JsonLines`: one object per row,
     keyed by the column names, the same values and tokens as the CSV bar
     control pictures and the ODS's four spaces (it keeps the exact
     value), several values as arrays, `Host` as an array of sides (one
