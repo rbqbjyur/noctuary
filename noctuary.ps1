@@ -10,15 +10,13 @@
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
     date window, creates the run folder noctuary_<yyyyMMddTHHmmss>Z in the
-    current directory, writes run.log there (what ran, the knowledge it
+    output parent, writes run.log there (what ran, the knowledge it
     carries, when, by whom, where and on what) and ends with an exit code.
 
-    Not in this build: prompts, the output parent's choice and the case
-    indicator file (-OutputPath and -IndicatorPath are taken, not used),
-    reading any input, running any tool, any output but run.log, the
-    verdict's checks; -ToolsFolder, -IndexLimit and -WithoutTool are taken
-    but not checked. No check runs, so a run that completes ends FAIL: a
-    verdict nothing supports is never a PASS.
+    Not in this build: prompts, reading any input, running any tool, any
+    output but run.log, the verdict's checks; -ToolsFolder, -IndexLimit
+    and -WithoutTool are taken but not checked. No check runs, so a run
+    that completes ends FAIL: a verdict nothing supports is never a PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     will ask for the input and the date window; this build does not prompt
@@ -35,7 +33,12 @@
         start;
       - -InputPath missing in an unprompted run, not a file-system path,
         or naming nothing that exists; an input inside the Windows folder,
-        or the system volume's root.
+        or the system volume's root;
+      - an -IndicatorPath that is not a file, cannot be read as UTF-8, or
+        holds a line with a control character;
+      - an -OutputPath that is not a file-system path, whose run folder
+        would sit inside the input, that is a file, or that cannot be
+        created; with no -OutputPath given, no default that can be used.
 
     Common parameters (-Verbose, -ErrorAction, ... and their aliases)
     are taken, typed or supplied by the caller's $PSDefaultParameterValues,
@@ -210,6 +213,8 @@ $CommandLineParameters = @(
 $UnknownArgumentParameterName = 'UnknownArgument'
 # The start of every refusal's cause (GLOSSARY.md, "Refusal"; ADR 0003).
 $RefusalPrefix = 'refused: '
+# How many lines a refused case indicator file names before "and <n> more".
+$CaseIndicatorProblemsShown = 5
 
 # Change 1-date-window. The margin a time not known to be UTC is kept on
 # (ADR 0004): such a time is kept where, read in some zone whose offset from
@@ -725,6 +730,8 @@ function New-RunState {
         Arguments     = @{}         # each parameter given: its name to its text, or to $true for a switch given
         Prompted      = $false      # whether the run is a prompted one (nothing given bar the format switches)
         InputFullPath = $null       # the input's full path, once -InputPath is checked
+        CaseIndicators = $null      # the case indicator file's values, once read; $null with no -IndicatorPath
+        OutputParentsSkipped = @()  # each default output parent skipped: "<path>: <why>"
         CallerParameterDefaults = @() # the caller's $PSDefaultParameterValues, "<key> = <value>", cleared for the run
         CommonParameters = @()        # each common parameter given (Format-CommonParameter), taken and inert
         # Change 1-date-window
@@ -898,10 +905,11 @@ function Get-TypeNameOfValue {
 
 #region FUNCTIONS: CommandLine
 # Change 1-command-line: the parameters given, the refusals of how the run
-# was called, and the input's path checked ("Command line and removed
-# behaviours"; ADR 0003). A refusal is thrown, its cause starting with
-# $RefusalPrefix: the run is STOPPED (exit 3) before its run folder exists,
-# so the cause goes to the console alone.
+# was called, the input's path and the case indicator file checked, and the
+# output parent chosen ("Command line and removed behaviours"; ADR 0003,
+# 0008). A refusal is thrown, its cause starting with $RefusalPrefix: the
+# run is STOPPED (exit 3) before its run folder exists, so the cause goes to
+# the console alone.
 
 function Read-CommandLine {
     # The step 'reading the command line'. Keeps the caller's
@@ -909,7 +917,7 @@ function Read-CommandLine {
     # keeps each common parameter given for the run log; refuses a call
     # noctuary does not take; keeps each parameter given in
     # $Run.Arguments and whether the run is a prompted one in $Run.Prompted;
-    # checks the input's path. The other
+    # checks the input's path and reads the case indicator file. The other
     # parameters' values are checked by the steps that use them
     # ($CommandLineParameters, CheckedBy).
     param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters)
@@ -942,6 +950,11 @@ function Read-CommandLine {
         throw ('{0}-InputPath {1}: nothing there, or it cannot be reached' -f $RefusalPrefix, $inputFullPath)
     }
     $Run.InputFullPath = $inputFullPath
+
+    if ($Run.Arguments.ContainsKey('IndicatorPath')) {
+        $indicatorFullPath = Resolve-GivenPath -ParameterName 'IndicatorPath' -Text $Run.Arguments['IndicatorPath']
+        $Run.CaseIndicators = @(Read-CaseIndicatorFile -Path $indicatorFullPath)
+    }
 }
 
 function Assert-PromptedRunSupported {
@@ -1093,18 +1106,127 @@ function Get-InputLocationRefusal {
     return $null
 }
 
-function Get-OutputParent {
-    # The folder the run folder is made in: in this build the current
-    # directory, refused where the run folder would sit inside the input.
-    # Change 1-command-line's next piece replaces this with -OutputPath and
-    # its default chain.
-    param([hashtable]$Run)
-    $currentDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
-    if (Test-PathInside -Path $currentDirectory -Folder $Run.InputFullPath) {
-        throw ('{0}the run folder would sit inside the input {1}: run noctuary from another folder' -f
-            $RefusalPrefix, $Run.InputFullPath)
+function Select-OutputParent {
+    # The default output parent: the first of -Candidates (rows @{ Name;
+    # Path }, in order; Path $null where the candidate has no file-system
+    # folder) whose run folder would sit neither inside -InputFolder (the
+    # input where it is a folder, else $null) nor inside -WindowsFolder.
+    # Paths full and normalised. Returns @{ Path; Skipped }: Path $null
+    # where none can be used; Skipped, "<name> <path>: <why>" for each
+    # candidate passed over. Pure.
+    param([object[]]$Candidates, [string]$InputFolder, [string]$WindowsFolder)
+    $skipped = @()
+    foreach ($candidate in $Candidates) {
+        $path = $candidate['Path']
+        if ([string]::IsNullOrEmpty($path)) {
+            $skipped += ('{0}: not a file-system folder' -f $candidate['Name'])
+        } elseif (-not [string]::IsNullOrEmpty($InputFolder) -and (Test-PathInside -Path $path -Folder $InputFolder)) {
+            $skipped += ('{0} {1}: the run folder would sit inside the input' -f $candidate['Name'], $path)
+        } elseif (Test-PathInside -Path $path -Folder $WindowsFolder) {
+            $skipped += ('{0} {1}: the run folder would sit inside the Windows folder' -f $candidate['Name'], $path)
+        } else {
+            return @{ Path = $path; Skipped = $skipped }
+        }
     }
-    return $currentDirectory
+    return @{ Path = $null; Skipped = $skipped }
+}
+
+function Get-OutputParent {
+    # The step 'choosing the output parent'. A given -OutputPath is used as
+    # given, created where it does not exist, and refused where its run
+    # folder would sit inside the input, where it is a file or where it
+    # cannot be created. Otherwise the default: the current directory, the
+    # script's folder, then %TEMP%, by Select-OutputParent, each skipped
+    # one kept in $Run.OutputParentsSkipped. A folder that cannot be written
+    # stops the run when the run folder is created in it.
+    param([hashtable]$Run)
+    $windowsFolder = [System.IO.Path]::GetFullPath([Environment]::GetFolderPath('Windows'))
+    $inputFolder = $null
+    if (Test-Path -LiteralPath $Run.InputFullPath -PathType Container) {
+        $inputFolder = [System.IO.Path]::GetFullPath($Run.InputFullPath)
+    }
+    if ($Run.Arguments.ContainsKey('OutputPath')) {
+        $outputParent = Resolve-GivenPath -ParameterName 'OutputPath' -Text $Run.Arguments['OutputPath']
+        if ($null -ne $inputFolder -and (Test-PathInside -Path ([System.IO.Path]::GetFullPath($outputParent)) -Folder $inputFolder)) {
+            throw ('{0}-OutputPath {1}: the run folder would sit inside the input' -f $RefusalPrefix, $outputParent)
+        }
+        if (Test-Path -LiteralPath $outputParent -PathType Leaf) {
+            throw ('{0}-OutputPath {1} is a file' -f $RefusalPrefix, $outputParent)
+        }
+        if (-not (Test-Path -LiteralPath $outputParent -PathType Container)) {
+            try {
+                $null = [System.IO.Directory]::CreateDirectory($outputParent)
+            } catch {
+                throw ('{0}-OutputPath {1} cannot be created: {2}' -f $RefusalPrefix, $outputParent, $_.Exception.GetBaseException().Message)
+            }
+        }
+        return $outputParent
+    }
+    $location = Get-Location
+    $currentDirectory = $null
+    if ($location.Provider.Name -eq 'FileSystem') { $currentDirectory = [System.IO.Path]::GetFullPath($location.ProviderPath) }
+    $temporaryFolder = $null
+    if (-not [string]::IsNullOrEmpty($env:TEMP)) { $temporaryFolder = [System.IO.Path]::GetFullPath($env:TEMP) }
+    $candidates = @(
+        @{ Name = 'the current directory'; Path = $currentDirectory }
+        @{ Name = 'the script''s folder'; Path = [System.IO.Path]::GetDirectoryName($Run.ScriptPath) }
+        @{ Name = '%TEMP%'; Path = $temporaryFolder }
+    )
+    $choice = Select-OutputParent -Candidates $candidates -InputFolder $inputFolder -WindowsFolder $windowsFolder
+    $Run.OutputParentsSkipped = @($choice['Skipped'])
+    if ($null -eq $choice['Path']) {
+        throw ((@('{0}no output parent can be used; give -OutputPath:' -f $RefusalPrefix) + $choice['Skipped']) -join "`n")
+    }
+    return $choice['Path']
+}
+
+function Read-CaseIndicatorFile {
+    # The case indicators in the file -IndicatorPath names (ADR 0008).
+    # Refuses a file that is not there, cannot be read, is not UTF-8 or
+    # holds a line with a control character.
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        throw ('{0}-IndicatorPath {1}: no such file' -f $RefusalPrefix, $Path)
+    }
+    # Strict: a byte sequence that is not UTF-8 throws, never becomes U+FFFD.
+    $strictUtf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
+    try {
+        $text = $strictUtf8.GetString([System.IO.File]::ReadAllBytes($Path))
+    } catch {
+        throw ('{0}-IndicatorPath {1} cannot be read as UTF-8: {2}' -f $RefusalPrefix, $Path, $_.Exception.GetBaseException().Message)
+    }
+    $indicators = ConvertFrom-CaseIndicatorText -Text $text
+    $problems = @($indicators['Problems'])
+    if ($problems.Count -gt 0) {
+        $shown = @($problems | Select-Object -First $CaseIndicatorProblemsShown)
+        if ($problems.Count -gt $shown.Count) { $shown += ('and {0} more lines' -f ($problems.Count - $shown.Count)) }
+        throw ((@('{0}-IndicatorPath {1}:' -f $RefusalPrefix, $Path) + $shown) -join "`n")
+    }
+    return $indicators['Values']
+}
+
+function ConvertFrom-CaseIndicatorText {
+    # The case indicators in a case indicator file's text (ADR 0008): one
+    # literal value per line, lines ending CRLF or LF, a leading BOM not
+    # part of the first; blank lines and lines starting # skipped. Returns
+    # @{ Values; Problems }: Problems names each line holding a control
+    # character (a tab or a lone CR among them) by its number and the
+    # character's code. Pure.
+    param([string]$Text)
+    if ($Text.Length -gt 0 -and $Text[0] -eq [char]0xFEFF) { $Text = $Text.Substring(1) }
+    $values = @()
+    $problems = @()
+    $lineNumber = 0
+    foreach ($line in ($Text -split '\r?\n')) {
+        $lineNumber++
+        $controlCharacters = @($line.ToCharArray() | Where-Object { [char]::IsControl($_) })
+        if ($controlCharacters.Count -gt 0) {
+            $problems += ('line {0} holds the control character U+{1:X4}' -f $lineNumber, [int]$controlCharacters[0])
+        } elseif (-not [string]::IsNullOrWhiteSpace($line) -and -not $line.StartsWith('#', [StringComparison]::Ordinal)) {
+            $values += $line
+        }
+    }
+    return @{ Values = $values; Problems = $problems }
 }
 #endregion FUNCTIONS: CommandLine
 
@@ -1202,9 +1324,11 @@ function Write-RunRecord {
     if ($Run.CommonParameters.Count -gt 0) {
         Write-RunLogField 'Common params' ("taken, changing nothing:`n" + ($Run.CommonParameters -join "`n"))
     }
+    if ($Run.OutputParentsSkipped.Count -gt 0) { Write-RunLogField 'Skipped' ($Run.OutputParentsSkipped -join "`n") }
     if ($Run.CallerParameterDefaults.Count -gt 0) {
         Write-RunLogField 'Caller defaults' ("cleared for the run:`n" + ($Run.CallerParameterDefaults -join "`n"))
     }
+    if ($null -ne $Run.CaseIndicators) { Write-RunLogField 'Case indicators' ('{0} values read' -f $Run.CaseIndicators.Count) }
     Write-RunLogField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
 }
 
