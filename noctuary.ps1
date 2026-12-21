@@ -76,8 +76,9 @@
     -JsonLines, -NoCsv, -WithoutTool, -SkipIntakeCheck.
 .PARAMETER InputPath
     The input: a collection's zip, the folder of a split zip's parts, an
-    extracted collection's folder, or a loose file. Taken literally, never
-    as a wildcard. Position 0; every other parameter is given by name.
+    extracted collection's folder, a folder holding one of these at its top
+    or one level down, or a loose file. Taken literally, never as a
+    wildcard. Position 0; every other parameter is given by name.
 .PARAMETER OutputPath
     The output parent: the folder the run folder is created in, created if
     it does not exist. Default: the current directory, then the script's
@@ -2109,15 +2110,18 @@ function Get-SplitZipPart {
 
 function Read-InputListing {
     # Recognises the input's form from its listing and lists it. A folder:
-    # its root a collection (extracted); else one collection among its zips
-    # and split zips, the other files at its top loose files beside it and
-    # its subfolders not read; else the loose fallback. A zip or a zip part:
+    # its root a collection (extracted); else one collection at its top or
+    # one level down (a zip, a split zip or an extracted root), the files in
+    # the folder the collection sits in loose files beside it, everything
+    # else not read; else the loose fallback. A zip or a zip part:
     # that zip or split zip, else the loose fallback over its entries. Any
     # other file: the loose fallback, that file alone. Two collections are
     # refused. Returns the intake's state for $Run.Intake: InputPath (full),
     # Recognised, Packing ('zip', 'split zip' or 'extracted' for a
     # collection; 'folder', 'zip', 'split zip' or 'file' for the loose
-    # fallback), ZipParts (their paths, \\?\ form), Files (Path: a zip's
+    # fallback), CollectionRoot (the subfolder that is an extracted
+    # collection's root, one level down; '' otherwise), ZipParts (their
+    # paths, \\?\ form), Files (Path: a zip's
     # entry name, '/' between parts, or a path relative to the folder given,
     # '\'; Length; Beside, on a loose file beside a collection), NotRead
     # (rows for not-read.csv), Unlisted (folders not listed) and Indexed
@@ -2129,7 +2133,7 @@ function Read-InputListing {
     $fullPath = $InputPath
     $extended = ConvertTo-ExtendedLengthPath $fullPath
     $intake = @{
-        InputPath = $fullPath; Recognised = $false; Packing = $null; ZipParts = @(); Indexed = $null
+        InputPath = $fullPath; Recognised = $false; Packing = $null; CollectionRoot = ''; ZipParts = @(); Indexed = $null
         RootMembersAbsent = @()
         Files     = New-Object 'System.Collections.Generic.List[object]'
         NotRead   = New-Object 'System.Collections.Generic.List[object]'
@@ -2140,12 +2144,17 @@ function Read-InputListing {
         # A junction or link is never opened or entered: the rows beside a
         # collection, or the loose fallback's walk, name it.
         $topFiles = @($top | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
+        # Each collection found, a row: Packing and Name (as a refusal shows
+        # it); Root and Listing for an extracted one, Paths and Read for a
+        # zip or split zip; Folder ('' for the folder given, else the
+        # subfolder it sits in), its Names there and Entries, all that folder
+        # holds.
         $collections = @()
         if (Test-HoldsCollectionRootFile -Names @($topFiles | ForEach-Object { $_.Name })) {
             $listing = Get-FolderListing -Folder $extended
             $match = Get-CollectionRootMatch -Paths @($listing.Files | ForEach-Object { $_.Path })
             if ($match.Recognised) {
-                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Folder = ''; Listing = $listing }
+                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Root = ''; Listing = $listing }
             } else {
                 # Part of a collection's root: not a collection; the folder
                 # goes on to its zips, then to the loose fallback.
@@ -2154,30 +2163,30 @@ function Read-InputListing {
         }
         foreach ($found in @(Find-ZipCollection -Folder $extended -Files $topFiles -Shown '' -RefuseBroken)) {
             $found['Folder'] = ''
+            $found['Entries'] = $top
             $collections += $found
         }
         # Collections are looked for one level down too (ticket "Collections",
         # question 2), so that a second one is refused, a zip beside its own
         # extracted folder among them; each folder directly inside is looked
-        # in, an extracted collection's own included. A collection found only
-        # one level down is left to the loose fallback, which names its folder.
-        $subfolderEntryCounts = @{}
+        # in, an extracted collection's own included.
         foreach ($subfolder in @($top | Where-Object { $_ -is [System.IO.DirectoryInfo] -and -not (Test-ReparsePoint $_) })) {
             try {
                 $children = @($subfolder.EnumerateFileSystemInfos())
             } catch {
                 continue   # named by the rows beside a collection or the loose fallback's walk
             }
-            $subfolderEntryCounts[$subfolder.Name] = $children.Count
             $files = @($children | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
             if (Test-HoldsCollectionRootFile -Names @($files | ForEach-Object { $_.Name })) {
                 $subListing = Get-FolderListing -Folder $subfolder.FullName
                 if ((Get-CollectionRootMatch -Paths @($subListing.Files | ForEach-Object { $_.Path })).Recognised) {
-                    $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Folder = $subfolder.Name }
+                    $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Root = $subfolder.Name; Listing = $subListing
+                        Folder = ''; Names = @($subfolder.Name); Entries = $top }
                 }
             }
             foreach ($found in @(Find-ZipCollection -Folder $subfolder.FullName -Files $files -Shown ($subfolder.Name + '\'))) {
                 $found['Folder'] = $subfolder.Name
+                $found['Entries'] = $children
                 $collections += $found
             }
         }
@@ -2185,33 +2194,30 @@ function Read-InputListing {
             throw ('{0} holds {1} collections ({2}); this release reads one a run: give the path of one' -f
                 $fullPath, $collections.Count, (@($collections | ForEach-Object { '{0} ({1})' -f $_.Name, $_.Packing }) -join ', '))
         }
-        if ($collections.Count -eq 1 -and $collections[0].Folder -eq '' -and $collections[0].Packing -eq 'extracted') {
-            $intake.Recognised = $true
-            $intake.Packing = 'extracted'
-            Add-ListingToIntake -Intake $intake -Listing $collections[0].Listing
-            return $intake
-        }
-        if ($collections.Count -eq 1 -and $collections[0].Folder -eq '') {
+        if ($collections.Count -eq 1) {
             $collection = $collections[0]
             $intake.Recognised = $true
             $intake.Packing = $collection.Packing
-            $intake.ZipParts = $collection.Paths
-            Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
-            foreach ($child in $top) {
-                if ($collection.Names -contains $child.Name) { continue }
-                if (($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
-                    $intake.NotRead.Add((New-NotReadRow -Path $child.Name -Reason 'a junction or link, not followed'))
-                } elseif ($child -is [System.IO.DirectoryInfo]) {
-                    if ($subfolderEntryCounts.ContainsKey($child.Name)) {
-                        $reason = 'a subfolder beside a collection, {0} files and folders directly in it: only the files at the top of its folder are read' -f
-                            (Format-Count $subfolderEntryCounts[$child.Name])
-                    } else {
-                        $reason = 'a subfolder beside a collection, which could not be listed: only the files at the top of its folder are read'
-                    }
-                    $intake.NotRead.Add((New-NotReadRow -Path $child.Name -Reason $reason))
-                } else {
-                    $intake.Files.Add(@{ Path = $child.Name; Length = $child.Length; Beside = $true })
-                }
+            if ($collection.Packing -eq 'extracted') {
+                $intake.CollectionRoot = $collection.Root
+                Add-ListingToIntake -Intake $intake -Listing $collection.Listing -Under $collection.Root
+                if ($collection.Root -eq '') { return $intake }   # the input is the collection: nothing sits beside it
+                $readSubfolder = $collection.Root
+            } else {
+                $intake.ZipParts = $collection.Paths
+                Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
+                $readSubfolder = $collection.Folder
+            }
+            if ($readSubfolder -ne '') {
+                # The look one level down passed over a zip it could not read.
+                # In the subfolder now read, it is refused as at the top.
+                $subfolder = New-Object System.IO.DirectoryInfo -ArgumentList ([System.IO.Path]::Combine($extended, $readSubfolder))
+                $files = @($subfolder.EnumerateFiles() | Where-Object { -not (Test-ReparsePoint $_) })
+                $null = Find-ZipCollection -Folder $subfolder.FullName -Files $files -Shown ($readSubfolder + '\') -RefuseBroken
+            }
+            Add-NeighbourToIntake -Intake $intake -Entries $collection.Entries -CollectionNames $collection.Names -Under $collection.Folder
+            if ($collection.Folder -ne '') {
+                Add-NeighbourToIntake -Intake $intake -Entries $top -CollectionNames @($collection.Folder) -FilesNotRead
             }
             return $intake
         }
@@ -2255,10 +2261,46 @@ function Read-InputListing {
     return $intake
 }
 
+function Add-NeighbourToIntake {
+    # What a folder holds bar the collection (-CollectionNames, its names
+    # there), added to the intake: a file as a loose file beside the
+    # collection, or, with -FilesNotRead (the folder given, where the
+    # collection sits in a subfolder), a row not read; a subfolder, with its
+    # count, and a junction or link, a row not read. -Under: the folder's
+    # path in the input, '' for the folder given.
+    param([hashtable]$Intake, [object[]]$Entries, [string[]]$CollectionNames, [string]$Under = '', [switch]$FilesNotRead)
+    foreach ($entry in $Entries) {
+        if ($CollectionNames -contains $entry.Name) { continue }
+        if ($Under -eq '') { $path = $entry.Name } else { $path = $Under + '\' + $entry.Name }
+        if (Test-ReparsePoint $entry) {
+            $reason = 'a junction or link, not followed'
+        } elseif ($entry -is [System.IO.DirectoryInfo]) {
+            try {
+                $holds = '{0} files and folders directly in it' -f (Format-Count @($entry.EnumerateFileSystemInfos()).Count)
+            } catch {
+                $holds = 'which could not be listed'
+            }
+            $reason = 'a subfolder beside a collection, {0}: only the files at the top of its folder are read' -f $holds
+        } elseif ($FilesNotRead) {
+            $reason = 'a file outside the subfolder the collection is in: only the files at the top of that subfolder are read'
+        } else {
+            $Intake.Files.Add(@{ Path = $path; Length = $entry.Length; Beside = $true })
+            continue
+        }
+        $Intake.NotRead.Add((New-NotReadRow -Path $path -Reason $reason))
+    }
+}
+
 function Add-ListingToIntake {
     # A listing's files, rows not read and folders not listed, added to the
-    # intake's.
-    param([hashtable]$Intake, [hashtable]$Listing)
+    # intake's. -Under: the subfolder of the input the listing is of, put
+    # before each of its paths; '' for the input itself, or a zip's entries.
+    param([hashtable]$Intake, [hashtable]$Listing, [string]$Under = '')
+    if ($Under -ne '') {
+        foreach ($row in $Listing.Files) { $row.Path = $Under + '\' + $row.Path }
+        foreach ($row in $Listing.NotRead) { $row.Path = $Under + '\' + $row.Path }
+        $Listing.Unlisted = [object[]]@($Listing.Unlisted | ForEach-Object { $Under + '\' + $_ })
+    }
     foreach ($name in @('Files', 'NotRead', 'Unlisted')) {
         if ($Listing.ContainsKey($name)) { $Intake[$name].AddRange($Listing[$name]) }
     }
@@ -2313,8 +2355,9 @@ function Write-IntakeRecord {
         Write-RunLogField 'Index limit' ('{0} ({1} files and folders indexed)' -f (Format-Count $IndexLimit), (Format-Count $Intake.Indexed))
         Write-RunLogField 'Host' 'one host assumed, not checked (the loose fallback)'
     }
-    # The zip read is named also where the input given is the folder
+    # The collection read is named also where the input given is a folder
     # holding it.
+    if ($Intake.CollectionRoot -ne '') { Write-RunLogField 'Collection at' $Intake.CollectionRoot }
     if ($Intake.ZipParts.Count -eq 1) { Write-RunLogField 'Zip' $Intake.ZipParts[0] }
     if ($Intake.ZipParts.Count -gt 1) { Write-RunLogField 'Zip parts' ($Intake.ZipParts -join "`n") }
     $beside = @($Intake.Files | Where-Object { $_.ContainsKey('Beside') }).Count
