@@ -4,32 +4,134 @@
 
 <#
 .SYNOPSIS
-    noctuary 2.0.0-dev: the skeleton of the triage analyser. It analyses
+    noctuary 2.0.0-dev: the triage analyser's command line. It analyses
     nothing yet.
 .DESCRIPTION
-    This build is the skeleton every later change of 2.0.0 builds on. A
-    run checks that PowerShell runs in FullLanguage mode and that each of
-    the script's tables has its shape, creates the run folder
-    noctuary_<yyyyMMddTHHmmss>Z in the current directory, writes run.log
-    there (what ran, the knowledge it carries, when, by whom, where and on
-    what) and ends with an exit code.
+    A run checks that PowerShell runs in FullLanguage mode and that each
+    of the script's tables has its shape, reads its command line and the
+    date window, creates the run folder noctuary_<yyyyMMddTHHmmss>Z in the
+    current directory, writes run.log there (what ran, the knowledge it
+    carries, when, by whom, where and on what) and ends with an exit code.
 
-    Not in this build: parameters, prompts, reading any input, running
-    any tool, any output but run.log, the verdict's checks. No check runs,
-    so a run that completes ends FAIL: a verdict nothing supports is never
-    a PASS.
+    Not in this build: prompts, the output parent's choice and the case
+    indicator file (-OutputPath and -IndicatorPath are taken, not used),
+    reading any input, running any tool, any output but run.log, the
+    verdict's checks; -ToolsFolder, -IndexLimit and -WithoutTool are taken
+    but not checked. No check runs, so a run that completes ends FAIL: a
+    verdict nothing supports is never a PASS.
 
-    A run that stops before its run folder exists (the language mode, a
-    table not in its shape) says why on the console alone; once the
+    A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
+    will ask for the input and the date window; this build does not prompt
+    yet and stops (exit 3), naming -InputPath. Any other parameter makes
+    the run unprompted: it never prompts and needs -InputPath.
+
+    Every value is taken as text and checked by the script. A refusal
+    declines the run before any analysis and exits 3 (STOPPED), naming
+    what was refused; nothing is written:
+      - an argument noctuary does not take (-Ods and -LineMode among them
+        in this release), or a second bare argument;
+      - -NoCsv without -JsonLines (no output format left);
+      - -StartUtc or -EndUtc not in an accepted form, or an end before the
+        start;
+      - -InputPath missing in an unprompted run, not a file-system path,
+        or naming nothing that exists; an input inside the Windows folder,
+        or the system volume's root.
+
+    Common parameters (-Verbose, -ErrorAction, ... and their aliases)
+    are taken, typed or supplied by the caller's $PSDefaultParameterValues,
+    and change nothing: the run sets its own preference variables, and
+    run.log names each one given. The caller's $PSDefaultParameterValues
+    is cleared for the run, so that it changes nothing the script calls.
+
+    A run that stops before its run folder exists (a refusal, the language
+    mode, a table not in its shape) says why on the console alone; once the
     folder exists, run.log names where it stopped.
 
-    Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 STOPPED.
+    Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 STOPPED (a refusal among its
+    causes). Exit 1 with no run folder means PowerShell refused the call
+    before the script ran: a switch given a value (-JsonLines:yes), a
+    parameter given twice, an ambiguous prefix (-In), or a parameter with
+    no value at the end of the line. Typed at a prompt, such a call sets
+    no exit code: $? is False.
 
     Dot-sourced (as Pester does), the script defines its tables and
     functions and runs nothing.
+
+    Placeholder names, to be confirmed or renamed before 2.0.0 ships:
+    -JsonLines, -NoCsv, -WithoutTool, -SkipIntakeCheck.
+.PARAMETER InputPath
+    The input: a collection's zip, the folder of a split zip's parts, an
+    extracted collection's folder, or a loose file. Taken literally, never
+    as a wildcard. Position 0; every other parameter is given by name.
+.PARAMETER OutputPath
+    The output parent: the folder the run folder is created in, created if
+    it does not exist. Default: the current directory, then the script's
+    folder, then %TEMP%, skipping one whose run folder would sit inside the
+    input or inside the Windows folder.
+.PARAMETER StartUtc
+    The date window's start, inclusive, UTC: yyyy-MM-dd, yyyy-MM-dd HH:mm
+    or yyyy-MM-dd HH:mm:ss with up to seven digits of a second; a T for
+    the space, and a trailing Z or +00:00, accepted. Default: none.
+.PARAMETER EndUtc
+    The date window's end, inclusive, in the forms of -StartUtc; an end
+    given as a day, minute or second covers all of it. Default: none.
+.PARAMETER ToolsFolder
+    A folder holding the tools (EvtxECmd, RECmd), each in the folder or
+    in a folder directly inside it; used alone, in place of PATH.
+.PARAMETER IndexLimit
+    The most files and folders the loose fallback indexes: a whole number
+    of at least 100000 (the default).
+.PARAMETER IndicatorPath
+    A case indicator file: UTF-8, one literal value per line (a file name,
+    an address, an account; no file hashes), blank lines and lines starting
+    with # skipped. Never prompted for.
+.PARAMETER JsonLines
+    Also write the outputs in the JSON Lines form. (Placeholder name.)
+.PARAMETER NoCsv
+    Write no CSV; refused unless -JsonLines is given. (Placeholder name.)
+.PARAMETER WithoutTool
+    Go on without the named missing tools, comma-separated in one quoted
+    value ('RECmd,EvtxECmd'): their files are not read, and processing is
+    WARN. (Placeholder name.)
+.PARAMETER SkipIntakeCheck
+    Skip the intake check against the collection's reference hash: the run
+    is labelled "intake not checked, at the analyst's request: not
+    verified" and is WARN at best. (Placeholder name.)
+.PARAMETER UnknownArgument
+    Not a parameter: it collects every argument noctuary does not take,
+    so that the run refuses it (exit 3).
 .EXAMPLE
-    powershell.exe -File .\noctuary.ps1
+    powershell.exe -File .\noctuary.ps1 -InputPath D:\cases\WKS-07.zip
+.EXAMPLE
+    .\noctuary.ps1 D:\cases\WKS-07.zip -OutputPath E:\out -JsonLines
 #>
+[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'KnowledgeGaps',
+    Justification = 'The table shape check reads $KnowledgeGaps through Get-Variable, by name.')]
+[CmdletBinding(PositionalBinding = $false)]
+param(
+    # Change 1-command-line. No comment stands between the help above and
+    # this block, so that PowerShell finds the help. PositionalBinding off:
+    # every parameter bar -InputPath is given by name. Every value is a
+    # [string], checked by the script, so that a value not accepted is
+    # noctuary's refusal, never PowerShell's binding error. The names also
+    # stand in $CommandLineParameters (CONFIG); a Pester test checks the two
+    # agree.
+    [Parameter(Position = 0)]
+    [string]$InputPath,
+    [string]$OutputPath,
+    [string]$StartUtc,
+    [string]$EndUtc,
+    [string]$ToolsFolder,
+    [string]$IndexLimit,
+    [string]$IndicatorPath,
+    [switch]$JsonLines,       # placeholder name
+    [switch]$NoCsv,           # placeholder name
+    [string]$WithoutTool,     # placeholder name
+    [switch]$SkipIntakeCheck, # placeholder name
+    # Every other argument lands here and is refused.
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [object[]]$UnknownArgument
+)
 
 #region CONFIG
 $NoctuaryVersion = '2.0.0-dev'
@@ -59,6 +161,13 @@ $TableShapes = @{
             Scope = 'string'; RestsOn = 'string'; Gap = 'string'
         }
     }
+    CommandLineParameters = @{
+        Form   = 'rows'
+        Fields = @{
+            Name = 'string'; Value = 'string'; Run = 'string'; Format = 'string'
+            NameStatus = 'string'; CheckedBy = 'string'
+        }
+    }
 }
 
 $RunFolderPrefix = 'noctuary_'
@@ -67,6 +176,38 @@ $RunLogFileName = 'run.log'
 # lines.
 $FieldLabelWidth = 14
 
+# Change 1-command-line: the command line's parameters, one row each in the
+# order of the param() block ("Command line and removed behaviours"; ADR
+# 0003, 0009, 0011). A rename changes the param() block, its row here and
+# the help; the steps that read a value read $Run.Arguments['<Name>'].
+#   Name       - the parameter's name, as the param() block declares it
+#   Value      - 'text' (a [string], its form checked by the script) or
+#                'switch'
+#   Run        - 'keeps-prompted' (it only chooses how the output looks:
+#                given alone, the run is still a prompted one) or
+#                'unprompted' (given, the run is an unprompted one)
+#   Format     - 'no-csv' (it writes no CSV), 'other-format' (it writes a
+#                format besides CSV) or 'none'
+#   NameStatus - 'settled', or 'placeholder' (the owner confirms or renames
+#                it before 2.0.0 ships)
+#   CheckedBy  - the change whose step checks the value's form
+$CommandLineParameters = @(
+    @{ Name = 'InputPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-command-line' }
+    @{ Name = 'OutputPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-command-line' }
+    @{ Name = 'StartUtc'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-date-window' }
+    @{ Name = 'EndUtc'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-date-window' }
+    @{ Name = 'ToolsFolder'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-tools' }
+    @{ Name = 'IndexLimit'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-intake-forms' }
+    @{ Name = 'IndicatorPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'settled'; CheckedBy = '1-command-line' }
+    @{ Name = 'JsonLines'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'other-format'; NameStatus = 'placeholder'; CheckedBy = '1-command-line' }
+    @{ Name = 'NoCsv'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'no-csv'; NameStatus = 'placeholder'; CheckedBy = '1-command-line' }
+    @{ Name = 'WithoutTool'; Value = 'text'; Run = 'unprompted'; Format = 'none'; NameStatus = 'placeholder'; CheckedBy = '1-tools' }
+    @{ Name = 'SkipIntakeCheck'; Value = 'switch'; Run = 'unprompted'; Format = 'none'; NameStatus = 'placeholder'; CheckedBy = '1-intake-verify' }
+)
+# The param() block's last parameter, which collects every argument
+# noctuary does not take; not in $CommandLineParameters, since it is
+# refused whenever it holds anything.
+$UnknownArgumentParameterName = 'UnknownArgument'
 # The start of every refusal's cause (GLOSSARY.md, "Refusal"; ADR 0003).
 $RefusalPrefix = 'refused: '
 
@@ -516,6 +657,8 @@ $KnowledgeGaps = @(
 
 function Write-ConsoleLine {
     # One line on the console (the host), never on the pipeline.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
+        Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param([string]$Text = '')
     Write-Host $Text
 }
@@ -564,6 +707,8 @@ function Format-FieldLine {
 function New-RunState {
     # The run's state before its first step. Made of literals alone, so it
     # can be made in any language mode.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([string]$ScriptPath)
     return @{
         ScriptPath    = $ScriptPath # this script's own file
@@ -576,6 +721,12 @@ function New-RunState {
         StopStep      = $null       # where a run that stopped stopped
         StopCause     = $null       # why: the error's message
         StopLine      = $null       # the script line the error came from
+        # Change 1-command-line
+        Arguments     = @{}         # each parameter given: its name to its text, or to $true for a switch given
+        Prompted      = $false      # whether the run is a prompted one (nothing given bar the format switches)
+        InputFullPath = $null       # the input's full path, once -InputPath is checked
+        CallerParameterDefaults = @() # the caller's $PSDefaultParameterValues, "<key> = <value>", cleared for the run
+        CommonParameters = @()        # each common parameter given (Format-CommonParameter), taken and inert
         # Change 1-date-window
         DateWindow    = $null       # the date window (New-DateWindow), or $null where none is given
     }
@@ -602,6 +753,8 @@ function Assert-FullLanguageMode {
 
 function Set-RunStopped {
     # Marks the run stopped, keeping where and why.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
     param([hashtable]$Run, [string]$Cause, [int]$ScriptLine)
     $Run.StopStep = $Run.Step
     $Run.StopCause = $Cause
@@ -744,12 +897,214 @@ function Get-TypeNameOfValue {
 #endregion FUNCTIONS: CompiledHelpers
 
 #region FUNCTIONS: CommandLine
+# Change 1-command-line: the parameters given, the refusals of how the run
+# was called, and the input's path checked ("Command line and removed
+# behaviours"; ADR 0003). A refusal is thrown, its cause starting with
+# $RefusalPrefix: the run is STOPPED (exit 3) before its run folder exists,
+# so the cause goes to the console alone.
+
+function Read-CommandLine {
+    # The step 'reading the command line'. Keeps the caller's
+    # $PSDefaultParameterValues for the run log and clears it for the run;
+    # keeps each common parameter given for the run log; refuses a call
+    # noctuary does not take; keeps each parameter given in
+    # $Run.Arguments and whether the run is a prompted one in $Run.Prompted;
+    # checks the input's path. The other
+    # parameters' values are checked by the steps that use them
+    # ($CommandLineParameters, CheckedBy).
+    param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters)
+    $callerDefaults = Get-CallerParameterDefault
+    $Run.CallerParameterDefaults = @(Format-ParameterDefault -Defaults $callerDefaults)
+    # A variable of the script's own scope hides the caller's from every
+    # command the script calls, and leaves the caller's session as it was.
+    $script:PSDefaultParameterValues = @{}
+
+    # A common parameter, typed or bound by the caller's defaults, is taken
+    # and changes nothing: MAIN sets the preference variables it would set.
+    $Run.CommonParameters = @(Format-CommonParameter -Bound $BoundParameters -Parameters $CommandLineParameters)
+
+    $refusals = @(Get-CommandLineRefusal -Given $BoundParameters -Parameters $CommandLineParameters)
+    if ($refusals.Count -gt 0) { throw ($RefusalPrefix + ($refusals -join "`n")) }
+    $Run.Arguments = ConvertTo-RunArgument -Given $BoundParameters -Parameters $CommandLineParameters
+    $Run.Prompted = Test-PromptedRun -Arguments $Run.Arguments -Parameters $CommandLineParameters
+    # Change 1-prompts replaces this one call with its questions.
+    if ($Run.Prompted) { Assert-PromptedRunSupported -Parameters $CommandLineParameters }
+
+    if (-not $Run.Arguments.ContainsKey('InputPath')) {
+        throw ('{0}-InputPath is needed: a run given any other parameter never prompts' -f $RefusalPrefix)
+    }
+    $inputFullPath = Resolve-GivenPath -ParameterName 'InputPath' -Text $Run.Arguments['InputPath']
+    $locationRefusal = Get-InputLocationRefusal -InputPath ([System.IO.Path]::GetFullPath($inputFullPath)) `
+        -WindowsFolder ([System.IO.Path]::GetFullPath([Environment]::GetFolderPath('Windows'))) `
+        -SystemVolumeRoot ([System.IO.Path]::GetPathRoot([Environment]::SystemDirectory))
+    if ($null -ne $locationRefusal) { throw ($RefusalPrefix + $locationRefusal) }
+    if (-not (Test-Path -LiteralPath $inputFullPath)) {
+        throw ('{0}-InputPath {1}: nothing there, or it cannot be reached' -f $RefusalPrefix, $inputFullPath)
+    }
+    $Run.InputFullPath = $inputFullPath
+}
+
+function Assert-PromptedRunSupported {
+    # A prompted run asks for its input and its date window: change
+    # 1-prompts. Until it lands, this build stops such a run. 1-prompts
+    # replaces this function's one call, in Read-CommandLine, and removes it.
+    param([object[]]$Parameters)
+    $formatSwitches = @($Parameters | Where-Object { $_['Run'] -eq 'keeps-prompted' } | ForEach-Object { '-' + $_['Name'] })
+    throw ('this build does not prompt yet: give -InputPath (a run given no parameter bar {0} is a prompted one)' -f
+        ($formatSwitches -join ' and '))
+}
+
+function Get-CallerParameterDefault {
+    # The caller's $PSDefaultParameterValues, read before the script clears
+    # it for the run; $null where the caller has none.
+    $variable = Get-Variable -Name 'PSDefaultParameterValues' -ErrorAction SilentlyContinue
+    if ($null -eq $variable) { return $null }
+    return $variable.Value
+}
+
+function Format-ParameterDefault {
+    # Each entry of a $PSDefaultParameterValues as "<key> = <value>", in
+    # the order of the keys, for the run log.
+    param([System.Collections.IDictionary]$Defaults)
+    if ($null -eq $Defaults) { return }
+    foreach ($key in ($Defaults.Keys | Sort-Object)) { '{0} = {1}' -f $key, $Defaults[$key] }
+}
+
+function Format-CommonParameter {
+    # Each common parameter among -Bound (the parameters bound, name to
+    # value), for the run log, in name order: -Name for a switch given,
+    # -Name:$false for one given as off, else -Name 'value'. Every name
+    # bound that is neither a row of -Parameters (rows as
+    # $CommandLineParameters) nor the parameter that collects unknown
+    # arguments is a common one: the param() block declares nothing else.
+    # Pure, bar that parameter's name (CONFIG).
+    param([System.Collections.IDictionary]$Bound, [object[]]$Parameters)
+    $parameterNames = @($Parameters | ForEach-Object { $_['Name'] })
+    foreach ($name in ($Bound.Keys | Sort-Object)) {
+        if ($parameterNames -contains $name -or $name -eq $UnknownArgumentParameterName) { continue }
+        $value = $Bound[$name]
+        if ($value -is [System.Management.Automation.SwitchParameter]) {
+            if ($value.IsPresent) { '-' + $name } else { '-{0}:$false' -f $name }
+        } else {
+            "-{0} '{1}'" -f $name, $value
+        }
+    }
+}
+
+function Get-CommandLineRefusal {
+    # Why noctuary refuses a call, one reason a line; nothing where it takes
+    # it. -Given: each parameter bound, name to value; a common parameter
+    # among them is taken. -Parameters: rows as $CommandLineParameters.
+    # Pure, bar the name of the parameter that collects unknown arguments
+    # (CONFIG).
+    param([System.Collections.IDictionary]$Given, [object[]]$Parameters)
+    if ($Given.ContainsKey($UnknownArgumentParameterName)) {
+        $quoted = @($Given[$UnknownArgumentParameterName] | ForEach-Object { "'{0}'" -f $_ })
+        'arguments noctuary does not take: {0}' -f ($quoted -join ' ')
+    }
+    $arguments = ConvertTo-RunArgument -Given $Given -Parameters $Parameters
+    $noCsvGiven = @($Parameters | Where-Object { $_['Format'] -eq 'no-csv' -and $arguments.ContainsKey($_['Name']) })
+    $otherFormats = @($Parameters | Where-Object { $_['Format'] -eq 'other-format' })
+    $otherFormatsGiven = @($otherFormats | Where-Object { $arguments.ContainsKey($_['Name']) })
+    if ($noCsvGiven.Count -gt 0 -and $otherFormatsGiven.Count -eq 0) {
+        '-{0} without {1}: the run would write no output' -f $noCsvGiven[0]['Name'],
+            (@($otherFormats | ForEach-Object { '-' + $_['Name'] }) -join ' or ')
+    }
+}
+
+function ConvertTo-RunArgument {
+    # $Run.Arguments from the parameters given: each row of -Parameters
+    # given, its name to its text ('text') or to $true ('switch'). A switch
+    # given as off (-JsonLines:$false) is left out, as not given. Pure.
+    param([System.Collections.IDictionary]$Given, [object[]]$Parameters)
+    $arguments = @{}
+    foreach ($parameter in $Parameters) {
+        $name = $parameter['Name']
+        if (-not $Given.ContainsKey($name)) { continue }
+        if ($parameter['Value'] -eq 'switch') {
+            if ([bool]$Given[$name]) { $arguments[$name] = $true }
+        } else {
+            $arguments[$name] = [string]$Given[$name]
+        }
+    }
+    return $arguments
+}
+
+function Test-PromptedRun {
+    # Whether a run is a prompted one: no parameter given bar those that
+    # keep it prompted (-Parameters' Run). Pure.
+    param([hashtable]$Arguments, [object[]]$Parameters)
+    foreach ($parameter in $Parameters) {
+        if ($Arguments.ContainsKey($parameter['Name']) -and $parameter['Run'] -ne 'keeps-prompted') { return $false }
+    }
+    return $true
+}
+
+function Resolve-GivenPath {
+    # A path given on the command line as a full file-system path, resolved
+    # by PowerShell against its current location, never as a wildcard.
+    # Refuses text that is empty or no file-system path.
+    param([string]$ParameterName, [string]$Text)
+    if ([string]::IsNullOrWhiteSpace($Text)) {
+        throw ('{0}-{1} was given no value' -f $RefusalPrefix, $ParameterName)
+    }
+    $provider = $null
+    $drive = $null
+    try {
+        $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Text, [ref]$provider, [ref]$drive)
+    } catch {
+        throw ('{0}-{1} ''{2}'' is not a path: {3}' -f $RefusalPrefix, $ParameterName, $Text, $_.Exception.GetBaseException().Message)
+    }
+    if ($provider.Name -ne 'FileSystem') {
+        throw ('{0}-{1} ''{2}'' is not a file-system path' -f $RefusalPrefix, $ParameterName, $Text)
+    }
+    return $fullPath
+}
+
+function ConvertTo-ComparablePath {
+    # A full path in the form Test-PathInside compares: backslashes, and no
+    # separator at its end.
+    param([string]$Path)
+    return $Path.Replace('/', '\').TrimEnd('\')
+}
+
+function Test-PathInside {
+    # Whether -Path is -Folder or inside it, both full paths normalised
+    # ([System.IO.Path]::GetFullPath), compared without regard to case. Pure.
+    param([string]$Path, [string]$Folder)
+    $comparablePath = ConvertTo-ComparablePath $Path
+    $comparableFolder = ConvertTo-ComparablePath $Folder
+    return ($comparablePath.Equals($comparableFolder, [StringComparison]::OrdinalIgnoreCase) -or
+        $comparablePath.StartsWith($comparableFolder + '\', [StringComparison]::OrdinalIgnoreCase))
+}
+
+function Get-InputLocationRefusal {
+    # Why an input is refused for its path alone: inside the analysis
+    # machine's Windows folder, or its system volume's root. $null where
+    # neither. Every path full and normalised. Pure.
+    param([string]$InputPath, [string]$WindowsFolder, [string]$SystemVolumeRoot)
+    if (Test-PathInside -Path $InputPath -Folder $WindowsFolder) {
+        return ('-InputPath {0} is inside the Windows folder {1}' -f $InputPath, $WindowsFolder)
+    }
+    if ((ConvertTo-ComparablePath $InputPath).Equals((ConvertTo-ComparablePath $SystemVolumeRoot),
+            [StringComparison]::OrdinalIgnoreCase)) {
+        return ('-InputPath {0} is the system volume''s root' -f $InputPath)
+    }
+    return $null
+}
 
 function Get-OutputParent {
     # The folder the run folder is made in: in this build the current
-    # directory. Change 1-command-line replaces this with -OutputPath and
+    # directory, refused where the run folder would sit inside the input.
+    # Change 1-command-line's next piece replaces this with -OutputPath and
     # its default chain.
-    return (Get-Location -PSProvider FileSystem).ProviderPath
+    param([hashtable]$Run)
+    $currentDirectory = (Get-Location -PSProvider FileSystem).ProviderPath
+    if (Test-PathInside -Path $currentDirectory -Folder $Run.InputFullPath) {
+        throw ('{0}the run folder would sit inside the input {1}: run noctuary from another folder' -f
+            $RefusalPrefix, $Run.InputFullPath)
+    }
+    return $currentDirectory
 }
 #endregion FUNCTIONS: CommandLine
 
@@ -784,6 +1139,8 @@ function New-RunFolder {
     # Makes the run folder in the output parent and returns its path. A
     # folder of that name already there (a run started in the same second)
     # is never reused: New-Item throws.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The run folder is the run''s own record; noctuary declares no -WhatIf (no ShouldProcess support).')]
     param([string]$OutputParent, [DateTime]$StartUtc)
     $folder = Join-Path $OutputParent (Get-RunFolderName -StartUtc $StartUtc)
     $null = New-Item -ItemType Directory -Path $folder
@@ -841,7 +1198,29 @@ function Write-RunRecord {
     Write-RunLogField 'Language mode' ([string]$ExecutionContext.SessionState.LanguageMode)
     Write-RunLogField 'Output parent' $Run.OutputParent
     Write-RunLogField 'Run folder' $Run.Folder
+    Write-RunLogField 'Arguments' (Format-RunArgument -Arguments $Run.Arguments -Parameters $CommandLineParameters)
+    if ($Run.CommonParameters.Count -gt 0) {
+        Write-RunLogField 'Common params' ("taken, changing nothing:`n" + ($Run.CommonParameters -join "`n"))
+    }
+    if ($Run.CallerParameterDefaults.Count -gt 0) {
+        Write-RunLogField 'Caller defaults' ("cleared for the run:`n" + ($Run.CallerParameterDefaults -join "`n"))
+    }
     Write-RunLogField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
+}
+
+function Format-RunArgument {
+    # The parameters given, one a line, in the order of -Parameters (rows as
+    # $CommandLineParameters): -Name 'value', or -Name for a switch; 'none'
+    # where none was given. Pure.
+    param([hashtable]$Arguments, [object[]]$Parameters)
+    $lines = @()
+    foreach ($parameter in $Parameters) {
+        $name = $parameter['Name']
+        if (-not $Arguments.ContainsKey($name)) { continue }
+        if ($parameter['Value'] -eq 'switch') { $lines += '-' + $name } else { $lines += ("-{0} '{1}'" -f $name, $Arguments[$name]) }
+    }
+    if ($lines.Count -eq 0) { return 'none' }
+    return ($lines -join "`n")
 }
 #endregion FUNCTIONS: RunRecord
 
@@ -1102,16 +1481,28 @@ function Complete-Run {
 if ($MyInvocation.InvocationName -eq '.') { return }
 
 $ErrorActionPreference = 'Stop'
+# The run's own preferences, whatever the caller bound: a common parameter,
+# typed or supplied by the caller's $PSDefaultParameterValues, is taken
+# (Read-CommandLine), so it must change nothing the script calls.
+$VerbosePreference = 'SilentlyContinue'
+$DebugPreference = 'SilentlyContinue'
+$WarningPreference = 'Continue'
+$InformationPreference = 'SilentlyContinue'
 Set-StrictMode -Version 2.0
 
 $RunLogPath = $null   # run.log's path, once Open-RunLog has made it
+# Read here: inside a step's script block, $PSBoundParameters would be
+# the block's own.
+$ScriptBoundParameters = $PSBoundParameters
 $Run = New-RunState -ScriptPath $PSCommandPath
 try {
     Invoke-RunStep 'checking the language mode' { Assert-FullLanguageMode }
     Invoke-RunStep 'reading the clock' { $Run.StartUtc = [DateTime]::UtcNow }
     Invoke-RunStep 'hashing the script' { $Run.ScriptSha256 = Get-FileSha256 -Path $Run.ScriptPath }
     Invoke-RunStep 'checking the tables' { Assert-TableShape -ScriptPath $Run.ScriptPath }
-    Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent }
+    Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
+    Invoke-RunStep 'checking the date window' { $Run.DateWindow = New-DateWindow -StartText $Run.Arguments['StartUtc'] -EndText $Run.Arguments['EndUtc'] }
+    Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
     Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
