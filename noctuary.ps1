@@ -147,7 +147,7 @@
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
     A folder holding the tools (EvtxECmd, RECmd), each in the folder or
-    in a folder directly inside it; used alone, in place of PATH.
+    in a folder one or two levels down; used alone, in place of PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -4377,17 +4377,25 @@ function Write-StagingRecord {
 
 function Get-ToolLookupFolder {
     # The folders a tool is looked for in, in order. With a tools folder: the
-    # folder, then each folder directly inside it (-ToolsSubfolderNames, in
-    # ordinal order), and nothing else. Otherwise each PATH entry in its
-    # order, trimmed; an entry that is not a full path (C:\... or \\server\...)
-    # is never looked in, since it would resolve against whatever folder is
-    # current. Pure: it reads only its parameters.
-    param([string]$ToolsFolder, [string[]]$ToolsSubfolderNames = @(), [string]$PathVariable)
+    # folder, then each folder directly inside it (-ToolsSubfolderNames), then
+    # each folder directly inside those (-NamesInSubfolders: a subfolder's
+    # name to the names of the folders in it), and nothing else; the names in
+    # ordinal order, one subfolder's after another's. Otherwise each PATH
+    # entry in its order, trimmed; an entry that is not a full path (C:\... or
+    # \\server\...) is never looked in, since it would resolve against
+    # whatever folder is current. Pure: it reads only its parameters.
+    param([string]$ToolsFolder, [string[]]$ToolsSubfolderNames = @(), [hashtable]$NamesInSubfolders = @{}, [string]$PathVariable)
     if ($ToolsFolder) {
         $ToolsFolder
         $names = [string[]]@($ToolsSubfolderNames)
         [System.Array]::Sort($names, [System.StringComparer]::OrdinalIgnoreCase)
         foreach ($name in $names) { [System.IO.Path]::Combine($ToolsFolder, $name) }
+        foreach ($name in $names) {
+            if (-not $NamesInSubfolders.ContainsKey($name)) { continue }
+            $namesInside = [string[]]@($NamesInSubfolders[$name])
+            [System.Array]::Sort($namesInside, [System.StringComparer]::OrdinalIgnoreCase)
+            foreach ($nameInside in $namesInside) { [System.IO.Path]::Combine($ToolsFolder, $name, $nameInside) }
+        }
         return
     }
     foreach ($entry in ("$PathVariable" -split ';')) {
@@ -4398,7 +4406,7 @@ function Get-ToolLookupFolder {
 
 function Find-ToolProgram {
     # Every path in -Folders, in their order, where the tool's program file
-    # lies. The first is the one used; the rest are recorded beside it.
+    # lies. Which one is used: Get-ToolProgramInOrderOfUse.
     param([hashtable]$Tool, [string[]]$Folders)
     # Path.Combine, not Join-Path, which refuses a drive that is not there; a
     # PATH entry holding a character no path may hold is passed over.
@@ -4533,46 +4541,142 @@ function Find-RunTool {
     })) -join "`n")
 }
 
+function Get-SubfolderName {
+    # The names of the folders directly inside a folder, hidden ones too; a
+    # folder that cannot be listed is thrown.
+    param([string]$Folder)
+    Get-ChildItem -LiteralPath $Folder -Directory -Force -ErrorAction Stop | ForEach-Object { $_.Name }
+}
+
 function Get-RunToolLookupFolder {
     # Get-ToolLookupFolder for this machine: the tools folder's subfolders
-    # listed, or the process's PATH read.
+    # and the folders inside those listed, or the process's PATH read. A
+    # tools folder that cannot be listed stops the run. A subfolder that
+    # cannot be is itself still looked in; run.log names it, since a tool in
+    # a folder inside it is not found.
     param([string]$ToolsFolder)
     if ($ToolsFolder) {
-        $names = @(Get-ChildItem -LiteralPath $ToolsFolder -Directory -Force | ForEach-Object { $_.Name })
-        return @(Get-ToolLookupFolder -ToolsFolder $ToolsFolder -ToolsSubfolderNames $names)
+        $names = @(Get-SubfolderName -Folder $ToolsFolder)
+        $namesInSubfolders = @{}
+        foreach ($name in $names) {
+            $subfolder = [System.IO.Path]::Combine($ToolsFolder, $name)
+            try {
+                $namesInSubfolders[$name] = @(Get-SubfolderName -Folder $subfolder)
+            } catch {
+                Write-RunLogField 'Not listed' ("{0}: a folder in the tools folder that could not be listed;`na tool in a folder inside it is not found: {1}" -f
+                    $subfolder, $_.Exception.GetBaseException().Message)
+            }
+        }
+        return @(Get-ToolLookupFolder -ToolsFolder $ToolsFolder -ToolsSubfolderNames $names -NamesInSubfolders $namesInSubfolders)
     }
     return @(Get-ToolLookupFolder -PathVariable ([System.Environment]::GetEnvironmentVariable('PATH')))
 }
 
+function Test-ClrHeader {
+    # Whether a Windows program, given as a seekable stream, has a CLR header:
+    # an entry that is not all zero in its data directory 14 (Microsoft, "PE
+    # Format": the file offsets and sizes below). Throws where the stream is
+    # not such a program or ends too soon. Reads only the stream, and leaves
+    # it open.
+    param([System.IO.Stream]$Stream)
+    $reader = New-Object System.IO.BinaryReader -ArgumentList $Stream
+    $null = $Stream.Seek(0x3C, [System.IO.SeekOrigin]::Begin)
+    $signatureOffset = [long]$reader.ReadUInt32()
+    $null = $Stream.Seek($signatureOffset, [System.IO.SeekOrigin]::Begin)
+    if ($reader.ReadUInt32() -ne 0x00004550) { throw 'no PE signature' }   # 'PE' and two NULs
+    $null = $Stream.Seek($signatureOffset + 20, [System.IO.SeekOrigin]::Begin)
+    $optionalHeaderSize = $reader.ReadUInt16()
+    $optionalHeaderOffset = $signatureOffset + 24
+    $null = $Stream.Seek($optionalHeaderOffset, [System.IO.SeekOrigin]::Begin)
+    switch ($reader.ReadUInt16()) {
+        0x10B { $directoriesOffset = 96 }    # PE32
+        0x20B { $directoriesOffset = 112 }   # PE32+
+        default { throw 'an optional header that is neither PE32 nor PE32+' }
+    }
+    $null = $Stream.Seek($optionalHeaderOffset + $directoriesOffset - 4, [System.IO.SeekOrigin]::Begin)
+    if ($reader.ReadUInt32() -le 14) { return $false }   # the number of directories: no entry 14
+    $entryOffset = $directoriesOffset + 14 * 8
+    if ($optionalHeaderSize -lt $entryOffset + 8) { throw 'data directory 14 is outside the optional header' }
+    $null = $Stream.Seek($optionalHeaderOffset + $entryOffset, [System.IO.SeekOrigin]::Begin)
+    return ($reader.ReadUInt64() -ne 0)   # its address and size, four bytes each
+}
+
+function Get-ToolProgramBuild {
+    # What a tool's program file shows of its build: ClrHeader 'none',
+    # 'present' or 'not determined', the last with the Cause. The .NET 10
+    # build's exe has no CLR header, the .NET Framework 4.7.2 build's has one;
+    # a .dll or runtimeconfig.json beside the exe does not tell them apart
+    # (the knowledge base at 19b4a86d, inferred from the vendor's zips of
+    # EvtxECmd 2026.12.0 and RECmd 2026.11.0, not run).
+    param([string]$Path)
+    try {
+        $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+        try { $hasClrHeader = Test-ClrHeader -Stream $stream } finally { $stream.Dispose() }
+    } catch {
+        return @{ Path = $Path; ClrHeader = 'not determined'; Cause = $_.Exception.GetBaseException().Message }
+    }
+    if ($hasClrHeader) { return @{ Path = $Path; ClrHeader = 'present'; Cause = $null } }
+    return @{ Path = $Path; ClrHeader = 'none'; Cause = $null }
+}
+
+function Get-ToolProgramInOrderOfUse {
+    # A tool's program files (Get-ToolProgramBuild's), the one to use first:
+    # those without a CLR header (the newest .NET build: ADR 0009), then
+    # those with one, then those whose build is not determined, each group in
+    # the lookup's order. Of several without one, which is the newest is not
+    # determined: the first found is used. Pure.
+    param([hashtable[]]$Programs)
+    foreach ($clrHeader in @('none', 'present', 'not determined')) {
+        $Programs | Where-Object { $_['ClrHeader'] -eq $clrHeader }
+    }
+}
+
 function Get-ToolRecord {
-    # What the run log records of a tool: its path, the versions its file
-    # states, each program file's SHA-256 and signature, and any other
-    # candidate found but not used. Which of several is the newest .NET
-    # build is not determined (a knowledge gap): the first found is used.
+    # What the run log records of a tool: its path and build, the versions
+    # its file states, each program file's SHA-256 and signature, and any
+    # other candidate found but not used. A build not determined goes to
+    # run.log here, before the file is read again: that read can stop the run.
     param([hashtable]$Tool, [string[]]$Candidates)
-    $programPath = $Candidates[0]
+    $programs = @(Get-ToolProgramInOrderOfUse -Programs @($Candidates | ForEach-Object { Get-ToolProgramBuild -Path $_ }))
+    $programPath = $programs[0]['Path']
+    if ($programs[0]['ClrHeader'] -eq 'not determined') {
+        Write-RunLogField 'Tool' ("{0}: {1}`nbuild: {2}" -f $Tool['Name'], $programPath, (Format-ToolProgramBuild -Program $programs[0]))
+    }
     $versionInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($programPath)
     $files = @(Get-ToolFileRecord -Path $programPath)
     $libraryPath = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($programPath), $Tool['LibraryFile'])
     if ([System.IO.File]::Exists($libraryPath)) { $files += Get-ToolFileRecord -Path $libraryPath }
     return @{
-        Path = $programPath; FileVersion = $versionInfo.FileVersion; ProductVersion = $versionInfo.ProductVersion
+        Path = $programPath; Build = $programs[0]
+        FileVersion = $versionInfo.FileVersion; ProductVersion = $versionInfo.ProductVersion
         Files = $files; LibraryFound = [System.IO.File]::Exists($libraryPath)
-        OtherCandidates = @($Candidates | Select-Object -Skip 1)
+        OtherCandidates = @($programs | Select-Object -Skip 1)
     }
 }
 
 function Format-ToolRecord {
-    # The run log's lines for one tool.
+    # The run log's lines for one tool; a build not determined is already
+    # there (Get-ToolRecord).
     param([string]$Name, [hashtable]$Record)
     '{0}: {1}' -f $Name, $Record.Path
+    if ($Record.Build['ClrHeader'] -ne 'not determined') { 'build: {0}' -f (Format-ToolProgramBuild -Program $Record.Build) }
     'file version {0}; product version {1}' -f (Format-StatedValue $Record.FileVersion), (Format-StatedValue $Record.ProductVersion)
     foreach ($file in $Record.Files) {
         '{0}: SHA-256 {1}; signature {2}; signer {3}' -f (Split-Path -Leaf $file['Path']), $file['Sha256'],
             $file['SignatureStatus'], (Format-StatedValue $file['Signer'])
     }
     if (-not $Record.LibraryFound) { 'no program library beside it' }
-    foreach ($other in $Record.OtherCandidates) { 'also found, not used: {0}' -f $other }
+    foreach ($other in $Record.OtherCandidates) { 'also found, not used: {0} ({1})' -f $other['Path'], (Format-ToolProgramBuild -Program $other) }
+}
+
+function Format-ToolProgramBuild {
+    # What Get-ToolProgramBuild found, in the run log's words.
+    param([hashtable]$Program)
+    switch ($Program['ClrHeader']) {
+        'none' { return 'no CLR header, as the .NET 10 build' }
+        'present' { return 'a CLR header, as the .NET Framework 4.7.2 build' }
+    }
+    return ('not determined, its header could not be read: {0}' -f $Program['Cause'])
 }
 
 function Format-StatedValue {
