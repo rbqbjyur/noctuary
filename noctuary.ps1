@@ -9,10 +9,10 @@
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
-    date window, creates the run folder noctuary_<yyyyMMddTHHmmss>Z in the
-    output parent, writes run.log there (what ran, the knowledge it
-    carries, when, by whom, where and on what), finds the tools and
-    records them, and ends with an exit code.
+    date window, compiles its helpers, creates the run folder
+    noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes run.log there
+    (what ran, the knowledge it carries, when, by whom, where and on what),
+    finds the tools and records them, and ends with an exit code.
 
     Not in this build: prompts, reading any input, running any tool, any
     output but run.log, the verdict's checks; -IndexLimit is taken but not
@@ -208,6 +208,11 @@ $TableShapes = @{
             'Exceptionless__Enabled' = 'string'; 'Exceptionless:Enabled' = 'string-or-null'
             'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT' = 'string'
         }
+    }
+    # Change 1-intake-forms.
+    CompiledHelpers = @{
+        Form   = 'rows'
+        Fields = @{ Name = 'string'; Source = 'string' }
     }
 }
 
@@ -839,6 +844,8 @@ function New-RunState {
         ToolsGoneWithout = @()  # the tools the run goes on without, at the analyst's request: Processing WARN
         ToolWarnings     = @()  # lines for the Warnings section: a tool's signature not Valid, or not its vendor's
         ToolRuns         = @()  # each tool process started, or tried: its record (Invoke-ToolProcess)
+        # Change 1-intake-forms.
+        CompiledHelpers = @()       # one record a compiled helper (Initialize-CompiledHelper)
     }
 }
 
@@ -1003,7 +1010,203 @@ function Get-TypeNameOfValue {
 #endregion FUNCTIONS: Tables
 
 #region FUNCTIONS: CompiledHelpers
-# Change 1-intake-forms: the C# helpers, compiled at the run's start.
+# The C# helpers (ADR 0007): C# 5 source kept here, in-box assemblies only,
+# each added only where a measurement showed PowerShell falls short. At the
+# run's start every helper not already loaded in this PowerShell process
+# from the same source is compiled, all in one Add-Type call, timed; a
+# failure stops the run, and there is no PowerShell fallback.
+#
+# $CompiledHelpers: one row a helper.
+#   Name   - the class's name. Its full type name is
+#            Noctuary.Helpers.S<SHA-256 of Source>.<Name>
+#            (Get-CompiledHelperTypeName), so a type already loaded is
+#            reused only for the same source.
+#   Source - C# 5: one namespace block named HELPER_NAMESPACE, which the
+#            compile replaces with the hashed name, its using directives
+#            inside the block, so that every source joins into one call.
+$CompiledHelperNamespaceToken = 'HELPER_NAMESPACE'
+$CompiledHelpers = @(
+    @{
+        # The zip parts of one split zip read as one seekable stream, with
+        # nothing joined on disk (ADR 0007: a PowerShell class could not be
+        # made to serve; compiled, a 4.25 GiB split zip was read in 15.952 s).
+        Name   = 'ZipPartStream'
+        Source = @'
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.IO;
+
+    // The zip parts, in order, as one read-only stream that seeks.
+    public sealed class ZipPartStream : Stream {
+        private readonly FileStream[] parts;
+        private readonly long[] starts;
+        private readonly long length;
+        private long position;
+
+        // Each part opened for reading, others allowed to read only; the
+        // stream's length is the parts' lengths at open, added up.
+        public ZipPartStream(string[] paths) {
+            if (paths == null || paths.Length == 0) { throw new ArgumentException("no zip part given"); }
+            parts = new FileStream[paths.Length];
+            starts = new long[paths.Length];
+            long offset = 0;
+            try {
+                for (int i = 0; i < paths.Length; i++) {
+                    parts[i] = new FileStream(paths[i], FileMode.Open, FileAccess.Read, FileShare.Read);
+                    starts[i] = offset;
+                    offset += parts[i].Length;
+                }
+            } catch {
+                CloseParts();
+                throw;
+            }
+            length = offset;
+        }
+
+        public override bool CanRead { get { return true; } }
+        public override bool CanSeek { get { return true; } }
+        public override bool CanWrite { get { return false; } }
+        public override long Length { get { return length; } }
+        public override long Position {
+            get { return position; }
+            set {
+                if (value < 0) { throw new ArgumentOutOfRangeException("value"); }
+                position = value;
+            }
+        }
+
+        public override void Flush() { }
+        public override void SetLength(long value) { throw new NotSupportedException("a read-only stream"); }
+        public override void Write(byte[] buffer, int offset, int count) { throw new NotSupportedException("a read-only stream"); }
+
+        public override long Seek(long offset, SeekOrigin origin) {
+            long target;
+            if (origin == SeekOrigin.Begin) { target = offset; }
+            else if (origin == SeekOrigin.Current) { target = position + offset; }
+            else { target = length + offset; }
+            if (target < 0) { throw new IOException("a seek before the stream's start"); }
+            position = target;
+            return target;
+        }
+
+        // Reads across the parts' boundaries until count bytes or the end,
+        // never past a part's length at open (a part grown since is read
+        // only as far as it was). A part that ends before that length throws.
+        public override int Read(byte[] buffer, int offset, int count) {
+            if (buffer == null) { throw new ArgumentNullException("buffer"); }
+            if (offset < 0 || count < 0 || offset + count > buffer.Length) { throw new ArgumentOutOfRangeException("count"); }
+            int total = 0;
+            while (count > 0 && position < length) {
+                int index = PartAt(position);
+                FileStream part = parts[index];
+                long partEnd = (index + 1 < parts.Length) ? starts[index + 1] : length;
+                int wanted = (int)Math.Min((long)count, partEnd - position);
+                part.Position = position - starts[index];
+                int read = part.Read(buffer, offset, wanted);
+                if (read <= 0) { throw new EndOfStreamException("zip part " + (index + 1) + " ended before its length"); }
+                position += read;
+                offset += read;
+                count -= read;
+                total += read;
+            }
+            return total;
+        }
+
+        private int PartAt(long at) {
+            for (int i = parts.Length - 1; i >= 0; i--) {
+                if (at >= starts[i]) { return i; }
+            }
+            return 0;
+        }
+
+        private void CloseParts() {
+            foreach (FileStream part in parts) {
+                if (part != null) { part.Dispose(); }
+            }
+        }
+
+        protected override void Dispose(bool disposing) {
+            if (disposing) { CloseParts(); }
+            base.Dispose(disposing);
+        }
+    }
+}
+'@
+    }
+)
+
+function Get-CompiledHelperTypeName {
+    # A helper's full type name: Noctuary.Helpers.S<the SHA-256 of its
+    # source as the script holds it, lower-case hex>.<Name>. Pure.
+    param([string]$Name, [string]$Source)
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $digest = $sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Source))
+    } finally {
+        $sha256.Dispose()
+    }
+    $hex = -join ($digest | ForEach-Object { $_.ToString('x2') })
+    return 'Noctuary.Helpers.S{0}.{1}' -f $hex, $Name
+}
+
+function Initialize-CompiledHelper {
+    # Compiles, in one Add-Type call, every helper whose type is not loaded
+    # in this process, and returns one record a helper: Name, TypeName,
+    # Loaded (already loaded by an earlier run) and Seconds (the one call's
+    # time for a helper it compiled, $null for one already loaded). A
+    # compile that fails throws, naming the compiler's first error.
+    param([object[]]$Helpers)
+    $records = @()
+    $sourcesToCompile = @()
+    foreach ($helper in $Helpers) {
+        $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
+        $loaded = $null -ne ($typeName -as [type])
+        if (-not $loaded) {
+            $namespace = $typeName.Substring(0, $typeName.LastIndexOf('.'))
+            $sourcesToCompile += $helper['Source'].Replace($CompiledHelperNamespaceToken, $namespace)
+        }
+        $records += @{ Name = $helper['Name']; TypeName = $typeName; Loaded = $loaded; Seconds = $null }
+    }
+    if ($sourcesToCompile.Count -gt 0) {
+        $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
+        try {
+            Add-Type -TypeDefinition ($sourcesToCompile -join "`n") -Language CSharp -ErrorAction Stop
+        } catch {
+            throw ('the compiled helpers could not be compiled: {0}' -f $_.Exception.Message)
+        }
+        $stopwatch.Stop()
+        foreach ($record in ($records | Where-Object { -not $_.Loaded })) {
+            if ($null -eq ($record.TypeName -as [type])) {
+                throw ('the compiled helpers were compiled, but {0} is not loaded' -f $record.TypeName)
+            }
+            $record.Seconds = $stopwatch.Elapsed.TotalSeconds
+        }
+    }
+    return ,$records
+}
+
+function Write-CompiledHelperRecord {
+    # One run-log line a helper: compiled with the one call's time, or
+    # already loaded in this process by an earlier run; its type name.
+    param([object[]]$Records)
+    foreach ($record in $Records) {
+        if ($record.Loaded) {
+            $how = 'already loaded in this process, same source'
+        } else {
+            $how = 'compiled in one call, {0} s' -f
+                $record.Seconds.ToString('0.000', [Globalization.CultureInfo]::InvariantCulture)
+        }
+        Write-RunLogField 'Helper' ("{0}: {1}`n{2}" -f $record.Name, $how, $record.TypeName)
+    }
+}
+
+function New-ZipPartStream {
+    # The compiled ZipPartStream over the zip parts given, in order.
+    param([string[]]$Paths)
+    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq 'ZipPartStream' })[0]
+    $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
+    return (New-Object -TypeName $typeName -ArgumentList (, [string[]]$Paths))
+}
 #endregion FUNCTIONS: CompiledHelpers
 
 #region FUNCTIONS: CommandLine
@@ -2169,10 +2372,12 @@ try {
     Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
     Invoke-RunStep 'checking the date window' { $Run.DateWindow = New-DateWindow -StartText $Run.Arguments['StartUtc'] -EndText $Run.Arguments['EndUtc'] }
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
+    Invoke-RunStep 'compiling the helpers' { $Run.CompiledHelpers = Initialize-CompiledHelper -Helpers $CompiledHelpers }
     Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
     Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
+    Invoke-RunStep 'recording the helpers' { Write-CompiledHelperRecord -Records $Run.CompiledHelpers }
     # The kinds of file the input holds come from staging (1-staging):
     # until it gives them, $null, and every tool is needed.
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $null }
