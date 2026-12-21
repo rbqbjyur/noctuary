@@ -15,9 +15,8 @@
     finds the tools and records them, and ends with an exit code.
 
     Not in this build: prompts, reading any input, running any tool, any
-    output but run.log, the verdict's checks; -IndexLimit is taken but not
-    checked. No check runs, so a run that completes ends FAIL: a verdict
-    nothing supports is never a PASS.
+    output but run.log, the verdict's checks. No check runs, so a run that
+    completes ends FAIL: a verdict nothing supports is never a PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     will ask for the input and the date window; this build does not prompt
@@ -31,8 +30,9 @@
         in this release), or a second bare argument;
       - -NoCsv without -JsonLines (no output format left);
       - -StartUtc or -EndUtc not in an accepted form, or an end before the
-        start; -ToolsFolder naming no folder; -WithoutTool naming a tool
-        noctuary does not run;
+        start; -IndexLimit not a whole number of at least 100000;
+        -ToolsFolder naming no folder; -WithoutTool naming a tool noctuary
+        does not run;
       - -InputPath missing in an unprompted run, not a file-system path,
         or naming nothing that exists; an input inside the Windows folder,
         or the system volume's root;
@@ -186,6 +186,17 @@ $TableShapes = @{
         }
     }
     # Change 1-intake-forms.
+    VelociraptorCollectionRoot = @{
+        Form   = 'rows'
+        Fields = @{
+            Item = 'string'; State = 'string'; Grade = 'string-or-null'
+            Scope = 'string'; RestsOn = 'string'
+            ResultsFolder = 'string'; UploadsFolder = 'string'; ClientInfo = 'string'
+            CollectionContext = 'string'; Requests = 'string'; Log = 'string'
+            LogIndex = 'string'; Uploads = 'string'; UploadsIndex = 'string'
+            TargetsUploads = 'string'
+        }
+    }
     CompiledHelpers = @{
         Form   = 'rows'
         Fields = @{ Name = 'string'; Source = 'string' }
@@ -308,6 +319,22 @@ $DateWindowBoundForms = @(
     'with up to seven digits of a second; a T in place of the'
     'space and a trailing Z or +00:00 are accepted after a time'
 )
+
+# Change 1-intake-forms.
+# -IndexLimit: the most files and folders the loose fallback indexes. The
+# parameter takes a whole number of at least this, which is also the
+# default, so it only raises the limit (ticket "Command line and removed
+# behaviours", Q23).
+$IndexLimitLeast = 100000
+# The run folder's list of what was found and not read, and its columns
+# (ADR 0011, "Names").
+$NotReadFileName = 'not-read.csv'
+$NotReadColumns = @('Path in input', 'Source path', 'Artefact', 'Reason')
+# A zip part's name: the zip's name, a dot and a three-digit number from
+# 001 (GLOSSARY.md, "Split zip"). Reading a folder of zip parts as one
+# split zip is noctuary's own rule: whether a collector splits a
+# collection is not held (knowledge gap collection-split-over-zips).
+$ZipPartNamePattern = '^(?<zip>.+\.zip)\.(?<number>[0-9]{3})$'
 #endregion CONFIG
 
 #region KNOWLEDGE
@@ -325,6 +352,11 @@ $DateWindowBoundForms = @(
 # this release does not meet: the item it rests on (Item), its state, grade,
 # scope and what it rests on (State, Grade, Scope, RestsOn), and what is
 # missing with the default the output shows (Gap).
+# $VelociraptorCollectionRoot: the root members of a Velociraptor offline
+# collection of Windows.Triage.Targets, by which intake recognises one:
+# the folders results/ and uploads/ (folders only in entry names, no
+# folder entry), the seven root files, and the results/ member of the
+# Uploads source (TargetsUploads, under results/).
 $KnowledgePointInTime = @{ Commit = 'c2d47083'; Build = 'build.py 0.30.0'; Grading = 'grading.py 0.15.0' }
 
 $KnowledgeGaps = @(
@@ -729,6 +761,26 @@ $KnowledgeGaps = @(
         Gap     = 'Not knowledge-base subjects: noctuary''s own mechanisms, tested with a stand-in program (the card for 1-tools)'
     }
 )
+
+$VelociraptorCollectionRoot = @(
+    @{
+        Item              = 'root-members-exe'
+        State             = 'holds'
+        Grade             = 'run'
+        Scope             = 'Velociraptor offline collector 0.77.3 (collection rules build 78968d0), ten collections of published images made 2026-11-02, each one plain zip with no password; carried to 0.77.4 and 0.77.5 (extrapolated)'
+        RestsOn           = 'knowledge base'
+        ResultsFolder     = 'results/'
+        UploadsFolder     = 'uploads/'
+        ClientInfo        = 'client_info.json'
+        CollectionContext = 'collection_context.json'
+        Requests          = 'requests.json'
+        Log               = 'log.json'
+        LogIndex          = 'log.json.index'
+        Uploads           = 'uploads.json'
+        UploadsIndex      = 'uploads.json.index'
+        TargetsUploads    = 'Windows.Triage.Targets%2FUploads.json'
+    }
+)
 #endregion KNOWLEDGE
 
 #region FUNCTIONS: Messages
@@ -821,6 +873,7 @@ function New-RunState {
         ToolRuns         = @()  # each tool process started, or tried: its record (Invoke-ToolProcess)
         # Change 1-intake-forms.
         CompiledHelpers = @()       # one record a compiled helper (Initialize-CompiledHelper)
+        IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
     }
 }
 
@@ -1630,7 +1683,148 @@ function Format-RunArgument {
 #endregion FUNCTIONS: RunRecord
 
 #region FUNCTIONS: Intake
-# Change 1-intake-*: the input's forms, the reference hash.
+# Change 1-intake-forms: the input's form, recognised from its listing, and
+# the listing (ADR 0002; ticket "Collections: what is accepted"). 2.0.0
+# recognises one form, a Velociraptor Windows.Triage.Targets collection,
+# zipped, as the zip parts of one split zip, or extracted (its root given);
+# any other input is read by the loose fallback. Nothing here reads a
+# file's content: a zip's directory is its listing.
+
+function ConvertTo-IndexLimit {
+    # -IndexLimit's value, checked once: $null (not given) gives the least,
+    # the default; otherwise digits only, a whole number of at least the
+    # least. Anything else throws, naming the parameter and the value. Pure.
+    param([AllowNull()][object]$Given)
+    if ($null -eq $Given) { return [long]$IndexLimitLeast }
+    $limit = [long]0
+    $isWholeNumber = "$Given" -match '^[0-9]+$' -and
+        [long]::TryParse("$Given", [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$limit)
+    if (-not $isWholeNumber -or $limit -lt $IndexLimitLeast) {
+        throw ('{0}-IndexLimit takes a whole number of at least {1}, the most files and folders the loose fallback indexes; given: ''{2}''' -f
+            $RefusalPrefix, (Format-Count $IndexLimitLeast), $Given)
+    }
+    return $limit
+}
+
+function Format-Count {
+    # A count as the run log writes it: digits grouped by commas.
+    param([long]$Count)
+    return $Count.ToString('#,0', [Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Get-CollectionRootFile {
+    # The seven files at a collection's root, by $VelociraptorCollectionRoot.
+    $root = $VelociraptorCollectionRoot[0]
+    return @($root['ClientInfo'], $root['CollectionContext'], $root['Requests'], $root['Log'],
+        $root['LogIndex'], $root['Uploads'], $root['UploadsIndex'])
+}
+
+function Test-HoldsCollectionRootFile {
+    # Whether names (a folder's children, or a zip's root entries) hold any
+    # root file of a collection: such a folder or zip is a collection, whole
+    # or not, never loose files. Pure.
+    param([string[]]$Names)
+    foreach ($name in (Get-CollectionRootFile)) {
+        if ($Names -contains $name) { return $true }
+    }
+    return $false
+}
+
+function Get-CollectionRootMatch {
+    # How a listing's paths (relative to its root, '/' or '\' between parts)
+    # match a collection's root: Recognised where every member is there;
+    # otherwise Absent names each member not there. Compared without case.
+    # Pure.
+    param([string[]]$Paths)
+    $root = $VelociraptorCollectionRoot[0]
+    $normalised = @($Paths | ForEach-Object { $_.Replace('\', '/') })
+    $absent = @()
+    foreach ($folder in @($root['ResultsFolder'], $root['UploadsFolder'])) {
+        if (-not @($normalised | Where-Object { $_.StartsWith($folder, [StringComparison]::OrdinalIgnoreCase) }).Count) { $absent += $folder }
+    }
+    foreach ($file in @((Get-CollectionRootFile) + ($root['ResultsFolder'] + $root['TargetsUploads']))) {
+        if ($normalised -notcontains $file) { $absent += $file }
+    }
+    return @{ Recognised = ($absent.Count -eq 0); Absent = $absent }
+}
+
+function Get-ZipPartSet {
+    # The split zips among a folder's file names: one row a zip name (Zip,
+    # as the first part's name gives it), its Parts' names in number order,
+    # and Problem: $null where they are numbered from 001 without a gap,
+    # else the first part missing or out of the numbering. Pure.
+    param([string[]]$Names)
+    $sets = [ordered]@{}
+    foreach ($name in $Names) {
+        if ($name -match $ZipPartNamePattern) {
+            $key = $Matches['zip'].ToLowerInvariant()
+            if (-not $sets.Contains($key)) { $sets[$key] = @{ Zip = $Matches['zip']; Numbered = @{} } }
+            $sets[$key].Numbered[[int]$Matches['number']] = $name
+        }
+    }
+    foreach ($set in $sets.Values) {
+        $numbers = @($set.Numbered.Keys | Sort-Object)
+        $problem = $null
+        for ($expected = 1; $expected -le $numbers.Count; $expected++) {
+            if ($numbers[$expected - 1] -ne $expected) {
+                if ($numbers[0] -lt 1) {
+                    $problem = 'zip part {0} is outside the numbering from 001' -f $set.Numbered[$numbers[0]]
+                } else {
+                    $problem = 'zip part {0}.{1:000} is not in the folder' -f $set.Zip, $expected
+                }
+                break
+            }
+        }
+        @{ Zip = $set.Zip; Parts = @($numbers | ForEach-Object { $set.Numbered[$_] }); Problem = $problem }
+    }
+}
+
+function Get-ZipPartLengthProblem {
+    # Why zip parts' lengths do not fit one split zip, or $null: every part
+    # but the last as long as the first, the last no longer (ADR 0002: "of
+    # the collector's fixed size"; no collector's size is held, so the
+    # first part's stands for it). Pure.
+    param([string[]]$Names, [long[]]$Lengths)
+    for ($i = 1; $i -lt $Lengths.Count; $i++) {
+        $isLast = $i -eq $Lengths.Count - 1
+        if ((-not $isLast -and $Lengths[$i] -ne $Lengths[0]) -or ($isLast -and $Lengths[$i] -gt $Lengths[0])) {
+            return ('zip part {0} is {1} bytes, the first {2}' -f $Names[$i], (Format-Count $Lengths[$i]), (Format-Count $Lengths[0]))
+        }
+    }
+    return $null
+}
+
+function New-NotReadRow {
+    # A row of not-read.csv: what was found and not read, and why.
+    param([string]$Path, [string]$Reason, [string]$SourcePath = 'not determined (not read)',
+        [string]$Artefact = 'not determined (not read)')
+    return @{ Path = $Path; SourcePath = $SourcePath; Artefact = $Artefact; Reason = $Reason }
+}
+
+function Write-NotReadFile {
+    # not-read.csv in the run folder: its header and the rows given, UTF-8
+    # without BOM, CRLF, every cell quoted (ADR 0011, "Names"; code.md,
+    # "Conventions"). Later steps add theirs with Add-NotReadRow.
+    param([string]$Path, [object[]]$Rows)
+    $utf8WithoutBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
+    $lines = @(Format-CsvLine -Cells $NotReadColumns)
+    foreach ($row in $Rows) { $lines += Format-CsvLine -Cells @($row.Path, $row.SourcePath, $row.Artefact, $row.Reason) }
+    [System.IO.File]::WriteAllText($Path, (($lines -join "`r`n") + "`r`n"), $utf8WithoutBom)
+}
+
+function Add-NotReadRow {
+    # One row appended to not-read.csv.
+    param([string]$Path, [hashtable]$Row)
+    $utf8WithoutBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
+    $line = Format-CsvLine -Cells @($Row.Path, $Row.SourcePath, $Row.Artefact, $Row.Reason)
+    [System.IO.File]::AppendAllText($Path, $line + "`r`n", $utf8WithoutBom)
+}
+
+function Format-CsvLine {
+    # One CSV line, every cell quoted, a quote inside doubled. Pure.
+    param([string[]]$Cells)
+    return (@($Cells | ForEach-Object { '"' + "$_".Replace('"', '""') + '"' }) -join ',')
+}
 #endregion FUNCTIONS: Intake
 
 #region FUNCTIONS: Staging
@@ -2281,6 +2475,7 @@ try {
     Invoke-RunStep 'checking the tables' { Assert-TableShape -ScriptPath $Run.ScriptPath }
     Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
     Invoke-RunStep 'checking the date window' { $Run.DateWindow = New-DateWindow -StartText $Run.Arguments['StartUtc'] -EndText $Run.Arguments['EndUtc'] }
+    Invoke-RunStep 'checking the index limit' { $Run.IndexLimit = ConvertTo-IndexLimit -Given $Run.Arguments['IndexLimit'] }
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
     Invoke-RunStep 'compiling the helpers' { $Run.CompiledHelpers = Initialize-CompiledHelper -Helpers $CompiledHelpers }
     Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
