@@ -4,19 +4,23 @@
 
 <#
 .SYNOPSIS
-    noctuary 2.0.0-dev: the triage analyser's command line and tool
-    lookup. It analyses nothing yet.
+    noctuary 2.0.0-dev: the triage analyser's command line, input listing
+    and tool lookup. It analyses nothing yet.
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
     date window, compiles its helpers, creates the run folder
     noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes run.log there
     (what ran, the knowledge it carries, when, by whom, where and on what),
-    finds the tools and records them, and ends with an exit code.
+    lists the input, recognising a Velociraptor Windows.Triage.Targets
+    collection (zipped, split over zip parts, or extracted) or else reading
+    it by the loose fallback, writes not-read.csv, finds the tools and
+    records them, and ends with an exit code.
 
-    Not in this build: prompts, reading any input, running any tool, any
-    output but run.log, the verdict's checks. No check runs, so a run that
-    completes ends FAIL: a verdict nothing supports is never a PASS.
+    Not in this build: prompts, reading any file's content, running any
+    tool, any output but run.log and not-read.csv, the verdict's checks.
+    No check runs, so a run that completes ends FAIL: a verdict nothing
+    supports is never a PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     will ask for the input and the date window; this build does not prompt
@@ -874,6 +878,8 @@ function New-RunState {
         # Change 1-intake-forms.
         CompiledHelpers = @()       # one record a compiled helper (Initialize-CompiledHelper)
         IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
+        Intake        = $null       # the input's form and listing (Read-InputListing)
+        NotReadPath   = $null       # not-read.csv's path, once written; later steps add rows to it
     }
 }
 
@@ -1794,11 +1800,342 @@ function Get-ZipPartLengthProblem {
     return $null
 }
 
+function ConvertTo-ExtendedLengthPath {
+    # An absolute path as \\?\<path> (or \\?\UNC\<server>\...), so that no
+    # name is normalised (a trailing dot or space, a reserved name) and no
+    # length limit applies (dfir "Scripting style").
+    param([string]$Path)
+    if ($Path.StartsWith('\\?\')) { return $Path }
+    if ($Path.StartsWith('\\')) { return '\\?\UNC\' + $Path.Substring(2) }
+    return '\\?\' + $Path
+}
+
 function New-NotReadRow {
     # A row of not-read.csv: what was found and not read, and why.
     param([string]$Path, [string]$Reason, [string]$SourcePath = 'not determined (not read)',
         [string]$Artefact = 'not determined (not read)')
     return @{ Path = $Path; SourcePath = $SourcePath; Artefact = $Artefact; Reason = $Reason }
+}
+
+function Get-ZipListing {
+    # A zip's entries, or a split zip's through the ZipPartStream: one row
+    # an entry, Path its name as stored and Length. .NET's zip reader reads
+    # the central directory (Zip64 included); names are decoded as UTF-8
+    # whether bit 11 marks them so or not, so that no machine's code page
+    # enters them (knowledge gap zip-bit11-non-ascii-names: the collector's
+    # names above 0x7F are not held), and an entry whose name is not valid
+    # UTF-8 (U+FFFD in it) goes to NotRead. Throws where the directory
+    # cannot be read.
+    param([string[]]$Paths)
+    Add-Type -AssemblyName System.IO.Compression
+    $files = New-Object 'System.Collections.Generic.List[object]'
+    $notRead = New-Object 'System.Collections.Generic.List[object]'
+    if ($Paths.Count -eq 1) {
+        $stream = [System.IO.File]::Open($Paths[0], [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    } else {
+        $stream = New-ZipPartStream -Paths $Paths
+    }
+    try {
+        $archive = New-Object System.IO.Compression.ZipArchive -ArgumentList @($stream,
+            [System.IO.Compression.ZipArchiveMode]::Read, $false, [System.Text.Encoding]::UTF8)
+        try {
+            foreach ($entry in $archive.Entries) {
+                if ($entry.FullName.Contains([string][char]0xFFFD)) {
+                    $notRead.Add((New-NotReadRow -Path $entry.FullName -Reason 'its name is not valid UTF-8, so it is not matched to anything'))
+                } elseif (-not $entry.FullName.EndsWith('/')) {
+                    $files.Add(@{ Path = $entry.FullName; Length = $entry.Length })
+                }
+            }
+        } finally {
+            $archive.Dispose()
+        }
+    } finally {
+        $stream.Dispose()
+    }
+    return @{ Files = $files; NotRead = $notRead }
+}
+
+function Get-FolderListing {
+    # Every file below a folder, through extended-length paths: one row a
+    # file, Path relative to the folder and Length. A reparse point
+    # (junction, link) is listed, never entered or read; a folder that
+    # cannot be listed goes to NotRead and Unlisted, and the walk goes on.
+    # -Loose, the loose fallback's walk: every file and folder counts
+    # against -IndexLimit, one past it throws (STOPPED, ADR 0003); a folder
+    # holding a collection's root file, a zip and a zip part are never read
+    # into (ticket "Collections", question 2): each goes to NotRead.
+    param([string]$Folder, [switch]$Loose, [long]$IndexLimit, [string]$ShownFolder)
+    $files = New-Object 'System.Collections.Generic.List[object]'
+    $notRead = New-Object 'System.Collections.Generic.List[object]'
+    $unlisted = New-Object 'System.Collections.Generic.List[object]'
+    $root = New-Object System.IO.DirectoryInfo -ArgumentList $Folder
+    # Paths are cut from FullName, whose form is the root's own (\\?\ kept).
+    $rootLength = $root.FullName.TrimEnd('\').Length + 1
+    $pending = New-Object 'System.Collections.Generic.Stack[System.IO.DirectoryInfo]'
+    $pending.Push($root)
+    $indexed = [long]0
+    while ($pending.Count -gt 0) {
+        $directory = $pending.Pop()
+        $relativeFolder = if ($directory.FullName.Length -ge $rootLength) { $directory.FullName.Substring($rootLength) } else { '' }
+        try {
+            # @() inside the try: the enumeration is lazy and can throw part-way
+            $children = @($directory.EnumerateFileSystemInfos())
+        } catch {
+            $unlisted.Add($relativeFolder)
+            $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason ('its folder could not be listed: {0}' -f $_.Exception.Message)))
+            continue
+        }
+        if ($Loose -and $relativeFolder -ne '' -and (Test-HoldsCollectionRootFile -Names @($children | ForEach-Object { $_.Name }))) {
+            $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason 'a collection, not read by the loose fallback: give this path'))
+            continue
+        }
+        foreach ($child in $children) {
+            $indexed++
+            if ($Loose -and $indexed -gt $IndexLimit) {
+                throw ('the loose fallback indexed {0} files and folders in {1}, its limit, and stops before analysis; -IndexLimit raises the limit' -f
+                    (Format-Count $IndexLimit), $ShownFolder)
+            }
+            $path = $child.FullName.Substring($rootLength)
+            if (($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                $notRead.Add((New-NotReadRow -Path $path -Reason 'a junction or link, not followed'))
+            } elseif ($child -is [System.IO.DirectoryInfo]) {
+                $pending.Push($child)
+            } elseif ($Loose -and ($child.Name -like '*.zip' -or $child.Name -match $ZipPartNamePattern)) {
+                $notRead.Add((New-NotReadRow -Path $path -Reason 'a zip, not read by the loose fallback: give its path'))
+            } else {
+                $files.Add(@{ Path = $path; Length = $child.Length })
+            }
+        }
+    }
+    return @{ Files = $files; NotRead = $notRead; Unlisted = $unlisted; Indexed = $indexed }
+}
+
+function Read-ZipInput {
+    # A zip or a split zip's zip parts: its listing, whether it is a
+    # collection, and, where its root holds a root file of a collection but
+    # not every member, the members not there (RootMembersAbsent): such a
+    # zip is not a collection, and goes to the loose fallback (ticket
+    # "Collections": a form that does not match goes to the fallback).
+    param([string[]]$Paths, [string]$Shown)
+    try {
+        $listing = Get-ZipListing -Paths $Paths
+    } catch {
+        throw ('{0}: its zip directory could not be read: {1}' -f $Shown, $_.Exception.Message)
+    }
+    $entryNames = @($listing.Files | ForEach-Object { $_.Path })
+    $match = Get-CollectionRootMatch -Paths $entryNames
+    $rootNames = @($entryNames | Where-Object { -not $_.Contains('/') })
+    $absent = @()
+    if (-not $match.Recognised -and (Test-HoldsCollectionRootFile -Names $rootNames)) { $absent = $match.Absent }
+    return @{ Listing = $listing; Recognised = $match.Recognised; RootMembersAbsent = $absent }
+}
+
+function Test-ReparsePoint {
+    # Whether a file-system entry is a junction or link (a reparse point). Pure.
+    param([System.IO.FileSystemInfo]$Entry)
+    return (($Entry.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0)
+}
+
+function Find-ZipCollection {
+    # The collections among one folder's zips and split zips: a row each,
+    # Packing ('zip' or 'split zip'), Paths (the zip parts' paths), Names
+    # (their names in the folder), Name (as shown: -Shown, then the zip's
+    # name) and Read (Read-ZipInput's). -Files: the folder's files, links
+    # left out. A zip whose directory cannot be read, or a split zip not
+    # complete, is refused with -RefuseBroken (the folder given), else
+    # passed over (one level down, where the listing names its folder).
+    param([string]$Folder, [object[]]$Files, [string]$Shown, [switch]$RefuseBroken)
+    $found = @()
+    foreach ($zip in @($Files | Where-Object { $_.Name -like '*.zip' })) {
+        try {
+            $read = Read-ZipInput -Paths @($zip.FullName) -Shown ($Shown + $zip.Name)
+        } catch {
+            if ($RefuseBroken) { throw }
+            continue
+        }
+        if ($read.Recognised) { $found += @{ Packing = 'zip'; Paths = @($zip.FullName); Names = @($zip.Name); Name = $Shown + $zip.Name; Read = $read } }
+    }
+    foreach ($set in @(Get-ZipPartSet -Names @($Files | ForEach-Object { $_.Name }))) {
+        try {
+            $parts = Get-SplitZipPart -Folder $Folder -Set $set
+            $read = Read-ZipInput -Paths $parts -Shown ($Shown + $set.Zip)
+        } catch {
+            if ($RefuseBroken) { throw }
+            continue
+        }
+        if ($read.Recognised) { $found += @{ Packing = 'split zip'; Paths = $parts; Names = $set.Parts; Name = $Shown + $set.Zip; Read = $read } }
+    }
+    return $found
+}
+
+function Get-SplitZipPart {
+    # A split zip's zip parts as extended-length paths, in order, once their
+    # numbering and lengths fit; otherwise the split zip is refused, naming
+    # the zip part (ADR 0002).
+    param([string]$Folder, [hashtable]$Set)
+    if ($null -ne $Set.Problem) { throw ('the split zip {0} is not complete or not in order: {1}' -f $Set.Zip, $Set.Problem) }
+    $paths = @($Set.Parts | ForEach-Object { [System.IO.Path]::Combine($Folder, $_) })
+    $lengths = [long[]]@($paths | ForEach-Object { (New-Object System.IO.FileInfo -ArgumentList $_).Length })
+    $problem = Get-ZipPartLengthProblem -Names $Set.Parts -Lengths $lengths
+    if ($null -ne $problem) { throw ('the split zip {0} is not complete or not in order: {1}' -f $Set.Zip, $problem) }
+    return ,$paths
+}
+
+function Read-InputListing {
+    # Recognises the input's form from its listing and lists it. A folder:
+    # its root a collection (extracted); else one collection among its zips
+    # and split zips, the other files at its top loose files beside it and
+    # its subfolders not read; else the loose fallback. A zip or a zip part:
+    # that zip or split zip, else the loose fallback over its entries. Any
+    # other file: the loose fallback, that file alone. Two collections are
+    # refused. Returns the intake's state for $Run.Intake: InputPath (full),
+    # Recognised, Packing ('zip', 'split zip' or 'extracted' for a
+    # collection; 'folder', 'zip', 'split zip' or 'file' for the loose
+    # fallback), ZipParts (their paths, \\?\ form), Files (Path: a zip's
+    # entry name, '/' between parts, or a path relative to the folder given,
+    # '\'; Length; Beside, on a loose file beside a collection), NotRead
+    # (rows for not-read.csv), Unlisted (folders not listed) and Indexed
+    # (the loose fallback's count, else $null), and RootMembersAbsent (where
+    # the input given holds part of a collection's root: the members not
+    # there; it is read by the loose fallback). -InputPath is the full path
+    # the command line's step checked.
+    param([string]$InputPath, [long]$IndexLimit)
+    $fullPath = $InputPath
+    $extended = ConvertTo-ExtendedLengthPath $fullPath
+    $intake = @{
+        InputPath = $fullPath; Recognised = $false; Packing = $null; ZipParts = @(); Indexed = $null
+        RootMembersAbsent = @()
+        Files     = New-Object 'System.Collections.Generic.List[object]'
+        NotRead   = New-Object 'System.Collections.Generic.List[object]'
+        Unlisted  = New-Object 'System.Collections.Generic.List[object]'
+    }
+    if ([System.IO.Directory]::Exists($extended)) {
+        $top = @((New-Object System.IO.DirectoryInfo -ArgumentList $extended).EnumerateFileSystemInfos())
+        # A junction or link is never opened or entered: the rows beside a
+        # collection, or the loose fallback's walk, name it.
+        $topFiles = @($top | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
+        $collections = @()
+        if (Test-HoldsCollectionRootFile -Names @($topFiles | ForEach-Object { $_.Name })) {
+            $listing = Get-FolderListing -Folder $extended
+            $match = Get-CollectionRootMatch -Paths @($listing.Files | ForEach-Object { $_.Path })
+            if ($match.Recognised) {
+                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Folder = ''; Listing = $listing }
+            } else {
+                # Part of a collection's root: not a collection; the folder
+                # goes on to its zips, then to the loose fallback.
+                $intake.RootMembersAbsent = $match.Absent
+            }
+        }
+        foreach ($found in @(Find-ZipCollection -Folder $extended -Files $topFiles -Shown '' -RefuseBroken)) {
+            $found['Folder'] = ''
+            $collections += $found
+        }
+        # Collections are looked for one level down too (ticket "Collections",
+        # question 2), so that a second one is refused, a zip beside its own
+        # extracted folder among them; each folder directly inside is looked
+        # in, an extracted collection's own included. A collection found only
+        # one level down is left to the loose fallback, which names its folder.
+        $subfolderEntryCounts = @{}
+        foreach ($subfolder in @($top | Where-Object { $_ -is [System.IO.DirectoryInfo] -and -not (Test-ReparsePoint $_) })) {
+            try {
+                $children = @($subfolder.EnumerateFileSystemInfos())
+            } catch {
+                continue   # named by the rows beside a collection or the loose fallback's walk
+            }
+            $subfolderEntryCounts[$subfolder.Name] = $children.Count
+            $files = @($children | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
+            if (Test-HoldsCollectionRootFile -Names @($files | ForEach-Object { $_.Name })) {
+                $subListing = Get-FolderListing -Folder $subfolder.FullName
+                if ((Get-CollectionRootMatch -Paths @($subListing.Files | ForEach-Object { $_.Path })).Recognised) {
+                    $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Folder = $subfolder.Name }
+                }
+            }
+            foreach ($found in @(Find-ZipCollection -Folder $subfolder.FullName -Files $files -Shown ($subfolder.Name + '\'))) {
+                $found['Folder'] = $subfolder.Name
+                $collections += $found
+            }
+        }
+        if ($collections.Count -gt 1) {
+            throw ('{0} holds {1} collections ({2}); this release reads one a run: give the path of one' -f
+                $fullPath, $collections.Count, (@($collections | ForEach-Object { '{0} ({1})' -f $_.Name, $_.Packing }) -join ', '))
+        }
+        if ($collections.Count -eq 1 -and $collections[0].Folder -eq '' -and $collections[0].Packing -eq 'extracted') {
+            $intake.Recognised = $true
+            $intake.Packing = 'extracted'
+            Add-ListingToIntake -Intake $intake -Listing $collections[0].Listing
+            return $intake
+        }
+        if ($collections.Count -eq 1 -and $collections[0].Folder -eq '') {
+            $collection = $collections[0]
+            $intake.Recognised = $true
+            $intake.Packing = $collection.Packing
+            $intake.ZipParts = $collection.Paths
+            Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
+            foreach ($child in $top) {
+                if ($collection.Names -contains $child.Name) { continue }
+                if (($child.Attributes -band [System.IO.FileAttributes]::ReparsePoint) -ne 0) {
+                    $intake.NotRead.Add((New-NotReadRow -Path $child.Name -Reason 'a junction or link, not followed'))
+                } elseif ($child -is [System.IO.DirectoryInfo]) {
+                    if ($subfolderEntryCounts.ContainsKey($child.Name)) {
+                        $reason = 'a subfolder beside a collection, {0} files and folders directly in it: only the files at the top of its folder are read' -f
+                            (Format-Count $subfolderEntryCounts[$child.Name])
+                    } else {
+                        $reason = 'a subfolder beside a collection, which could not be listed: only the files at the top of its folder are read'
+                    }
+                    $intake.NotRead.Add((New-NotReadRow -Path $child.Name -Reason $reason))
+                } else {
+                    $intake.Files.Add(@{ Path = $child.Name; Length = $child.Length; Beside = $true })
+                }
+            }
+            return $intake
+        }
+        $listing = Get-FolderListing -Folder $extended -Loose -IndexLimit $IndexLimit -ShownFolder $fullPath
+        $intake.Packing = 'folder'
+        Add-ListingToIntake -Intake $intake -Listing $listing
+        $intake.Indexed = $listing.Indexed
+        return $intake
+    }
+    if (-not [System.IO.File]::Exists($extended)) { throw ('the input {0} is not found' -f $fullPath) }
+    $name = [System.IO.Path]::GetFileName($fullPath)
+    if ($name -like '*.zip' -or $name -match $ZipPartNamePattern) {
+        $paths = @($extended)
+        $packing = 'zip'
+        if ($name -match $ZipPartNamePattern) {
+            $zipName = $Matches['zip']
+            $folder = [System.IO.Path]::GetDirectoryName($extended)
+            $siblings = @((New-Object System.IO.DirectoryInfo -ArgumentList $folder).EnumerateFiles() | ForEach-Object { $_.Name })
+            $set = @(Get-ZipPartSet -Names $siblings | Where-Object { $_.Zip -eq $zipName })[0]
+            $paths = Get-SplitZipPart -Folder $folder -Set $set
+            $packing = 'split zip'
+        }
+        $read = Read-ZipInput -Paths $paths -Shown $name
+        $intake.Recognised = $read.Recognised
+        $intake.RootMembersAbsent = $read.RootMembersAbsent
+        $intake.Packing = $packing
+        $intake.ZipParts = $paths
+        Add-ListingToIntake -Intake $intake -Listing $read.Listing
+        if (-not $read.Recognised) {
+            $intake.Indexed = [long]$read.Listing.Files.Count
+            if ($intake.Indexed -gt $IndexLimit) {
+                throw ('the loose fallback indexed {0} entries in {1}, its limit, and stops before analysis; -IndexLimit raises the limit' -f
+                    (Format-Count $IndexLimit), $fullPath)
+            }
+        }
+        return $intake
+    }
+    $intake.Packing = 'file'
+    $intake.Files.Add(@{ Path = $name; Length = (New-Object System.IO.FileInfo -ArgumentList $extended).Length })
+    $intake.Indexed = [long]1
+    return $intake
+}
+
+function Add-ListingToIntake {
+    # A listing's files, rows not read and folders not listed, added to the
+    # intake's.
+    param([hashtable]$Intake, [hashtable]$Listing)
+    foreach ($name in @('Files', 'NotRead', 'Unlisted')) {
+        if ($Listing.ContainsKey($name)) { $Intake[$name].AddRange($Listing[$name]) }
+    }
 }
 
 function Write-NotReadFile {
@@ -1824,6 +2161,44 @@ function Format-CsvLine {
     # One CSV line, every cell quoted, a quote inside doubled. Pure.
     param([string[]]$Cells)
     return (@($Cells | ForEach-Object { '"' + "$_".Replace('"', '""') + '"' }) -join ',')
+}
+
+function Write-IntakeRecord {
+    # The run log's lines on the input: its form and packing, what was found
+    # and not read, the index limit, and, for the loose fallback, that one
+    # host is assumed.
+    param([hashtable]$Intake, [long]$IndexLimit)
+    Write-RunLogField 'Input' $Intake.InputPath
+    if ($Intake.Recognised) {
+        Write-RunLogField 'Form' ('a Velociraptor Windows.Triage.Targets collection ({0})' -f $Intake.Packing)
+        Write-RunLogField 'Index limit' ('{0} (not used: a collection was recognised)' -f (Format-Count $IndexLimit))
+        # The knowledge base (inferred, Velociraptor 0.77.5's code and the
+        # collections of 0.77.3): both name the machine the collector ran
+        # on, the examined host only in a live collection, and nothing in
+        # the collection says whether it was live or of an image.
+        Write-RunLogField 'Collector' ("client_info.json and the zip's name name the machine the`n" +
+            "collector ran on, shown as the collector's, never as the`nexamined host's")
+    } else {
+        Write-RunLogField 'Form' ('no collection recognised: the loose fallback ({0})' -f $Intake.Packing)
+        if ($Intake.RootMembersAbsent.Count -gt 0) {
+            Write-RunLogField 'Part of a root' ("it holds part of a Velociraptor collection's root; not there:`n" +
+                ($Intake.RootMembersAbsent -join "`n"))
+        }
+        Write-RunLogField 'Index limit' ('{0} ({1} files and folders indexed)' -f (Format-Count $IndexLimit), (Format-Count $Intake.Indexed))
+        Write-RunLogField 'Host' 'one host assumed, not checked (the loose fallback)'
+    }
+    # The zip read is named also where the input given is the folder
+    # holding it.
+    if ($Intake.ZipParts.Count -eq 1) { Write-RunLogField 'Zip' $Intake.ZipParts[0] }
+    if ($Intake.ZipParts.Count -gt 1) { Write-RunLogField 'Zip parts' ($Intake.ZipParts -join "`n") }
+    $beside = @($Intake.Files | Where-Object { $_.ContainsKey('Beside') }).Count
+    if ($Intake.Recognised) {
+        Write-RunLogField 'Found' ('{0} files in the collection, {1} beside it' -f (Format-Count ($Intake.Files.Count - $beside)), (Format-Count $beside))
+    } else {
+        Write-RunLogField 'Found' ('{0} files' -f (Format-Count $Intake.Files.Count))
+    }
+    Write-RunLogField 'Not read' ('{0}, each in {1} with its reason' -f (Format-Count $Intake.NotRead.Count), $NotReadFileName)
+    foreach ($folder in $Intake.Unlisted) { Write-RunLogField 'Not listed' ('{0}: a folder that could not be listed' -f $folder) }
 }
 #endregion FUNCTIONS: Intake
 
@@ -2483,6 +2858,12 @@ try {
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
     Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
     Invoke-RunStep 'recording the helpers' { Write-CompiledHelperRecord -Records $Run.CompiledHelpers }
+    Invoke-RunStep 'listing the input' {
+        $Run.Intake = Read-InputListing -InputPath $Run.InputFullPath -IndexLimit $Run.IndexLimit
+        $Run.NotReadPath = Join-Path $Run.Folder $NotReadFileName
+        Write-NotReadFile -Path $Run.NotReadPath -Rows $Run.Intake.NotRead
+        Write-IntakeRecord -Intake $Run.Intake -IndexLimit $Run.IndexLimit
+    }
     # The kinds of file the input holds come from staging (1-staging):
     # until it gives them, $null, and every tool is needed.
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $null }
