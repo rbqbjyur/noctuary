@@ -791,7 +791,8 @@ _Avoid_: rejection
 
 **Tools folder**:
 A folder holding the Eric Zimmerman tools as Get-ZimmermanTools lays
-them out, given for a run in place of looking the tools up.
+them out, or each in a folder one or two levels down, given for a run
+in place of looking the tools up.
 
 **Output form**:
 The shape of one tool output that the analyser reads: a CSV's header,
