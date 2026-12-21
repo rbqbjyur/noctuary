@@ -1839,7 +1839,9 @@ function Get-ZipListing {
         $archive = New-Object System.IO.Compression.ZipArchive -ArgumentList @($stream,
             [System.IO.Compression.ZipArchiveMode]::Read, $false, [System.Text.Encoding]::UTF8)
         try {
-            foreach ($entry in $archive.Entries) {
+            # get_Entries(), not the property: it throws where the directory is
+            # damaged, and PowerShell 5.1 would give $null, an empty zip.
+            foreach ($entry in $archive.get_Entries()) {
                 if ($entry.FullName.Contains([string][char]0xFFFD)) {
                     $notRead.Add((New-NotReadRow -Path $entry.FullName -Reason 'its name is not valid UTF-8, so it is not matched to anything'))
                 } elseif (-not $entry.FullName.EndsWith('/')) {
@@ -2532,11 +2534,12 @@ function Invoke-ToolProcess {
         throw
     } finally {
         # .NET calls first, so that the outcome is kept however the step ends.
-        # Whether a process was started is asked of the Process object (its Id
-        # throws where none was), never of a flag set after Start(), which a
-        # stop of the run could land before.
+        # Whether a process was started is asked of the Process object, never
+        # of a flag set after Start(), which a stop of the run could land
+        # before. get_Id() throws where none was; the property Id would not:
+        # PowerShell 5.1 gives $null for a property whose getter throws.
         $started = $true
-        try { $null = $process.Id } catch { $started = $false }
+        try { $null = $process.get_Id() } catch { $started = $false }
         $stopped = $false
         if ($started -and -not $process.HasExited) {
             $record.StopCause = $stopCause
