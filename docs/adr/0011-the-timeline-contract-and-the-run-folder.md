@@ -229,8 +229,13 @@ searching, not reading, so it takes no time on row heights or colour
   lines. `Time (host local)` comes from the host's zone setting, `not
   determined (...)` where the UTC time or the zone is not known. `Host`
   names the examined host, or the source and destination where an action
-  crosses hosts. `Account` names the accounts that acted, joined by `;
-  `; an account acted on goes in Details. `Attribution` is `definitive`,
+  crosses hosts. `Account` names the accounts the action is attributed
+  to, joined by `; `: for a logon, or a logon session reconnected or
+  disconnected, the session's own account, with the account that
+  requested it in Details; for any other action the account that acted,
+  with an account acted on in Details (reworded 2026-12-21: it had read
+  "the accounts that acted", which for a logon could be taken as the
+  requesting account, often the computer's). `Attribution` is `definitive`,
   `active window (W12; W15)` naming the accounts output's active
   windows, or `not determined (...)`. `Tactics` and `Techniques` give
   each ID with its name, techniques strongest first; Tactics gives

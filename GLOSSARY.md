@@ -684,18 +684,21 @@ stop the host; the knowledge base holds no active window itself.
 _Avoid_: window (alone), session
 
 **Attribution**:
-The account or accounts a row names as having acted, with its
-attribution basis. It is always about accounts, never a host or a
-threat actor.
+The account or accounts a row's action is put down to, as an analyst
+would, with its attribution basis. It is always about accounts, never a
+host or a threat actor.
 _Avoid_: potential attribution, actor attribution, temporal correlation
 
 **Definitive attribution**:
-Attribution where the row's own records name the account, in a field
-the knowledge base gives the acting role on that record, or through a
-cross-reference the knowledge base holds to a record that names it. A
-role held only under a condition counts where the records show the
-condition met. It names the account the records name, not the person at
-the keyboard.
+Attribution where the row's own records name the account, or a
+cross-reference the knowledge base holds leads to a record that names
+it. A logon, and a logon session reconnected or disconnected, is the
+session's own account's, never that of the account that requested it;
+any other action is that of the account in a field the knowledge base
+gives the acting role on that record. A role held only under a condition
+counts where the records show the condition met. The account a failed
+logon tried is not its attribution. It names the account the records
+name, not the person at the keyboard.
 
 **Attribution by active window**:
 Attribution where no record names the account, so the row names every
