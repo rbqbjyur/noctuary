@@ -171,11 +171,24 @@ time on provenance alone.
   number from the file's header, whose chunk count can be out of date in
   a log not closed cleanly, nor from the tool's console, whose count is of the
   records the tool itself found (the knowledge base, research and
-  inferred, at `630ffe85`). A block that is not empty and has no chunk
-  signature may hold records, and a gap in the records' numbering shows
-  records that no signed chunk holds: either fails the file, since the
-  count cannot account for them (amended 2026-12-20: what shows
-  the records was still to be asked of the knowledge base). What shows
+  inferred, at `c2d47083`). A chunk header gives its first and last
+  record twice, as record numbers and as identifiers, which can differ
+  in a log not closed cleanly (the knowledge base, research, at
+  `c2d47083`): a chunk whose two give a different number of records, or
+  whose walk finds another number, fails the file. The chunks are taken
+  in order of identifier, not of their place in the file: a log that
+  wraps steps back once in file order, and a log's identifiers can begin
+  past 1, and neither is a gap in them (the knowledge base, inferred, at
+  `c2d47083`). A block that is not empty and has no chunk signature may
+  hold records, and a gap in the identifiers shows records that no
+  signed chunk holds: either fails the file, since the count cannot
+  account for them. The one exception is a cut file's gap between the
+  chunk in the last block it holds and the chunk in its first block,
+  which is what a cut of a wrapped log leaves: that file is read as ADR
+  0002 says (the knowledge base, inferred, at `c2d47083`; amended
+  2026-12-20: what shows the records was still to be asked of the
+  knowledge base; amended 2026-12-21: the order the chunks are taken in,
+  the two header numbers and a cut's gap were not stated). What shows
   the records a hive holds is the knowledge base's to state.
   Outputs a tool wrote are read even where it exits 1, the failure put
   to its file. The outcome for each file goes into the analyser's

@@ -132,7 +132,11 @@ repeat on most rows and give the analyst nothing to act on.
   or split an active window, or give a row its account through a
   cross-reference, are used
   from outside the date window, the row saying so, and make no row
-  there.
+  there. So is a record that shows whether a field of a row's own
+  record names the account that acted, such as a process start's
+  creator's own start record, where the knowledge base gives that
+  field's role only under a condition such a record tests (added
+  2026-12-21).
 - **A condition over several actions** is tested after each row's own
   indicator test and before any noise rule. Every row of a group that
   meets it has an indicator match: its descriptor expanded, Indicator

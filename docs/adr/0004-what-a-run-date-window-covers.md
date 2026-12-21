@@ -79,7 +79,9 @@ tool whose times are all of unknown zone.
   analyser's own test, not yet reviewed, is compared as UTC.
 - Not limited by the date window: the runs that read the host facts,
   and the records that open, close or split an active window or give a
-  row its account through a cross-reference. A row inside the date window whose account rests
+  row its account through a cross-reference, or show whether a field of
+  the row's own record names the account that acted (added 2026-12-21,
+  ADR 0012). A row inside the date window whose account rests
   on a record outside it says so.
 
 ### Consequences

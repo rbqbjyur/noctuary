@@ -450,10 +450,11 @@ _Avoid_: status, result (for this)
 A file a manifest names that the collector wrote no copy of.
 _Avoid_: collection gap, gap (alone), missing file
 
-**Cut file** *(provisional)*:
-A file of which a collection holds only a part, because the collector
-was stopped while copying it: stored shorter than the size the
-collector recorded for it, with no index of stored ranges beside it.
+**Cut file** *(knowledge base)*:
+A file whose copy was stopped before its end: the collection holds the
+file's beginning, and nothing is said of the rest. Not the ranges a
+copy by ranges leaves out because they hold no data, nor an uncollected
+file; a copy by ranges can itself be cut.
 _Avoid_: truncated file, partial file
 
 ### Intake
@@ -690,9 +691,11 @@ _Avoid_: potential attribution, actor attribution, temporal correlation
 
 **Definitive attribution**:
 Attribution where the row's own records name the account, in a field
-or through a cross-reference the knowledge base holds to a record that
-names it. It names the account the records name, not the person at the
-keyboard.
+the knowledge base gives the acting role on that record, or through a
+cross-reference the knowledge base holds to a record that names it. A
+role held only under a condition counts where the records show the
+condition met. It names the account the records name, not the person at
+the keyboard.
 
 **Attribution by active window**:
 Attribution where no record names the account, so the row names every
