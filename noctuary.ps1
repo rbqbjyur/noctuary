@@ -1,0 +1,957 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#Requires -Version 5.1
+
+<#
+.SYNOPSIS
+    noctuary 2.0.0-dev: the skeleton of the triage analyser. It analyses
+    nothing yet.
+.DESCRIPTION
+    This build is the skeleton every later change of 2.0.0 builds on. A
+    run checks that PowerShell runs in FullLanguage mode and that each of
+    the script's tables has its shape, creates the run folder
+    noctuary_<yyyyMMddTHHmmss>Z in the current directory, writes run.log
+    there (what ran, the knowledge it carries, when, by whom, where and on
+    what) and ends with an exit code.
+
+    Not in this build: parameters, prompts, reading any input, running
+    any tool, any output but run.log, the verdict's checks. No check runs,
+    so a run that completes ends FAIL: a verdict nothing supports is never
+    a PASS.
+
+    A run that stops before its run folder exists (the language mode, a
+    table not in its shape) says why on the console alone; once the
+    folder exists, run.log names where it stopped.
+
+    Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 STOPPED.
+
+    Dot-sourced (as Pester does), the script defines its tables and
+    functions and runs nothing.
+.EXAMPLE
+    powershell.exe -File .\noctuary.ps1
+#>
+
+#region CONFIG
+$NoctuaryVersion = '2.0.0-dev'
+
+# The run's outcomes and their exit codes. The codes also rank the checks'
+# statuses, PASS < WARN < FAIL: the worst status is the one with the
+# highest code (Get-RunOutcome).
+$ExitCodes = @{ PASS = 0; WARN = 1; FAIL = 2; STOPPED = 3 }
+
+# The shape of each table the shape check covers (ADR 0007: each table is
+# checked at load). Every table in the KNOWLEDGE region needs one here.
+#   Form   - 'hashtable' (the table is one hashtable) or 'rows' (an array
+#            of hashtables, each a row)
+#   Fields - each field the table or each row must hold, and its type:
+#            'string', or 'string-or-null'. No other field is allowed.
+# $ExitCodes has no shape: the exit path reads it to report this check's
+# failure, so its Pester tests check it instead.
+$TableShapes = @{
+    KnowledgePointInTime = @{
+        Form   = 'hashtable'
+        Fields = @{ Commit = 'string'; Build = 'string'; Grading = 'string' }
+    }
+    KnowledgeGaps = @{
+        Form   = 'rows'
+        Fields = @{
+            Item = 'string'; State = 'string'; Grade = 'string-or-null'
+            Scope = 'string'; RestsOn = 'string'; Gap = 'string'
+        }
+    }
+}
+
+$RunFolderPrefix = 'noctuary_'
+$RunLogFileName = 'run.log'
+# The width of the labels in the run log's and the console's "label : value"
+# lines.
+$FieldLabelWidth = 14
+#endregion CONFIG
+
+#region KNOWLEDGE
+# What noctuary takes from the artefact knowledge base, at one point in time
+# (ADR 0006). Generated from the project's private knowledge snapshot, taken
+# at that point in time, and checked against it field by field by the
+# snapshot check kept with it: never edited by hand. This region holds only
+# statements '$Name = <literal>' in that check's literal subset:
+# single-quoted one-line strings, integers, $true, $false, $null, @( ),
+# @{ } and comments.
+#
+# $KnowledgePointInTime: the knowledge base's commit, build and grading the
+# snapshot was taken at; the run log records it.
+# $KnowledgeGaps: one row for each knowledge gap the snapshot names, a need
+# this release does not meet: the item it rests on (Item), its state, grade,
+# scope and what it rests on (State, Grade, Scope, RestsOn), and what is
+# missing with the default the output shows (Gap).
+$KnowledgePointInTime = @{ Commit = 'c2d47083'; Build = 'build.py 0.30.0'; Grading = 'grading.py 0.15.0' }
+
+$KnowledgeGaps = @(
+    @{
+        Item    = 'zip-bit11-non-ascii-names'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Open question; no statement. Seen only: bit 11 on 3 entries whose names hold ~, none on any other of 25,160.'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether names above 0x7F carry bit 11 is missing. Default: for the stage session.'
+    }
+    @{
+        Item    = 'zip64-when-written'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Open question; no statement beyond the ten collections'' absence of Zip64.'
+        RestsOn = 'knowledge base'
+        Gap     = 'When Zip64 appears is missing. Default: for the stage session.'
+    }
+    @{
+        Item    = 'collection-split-over-zips'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'No statement.'
+        RestsOn = 'knowledge base'
+        Gap     = 'Missing: whether and how a collection is split. Default: for the stage session (a directory of zips read as the parts of one split zip is noctuary''s own rule, not a collector fact).'
+    }
+    @{
+        Item    = 'ntfs-vss-tree'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'No statement; a search for the accessor finds only the rule.'
+        RestsOn = 'knowledge base'
+        Gap     = 'Missing: the ntfs_vss tree''s stored layout. Default for the stage session: intake lists every uploads/ subtree it does not read; requests.json records the setting.'
+    }
+    @{
+        Item    = 'stored-name-other-collisions-and-extraction'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Open question; no statement.'
+        RestsOn = 'knowledge base'
+        Gap     = 'Missing: collisions other than by case, and an extraction''s effect on reserved names, a trailing dot or space and long paths. Default for the stage session: fixtures include such names and the reader reads the zip, not an extraction; an extracted tree may differ from the zip.'
+    }
+    @{
+        Item    = 'idx-accessors-offering-ranges'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Open question for the accessor list. The live-host list is 0.77.5 offline exe, one run, and can differ between collections: look for the .idx of each file.'
+        RestsOn = 'knowledge base'
+        Gap     = 'Missing: the accessors that give ranges. Default for the stage session: any upload with an .idx beside it is rebuilt before use; the rule does not depend on the accessor.'
+    }
+    @{
+        Item    = 'sparse-padding-line'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'read from the collector''s code at 0.77.4, not run; carried to 0.77.5 (extrapolated); the row signs: 0.77.5 offline exe, live host'
+        RestsOn = 'knowledge base'
+        Gap     = 'No run of this line is held: the recorded stored size against the index''s data lengths after padding is code-read only.'
+    }
+    @{
+        Item    = 'manifest-row-without-entry'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'No statement.'
+        RestsOn = 'knowledge base'
+        Gap     = 'Missing: a uploads.json row naming no entry. Default for the stage session: intake counts uploads.json rows, uploads/ entries and Uploads.json rows and reports any difference.'
+    }
+    @{
+        Item    = 'recmd-regfiletime-order'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'RECmd 2026.11.0; open question on cultures other than en-US, fi-FI and th-TH, and on the form under invariant globalisation'
+        RestsOn = 'knowledge base'
+        Gap     = 'The order of day and month of a RegFileTime text under invariant globalisation or another culture is not held. Default (the plan''s): never parsed with a guessed order: read from the bytes (DataRaw) or not determined'
+    }
+    @{
+        Item    = 'evtxrun-json-unreadable-time-line'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build; statement at 2026.11.0, extrapolated to 2026.12.0'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'evtxrun-inc-shared-ids'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build; statement at 2026.11.0, extrapolated to 2026.12.0'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'evtxrun-faulted-outputs'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build; statement of the 2026.10.2 slot, beyond-evidence at 2026.12.0 (reason open question)'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'evtxrun-truncated-record'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build; statement at 2026.11.0, extrapolated to 2026.12.0'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'host-current-control-set-conflict'
+        State   = 'in-conflict'
+        Grade   = 'inferred'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at c2d47083'
+        RestsOn = 'knowledge base'
+        Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
+    }
+    @{
+        Item    = 'host-adapter-removed-other-cases'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Open question; the run covers one card on Windows 11 25H2'
+        RestsOn = 'knowledge base'
+        Gap     = 'What signs an adapter''s removal, disabling or return leave in those cases is not held. Default: for the stage session (1-host-facts)'
+    }
+    @{
+        Item    = 'host-ipv6-addresses'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Windows 11 25H2 lab; releases before 25H2 not run (open question)'
+        RestsOn = 'knowledge base'
+        Gap     = 'The host''s DHCPv6, VPN and tunnel addresses are not held. Default: for the stage session (1-host-facts)'
+    }
+    @{
+        Item    = 'host-entra-join-beyond'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Open question; the documented live-command reading applies to Windows 11 24H2 and Windows Server 2025'
+        RestsOn = 'knowledge base'
+        Gap     = 'The Entra ID join beyond what the JoinInfo subkey shows is not held. Default (the plan''s): not determined'
+    }
+    @{
+        Item    = 'vr-accessor-rule'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Read from the code of Velociraptor 0.77.4 (the collector built for Windows): the accessor by glob at Windows.Triage.Targets build 78968d0 only, the fallback at builds 78968d0 and 85bb175 (their lines read are the same), not run for ntfs_vss; carried to 0.77.5 (extrapolated). The setting''s recording in requests.json is run, 0.77.3, ten collections'
+        RestsOn = 'knowledge base'
+        Gap     = 'The layout of an ntfs_vss tree is not held, default: for the stage session'
+    }
+    @{
+        Item    = 'vr-zip-zip64-bit11'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Velociraptor offline collectors 0.77.3, ten collections; the open question is asked at the current build 0.77.4'
+        RestsOn = 'knowledge base'
+        Gap     = 'When Zip64 or bit 11 is written, and whether names above 0x7F carry bit 11, is not settled; default: for the stage session'
+    }
+    @{
+        Item    = 'vr-host-name-source'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Read from the code of Velociraptor 0.77.5 (not run) and the ten collections of 0.77.3 and three containers of the collect plugin of 0.77.5 (the values searched); for the 0.77.3 ten the finding that client_info.json described the collecting machine is run; the offline collector''s own exe at 0.77.5 for an image was not run'
+        RestsOn = 'knowledge base'
+        Gap     = 'The imaged host''s name inside the uploads'' contents was not searched, and an image attached under a letter shows nothing in the container; default: the collector''s name, never the examined host''s'
+    }
+    @{
+        Item    = 'vr-image-remap-signs'
+        State   = 'holds'
+        Grade   = 'run'
+        Scope   = 'Collect plugin of Velociraptor 0.77.5 (commit 2d9912f48), three containers on Windows 11 25H2 (live, attached read-only, remapped VHDX); not the offline collector''s own exe; the search for the host name and the BootTime fit are inferred'
+        RestsOn = 'knowledge base'
+        Gap     = 'Telling an attached image from a live collection: nothing shown; default: for the stage session'
+    }
+    @{
+        Item    = 'vr-release-in-collection'
+        State   = 'holds'
+        Grade   = 'run'
+        Scope   = 'Velociraptor offline collectors 0.77.3, ten collections, carried (extrapolated); the version resource reading is reported; the .log line seen in one live run of the offline collector 0.77.5 (run)'
+        RestsOn = 'knowledge base'
+        Gap     = 'The release a collection was made with is in no member of the zip; default: record the release as not determined unless a .log or the executable is given'
+    }
+    @{
+        Item    = 'loose-hive-type-content'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'dfwinreg at commit c6cabee read for its mappings (inferred); the base-block name field is research; releases as the regf format; RECmd''s typing by the base-block name read from the code of 2026.11.0 (inferred)'
+        RestsOn = 'knowledge base'
+        Gap     = 'A content test for DEFAULT, COMPONENTS, BCD, ELAM, DRIVERS and Syscache.hve is not held; default: an unnamed hive is reported with RECmd''s type Other or not determined'
+    }
+    @{
+        Item    = 'latro-zip-form'
+        State   = 'holds'
+        Grade   = 'run'
+        Scope   = 'The collector (latro) run of 2026-10-27 and the collector''s rounds; event logs on Windows 11 25H2, hives on Windows 11 24H2; the collector''s release is not named in the statements'
+        RestsOn = 'knowledge base'
+        Gap     = 'Of the collector''s output only this layout, its zip name and its run header''s host field are held, not the files'' forms; default: for the stage session'
+    }
+    @{
+        Item    = 'told-apart-collectors'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The question was recorded 2026-12-13 and is open'
+        RestsOn = 'knowledge base'
+        Gap     = 'latro''s and KAPE''s layouts are not held and follow 2.0.0; default: an unrecognised root falls to the loose fallback'
+    }
+    @{
+        Item    = 'extraction-levels'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Layout run on Velociraptor 0.77.3, ten collections; the rule per level is not held'
+        RestsOn = 'knowledge base'
+        Gap     = 'A rule per level is not held; default: 2.0.0 accepts the root only and refuses the rest, or as the stage session decides'
+    }
+    @{
+        Item    = 'split-collection'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Asked for both collectors'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether a collection can be split over several zips is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'kape-form'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'KAPE follows 2.0.0'
+        RestsOn = 'knowledge base'
+        Gap     = 'KAPE''s output layout is not held; default: KAPE follows 2.0.0 and falls to the loose fallback'
+    }
+    @{
+        Item    = 'latro-kape-reference-hash'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Asked for the collector (latro) and KAPE; neither follows 2.0.0''s SANS_Triage read except latro''s layout (see the forms change)'
+        RestsOn = 'knowledge base'
+        Gap     = 'A reference hash for latro and KAPE collections is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'vr-cut-file-sign'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Velociraptor offline collector 0.77.5, its own exe, workshop run with OptTimeout 60 (an 8 GiB file by upload() with accessor file and with ntfs; the plain-copy sign run, the interpretation inferred); that both were equal in every whole copy seen: a live Windows.Triage.Targets run of the same collector with no time limit; the sign for a file with an .idx is read from the code, no run made such a file (inferred)'
+        RestsOn = 'knowledge base'
+        Gap     = 'What a cut file with an .idx looks like in a run, and which stored-by-ranges files can have a valid data length below the size, is not determined; default: for the stage session'
+    }
+    @{
+        Item    = 'vr-timeout-collection'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Velociraptor offline collector 0.77.5, its own exe, no password, OptTimeout 60 and 20, three workshop artifacts (an 8 GiB file by upload() with accessor file, the same with ntfs, and System.evtx), one run each; the read-back of the member is inferred'
+        RestsOn = 'knowledge base'
+        Gap     = 'What can be read of a zip without a central directory, and a stop by an upload limit, are not held; default: for the stage session'
+    }
+    @{
+        Item    = 'vr-padded-range'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Read from the code of Velociraptor 0.77.4 and 0.77.5 (Container.maybeCollectSparseFile and Close), not run; carried (extrapolated)'
+        RestsOn = 'knowledge base'
+        Gap     = 'No run produced a padded range, so the comparison and the line are code reading only; default: for the stage session'
+    }
+    @{
+        Item    = 'evtx-resized-log-gap'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Not seen on Windows 11 25H2 or Windows Server 2022 or on any other release'
+        RestsOn = 'knowledge base'
+        Gap     = 'A gap in the identifiers of a log resized after it filled is not held. Default (the plan''s): fails the file, a possible false FAIL, shown'
+    }
+    @{
+        Item    = 'evtx-cleared-log-first-id'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Open question; one lab log on Windows 11 25H2, a copy with the dirty flag set and no record'
+        RestsOn = 'knowledge base'
+        Gap     = 'What a cleared log''s first identifier is, so what a start past 1 means there, is not held. Default: for the stage session (1-processing)'
+    }
+    @{
+        Item    = 'recmd-damaged-hive-counted'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'RECmd 2026.11.0; open question, to be settled by a workshop'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether a hive damaged in part is counted, and its rows and exit code, is not held. Default: for the stage session'
+    }
+    @{
+        Item    = 'recmdrun-batch-json-generated-members'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'RECmd asked at 2026.11.0, the store''s current build; statement at 2026.11.0 itself'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'recmdrun-regfiletime-invariant-order'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'RECmd asked at 2026.11.0, the store''s current build; statement at 2026.11.0 itself; the kept record of the forms writes digits as d'
+        RestsOn = 'knowledge base'
+        Gap     = 'RECmd''s text for one kind of time value; default: never parsed with a guessed order: read from its bytes or not determined'
+    }
+    @{
+        Item    = 'recmdrun-two-readings'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'RECmd asked at 2026.11.0, the store''s current build; statement at 2026.11.0 itself'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: the replayed and the unreplayed reading of one hive come from two runs, with and without the logs beside the hive (or --nl)'
+    }
+    @{
+        Item    = 'recmdrun-damaged-hive-handling'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'RECmd asked at 2026.11.0, the store''s current build; statement at 2026.11.0 itself'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'recmdrun-raw-read'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'RECmd asked at 2026.11.0, the store''s current build; statement at 2026.11.0 itself'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'vr-stored-name-case-collision'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Read from the code of Velociraptor 0.77.4 (the collector built for Windows, auto_windows.go) and Windows.Triage.Targets at 85bb175 and 78968d0, not run; the count of no case equal names: ten collections 0.77.3 (run); carried (extrapolated)'
+        RestsOn = 'knowledge base'
+        Gap     = 'Collisions of stored names other than by case are not held; default: for the stage session'
+    }
+    @{
+        Item    = 'extraction-awkward-names'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Asked as the open question of what extraction does to such names'
+        RestsOn = 'knowledge base'
+        Gap     = 'What extraction does to reserved names, trailing dot or space and over-long paths is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'vr-stored-vs-listed-size'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Read from the code of Velociraptor 0.77.4 and 0.77.5, not run; the whole-upload sums in the ten collections (inferred)'
+        RestsOn = 'knowledge base'
+        Gap     = 'No run produced a padded range; default: for the stage session'
+    }
+    @{
+        Item    = 'vr-cut-file-staging'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Velociraptor offline collector 0.77.5, workshop run with OptTimeout 60, one 8 GiB file by upload() with accessor file and the same file with ntfs (inferred); the sign for a file with an .idx from the code (inferred)'
+        RestsOn = 'knowledge base'
+        Gap     = 'What a cut file with an .idx looks like, and what RECmd or EvtxECmd read of a cut hive or log from a Velociraptor collection, is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'evtxecmd-files-of-2026-12-0'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build'
+        RestsOn = 'knowledge base'
+        Gap     = 'a build''s own hash and version strings are not recorded for 2026.12.0; default: for the stage session'
+    }
+    @{
+        Item    = 'exceptionless-off-outputs-same'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'EvtxECmd asked at 2026.12.0, RECmd at 2026.11.0; the statements of the 2026.10.2 slot (EvtxECmd) beyond-evidence at 2026.12.0, reason open question'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'exceptionless-net472-off'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Open questions at both tools'' current builds'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'evtxecmd-ctrl-c-outcome'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session (the plan stops a child at Ctrl+C with a stand-in program, not EvtxECmd)'
+    }
+    @{
+        Item    = 'tool-path-lookup'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Searched: no statement on a tool''s lookup on PATH'
+        RestsOn = 'knowledge base'
+        Gap     = 'default: for the stage session'
+    }
+    @{
+        Item    = 'tool-child-time-limit'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Searched: no statement'
+        RestsOn = 'knowledge base'
+        Gap     = 'Not knowledge-base subjects: noctuary''s own mechanisms, tested with a stand-in program (the card for 1-tools)'
+    }
+)
+#endregion KNOWLEDGE
+
+#region FUNCTIONS: Messages
+# Every line the script prints or writes to run.log goes through these, the
+# text first. The console and the run log differ: run.log is the record,
+# the console the run's own lines (the frame is change 1-verdict's).
+
+function Write-ConsoleLine {
+    # One line on the console (the host), never on the pipeline.
+    param([string]$Text = '')
+    Write-Host $Text
+}
+
+function Write-ConsoleField {
+    # A "label : value" line on the console; a value's further lines
+    # indented under it.
+    param([string]$Label, [string]$Value)
+    foreach ($line in (Format-FieldLine -Label $Label -Value $Value)) { Write-ConsoleLine $line }
+}
+
+function Write-RunLogLine {
+    # One line appended to run.log, UTF-8 without BOM, CRLF. Reads
+    # $script:RunLogPath, which Open-RunLog sets; a failure is thrown.
+    param([string]$Text = '')
+    if ($null -eq $script:RunLogPath) { throw 'the run log is not open' }
+    $utf8WithoutBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
+    [System.IO.File]::AppendAllText($script:RunLogPath, $Text + "`r`n", $utf8WithoutBom)
+}
+
+function Write-RunLogField {
+    # A "label : value" line in run.log; a value's further lines indented
+    # under it.
+    param([string]$Label, [string]$Value)
+    foreach ($line in (Format-FieldLine -Label $Label -Value $Value)) { Write-RunLogLine $line }
+}
+
+function Format-FieldLine {
+    # The lines of "label : value": the label padded to $FieldLabelWidth,
+    # each further line of the value one column right of where it starts.
+    param([string]$Label, [string]$Value)
+    $valueLines = @($Value -split "`n")
+    $lines = @($Label.PadRight($FieldLabelWidth) + ' : ' + $valueLines[0])
+    foreach ($valueLine in ($valueLines | Select-Object -Skip 1)) {
+        $lines += (' ' * ($FieldLabelWidth + 4)) + $valueLine
+    }
+    return $lines
+}
+#endregion FUNCTIONS: Messages
+
+#region FUNCTIONS: Run
+# The run's state is one hashtable, $Run, made in MAIN by New-RunState. The
+# steps keep what they find in it; Invoke-RunStep records the step in hand
+# there, so that a run that stops says where.
+
+function New-RunState {
+    # The run's state before its first step. Made of literals alone, so it
+    # can be made in any language mode.
+    param([string]$ScriptPath)
+    return @{
+        ScriptPath    = $ScriptPath # this script's own file
+        Step          = 'starting'  # the step in hand (Invoke-RunStep)
+        StartUtc      = $null       # [DateTime] in UTC, once the language mode passed
+        ScriptSha256  = $null       # this script's own SHA-256, lower-case hex
+        OutputParent  = $null       # the folder the run folder is made in
+        Folder        = $null       # the run folder, once made
+        CheckStatuses = @()         # each check's PASS, WARN or FAIL; none in this build
+        StopStep      = $null       # where a run that stopped stopped
+        StopCause     = $null       # why: the error's message
+        StopLine      = $null       # the script line the error came from
+    }
+}
+
+function Invoke-RunStep {
+    # Runs one step of MAIN: records its name in $script:Run.Step, then runs
+    # it. A step keeps what it finds in $Run; anything it leaves on the
+    # pipeline is discarded, so that nothing reaches the console unformatted.
+    param([string]$Step, [scriptblock]$Action)
+    $script:Run.Step = $Step
+    $null = & $Action
+}
+
+function Assert-FullLanguageMode {
+    # Throws unless PowerShell runs in FullLanguage mode, which the script's
+    # .NET calls (and the compiled helpers to come) need (ADR 0007). Written
+    # to run in any language mode: it reads one property and throws.
+    $languageMode = $ExecutionContext.SessionState.LanguageMode
+    if ("$languageMode" -ne 'FullLanguage') {
+        throw ('PowerShell runs in {0} mode; noctuary runs only in FullLanguage mode' -f $languageMode)
+    }
+}
+
+function Set-RunStopped {
+    # Marks the run stopped, keeping where and why.
+    param([hashtable]$Run, [string]$Cause, [int]$ScriptLine)
+    $Run.StopStep = $Run.Step
+    $Run.StopCause = $Cause
+    $Run.StopLine = $ScriptLine
+}
+#endregion FUNCTIONS: Run
+
+#region FUNCTIONS: Tables
+
+function Assert-TableShape {
+    # Throws, naming every problem, unless each table has its shape.
+    param([string]$ScriptPath)
+    $tables = Get-ShapeCheckedTable -ScriptPath $ScriptPath -Shapes $TableShapes
+    $problems = @(Get-TableShapeProblem -Tables $tables -Shapes $TableShapes)
+    if ($problems.Count -gt 0) {
+        throw ((@('a table is not in its shape:') + $problems) -join "`n")
+    }
+}
+
+function Get-ShapeCheckedTable {
+    # Every table the shape check covers, name to value: each table -Shapes
+    # names, and each one the KNOWLEDGE region of the script's own file
+    # assigns, so that a table added there without a shape is caught. A
+    # name with no variable is left out, for the check to report.
+    param([string]$ScriptPath, [hashtable]$Shapes)
+    $tableNames = @{}
+    foreach ($tableName in (Get-KnowledgeRegionTableName -ScriptPath $ScriptPath)) { $tableNames[$tableName] = $true }
+    foreach ($tableName in $Shapes.Keys) { $tableNames[$tableName] = $true }
+    $tables = @{}
+    foreach ($tableName in $tableNames.Keys) {
+        # Get-Variable looks from here outward through the calling scopes to
+        # the one where CONFIG and KNOWLEDGE defined the tables (the script's,
+        # or a test's that dot-sourced it). The PSVariable is taken, not its
+        # value, so that an array is not unrolled.
+        $variable = Get-Variable -Name $tableName -ErrorAction SilentlyContinue
+        if ($null -ne $variable) { $tables[$tableName] = $variable.Value }
+    }
+    return $tables
+}
+
+function Get-KnowledgeRegionTableName {
+    # The variable each statement of the KNOWLEDGE region assigns, read by
+    # PowerShell's own parser from the script's file.
+    param([string]$ScriptPath)
+    $tokens = $null
+    $parseErrors = $null
+    $syntaxTree = [System.Management.Automation.Language.Parser]::ParseFile($ScriptPath, [ref]$tokens, [ref]$parseErrors)
+    $regionStarts = @($tokens | Where-Object { $_.Kind -eq 'Comment' -and $_.Text.Trim() -eq '#region KNOWLEDGE' })
+    $regionEnds = @($tokens | Where-Object { $_.Kind -eq 'Comment' -and $_.Text.Trim() -eq '#endregion KNOWLEDGE' })
+    if ($regionStarts.Count -ne 1 -or $regionEnds.Count -ne 1) {
+        throw ('{0} does not hold one KNOWLEDGE region' -f $ScriptPath)
+    }
+    foreach ($statement in $syntaxTree.EndBlock.Statements) {
+        $inRegion = $statement.Extent.StartOffset -gt $regionStarts[0].Extent.EndOffset -and
+            $statement.Extent.EndOffset -lt $regionEnds[0].Extent.StartOffset
+        if ($inRegion -and $statement -is [System.Management.Automation.Language.AssignmentStatementAst] -and
+            $statement.Left -is [System.Management.Automation.Language.VariableExpressionAst]) {
+            $statement.Left.VariablePath.UserPath
+        }
+    }
+}
+
+function Get-TableShapeProblem {
+    # The problems found in -Tables (name to value) against -Shapes (name to
+    # @{ Form; Fields }, as $TableShapes), one line each naming the table,
+    # the row and the field; nothing where every table has its shape. Pure:
+    # it reads only its parameters.
+    param([hashtable]$Tables, [hashtable]$Shapes)
+    foreach ($tableName in ($Tables.Keys | Sort-Object)) {
+        $table = $Tables[$tableName]
+        $shape = $Shapes[$tableName]
+        if ($null -eq $shape) {
+            'table {0}: no shape in $TableShapes' -f $tableName
+        } elseif ($shape['Form'] -eq 'hashtable') {
+            if ($table -is [hashtable]) {
+                Get-RowShapeProblem -Where ('table {0}' -f $tableName) -Row $table -Fields $shape['Fields']
+            } else {
+                'table {0}: a hashtable expected, found {1}' -f $tableName, (Get-TypeNameOfValue $table)
+            }
+        } elseif ($shape['Form'] -eq 'rows') {
+            if ($table -is [array]) {
+                $rowNumber = 0
+                foreach ($row in $table) {
+                    $rowNumber++
+                    $where = 'table {0} row {1}' -f $tableName, $rowNumber
+                    if ($row -is [hashtable]) {
+                        Get-RowShapeProblem -Where $where -Row $row -Fields $shape['Fields']
+                    } else {
+                        '{0}: a hashtable expected, found {1}' -f $where, (Get-TypeNameOfValue $row)
+                    }
+                }
+            } else {
+                'table {0}: an array of rows expected, found {1}' -f $tableName, (Get-TypeNameOfValue $table)
+            }
+        } else {
+            'table {0}: its shape''s Form is neither hashtable nor rows' -f $tableName
+        }
+    }
+    foreach ($tableName in ($Shapes.Keys | Sort-Object)) {
+        if (-not $Tables.ContainsKey($tableName)) {
+            'table {0}: in $TableShapes, but not defined' -f $tableName
+        }
+    }
+}
+
+function Get-RowShapeProblem {
+    # The problems in one row (or one hashtable table) against its fields.
+    param([string]$Where, [hashtable]$Row, [hashtable]$Fields)
+    foreach ($field in ($Fields.Keys | Sort-Object)) {
+        if (-not $Row.ContainsKey($field)) {
+            '{0} field {1}: missing' -f $Where, $field
+        } elseif (-not (Test-FieldValue -Value $Row[$field] -FieldType $Fields[$field])) {
+            '{0} field {1}: {2} expected, found {3}' -f $Where, $field, $Fields[$field], (Get-TypeNameOfValue $Row[$field])
+        }
+    }
+    foreach ($field in ($Row.Keys | Sort-Object)) {
+        if (-not $Fields.ContainsKey($field)) {
+            '{0} field {1}: not in the table''s shape' -f $Where, $field
+        }
+    }
+}
+
+function Test-FieldValue {
+    # Whether a value is of a field type of $TableShapes.
+    param($Value, [string]$FieldType)
+    if ($FieldType -eq 'string') { return ($Value -is [string]) }
+    if ($FieldType -eq 'string-or-null') { return ($null -eq $Value -or $Value -is [string]) }
+    throw ('$TableShapes names a field type it does not define: ''{0}''' -f $FieldType)
+}
+
+function Get-TypeNameOfValue {
+    param($Value)
+    if ($null -eq $Value) { return '$null' }
+    return $Value.GetType().Name
+}
+#endregion FUNCTIONS: Tables
+
+#region FUNCTIONS: CompiledHelpers
+# Change 1-intake-forms: the C# helpers, compiled at the run's start.
+#endregion FUNCTIONS: CompiledHelpers
+
+#region FUNCTIONS: CommandLine
+
+function Get-OutputParent {
+    # The folder the run folder is made in: in this build the current
+    # directory. Change 1-command-line replaces this with -OutputPath and
+    # its default chain.
+    return (Get-Location -PSProvider FileSystem).ProviderPath
+}
+#endregion FUNCTIONS: CommandLine
+
+#region FUNCTIONS: Prompts
+# Change 1-prompts: the prompted run's questions, Ctrl+C, the closing prompt.
+#endregion FUNCTIONS: Prompts
+
+#region FUNCTIONS: RunRecord
+
+function Get-RunFolderName {
+    # noctuary_<yyyyMMddTHHmmss>Z for the run's start (ADR 0011), in the
+    # invariant culture, so that no calendar or digits of the machine's own
+    # enter it.
+    param([DateTime]$StartUtc)
+    if ($StartUtc.Kind -ne [DateTimeKind]::Utc) { throw 'the run folder''s name needs a UTC time' }
+    return $RunFolderPrefix + $StartUtc.ToString("yyyyMMdd'T'HHmmss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Format-UtcTime {
+    # A UTC time as the run log writes it: yyyy-MM-ddTHH:mm:ssZ.
+    param([DateTime]$Utc)
+    if ($Utc.Kind -ne [DateTimeKind]::Utc) { throw 'the run log''s times must be UTC' }
+    return $Utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Get-FileSha256 {
+    param([string]$Path)
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function New-RunFolder {
+    # Makes the run folder in the output parent and returns its path. A
+    # folder of that name already there (a run started in the same second)
+    # is never reused: New-Item throws.
+    param([string]$OutputParent, [DateTime]$StartUtc)
+    $folder = Join-Path $OutputParent (Get-RunFolderName -StartUtc $StartUtc)
+    $null = New-Item -ItemType Directory -Path $folder
+    return $folder
+}
+
+function Open-RunLog {
+    # Creates run.log, empty, and points the run-log helpers at it.
+    param([string]$Path)
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+    $stream.Dispose()
+    $script:RunLogPath = $Path
+}
+
+function Get-RegistryValueOrNull {
+    # A registry value, or $null where the key or the value can't be read.
+    param([string]$KeyPath, [string]$ValueName)
+    try {
+        return Get-ItemPropertyValue -LiteralPath $KeyPath -Name $ValueName -ErrorAction Stop
+    } catch {
+        return $null
+    }
+}
+
+function Get-OperatingSystemName {
+    # The analysis machine's OS as a person names it (console-output, OS
+    # names): CIM's caption, then the release (DisplayVersion, else
+    # ReleaseId). The name is recorded, never used for a decision.
+    $currentVersionKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    try {
+        $product = (Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop).Caption
+    } catch {
+        $product = $null
+    }
+    if (-not $product) { return 'not determined' }
+    $release = Get-RegistryValueOrNull -KeyPath $currentVersionKey -ValueName 'DisplayVersion'
+    if (-not $release) { $release = Get-RegistryValueOrNull -KeyPath $currentVersionKey -ValueName 'ReleaseId' }
+    if (-not $release) { return $product.Trim() }
+    return ('{0} {1}' -f $product.Trim(), $release)
+}
+
+function Write-RunRecord {
+    # The run log's opening: what ran, the knowledge it carries, when, by
+    # whom, where, on what, and in which language mode.
+    param([hashtable]$Run)
+    Write-RunLogLine 'noctuary run log'
+    Write-RunLogField 'Ran' ('noctuary {0} (SHA-256 {1})' -f $NoctuaryVersion, $Run.ScriptSha256)
+    Write-RunLogField 'Knowledge base' ('{0} ({1}, {2})' -f $KnowledgePointInTime['Commit'],
+        $KnowledgePointInTime['Build'], $KnowledgePointInTime['Grading'])
+    Write-RunLogField 'Started' (Format-UtcTime $Run.StartUtc)
+    Write-RunLogField 'Account' ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)
+    Write-RunLogField 'Machine' ([System.Environment]::MachineName)
+    Write-RunLogField 'OS' (Get-OperatingSystemName)
+    Write-RunLogField 'PowerShell' ('{0} {1}' -f $PSVersionTable.PSEdition, $PSVersionTable.PSVersion)
+    Write-RunLogField 'Language mode' ([string]$ExecutionContext.SessionState.LanguageMode)
+    Write-RunLogField 'Output parent' $Run.OutputParent
+    Write-RunLogField 'Run folder' $Run.Folder
+}
+#endregion FUNCTIONS: RunRecord
+
+#region FUNCTIONS: Intake
+# Change 1-intake-*: the input's forms, the reference hash.
+#endregion FUNCTIONS: Intake
+
+#region FUNCTIONS: Staging
+# Change 1-staging: what the tools read, staged from the input.
+#endregion FUNCTIONS: Staging
+
+#region FUNCTIONS: Tools
+# Change 1-tools: finding the tools and recording them.
+#endregion FUNCTIONS: Tools
+
+#region FUNCTIONS: DateWindow
+# Change 1-date-window: the date window.
+#endregion FUNCTIONS: DateWindow
+
+#region FUNCTIONS: Processing
+# Change 1-processing: running the tools and judging their output per file.
+#endregion FUNCTIONS: Processing
+
+#region FUNCTIONS: HostFacts
+# Change 1-host-facts: the examined host's facts.
+#endregion FUNCTIONS: HostFacts
+
+#region FUNCTIONS: Verdict
+# Change 1-verdict: the checks, the frame and the result block.
+#endregion FUNCTIONS: Verdict
+
+#region FUNCTIONS: Exit
+
+function Get-RunOutcome {
+    # The run's outcome and exit code, derived from its result alone:
+    # STOPPED where the run stopped; otherwise the worst of its checks'
+    # statuses. With no check result, FAIL: a verdict nothing supports is
+    # never a PASS (fail closed), and this build runs no check.
+    param([bool]$Stopped, [string[]]$CheckStatuses = @())
+    if ($Stopped) {
+        $outcome = 'STOPPED'
+    } elseif ($null -eq $CheckStatuses -or $CheckStatuses.Count -eq 0) {
+        $outcome = 'FAIL'
+    } else {
+        $outcome = 'PASS'
+        foreach ($status in $CheckStatuses) {
+            if ($status -cnotin @('PASS', 'WARN', 'FAIL')) { throw ('not a check status: ''{0}''' -f $status) }
+            if ($ExitCodes[$status] -gt $ExitCodes[$outcome]) { $outcome = $status }
+        }
+    }
+    return @{ Outcome = $outcome; ExitCode = $ExitCodes[$outcome] }
+}
+
+function Write-RunLogEnd {
+    param([hashtable]$Run, [hashtable]$Outcome)
+    Write-RunLogField 'Finished' (Format-UtcTime ([DateTime]::UtcNow))
+    if ($Run.CheckStatuses.Count -eq 0) { $checks = 'none' } else { $checks = $Run.CheckStatuses -join ', ' }
+    Write-RunLogField 'Checks' $checks
+    if ($null -ne $Run.StopCause) {
+        Write-RunLogField 'Stopped at' ('{0} (script line {1})' -f $Run.StopStep, $Run.StopLine)
+        Write-RunLogField 'Cause' $Run.StopCause
+    }
+    Write-RunLogField 'Outcome' ('{0} (exit code {1})' -f $Outcome.Outcome, $Outcome.ExitCode)
+}
+
+function Write-ConsoleEnd {
+    # Written to run in any language mode, for a run stopped by it.
+    param([hashtable]$Run, [hashtable]$Outcome)
+    if ($null -ne $Run.StopCause) {
+        Write-ConsoleField 'Stopped at' $Run.StopStep
+        Write-ConsoleField 'Cause' $Run.StopCause
+    }
+    if ($null -ne $Run.Folder) { Write-ConsoleField 'Run folder' $Run.Folder }
+    Write-ConsoleField 'Outcome' ('{0} (exit code {1})' -f $Outcome.Outcome, $Outcome.ExitCode)
+}
+
+function Complete-Run {
+    # The one exit path: derives the outcome, ends the run log once it is
+    # open, ends the console, and returns the exit code for MAIN's exit.
+    # A run log that cannot be ended stops the run (a failed write).
+    param([hashtable]$Run)
+    $outcome = Get-RunOutcome -Stopped ($null -ne $Run.StopCause) -CheckStatuses $Run.CheckStatuses
+    if ($null -ne $script:RunLogPath) {
+        try {
+            Write-RunLogEnd -Run $Run -Outcome $outcome
+        } catch {
+            Write-ConsoleLine ('The run log could not be ended: {0}' -f $_.Exception.Message)
+            if ($null -eq $Run.StopCause) {
+                $Run.Step = 'ending the run log'
+                Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
+                $outcome = Get-RunOutcome -Stopped $true -CheckStatuses $Run.CheckStatuses
+            }
+        }
+    }
+    Write-ConsoleEnd -Run $Run -Outcome $outcome
+    return $outcome.ExitCode
+}
+#endregion FUNCTIONS: Exit
+
+#region MAIN
+# Dot-sourced (Pester): everything above is defined, and nothing below runs.
+if ($MyInvocation.InvocationName -eq '.') { return }
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2.0
+
+$RunLogPath = $null   # run.log's path, once Open-RunLog has made it
+$Run = New-RunState -ScriptPath $PSCommandPath
+try {
+    Invoke-RunStep 'checking the language mode' { Assert-FullLanguageMode }
+    Invoke-RunStep 'reading the clock' { $Run.StartUtc = [DateTime]::UtcNow }
+    Invoke-RunStep 'hashing the script' { $Run.ScriptSha256 = Get-FileSha256 -Path $Run.ScriptPath }
+    Invoke-RunStep 'checking the tables' { Assert-TableShape -ScriptPath $Run.ScriptPath }
+    Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent }
+    Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
+    Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
+    Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
+} catch {
+    # Every way out of the steps, an unexpected error included, stops the run.
+    Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
+}
+
+# The one exit. 'exit' at script scope, not [Environment]::Exit: under
+# 'powershell.exe -File' it becomes the process's exit code, it works in
+# every language mode, and it never closes the shell of someone who ran the
+# script from a prompt. Should the exit path itself fail, the run is
+# STOPPED: its outcome is not known.
+$exitCode = $ExitCodes['STOPPED']
+try {
+    $exitCode = Complete-Run -Run $Run
+} catch {
+    Write-ConsoleLine ('The run could not be ended: {0}' -f $_.Exception.Message)
+    Write-ConsoleField 'Outcome' ('STOPPED (exit code {0})' -f $exitCode)
+}
+exit $exitCode
+#endregion MAIN
