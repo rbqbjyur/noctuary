@@ -59,6 +59,17 @@
     no value at the end of the line. Typed at a prompt, such a call sets
     no exit code: $? is False.
 
+    A run interrupted by Ctrl+C, or by its host stopping it, is STOPPED:
+    its console and run.log say so, and its PowerShell process ends at once
+    with exit code 3, whatever its -Command had still to run. A shell that
+    stays open (a prompt, -NoExit) is left open, its $LASTEXITCODE 3; one
+    started with an argument in a form $ShellStartArguments (CONFIG) does
+    not list is closed. An interruption before the run's first step, while
+    PowerShell still loads the script, or after its last line, just before
+    it exits, can leave exit code 0: before the first step nothing is
+    printed and there is no run folder; after the last line the console and
+    run.log hold the run's outcome.
+
     Dot-sourced (as Pester does), the script defines its tables and
     functions and runs nothing.
 
@@ -145,6 +156,19 @@ $NoctuaryVersion = '2.0.0-dev'
 # statuses, PASS < WARN < FAIL: the worst status is the one with the
 # highest code (Get-RunOutcome).
 $ExitCodes = @{ PASS = 0; WARN = 1; FAIL = 2; STOPPED = 3 }
+
+# The arguments an interactive powershell.exe is started with, each with the
+# number of values that follow it: the names its -? lists (Windows PowerShell
+# 5.1), and the short forms -nop and -ep. Read by Test-ShellStaysOpen alone,
+# which takes -NoExit and -noe itself. A form not listed here
+# counts as a process that ends with the run, so that an interrupted run
+# never leaves its caller an exit code of 0. No shape in $TableShapes, as
+# $ExitCodes has none: the exit path reads it, and its Pester tests check it.
+$ShellStartArguments = @{
+    '-NoLogo' = 0; '-NoProfile' = 0; '-nop' = 0; '-NonInteractive' = 0; '-Sta' = 0; '-Mta' = 0
+    '-ExecutionPolicy' = 1; '-ep' = 1; '-Version' = 1; '-WindowStyle' = 1; '-InputFormat' = 1
+    '-OutputFormat' = 1; '-PSConsoleFile' = 1; '-ConfigurationName' = 1; '-WorkingDirectory' = 1
+}
 
 # The shape of each table the shape check covers (ADR 0007: each table is
 # checked at load). Every table in the KNOWLEDGE region needs one here.
@@ -790,7 +814,8 @@ function New-RunState {
         CheckStatuses = @()         # each check's PASS, WARN or FAIL; none in this build
         StopStep      = $null       # where a run that stopped stopped
         StopCause     = $null       # why: the error's message
-        StopLine      = $null       # the script line the error came from
+        StopLine      = $null       # the script line the error came from; 0 where no error stopped it
+        ExitCode      = $null       # the run's exit code, once its end is written (Complete-Run)
         # Change 1-command-line
         Arguments     = @{}         # each parameter given: its name to its text, or to $true for a switch given
         Prompted      = $false      # whether the run is a prompted one (nothing given bar the format switches)
@@ -1341,11 +1366,22 @@ function New-RunFolder {
 }
 
 function Open-RunLog {
-    # Creates run.log, empty, and points the run-log helpers at it.
+    # Points the run-log helpers at run.log and creates it, empty. Pointed
+    # first, so that a run interrupted here still writes its ending there; a
+    # file that cannot be created is not the run's log.
     param([string]$Path)
-    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
-    $stream.Dispose()
     $script:RunLogPath = $Path
+    $stream = $null
+    try {
+        $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+    } catch {
+        $script:RunLogPath = $null
+        throw
+    } finally {
+        # In the finally, which an interruption runs: left open, the file
+        # would be locked against the ending.
+        if ($null -ne $stream) { $stream.Dispose() }
+    }
 }
 
 function Get-RegistryValueOrNull {
@@ -1847,7 +1883,9 @@ function Write-RunLogEnd {
     if ($Run.CheckStatuses.Count -eq 0) { $checks = 'none' } else { $checks = $Run.CheckStatuses -join ', ' }
     Write-RunLogField 'Checks' $checks
     if ($null -ne $Run.StopCause) {
-        Write-RunLogField 'Stopped at' ('{0} (script line {1})' -f $Run.StopStep, $Run.StopLine)
+        $stoppedAt = $Run.StopStep
+        if ($Run.StopLine -gt 0) { $stoppedAt += ' (script line {0})' -f $Run.StopLine }
+        Write-RunLogField 'Stopped at' $stoppedAt
         Write-RunLogField 'Cause' $Run.StopCause
     }
     Write-RunLogField 'Outcome' ('{0} (exit code {1})' -f $Outcome.Outcome, $Outcome.ExitCode)
@@ -1885,6 +1923,58 @@ function Complete-Run {
     Write-ConsoleEnd -Run $Run -Outcome $outcome
     return $outcome.ExitCode
 }
+
+function Complete-UnendedRun {
+    # Ends a run that Complete-Run has not ended: one interrupted at any
+    # point (no error stopped it, so this names the interruption), or one
+    # whose ending failed. Always STOPPED's exit code. Where run.log already
+    # holds an ending, this one follows it and is the one that holds.
+    param([hashtable]$Run)
+    if ($null -eq $Run.StopCause) {
+        Set-RunStopped -Run $Run -Cause 'the run was interrupted (Ctrl+C, or its host stopping it)'
+    }
+    try {
+        $null = Complete-Run -Run $Run
+    } catch {
+        Write-ConsoleLine ('The run could not be ended: {0}' -f $_.Exception.Message)
+        Write-ConsoleField 'Outcome' ('STOPPED (exit code {0})' -f $ExitCodes['STOPPED'])
+    }
+    return $ExitCodes['STOPPED']
+}
+
+function Test-ShellStaysOpen {
+    # Whether a powershell.exe started with these arguments outlives the run,
+    # so that it is not noctuary's to end: -NoExit, or no script or command
+    # given. -ProcessArguments: the process's arguments, its program first.
+    # They are read from the left, as powershell.exe reads them, and the first
+    # one not in $ShellStartArguments (-File, -Command, a command given bare, a
+    # form not known) answers no. Pure.
+    param([string[]]$ProcessArguments)
+    $position = 1
+    while ($position -lt $ProcessArguments.Count) {
+        $argument = $ProcessArguments[$position]
+        if ($argument -in @('-NoExit', '-noe')) { return $true }
+        if (-not $ShellStartArguments.ContainsKey($argument)) { return $false }
+        $position += 1 + $ShellStartArguments[$argument]
+    }
+    return $true
+}
+
+function Set-InterruptedExitCode {
+    # Gives an interrupted run's exit code to whoever reads it. 'exit' does
+    # not: while PowerShell stops a script, the process still ends with 0.
+    # SetShouldExit ends the process with the code given, a shell included,
+    # so it is not called where the shell stays open, nor in a host other
+    # than powershell.exe's own console (the ISE, an editor's), whose process
+    # is never noctuary's to end; $LASTEXITCODE is set in every case.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets the exit code of a run already ending; there is nothing to confirm.')]
+    param([int]$ExitCode)
+    $global:LASTEXITCODE = $ExitCode
+    if ($Host.Name -eq 'ConsoleHost' -and -not (Test-ShellStaysOpen -ProcessArguments ([System.Environment]::GetCommandLineArgs()))) {
+        $Host.SetShouldExit($ExitCode)
+    }
+}
 #endregion FUNCTIONS: Exit
 
 #region MAIN
@@ -1921,22 +2011,26 @@ try {
     # The kinds of file the input holds come from staging (1-staging):
     # until it gives them, $null, and every tool is needed.
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $null }
+    Invoke-RunStep 'ending the run' { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.
     Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
+    $Run.ExitCode = Complete-Run -Run $Run
+} finally {
+    # A Ctrl+C, or the host stopping the script, skips the catch and all that
+    # follows this block: only this runs. No exit code by now means the run
+    # was interrupted, or its ending failed: STOPPED either way. The code is
+    # set first, so that a second interruption finds it set.
+    if ($null -eq $Run.ExitCode) {
+        Set-InterruptedExitCode -ExitCode $ExitCodes['STOPPED']
+        $Run.ExitCode = Complete-UnendedRun -Run $Run
+        exit $Run.ExitCode
+    }
 }
 
-# The one exit. 'exit' at script scope, not [Environment]::Exit: under
-# 'powershell.exe -File' it becomes the process's exit code, it works in
-# every language mode, and it never closes the shell of someone who ran the
-# script from a prompt. Should the exit path itself fail, the run is
-# STOPPED: its outcome is not known.
-$exitCode = $ExitCodes['STOPPED']
-try {
-    $exitCode = Complete-Run -Run $Run
-} catch {
-    Write-ConsoleLine ('The run could not be ended: {0}' -f $_.Exception.Message)
-    Write-ConsoleField 'Outcome' ('STOPPED (exit code {0})' -f $exitCode)
-}
-exit $exitCode
+# Every other run's exit. 'exit' at script scope, not [Environment]::Exit:
+# under 'powershell.exe -File' it becomes the process's exit code, it works
+# in every language mode, and it never closes the shell of someone who ran
+# the script from a prompt.
+exit $Run.ExitCode
 #endregion MAIN
