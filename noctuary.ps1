@@ -118,13 +118,13 @@
     A run interrupted by Ctrl+C, or by its host stopping it, is STOPPED:
     its console and run.log say so, and its PowerShell process ends at once
     with exit code 3, whatever its -Command had still to run. A shell that
-    stays open (a prompt, -NoExit) is left open, its $LASTEXITCODE 3; one
-    started with an argument in a form $ShellStartArguments (CONFIG) does
-    not list is closed. An interruption before the run's first step, while
-    PowerShell still loads the script, or after its last line, just before
-    it exits, can leave exit code 0: before the first step nothing is
-    printed and there is no run folder; after the last line the console and
-    run.log hold the run's outcome.
+    stays open (a prompt, -NoExit) is left open, its $LASTEXITCODE 3; a
+    prompt started without -NoExit and with an argument in a form
+    $ShellStartArguments (CONFIG) does not list is closed. An interruption
+    before the run's first step, while PowerShell still loads the script, or
+    after its last line, just before it exits, can leave exit code 0: before
+    the first step nothing is printed and there is no run folder; after the
+    last line the console and run.log hold the run's outcome.
 
     Dot-sourced (as Pester does), the script defines its tables and
     functions and runs nothing.
@@ -213,14 +213,14 @@ $ExitCodes = @{ PASS = 0; WARN = 1; FAIL = 2; STOPPED = 3 }
 
 # The arguments an interactive powershell.exe is started with, each with the
 # number of values that follow it: the names its -? lists (Windows PowerShell
-# 5.1), and the short forms -nop and -ep. Read by Test-ShellStaysOpen alone,
-# which takes -NoExit and -noe itself. A form not listed here
-# counts as a process that ends with the run, so that an interrupted run
-# never leaves its caller an exit code of 0. No shape in $TableShapes, as
+# 5.1), and the short forms -nop, -ep and -exec. Read by Test-ShellStaysOpen
+# alone, for a shell started without -NoExit. A form not listed here counts
+# as a process that ends with the run, so that an interrupted run never
+# leaves its caller an exit code of 0. No shape in $TableShapes, as
 # $ExitCodes has none: the exit path reads it, and its Pester tests check it.
 $ShellStartArguments = @{
     '-NoLogo' = 0; '-NoProfile' = 0; '-nop' = 0; '-NonInteractive' = 0; '-Sta' = 0; '-Mta' = 0
-    '-ExecutionPolicy' = 1; '-ep' = 1; '-Version' = 1; '-WindowStyle' = 1; '-InputFormat' = 1
+    '-ExecutionPolicy' = 1; '-ep' = 1; '-exec' = 1; '-Version' = 1; '-WindowStyle' = 1; '-InputFormat' = 1
     '-OutputFormat' = 1; '-PSConsoleFile' = 1; '-ConfigurationName' = 1; '-WorkingDirectory' = 1
 }
 
@@ -444,6 +444,8 @@ $ContainerHashLineForm = '^\[INFO\] [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}
 # A zip is hashed in pieces of this many bytes (4 MiB): never held whole in
 # memory, and a stop of the run is acted on between two pieces.
 $HashPieceBytes = 4194304
+# A file is copied in pieces of this many bytes (1 MiB), for the same reasons.
+$CopyPieceBytes = 1048576
 
 # Change 1-staging.
 # The files a run reads: the event logs, and the hives the host facts come
@@ -985,6 +987,20 @@ function Format-FieldLine {
     }
     return $lines
 }
+
+function Get-ErrorMessage {
+    # An error's own message on one line: without the wrapper PowerShell puts
+    # round a .NET call's ('Exception calling "X" with "1" argument(s): ...'),
+    # and without the line breaks (CR LF) Windows and .NET put in theirs. A
+    # line feed alone is this script's own layout of a cause, and stays.
+    # -Exception is untyped, and its type looked at only where it wraps
+    # another, so that the exit path can call this in any language mode. Pure.
+    param($Exception)
+    while ($null -ne $Exception.InnerException -and $Exception -is [System.Management.Automation.ExtendedTypeSystemException]) {
+        $Exception = $Exception.InnerException
+    }
+    return ($Exception.Message -replace '\s*\r\s*', ' ').Trim()
+}
 #endregion FUNCTIONS: Messages
 
 #region FUNCTIONS: Run
@@ -1072,7 +1088,7 @@ function Assert-FullLanguageMode {
     # to run in any language mode: it reads one property and throws.
     $languageMode = $ExecutionContext.SessionState.LanguageMode
     if ("$languageMode" -ne 'FullLanguage') {
-        throw ('PowerShell runs in {0} mode; noctuary runs only in FullLanguage mode' -f $languageMode)
+        throw ("PowerShell runs in {0} mode;`nnoctuary runs only in FullLanguage mode" -f $languageMode)
     }
 }
 
@@ -1130,7 +1146,7 @@ function Get-KnowledgeRegionTableName {
     $regionStarts = @($tokens | Where-Object { $_.Kind -eq 'Comment' -and $_.Text.Trim() -eq '#region KNOWLEDGE' })
     $regionEnds = @($tokens | Where-Object { $_.Kind -eq 'Comment' -and $_.Text.Trim() -eq '#endregion KNOWLEDGE' })
     if ($regionStarts.Count -ne 1 -or $regionEnds.Count -ne 1) {
-        throw ('{0} does not hold one KNOWLEDGE region' -f $ScriptPath)
+        throw ("{0}`ndoes not hold one KNOWLEDGE region" -f $ScriptPath)
     }
     foreach ($statement in $syntaxTree.EndBlock.Statements) {
         $inRegion = $statement.Extent.StartOffset -gt $regionStarts[0].Extent.EndOffset -and
@@ -1701,12 +1717,12 @@ function Initialize-CompiledHelper {
         try {
             Add-Type -TypeDefinition ($sourcesToCompile -join "`n") -Language CSharp -ErrorAction Stop
         } catch {
-            throw ('the compiled helpers could not be compiled: {0}' -f $_.Exception.Message)
+            throw ("the compiled helpers could not be compiled:`n{0}" -f (Get-ErrorMessage $_.Exception))
         }
         $stopwatch.Stop()
         foreach ($record in ($records | Where-Object { -not $_.Loaded })) {
             if ($null -eq ($record.TypeName -as [type])) {
-                throw ('the compiled helpers were compiled, but {0} is not loaded' -f $record.TypeName)
+                throw ("the compiled helpers were compiled, but this is not loaded:`n{0}" -f $record.TypeName)
             }
             $record.Seconds = $stopwatch.Elapsed.TotalSeconds
         }
@@ -1784,7 +1800,7 @@ function Read-CommandLine {
     }
 
     if (-not $Run.Arguments.ContainsKey('InputPath')) {
-        throw ('{0}-InputPath is needed: a run given any other parameter never prompts' -f $RefusalPrefix)
+        throw ("{0}-InputPath is needed:`na run given any other parameter never prompts" -f $RefusalPrefix)
     }
     $Run.InputFullPath = Resolve-InputPath -Text $Run.Arguments['InputPath']
 
@@ -1800,7 +1816,7 @@ function Resolve-InputPath {
     param([string]$Text)
     $inputFullPath = Resolve-GivenPath -ParameterName 'InputPath' -Text $Text
     if (-not (Test-Path -LiteralPath $inputFullPath)) {
-        throw ('{0}-InputPath {1}: nothing there, or it cannot be reached' -f $RefusalPrefix, $inputFullPath)
+        throw ("{0}-InputPath {1}:`nnothing there, or it cannot be reached" -f $RefusalPrefix, $inputFullPath)
     }
     return $inputFullPath
 }
@@ -1851,14 +1867,14 @@ function Get-CommandLineRefusal {
     param([System.Collections.IDictionary]$Given, [object[]]$Parameters)
     if ($Given.ContainsKey($UnknownArgumentParameterName)) {
         $quoted = @($Given[$UnknownArgumentParameterName] | ForEach-Object { "'{0}'" -f $_ })
-        'arguments noctuary does not take: {0}' -f ($quoted -join ' ')
+        "arguments noctuary does not take:`n  {0}" -f ($quoted -join ' ')
     }
     $arguments = ConvertTo-RunArgument -Given $Given -Parameters $Parameters
     $noCsvGiven = @($Parameters | Where-Object { $_['Format'] -eq 'no-csv' -and $arguments.ContainsKey($_['Name']) })
     $otherFormats = @($Parameters | Where-Object { $_['Format'] -eq 'other-format' })
     $otherFormatsGiven = @($otherFormats | Where-Object { $arguments.ContainsKey($_['Name']) })
     if ($noCsvGiven.Count -gt 0 -and $otherFormatsGiven.Count -eq 0) {
-        '-{0} without {1}: the run would write no output' -f $noCsvGiven[0]['Name'],
+        "-{0} without {1}:`n  the run would write no output" -f $noCsvGiven[0]['Name'],
             (@($otherFormats | ForEach-Object { '-' + $_['Name'] }) -join ' or ')
     }
 }
@@ -1904,10 +1920,10 @@ function Resolve-GivenPath {
     try {
         $fullPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Text, [ref]$provider, [ref]$drive)
     } catch {
-        throw ('{0}-{1} ''{2}'' is not a path: {3}' -f $RefusalPrefix, $ParameterName, $Text, $_.Exception.GetBaseException().Message)
+        throw ("{0}-{1} '{2}'`nis not a path: {3}" -f $RefusalPrefix, $ParameterName, $Text, (Get-ErrorMessage $_.Exception))
     }
     if ($provider.Name -ne 'FileSystem') {
-        throw ('{0}-{1} ''{2}'' is not a file-system path' -f $RefusalPrefix, $ParameterName, $Text)
+        throw ("{0}-{1} '{2}'`nis not a file-system path" -f $RefusalPrefix, $ParameterName, $Text)
     }
     return $fullPath
 }
@@ -2009,14 +2025,14 @@ function Get-InputLocationRefusal {
     try {
         $inputFinalPath = Get-FinalPath -Path $InputPath
     } catch {
-        return ('-InputPath {0}: where it leads could not be read: {1}' -f $InputPath, $_.Exception.GetBaseException().Message)
+        return ("-InputPath {0}:`nwhere it leads could not be read:`n{1}" -f $InputPath, (Get-ErrorMessage $_.Exception))
     }
     if (Test-PathInside -Path $inputFinalPath -Folder (Get-FinalPath -Path $WindowsFolder)) {
-        return ('-InputPath {0} is inside the Windows folder {1}' -f $InputPath, $WindowsFolder)
+        return ("-InputPath {0}`nis inside the Windows folder {1}" -f $InputPath, $WindowsFolder)
     }
     if ((ConvertTo-ComparablePath $inputFinalPath).Equals((ConvertTo-ComparablePath (Get-FinalPath -Path $SystemVolumeRoot)),
             [StringComparison]::OrdinalIgnoreCase)) {
-        return ('-InputPath {0} is the system volume''s root' -f $InputPath)
+        return ("-InputPath {0}`nis the system volume's root" -f $InputPath)
     }
     return $null
 }
@@ -2047,11 +2063,11 @@ function Select-OutputParent {
         if ([string]::IsNullOrEmpty($path)) {
             $skipped += ('{0}: not a file-system folder' -f $candidate['Name'])
         } elseif ($null -eq $candidate['FinalPath']) {
-            $skipped += ('{0} {1}: where it leads could not be read: {2}' -f $candidate['Name'], $path, $candidate['Problem'])
+            $skipped += ("{0} {1}:`n  where it leads could not be read: {2}" -f $candidate['Name'], $path, $candidate['Problem'])
         } elseif (-not [string]::IsNullOrEmpty($InputFolder) -and (Test-PathInside -Path $candidate['FinalPath'] -Folder $InputFolder)) {
-            $skipped += ('{0} {1}: the run folder would sit inside the input' -f $candidate['Name'], $path)
+            $skipped += ("{0} {1}:`n  the run folder would sit inside the input" -f $candidate['Name'], $path)
         } elseif (Test-PathInside -Path $candidate['FinalPath'] -Folder $WindowsFolder) {
-            $skipped += ('{0} {1}: the run folder would sit inside the Windows folder' -f $candidate['Name'], $path)
+            $skipped += ("{0} {1}:`n  the run folder would sit inside the Windows folder" -f $candidate['Name'], $path)
         } else {
             return @{ Path = $path; Skipped = $skipped }
         }
@@ -2079,19 +2095,19 @@ function Get-OutputParent {
             $outputParent = [System.IO.Path]::GetFullPath($givenPath)
             $outputFinalPath = Get-OutputFinalPath -Path $outputParent -InputFinalPath $inputFolder
         } catch {
-            throw ('{0}-OutputPath {1}: where it leads could not be read: {2}' -f $RefusalPrefix, $givenPath, $_.Exception.GetBaseException().Message)
+            throw ("{0}-OutputPath {1}:`nwhere it leads could not be read:`n{2}" -f $RefusalPrefix, $givenPath, (Get-ErrorMessage $_.Exception))
         }
         if ($null -ne $inputFolder -and (Test-PathInside -Path $outputFinalPath -Folder $inputFolder)) {
-            throw ('{0}-OutputPath {1}: the run folder would sit inside the input' -f $RefusalPrefix, $outputParent)
+            throw ("{0}-OutputPath {1}:`nthe run folder would sit inside the input" -f $RefusalPrefix, $outputParent)
         }
         if (Test-Path -LiteralPath $outputParent -PathType Leaf) {
-            throw ('{0}-OutputPath {1} is a file' -f $RefusalPrefix, $outputParent)
+            throw ("{0}-OutputPath {1}`nis a file" -f $RefusalPrefix, $outputParent)
         }
         if (-not (Test-Path -LiteralPath $outputParent -PathType Container)) {
             try {
                 $null = [System.IO.Directory]::CreateDirectory($outputParent)
             } catch {
-                throw ('{0}-OutputPath {1} cannot be created: {2}' -f $RefusalPrefix, $outputParent, $_.Exception.GetBaseException().Message)
+                throw ("{0}-OutputPath {1}`ncannot be created:`n{2}" -f $RefusalPrefix, $outputParent, (Get-ErrorMessage $_.Exception))
             }
         }
         return $outputParent
@@ -2112,7 +2128,7 @@ function Get-OutputParent {
         try {
             $candidate['FinalPath'] = Get-OutputFinalPath -Path $candidate['Path'] -InputFinalPath $inputFolder
         } catch {
-            $candidate['Problem'] = $_.Exception.GetBaseException().Message
+            $candidate['Problem'] = Get-ErrorMessage $_.Exception
         }
     }
     $choice = Select-OutputParent -Candidates $candidates -InputFolder $inputFolder `
@@ -2130,14 +2146,14 @@ function Read-CaseIndicatorFile {
     # holds a line with a control character.
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
-        throw ('{0}-IndicatorPath {1}: no such file' -f $RefusalPrefix, $Path)
+        throw ("{0}-IndicatorPath {1}:`nno such file" -f $RefusalPrefix, $Path)
     }
     # Strict: a byte sequence that is not UTF-8 throws, never becomes U+FFFD.
     $strictUtf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
     try {
         $text = $strictUtf8.GetString([System.IO.File]::ReadAllBytes($Path))
     } catch {
-        throw ('{0}-IndicatorPath {1} cannot be read as UTF-8: {2}' -f $RefusalPrefix, $Path, $_.Exception.GetBaseException().Message)
+        throw ("{0}-IndicatorPath {1}`ncannot be read as UTF-8:`n{2}" -f $RefusalPrefix, $Path, (Get-ErrorMessage $_.Exception))
     }
     $indicators = ConvertFrom-CaseIndicatorText -Text $text
     $problems = @($indicators['Problems'])
@@ -2190,7 +2206,7 @@ function Read-PromptedRunInput {
     $nobodyBecause = Get-NobodyToAnswerCause -InputRedirected ([Console]::IsInputRedirected) `
         -OutputRedirected ([Console]::IsOutputRedirected) -ProcessArguments ([System.Environment]::GetCommandLineArgs()) -ScriptPath $Run.ScriptPath
     if ($null -ne $nobodyBecause) {
-        throw ('{0}-InputPath is needed: nobody can be asked for the input, since {1}' -f $RefusalPrefix, $nobodyBecause)
+        throw ("{0}-InputPath is needed:`nnobody can be asked for the input, since`n{1}" -f $RefusalPrefix, $nobodyBecause)
     }
     # Compiled before the first question, so that nothing but a call stands
     # between the last answer and QuickEdit cleared.
@@ -2272,12 +2288,20 @@ function Read-AcceptedAnswer {
 }
 
 function Read-PromptLine {
-    # One line typed at "> ". Throws where the console's input has ended.
+    # One line typed at "> ". Throws where the console's input has ended. A
+    # question left open (a Ctrl+C at it) has its line ended, so that the
+    # run's ending starts on one of its own.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
         Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param()
     Write-Host '> ' -NoNewline
-    $typed = Read-Host
+    $lineEnded = $false
+    try {
+        $typed = Read-Host
+        $lineEnded = $true
+    } finally {
+        if (-not $lineEnded) { Write-ConsoleLine }
+    }
     if ($null -eq $typed) { throw 'a question was not answered: the console''s input has ended' }
     return $typed
 }
@@ -2431,7 +2455,7 @@ function Confirm-LittleFreeSpace {
         $question += '    {0}' -f $place.Path
     }
     $choice = Read-Choice -Run $Run -Subject 'Free space' -Question ($question + 'What next?') -Choices $FreeSpaceChoices -DefaultAnswer 'stop'
-    if ($choice -eq 'stop') { throw 'stopped at the question whether to go on with little free space' }
+    if ($choice -eq 'stop') { throw "stopped at the question whether to go on`nwith little free space" }
     Disable-QuickEdit -Run $Run
 }
 
@@ -2472,7 +2496,7 @@ function Disable-QuickEdit {
                 $outcome = 'cleared in this console (input mode 0x{0:X4} to 0x{1:X4})' -f $modeFound, $modeCleared
             }
         } catch {
-            $outcome = "could not be cleared, so a click in the window can pause the run:`n{0}" -f $_.Exception.GetBaseException().Message
+            $outcome = "could not be cleared, so a click in the window can pause the run:`n{0}" -f (Get-ErrorMessage $_.Exception)
         }
     }
     Add-RunLogField -Run $Run -Label 'QuickEdit' -Value $outcome
@@ -2489,7 +2513,7 @@ function Restore-QuickEdit {
         (Get-CompiledHelperType -Name 'ConsoleWindow')::SetInputMode($Run.ConsoleModeFound)
         $outcome = 'restored (input mode 0x{0:X4})' -f $Run.ConsoleModeFound
     } catch {
-        $outcome = "could not be restored in this console:`n{0}" -f $_.Exception.GetBaseException().Message
+        $outcome = "could not be restored in this console:`n{0}" -f (Get-ErrorMessage $_.Exception)
         Write-ConsoleField 'QuickEdit' $outcome
     }
     # A run log that cannot be written is told of as its ending is written.
@@ -2556,7 +2580,7 @@ function Wait-ClosingPrompt {
     } finally {
         # Stopped here all the same (its host, Ctrl+Break): the code is given
         # as an interrupted run's is, since the 'exit' that follows is lost.
-        if ($stoppedHere) { Set-InterruptedExitCode -ExitCode $ExitCode }
+        if ($stoppedHere) { Set-InterruptedExitCode -ExitCode $ExitCode -ScriptPath $ScriptPath }
     }
 }
 #endregion FUNCTIONS: Prompts
@@ -2707,7 +2731,7 @@ function ConvertTo-IndexLimit {
     $isWholeNumber = "$Given" -match '^[0-9]+$' -and
         [long]::TryParse("$Given", [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$limit)
     if (-not $isWholeNumber -or $limit -lt $IndexLimitLeast) {
-        throw ('{0}-IndexLimit takes a whole number of at least {1}, the most files and folders the loose fallback indexes; given: ''{2}''' -f
+        throw ("{0}-IndexLimit takes a whole number of at least {1},`nthe most files and folders the loose fallback indexes;`ngiven: '{2}'" -f
             $RefusalPrefix, (Format-Count $IndexLimitLeast), $Given)
     }
     return $limit
@@ -2890,7 +2914,7 @@ function Get-FolderListing {
             $children = @($directory.EnumerateFileSystemInfos())
         } catch {
             $unlisted.Add($relativeFolder)
-            $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason ('its folder could not be listed: {0}' -f $_.Exception.Message)))
+            $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason ('its folder could not be listed: {0}' -f (Get-ErrorMessage $_.Exception))))
             continue
         }
         if ($Loose -and $relativeFolder -ne '' -and (Test-HoldsCollectionRootFile -Names @($children | ForEach-Object { $_.Name }))) {
@@ -2900,7 +2924,7 @@ function Get-FolderListing {
         foreach ($child in $children) {
             $indexed++
             if ($Loose -and $indexed -gt $IndexLimit) {
-                throw ('the loose fallback indexed {0} files and folders in {1}, its limit, and stops before analysis; -IndexLimit raises the limit' -f
+                throw ("the loose fallback indexed {0} files and folders,`nits limit, and stops before analysis; -IndexLimit raises it:`n{1}" -f
                     (Format-Count $IndexLimit), $ShownFolder)
             }
             $path = $child.FullName.Substring($rootLength)
@@ -2928,7 +2952,7 @@ function Read-ZipInput {
     try {
         $listing = Get-ZipListing -Paths $Paths
     } catch {
-        throw ('{0}: its zip directory could not be read: {1}' -f $Shown, $_.Exception.Message)
+        throw ("{0}:`nits zip directory could not be read:`n{1}" -f $Shown, (Get-ErrorMessage $_.Exception))
     }
     $entryNames = @($listing.Files | ForEach-Object { $_.Path })
     $match = Get-CollectionRootMatch -Paths $entryNames
@@ -2981,11 +3005,11 @@ function Get-SplitZipPart {
     # numbering and lengths fit; otherwise the split zip is refused, naming
     # the zip part (ADR 0002).
     param([string]$Folder, [hashtable]$Set)
-    if ($null -ne $Set.Problem) { throw ('the split zip {0} is not complete or not in order: {1}' -f $Set.Zip, $Set.Problem) }
+    if ($null -ne $Set.Problem) { throw ("the split zip {0}`nis not complete or not in order:`n{1}" -f $Set.Zip, $Set.Problem) }
     $paths = @($Set.Parts | ForEach-Object { [System.IO.Path]::Combine($Folder, $_) })
     $lengths = [long[]]@($paths | ForEach-Object { (New-Object System.IO.FileInfo -ArgumentList $_).Length })
     $problem = Get-ZipPartLengthProblem -Names $Set.Parts -Lengths $lengths
-    if ($null -ne $problem) { throw ('the split zip {0} is not complete or not in order: {1}' -f $Set.Zip, $problem) }
+    if ($null -ne $problem) { throw ("the split zip {0}`nis not complete or not in order:`n{1}" -f $Set.Zip, $problem) }
     return ,$paths
 }
 
@@ -3072,8 +3096,8 @@ function Read-InputListing {
             }
         }
         if ($collections.Count -gt 1) {
-            throw ('{0} holds {1} collections ({2}); this release reads one a run: give the path of one' -f
-                $fullPath, $collections.Count, (@($collections | ForEach-Object { '{0} ({1})' -f $_.Name, $_.Packing }) -join ', '))
+            throw ("{0}`nholds {1} collections:`n{2}`nthis release reads one a run: give the path of one" -f
+                $fullPath, $collections.Count, (@($collections | ForEach-Object { '  {0} ({1})' -f $_.Name, $_.Packing }) -join "`n"))
         }
         if ($collections.Count -eq 1) {
             $collection = $collections[0]
@@ -3108,7 +3132,7 @@ function Read-InputListing {
         $intake.Indexed = $listing.Indexed
         return $intake
     }
-    if (-not [System.IO.File]::Exists($extended)) { throw ('the input {0} is not found' -f $fullPath) }
+    if (-not [System.IO.File]::Exists($extended)) { throw ("the input is not found:`n{0}" -f $fullPath) }
     $name = [System.IO.Path]::GetFileName($fullPath)
     if ($name -like '*.zip' -or $name -match $ZipPartNamePattern) {
         $paths = @($extended)
@@ -3130,7 +3154,7 @@ function Read-InputListing {
         if (-not $read.Recognised) {
             $intake.Indexed = [long]$read.Listing.Files.Count
             if ($intake.Indexed -gt $IndexLimit) {
-                throw ('the loose fallback indexed {0} entries in {1}, its limit, and stops before analysis; -IndexLimit raises the limit' -f
+                throw ("the loose fallback indexed {0} entries,`nits limit, and stops before analysis; -IndexLimit raises it:`n{1}" -f
                     (Format-Count $IndexLimit), $fullPath)
             }
         }
@@ -3247,7 +3271,10 @@ function Write-IntakeRecord {
     } else {
         Write-RunLogField 'Found' ('{0} files' -f (Format-Count $Intake.Files.Count))
     }
-    Write-RunLogField 'Not read' ('{0}, each in {1} with its reason' -f (Format-Count $Intake.NotRead.Count), $NotReadFileName)
+    # A count of the listing alone: later steps add rows, and name each of
+    # theirs in run.log (Write-StagingRecord).
+    Write-RunLogField 'Not read' ("{0} at the listing, each in {1} with its reason;`na file a later step does not read is added there" -f
+        (Format-Count $Intake.NotRead.Count), $NotReadFileName)
     foreach ($folder in $Intake.Unlisted) { Write-RunLogField 'Not listed' ('{0}: a folder that could not be listed' -f $folder) }
 }
 
@@ -3341,7 +3368,7 @@ function Read-ReferenceHash {
         # ReadLines gives the lines one at a time, as UTF-8.
         return (Get-ReferenceHashFromLine -Lines ([System.IO.File]::ReadLines($LogPath)))
     } catch {
-        return @{ Sha256 = $null; Problem = "the collector's log could not be read:`n{0}" -f $_.Exception.GetBaseException().Message }
+        return @{ Sha256 = $null; Problem = "the collector's log could not be read:`n{0}" -f (Get-ErrorMessage $_.Exception) }
     }
 }
 
@@ -3375,7 +3402,7 @@ function Get-ZipSha256 {
         }
         try { return (Get-StreamSha256 -Stream $stream) } finally { $stream.Dispose() }
     } catch {
-        throw ("the zip could not be hashed against its collector's log:`n{0}`n{1}" -f $Paths[0], $_.Exception.GetBaseException().Message)
+        throw ("the zip could not be hashed against its collector's log:`n{0}`n{1}" -f $Paths[0], (Get-ErrorMessage $_.Exception))
     }
 }
 
@@ -3534,7 +3561,7 @@ function ConvertFrom-UploadRecordText {
             $name = @(Get-JsonField $record '_Components') -join '/'
             if ($rows.ContainsKey($name)) { $rows[$name] = @($rows[$name]) + $row } else { $rows[$name] = @($row) }
         } catch {
-            $problems += ('uploads.json line {0} could not be read: {1}' -f $lineNumber, $_.Exception.Message)
+            $problems += ('uploads.json line {0} could not be read: {1}' -f $lineNumber, (Get-ErrorMessage $_.Exception))
         }
     }
     return @{ Rows = $rows; Problems = $problems }
@@ -3590,7 +3617,7 @@ function ConvertFrom-RangeIndexText {
             $range[$fields[$property.Name]] = ConvertTo-ByteCount $property.Value
         }
         if ($range.OriginalOffset -ne $covered) {
-            throw ('its range {0} starts at byte {1} of the file, the one before ends at {2}' -f $number,
+            throw ('its range {0} starts at byte {1}, the one before ends at {2}' -f $number,
                 (Format-Count $range.OriginalOffset), (Format-Count $covered))
         }
         if ($range.FileLength -ne 0 -and $range.FileLength -ne $range.Length) {
@@ -3717,8 +3744,8 @@ function Write-LaidOutUpload {
     # written, never left to the file system. Throws where the source ends
     # before -StoredLength bytes. The ranges: judged by Get-UploadDecision.
     param([System.IO.Stream]$Source, [System.IO.Stream]$Target, [object[]]$Ranges, [long]$StoredLength)
-    $buffer = New-Object byte[] 1048576
-    $zeros = New-Object byte[] 1048576
+    $buffer = New-Object byte[] $CopyPieceBytes
+    $zeros = New-Object byte[] $CopyPieceBytes
     $storedLeft = $StoredLength
     foreach ($range in $Ranges) {
         $dataLeft = [Math]::Min($range.FileLength, $storedLeft)
@@ -4011,6 +4038,15 @@ function Get-InputFilePath {
     return $root.TrimEnd('\') + '\' + $InputPath
 }
 
+function Copy-StreamContent {
+    # Copies a stream from where it stands to its end, a piece at a time.
+    # Not Stream.CopyTo: PowerShell acts on a Ctrl+C between two calls, never
+    # inside one, and a large file's copy is one call of many seconds.
+    param([System.IO.Stream]$Source, [System.IO.Stream]$Target)
+    $piece = New-Object byte[] $CopyPieceBytes
+    while (($bytesRead = $Source.Read($piece, 0, $piece.Length)) -gt 0) { $Target.Write($piece, 0, $bytesRead) }
+}
+
 function Copy-InputFile {
     # Copies one file of the input to -Target, laid out where -Ranges gives
     # its ranges, and throws where what was read is not the file as listed:
@@ -4035,7 +4071,7 @@ function Copy-InputFile {
             Write-LaidOutUpload -Source $reader -Target $Target -Ranges $Ranges -StoredLength $Length
             if ($reader.ReadByte() -ne -1) { throw ('it holds more than the {0} bytes listed' -f (Format-Count $Length)) }
         } else {
-            $reader.CopyTo($Target, 1048576)
+            Copy-StreamContent -Source $reader -Target $Target
             if ($Target.Length -ne $Length) {
                 throw ('{0} bytes of it could be read, {1} are listed' -f (Format-Count $Target.Length), (Format-Count $Length))
             }
@@ -4070,14 +4106,14 @@ function Read-UploadRecord {
             $records.Rows = $uploads.Rows
             $records.Problems += $uploads.Problems
         } catch {
-            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, $_.Exception.Message)
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, (Get-ErrorMessage $_.Exception))
         }
     }
     if ($null -ne $CollectorRecords.Log) {
         try {
             $records.PaddingMessages = @(Select-PaddingLogMessage -Text (Read-InputText -Source $Source -File $CollectorRecords.Log))
         } catch {
-            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Log.Path, $_.Exception.Message)
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Log.Path, (Get-ErrorMessage $_.Exception))
         }
     }
     return $records
@@ -4094,7 +4130,7 @@ function Get-FileDecision {
             $ranges = ConvertFrom-RangeIndexText -Text (Read-InputText -Source $Source -File $File.Index)
         } catch {
             return @{ Action = 'not staged'; Cut = $false; StoredLength = $File.Length; WholeLength = $null
-                Reason = 'stored by ranges, and its index cannot be followed: {0}' -f $_.Exception.Message }
+                Reason = 'stored by ranges, and its index cannot be followed: {0}' -f (Get-ErrorMessage $_.Exception) }
         }
     } elseif ($File.Beside -or -not $Source.Intake.Recognised) {
         return @{ Action = 'read as stored'; Cut = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
@@ -4149,7 +4185,7 @@ function New-WorkingFolder {
     $folder = [System.IO.Path]::Combine([System.IO.Path]::GetFullPath($TempFolder), $name)
     $inputFinalPath = Get-FinalPath -Path $InputPath
     if (Test-PathInside -Path (Get-OutputFinalPath -Path $folder -InputFinalPath $inputFinalPath) -Folder $inputFinalPath) {
-        throw ('the working folder would sit inside the input: %TEMP% is {0}' -f $TempFolder)
+        throw ("the working folder would sit inside the input:`n%TEMP% is {0}" -f $TempFolder)
     }
     $null = New-Item -ItemType Directory -Path $folder
     return $folder
@@ -4172,13 +4208,13 @@ function Remove-WorkingFolder {
         if ([System.IO.Directory]::Exists($extendedPath)) { [System.IO.Directory]::Delete($extendedPath, $true) }
         $outcome = '{0}: removed' -f $folder
     } catch {
-        $outcome = '{0}: could not be removed, and may hold copies of evidence: {1}' -f $folder, $_.Exception.Message
+        $outcome = '{0}: could not be removed, and may hold copies of evidence: {1}' -f $folder, (Get-ErrorMessage $_.Exception)
         $Run.WorkingFolderNotRemoved = $outcome
     }
     try {
         Write-RunLogField 'Working folder' $outcome
     } catch {
-        if ($null -ne $Run.WorkingFolderNotRemoved) { $Run.WorkingFolderNotRemoved = '{0} (run.log: {1})' -f $outcome, $_.Exception.Message }
+        if ($null -ne $Run.WorkingFolderNotRemoved) { $Run.WorkingFolderNotRemoved = '{0} (run.log: {1})' -f $outcome, (Get-ErrorMessage $_.Exception) }
     }
     $Run.WorkingFolder = $null
 }
@@ -4316,10 +4352,10 @@ function Invoke-Staging {
                     else { $file.How = 'copied' }
                 } catch {
                     if (Test-DiskFull -Exception $_.Exception) {
-                        throw ('no space left in the working folder {0} for {1}: {2}' -f $Run.WorkingFolder, $file.InputPath, $_.Exception.Message)
+                        throw ("no space left in the working folder`n{0}`nfor {1}:`n{2}" -f $Run.WorkingFolder, $file.InputPath, (Get-ErrorMessage $_.Exception))
                     }
                     $file.How = 'not staged'
-                    $file.Reason = $_.Exception.GetBaseException().Message
+                    $file.Reason = Get-ErrorMessage $_.Exception
                 }
             }
         }
@@ -4433,7 +4469,7 @@ function ConvertTo-ToolNameList {
         $name = $item.Trim()
         $tool = @($Tools | Where-Object { $_['Name'] -ieq $name })
         if ($name -eq '' -or $tool.Count -ne 1) {
-            throw ('{0}-WithoutTool takes the names of tools noctuary runs ({1}), comma-separated; ''{2}'' is not one' -f
+            throw ("{0}-WithoutTool takes the names of tools noctuary runs`n({1}), comma-separated;`n'{2}' is not one" -f
                 $RefusalPrefix, (@($Tools | ForEach-Object { $_['Name'] }) -join ', '), $name)
         }
         $tool[0]['Name']
@@ -4483,7 +4519,7 @@ function Read-ToolArgument {
         $item = $null
         if ($Run.Arguments['ToolsFolder']) { $item = Get-Item -LiteralPath $Run.Arguments['ToolsFolder'] -ErrorAction SilentlyContinue }
         if ($null -eq $item -or -not $item.PSIsContainer -or $item.PSProvider.Name -ne 'FileSystem') {
-            throw ('{0}-ToolsFolder names no folder: {1}' -f $RefusalPrefix, $Run.Arguments['ToolsFolder'])
+            throw ("{0}-ToolsFolder names no folder:`n{1}" -f $RefusalPrefix, $Run.Arguments['ToolsFolder'])
         }
         $Run.ToolsFolder = $item.FullName
     }
@@ -4521,8 +4557,8 @@ function Find-RunTool {
 
     $decision = Get-MissingToolDecision -MissingNames $missing -NamedToGoWithout $namedToGoWithout
     if ($decision.StopFor.Count -gt 0) {
-        throw ((@('a tool the input needs was not found: {0}; looked in:' -f ($decision.StopFor -join ', ')) + $lookedIn +
-            @('-ToolsFolder gives the folder holding it; -WithoutTool <name> goes on without it')) -join "`n")
+        throw ((@("a tool the input needs was not found: {0}`nlooked in:" -f ($decision.StopFor -join ', ')) + $lookedIn +
+            @('-ToolsFolder gives the folder holding it;', '-WithoutTool <name> goes on without it')) -join "`n")
     }
     foreach ($name in $decision.NamedButFound) { Write-RunLogField 'Tool' ('{0}: named by -WithoutTool, but found: run as usual' -f $name) }
     $Run.ToolsGoneWithout = $decision.GoWithout
@@ -4564,7 +4600,7 @@ function Get-RunToolLookupFolder {
                 $namesInSubfolders[$name] = @(Get-SubfolderName -Folder $subfolder)
             } catch {
                 Write-RunLogField 'Not listed' ("{0}: a folder in the tools folder that could not be listed;`na tool in a folder inside it is not found: {1}" -f
-                    $subfolder, $_.Exception.GetBaseException().Message)
+                    $subfolder, (Get-ErrorMessage $_.Exception))
             }
         }
         return @(Get-ToolLookupFolder -ToolsFolder $ToolsFolder -ToolsSubfolderNames $names -NamesInSubfolders $namesInSubfolders)
@@ -4613,7 +4649,7 @@ function Get-ToolProgramBuild {
         $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
         try { $hasClrHeader = Test-ClrHeader -Stream $stream } finally { $stream.Dispose() }
     } catch {
-        return @{ Path = $Path; ClrHeader = 'not determined'; Cause = $_.Exception.GetBaseException().Message }
+        return @{ Path = $Path; ClrHeader = 'not determined'; Cause = Get-ErrorMessage $_.Exception }
     }
     if ($hasClrHeader) { return @{ Path = $Path; ClrHeader = 'present'; Cause = $null } }
     return @{ Path = $Path; ClrHeader = 'none'; Cause = $null }
@@ -4761,7 +4797,7 @@ function Invoke-ToolProcess {
         $process = New-Object System.Diagnostics.Process
         $process.StartInfo = New-ToolStartInfo -ProgramPath $ProgramPath -ArgumentLine $record.ArgumentLine -WorkingFolder $WorkingFolder
     } catch {
-        $record.Error = $_.Exception.Message
+        $record.Error = Get-ErrorMessage $_.Exception
         foreach ($stream in @($outputFile, $errorFile, $process)) { if ($null -ne $stream) { $stream.Dispose() } }
         Write-RunLogField 'Tool ended' ('{0}: not started: {1}' -f $ToolName, $record.Error)
         return $record
@@ -4773,7 +4809,7 @@ function Invoke-ToolProcess {
         try {
             $null = $process.Start()
         } catch {
-            $record.Error = $_.Exception.Message
+            $record.Error = Get-ErrorMessage $_.Exception
             return $record
         }
         $record.StartedUtc = [DateTime]::UtcNow
@@ -4786,7 +4822,7 @@ function Invoke-ToolProcess {
             if ($null -ne $BetweenWaits) { $null = & $BetweenWaits }
         }
     } catch {
-        $record.Error = $_.Exception.Message
+        $record.Error = Get-ErrorMessage $_.Exception
         throw
     } finally {
         # .NET calls first, so that the outcome is kept however the step ends.
@@ -4805,7 +4841,7 @@ function Invoke-ToolProcess {
             } catch [System.InvalidOperationException] {
                 # it exited between the test and the kill: confirmed below
             } catch {
-                $record.Error = (@($record.Error, $_.Exception.Message) | Where-Object { $_ }) -join '; '
+                $record.Error = (@($record.Error, (Get-ErrorMessage $_.Exception)) | Where-Object { $_ }) -join '; '
             }
             $null = $process.WaitForExit($ToolStopConfirmMilliseconds)
         }
@@ -4870,7 +4906,7 @@ function ConvertFrom-DateWindowBoundText {
     param([string]$Text, [string]$ParameterName)
     $parts = [regex]::Match($Text, $DateWindowBoundPattern)
     if (-not $parts.Success) {
-        throw ((@('{0}-{1} ''{2}'' is not in an accepted form:' -f $RefusalPrefix, $ParameterName, $Text) + $DateWindowBoundForms) -join "`n")
+        throw ((@("{0}-{1} '{2}'`nis not in an accepted form:" -f $RefusalPrefix, $ParameterName, $Text) + $DateWindowBoundForms) -join "`n")
     }
     $hour = '00'; $minute = '00'; $second = '00'
     $unitTicks = [TimeSpan]::TicksPerDay
@@ -4896,7 +4932,7 @@ function ConvertFrom-DateWindowBoundText {
     $styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
     if (-not [DateTime]::TryParseExact($wholeSecondText, 'yyyy-MM-dd HH:mm:ss',
             [Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$wholeSecond)) {
-        throw ('{0}-{1} ''{2}'' names no date and time that exists' -f $RefusalPrefix, $ParameterName, $Text)
+        throw ("{0}-{1} '{2}'`nnames no date and time that exists" -f $RefusalPrefix, $ParameterName, $Text)
     }
     $first = $wholeSecond.AddTicks($fractionTicks)
     # A unit starts on a multiple of its own length, so its last tick is at
@@ -4934,7 +4970,7 @@ function New-DateWindow {
         $window.MarginEnd = Get-ShiftedTimeWithinRange -Utc $window.End -Hours $DateWindowMarginLatestOffsetHours
     }
     if ($null -ne $window.Start -and $null -ne $window.End -and $window.End -lt $window.Start) {
-        throw ('{0}-EndUtc ''{1}'' ends before -StartUtc ''{2}'' starts' -f $RefusalPrefix, $EndText, $StartText)
+        throw ("{0}-EndUtc '{1}'`nends before -StartUtc '{2}' starts" -f $RefusalPrefix, $EndText, $StartText)
     }
     return $window
 }
@@ -5075,10 +5111,10 @@ function Complete-Run {
         try {
             Write-RunLogEnd -Run $Run -Outcome $outcome
         } catch {
-            Write-ConsoleLine ('The run log could not be ended: {0}' -f $_.Exception.Message)
+            Write-ConsoleField 'Run log' ("could not be ended:`n{0}" -f (Get-ErrorMessage $_.Exception))
             if ($null -eq $Run.StopCause) {
                 $Run.Step = 'ending the run log'
-                Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
+                Set-RunStopped -Run $Run -Cause (Get-ErrorMessage $_.Exception) -ScriptLine $_.InvocationInfo.ScriptLineNumber
                 $outcome = Get-RunOutcome -Stopped $true -CheckStatuses $Run.CheckStatuses
             }
         }
@@ -5099,7 +5135,7 @@ function Complete-UnendedRun {
     try {
         $null = Complete-Run -Run $Run
     } catch {
-        Write-ConsoleLine ('The run could not be ended: {0}' -f $_.Exception.Message)
+        Write-ConsoleField 'Ending' ("the run could not be ended:`n{0}" -f (Get-ErrorMessage $_.Exception))
         Write-ConsoleField 'Outcome' ('STOPPED (exit code {0})' -f $ExitCodes['STOPPED'])
     }
     return $ExitCodes['STOPPED']
@@ -5107,16 +5143,17 @@ function Complete-UnendedRun {
 
 function Test-ShellStaysOpen {
     # Whether a powershell.exe started with these arguments outlives the run,
-    # so that it is not noctuary's to end: -NoExit, or no script or command
-    # given. -ProcessArguments: the process's arguments, its program first.
-    # They are read from the left, as powershell.exe reads them, and the first
-    # one not in $ShellStartArguments (-File, -Command, a command given bare, a
-    # form not known) answers no. Pure.
-    param([string[]]$ProcessArguments)
+    # so that it is not noctuary's to end: -NoExit before the script's name,
+    # or no script or command given. -ProcessArguments: the process's
+    # arguments, its program first. With no -NoExit they are read from the
+    # left, as powershell.exe reads them, and the first one not in
+    # $ShellStartArguments (-File, -Command, a command given bare, a form not
+    # known) answers no. Pure.
+    param([string[]]$ProcessArguments, [string]$ScriptPath)
+    if (Test-ShellStartedWith -ProcessArguments $ProcessArguments -ScriptPath $ScriptPath -SwitchName '-NoExit' -ShortestForm '-noe') { return $true }
     $position = 1
     while ($position -lt $ProcessArguments.Count) {
         $argument = $ProcessArguments[$position]
-        if ($argument -in @('-NoExit', '-noe')) { return $true }
         if (-not $ShellStartArguments.ContainsKey($argument)) { return $false }
         $position += 1 + $ShellStartArguments[$argument]
     }
@@ -5132,9 +5169,9 @@ function Set-InterruptedExitCode {
     # is never noctuary's to end; $LASTEXITCODE is set in every case.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Sets the exit code of a run already ending; there is nothing to confirm.')]
-    param([int]$ExitCode)
+    param([int]$ExitCode, [string]$ScriptPath)
     $global:LASTEXITCODE = $ExitCode
-    if ($Host.Name -eq 'ConsoleHost' -and -not (Test-ShellStaysOpen -ProcessArguments ([System.Environment]::GetCommandLineArgs()))) {
+    if ($Host.Name -eq 'ConsoleHost' -and -not (Test-ShellStaysOpen -ProcessArguments ([System.Environment]::GetCommandLineArgs()) -ScriptPath $ScriptPath)) {
         $Host.SetShouldExit($ExitCode)
     }
 }
@@ -5207,7 +5244,7 @@ try {
     # read it cut short; it is left to the finally, since 'exit' would lose
     # its code. By name, not type, to run in any language mode.
     if ($_.CategoryInfo.Reason -ne 'PipelineStoppedException') {
-        Set-RunStopped -Run $Run -Cause $_.Exception.Message -ScriptLine $_.InvocationInfo.ScriptLineNumber
+        Set-RunStopped -Run $Run -Cause (Get-ErrorMessage $_.Exception) -ScriptLine $_.InvocationInfo.ScriptLineNumber
         $Run.ExitCode = Complete-Run -Run $Run
     }
 } finally {
@@ -5216,7 +5253,7 @@ try {
     # was interrupted, or its ending failed: STOPPED either way. The code is
     # set first, so that a second interruption finds it set.
     if ($null -eq $Run.ExitCode) {
-        Set-InterruptedExitCode -ExitCode $ExitCodes['STOPPED']
+        Set-InterruptedExitCode -ExitCode $ExitCodes['STOPPED'] -ScriptPath $Run.ScriptPath
         $Run.ExitCode = Complete-UnendedRun -Run $Run
         Wait-ClosingPrompt -ScriptPath $Run.ScriptPath -ExitCode $Run.ExitCode
         exit $Run.ExitCode
