@@ -238,6 +238,12 @@ $ToolEnvironment = @{
 # warning (ADR 0009), never a stop.
 $ToolVendorSignerSubject = 'CN=ZimTech LLC, O=ZimTech LLC, S=Indiana, C=US'
 
+# A tool process is waited on in slices of this length, so that a time limit
+# and a stop of the run are acted on while the tool blocks (issue class
+# time-limit-unreachable); and its stop is confirmed for at most this long.
+$ToolWaitSliceMilliseconds = 200
+$ToolStopConfirmMilliseconds = 10000
+
 $RunFolderPrefix = 'noctuary_'
 $RunLogFileName = 'run.log'
 # The width of the labels in the run log's and the console's "label : value"
@@ -807,6 +813,7 @@ function New-RunState {
         Tools            = @{}  # each tool found: its name to its record (Find-RunTool)
         ToolsGoneWithout = @()  # the tools the run goes on without, at the analyst's request: Processing WARN
         ToolWarnings     = @()  # lines for the Warnings section: a tool's signature not Valid, or not its vendor's
+        ToolRuns         = @()  # each tool process started, or tried: its record (Invoke-ToolProcess)
     }
 }
 
@@ -1428,9 +1435,11 @@ function Format-RunArgument {
 #endregion FUNCTIONS: Staging
 
 #region FUNCTIONS: Tools
-# Change 1-tools: finding the tools and recording them (ADR 0009). The
-# tools are looked for in -ToolsFolder alone where it is given, else on
-# PATH; no installer's record is read.
+# Change 1-tools: finding the tools, recording them, and starting them
+# (ADR 0009). The tools are looked for in -ToolsFolder alone where it is
+# given, else on PATH; no installer's record is read. Each process is started
+# directly, never through a shell, its arguments quoted by one function, and
+# stopped and recorded on every way out of its step.
 
 function Get-ToolLookupFolder {
     # The folders a tool is looked for in, in order. With a tools folder: the
@@ -1644,6 +1653,162 @@ function Format-StatedValue {
     param([string]$Value)
     if ($Value) { return $Value }
     return 'not stated'
+}
+
+function ConvertTo-ToolArgumentLine {
+    # The command line a tool is given, each argument quoted for the
+    # parsing Windows programs use (CommandLineToArgvW's): an argument with a
+    # space, a tab or a double quote, or an empty one, in double quotes, a
+    # double quote inside escaped and the backslashes before it or at the
+    # end doubled. No shell parses it, so % ! ^ & mean nothing in it. Pure.
+    param([string[]]$Arguments)
+    $quoted = foreach ($argument in $Arguments) {
+        if ($argument -and $argument -notmatch '[\s"]') {
+            $argument
+        } else {
+            '"' + (($argument -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"'
+        }
+    }
+    return (@($quoted) -join ' ')
+}
+
+function New-ToolStartInfo {
+    # How a tool process is started: directly (no shell), with no window of
+    # its own console (so a Ctrl+C reaches noctuary alone, which stops it),
+    # its standard output and error to pipes, and $ToolEnvironment over
+    # noctuary's own environment.
+    param([string]$ProgramPath, [string]$ArgumentLine, [string]$WorkingFolder)
+    $startInfo = New-Object System.Diagnostics.ProcessStartInfo
+    $startInfo.FileName = $ProgramPath
+    $startInfo.Arguments = $ArgumentLine
+    $startInfo.WorkingDirectory = $WorkingFolder
+    $startInfo.UseShellExecute = $false
+    $startInfo.CreateNoWindow = $true
+    $startInfo.RedirectStandardOutput = $true
+    $startInfo.RedirectStandardError = $true
+    foreach ($name in $ToolEnvironment.Keys) {
+        if ($null -eq $ToolEnvironment[$name]) {
+            $startInfo.EnvironmentVariables.Remove($name)
+        } else {
+            $startInfo.EnvironmentVariables[$name] = $ToolEnvironment[$name]
+        }
+    }
+    return $startInfo
+}
+
+function Invoke-ToolProcess {
+    # Runs one tool process and returns its record, which is in $Run.ToolRuns
+    # from before the start: Outcome 'not started' (Error says why; nothing
+    # thrown), 'exited' (ExitCode), 'stopped' (noctuary stopped it:
+    # StopCause 'time limit' or 'the run stopping'), or 'stop not confirmed'.
+    # Its standard output and error are copied, byte for byte, to two new
+    # files (ConsoleComplete $true where both copies finished). It waits in
+    # slices: -TimeLimitSeconds (0: none) and -BetweenWaits, run after each
+    # slice, act while the tool blocks. Whatever ends the wait (the limit, an
+    # error, a throw from -BetweenWaits, the run stopped by Ctrl+C), finally
+    # stops a tool still running and records its outcome; a throw goes on to
+    # the caller. The callers are 1-evtx-run's and 1-recmd's.
+    param(
+        [hashtable]$Run, [string]$ToolName, [string]$ProgramPath, [string[]]$Arguments,
+        [string]$WorkingFolder, [string]$StandardOutputPath, [string]$StandardErrorPath,
+        [int]$TimeLimitSeconds = 0, [scriptblock]$BetweenWaits = $null
+    )
+    $record = @{
+        Tool = $ToolName; ProgramPath = $ProgramPath; ArgumentLine = (ConvertTo-ToolArgumentLine -Arguments $Arguments)
+        StandardOutputPath = $StandardOutputPath; StandardErrorPath = $StandardErrorPath
+        Outcome = 'not started'; StopCause = $null; ExitCode = $null; ProcessId = $null
+        StartedUtc = $null; EndedUtc = $null; ConsoleComplete = $null; Error = $null
+    }
+    $Run.ToolRuns += $record
+    Write-RunLogField 'Tool started' ('{0}: "{1}" {2}' -f $ToolName, $ProgramPath, $record.ArgumentLine)
+    $process = $null
+    $outputFile = $null
+    $errorFile = $null
+    $copies = @()
+    try {
+        $outputFile = [System.IO.File]::Open($StandardOutputPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+        $errorFile = [System.IO.File]::Open($StandardErrorPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+        $process = New-Object System.Diagnostics.Process
+        $process.StartInfo = New-ToolStartInfo -ProgramPath $ProgramPath -ArgumentLine $record.ArgumentLine -WorkingFolder $WorkingFolder
+    } catch {
+        $record.Error = $_.Exception.Message
+        foreach ($stream in @($outputFile, $errorFile, $process)) { if ($null -ne $stream) { $stream.Dispose() } }
+        Write-RunLogField 'Tool ended' ('{0}: not started: {1}' -f $ToolName, $record.Error)
+        return $record
+    }
+    $stopCause = 'the run stopping'
+    try {
+        # Start() inside the block whose finally stops and records the tool,
+        # so that a stop of the run landing just after it is still acted on.
+        try {
+            $null = $process.Start()
+        } catch {
+            $record.Error = $_.Exception.Message
+            return $record
+        }
+        $record.StartedUtc = [DateTime]::UtcNow
+        $record.Outcome = 'running'
+        $record.ProcessId = $process.Id
+        $copies = @($process.StandardOutput.BaseStream.CopyToAsync($outputFile), $process.StandardError.BaseStream.CopyToAsync($errorFile))
+        $elapsed = [System.Diagnostics.Stopwatch]::StartNew()
+        while (-not $process.WaitForExit($ToolWaitSliceMilliseconds)) {
+            if ($TimeLimitSeconds -gt 0 -and $elapsed.Elapsed.TotalSeconds -ge $TimeLimitSeconds) { $stopCause = 'time limit'; break }
+            if ($null -ne $BetweenWaits) { $null = & $BetweenWaits }
+        }
+    } catch {
+        $record.Error = $_.Exception.Message
+        throw
+    } finally {
+        # .NET calls first, so that the outcome is kept however the step ends.
+        # Whether a process was started is asked of the Process object (its Id
+        # throws where none was), never of a flag set after Start(), which a
+        # stop of the run could land before.
+        $started = $true
+        try { $null = $process.Id } catch { $started = $false }
+        $stopped = $false
+        if ($started -and -not $process.HasExited) {
+            $record.StopCause = $stopCause
+            try {
+                $process.Kill()
+                $stopped = $true
+            } catch [System.InvalidOperationException] {
+                # it exited between the test and the kill: confirmed below
+            } catch {
+                $record.Error = (@($record.Error, $_.Exception.Message) | Where-Object { $_ }) -join '; '
+            }
+            $null = $process.WaitForExit($ToolStopConfirmMilliseconds)
+        }
+        if ($started -and -not $process.HasExited) {
+            $record.Outcome = 'stop not confirmed'
+        } elseif ($started) {
+            $record.ExitCode = $process.ExitCode
+            $record.EndedUtc = $process.ExitTime.ToUniversalTime()
+            if ($stopped) { $record.Outcome = 'stopped' } else { $record.Outcome = 'exited'; $record.StopCause = $null }
+            $record.ConsoleComplete = $false
+            if ($copies.Count -eq 2) {
+                try { $record.ConsoleComplete = [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]$copies, $ToolStopConfirmMilliseconds) } catch [System.AggregateException] { }
+            }
+        }
+        foreach ($stream in @($outputFile, $errorFile, $process)) { try { $stream.Dispose() } catch { } }
+        if ($started) {
+            Write-RunLogField 'Tool ended' (Format-ToolRunOutcome -Record $record)
+        } else {
+            Write-RunLogField 'Tool ended' ('{0}: not started: {1}' -f $ToolName, $record.Error)
+        }
+    }
+    return $record
+}
+
+function Format-ToolRunOutcome {
+    # The run log's line for how a tool process ended. Pure.
+    param([hashtable]$Record)
+    $line = '{0} (process {1}): {2}' -f $Record.Tool, $Record.ProcessId, $Record.Outcome
+    if ($null -ne $Record.StopCause) { $line += ' by noctuary ({0})' -f $Record.StopCause }
+    if ($null -ne $Record.ExitCode) { $line += '; exit code {0}' -f $Record.ExitCode }
+    if ($null -ne $Record.EndedUtc) { $line += '; ended ' + (Format-UtcTime $Record.EndedUtc) }
+    if ($Record.ConsoleComplete -eq $false) { $line += '; its console not copied whole' }
+    if ($null -ne $Record.Error) { $line += '; ' + $Record.Error }
+    return $line
 }
 #endregion FUNCTIONS: Tools
 
