@@ -92,7 +92,13 @@ see.
   a file); that each JSON form carries every value the analyser needs
   is still to be shown for each tool before it is relied on. A `Z`
   marks what the tool writes, not a basis: whether a time counts as
-  UTC is still ADR 0001's, as for any tool's time. One exception is
+  UTC is still ADR 0001's, as for any tool's time. A time RECmd writes
+  as a registry value's data is read only in a form whose order of
+  month and day is known: the text it writes for a RegFileTime value
+  in invariant mode is not such a form (the knowledge base, run, at
+  `c2d47083`), and how such a value is read, where the host facts need
+  one, is settled with the knowledge base before it is relied on (added
+  2026-12-21). One exception is
   known: SQLECmd's JSON over the Windows Timeline database writes the
   analysis machine's local time with no marker (the knowledge base,
   inferred, at `2a97852`, first shown by the project's test; added

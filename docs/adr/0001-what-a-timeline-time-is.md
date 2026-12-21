@@ -30,6 +30,13 @@ established, and leaves them unstated where they have not.
   the uncertainty shown.
 - Assume UTC wherever the zone is not established.
 
+On a release the knowledge base's evidence for a zone does not cover
+(added 2026-12-21):
+
+- Count the time as UTC where the knowledge base carries the zone to
+  that release as an expectation.
+- Count it as UTC only on a release the evidence shows.
+
 ## Decision Outcome
 
 Chosen option: label each time by the tool and column it came from,
@@ -58,6 +65,15 @@ column as if it were known.
   and with each row that relies on it marked as resting on the
   analyser's own test, not yet reviewed, naming it. Outside those limits
   the time is treated as of unknown zone.
+- A statement of a zone that names no release counts on the examined
+  host's release where its evidence shows it there, or where the
+  knowledge base carries it there as an expectation, with no change
+  known; the verdict is kept beside the grade in the knowledge the
+  release records (ADR 0006). Where the knowledge base does not carry it to that release,
+  the time is of unknown zone (added 2026-12-21: a statement's scope
+  alone was read, so a zone shown on later releases only counted on
+  earlier ones too). A host whose release is not determined is decided
+  with the other knowledge that depends on the release.
 - A time with no such basis is still placed, written as the tool gave
   it, unconverted and without a trailing `Z` (its value as the tool
   gave it, in the timeline's one form: amended 2026-12-12, ADR 0011),

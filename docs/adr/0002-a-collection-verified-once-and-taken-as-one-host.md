@@ -48,6 +48,9 @@ Verification:
 - For a file stored shorter than the size the collector recorded for it
   (added 2026-12-20): read it as any other; leave it unread; or read
   it and say that it is cut.
+- For an upload stored by ranges, with an index of its ranges beside it
+  (added 2026-12-21): read the stored bytes as the file; or lay the
+  file out from its index before any tool reads it.
 
 The host:
 
@@ -83,7 +86,9 @@ already in hand, while a test of the whole zip reads every entry,
 those the run does not need too (added 2026-12-12); read a cut file
 and say that it is cut, because what it still holds can matter in the
 first hour, while nothing else in the collection shows that the rest is
-missing (added 2026-12-20); and take the input as one host unless
+missing (added 2026-12-20); lay out an upload stored by ranges from
+its index before any tool reads it, because the stored bytes alone are
+not the file (added 2026-12-21); and take the input as one host unless
 something shows otherwise, because
 the pipeline reads one collection a run, attribution needs a single
 host, and the people who run it do not mix hosts' artefacts in one
@@ -131,7 +136,10 @@ inside it, as the analyst's own retrieval.
 - A Velociraptor or KAPE collection is checked once against its own
   records, as a latro collection is: a SHA-256 those records hold
   outside the files it covers is a reference hash, so the collection
-  is verified or fails the check. Where they hold per-file hashes
+  is verified or fails the check. Velociraptor's offline collector
+  gives the zip's SHA-256 in the log it writes beside the zip (the
+  knowledge base, inferred, at `c2d47083`; added 2026-12-21). Where
+  they hold per-file hashes
   inside the collection only, or none, it is read as it is, "no
   reference hash", with no per-file compare (amended 2026-12-12). Only in a release
   shipped without knowing what those records hold is such a collection
@@ -145,18 +153,43 @@ inside it, as the analyst's own retrieval.
   loose file that shares a name with a file in the collection is hashed
   against that file's manifest hash, to find a duplicate.
 - Each file the run reads, in a zip or an extracted collection, has its
-  stored length set against the size the collector recorded for it,
-  where it recorded one; nothing is read or hashed for this. A file
-  stored shorter, with no index of stored ranges beside it, is a cut
-  file: only a part of it was copied. A Velociraptor collection that
-  reaches its time limit while copying a file can leave one, with a
-  manifest row, hashes that match the bytes stored and no error
-  (the knowledge base, inferred, at `630ffe85`), so none of those shows
-  the cut. A cut file is read and never reported as whole: Warnings
-  names it, with both lengths, and processing gives WARN (ADR 0003).
-  The recorded size of a log that was in use can differ from what was
-  stored with nothing cut, so the rule for event logs is settled on
-  real collections before a release reads them (added 2026-12-20).
+  stored length set against the size the collector recorded for it as
+  its copy began, where it recorded one; nothing is read or hashed for
+  this. A stored length below that size, or, for an upload stored by
+  ranges, below the lengths its index gives for its ranges of data
+  added up, shows a copy shorter than the file was when its copy began:
+  a cut file, or a file that shrank while it was copied, which the sign
+  does not tell apart (the knowledge base, inferred, at `c2d47083`). A
+  Velociraptor collection that reaches its time limit while copying a
+  file leaves a cut file with a row in the collection's records, no
+  error, and a collector that exits 0 (the knowledge base, run, at
+  `c2d47083`), so none of those shows the cut. The size compared is the
+  one recorded for the copy, never a size the host's file reached
+  later. Such a file is read and never reported as whole: Warnings
+  names it as stored shorter than the file, with both lengths, and
+  processing gives WARN (ADR 0003) (added 2026-12-20; amended
+  2026-12-21: the sign was read as showing that the collector was
+  stopped, and only with no index beside the file, and a cut file was
+  said to have hashes matching its stored bytes, which no run showed).
+- An event log is held to the same sign, compared first, and to two of
+  its own: a header counting more chunks than it holds with their
+  signature, and a length other than 4,096 bytes plus n chunks of 64 KiB,
+  n a multiple of 16 or one more than such a multiple. A log copied
+  while it was
+  written to can show neither, so where the collection records no size
+  such a cut can go unseen (the knowledge base, inferred, at
+  `c2d47083`). The gap a cut can leave in a log's record identifiers is
+  the cut's (ADR 0009) (amended 2026-12-21: the rule for event logs was
+  to be settled on real collections).
+- An upload stored by ranges, with an index of its ranges beside it, is
+  laid out from its index before any tool reads it: each range of data
+  at its place, zeros for a range with none. On a live host the
+  registry hives, among other files, were stored so; laid out, they
+  matched the host's files wherever that was tested, while the stored
+  bytes alone were not the file (the knowledge base, run and inferred,
+  at `c2d47083`). A file whose index cannot be followed, or whose
+  collector logged a range it could not copy whole, is not laid out:
+  it is named in Warnings and fails processing (added 2026-12-21).
 - The host's name comes from the first host basis present: a SYSTEM
   hive inside the collection (or on the mounted image's Windows disk
   volume); a SYSTEM hive placed beside it, when the folder holding the
