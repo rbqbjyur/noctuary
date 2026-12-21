@@ -81,8 +81,10 @@ tool whose times are all of unknown zone.
   and the records that open, close or split an active window or give a
   row its account through a cross-reference, or show whether a field of
   the row's own record names the account that acted (added 2026-12-21,
-  ADR 0012). A row inside the date window whose account rests
-  on a record outside it says so.
+  ADR 0012), and those that show the clock being changed and the host
+  starting and stopping, which order the other records and give a row
+  no value (added 2026-12-21). A row inside the date window whose
+  account rests on a record outside it says so.
 
 ### Consequences
 
