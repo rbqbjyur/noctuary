@@ -66,6 +66,26 @@ $RunLogFileName = 'run.log'
 # The width of the labels in the run log's and the console's "label : value"
 # lines.
 $FieldLabelWidth = 14
+
+# The start of every refusal's cause (GLOSSARY.md, "Refusal"; ADR 0003).
+$RefusalPrefix = 'refused: '
+
+# Change 1-date-window. The margin a time not known to be UTC is kept on
+# (ADR 0004): such a time is kept where, read in some zone whose offset from
+# UTC lies between these two, it would fall inside the date window, so from
+# the start plus the earliest offset to the end plus the latest. Provisional:
+# ADR 0004's UTC-12:00 to UTC+14:00. Whether any time 2.0.0 reads is of
+# unknown zone, and so the margin's size, waits for stage 1P's answer.
+$DateWindowMarginEarliestOffsetHours = -12
+$DateWindowMarginLatestOffsetHours = 14
+
+# The forms -StartUtc and -EndUtc take (ADR 0004), as a refusal and a
+# prompt name them: one line each, to sit under a "label : value" line.
+$DateWindowBoundForms = @(
+    'yyyy-MM-dd, yyyy-MM-dd HH:mm or yyyy-MM-dd HH:mm:ss, in UTC,'
+    'with up to seven digits of a second; a T in place of the'
+    'space and a trailing Z or +00:00 are accepted after a time'
+)
 #endregion CONFIG
 
 #region KNOWLEDGE
@@ -556,6 +576,8 @@ function New-RunState {
         StopStep      = $null       # where a run that stopped stopped
         StopCause     = $null       # why: the error's message
         StopLine      = $null       # the script line the error came from
+        # Change 1-date-window
+        DateWindow    = $null       # the date window (New-DateWindow), or $null where none is given
     }
 }
 
@@ -819,6 +841,7 @@ function Write-RunRecord {
     Write-RunLogField 'Language mode' ([string]$ExecutionContext.SessionState.LanguageMode)
     Write-RunLogField 'Output parent' $Run.OutputParent
     Write-RunLogField 'Run folder' $Run.Folder
+    Write-RunLogField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
 }
 #endregion FUNCTIONS: RunRecord
 
@@ -835,7 +858,163 @@ function Write-RunRecord {
 #endregion FUNCTIONS: Tools
 
 #region FUNCTIONS: DateWindow
-# Change 1-date-window: the date window.
+# Change 1-date-window: the date window (ADR 0004). The analyst gives each
+# bound, both optional, as text; New-DateWindow checks them once, at the
+# run's start, and the window it makes is $Run.DateWindow from then on. The
+# runs apply it after every tool run, record by record, through
+# Get-DateWindowPlacement; a tool's own date filter, where one is used, is
+# given Start and End, or MarginStart and MarginEnd where the time it
+# compares is not known to be UTC (ADR 0004).
+
+# One bound as given: the date, then optionally a time to the minute, the
+# second or up to seven digits of a second, after a space or a T, then
+# optionally Z or +00:00 after a time. [0-9], not \d, which takes any
+# Unicode digit; \z, not $, which also matches before a final line feed;
+# matched case-sensitively ([regex]::Match), so a lower-case t or z is
+# refused.
+$DateWindowBoundPattern = '^([0-9]{4})-([0-9]{2})-([0-9]{2})(?:[ T]([0-9]{2}):([0-9]{2})(?::([0-9]{2})(?:\.([0-9]{1,7}))?)?(?:Z|\+00:00)?)?\z'
+
+function ConvertFrom-DateWindowBoundText {
+    # The first and last instant, in UTC, of what one bound's text names: a
+    # day, a minute, a second, or a part of a second as fine as its digits
+    # (ADR 0004: an end given as a day, minute or second covers all of it).
+    # Returns @{ First; Last }, each a [DateTime] of kind Utc. Throws a
+    # refusal naming -ParameterName where the text is not in an accepted
+    # form or names no date and time that exists. Pure.
+    param([string]$Text, [string]$ParameterName)
+    $parts = [regex]::Match($Text, $DateWindowBoundPattern)
+    if (-not $parts.Success) {
+        throw ((@('{0}-{1} ''{2}'' is not in an accepted form:' -f $RefusalPrefix, $ParameterName, $Text) + $DateWindowBoundForms) -join "`n")
+    }
+    $hour = '00'; $minute = '00'; $second = '00'
+    $unitTicks = [TimeSpan]::TicksPerDay
+    if ($parts.Groups[4].Success) {
+        $hour = $parts.Groups[4].Value; $minute = $parts.Groups[5].Value
+        $unitTicks = [TimeSpan]::TicksPerMinute
+    }
+    if ($parts.Groups[6].Success) {
+        $second = $parts.Groups[6].Value
+        $unitTicks = [TimeSpan]::TicksPerSecond
+    }
+    $fractionTicks = [long]0
+    if ($parts.Groups[7].Success) {
+        $digits = $parts.Groups[7].Value
+        $fractionTicks = [long]::Parse($digits.PadRight(7, '0'), [Globalization.CultureInfo]::InvariantCulture)
+        $unitTicks = [long][Math]::Pow(10, 7 - $digits.Length)
+    }
+    # The invariant culture's Gregorian calendar, never the machine's; a
+    # month 13, a 30 February, an hour 24 or a second 60 does not parse.
+    $wholeSecondText = '{0}-{1}-{2} {3}:{4}:{5}' -f $parts.Groups[1].Value, $parts.Groups[2].Value,
+        $parts.Groups[3].Value, $hour, $minute, $second
+    $wholeSecond = [DateTime]::MinValue
+    $styles = [Globalization.DateTimeStyles]::AssumeUniversal -bor [Globalization.DateTimeStyles]::AdjustToUniversal
+    if (-not [DateTime]::TryParseExact($wholeSecondText, 'yyyy-MM-dd HH:mm:ss',
+            [Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$wholeSecond)) {
+        throw ('{0}-{1} ''{2}'' names no date and time that exists' -f $RefusalPrefix, $ParameterName, $Text)
+    }
+    $first = $wholeSecond.AddTicks($fractionTicks)
+    # A unit starts on a multiple of its own length, so its last tick is at
+    # most DateTime.MaxValue: 9999-12-31 as an end is the last tick there is.
+    return @{ First = $first; Last = $first.AddTicks($unitTicks - 1) }
+}
+
+function New-DateWindow {
+    # The run's date window from the two bounds' texts, as -StartUtc and
+    # -EndUtc gave them ($null where a bound was not given; untyped, so
+    # that $null is not turned into an empty text, which is refused):
+    # $null where neither was given; otherwise a hashtable holding
+    #   StartText, EndText     - the bounds as given, or $null
+    #   Start, End             - the first instant of the start's unit and
+    #                            the last of the end's, in UTC; both
+    #                            inclusive; $null for a bound not given
+    #   MarginStart, MarginEnd - Start and End widened by the margin for a
+    #                            time not known to be UTC
+    # Throws a refusal for a bound not accepted or an end before the start.
+    # Pure but for the CONFIG values it reads.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param($StartText, $EndText)
+    if ($null -eq $StartText -and $null -eq $EndText) { return $null }
+    $window = @{
+        StartText = $StartText; EndText = $EndText
+        Start = $null; End = $null; MarginStart = $null; MarginEnd = $null
+    }
+    if ($null -ne $StartText) {
+        $window.Start = (ConvertFrom-DateWindowBoundText -Text $StartText -ParameterName 'StartUtc').First
+        $window.MarginStart = Get-ShiftedTimeWithinRange -Utc $window.Start -Hours $DateWindowMarginEarliestOffsetHours
+    }
+    if ($null -ne $EndText) {
+        $window.End = (ConvertFrom-DateWindowBoundText -Text $EndText -ParameterName 'EndUtc').Last
+        $window.MarginEnd = Get-ShiftedTimeWithinRange -Utc $window.End -Hours $DateWindowMarginLatestOffsetHours
+    }
+    if ($null -ne $window.Start -and $null -ne $window.End -and $window.End -lt $window.Start) {
+        throw ('{0}-EndUtc ''{1}'' ends before -StartUtc ''{2}'' starts' -f $RefusalPrefix, $EndText, $StartText)
+    }
+    return $window
+}
+
+function Get-ShiftedTimeWithinRange {
+    # A UTC time moved by a number of hours, held to DateTime's range, so
+    # that a bound in the first or last hours there is widened as far as
+    # times go. Pure.
+    param([DateTime]$Utc, [int]$Hours)
+    $ticks = $Utc.Ticks + [long]$Hours * [TimeSpan]::TicksPerHour
+    $ticks = [Math]::Max([DateTime]::MinValue.Ticks, [Math]::Min([DateTime]::MaxValue.Ticks, $ticks))
+    return New-Object DateTime -ArgumentList ([long]$ticks), ([DateTimeKind]::Utc)
+}
+
+function Get-DateWindowPlacement {
+    # Where one record's own time falls against the date window (ADR 0004),
+    # for the runs to apply after every tool run, per tool output, before
+    # records are joined:
+    #   'Inside'       - a time known to be UTC, between the bounds
+    #   'KeptOnMargin' - a time not known to be UTC (of unknown zone, or a
+    #                    local time not converted) that, read in some zone
+    #                    of the margin, falls between the bounds: kept, its
+    #                    row's caveat and the Warnings count the caller's
+    #   'Outside'      - any other: filtered out by noctuary after the run
+    # Both bounds inclusive; a bound not given limits nothing. -Time is the
+    # time as the record gives it, of kind Utc where -TimeKnownUtc; a time
+    # UTC by noctuary's own test not yet reviewed, or a local time already
+    # converted, is known to be UTC here (ADR 0001, 0004). A record
+    # whose time could not be read is not this function's to place. The
+    # caller calls it only where $Run.DateWindow is not $null. Pure.
+    param(
+        [DateTime]$Time,
+        [bool]$TimeKnownUtc,
+        [ValidateNotNull()][hashtable]$DateWindow
+    )
+    if ($TimeKnownUtc) {
+        if ($Time.Kind -ne [DateTimeKind]::Utc) { throw 'a time known to be UTC must be of kind Utc' }
+        $from = $DateWindow.Start; $to = $DateWindow.End; $kept = 'Inside'
+    } else {
+        $from = $DateWindow.MarginStart; $to = $DateWindow.MarginEnd; $kept = 'KeptOnMargin'
+    }
+    # DateTime compares ticks alone, whatever the kind.
+    if ($null -ne $from -and $Time -lt $from) { return 'Outside' }
+    if ($null -ne $to -and $Time -gt $to) { return 'Outside' }
+    return $kept
+}
+
+function Format-DateWindow {
+    # The date window as the run log states it: to the tick, in UTC (ADR
+    # 0004), then the bounds as given; 'none' where no window is given.
+    param([hashtable]$DateWindow)
+    if ($null -eq $DateWindow) { return 'none' }
+    if ($null -eq $DateWindow.Start) { $from = 'no start' } else { $from = Format-DateWindowTime $DateWindow.Start }
+    if ($null -eq $DateWindow.End) { $to = 'no end' } else { $to = Format-DateWindowTime $DateWindow.End }
+    $given = @()
+    if ($null -ne $DateWindow.StartText) { $given += ('-StartUtc ''{0}''' -f $DateWindow.StartText) }
+    if ($null -ne $DateWindow.EndText) { $given += ('-EndUtc ''{0}''' -f $DateWindow.EndText) }
+    return ('{0} to {1}' -f $from, $to) + "`n" + ('as given: {0}' -f ($given -join ', '))
+}
+
+function Format-DateWindowTime {
+    # A bound to the tick: yyyy-MM-ddTHH:mm:ss.fffffffZ.
+    param([DateTime]$Utc)
+    if ($Utc.Kind -ne [DateTimeKind]::Utc) { throw 'a date window''s bound must be UTC' }
+    return $Utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", [Globalization.CultureInfo]::InvariantCulture)
+}
 #endregion FUNCTIONS: DateWindow
 
 #region FUNCTIONS: Processing
