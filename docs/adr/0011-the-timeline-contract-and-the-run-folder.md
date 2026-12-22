@@ -513,13 +513,15 @@ searching, not reading, so it takes no time on row heights or colour
   tied to it; each keeps its row. A
   lock, disconnect, switch away or user-initiated logoff that names one
   of a pair of linked logons closes the active windows of both. Where
-  the input holds no record of a lock or an unlock, the overview says
-  once that an active window may run through a lock (added 2026-12-21),
-  and likewise for a disconnect (added 2026-12-22). Where a noise rule
-  drops a logon session's logon row, its active windows go to the
-  accounts noise file instead and give no row attribution by active
-  window; definitive attribution is unaffected, and a row with an
-  indicator match is never dropped.
+  no Security 4800 or 4801 was read, the overview says once that an
+  active window may run through a lock (added 2026-12-21), and likewise
+  for a disconnect without Security 4778 or 4779, with the number of
+  LocalSessionManager 24 and 25 records where any was read: they close
+  and open no active window by themselves (added 2026-12-22). Where a
+  noise rule drops a logon session's logon row, its active windows go
+  to the accounts noise file instead and give no row attribution by
+  active window; definitive attribution is unaffected, and a row with
+  an indicator match is never dropped.
 - **The contract**: the column names and their order, every format
   above, the JSON Lines keys, the file names and the noise files' rule
   column. A new column is a minor release and goes before Source; a
