@@ -19349,9 +19349,11 @@ function Get-ActiveWindow {
     # other than a sleep after that boot, else from the input's first record,
     # unless that mark opens it; a sleep and a resume before that mark close
     # and open its window as those of a known logon, no start recorded. A
+    # network one (type 3) with no logon record has no window before
+    # -SecurityFrom, the input's first Security record's place. A
     # session whose boot is not established has none: nothing shows where
     # that boot ends. Nor has one whose SID is one of -WindowsOwnSids. Pure.
-    param([object[]]$Sessions, [object[]]$Edges, $Occurrences, [long]$FirstTicks, [long]$LastTicks, [object[]]$WindowsOwnSids = @())
+    param([object[]]$Sessions, [object[]]$Edges, $Occurrences, [long]$FirstTicks, [long]$LastTicks, [object[]]$WindowsOwnSids = @(), [long]$SecurityFrom = -1)
     $windows = [System.Collections.Generic.List[object]]::new()
 
     # Each logon session as the walk follows it. State: 'not begun',
@@ -19463,8 +19465,13 @@ function Get-ActiveWindow {
                 $begun[$followed['Number']] = $followed
                 $followed['State'] = 'inactive'
                 if ($mark['Edge'] -cne 'opens') {
+                    $notBefore = [long]-1
+                    if ($null -eq $followed['Session']['Logon'] -and $followed['Session']['LogonType'] -ceq '3') { $notBefore = $SecurityFrom }
                     foreach ($stretch in $unseen) {
-                        $followed['Window'] = Open-HostSpan -Kind 'active window' -Mark $stretch['From'] -Known $false -Session $followed['Session']
+                        if ($null -ne $stretch['To'] -and $stretch['To']['Place'] -lt $notBefore) { continue }
+                        $from = $stretch['From']
+                        if ($from['Place'] -lt $notBefore) { $from = @{ Place = $notBefore; Time = $null; Because = ''; Outside = $false } }
+                        $followed['Window'] = Open-HostSpan -Kind 'active window' -Mark $from -Known $false -Session $followed['Session']
                         $windows.Add($followed['Window'])
                         $followed['State'] = 'active'
                         if ($null -eq $stretch['To']) { continue }
@@ -19602,8 +19609,18 @@ function Invoke-ActiveWindow {
     foreach ($period in $Run.RunningPeriods) {
         if ($period.EndTicks -lt 0) { $period.EndTicks = [Math]::Max($period.StartTicks, $bounds.Last) }
     }
+    # Each kind's records are in the clock's order, those with no place first.
+    $securityFrom = [long]-1
+    foreach ($kind in $recordsByKind.Keys) {
+        if (-not $kind.StartsWith('Security ', [System.StringComparison]::Ordinal)) { continue }
+        foreach ($record in $recordsByKind[$kind]) {
+            if ($record['OrderTicks'] -lt 0) { continue }
+            if ($securityFrom -lt 0 -or $record['OrderTicks'] -lt $securityFrom) { $securityFrom = $record['OrderTicks'] }
+            break
+        }
+    }
     $Run.ActiveWindows = Get-ActiveWindow -Sessions $Run.LogonSessions -Edges $WindowEdges -Occurrences $dated `
-        -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids
+        -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids -SecurityFrom $securityFrom
 
     # A logon and a logoff are dated without their zone, which is every
     # written time's on this host (Get-WrittenTime).
