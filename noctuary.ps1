@@ -8539,8 +8539,11 @@ function Get-KnowledgeRegionTableName {
     $tokens = $null
     $parseErrors = $null
     $syntaxTree = [System.Management.Automation.Language.Parser]::ParseFile($ScriptPath, [ref]$tokens, [ref]$parseErrors)
-    $regionStarts = @($tokens | Where-Object { $_.Kind -eq 'Comment' -and $_.Text.Trim() -eq '#region KNOWLEDGE' })
-    $regionEnds = @($tokens | Where-Object { $_.Kind -eq 'Comment' -and $_.Text.Trim() -eq '#endregion KNOWLEDGE' })
+    # The script has hundreds of thousands of tokens, too many for a pipeline:
+    # one plain loop takes the comments, the few left are piped.
+    $comments = @(foreach ($token in $tokens) { if ($token.Kind -eq 'Comment') { $token } })
+    $regionStarts = @($comments | Where-Object { $_.Text.Trim() -eq '#region KNOWLEDGE' })
+    $regionEnds = @($comments | Where-Object { $_.Text.Trim() -eq '#endregion KNOWLEDGE' })
     if ($regionStarts.Count -ne 1 -or $regionEnds.Count -ne 1) {
         throw ("{0}`ndoes not hold one KNOWLEDGE region" -f $ScriptPath)
     }
