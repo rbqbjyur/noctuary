@@ -1,0 +1,46 @@
+<!--
+  SPDX-License-Identifier: 0BSD
+  Copyright (C) 2026 by outis
+
+  TLEFileNoctuary.dll: the Timeline Explorer plugin for noctuary's CSVs.
+  Timeline Explorer loads only plugins named TLEFile*.dll. Built by
+  ../build.sh, to the form of the plugins Timeline Explorer ships:
+  netstandard2.0, its own assemblies referenced and never copied.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>10</LangVersion>
+    <AssemblyName>TLEFileNoctuary</AssemblyName>
+    <RootNamespace>TLEFileNoctuary</RootNamespace>
+    <Authors>outis</Authors>
+    <Copyright>Copyright (C) 2026 by outis; CsvLoader (c) Eric R. Zimmerman, MIT</Copyright>
+    <!-- the noctuary release whose columns the plugin reads -->
+    <Version>2.0.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+    <!-- only the DLL is given out -->
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <!-- the package versions and hashes in packages.lock.json; build.sh restores nothing else -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <!-- debug information inside the DLL: Timeline Explorer's Messages then give a failure's file and line -->
+  <PropertyGroup>
+    <DebugType>embedded</DebugType>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="../third-party/TLEFilePlugins/Shared/CsvLoader.cs" Link="third-party/CsvLoader.cs" />
+    <ProjectReference Include="../third-party/TLEFilePlugins/ITLEFileSpec/ITLEFileSpec.csproj" Private="false" />
+    <!-- Timeline Explorer 2026.11.0's own versions. CsvHelper's source generator writes the code that maps a [CsvRecord]
+         class to its columns -->
+    <PackageReference Include="CsvHelper" Version="34.1.0" ExcludeAssets="runtime" />
+    <PackageReference Include="Serilog" Version="4.4.0" ExcludeAssets="runtime" />
+    <!-- CsvHelper alone would bring an older System.Memory than the plugins Timeline Explorer ships reference -->
+    <PackageReference Include="System.Memory" Version="4.6.3" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

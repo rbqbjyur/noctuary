@@ -1,0 +1,18 @@
+Files of TLEFilePlugins, Eric Zimmerman's Timeline Explorer plugins, unchanged.
+Licence: MIT (LICENSE beside this file).
+
+Repository  https://github.com/EricZimmerman/TLEFilePlugins
+Commit      1b9e75d85ef02122f5fa43d45fe153c6fc5b9ab3 (2026-11-21T02:26:11Z)
+
+SHA-256 of each file, its path here and in that commit:
+83d76af76f938d1354abeeab65ab99b30da550930d4ab78f05b79e00dc53a918  LICENSE
+801b27f243324bea2f22e0eb4a1a91b769427c1f32a1900e27e4170e1ee9462d  ITLEFileSpec/ITleFileSpec.cs
+cc65680c0a0834d33005c225ab2c5f62c7a6e6770fdb77eb2164f309c97e8a5a  Shared/CsvLoader.cs
+
+ITLEFileSpec/ITleFileSpec.cs is the plugin interface. Timeline Explorer has its
+own build of it; the one built here is referenced, never shipped.
+Shared/CsvLoader.cs is compiled into TLEFileNoctuary.dll, so the MIT notice
+goes with that file wherever it is given out.
+
+ITLEFileSpec/ITLEFileSpec.csproj is noctuary's own (0BSD), not from that
+repository.

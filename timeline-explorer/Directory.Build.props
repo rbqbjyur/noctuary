@@ -1,0 +1,19 @@
+<!--
+  SPDX-License-Identifier: 0BSD
+  Copyright (C) 2026 by outis
+
+  For every project here: the same bytes from the same SDK whatever the
+  folder, and nothing of the machine in them. Source paths are written as
+  /_/timeline-explorer/..., with no commit and no repository address.
+  ITLEFileSpec needs it too: the plugin's debug information holds the
+  identifier of the ITLEFileSpec.dll it was built against.
+-->
+<Project>
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <PathMap>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)'))=/_/timeline-explorer/</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+</Project>

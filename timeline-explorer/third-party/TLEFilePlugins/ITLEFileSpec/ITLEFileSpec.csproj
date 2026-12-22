@@ -1,0 +1,15 @@
+<!--
+  SPDX-License-Identifier: 0BSD
+  Copyright (C) 2026 by outis
+
+  Builds Timeline Explorer's plugin interface from TLEFilePlugins' source
+  (../SOURCE.txt), for the plugin and its self-test to reference.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <!-- the name and version the plugins Timeline Explorer 2026.11.0 ships reference -->
+    <AssemblyName>ITLEFileSpec</AssemblyName>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+  </PropertyGroup>
+</Project>
