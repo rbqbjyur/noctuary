@@ -243,9 +243,11 @@ searching, not reading, so it takes no time on row heights or colour
   "Attribution" below. `Tactics` and `Techniques` give each ID with its
   name, techniques strongest first; Tactics gives first the tactic the
   row's strongest technique serves in its action, then the row's other
-  tactics in ATT&CK's matrix order. `Indicator match` names the
-  indicator, or `case indicator: <value>`, and is empty where none
-  matched.
+  tactics in ATT&CK's matrix order; where the knowledge base does not
+  state that tactic, the cell starts with `not stated`, then gives all
+  the row's tactics in matrix order, so that the first is not taken for
+  it (added 2026-12-22). `Indicator match` names the indicator, or `case
+  indicator: <value>`, and is empty where none matched.
 - **Attribution** (added 2026-12-21). An account that the row's own
   records, or a cross-reference the knowledge base holds, name as
   having acted is the attribution, definitive, wherever it acted from.

@@ -5,9 +5,11 @@
 // and checks it: its classes and the header line each matches, its columns,
 // rows read from CSVs written here in noctuary's form, the assemblies it
 // references, and that its debug information names no folder of the machine
-// that built it. How Timeline Explorer shows the rows is not checked here.
+// that built it. Checks the default layouts written for it: their columns and
+// the colour each cell gets. How Timeline Explorer shows the rows, or takes a
+// layout, is not checked here.
 //
-//   SelfTest <TLEFileNoctuary.dll> <folder it was built in> <empty folder>
+//   SelfTest <TLEFileNoctuary.dll> <folder it was built in> <layouts folder> <empty folder>
 //
 // Prints one line per failed check and a closing line.
 // Exit status: 0 every check passed; 1 a check failed; 2 usage.
@@ -19,6 +21,7 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
 using System.Text;
+using System.Xml.Linq;
 using ITLEFileSpec;
 using Serilog;
 using Serilog.Core;
@@ -80,17 +83,41 @@ string[] shippedReferences =
     "netstandard, Version=2.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51",
 ];
 
+// The layouts' files, and the fill each cell must get, written out from docs/adr/0011 and the palette the README's legend
+// gives, not taken from the program that writes them. null: no fill.
+string[] filesWithLayout = ["NoctuaryTimeline", "NoctuaryNoise"];
+var cellFills = new (string Property, string Cell, string? Fill)[]
+{
+    ("Tactics", "TA0043 Reconnaissance", "77AADD"), ("Tactics", "TA0042 Resource Development", "A3C5E8"),
+    ("Tactics", "TA0001 Initial Access; TA0003 Persistence", "C6DBF1"), ("Tactics", "TA0002 Execution", "EE8866"),
+    ("Tactics", "TA0003 Persistence; TA0001 Initial Access", "F2A288"),
+    ("Tactics", "TA0004 Privilege Escalation", "F5BAA6"), ("Tactics", "TA0005 Stealth", "F8CFC2"),
+    ("Tactics", "TA0112 Defense Impairment", "FBE2DA"), ("Tactics", "TA0006 Credential Access", "EEDD88"),
+    ("Tactics", "TA0007 Discovery", "44BB99"), ("Tactics", "TA0008 Lateral Movement", "BEBADA"),
+    ("Tactics", "TA0009 Collection", "93D8C4"), ("Tactics", "TA0011 Command and Control", "DEDCEC"),
+    ("Tactics", "TA0010 Exfiltration", "FFAABB"), ("Tactics", "TA0040 Impact", "FFD0DA"),
+    ("Tactics", "not stated; TA0003 Persistence; TA0004 Privilege Escalation", "DDDDDD"), ("Tactics", "", null),
+    ("Criticality", "1 critical", "FF6666"), ("Criticality", "2 high", "FF8C8C"),
+    ("Criticality", "3 medium", "FFB2B2"), ("Criticality", "4 low", "FFD9D9"),
+    ("Criticality", "5 informational", "FFFFFF"), ("Criticality", "6 not stated", "C4C4C4"),
+};
+const double leastContrast = 7;
+// "2026-01-15 10:20:30.1234567 Z" in the grid's font, Consolas 12: 29 characters of 9 pixels, and 10 beside them
+const int leastTimeWidth = 29 * 9 + 10;
+
 // ---- the run ----------------------------------------------------------------
 
-if (args.Length != 3 || !File.Exists(args[0]) || !Directory.Exists(args[1]) || !Directory.Exists(args[2]))
+if (args.Length != 4 || !File.Exists(args[0]) || !args[1..].All(Directory.Exists))
 {
-    Console.Error.WriteLine("usage: SelfTest <TLEFileNoctuary.dll> <folder it was built in> <empty folder>");
+    Console.Error.WriteLine(
+        "usage: SelfTest <TLEFileNoctuary.dll> <folder it was built in> <layouts folder> <empty folder>");
     return 2;
 }
 
 var pluginPath = Path.GetFullPath(args[0]);
 var buildFolder = Path.GetFullPath(args[1]);
-var workFolder = Path.GetFullPath(args[2]);
+var layoutsFolder = Path.GetFullPath(args[2]);
+var workFolder = Path.GetFullPath(args[3]);
 var checks = 0;
 var failures = 0;
 
@@ -114,6 +141,13 @@ foreach (var file in expectedFiles.Where(file => classes.ContainsKey(file.FullCl
     CheckCutFile(file);
 }
 CheckUnlikelyRows();
+
+CheckEqual("the layouts", string.Join(", ", filesWithLayout.Select(name => $"TLEFileNoctuary.{name}.layout").Order()),
+    string.Join(", ", Directory.GetFiles(layoutsFolder).Select(Path.GetFileName).Order()));
+foreach (var file in expectedFiles.Where(file => filesWithLayout.Contains(file.ClassName)))
+{
+    CheckLayout(file);
+}
 
 CheckEqual("referenced assemblies", string.Join("\n", shippedReferences),
     string.Join("\n", plugin.GetReferencedAssemblies().Select(name => name.FullName).Order(StringComparer.Ordinal)));
@@ -257,6 +291,59 @@ void CheckUnlikelyRows()
     }
 }
 
+// Every column of the grid once, shown, in its order, with a width; and each cell's fill from one rule alone
+void CheckLayout(ExpectedFile file)
+{
+    var path = Path.Combine(layoutsFolder, $"{file.FullClassName}.layout");
+    if (!File.Exists(path) || !classes.TryGetValue(file.FullClassName, out var fileClass))
+    {
+        return; // failed above
+    }
+
+    var layout = XDocument.Load(path).Root!;
+    var gridColumns = fileClass.DataList.GetType().GetGenericArguments()[0].GetProperties();
+    var columns = Items(layout, "Columns");
+    CheckEqual($"{file.ClassName}: the layout's columns",
+        string.Join("\n", gridColumns.Select((property, place) => $"col{property.Name} {place} true")),
+        string.Join("\n", columns.Select(column =>
+            $"{Value(column, "Name")} {Value(column, "VisibleIndex")} {Value(column, "Visible")}")));
+    CheckEqual($"{file.ClassName}: the two widest columns", "colDetails, colDescriptor", string.Join(", ",
+        columns.OrderByDescending(column => int.Parse(Value(column, "Width")!)).Take(2).Select(column => Value(column, "Name"))));
+
+    CheckEqual($"{file.ClassName}: Time (UTC) has room for its full form", true,
+        int.Parse(Value(columns[0], "Width")!) >= leastTimeWidth);
+
+    CheckEqual($"{file.ClassName}: columns too narrow to read", "", string.Join(", ",
+        columns.Where(column => int.Parse(Value(column, "Width")!) < 55).Select(column => Value(column, "Name"))));
+
+    var rules = Items(layout, "FormatRules");
+    var names = rules.Select(rule => Value(rule, "Name")!).ToArray();
+    CheckEqual($"{file.ClassName}: rules named noctuary-<name>, each once", names.Length,
+        names.Where(name => name.StartsWith("noctuary-", StringComparison.Ordinal)).Distinct().Count());
+    CheckEqual($"{file.ClassName}: rules for a whole row", 0, rules.Count(rule => Value(rule, "ApplyToRow") == "true"));
+
+    var used = new HashSet<string>();
+    foreach (var (property, cell, fill) in cellFills)
+    {
+        var matching = rules.Where(rule => Value(rule, "ColumnName") == $"col{property}" &&
+            cell.StartsWith(StartTested(rule, property), StringComparison.Ordinal)).ToArray();
+        CheckEqual($"{file.ClassName}: fill of the {property} cell \"{cell}\"", fill ?? "",
+            string.Join(", ", matching.Select(Fill)));
+        used.UnionWith(matching.Select(rule => Value(rule, "Name")!));
+    }
+
+    CheckEqual($"{file.ClassName}: rules no cell above uses", "", string.Join(", ", names.Except(used)));
+    CheckEqual($"{file.ClassName}: fills under {leastContrast}:1 against black text", "", string.Join(", ",
+        rules.Select(Fill).Where(fill => ContrastWithBlack(fill) < leastContrast)));
+    CheckEqual($"{file.ClassName}: rules not switched on, or not black text on their fill", "", string.Join(", ",
+        rules.Where(rule => Value(rule, "Enabled") != "true"
+                || Value(rule, "RuleType") != "#FormatConditionRuleExpression"
+                || Value(rule, "Rule", "Appearance", "Options", "UseForeColor") != "true"
+                || Value(rule, "Rule", "Appearance", "Options", "UseBackColor") != "true"
+                || Value(rule, "Rule", "Appearance", "ForeColor") != "Black")
+            .Select(rule => Value(rule, "Name"))));
+}
+
 // The debug information holds source paths and the generated sources' text, compressed: no search of the DLL finds them
 void CheckNoFolderOfThisMachine()
 {
@@ -306,6 +393,41 @@ void CheckNoFolderOfThisMachine()
 }
 
 // ---- helpers ----------------------------------------------------------------
+
+XElement? Child(XElement? parent, string name) =>
+    parent?.Elements("property").SingleOrDefault(property => property.Attribute("name")!.Value == name);
+
+string? Value(XElement parent, params string[] names) => names.Aggregate((XElement?) parent, Child)?.Value;
+
+// a list's items, its count as its value attribute says
+XElement[] Items(XElement layout, string list)
+{
+    var element = Child(layout, list)!;
+    var items = element.Elements("property").ToArray();
+    CheckEqual($"the count of {list}", element.Attribute("value")!.Value, $"{items.Length}");
+    return items;
+}
+
+// the text a rule's cell must start with, from the one form of expression the layouts use
+string StartTested(XElement rule, string property)
+{
+    var expression = Value(rule, "Rule", "Expression")!;
+    var opening = $"StartsWith([{property}], '";
+    return expression.StartsWith(opening, StringComparison.Ordinal) && expression.EndsWith("')", StringComparison.Ordinal)
+        ? expression[opening.Length..^2]
+        : throw new InvalidDataException($"a rule tests {expression}");
+}
+
+string Fill(XElement rule) => string.Concat(
+    Value(rule, "Rule", "Appearance", "BackColor")!.Split(", ").Select(channel => $"{byte.Parse(channel):X2}"));
+
+// WCAG 2.2's contrast ratio
+double ContrastWithBlack(string fill)
+{
+    var channels = Convert.FromHexString(fill).Select(value => value / 255.0)
+        .Select(value => value <= 0.04045 ? value / 12.92 : Math.Pow((value + 0.055) / 1.055, 2.4)).ToArray();
+    return (0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2] + 0.05) / 0.05;
+}
 
 string ClassesMatching(string headerLine) => string.Join(", ",
     classes.Where(entry => entry.Value.ExpectedHeaders.Contains(headerLine)).Select(entry => entry.Key));

@@ -3,7 +3,7 @@
 # Copyright (C) 2026 by outis
 #
 # build.sh - builds and checks the Timeline Explorer plugin for noctuary's
-# CSVs, from a clean folder.
+# CSVs, and its default layouts, from a clean folder.
 #
 #   ./build.sh [--help | --version]
 #
@@ -11,7 +11,9 @@
 #   TLEFileNoctuary.dll           the plugin, for Timeline Explorer's Plugins
 #   TLEFileNoctuary-LICENSE.txt   its licences: 0BSD, and MIT for the code
 #                                 taken from TLEFilePlugins; given out with it
-#   SHA256SUMS                    of both
+#   TLEFileNoctuary.<class>.layout   for the timeline and the noise file, for
+#                                 Timeline Explorer's Layouts/Default
+#   SHA256SUMS                    of them all
 #
 # Needs the .NET 10 SDK. NuGet takes the packages from its cache, or from
 # nuget.org: the plugin's at the versions and hashes in packages.lock.json,
@@ -23,12 +25,13 @@ set -euo pipefail
 
 # ---- CONFIG -----------------------------------------------------------------
 
-BUILD_SCRIPT_VERSION="1.0.0"
+BUILD_SCRIPT_VERSION="1.1.0"
 # the real folder (-P): the compiler names source files by it, so a linked path
 # would not match Directory.Build.props' PathMap and would end up in the DLL
 SCRIPT_FOLDER="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 PLUGIN_FOLDER="${SCRIPT_FOLDER}/TLEFileNoctuary"
 SELF_TEST_FOLDER="${SCRIPT_FOLDER}/SelfTest"
+LAYOUTS_FOLDER="${SCRIPT_FOLDER}/Layouts"
 TLE_FILE_PLUGINS_FOLDER="${SCRIPT_FOLDER}/third-party/TLEFilePlugins"
 OUT_FOLDER="${SCRIPT_FOLDER}/out"
 
@@ -39,7 +42,7 @@ export DOTNET_NOLOGO=1
 
 print_usage() {
     printf 'usage: build.sh [--help | --version]\n'
-    printf 'Builds and checks out/TLEFileNoctuary.dll.\n'
+    printf 'Builds and checks out/TLEFileNoctuary.dll and its default layouts.\n'
 }
 
 fail() {
@@ -59,6 +62,7 @@ remove_earlier_build() {
     rm -rf -- "${OUT_FOLDER:?}"
     rm -rf -- "${PLUGIN_FOLDER:?}/bin" "${PLUGIN_FOLDER:?}/obj"
     rm -rf -- "${SELF_TEST_FOLDER:?}/bin" "${SELF_TEST_FOLDER:?}/obj"
+    rm -rf -- "${LAYOUTS_FOLDER:?}/bin" "${LAYOUTS_FOLDER:?}/obj"
     rm -rf -- "${TLE_FILE_PLUGINS_FOLDER:?}/ITLEFileSpec/bin" \
         "${TLE_FILE_PLUGINS_FOLDER:?}/ITLEFileSpec/obj"
 }
@@ -70,12 +74,21 @@ build_plugin() {
         fail "the plugin did not build"
 }
 
+write_layouts() {
+    dotnet build "${LAYOUTS_FOLDER}" -c Release ||
+        fail "the program that writes the layouts did not build"
+    mkdir -- "${work_folder}/layouts"
+    dotnet "${LAYOUTS_FOLDER}/bin/Release/net10.0/Layouts.dll" "${work_folder}/layouts" ||
+        fail "the layouts were not written"
+}
+
 run_self_test() {
     dotnet build "${SELF_TEST_FOLDER}" -c Release ||
         fail "the self-test did not build"
+    mkdir -- "${work_folder}/csv"
     dotnet "${SELF_TEST_FOLDER}/bin/Release/net10.0/SelfTest.dll" \
         "${PLUGIN_FOLDER}/bin/Release/netstandard2.0/TLEFileNoctuary.dll" \
-        "${SCRIPT_FOLDER}" "${work_folder}" ||
+        "${SCRIPT_FOLDER}" "${work_folder}/layouts" "${work_folder}/csv" ||
         fail "the self-test failed"
 }
 
@@ -91,7 +104,9 @@ write_out_folder() {
     mkdir -- "${OUT_FOLDER}"
     cp -- "${PLUGIN_FOLDER}/bin/Release/netstandard2.0/TLEFileNoctuary.dll" "${OUT_FOLDER}/"
     write_licence_file >"${OUT_FOLDER}/TLEFileNoctuary-LICENSE.txt"
-    (cd -- "${OUT_FOLDER}" && sha256sum -- TLEFileNoctuary.dll TLEFileNoctuary-LICENSE.txt >SHA256SUMS)
+    cp -- "${work_folder}/layouts/"*.layout "${OUT_FOLDER}/"
+    (cd -- "${OUT_FOLDER}" && sha256sum -- TLEFileNoctuary* >"${work_folder}/SHA256SUMS")
+    mv -- "${work_folder}/SHA256SUMS" "${OUT_FOLDER}/"
 }
 
 # ---- MAIN -------------------------------------------------------------------
@@ -111,6 +126,7 @@ trap 'rm -rf -- "${work_folder:?}" || true' EXIT
 printf 'build.sh %s, .NET SDK %s\n' "${BUILD_SCRIPT_VERSION}" "$(dotnet --version)"
 remove_earlier_build
 build_plugin
+write_layouts
 run_self_test
 write_out_folder
 printf 'build.sh: built and checked, in %s:\n' "${OUT_FOLDER}"
