@@ -639,15 +639,20 @@ $HiveBatchEntries = @(
 #   Shows   - what the line shows, once a hive
 #   Reading - for a line on the hive's state: what the reading is then
 #   Caveat  - what rests on such a reading says so; Processing WARN
-# A hive read with none of the lines that have a Reading was clean, but only
-# where the output shows that it was read: a hive passed over prints none.
-# Every line of a hive read whole is here, as 170 kept batch runs and the
-# stage's own printed them (run, 2026.11.0), so that any other is a problem:
-# of a cut or damaged hive RECmd prints lines of many forms, and exits 0.
-# What follows the hive in its file is no loss (one of ten collections had
-# it, run): where RECmd read less than the length the hive's header gives,
-# it says so too (Hive length ..., inferred; run on a cut hive), which is
-# not here. It checks that only with --recover true (Get-HiveArgument).
+# A hive read with none of the lines that have a Reading was not dirty
+# ('clean'), but only where the output shows that it was read: a hive passed
+# over prints none. Every line that hives with no known damage gave is here,
+# as 170 kept batch runs and the stage's own printed them (run, 2026.11.0),
+# so that any other is a problem: of a cut or damaged hive RECmd prints lines
+# of many forms, and exits 0.
+# Known lines alone never show a hive whole, only that RECmd reported no
+# damage: it passes over a page whose bin size is 0 with no line, and checks
+# no checksum of what the bins hold (read in the code by the Librarian,
+# 2026-12-22, not in the knowledge base yet).
+# Data after the hive (one of ten collections had it, run): where RECmd
+# counted fewer bytes than the length the hive's header gives, it says so too
+# (Hive length ..., run on a cut hive), which is not here. It checks that
+# only with --recover true (Get-HiveArgument).
 $HiveConsoleLines = @(
     @{ Shows = 'processing'; Pattern = '^Processing hive '; Reading = $null; Caveat = $null }
     @{ Shows = 'counts'; Pattern = '^Found (?<rows>[0-9,]+) key/value pairs? across (?<hives>[0-9,]+) files?$'; Reading = $null; Caveat = $null }
@@ -666,7 +671,7 @@ $HiveConsoleLines = @(
 
 # Where a registry value came from (ADR 0009), a record's ValueSource.
 $HiveValueSources = @{
-    HiveFile      = 'hive file'                         # a clean hive, or the same in both readings of a dirty one
+    HiveFile      = 'hive file'                         # a hive not dirty, or the same in both readings of a dirty one
     Logs          = 'transaction logs'                  # only with the logs applied, or changed there
     BeforeLogs    = 'hive before its logs'              # only in the hive file alone
     WithoutLogs   = 'dirty hive read without its logs'  # the reading's caveat goes with it
@@ -5460,7 +5465,7 @@ function ConvertFrom-HiveConsole {
 function Get-HiveState {
     # How a hive was read, as @{ Reading; Caveat }: 'replayed', 'unreplayed',
     # 'clean' or 'not determined'. -ShownRead: whether a line of the output
-    # shows the hive was read. No line on a hive's state means clean only
+    # shows the hive was read. No line on a hive's state means not dirty only
     # then, and where every line is known: a hive RECmd passed over prints
     # none either. Pure.
     param([hashtable]$Console, [bool]$ShownRead, [object[]]$Patterns)
@@ -5477,9 +5482,10 @@ function Get-HiveState {
 }
 
 function Get-HiveReadingProblem {
-    # Why a reading of a hive cannot be taken as whole, a line each; none
-    # only where RECmd's end, its counts, its output and the hive given all
-    # agree, and a line of the output shows the hive was read. Pure.
+    # What is wrong with a reading of a hive, as far as RECmd shows it, a
+    # line each; none only where RECmd's end, its counts, its output and the
+    # hive given all agree, and a line of the output shows the hive was read:
+    # that RECmd reported nothing wrong, not that the hive is whole. Pure.
     param([hashtable]$Reading, [hashtable]$Console, [bool]$ShownRead)
     $toolRun = $Reading.ToolRun
     if ($toolRun.Outcome -ne 'exited') { 'RECmd: {0}' -f $toolRun.Outcome }
@@ -5501,7 +5507,7 @@ function Get-HiveReadingProblem {
     }
     if ($Reading.Output.Problems.Count -gt 0) { '{0} lines of its output not read' -f $Reading.Output.Problems.Count }
     if (-not $ShownRead) { 'no line of the output shows the hive was read: RECmd passed it over, or takes it for another kind of hive by its header' }
-    elseif ($Reading.Output.Reading -eq 'not determined') { 'RECmd''s lines do not show whether the hive was read clean, replayed or as it is' }
+    elseif ($Reading.Output.Reading -eq 'not determined') { 'RECmd''s lines do not show whether the hive was not dirty, replayed or read as it is' }
     elseif ($Reading.Alone -and $Reading.Output.Reading -ne 'unreplayed') { 'read alone, the hive is not shown to be dirty, but its logs were applied before' }
 }
 
@@ -5521,7 +5527,7 @@ function New-HiveReading {
         Output      = $null            # what was read of the output: its record in $Run.ToolOutputs, its Reading 'clean', 'replayed', 'unreplayed' or 'not determined'
         LogsApplied = $null            # the names of the logs RECmd says it applied
         Caveat      = $null            # what rests on this reading says so, and Processing is WARN; $null for none
-        Problems    = @('not read')    # why it cannot be taken as whole: any fails Processing
+        Problems    = @('not read')    # what is wrong with it, as far as RECmd shows it: any fails Processing
         Records     = @()              # its records, until the hive's readings are made one
     }
 }
@@ -5642,13 +5648,13 @@ function Get-HiveValueKey {
 function Join-HiveReading {
     # A replayed hive's two readings made one: a value the same in both is
     # the replayed reading's record, AlsoAt its place in the other; one in a
-    # single reading is kept with where it came from. Where a reading is not
-    # whole (-BothWhole $false), a value missing from it shows nothing, and
+    # single reading is kept with where it came from. Where a reading has a
+    # problem (-NoProblem $false), a value missing from it shows nothing, and
     # where such a value came from is not determined. Pure.
-    param([object[]]$Replayed, [object[]]$Alone, [bool]$BothWhole, [hashtable]$Sources)
+    param([object[]]$Replayed, [object[]]$Alone, [bool]$NoProblem, [hashtable]$Sources)
     $onlyReplayed = $Sources['NotDetermined']
     $onlyAlone = $Sources['NotDetermined']
-    if ($BothWhole) { $onlyReplayed = $Sources['Logs']; $onlyAlone = $Sources['BeforeLogs'] }
+    if ($NoProblem) { $onlyReplayed = $Sources['Logs']; $onlyAlone = $Sources['BeforeLogs'] }
     $unmatched = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
     foreach ($record in $Alone) {
         $record.ValueSource = $onlyAlone
@@ -5675,8 +5681,8 @@ function Get-HiveRecord {
     # one, each with its ValueSource. Pure.
     param([hashtable]$Reading, [hashtable]$SecondReading, [hashtable]$Sources)
     if ($null -ne $SecondReading) {
-        $bothWhole = $Reading.Problems.Count -eq 0 -and $SecondReading.Problems.Count -eq 0
-        return (Join-HiveReading -Replayed $Reading.Records -Alone $SecondReading.Records -BothWhole $bothWhole -Sources $Sources)
+        $noProblem = $Reading.Problems.Count -eq 0 -and $SecondReading.Problems.Count -eq 0
+        return (Join-HiveReading -Replayed $Reading.Records -Alone $SecondReading.Records -NoProblem $noProblem -Sources $Sources)
     }
     $source = $Sources['NotDetermined']
     if ($Reading.Problems.Count -eq 0) {
@@ -5712,6 +5718,7 @@ function Write-HiveReadingRecord {
         $lines += '{0}: {1} lines, {2} kept, {3} not read' -f $Reading.Output.OutputFile, (Format-Count $Reading.Output.Lines),
             (Format-Count $Reading.Output.Kept), (Format-Count $Reading.Output.Problems.Count)
         $how = 'read: {0}' -f $Reading.Output.Reading
+        if ($Reading.Output.Reading -eq 'clean') { $how = 'read: not dirty' }
         if ($null -ne $Reading.LogsApplied) { $how += '; logs RECmd says it applied: {0}' -f $Reading.LogsApplied }
         $lines += $how
     }
