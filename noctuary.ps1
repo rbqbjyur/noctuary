@@ -17668,6 +17668,44 @@ function Find-RepeatedRecord {
     return ,$repeats
 }
 
+function Select-RowOccurrence {
+    # The occurrences that may make a row, in the order given: all but those
+    # whose every record only adds to another action shown here, tied by an
+    # identifier known to be unique to a record that shows it (ADR 0012): a
+    # 4672 of SYSTEM is in its logon's row. A tie by time or shared values does
+    # not make the two one, so a 6005 beside a start keeps its row, nor does
+    # one between two records that both only add. -Traces: held traces by
+    # Action; -JoinRules: the table. Pure.
+    param($Occurrences, $Traces, $JoinRules)
+    # Such a rule's name to the kind of record it adds.
+    $addedKindOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($rule in $JoinRules) {
+        if ($rule['Basis'] -cne 'identifier' -or $rule['Candidate'] -or -not $Traces.ContainsKey($rule['Action'])) { continue }
+        $showing = @(foreach ($trace in $Traces[$rule['Action']]) { if ($trace['Part'] -ceq 'foundational') { $trace['RecordKind'] } })
+        $leftShows = $showing -ccontains $rule['LeftKind']
+        if ($leftShows -eq ($showing -ccontains $rule['RightKind'])) { continue }
+        if ($leftShows) { $addedKindOf[$rule['Name']] = $rule['RightKind'] } else { $addedKindOf[$rule['Name']] = $rule['LeftKind'] }
+    }
+    $added = [System.Collections.Generic.HashSet[int]]::new()
+    foreach ($occurrence in $Occurrences) {
+        foreach ($name in $occurrence['JoinRules']) {
+            if (-not $addedKindOf.ContainsKey($name)) { continue }
+            for ($i = 0; $i -lt $occurrence['Records'].Count; $i++) {
+                if ($occurrence['Traces'][$i]['RecordKind'] -ceq $addedKindOf[$name]) { $null = $added.Add($occurrence['Records'][$i]['Id']) }
+            }
+        }
+    }
+    $kept = [System.Collections.Generic.List[object]]::new()
+    foreach ($occurrence in $Occurrences) {
+        foreach ($record in $occurrence['Records']) {
+            if ($added.Contains($record['Id'])) { continue }
+            $kept.Add($occurrence)
+            break
+        }
+    }
+    return ,$kept
+}
+
 function ConvertTo-ActionRow {
     # The rows of the shown occurrences: @{ Rows; PlacedTicks }, a List of rows
     # and, an entry a row, the OrderTicks of its occurrence written at a later
@@ -18004,7 +18042,8 @@ function Invoke-ActionRow {
     $timedByNarrower = Group-TableRow -Rows @(foreach ($pair in $BroaderActions) { if ($timed.Contains($pair['Broader'])) { $pair } }) -Field 'Narrower'
     $tracesByKind = Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind'
 
-    $made = ConvertTo-ActionRow -Occurrences $Run.Occurrences -ActionKinds $kindsByName -BroaderActions $broaderByNarrower `
+    $occurrences = Select-RowOccurrence -Occurrences $Run.Occurrences -Traces (Group-TableRow -Rows $Run.HeldTraces -Field 'Action') -JoinRules $JoinRules
+    $made = ConvertTo-ActionRow -Occurrences $occurrences -ActionKinds $kindsByName -BroaderActions $broaderByNarrower `
         -PairsLeftApart $Run.PairsLeftApart
     for ($i = 0; $i -lt $made.Rows.Count; $i++) {
         $row = $made.Rows[$i]

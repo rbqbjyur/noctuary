@@ -134,7 +134,13 @@ repeat on most rows and give the analyst nothing to act on.
   telling kind, for a logon its logon type; the row keeps both kinds,
   so an indicator of either applies to it (added 2026-12-21). The
   record is still counted once in the run's reconciliation (ADR 0003):
-  in a kept row where any of its rows is kept.
+  in a kept row where any of its rows is kept. An action makes no
+  row of its own where each of its records only adds to another action
+  of the run, tied by an identifier known to be unique to a record that
+  shows that action: the special privileges assigned to a logon of
+  SYSTEM are part of that logon's row. Two actions joined by time or by
+  shared values alone keep a row each, such as the Event Log service's
+  start beside the operating system's (added 2026-12-22).
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from
