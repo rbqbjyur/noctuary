@@ -190,6 +190,11 @@ time on provenance alone.
   knowledge base; amended 2026-12-21: the order the chunks are taken in,
   the two header numbers and a cut's gap were not stated). What shows
   the records a hive holds is the knowledge base's to state.
+  A hive's records are not counted, so a hive that passes is one RECmd
+  reported no damage in, and no more: nothing in a hive file checks the
+  part that holds its keys and values (the knowledge base, research, at
+  `c2d47083`), so records lost there with no line from RECmd are not
+  seen (added 2026-12-22).
   Outputs a tool wrote are read even where it exits 1, the failure put
   to its file. The outcome for each file goes into the analyser's
   records and is summed up in the overview. The console itself is not
