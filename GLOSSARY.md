@@ -152,8 +152,8 @@ name
 
 **Details**:
 The row values an analyst needs to read the action, each value once,
-in the order of the activity's detail; also the timeline column that
-holds them.
+in the order of the activity's detail, each under a label in an
+analyst's words; also the timeline column that holds them.
 _Avoid_: payload, fields, key values
 
 **Row values**:
@@ -681,7 +681,8 @@ A span in which one account on the examined host is taken as able to
 act: inside a logon session, outside any lock, sleep or hibernation.
 The analyser builds its active windows from the knowledge base's
 activities that make a session active or inactive and that start and
-stop the host; the knowledge base holds no active window itself.
+stop the host; the knowledge base holds no active window itself. The
+accounts of Windows itself, such as SYSTEM, have none.
 _Avoid_: window (alone), session
 
 **Attribution**:
@@ -707,7 +708,11 @@ account the records name, not the person at the keyboard.
 Attribution where no record names the account of an action made on the
 examined host, so the row names every account with an active window
 containing its time, bar the active windows in the accounts noise file.
-It says who could have acted, not who did.
+It says who could have acted, not who did. For a scheduled task's run
+the time taken is that of the task's creation or last change. A
+service's start or stop, a driver's load, and the other kinds of action
+ADR 0011 lists as not determined where no record names who acted are
+never attributed this way.
 
 **Attribution basis**:
 What a row's attribution rests on: definitive, by active window, or

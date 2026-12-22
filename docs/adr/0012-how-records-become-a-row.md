@@ -111,10 +111,12 @@ repeat on most rows and give the analyst nothing to act on.
   order of two records, or the time between them, the changes made to
   the host's clock are taken out first, as far as the records of those
   changes and the knowledge base's word on their time zone allow; the
-  overview says from when they were, or why they were not. Where the
-  clock was set back, so that two records can be ordered or spaced in
-  more than one way and the join holds in only some, they are not
-  joined, and the run counts them. A time of unknown zone is ordered
+  overview says from when they were, or why they were not. A time the
+  clock was set back over can be before or after the change; the order
+  its log was written in settles which, where it can (added
+  2026-12-22). Where two records can still be ordered or spaced in more
+  than one way and the join holds in only some, they are not joined,
+  and the run counts them. A time of unknown zone is ordered
   against, and measured from, no time but one of the same field. A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot.
@@ -137,14 +139,22 @@ repeat on most rows and give the analyst nothing to act on.
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from
   another are different actions, in different rows.
+- **An event written in parts** (added 2026-12-22). Where Windows
+  writes one event as several records, each with a part of one text (a
+  long PowerShell script block), the parts are put together in their
+  order before anything reads them, as the knowledge base says they
+  join, and make one row, dated by the first. Source and the JSON Lines
+  form's `Records` name every part. Where the input does not hold each
+  part once, a caveat says which are there.
 - **The row time** of a joined row is the action's time from the field
   the knowledge base ranks highest for that kind of action, among those
-  its records hold; every other time is in Details under its time label
-  (ADR 0011 sets a one-record row's). An action recorded only at a
-  later one, such as a crash at the next start, and holding no time of
-  its own, has its record-written time with a caveat; among active
-  windows it is placed just before the action it was recorded at (added
-  2026-12-21).
+  its records hold; every other time is in Details (ADR 0011 sets a
+  one-record row's), bar when the further parts of an event written in
+  parts were (amended 2026-12-22). An action recorded
+  only at a later one, such as a crash at the next start, and holding
+  no time of its own, has its record-written time with a caveat; among
+  active windows it is placed just before the action it was recorded at
+  (added 2026-12-21).
 - **A cross-reference** brings values from a record of another action
   onto a row, each marked as coming through it ("via logon session"),
   and they are tested by indicators and noise rules like any other row
