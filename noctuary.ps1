@@ -8446,7 +8446,7 @@ function New-RunState {
         # Stage 2: 2-active-windows/windows
         RunningPeriods = @()        # the host's running periods (New-HostSpan)
         ActiveWindows = @()         # the active windows (New-HostSpan), in their names' order
-        LockStatement = ''          # the overview's line where no lock or no disconnect record is held, else ''
+        LockStatement = ''          # the overview's line where no lock or no disconnect bounds an active window, else ''
 
         # Stage 2: 2-correlator
 
@@ -16323,7 +16323,9 @@ function New-HostClock {
     if ($systemLogs.Count -gt 1) {
         $clock['Statement'] = 'no clock step taken out: a System log on more than one drive'
     } elseif ($null -eq $firstRecord) {
-        $clock['Statement'] = 'no clock step taken out: no System log'
+        # One may be in the input: a loose file, whose place on the host is
+        # not known, or one whose records noctuary did not read or date.
+        $clock['Statement'] = 'no clock step taken out: no first record of the host''s own System log was found'
     } elseif (-not ($clock['WrittenKnownUtc'] -and $UtcFields.Contains('Kernel-General 1|OldTime') -and $UtcFields.Contains('Kernel-General 1|NewTime'))) {
         $clock['Statement'] = 'no clock step taken out: the zone of its times is not known on this release'
     } else {
@@ -19457,17 +19459,24 @@ function Get-ActiveWindow {
 }
 
 function Get-LockStatement {
-    # The overview's line where the input holds no record of a lock or an
-    # unlock, or none of a disconnect or a reconnect, else ''. A 4800, a 4801,
-    # a 4778 and a 4779 are written only where auditing of them is on, and
-    # nothing else held shows a lock or a disconnect alone (inferred). Pure.
+    # The overview's line where no 4800 or 4801, or no 4778 or 4779, was read,
+    # else ''. They are written only where auditing of them is on, and nothing
+    # else bounds an active window at a lock or a disconnect: no
+    # LocalSessionManager 24 or 25 is tied to a logon session without them,
+    # so those read are counted here. Pure.
     param($RecordsByKind)
     $locks = $RecordsByKind.ContainsKey('Security 4800') -or $RecordsByKind.ContainsKey('Security 4801')
     $disconnects = $RecordsByKind.ContainsKey('Security 4778') -or $RecordsByKind.ContainsKey('Security 4779')
     if ($locks -and $disconnects) { return '' }
-    if ($disconnects) { return 'no lock or unlock record in the input: an active window may run through a lock' }
-    if ($locks) { return 'no disconnect or reconnect record in the input: an active window may run through a disconnect' }
-    return 'no lock, unlock, disconnect or reconnect record in the input: an active window may run through a lock or a disconnect'
+    if ($disconnects) { return 'no Security 4800 or 4801 read: an active window may run through a lock' }
+    $statement = 'no Security 4778, 4779, 4800 or 4801 read: an active window may run through a lock or a disconnect'
+    if ($locks) { $statement = 'no Security 4778 or 4779 read: an active window may run through a disconnect' }
+    $counts = foreach ($kind in 'LocalSessionManager 24', 'LocalSessionManager 25') {
+        if ($RecordsByKind.ContainsKey($kind)) { $RecordsByKind[$kind].Count } else { 0 }
+    }
+    if ($counts[0] + $counts[1] -eq 0) { return $statement }
+    return $statement + ('; LocalSessionManager 24 (disconnect): {0}, 25 (reconnect): {1}, neither closing nor opening one' -f
+        (Format-Count $counts[0]), (Format-Count $counts[1]))
 }
 
 function Get-RowPlace {
@@ -19653,8 +19662,8 @@ function Get-WindowAttribution {
         ActiveWindows = $NoStrings; Caveats = $NoStrings
     }
     $noLogonRecord = $noPlace.Clone()
-    $noLogonRecord['Note'] = 'the input''s logon records begin after this time'
-    if ($LogonRecordsFrom -lt 0) { $noLogonRecord['Note'] = 'the input holds no logon record' }
+    $noLogonRecord['Note'] = 'no dated Security 4624, 4634 or 4647 read from before this time'
+    if ($LogonRecordsFrom -lt 0) { $noLogonRecord['Note'] = 'no dated Security 4624, 4634 or 4647 read' }
     $placedByRecordTime = [System.Collections.Generic.HashSet[int]]::new()
     $placedByTaskChange = [System.Collections.Generic.Dictionary[int, object]]::new() # a row's position to the change's record
     $severalPlaces = [System.Collections.Generic.Dictionary[int, long[]]]::new() # a row's position to its places
