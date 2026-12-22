@@ -1470,6 +1470,12 @@ $LogOrderToleranceSeconds = 300
 $NumberedBeforeOlder = @('EventLog 6005')
 # How far apart two times read off the clock in one act can be.
 $SameActSeconds = 60
+# How far apart two records of one resume can be: the most its records' ties
+# by time allow between Kernel-General 1 and Power-Troubleshooter 1.
+$SameResumeSeconds = 10
+# From how many seconds on a span whose two times, taken from each other, do
+# not give its Duration says that the clock was changed inside it.
+$ClockChangedSeconds = 60
 # A record written after a step of the clock can be stamped less than this
 # before the time the clock went on from: up to 0.014 seconds in ten
 # collections (as above).
@@ -1803,7 +1809,8 @@ $OwnDetailOrder = @(
        ) }
 )
 # What Details calls a field's value, in an analyst's words (ADR 0011): Label
-# for Field of each of RecordKinds. A field of no row keeps its own name.
+# for Field of each of RecordKinds; of '', any kind that has no row of its
+# own. A field of no row keeps its own name.
 $FieldLabels = @(
     @{ Label = 'Access rights requested'; Field = 'AccessList'; RecordKinds = @('Security 4656', 'Security 5145') }
     @{ Label = 'Access rights used'; Field = 'AccessList'; RecordKinds = @('Security 4662', 'Security 4663') }
@@ -1952,23 +1959,9 @@ $FieldLabels = @(
     @{ Label = 'File hashes'; Field = 'Hashes'; RecordKinds = @('Sysmon 23', 'Sysmon 26') }
     @{ Label = 'Module hashes'; Field = 'Hashes'; RecordKinds = @('Sysmon 7') }
     @{ Label = 'Process file hashes'; Field = 'Hashes'; RecordKinds = @('Sysmon 1') }
-    @{ Label = 'Record header process ID'; Field = 'Header/ProcessId'; RecordKinds = @(
-        'Application Error 1000', 'Application Hang 1002', 'FilterManager 6', 'MsiInstaller 1022', 'MsiInstaller 1033',
-        'MsiInstaller 11707', 'System 7009', 'Windows Error Reporting 1001', 'Windows PowerShell 400', 'Windows PowerShell 403',
-        'Windows PowerShell 600', 'Windows PowerShell 800'
-    ) }
+    @{ Label = 'Record header process ID'; Field = 'Header/ProcessId'; RecordKinds = @('') }
     @{ Label = 'Acting account SID'; Field = 'Header/UserId'; RecordKinds = @('Kernel-General 1', 'System 104', 'System 7045') }
-    @{ Label = 'Record header user SID'; Field = 'Header/UserId'; RecordKinds = @(
-        'PowerShell 4103', 'PowerShell 4104', 'PowerShell 4105', 'PowerShell 4106', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504'
-        'RDPClient 1024', 'RDPClient 1026', 'Security 4616', 'Security 4697', 'System 7035', 'System 7040', 'WinRM 6', 'WinRM 91', 'WinRM 142'
-        'WinRM 161'
-        'Windows PowerShell 800'
-    ) }
-    @{ Label = 'Record header user SID'; Field = 'Header/UserId'; RecordKinds = @(
-        'Application Error 1000', 'Application Hang 1002', 'FilterManager 6', 'MsiInstaller 1022', 'MsiInstaller 1033',
-        'MsiInstaller 11707', 'System 7009', 'Windows Error Reporting 1001', 'Windows PowerShell 400', 'Windows PowerShell 403',
-        'Windows PowerShell 600'
-    ) }
+    @{ Label = 'Record header user SID'; Field = 'Header/UserId'; RecordKinds = @('') }
     @{ Label = 'Helper class name'; Field = 'HelperClassName'; RecordKinds = @('Diagnostics-Networking 6100') }
     @{ Label = 'Host application'; Field = 'HostApplication'; RecordKinds = @(
         'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
@@ -12383,6 +12376,7 @@ function New-RunState {
         LogonSessions = @()         # the logon sessions (New-LogonSession); a List[object] once made
 
         # Stage 2: 2-logon-sessions/accounts
+        NameOfSid     = $null       # each account's name by its SID (Get-NameOfSid), once made
 
         # Stage 2: 2-active-windows/windows
         RunningPeriods = @()        # the host's running periods (New-HostSpan)
@@ -12437,7 +12431,7 @@ function New-RunState {
         # Stage 3: 5-jsonlines (none)
 
         # Stage 3: 4-accounts
-        AccountsCounts = $null      # @{ Windows; Periods; NoiseWindows; OwnSessions }, once written
+        AccountsCounts = $null      # @{ Windows; Periods; NoiseWindows; OwnSessions; NoBootLogons }, once written
 
         # Stage 3: 5-overview
         # (none: $Run.Warnings is stage 1's, each entry added with +=)
@@ -24713,7 +24707,8 @@ function Invoke-RowAccount {
     $specialValuesByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $valuesByIdentifier = Group-TableRow -Rows $IdentifierValues -Field 'Identifier'
     $isRefusedLogon = [System.Collections.Generic.Dictionary[string, bool]]::new() # by kind of action, each asked once
-    $nameOfSid = Get-NameOfSid -Sessions $Run.LogonSessions -WindowsOwnSids $WindowsOwnSids
+    $nameOfSid = Get-NameOfSid -Sessions $Run.LogonSessions -WindowsOwnSids $WindowsOwnSids -RecordsByKind $Run.RecordsByKind
+    $Run.NameOfSid = $nameOfSid
     foreach ($row in $Run.Rows) {
         $first = $row['Actions'][0]
         if (-not $isRefusedLogon.ContainsKey($first)) {
@@ -24744,8 +24739,10 @@ function Invoke-RowAccount {
 
 function Get-NameOfSid {
     # The name of each account by its SID: the first of the run's logon
-    # sessions to name it, else the fixed one of -WindowsOwnSids. Pure.
-    param($Sessions, $WindowsOwnSids)
+    # sessions to name it, else the fixed one of -WindowsOwnSids, else that
+    # of a record of the account's own creation, change, deletion or group
+    # listing: one created and never logged on has no other. Pure.
+    param($Sessions, $WindowsOwnSids, $RecordsByKind = $null)
     $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($session in $Sessions) {
         if ($session['Sid'] -ceq '' -or $session['Account'] -ceq '' -or $nameOfSid.ContainsKey($session['Sid'])) { continue }
@@ -24753,6 +24750,21 @@ function Get-NameOfSid {
     }
     foreach ($own in $WindowsOwnSids) {
         if ($own['Name'] -cne '' -and -not $nameOfSid.ContainsKey($own['Sid'])) { $nameOfSid[$own['Sid']] = $own['Name'] }
+    }
+    if ($null -eq $RecordsByKind) { return $nameOfSid }
+    foreach ($kind in 'Security 4720', 'Security 4741', 'Security 4738', 'Security 4742', 'Security 4722', 'Security 4724', 'Security 4725', 'Security 4726', 'Security 4743', 'Security 4798') {
+        if (-not $RecordsByKind.ContainsKey($kind)) { continue }
+        foreach ($record in $RecordsByKind[$kind]) {
+            $fields = $record['Fields']
+            $sid = $fields['TargetSid']
+            # A value the event repeats (a string[]) names no one account.
+            if ($sid -isnot [string] -or $sid -cnotlike 'S-1-*' -or $nameOfSid.ContainsKey($sid)) { continue }
+            $name = $fields['TargetUserName']
+            if ($name -isnot [string] -or $name -ceq '' -or $name -ceq '-') { continue }
+            $domain = $fields['TargetDomainName']
+            if ($domain -is [string] -and $domain -cne '' -and $domain -cne '-') { $name = $domain + '\' + $name }
+            $nameOfSid[$sid] = $name
+        }
     }
     return $nameOfSid
 }
@@ -25196,8 +25208,11 @@ function Get-RunningPeriod {
     # The host's running periods, by start: each from a start of the host to
     # the nearest stop before the next start, else to that start, its end not
     # recorded (inferred). One with neither after it keeps EndTicks -1: the
-    # input's last record is its end, which Invoke-ActiveWindow knows. Pure.
-    param([object[]]$Edges, $Occurrences)
+    # input's last record is its end, which Invoke-ActiveWindow knows. A
+    # resume at most -SameResumeSeconds after the one that starts a period, no
+    # stop between, is another record of it; one later is a resume of its own,
+    # since the host may have slept between with no record of it. Pure.
+    param([object[]]$Edges, $Occurrences, [int]$SameResumeSeconds = 0)
     $periods = [System.Collections.Generic.List[object]]::new()
     $hostEdges = @($Edges | Where-Object { $_['Reaches'] -ceq 'host' })
     $marks = Get-EdgeMark -Edges $hostEdges -Occurrences $Occurrences
@@ -25205,6 +25220,8 @@ function Get-RunningPeriod {
     $running = $null
     foreach ($mark in $marks) {
         $stops = $mark['Edge'] -ceq 'closes'
+        if ($null -ne $running -and $mark['Because'] -ceq 'resume' -and $running['StartBecause'] -ceq 'resume' -and
+            $mark['Place'] - $running['StartTicks'] -le $SameResumeSeconds * [TimeSpan]::TicksPerSecond) { continue }
         if ($null -ne $running) {
             Close-HostSpan -Span $running -Mark $mark -Known $stops
             $running = $null
@@ -25475,7 +25492,7 @@ function Invoke-ActiveWindow {
     $dated = Get-DatedOccurrence -Edges $WindowEdges -Occurrences $occurrences -Traces (Group-TableRow -Rows $Run.HeldTraces -Field 'Action') `
         -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') -TimeFields (Group-TableRow -Rows $TimeFields -Field 'RecordKind') `
         -UtcFields $hostClock.UtcFields -HostClock $hostClock
-    $Run.RunningPeriods = Get-RunningPeriod -Edges $WindowEdges -Occurrences $dated
+    $Run.RunningPeriods = Get-RunningPeriod -Edges $WindowEdges -Occurrences $dated -SameResumeSeconds $SameResumeSeconds
     foreach ($period in $Run.RunningPeriods) {
         if ($period.EndTicks -lt 0) { $period.EndTicks = [Math]::Max($period.StartTicks, $bounds.Last) }
     }
@@ -25613,6 +25630,8 @@ function Get-WindowAttribution {
     # the accounts alone: two active windows of one account are no difference.
     # -LogonRecordsFrom: the place of the input's first logon or logoff
     # record, -1 for none: a row before it that is in no active window says so.
+    # So does one whose boot is not established (Get-BootSpan): no logon
+    # session of that boot has an active window (Get-ActiveWindow).
     param($Rows, $ActiveWindows, [bool]$WrittenKnownUtc, [System.Collections.Generic.HashSet[string]]$HostEdges, [hashtable]$LockSeconds = @{},
         [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock))
     $noPlace = @{
@@ -25622,6 +25641,9 @@ function Get-WindowAttribution {
     $noLogonRecord = $noPlace.Clone()
     $noLogonRecord['Note'] = 'no dated Security 4624, 4634 or 4647 read from before this time'
     if ($LogonRecordsFrom -lt 0) { $noLogonRecord['Note'] = 'no dated Security 4624, 4634 or 4647 read' }
+    $noBoot = $noPlace.Clone()
+    $noBoot['Note'] = 'its boot is not established: it lies before the first record of the host''s System log'
+    if ($HostClock['LogStart'] -lt 0) { $noBoot['Note'] = 'its boot is not established: no System log of the host was read' }
     $placedByRecordTime = [System.Collections.Generic.HashSet[int]]::new()
     $placedByTaskChange = [System.Collections.Generic.Dictionary[int, object]]::new() # a row's position to the change's record
     $severalPlaces = [System.Collections.Generic.Dictionary[int, long[]]]::new() # a row's position to its places
@@ -25751,7 +25773,10 @@ function Get-WindowAttribution {
             if ($null -eq $answer) { $answer = Get-OpenWindowAttribution -Windows $windows -Open $open }
             $rowAnswer = $answer
         }
-        if ($rowAnswer['ActiveWindows'].Count -eq 0 -and ($LogonRecordsFrom -lt 0 -or $places[$k] -lt $LogonRecordsFrom)) { $rowAnswer = $noLogonRecord }
+        if ($rowAnswer['ActiveWindows'].Count -eq 0) {
+            if ($LogonRecordsFrom -lt 0 -or $places[$k] -lt $LogonRecordsFrom) { $rowAnswer = $noLogonRecord }
+            elseif ((Get-BootSpan -HostClock $HostClock -OrderTicks $places[$k]) -lt 0) { $rowAnswer = $noBoot }
+        }
         if ($placedByRecordTime.Contains($positions[$k])) {
             $rowAnswer = $rowAnswer.Clone()
             $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + 'time: active windows taken by when the record was written')
@@ -28102,6 +28127,22 @@ function Get-DescriptorValue {
     return $Value.Substring(0, $length) + '...'
 }
 
+function Get-LoneSidField {
+    # The fields that give the account acted on by its SID with no field for
+    # its name beside it, as a group's record does its member: a HashSet of
+    # "<kind of record>`n<field>". Pure.
+    param($FieldRoles)
+    $lone = [System.Collections.Generic.HashSet[string]]::new()
+    $named = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($role in $FieldRoles) {
+        if ($role['Party'] -cne 'account' -or $role['Side'] -cne 'acted-on') { continue }
+        if ($role['Form'] -ceq 'SID') { $null = $lone.Add($role['RecordKind'] + "`n" + $role['Field']) }
+        elseif ($role['Form'] -cin @('name', 'qualified name')) { $null = $named.Add($role['RecordKind']) }
+    }
+    $null = $lone.RemoveWhere({ param($field) $named.Contains(($field -csplit "`n")[0]) })
+    return ,$lone
+}
+
 function Get-RowDescriptor {
     # The row's Descriptor (ADR 0011): the phrase of its first action. A piece
     # takes the first of its fields, by FieldPlace, that a record of the row
@@ -28112,9 +28153,11 @@ function Get-RowDescriptor {
     # ($AttemptLabels) and until when last; a logon that got in directly after
     # refused ones, after how many, 'from there' where the phrase gives the
     # address, else from what the Host cell gives. Each match's addition goes on
-    # the end. -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds
-    # by Name. Pure.
-    param([hashtable]$Row, $Pieces, $ActionKinds)
+    # the end. An account given by its SID alone (-LoneSidFields,
+    # Get-LoneSidField's) has its name before it, where -NameOfSid holds one.
+    # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
+    # Pure.
+    param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null)
     $action = $Row['Actions'][0]
     $phrase = $ActionKinds[$action][0]['Label']
     $attempts = $Row['Attempts']
@@ -28143,6 +28186,9 @@ function Get-RowDescriptor {
                 }
             }
             if ($null -eq $value) { continue }
+            if ($null -ne $NameOfSid -and $NameOfSid.ContainsKey($value) -and $LoneSidFields.Contains($field['RecordKind'] + "`n" + $field['Field'])) {
+                $value = $NameOfSid[$value] + ' (' + $value + ')'
+            }
             if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
             $filled[$number] = @{ Place = $field['FieldPlace']; Replaces = $field['InsteadOfLabel']; Text = $field['Text'].Replace('{}', $value) }
         }
@@ -28273,8 +28319,10 @@ function Get-RowDetail {
     # that says nothing (Test-DetailValue) is left out. The tables:
     # $DetailFields and $DescriptorPieces by Action, $AttributionFields by
     # Action, $BroaderActions by Narrower, $FieldRoles, $SpecialValues,
-    # $TimeFields and $RecordKindTests by RecordKind, $ActionKinds by Name. Pure.
-    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null, $ValueMeanings = @{}, $ActionKinds = @{})
+    # $TimeFields and $RecordKindTests by RecordKind, $ActionKinds by Name. An
+    # account given by its SID alone has its name before it, as in the
+    # Descriptor (-NameOfSid, -LoneSidFields). Pure.
+    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null, $ValueMeanings = @{}, $ActionKinds = @{}, $NameOfSid = $null, $LoneSidFields = $null)
     $details = [System.Collections.Generic.List[object]]::new()
     $said = [System.Collections.Generic.HashSet[string]]::new()
 
@@ -28499,6 +28547,8 @@ function Get-RowDetail {
             if ($detail['Field'] -ceq 'LogonType' -and $ActionKinds.ContainsKey($Row['Actions'][0]) -and
                 $ActionKinds[$Row['Actions'][0]][0]['Label'].Contains('(logon type ' + $detail['Value'] + ')')) { continue }
             $detail['Value'] = $meaning + ' (' + $detail['Value'] + ')'
+        } elseif ($null -ne $NameOfSid -and $NameOfSid.ContainsKey($detail['Value']) -and $LoneSidFields.Contains($detail['RecordKind'] + "`n" + $detail['Field'])) {
+            $detail['Value'] = $NameOfSid[$detail['Value']] + ' (' + $detail['Value'] + ')'
         }
     }
     if ($null -eq $FieldLabels -or $FieldLabels.Count -eq 0) { return ,$details }
@@ -28517,6 +28567,7 @@ function Get-RowDetail {
                 }
             }
         }
+        if ([string]::IsNullOrEmpty($label)) { $null = $FieldLabels.TryGetValue("`n" + $detail['Field'], [ref]$label) } # of any kind
         if (-not [string]::IsNullOrEmpty($label)) {
             if ($detail['Via'] -cne '') { $label += ' (via ' + $detail['Via'] + ')' }
             $detail['Label'] = $label
@@ -28584,7 +28635,7 @@ function Get-WrittenDetail {
 
 function Get-FieldLabelTable {
     # $FieldLabels as Get-RowDetail looks a label up: a Dictionary of
-    # "<kind of record>`n<field>" to the label. Pure.
+    # "<kind of record>`n<field>" to the label, the kind '' for any. Pure.
     param($Rows)
     $labelOf = [System.Collections.Generic.Dictionary[string, string]]::new()
     foreach ($row in $Rows) { foreach ($kind in $row['RecordKinds']) { $labelOf[$kind + "`n" + $row['Field']] = $row['Label'] } }
@@ -28945,6 +28996,7 @@ function Invoke-TimelineOutput {
     $rolesByKind = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'
     $specialByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $fileNames = Get-FileNameCount -Files $Run.FilesToRead
+    $sidTables = @{ NameOfSid = $Run.NameOfSid; LoneSidFields = (Get-LoneSidField -FieldRoles $FieldRoles) }
 
     # Run by Sort-TimelineRow and Write-RowOutput, which see these
     # variables: theirs must not take the same names.
@@ -28954,6 +29006,7 @@ function Invoke-TimelineOutput {
         KindTests = (Group-TableRow -Rows $RecordKindTests -Field 'RecordKind'); FieldLabels = (Get-FieldLabelTable -Rows $FieldLabels)
         ValueMeanings = (Get-ValueMeaningTable -Rows $ValueMeanings); ActionKinds = $kindsByName
     }
+    $detailTables += $sidTables
     # The two texts a row was sorted by, kept until it is written, so that
     # they are made once: a hashtable is its own key, by reference.
     $tieTextOf = [System.Collections.Generic.Dictionary[object, string[]]]::new()
@@ -28968,7 +29021,7 @@ function Invoke-TimelineOutput {
     }
     $toParts = {
         param($row)
-        $descriptor = Get-RowDescriptor -Row (Get-ShownRow -Row $row) -Pieces $piecesByAction -ActionKinds $kindsByName
+        $descriptor = Get-RowDescriptor -Row (Get-ShownRow -Row $row) -Pieces $piecesByAction -ActionKinds $kindsByName @sidTables
         $details = $null
         if ($tieTextOf.ContainsKey($row)) {
             $source = $tieTextOf[$row][0]
@@ -29185,7 +29238,8 @@ function Format-Duration {
 
 function Get-SpanCaveat {
     # A span's caveats. A crash's own time is not recorded, but the input
-    # shows the crash: its End is when a later start wrote the record. Pure.
+    # shows the crash: its End is when a later start wrote the record. Times
+    # of which one alone is known to be UTC are not compared. Pure.
     param([hashtable]$Span)
     $subject = $Span['Kind']
     if ($Span['Name'] -cne '') { $subject += ' (' + $Span['Name'] + ')' }
@@ -29197,6 +29251,13 @@ function Get-SpanCaveat {
     if ($Span['EndBecause'] -ceq 'crash') { $caveats.Add('time: when the record was written; the action came before this time') }
     if (($null -ne $Span['Start'] -and $Span['Start']['AsWritten']) -or ($null -ne $Span['End'] -and $Span['End']['AsWritten'] -and $Span['EndBecause'] -cne 'crash')) {
         $caveats.Add('time: when the record was written; the action''s own time is not recorded')
+    }
+    if ($null -ne $Span['Start'] -and $null -ne $Span['Start']['Time'] -and $null -ne $Span['End'] -and $null -ne $Span['End']['Time'] -and
+        $Span['Start']['KnownUtc'] -eq $Span['End']['KnownUtc'] -and $Span['EndBecause'] -cne 'crash') {
+        $shown = $Span['End']['Time'].Ticks - $Span['Start']['Time'].Ticks
+        if ($shown -lt 0 -or [Math]::Abs($shown - ($Span['EndTicks'] - $Span['StartTicks'])) -ge $ClockChangedSeconds * [TimeSpan]::TicksPerSecond) {
+            $caveats.Add($subject + ': the host''s clock was changed inside it; Duration is the time that passed')
+        }
     }
     foreach ($time in $Span['Start'], $Span['End']) {
         if ($null -eq $time -or $null -eq $time['Time'] -or $time['KnownUtc']) { continue }
@@ -29332,7 +29393,10 @@ function Invoke-AccountsOutput {
     # and no row names it, to <host>_accounts-noise, in the run folder. Both
     # are named in the run log and counted in AccountsCounts: Windows, Periods
     # and NoiseWindows are the rows written; OwnSessions the logon sessions of
-    # Windows' own accounts, which open no active window.
+    # Windows' own accounts, which open no active window; NoBootLogons the
+    # logons of others whose boot is not established, whose sessions open none
+    # either. Each record of such a boot is a session of its own
+    # (Get-LogonSession), so those of a logon alone are counted.
     param([hashtable]$Run)
     $namedWindows = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($row in $Run.Rows) { foreach ($name in $row['ActiveWindows']) { $null = $namedWindows.Add($name) } }
@@ -29355,7 +29419,7 @@ function Invoke-AccountsOutput {
     }
     Write-RowOutput -Rows $rows -Files $files -ToParts $toParts
 
-    $counts = @{ Windows = 0; Periods = 0; NoiseWindows = 0; OwnSessions = 0 }
+    $counts = @{ Windows = 0; Periods = 0; NoiseWindows = 0; OwnSessions = 0; NoBootLogons = 0 }
     foreach ($row in $rows) {
         if ($row['Span']['Kind'] -ceq 'running period') { $counts.Periods++ }
         elseif ($row['DroppedBy'] -ceq '') { $counts.Windows++ }
@@ -29363,7 +29427,8 @@ function Invoke-AccountsOutput {
     }
     $sessionsBySid = Group-TableRow -Rows $Run.LogonSessions -Field 'Sid'
     foreach ($sid in $sessionsBySid.Keys) {
-        if ($null -ne (Test-WindowsOwnSid -Sid $sid -OwnSids $WindowsOwnSids)) { $counts.OwnSessions += $sessionsBySid[$sid].Count }
+        if ($null -ne (Test-WindowsOwnSid -Sid $sid -OwnSids $WindowsOwnSids)) { $counts.OwnSessions += $sessionsBySid[$sid].Count; continue }
+        foreach ($session in $sessionsBySid[$sid]) { if ($session['BootSpan'] -lt 0 -and $null -ne $session['Logon']) { $counts.NoBootLogons++ } }
     }
     $Run.AccountsCounts = $counts
 
@@ -30135,6 +30200,9 @@ function Get-AccountsLine {
         }
         & $add 'running periods' '' $AccountsCounts['Periods'] ''
         & $add 'logon sessions of Windows'' own accounts' 'they open no active window' $AccountsCounts['OwnSessions'] 'the kind of SID'
+        if ($AccountsCounts['NoBootLogons'] -gt 0) {
+            & $add 'other accounts'' logons whose boot is not established' 'their sessions open no active window: the host''s System log read does not reach them' $AccountsCounts['NoBootLogons'] ''
+        }
     }
     & $add 'rows attributed by active window' 'their accounts were active then, not named by the records' $RowsByWindow ''
     if ($LockStatement -cne '') { & $add 'locks and disconnects' $LockStatement $null '' }

@@ -282,10 +282,13 @@ searching, not reading, so it takes no time on row heights or colour
   the knowledge base does not say is in Details, labelled so, and names
   nobody (amended 2026-12-22). An account a record gives by its SID
   alone is written by the name a logon of the same SID in the input
-  gives, else by its SID (added 2026-12-22). Any other row whose
-  records name no account is attributed by active window: every account
-  with an active window containing the row's time. The accounts of
-  Windows itself (SYSTEM, the service accounts, anonymous logon, the
+  gives, else by that of a record of the account's own creation,
+  change, deletion or group listing, else by its SID; a group's member
+  given so has its name before the SID, `name (SID)`, in Descriptor and
+  Details too (added 2026-12-22, extended 2026-12-22). Any other row
+  whose records name no account is attributed by active window: every
+  account with an active window containing the row's time. The accounts
+  of Windows itself (SYSTEM, the service accounts, anonymous logon, the
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names
   one as acting, it is the attribution as any other (added 2026-12-22).
@@ -297,39 +300,40 @@ searching, not reading, so it takes no time on row heights or colour
   record of that change names, else the accounts active at that change;
   never the account it ran as, nor those active at the run. Where the
   change cannot be tied to the run the attribution is `not determined
-  (...)`, and so it is where that change is an update that names nobody,
-  with its time: the system updates tasks by itself. An update written
-  with the task's creation counts as the creation (added 2026-12-22). A service's start, a start that timed out
-  and a driver's load are likewise put down to whoever installed or
-  last changed the service or driver, never to the accounts active
-  then; no tie to that act is built yet, so each is `not determined
-  (...)` (added 2026-12-22). A service's stop or unexpected end is `not
-  determined (...)` too: its records do not show who or what ended it
-  (added 2026-12-22). So are these, which the system may have carried
-  out by itself, where the records name nobody: a WMI provider's start,
+  (...)`, and so it is where that change is an update that names
+  nobody, with its time: the system updates tasks by itself. An update
+  written with the task's creation counts as the creation (added
+  2026-12-22). A service's start, a start that timed out and a driver's
+  load are likewise put down to whoever installed or last changed the
+  service or driver, never to the accounts active then; no tie to that
+  act is built yet, so each is `not determined (...)` (added
+  2026-12-22). A service's stop or unexpected end is `not determined
+  (...)` too: its records do not show who or what ended it (added
+  2026-12-22). So are these, which the system may have carried out by
+  itself, where the records name nobody: a WMI provider's start,
   PowerShell's engine, providers and runspaces changing state, an
   application's error or hang and its report, an antimalware scan,
   detection or failed update, a failed WinRM operation or connection, a
   synchronisation of the clock or a change of its time zone bias, a
   wireless network's connection, an unclean stop of the operating
   system with the restart after it, a scheduled task's update, a
-  service's start type changed, and an installation or a software update
-  finished, failed or not (added 2026-12-22). Any other installing,
-  creating, changing or deleting of something is an act, put down to the
-  accounts active then where no record names one: antimalware
-  protection turned off is one such (added 2026-12-22). A process keeps
-  the account its record names, and a service or batch logon the
-  account that logged on, until a tie shows who set up the task or
-  service behind it (added 2026-12-22). A row whose time is of unknown
-  zone is placed among the active windows by its record-written time,
-  where that is UTC, with a caveat; a row that cannot be placed among
-  them is `not determined (...)`. Where the host's clock was set back
-  over a row's time and its log does not say which of two times it was,
-  the accounts active at either are named, with a caveat where they
-  differ (added 2026-12-22). Attribution by active window comes after
-  the noise rules, so no noise rule tests an account attributed that
-  way. An active window puts its account forward whether or not a noise
-  rule dropped its logon's row: dropping a row never changes an
+  service's start type changed, and an installation or a software
+  update finished, failed or not (added 2026-12-22). Any other
+  installing, creating, changing or deleting of something is an act,
+  put down to the accounts active then where no record names one:
+  antimalware protection turned off is one such (added 2026-12-22). A
+  process keeps the account its record names, and a service or batch
+  logon the account that logged on, until a tie shows who set up the
+  task or service behind it (added 2026-12-22). A row whose time is of
+  unknown zone is placed among the active windows by its record-written
+  time, where that is UTC, with a caveat; a row that cannot be placed
+  among them is `not determined (...)`. Where the host's clock was set
+  back over a row's time and its log does not say which of two times it
+  was, the accounts active at either are named, with a caveat where
+  they differ (added 2026-12-22). Attribution by active window comes
+  after the noise rules, so no noise rule tests an account attributed
+  that way. An active window puts its account forward whether or not a
+  noise rule dropped its logon's row: dropping a row never changes an
   attribution (amended 2026-12-22: such an active window gave none).
 - **Refused logons** (added 2026-12-22). Attempts that follow one
   another from one place, for one account, of one logon type and refused
@@ -644,41 +648,50 @@ searching, not reading, so it takes no time on row heights or colour
   and likewise for Start. Where the next boot or a crash closed it, End
   is the time of that record, with a caveat. Duration is `d.hh:mm:ss`, a
   part of a second cut, for a crash to just before the next boot, since
-  its record is written after that boot, or the token of the start or end that has no
-  time (added 2026-12-22). An active
-  window opens at a logon, unlock, resume, reconnect or switch back,
-  and closes at a lock, sleep or hibernate, disconnect, switch away,
-  logoff, shutdown or crash; a reconnect starts a new active window in
-  the same logon session. With no closing record, an active window ends
-  at the next shutdown, boot or sleep the input shows; with none, its
-  end is not determined and it runs to the input's last record for
-  attribution, saying so; likewise with no opening record. A resume
-  reopens the active windows the sleep closed, not one locked or
-  disconnected before it. At a boot, with no stop shown before it, a
-  caveat says that the active window's own end is not recorded. A crash
-  is recorded at the next start, and its row's caveat on its time says
-  that it came before then. Every logon session opens active windows,
-  bar those of Windows' own accounts, told by their SID, whose logon
-  sessions the overview counts (amended
+  its record is written after that boot, or the token of the start or
+  end that has no time (added 2026-12-22). Where the host's clock was
+  changed inside a span, so that End less Start is not its Duration (by
+  a minute or more, or End before Start), a caveat says so: Duration is
+  the time that passed (added 2026-12-22). Two records of one resume,
+  at most 10 s apart with no stop between, start one running period;
+  further apart, the first period ends at the second resume, its end
+  not recorded (added 2026-12-22). An active window opens at a logon,
+  unlock, resume, reconnect or switch back, and closes at a lock, sleep
+  or hibernate, disconnect, switch away, logoff, shutdown or crash; a
+  reconnect starts a new active window in the same logon session. With
+  no closing record, an active window ends at the next shutdown, boot
+  or sleep the input shows; with none, its end is not determined and it
+  runs to the input's last record for attribution, saying so; likewise
+  with no opening record. A resume reopens the active windows the sleep
+  closed, not one locked or disconnected before it. At a boot, with no
+  stop shown before it, a caveat says that the active window's own end
+  is not recorded. A crash is recorded at the next start, and its row's
+  caveat on its time says that it came before then. Every logon session
+  opens active windows, bar those of Windows' own accounts, told by
+  their SID, whose logon sessions the overview counts (amended
   2026-12-22). A network logon session that its logoff alone shows
   (logon type 3, no logon record read) opens none before the input's
   first Security record, since no record shows it on the host before
-  then (added 2026-12-22). The logon records written beside a reconnect, a switch
-  back or an unlock begin no logon session, and nor does a logon whose
-  logon ID recurs from one session to the next, so that no end can be
-  tied to it; each keeps its row. A
-  lock, disconnect, switch away or user-initiated logoff that names one
-  of a pair of linked logons closes the active windows of both. Where
-  no Security 4800 or 4801 was read, the overview says once that an
-  active window may run through a lock (added 2026-12-21), and likewise
-  for a disconnect without Security 4778 or 4779, with the number of
-  LocalSessionManager 24 and 25 records where any was read: they close
-  and open no active window by themselves (added 2026-12-22). Where a
-  noise rule drops a logon session's logon row, its active windows go
-  to the accounts noise file instead, bar one that a row's Attribution
-  names, which stays in the accounts output, where that name is looked
-  up (amended 2026-12-22: they gave no row attribution by active
-  window); a row with an indicator match is never dropped.
+  then (added 2026-12-22). A logon session whose boot is not
+  established opens none; the overview counts such logons, Windows' own
+  accounts' aside, and a row of that time that no active window
+  contains says that its boot is not established (added 2026-12-22).
+  The logon records written beside a reconnect, a switch back or an
+  unlock begin no logon session, and nor does a logon whose logon ID
+  recurs from one session to the next, so that no end can be tied to
+  it; each keeps its row. A lock, disconnect, switch away or
+  user-initiated logoff that names one of a pair of linked logons
+  closes the active windows of both. Where no Security 4800 or 4801 was
+  read, the overview says once that an active window may run through a
+  lock (added 2026-12-21), and likewise for a disconnect without
+  Security 4778 or 4779, with the number of LocalSessionManager 24 and
+  25 records where any was read: they close and open no active window
+  by themselves (added 2026-12-22). Where a noise rule drops a logon
+  session's logon row, its active windows go to the accounts noise file
+  instead, bar one that a row's Attribution names, which stays in the
+  accounts output, where that name is looked up (amended 2026-12-22:
+  they gave no row attribution by active window); a row with an
+  indicator match is never dropped.
 - **The contract**: the column names and their order, every format
   above, the JSON Lines keys, those inside Details, `Records`,
   `Indicators not tested`, `Attempts` and `Refused before` and the
