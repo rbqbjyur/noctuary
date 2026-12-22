@@ -15128,7 +15128,7 @@ function New-LogonSession {
         BootSpan   = $BootSpan # int: the boot span the ID names it in; -1 where not established, the session then of one record alone
         Account    = ''        # string: 'CORP\anna', or 'anna' where no record gives the domain
         Sid        = ''        # string: that account's SID, '' where none of its records gives one
-        LogonType  = ''        # string: the logon's LogonType as written, '' with no logon record
+        LogonType  = ''        # string: its 4624's LogonType as written, with no 4624 its 4634's; '' where that record gives none
         Twin       = $null     # hashtable or $null: the logon session of the linked pair's other logon ID
         SourceHost = ''        # string: its LogonRow's OtherSide where ExaminedSide is 'destination', else ''
         Logon      = $null     # hashtable or $null: its 4624, an event record
@@ -18661,6 +18661,11 @@ function Get-LogonSession {
             # logon's own is paired below.
             if ($naming['Ends'] -and $null -eq $session['Logon'] -and ($null -eq $session['End'] -or $record['OrderTicks'] -lt $session['End']['OrderTicks'])) {
                 $session['End'] = $record
+            }
+            # With no logon record, the logon type is its 4634's: no other
+            # record that names a logon session gives one.
+            if ($null -eq $session['Logon'] -and $session['LogonType'] -ceq '' -and $fields.ContainsKey('LogonType') -and $fields['LogonType'] -is [string]) {
+                $session['LogonType'] = $fields['LogonType']
             }
             # The SID, alone: of the first of its records read that gives one.
             if ($session['Sid'] -ceq '' -and $naming['Sid'] -cne '' -and $fields.ContainsKey($naming['Sid']) -and $fields[$naming['Sid']] -is [string]) {
