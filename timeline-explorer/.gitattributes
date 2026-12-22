@@ -1,0 +1,3 @@
+# TLEFilePlugins' files stay byte for byte as its commit has them
+third-party/TLEFilePlugins/LICENSE -text
+third-party/TLEFilePlugins/**/*.cs -text

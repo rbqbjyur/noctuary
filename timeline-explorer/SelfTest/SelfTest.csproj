@@ -1,0 +1,21 @@
+<!--
+  SPDX-License-Identifier: 0BSD
+  Copyright (C) 2026 by outis
+
+  The plugin's self-test (Program.cs), on .NET 10 and the packages' .NET
+  builds, as Timeline Explorer 2026.11.0 runs a plugin.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../third-party/TLEFilePlugins/ITLEFileSpec/ITLEFileSpec.csproj" />
+    <PackageReference Include="CsvHelper" Version="34.1.0" />
+    <PackageReference Include="Serilog" Version="4.4.0" />
+  </ItemGroup>
+</Project>
