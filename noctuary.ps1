@@ -229,7 +229,8 @@ $ShellStartArguments = @{
 #   Form   - 'hashtable' (the table is one hashtable) or 'rows' (an array
 #            of hashtables, each a row)
 #   Fields - each field the table or each row must hold, and its type:
-#            'string', or 'string-or-null'. No other field is allowed.
+#            'string', 'string-or-null', 'integer' or 'boolean'. No other
+#            field is allowed.
 # $ExitCodes has no shape: the exit path reads it to report this check's
 # failure, so its Pester tests check it instead.
 $TableShapes = @{
@@ -293,6 +294,15 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Answer = 'string'; Text = 'string' }
     }
+    # Change 1-tool-output
+    ToolOutputKeys = @{
+        Form   = 'rows'
+        Fields = @{ Tool = 'string'; Key = 'string'; Type = 'string'; Always = 'boolean' }
+    }
+    # Change 1-recmd
+
+    # Change 1-evtx-run
+
 }
 
 # Change 1-tools: the tools 2.0.0 runs (ADR 0009), one row a tool.
@@ -492,6 +502,73 @@ $FreeSpaceChoices = @(
 $ConsoleModeQuickEdit = 0x40
 $ConsoleModeExtendedFlags = 0x80
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
+
+# Change 1-tool-output.
+# The keys of each JSON line the tools write, as tested (ADR 0009, "The
+# output's form"; ADR 0010): a line with another key, without one that is
+# always there, or with a value of another type is not read, and fails its
+# file. One row a key:
+#   Tool   - the tool's name, as $ToolTable gives it
+#   Key    - the key, letter case included
+#   Type   - 'text', 'text-or-null', 'number' (whole) or 'true-or-false'
+#   Always - whether every line holds it
+# EvtxECmd's plain JSON, with --rr (the knowledge base at c2d47083: read
+# from the code of 2026.11.0, inferred): a key whose value is null is left
+# out, none is written as null. Not shown for 2026.12.0, which takes a later
+# version of the library that writes the JSON, not read. RECmd's
+# batch JSON (run, 2026.11.0): the same 15 keys in every line, a null written
+# as null; whether a line can hold another or lack one is an open question.
+$ToolOutputKeys = @(
+    @{ Tool = 'EvtxECmd'; Key = 'RecordNumber'; Type = 'number'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'EventRecordId'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'TimeCreated'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'EventId'; Type = 'number'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'Level'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'Provider'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'Channel'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'ProcessId'; Type = 'number'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'ThreadId'; Type = 'number'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'Computer'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'ChunkNumber'; Type = 'number'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'UserId'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'MapDescription'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'UserName'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'RemoteHost'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'PayloadData1'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'PayloadData2'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'PayloadData3'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'PayloadData4'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'PayloadData5'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'PayloadData6'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'ExecutableInfo'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'HiddenRecord'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'Keywords'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'ExtraDataOffset'; Type = 'number'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'Payload'; Type = 'text'; Always = $true }
+    @{ Tool = 'EvtxECmd'; Key = 'RenderingInfo'; Type = 'text'; Always = $false }
+    @{ Tool = 'EvtxECmd'; Key = 'Recovered'; Type = 'text'; Always = $false }
+    @{ Tool = 'RECmd'; Key = 'HivePath'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'HiveType'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'Description'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'Category'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'KeyPath'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'ValueName'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'ValueType'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'ValueData'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'ValueData2'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'ValueData3'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'Comment'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'Recursive'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'Deleted'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'LastWriteTimestamp'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd'; Key = 'PluginDetailFile'; Type = 'text-or-null'; Always = $true }
+)
+
+# Change 1-recmd.
+
+# Change 1-evtx-run.
+
 #endregion CONFIG
 
 #region KNOWLEDGE
@@ -593,7 +670,7 @@ $KnowledgeGaps = @(
         Item    = 'evtxrun-json-unreadable-time-line'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build; statement at 2026.11.0, extrapolated to 2026.12.0'
+        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build; statement at 2026.11.0 only: 2026.12.0 takes a later version of the library that writes the JSON (ServiceStack.Text 10.5.0), not read, so the JSON is not shown there'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -1062,6 +1139,12 @@ function New-RunState {
         # Change 1-prompts
         ConsoleModeFound = $null    # the console's input mode as found, while QuickEdit is cleared; else $null
         FieldsBeforeRunLog = @()    # run-log fields from before run.log is open, @{ Label; Value }, for Write-RunRecord
+        # Change 1-tool-output
+        ToolOutputs   = @()         # what was read of each file, one record a file and reading (New-ToolOutput)
+        # Change 1-recmd
+        HiveRecords   = @()         # the registry values read (New-ToolRecord), a dirty hive's two readings made one
+        # Change 1-evtx-run
+        EventRecords  = @()         # the event records kept (New-ToolRecord)
     }
 }
 
@@ -1223,6 +1306,8 @@ function Test-FieldValue {
     param($Value, [string]$FieldType)
     if ($FieldType -eq 'string') { return ($Value -is [string]) }
     if ($FieldType -eq 'string-or-null') { return ($null -eq $Value -or $Value -is [string]) }
+    if ($FieldType -eq 'integer') { return ($Value -is [int] -or $Value -is [long]) }
+    if ($FieldType -eq 'boolean') { return ($Value -is [bool]) }
     throw ('$TableShapes names a field type it does not define: ''{0}''' -f $FieldType)
 }
 
@@ -4880,6 +4965,120 @@ function Format-ToolRunOutcome {
 }
 #endregion FUNCTIONS: Tools
 
+#region FUNCTIONS: ToolOutput
+# Change 1-tool-output: one line of a tool's JSON read against the form
+# tested ($ToolOutputKeys), and the two records the readers hand on: what was
+# read of each file (New-ToolOutput), and each record kept (New-ToolRecord).
+
+function Get-ToolOutputForm {
+    # The keys tested of one tool's lines, by name, letter case included. Pure.
+    param([string]$Tool, [object[]]$Keys)
+    $form = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($key in $Keys) { if ($key['Tool'] -eq $Tool) { $form.Add($key['Key'], $key) } }
+    if ($form.Count -eq 0) { throw ('no output form is known for {0}' -f $Tool) }
+    return $form
+}
+
+function ConvertFrom-ToolOutputLine {
+    # One line of a tool's JSON as @{ Values; Problem }: its keys to their
+    # values, or $null and why the line is not of the form tested. A problem
+    # names a key, never a value: a value is evidence. Pure.
+    param([string]$Line, [System.Collections.Generic.Dictionary[string, object]]$Form)
+    try {
+        $parsed = ConvertFrom-Json -InputObject $Line -ErrorAction Stop
+    } catch {
+        return @{ Values = $null; Problem = 'not a line of JSON' }
+    }
+    if ($parsed -isnot [System.Management.Automation.PSCustomObject]) { return @{ Values = $null; Problem = 'not a JSON object' } }
+    $values = @{}
+    foreach ($property in $parsed.PSObject.Properties) {
+        if (-not $Form.ContainsKey($property.Name)) {
+            return @{ Values = $null; Problem = ('a key of no tested form: ''{0}''' -f $property.Name) }
+        }
+        $type = $Form[$property.Name]['Type']
+        if (-not (Test-ToolOutputValue -Value $property.Value -Type $type)) {
+            return @{ Values = $null; Problem = ('the key {0} is not {1}' -f $property.Name, $type) }
+        }
+        $values[$property.Name] = $property.Value
+    }
+    foreach ($key in $Form.Values) {
+        if ($key['Always'] -and -not $values.ContainsKey($key['Key'])) {
+            return @{ Values = $null; Problem = ('the key {0} is missing' -f $key['Key']) }
+        }
+    }
+    return @{ Values = $values; Problem = $null }
+}
+
+function Test-ToolOutputValue {
+    # Whether a value read from JSON is of a type of $ToolOutputKeys. Pure.
+    param($Value, [string]$Type)
+    if ($Type -eq 'text') { return ($Value -is [string]) }
+    if ($Type -eq 'text-or-null') { return ($null -eq $Value -or $Value -is [string]) }
+    if ($Type -eq 'number') { return ($Value -is [int] -or $Value -is [long]) }
+    if ($Type -eq 'true-or-false') { return ($Value -is [bool]) }
+    throw ('$ToolOutputKeys names a type it does not define: ''{0}''' -f $Type)
+}
+
+function ConvertFrom-ToolTimeText {
+    # The time a tool's JSON gives as yyyy-MM-ddTHH:mm:ss.fffffffZ, to the
+    # tick and of kind Utc; $null for any other text, never a guess. Pure.
+    param([string]$Text)
+    $time = [DateTime]::MinValue
+    $styles = [System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal
+    if ([DateTime]::TryParseExact($Text, "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", [System.Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$time)) {
+        return $time
+    }
+    return $null
+}
+
+function Get-PathInRunFolder {
+    # A path below the run folder, from the run folder: how the outputs name
+    # a tool's output file (ADR 0011, Records). Pure.
+    param([string]$RunFolder, [string]$Path)
+    $prefix = $RunFolder.TrimEnd('\') + '\'
+    if (-not $Path.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw ('{0} is not in the run folder' -f $Path) }
+    return $Path.Substring($prefix.Length)
+}
+
+function New-ToolOutput {
+    # A record of $Run.ToolOutputs: what was read of one file in one reading.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$File, [string]$Reading, [string]$OutputFile, [hashtable]$ToolRun)
+    return @{
+        File            = $File       # the file read: its record in $Run.FilesToRead
+        Reading         = $Reading    # 'event log', 'replayed', 'unreplayed' or 'clean'
+        OutputFile      = $OutputFile # the tool's output file, from the run folder; several files can share one
+        ToolRun         = $ToolRun    # the process that wrote it: its record in $Run.ToolRuns
+        Lines           = 0           # this file's lines in it
+        Kept            = 0           # of those: kept as records
+        LeftOutByEvent  = 0           # of those: left out by noctuary, not an event it reads
+        LeftOutByWindow = 0           # of those: left out by noctuary, outside the date window
+        Problems        = @()         # of those: not of the form tested, '<line>: <why>'
+    }
+}
+
+function New-ToolRecord {
+    # One record a tool wrote, as every later step reads it.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Tool, [hashtable]$File, [string]$OutputFile, [long]$Line, [hashtable]$Values, [string]$TimeKey)
+    $timeText = $Values[$TimeKey]
+    return @{
+        Tool            = $Tool       # the tool that wrote it
+        File            = $File       # the file it is from: its record in $Run.FilesToRead
+        OutputFile      = $OutputFile # its place in the tool output: the file, from the run folder,
+        Line            = $Line       # and the line, from 1
+        AlsoAt          = $null       # its place in the other reading of a dirty hive, @{ OutputFile; Line }, where that holds it too
+        ValueSource     = $null       # a registry value's: which reading of its hive holds it (change 1-recmd); $null for an event record
+        Values          = $Values     # the tool's keys to their values, as written; a key the tool left out is not in it
+        TimeText        = $timeText   # the record's own time as the tool wrote it, or $null
+        TimeUtc         = $(if ($null -ne $timeText) { ConvertFrom-ToolTimeText -Text $timeText }) # the same as a DateTime; $null where none was written, or not in the form tested
+        WindowPlacement = $null       # 'Inside' or 'Outside' the date window by that time, 'NoTime' where it has none; $null with no date window
+    }
+}
+#endregion FUNCTIONS: ToolOutput
+
 #region FUNCTIONS: DateWindow
 # Change 1-date-window: the date window (ADR 0004). The analyst gives each
 # bound, both optional, as text; New-DateWindow checks them once, at the
@@ -5039,6 +5238,24 @@ function Format-DateWindowTime {
     return $Utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", [Globalization.CultureInfo]::InvariantCulture)
 }
 #endregion FUNCTIONS: DateWindow
+
+#region FUNCTIONS: Hives
+# Change 1-recmd: the hives read with RECmd.
+
+function Invoke-HiveReading {
+    # The step 'reading the hives'.
+    param([hashtable]$Run)
+}
+#endregion FUNCTIONS: Hives
+
+#region FUNCTIONS: EventLogs
+# Change 1-evtx-run: the event logs read with EvtxECmd.
+
+function Invoke-EventLogReading {
+    # The step 'reading the event logs'.
+    param([hashtable]$Run)
+}
+#endregion FUNCTIONS: EventLogs
 
 #region FUNCTIONS: Processing
 # Change 1-processing: running the tools and judging their output per file.
@@ -5238,6 +5455,8 @@ try {
     Invoke-RunStep 'choosing the files to read' { Invoke-FileChoice -Run $Run }
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $Run.KindsInInput }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
+    Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
+    Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }
     Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.
