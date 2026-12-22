@@ -4791,19 +4791,19 @@ function Invoke-ToolProcess {
     $outputFile = $null
     $errorFile = $null
     $copies = @()
-    try {
-        $outputFile = [System.IO.File]::Open($StandardOutputPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
-        $errorFile = [System.IO.File]::Open($StandardErrorPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
-        $process = New-Object System.Diagnostics.Process
-        $process.StartInfo = New-ToolStartInfo -ProgramPath $ProgramPath -ArgumentLine $record.ArgumentLine -WorkingFolder $WorkingFolder
-    } catch {
-        $record.Error = Get-ErrorMessage $_.Exception
-        foreach ($stream in @($outputFile, $errorFile, $process)) { if ($null -ne $stream) { $stream.Dispose() } }
-        Write-RunLogField 'Tool ended' ('{0}: not started: {1}' -f $ToolName, $record.Error)
-        return $record
-    }
     $stopCause = 'the run stopping'
     try {
+        # The console files opened inside the block whose finally closes
+        # them: one left open keeps the working folder from being removed.
+        try {
+            $outputFile = [System.IO.File]::Open($StandardOutputPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+            $errorFile = [System.IO.File]::Open($StandardErrorPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+            $process = New-Object System.Diagnostics.Process
+            $process.StartInfo = New-ToolStartInfo -ProgramPath $ProgramPath -ArgumentLine $record.ArgumentLine -WorkingFolder $WorkingFolder
+        } catch {
+            $record.Error = Get-ErrorMessage $_.Exception
+            return $record
+        }
         # Start() inside the block whose finally stops and records the tool,
         # so that a stop of the run landing just after it is still acted on.
         try {
@@ -4860,6 +4860,7 @@ function Invoke-ToolProcess {
         if ($started) {
             Write-RunLogField 'Tool ended' (Format-ToolRunOutcome -Record $record)
         } else {
+            if ($null -eq $record.Error) { $record.Error = $stopCause }
             Write-RunLogField 'Tool ended' ('{0}: not started: {1}' -f $ToolName, $record.Error)
         }
     }
