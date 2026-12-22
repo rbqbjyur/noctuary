@@ -229,7 +229,9 @@ time on provenance alone.
   hive whose logs are not in the input is read as it is (RECmd given
   `--nl true`, without which it refuses the hive and exits 1: the
   knowledge base, run, at `2a97852`), with the caveat "read from a hive
-  whose transaction logs were not in the input" on what rests on it,
+  RECmd found no transaction logs for" on what rests on it (amended
+  2026-12-21: it said the logs were not in the input, which RECmd's line
+  does not show, since it passes over a log of 0 bytes too),
   and processing WARN. The same applies to each tool that reads hives.
 - **The evidence.** No input is hashed again after a tool's run. No
   output path the run gives a tool may name a staged input or lie in a
