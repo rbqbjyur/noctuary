@@ -1,4 +1,3 @@
-# A TRY, NOT TO LAND: every generated table put into a copy of the script. Not reviewed.
 # SPDX-License-Identifier: 0BSD
 # Copyright (C) 2026 by outis
 #Requires -Version 5.1
@@ -124,6 +123,10 @@
     from. It is read as data, never run. The script holds its SHA-256: a run
     without it, or with another file of that name, is STOPPED before any
     input is read, so the two are kept, and replaced, together.
+
+    An input is refused for what it holds too, once the run folder exists:
+    two or more collections, a split zip not complete or not in order, or no
+    event log and no registry hive this release reads.
 
     A run that stops before its run folder exists (a refusal, the language
     mode, the rules file, a table not in its shape) says why on the console
@@ -16728,7 +16731,7 @@ function Select-FileToRead {
 function Invoke-FileChoice {
     # The step 'choosing the files to read': keeps the files in
     # $Run.FilesToRead and their kinds in $Run.KindsInInput, for the tools.
-    # Reads no file.
+    # Reads no file. Throws where there is none to read (ADR 0003).
     param([hashtable]$Run)
     # CollectionRoot may be absent from the intake: $null is then taken as ''.
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
@@ -16743,6 +16746,13 @@ function Invoke-FileChoice {
         '{0}: {1}' -f $role, (Format-Count $ofRole.Count)
     })
     Write-RunLogField 'Files to read' ($counts -join "`n")
+    if ($Run.FilesToRead.Count -gt 0) { return }
+    $notListed = ''
+    if ($Run.Intake.Unlisted.Count -gt 0) {
+        $notListed = "`nfolders that could not be listed: {0}, the first:`n  {1}" -f (Format-Count $Run.Intake.Unlisted.Count), $Run.Intake.Unlisted[0]
+    }
+    throw ("{0}`nholds no event log and no registry hive this release reads:`ngive the path of a collection, or of the logs and hives{1}" -f
+        $Run.Intake.InputPath, $notListed)
 }
 
 function New-Crc32Stream {
@@ -19257,8 +19267,9 @@ function Format-FileOutcome {
 function Invoke-ProcessingCheck {
     # The step 'judging the processing': each file a tool is run for gets one
     # outcome, and Processing's status is the worst of them, FAIL too where
-    # something failed that is put to no one file. An input with no file to
-    # read is a FAIL: nothing was read that a pass could rest on.
+    # something failed that is put to no one file. With no file judged it is
+    # a FAIL: nothing was read that a pass could rest on. An input with none
+    # to read stops the run before (Invoke-FileChoice).
     param([hashtable]$Run)
     $runProblems = New-Object 'System.Collections.Generic.List[string]'
     $outcomes = New-Object 'System.Collections.Generic.List[object]'
