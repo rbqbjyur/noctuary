@@ -18968,7 +18968,7 @@ function Get-RowAccount {
         return New-AccountAnswer -Basis 'not determined' -Note 'the input does not show when the task was created or last changed'
     }
     if ($Row['ExaminedSide'] -ceq 'destination') {
-        return New-AccountAnswer -Basis 'not determined' -Note 'the action came from another host; its records name no account'
+        return New-AccountAnswer -Basis 'not determined' -Note 'the action came from another host; its records do not say who acted'
     }
     return New-AccountAnswer -Basis ''
 }
@@ -18976,9 +18976,9 @@ function Get-RowAccount {
 function Get-RefusedLogonAccount {
     # The same answer for a refused logon: the account that asked for it,
     # where its 4625 shows that to be a person's; none, and a record's data
-    # could not be read; none, and the attempt came from another host, named
-    # or not. The account tried is never the answer. A requester is a
-    # person's where its logon ID is a number that $IdentifierValues has
+    # could not be read; none, and the examined host is the destination, the
+    # source named or not. The account tried is never the answer. A requester
+    # is a person's where its logon ID is a number that $IdentifierValues has
     # neither as none nor as recurring, which are the host's and the service
     # accounts'. A service account with a logon session of its own that
     # passes on another's attempt reads as a person's: no value tells it. Pure.
@@ -19001,7 +19001,10 @@ function Get-RefusedLogonAccount {
         return New-AccountAnswer -Basis 'not determined' -Note 'the record''s data could not be read'
     }
     if ($Row['ExaminedSide'] -cne 'destination') { return New-AccountAnswer -Basis '' }
-    return New-AccountAnswer -Basis 'not determined' -Note 'the action came from another host; its records name no account'
+    if ($Row['OtherSide'] -ceq '?') {
+        return New-AccountAnswer -Basis 'not determined' -Note 'its records do not say where it came from or who acted'
+    }
+    return New-AccountAnswer -Basis 'not determined' -Note 'the action came from another host; its records do not say who acted'
 }
 
 function New-AccountAnswer {
