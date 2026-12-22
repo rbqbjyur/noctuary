@@ -1,16 +1,18 @@
+# A TRY, NOT TO LAND: every generated table put into a copy of the script. Not reviewed.
 # SPDX-License-Identifier: 0BSD
 # Copyright (C) 2026 by outis
 #Requires -Version 5.1
 
 <#
 .SYNOPSIS
-    noctuary 2.0.0-dev: the triage analyser's command line, input listing,
-    intake check, tool runs and verdict. It writes no timeline yet.
+    noctuary 2.0.0-dev: runs the EZ tools over one Windows host's triage
+    collection and writes a timeline of actions with attribution, indicator
+    matches and ATT&CK techniques, an accounts output and an overview.
 .DESCRIPTION
-    A run checks that PowerShell runs in FullLanguage mode and that each
-    of the script's tables has its shape, reads its command line and the
-    date window or asks for them, compiles its helpers, checks where the
-    input and the output parent lead, creates the run folder
+    A run checks that PowerShell runs in FullLanguage mode, reads its rules
+    file, checks that each of its tables has its shape, reads its command
+    line and the date window or asks for them, compiles its helpers, checks
+    where the input and the output parent lead, creates the run folder
     noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes run.log there
     (what ran, the knowledge it carries, when, by whom, where and on what),
     lists the input, recognising a Velociraptor Windows.Triage.Targets
@@ -38,8 +40,12 @@
     read, and named.
 
     The tools are run, what they write is kept in the run folder, and
-    run.log judges each file by it. Not in this build: a timeline or any
-    other output.
+    run.log judges each file by it. The records of one action are joined
+    into a row, put down to an account where the records or the active
+    windows allow it, tested against the indicators and rated. Rows a noise
+    rule names go to the noise file. The run folder then holds the timeline,
+    the noise file, the accounts output, its noise file and the overview, as
+    CSV, as JSON Lines or as both.
 
     The verdict is the worse of two checks. Intake: PASS where a zip matches
     its reference hash, WARN where the input has none, the check was skipped
@@ -113,9 +119,15 @@
     run.log names each one given. The caller's $PSDefaultParameterValues
     is cleared for the run, so that it changes nothing the script calls.
 
+    The rules file, noctuary-rules.json, stands in the script's folder: the
+    indicators of bad behaviour and the detection rules most were converted
+    from. It is read as data, never run. The script holds its SHA-256: a run
+    without it, or with another file of that name, is STOPPED before any
+    input is read, so the two are kept, and replaced, together.
+
     A run that stops before its run folder exists (a refusal, the language
-    mode, a table not in its shape) says why on the console alone; once the
-    folder exists, run.log names where it stopped.
+    mode, the rules file, a table not in its shape) says why on the console
+    alone; once the folder exists, run.log names where it stopped.
 
     Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 STOPPED (a refusal among its
     causes). Exit 1 with no run folder means PowerShell refused the call
@@ -240,11 +252,14 @@ $ShellStartArguments = @{
 # The shape of each table the shape check covers (ADR 0007: each table is
 # checked at load). Every table in the KNOWLEDGE region needs one here.
 #   Form   - 'hashtable' (the table is one hashtable), 'rows' (an array of
-#            hashtables, each a row) or 'strings' (an array of strings,
-#            with no Fields)
+#            hashtables, each a row), 'clause rows' (the same, of the tables
+#            that state conditions: the one form a field of the type
+#            'clauses' may stand in) or 'strings' (an array of strings, with
+#            no Fields)
 #   Fields - each field the table or each row must hold, and its type:
 #            'string', 'string-or-null', 'integer', 'boolean',
-#            'string-list' (an array of strings, @() too), or
+#            'string-list' (an array of strings, @() too), 'clauses' (what
+#            a record's values must be: Get-ClauseRowProblem), or
 #            'one of: <word>, <word>', a closed list of words, matched with
 #            their case: any other word is refused here, at load, so no
 #            function that reads one tests for it. No other field is
@@ -343,11 +358,6 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Shows = 'string'; Pattern = 'string' }
     }
-    # Change 1-host-facts
-    HostRoles = @{
-        Form   = 'hashtable'
-        Fields = @{ WinNT = 'string'; LanmanNT = 'string'; ServerNT = 'string' }
-    }
     # Change 1-verdict
     StatusColours = @{
         Form   = 'hashtable'
@@ -399,7 +409,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Action = 'string'; RecordKind = 'string'; Part = 'one of: foundational, complementary'
-            Side = 'one of: local, source, destination, domain controller, either'
+            Side = 'one of: local, source, destination, domain controller, domain controller or local, either'
             TimeField = 'string'; SeedPlace = 'integer'; OwnTimePlace = 'integer'; Releases = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -507,7 +517,7 @@ $TableShapes = @{
     }
     WindowsOwnSids = @{
         Form   = 'rows'
-        Fields = @{ Test = 'one of: equals, begins with'; Sid = 'string'; Name = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+        Fields = @{ Test = 'one of: equals, begins with'; Sid = 'string'; Name = 'string'; Caveat = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
 
     # Stage 2: 2-correlator
@@ -520,6 +530,15 @@ $TableShapes = @{
     }
 
     # Stage 2: 2-active-windows/attribution
+
+    # Stage 3: 3-refused-logons
+    AttemptRuns = @{
+        Form   = 'rows'
+        Fields = @{
+            Action = 'string'; RecordKind = 'string'; AccountField = 'string'; SameFields = 'string-list'; EndedBy = 'string'; Anonymous = 'string'
+        }
+    }
+    AttemptLabels = @{ Form = 'rows'; Fields = @{ Action = 'string'; Label = 'string' } }
 
     # Stage 2: 5-csv
     TimelineColumns = @{ Form = 'strings' }
@@ -534,6 +553,30 @@ $TableShapes = @{
             FieldPlace = 'integer'; RecordKind = 'string'; Field = 'string'; NoValue = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
+    }
+    OwnDescriptorPieces = @{
+        Form   = 'rows'
+        Fields = @{
+            Action = 'string'; Piece = 'integer'; InsteadOfLabel = 'boolean'; Text = 'string'
+            FieldPlace = 'integer'; RecordKind = 'string'; Field = 'string'; NoValue = 'string-list'
+            Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    OwnDetailOrder = @{
+        Form   = 'rows'
+        Fields = @{ Action = 'string'; RecordKind = 'string'; Fields = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+    DataParts = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Names = 'string-list'; After = 'string'; Pattern = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+    ClockFields = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Before = 'string'; After = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+    ValueMeanings = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Field = 'string'; Value = 'string'; Meaning = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
     FieldLabels = @{
         Form   = 'rows'
@@ -550,6 +593,162 @@ $TableShapes = @{
         Fields = @{
             Action = 'string'; RecordKind = 'string'; Field = 'string'; Rank = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
+    }
+
+    # Stage 3's tables, an anchor a piece. The fields' meaning is above each
+    # table (KNOWLEDGE: indicators and the three regions after it, CONFIG).
+    # Stage 3: 3-evaluator/forms
+    CriticalityLevels = @{ Form = 'strings' }
+    HostRoleWords = @{ Form = 'strings' }
+    HeaderFields = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+
+    # Stage 3: 3-evaluator/tests
+    SharedFieldNames = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Shared = 'string'; Field = 'string' }
+    }
+    HexadecimalFields = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Field = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+    EmptyMeansNotRecorded = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Field = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+
+    # Stage 3: 3-evaluator/index (no table)
+
+    # Stage 3: 3-indicators/match
+    RulesFile = @{
+        Form   = 'hashtable'
+        Fields = @{ Name = 'string'; Sha256 = 'string'; Format = 'integer' }
+    }
+    RulesFileTables = @{ Form = 'strings' }
+    Indicators = @{
+        Form   = 'rows'
+        Fields = @{
+            Indicator = 'string'; Title = 'string'; Behaviour = 'string'; Criticality = 'string'
+            LeftOut = 'one of: fails, unknown'; Rule = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    IndicatorTests = @{
+        Form   = 'clause rows'
+        Fields = @{ Indicator = 'string'; Kinds = 'string-list'; Clauses = 'clauses' }
+    }
+    ProgramNames = @{
+        Form   = 'rows'
+        Fields = @{ Indicator = 'string'; Programs = 'string-list' }
+    }
+    ProgramFields = @{
+        Form   = 'clause rows'
+        Fields = @{
+            RecordKind = 'string'; Field = 'string'; Holds = 'one of: path, name, text'; Shows = 'one of: match, unknown'; Where = 'clauses'
+            Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    DetectionRules = @{
+        Form   = 'rows'
+        Fields = @{ Rule = 'string'; Set = 'string'; Folder = 'string'; Author = 'string' }
+    }
+    RuleSets = @{
+        Form   = 'rows'
+        Fields = @{ Set = 'string'; Words = 'string'; Link = 'string'; Licence = 'string' }
+    }
+    FieldWords = @{
+        Form   = 'rows'
+        Fields = @{ Field = 'string'; Words = 'string' }
+    }
+    IndicatorsLeftOut = @{
+        Form   = 'rows'
+        Fields = @{ Indicator = 'string'; Why = 'string' }
+    }
+
+    # Stage 3: 3-indicators/case-and-order (no table)
+
+    # Stage 3: 3-techniques
+    TechniqueTies = @{
+        Form   = 'clause rows'
+        Fields = @{
+            Of = 'one of: record, indicator'; Subject = 'string'; Technique = 'string'; Strength = 'string'; Serves = 'string-list'
+            Roles = 'string-list'; FromOtherHost = 'boolean'; Clauses = 'clauses'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    Techniques = @{
+        Form   = 'rows'
+        Fields = @{ Technique = 'string'; Name = 'string'; Tactics = 'string-list' }
+    }
+    Tactics = @{
+        Form   = 'rows'
+        Fields = @{ Tactic = 'string'; Name = 'string'; Place = 'integer' }
+    }
+    TieStrengths = @{
+        Form   = 'rows'
+        Fields = @{ Strength = 'string'; Rank = 'integer' }
+    }
+
+    # Stage 3: 3-criticality
+    ActionLevels = @{
+        Form   = 'rows'
+        Fields = @{ Action = 'string'; Roles = 'string-list'; Criticality = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+
+    # Stage 3: 3-host-role
+    HostRoleTests = @{
+        Form   = 'rows'
+        Fields = @{
+            Statement = 'string'; Roles = 'string-list'; HiveType = 'one of: System, Security'; KeyPath = 'string'; ValueName = 'string'
+            Test = 'one of: equals, present, not-empty, empty'; Value = 'string'; Releases = 'string-list'
+            Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+
+    # Stage 3: 3-noise
+    NoiseRules = @{
+        Form   = 'clause rows'
+        Fields = @{
+            Name = 'string'; Kinds = 'string-list'; Roles = 'string-list'; Actions = 'string-list'; Clauses = 'clauses'
+            Words = 'string'; Caveat = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    NoiseContext = @{
+        Form   = 'clause rows'
+        Fields = @{
+            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon beside, a dropped logon'; Field = 'string'
+            RecordKind = 'string'; RecordField = 'string'
+            Clauses = 'clauses'; SecondsBefore = 'integer'; SecondsAfter = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+
+    # Stage 3: 5-csv/one-walk
+    NoiseColumns = @{ Form = 'strings' }
+
+    # Stage 3: 5-jsonlines (no table)
+
+    # Stage 3: 4-accounts
+    AccountsColumns = @{ Form = 'strings' }
+    AccountsNoiseColumns = @{ Form = 'strings' }
+    LogonTypes = @{
+        Form   = 'rows'
+        Fields = @{ LogonType = 'string'; Words = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+
+    # Stage 3: 5-overview
+    OverviewColumns = @{ Form = 'strings' }
+    GapConditionWords = @{ Form = 'strings' }
+    GapConditionValues = @{
+        Form   = 'rows'
+        Fields = @{ Word = 'string'; Folder = 'string'; RecordKind = 'string'; Field = 'string' }
+    }
+    CaveatMeanings = @{
+        Form   = 'rows'
+        Fields = @{ Holds = 'string'; Means = 'string' }
+    }
+    GapStatements = @{
+        Form   = 'rows'
+        Fields = @{ Items = 'string-list'; Met = 'string-list'; Statement = 'string' }
     }
 }
 
@@ -855,6 +1054,8 @@ $HiveBatchEntries = @(
     @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'EditionID' }
     @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'ProductName' }
     @{ HiveType = 'System'; Fact = 'release'; KeyPath = 'ControlSet00*\Control\ProductOptions'; ValueName = 'ProductType' }
+    @{ HiveType = 'Software'; Fact = 'Windows folder'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'SystemRoot' }
+    @{ HiveType = 'System'; Fact = 'role'; KeyPath = 'ControlSet00*\Services\NTDS\Parameters'; ValueName = $null }
     @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'Domain' }
     @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'NV Domain' }
     @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolPrDmS'; ValueName = $null }
@@ -1197,7 +1398,9 @@ $EventsToRead = @(
 # Who first leaves out the records of other events: 'EvtxECmd', by its own
 # filter, or 'noctuary', after an unfiltered run. Provisional: stage 1P
 # measures both and one goes. The records kept are the same either way, since
-# noctuary applies the events and the date window itself after every run.
+# noctuary applies the events and the date window itself after every run. The
+# overview's time span of the event logs is of the records the tool wrote out:
+# with 'EvtxECmd' it is no longer the logs' whole reach, and must say so.
 $EventFilterBy = 'noctuary'
 # How many problems of one tool output run.log names before "and <n> more".
 $EventLogProblemsShown = 5
@@ -1232,10 +1435,6 @@ $EventLogConsoleLines = @(
 $ProcessingProblemsShown = 5
 
 # Change 1-host-facts.
-# The host role each ProductType shows (the knowledge base at 1c513dcc,
-# inferred: clean installs of Windows 10 1507 to Windows 11 22H2 and Windows
-# Server 2008 to 2022, and one Windows Server 2022 promoted and demoted).
-$HostRoles = @{ WinNT = 'workstation'; LanmanNT = 'domain controller'; ServerNT = 'server, not a domain controller' }
 # The first build of Windows 11, whose ProductName says Windows 10 (the
 # knowledge base at 1c513dcc, inferred: 22000 is Windows 11 21H2).
 $FirstWindows11Build = 22000
@@ -1309,8 +1508,9 @@ $AttributionFields = @(
 # active then (ADR 0011). A service's start and a driver's load are put down to
 # whoever set that up, and no tie to it is built yet; the end of a service, to
 # nobody its records do not name. The others the system may have done by
-# itself: what installs, creates, changes or deletes something is an act, and
-# not among them. Note: why, for Attribution.
+# itself, a task's update, a service's start type and an installation among
+# them; any other act that installs, creates, changes or deletes something is
+# not. Note: why, for Attribution.
 $NotDeterminedActions = @(
     @{ Action = 'service started'; Note = 'who installed or last changed the service is not tied to its start'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'service connect timed out'; Note = 'who installed or last changed the service is not tied to its start'; DecidedBy = 'ADR 0011' }
@@ -1351,6 +1551,10 @@ $NotDeterminedActions = @(
     @{ Action = 'wireless network disconnected'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'operating system stopped uncleanly'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'restart after unexpected shutdown'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'scheduled task updated'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
+    @{ Action = 'service start type changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
+    @{ Action = 'software installation finished'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
+    @{ Action = 'software update installed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
 )
 
 # Stage 2: 2-active-windows/windows
@@ -1359,28 +1563,57 @@ $NotDeterminedActions = @(
 # Never by name: that of an account that ends in $ can be a person's making.
 # Name, '' where it is not one account's: what Account gives for a record that
 # holds the SID alone, where no logon session names it.
+# Caveat: what a row dropped as noise by such a SID says of the knowledge it
+# rests on, '' where that is settled.
 $WindowsOwnSids = @(
-    @{ Test = 'equals'; Sid = 'S-1-5-18'; Name = 'SYSTEM'; Grade = 'documented'; RestsOn = 'knowledge base' }
-    @{ Test = 'equals'; Sid = 'S-1-5-19'; Name = 'LOCAL SERVICE'; Grade = 'documented'; RestsOn = 'knowledge base' }
-    @{ Test = 'equals'; Sid = 'S-1-5-20'; Name = 'NETWORK SERVICE'; Grade = 'documented'; RestsOn = 'knowledge base' }
-    @{ Test = 'equals'; Sid = 'S-1-5-7'; Name = 'ANONYMOUS LOGON'; Grade = 'documented'; RestsOn = 'knowledge base' }
-    @{ Test = 'begins with'; Sid = 'S-1-5-80-'; Name = ''; Grade = 'documented'; RestsOn = 'knowledge base' } # a service's virtual account
-    @{ Test = 'begins with'; Sid = 'S-1-5-82-'; Name = ''; Grade = 'research'; RestsOn = 'knowledge base' } # an IIS application pool's
-    @{ Test = 'begins with'; Sid = 'S-1-5-83-'; Name = ''; Grade = 'research'; RestsOn = 'knowledge base' } # a virtual machine's
-    @{ Test = 'begins with'; Sid = 'S-1-5-90-'; Name = ''; Grade = 'research'; RestsOn = 'knowledge base' } # DWM-n, the window manager's
-    # UMFD-n, the font driver host's: not held by the knowledge base.
-    @{ Test = 'begins with'; Sid = 'S-1-5-96-'; Name = ''; Grade = 'inferred'; RestsOn = 'our own finding of 2026-12-22, from real collections' }
+    @{ Test = 'equals'; Sid = 'S-1-5-18'; Name = 'SYSTEM'; Caveat = ''; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Sid = 'S-1-5-19'; Name = 'LOCAL SERVICE'; Caveat = ''; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Sid = 'S-1-5-20'; Name = 'NETWORK SERVICE'; Caveat = ''; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Sid = 'S-1-5-7'; Name = 'ANONYMOUS LOGON'; Caveat = ''; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ Test = 'begins with'; Sid = 'S-1-5-80-'; Name = ''; Caveat = ''; Grade = 'documented'; RestsOn = 'knowledge base' } # a service's virtual account
+    @{ Test = 'begins with'; Sid = 'S-1-5-82-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # an IIS application pool's
+    @{ Test = 'begins with'; Sid = 'S-1-5-83-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # a virtual machine's
+    @{ Test = 'begins with'; Sid = 'S-1-5-90-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # DWM-n, the window manager's
+    @{ Test = 'begins with'; Sid = 'S-1-5-96-'; Name = ''; Caveat = 'the kind of SID of UMFD-n is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # UMFD-n, the font driver host's
 )
 
 # Stage 2: 2-correlator
 # Conditions over several actions (ADR 0012), each a count: AtLeast rows of
 # Action, or a narrower kind, with one value in each of KeyFields (fields of
 # their RecordKind record), the first and the last within WithinSeconds. A
-# match gives the row Criticality and Techniques.
-$GroupConditions = @(
-    # A sample that exercises the engine. Its numbers say nothing of what is ordinary.
-    @{ Name = 'sample: refused repeatedly from one address'; Action = 'logon refused'; RecordKind = 'Security 4625'
-       KeyFields = @('IpAddress'); AtLeast = 3; WithinSeconds = 60; Criticality = '6 not stated'; Techniques = @() }
+# match gives the row Criticality and Techniques. None: no source holds the
+# numbers of one. The form of a row:
+#   @{ Name = 'refused repeatedly from one address'; Action = 'logon refused'
+#      RecordKind = 'Security 4625'; KeyFields = @('IpAddress'); AtLeast = 3
+#      WithinSeconds = 60; Criticality = '6 not stated'; Techniques = @() }
+$GroupConditions = @()
+
+# Stage 3: 3-refused-logons
+# The attempts told as one row, a run of them (our own choice): each of Action,
+# or a narrower kind, by one record of RecordKind, that follow one another from
+# one address for one account (AccountField, in any letter case) with one value
+# in each of SameFields. EndedBy: the kind of record of an attempt that
+# succeeded, whose AccountField is the same field; one from that address ends
+# the run. No number of attempts and no time between two is set. Anonymous: the
+# kind of EndedBy's record that accepted no account: it ends the run too, but
+# is no logon that got in after refused ones, nor one that stands between.
+$AttemptRuns = @(
+    @{ Action = 'logon refused'; RecordKind = 'Security 4625'; AccountField = 'TargetUserName'
+       SameFields = @('TargetDomainName', 'LogonType', 'Status', 'SubStatus'); EndedBy = 'Security 4624'
+       Anonymous = 'Security 4624 type 3 where TargetUserSid is S-1-5-7' }
+)
+# What a row of several attempts reads in place of its kind of action's Label
+# ($ActionKinds), {} their number (our own words).
+$AttemptLabels = @(
+    @{ Action = 'logon refused'; Label = '{} logons were refused' }
+    @{ Action = 'interactive logon refused'; Label = '{} interactive logons were refused (logon type 2)' }
+    @{ Action = 'network logon refused'; Label = '{} logons from the network were refused (logon type 3)' }
+    @{ Action = 'batch logon refused'; Label = '{} batch logons were refused (logon type 4)' }
+    @{ Action = 'service logon refused'; Label = '{} service logons were refused (logon type 5)' }
+    @{ Action = 'network cleartext logon refused'; Label = '{} logons from the network with a cleartext password were refused (logon type 8)' }
+    @{ Action = 'new credentials logon refused'; Label = '{} logons with new credentials for outbound connections were refused (logon type 9)' }
+    @{ Action = 'remote interactive logon refused'; Label = '{} Remote Desktop logons were refused (logon type 10)' }
+    @{ Action = 'cached interactive logon refused'; Label = '{} interactive logons with cached credentials were refused (logon type 11)' }
 )
 
 # Stage 2: 2-active-windows/attribution
@@ -1400,10 +1633,174 @@ $DescriptorValueLength = 300
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account.
+# And the acting account's logon ID, which ties the row to a session.
 $OwnDetailFields = @(
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'directory object operation performed'; RecordKind = 'Security 4662'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group created'; RecordKind = 'Security 4727'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group member added'; RecordKind = 'Security 4728'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group member removed'; RecordKind = 'Security 4729'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group deleted'; RecordKind = 'Security 4730'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group created'; RecordKind = 'Security 4731'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group member added'; RecordKind = 'Security 4732'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group member removed'; RecordKind = 'Security 4733'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group deleted'; RecordKind = 'Security 4734'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group changed'; RecordKind = 'Security 4735'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group changed'; RecordKind = 'Security 4737'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group created'; RecordKind = 'Security 4754'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group changed'; RecordKind = 'Security 4755'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group member added'; RecordKind = 'Security 4756'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group member removed'; RecordKind = 'Security 4757'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'security group deleted'; RecordKind = 'Security 4758'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'user local group membership enumerated'; RecordKind = 'Security 4798'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'local group membership enumerated'; RecordKind = 'Security 4799'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+)
+# The values that one unnamed text of a record (Data) holds, by our own choice:
+# the knowledge base does not settle how EvtxECmd separates them, so a text is
+# split only where it parses whole and in one way, and is kept either way
+# (Add-DataPart). Names: the pairs <name>=<value> the text holds, in their
+# order, the values of the first two standing before them all. After: the name
+# of what follows the pairs; there the last pair's value alone stands before
+# them. Pattern: the text's form, a group a value. An 11707 names the product
+# after a word in the language of Windows, so any word is taken there.
+$DataParts = @(
+    @{ RecordKind = 'Windows PowerShell 400'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Names = @(
+           'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
+           'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
+       ) }
+    @{ RecordKind = 'Windows PowerShell 403'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Names = @(
+           'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
+           'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
+       ) }
+    @{ RecordKind = 'Windows PowerShell 600'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Names = @(
+           'ProviderName', 'NewProviderState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication', 'EngineVersion',
+           'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
+       ) }
+    @{ RecordKind = 'Windows PowerShell 800'; After = 'CommandInvocations'; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Names = @(
+           'DetailSequence', 'DetailTotal', 'SequenceNumber', 'UserId', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
+           'EngineVersion', 'RunspaceId', 'PipelineId', 'ScriptName', 'CommandLine'
+       ) }
+    @{ RecordKind = 'MsiInstaller 1022'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Pattern = '\A(?<Product>(?:[^,]|,(?! ))+), (?<Update>(?:[^,]|,(?! ))+)(?:, \(NULL\))+\z' }
+    @{ RecordKind = 'MsiInstaller 1033'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Pattern = '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z' }
+    @{ RecordKind = 'MsiInstaller 11707'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Pattern = '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z' }
+    @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Pattern = '\A(?:.*?, )?(?<EventName>[^,]+), Not available, .*?\z' }
+)
+# The host's clock before and after a change, by the record's fields: the row
+# value ClockStep is made of the two (Add-ClockStep).
+$ClockFields = @(
+    @{ RecordKind = 'Kernel-General 1'; Before = 'OldTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ RecordKind = 'Security 4616'; Before = 'PreviousTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
+)
+# The phrases of our own choice, in $DescriptorPieces' form. A row stands
+# where the knowledge base has no piece for its action and kind of record, one
+# from Piece 90 on beside its pieces too, after them (Join-OwnTableRow).
+$OwnDescriptorPieces = @(
+    @{ Action = 'PowerShell engine started'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 400'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell engine stopped'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 403'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ' changed to {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'NewProviderState'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell provider state changed'; Piece = 3; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell pipeline executed'; Piece = 90; InsteadOfLabel = $false; Text = ' from script {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'ScriptName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell pipeline executed'; Piece = 91; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'CommandLine'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 2; RecordKind = 'TaskScheduler 201'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 91; InsteadOfLabel = $false; Text = ', return code {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 201'; Field = 'ResultCode'; NoValue = @('0'); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'application error'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} failed with an error'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'AppPath'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'application error'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} failed with an error'; FieldPlace = 2; RecordKind = 'Application Error 1000'; Field = 'AppName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'application error'; Piece = 2; InsteadOfLabel = $false; Text = ' in module {}'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'ModuleName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'application hang'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} stopped responding'; FieldPlace = 1; RecordKind = 'Application Hang 1002'; Field = 'ExeFileName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'application hang'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} stopped responding'; FieldPlace = 2; RecordKind = 'Application Hang 1002'; Field = 'AppName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows error report created'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows Error Reporting 1001'; Field = 'EventName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'software update installed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1022'; Field = 'Update'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'software update installed'; Piece = 2; InsteadOfLabel = $false; Text = ', for {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1022'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'software installed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 11707'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'file system filter loaded'; Piece = 1; InsteadOfLabel = $true; Text = 'File system filter driver {} was loaded'; FieldPlace = 1; RecordKind = 'FilterManager 6'; Field = 'DeviceName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'service connect timed out'; Piece = 1; InsteadOfLabel = $true; Text = 'A timeout was reached waiting for service {} to connect'; FieldPlace = 1; RecordKind = 'System 7009'; Field = 'param2'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by application'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time adjusted to time zone'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time synchronised with hardware clock'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+)
+# The fields Details gives, in this order, for an action with a phrase of our
+# own, the record's header last. A row stands where the knowledge base ranks no
+# field but the header's for its action and kind of record (Get-OwnDetailRow,
+# Join-OwnTableRow).
+$OwnDetailOrder = @(
+    @{ Action = 'PowerShell engine started'; RecordKind = 'Windows PowerShell 400'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'HostApplication', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath', 'HostName', 'HostVersion',
+           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'PowerShell engine stopped'; RecordKind = 'Windows PowerShell 403'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'HostApplication', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath', 'HostName', 'HostVersion',
+           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'PowerShell provider state changed'; RecordKind = 'Windows PowerShell 600'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'HostApplication', 'ProviderName', 'NewProviderState', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath',
+           'HostName', 'HostVersion', 'EngineVersion', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'PowerShell pipeline executed'; RecordKind = 'Windows PowerShell 800'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'CommandLine', 'ScriptName', 'CommandInvocations', 'UserId', 'HostApplication', 'HostName', 'HostVersion', 'EngineVersion', 'HostId',
+           'RunspaceId', 'PipelineId', 'SequenceNumber', 'DetailSequence', 'DetailTotal', 'Binary', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'application error'; RecordKind = 'Application Error 1000'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'AppPath', 'AppName', 'AppVersion', 'ModulePath', 'ModuleName', 'ModuleVersion', 'ExceptionCode', 'FaultingOffset', 'ProcessId',
+           'ProcessCreationTime', 'AppTimeStamp', 'ModuleTimeStamp', 'PackageFullName', 'PackageRelativeAppId', 'IntegratorReportId',
+           'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'application hang'; RecordKind = 'Application Hang 1002'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'ExeFileName', 'AppName', 'AppVersion', 'HangType', 'ProcessId', 'StartTime', 'TerminationTime', 'PackageFullName',
+           'PackageRelativeAppId', 'ReportId', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'Windows error report created'; RecordKind = 'Windows Error Reporting 1001'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'EventName', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6', 'P7', 'P8', 'P9', 'P10', 'Response', 'CabId', 'Bucket', 'BucketType',
+           'HashedBucket', 'ReportId', 'ReportStatus', 'Rechecking', 'StorePath', 'AttachedFiles', 'CabGuid', 'Data', 'Binary',
+           'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'software update installed'; RecordKind = 'MsiInstaller 1022'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'Product', 'Update', 'Binary', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'Product', 'Version', 'Status', 'Manufacturer', 'Language', 'Binary', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'software installed'; RecordKind = 'MsiInstaller 11707'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'Product', 'Message', 'Binary', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'file system filter loaded'; RecordKind = 'FilterManager 6'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'DeviceName', 'DeviceVersionMajor', 'DeviceVersionMinor', 'DeviceTime', 'FinalStatus', 'ExtraInfoString', 'FilterID',
+           'DeviceNameLength', 'ExtraInfoLength', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'service connect timed out'; RecordKind = 'System 7009'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'param2', 'param1', 'Binary', 'Header/ProcessId', 'Header/UserId'
+       ) }
 )
 # What Details calls a field's value, in an analyst's words (ADR 0011): Label
 # for Field of each of RecordKinds. A field of no row keeps its own name.
@@ -1439,6 +1836,8 @@ $FieldLabels = @(
     @{ Label = 'Authentication package'; Field = 'AuthenticationPackage'; RecordKinds = @('Security 4649') }
     @{ Label = 'Authentication package'; Field = 'AuthenticationPackageName'; RecordKinds = @('Security 4624', 'Security 4625') }
     @{ Label = 'Authentication failure message'; Field = 'authFailureMessage'; RecordKinds = @('WinRM 161') }
+    @{ Label = 'Host last known running'; Field = 'Binary'; RecordKinds = @('EventLog 6008') }
+    @{ Label = 'Host last known running, the host''s local time'; Field = 'Data'; RecordKinds = @('EventLog 6008') }
     @{ Label = 'Boot mode'; Field = 'BootMode'; RecordKinds = @('Kernel-General 12') }
     @{ Label = 'Wireless network type'; Field = 'BSSType'; RecordKinds = @(
         'WLAN-AutoConfig 8001', 'WLAN-AutoConfig 8002', 'WLAN-AutoConfig 8003', 'WLAN-AutoConfig 11000'
@@ -1466,7 +1865,9 @@ $FieldLabels = @(
     @{ Label = 'Source address and port'; Field = 'ClientIP'; RecordKinds = @('RdpCoreTS 131') }
     @{ Label = 'Source host'; Field = 'ClientName'; RecordKinds = @('Security 4778', 'Security 4779') }
     @{ Label = 'Hardware clock at change'; Field = 'CmosTime'; RecordKinds = @('Kernel-General 1') }
+    @{ Label = 'Command invocations'; Field = 'CommandInvocations'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Command line'; Field = 'CommandLine'; RecordKinds = @('Security 4688', 'Sysmon 1') }
+    @{ Label = 'Pipeline command'; Field = 'CommandLine'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Compatible IDs'; Field = 'CompatibleIds'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
     @{ Label = 'Configuration file'; Field = 'Configuration'; RecordKinds = @('Sysmon 16') }
     @{ Label = 'Feature configuration'; Field = 'Configuration'; RecordKinds = @('Defender 5004') }
@@ -1500,6 +1901,7 @@ $FieldLabels = @(
     @{ Label = 'Device description'; Field = 'DeviceDescription'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
     @{ Label = 'Interface GUID'; Field = 'DeviceGuid'; RecordKinds = @('WLAN-AutoConfig 11000') }
     @{ Label = 'Device instance path'; Field = 'DeviceId'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
+    @{ Label = 'Filter driver'; Field = 'DeviceName'; RecordKinds = @('FilterManager 6') }
     @{ Label = 'Direction'; Field = 'Direction'; RecordKinds = @('Security 5152', 'Security 5156', 'Security 5157') }
     @{ Label = 'DNS host name'; Field = 'DnsHostName'; RecordKinds = @('Security 4741') }
     @{ Label = 'Domain given'; Field = 'Domain'; RecordKinds = @(
@@ -1518,6 +1920,7 @@ $FieldLabels = @(
     ) }
     @{ Label = 'Error code'; Field = 'errorCode'; RecordKinds = @('WinRM 142') }
     @{ Label = 'Diagnosis text'; Field = 'EventDescription'; RecordKinds = @('Diagnostics-Networking 6100') }
+    @{ Label = 'Event name'; Field = 'EventName'; RecordKinds = @('Windows Error Reporting 1001') }
     @{ Label = 'Source address'; Field = 'EventXML/Address'; RecordKinds = @(
         'LocalSessionManager 21', 'LocalSessionManager 22', 'LocalSessionManager 24', 'LocalSessionManager 25'
     ) }
@@ -1549,6 +1952,11 @@ $FieldLabels = @(
     @{ Label = 'File hashes'; Field = 'Hashes'; RecordKinds = @('Sysmon 23', 'Sysmon 26') }
     @{ Label = 'Module hashes'; Field = 'Hashes'; RecordKinds = @('Sysmon 7') }
     @{ Label = 'Process file hashes'; Field = 'Hashes'; RecordKinds = @('Sysmon 1') }
+    @{ Label = 'Record header process ID'; Field = 'Header/ProcessId'; RecordKinds = @(
+        'Application Error 1000', 'Application Hang 1002', 'FilterManager 6', 'MsiInstaller 1022', 'MsiInstaller 1033',
+        'MsiInstaller 11707', 'System 7009', 'Windows Error Reporting 1001', 'Windows PowerShell 400', 'Windows PowerShell 403',
+        'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
     @{ Label = 'Acting account SID'; Field = 'Header/UserId'; RecordKinds = @('Kernel-General 1', 'System 104', 'System 7045') }
     @{ Label = 'Record header user SID'; Field = 'Header/UserId'; RecordKinds = @(
         'PowerShell 4103', 'PowerShell 4104', 'PowerShell 4105', 'PowerShell 4106', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504'
@@ -1556,7 +1964,18 @@ $FieldLabels = @(
         'WinRM 161'
         'Windows PowerShell 800'
     ) }
+    @{ Label = 'Record header user SID'; Field = 'Header/UserId'; RecordKinds = @(
+        'Application Error 1000', 'Application Hang 1002', 'FilterManager 6', 'MsiInstaller 1022', 'MsiInstaller 1033',
+        'MsiInstaller 11707', 'System 7009', 'Windows Error Reporting 1001', 'Windows PowerShell 400', 'Windows PowerShell 403',
+        'Windows PowerShell 600'
+    ) }
     @{ Label = 'Helper class name'; Field = 'HelperClassName'; RecordKinds = @('Diagnostics-Networking 6100') }
+    @{ Label = 'Host application'; Field = 'HostApplication'; RecordKinds = @(
+        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
+    @{ Label = 'PowerShell host'; Field = 'HostName'; RecordKinds = @(
+        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
     @{ Label = 'New process path'; Field = 'Image'; RecordKinds = @('Sysmon 1') }
     @{ Label = 'Process'; Field = 'Image'; RecordKinds = @('Sysmon 3', 'Sysmon 9') }
     @{ Label = 'Process path'; Field = 'Image'; RecordKinds = @(
@@ -1589,6 +2008,7 @@ $FieldLabels = @(
     @{ Label = 'Source port'; Field = 'IpPort'; RecordKinds = @(
         'Security 4624', 'Security 4625', 'Security 4768', 'Security 4769', 'Security 4770', 'Security 4771', 'Security 5140', 'Security 5145'
     ) }
+    @{ Label = 'Language code'; Field = 'Language'; RecordKinds = @('MsiInstaller 1033') }
     @{ Label = 'Adapter MAC address'; Field = 'LocalMac'; RecordKinds = @('WLAN-AutoConfig 11000') }
     @{ Label = 'Device location'; Field = 'LocationInformation'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
     @{ Label = 'Backup path'; Field = 'LogFileCleared/BackupPath'; RecordKinds = @('System 104') }
@@ -1690,9 +2110,11 @@ $FieldLabels = @(
     @{ Label = 'New runspace state'; Field = 'param1'; RecordKinds = @('PowerShell 8197') }
     @{ Label = 'Runspace instance ID'; Field = 'param1'; RecordKinds = @('PowerShell 8193') }
     @{ Label = 'Service'; Field = 'param1'; RecordKinds = @('System 7034', 'System 7036', 'System 7040') }
+    @{ Label = 'Time-out (ms)'; Field = 'param1'; RecordKinds = @('System 7009') }
     @{ Label = 'Listener AppDomain'; Field = 'param2'; RecordKinds = @('PowerShell 53504') }
     @{ Label = 'New service state'; Field = 'param2'; RecordKinds = @('System 7036') }
     @{ Label = 'Old start type'; Field = 'param2'; RecordKinds = @('System 7040') }
+    @{ Label = 'Service'; Field = 'param2'; RecordKinds = @('System 7009') }
     @{ Label = 'Shutdown host'; Field = 'param2'; RecordKinds = @('User32 1074') }
     @{ Label = 'Unexpected termination count'; Field = 'param2'; RecordKinds = @('System 7034') }
     @{ Label = 'New start type'; Field = 'param3'; RecordKinds = @('System 7040') }
@@ -1794,6 +2216,7 @@ $FieldLabels = @(
     @{ Label = 'Configuration schema version'; Field = 'SchemaVersion'; RecordKinds = @('Sysmon 4') }
     @{ Label = 'Script block ID'; Field = 'ScriptBlockId'; RecordKinds = @('PowerShell 4104', 'PowerShell 4105', 'PowerShell 4106') }
     @{ Label = 'Script block text'; Field = 'ScriptBlockText'; RecordKinds = @('PowerShell 4104') }
+    @{ Label = 'Script'; Field = 'ScriptName'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Security intelligence attempted'; Field = 'Security intelligence Attempted'; RecordKinds = @('Defender 2004') }
     @{ Label = 'Server name'; Field = 'ServerName'; RecordKinds = @('SMBClient 31001') }
     @{ Label = 'Privileged service'; Field = 'Service'; RecordKinds = @('Security 4673') }
@@ -1855,6 +2278,7 @@ $FieldLabels = @(
     @{ Label = 'Sysmon service state'; Field = 'State'; RecordKinds = @('Sysmon 4') }
     @{ Label = 'Exit code'; Field = 'Status'; RecordKinds = @('Security 4689') }
     @{ Label = 'Failure status code'; Field = 'Status'; RecordKinds = @('Security 4625') }
+    @{ Label = 'Installation status'; Field = 'Status'; RecordKinds = @('MsiInstaller 1033') }
     @{ Label = 'Result code'; Field = 'Status'; RecordKinds = @('Security 4768', 'Security 4769', 'Security 4771', 'Security 4776') }
     @{ Label = 'Status code'; Field = 'StatusCode'; RecordKinds = @('Security 4929') }
     @{ Label = 'OS shutdown time'; Field = 'StopTime'; RecordKinds = @('Kernel-General 13') }
@@ -2047,6 +2471,7 @@ $FieldLabels = @(
     ) }
     @{ Label = 'UserAccountControl changes'; Field = 'UserAccountControl'; RecordKinds = @('Security 4720', 'Security 4738') }
     @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 106') }
+    @{ Label = 'User given'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Acting account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 141') }
     @{ Label = 'Logged-on account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 119') }
     @{ Label = 'Runs as'; Field = 'UserName'; RecordKinds = @('TaskScheduler 140') }
@@ -2072,6 +2497,489 @@ $FieldLabels = @(
     @{ Label = 'Workstation in the record'; Field = 'WorkstationName'; RecordKinds = @('Security 4624', 'Security 4625', 'Security 4649') }
 )
 
+# Stage 3: 3-evaluator/start
+# A table of more rows than this is checked in one loop (Get-TableShapeProblem).
+$LargeTableRows = 500
+
+# Stage 3: 3-evaluator/forms
+# A row's criticality, as the cell holds it, the highest first: the number
+# before the word keeps them in order wherever they are sorted as text.
+$CriticalityLevels = @('1 critical', '2 high', '3 medium', '4 low', '5 informational', '6 not stated')
+# The roles a host can have, as the tables and $Run.HostFacts.Roles write them.
+$HostRoleWords = @('workstation', 'member server', 'standalone server', 'domain controller')
+# The values of a record's header that Invoke-RecordKind keeps with its fields,
+# as Header/<Value>, beside the process ID and the user ID it keeps of every
+# record: for each kind of record those its indicators test. Value: EvtxECmd's
+# name for it.
+$HeaderFields = @(
+    @{ RecordKind = 'PowerShell 4104'; Value = 'Level'; Grade = 'none'; RestsOn = 'an indicator tests it' }
+    @{ RecordKind = 'Security 4673'; Value = 'Keywords'; Grade = 'none'; RestsOn = 'an indicator tests it' }
+)
+
+# Stage 3: 3-evaluator/tests
+# The fields a record holds empty where Windows was not set to record them, or
+# knew no value: read as left out, never as an empty text. Both are asked of
+# the knowledge base; this is the default until it answers.
+$EmptyMeansNotRecorded = @(
+    @{ RecordKind = 'Security 4688'; Field = 'CommandLine'; Grade = 'none'; RestsOn = 'not held' }
+    @{ RecordKind = 'Security 4688'; Field = 'ParentProcessName'; Grade = 'none'; RestsOn = 'not held' }
+)
+# How long one pattern may take on one value, in milliseconds, and how often in
+# a run it may take longer before it is tried no more. Well above the slowest
+# value met, 3,021 ms: what hangs on the limit hangs on the machine's load.
+$PatternTimeLimit = 10000
+$PatternTimeOutsAllowed = 5
+
+# Stage 3: 3-indicators/match
+# A field in the words of a caveat; one not here is given by its name.
+$FieldWords = @(
+    @{ Field = 'CommandLine'; Words = 'command line' }
+    @{ Field = 'ParentProcessName'; Words = 'parent name' }
+)
+# The indicators not tested, and why: named in run.log, counted in the
+# overview, never a caveat on a row. Written by the indicators' table script.
+# One sample row.
+$IndicatorsLeftOut = @(
+    @{ Indicator = 'PwShClassic_400_Info_PwShEngineStarted'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'PwSh_4104_Info_ScriptblockLog'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-0-System'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-10-RemoteInteractive'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-11-CachedInteractive'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-12-CachedRemoteInteractive'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-13-CachedUnlock'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-2-Interactive'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-2-Interactive_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-3-Network'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-3-Network_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-5-Service'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-5-Service_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-7-Unlock'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-8-NetworkCleartext'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4624_Info_Logon-Type-9-NewInteractive'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4625_Med_LogonFail_UserGuessing_Correlation'
+       Why = 'it is the first step of a rule that counts over several records' }
+    @{ Indicator = 'Sec_4625_Med_LogonFail_WrongPW_PW-Guessing_Correlation'
+       Why = 'it is the first step of a rule that counts over several records' }
+    @{ Indicator = 'Sec_4634_Info_Logoff'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4634_Info_Logoff_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4648_Info_ExplicitLogon'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4648_Info_ExplicitLogon_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_4648_Med_ExplicitLogon_PW-Spray_Correlation'
+       Why = 'it is the first step of a rule that counts over several records' }
+    @{ Indicator = 'Sec_4672_Info_AdminLogon'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sec_5145_Info_NetShareFileAccess'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sys_12_Info_ComputerStartup'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sys_20001_Info_NewNonUSB-PnP-Device_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sys_20001_Info_NewUSB-PnP-Device'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sys_7045_High_ServiceInstalled_SuspiciousServicePath'
+       Why = 'it is met by ordinary services whose path is written with %SystemRoot%' }
+    @{ Indicator = 'Sysmon_11_Info_FileCreated'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_13_Info_RegKeyValueSet_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_15_Info_ADS-Created'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_17_Info_PipeCreated'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_18_Info_PipeConnected'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_1_Info_ProcExec'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_22_Info_DNS-Query'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_23_Info_DeletedFileArchived'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_26_Info_FileDeleted'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_3_Info_NetConn'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_6_Info_DrvLoaded_Signed'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'Sysmon_7_Info_ImgLoaded_Noisy'
+       Why = 'it names the action and says nothing against it' }
+    @{ Indicator = 'proc_creation_win_wmiprvse_spawning_process'
+       Why = 'it tests LogonId not-equals an empty value, which a field compared as a number cannot be tested against' }
+)
+
+# Stage 3: 3-indicators/case-and-order
+# The copy of -IndicatorPath's file in the run folder.
+$CaseIndicatorCopyName = 'case-indicators.txt'
+
+# Stage 3: 5-csv/one-walk
+# The noise file's columns (ADR 0011): the timeline's, and the noise rule.
+$NoiseColumns = @(
+    'Time (UTC)', 'Time (host local)', 'Criticality', 'Host', 'Account', 'Attribution', 'Tactics'
+    'Descriptor', 'Details', 'Techniques', 'Indicator match', 'Caveats', 'Time label', 'Noise rule', 'Source'
+)
+
+# Stage 3: 4-accounts
+# The columns of the accounts output and of its noise file (ADR 0011).
+$AccountsColumns = @(
+    'Window', 'Kind', 'Account', 'Logon session', 'Logon kind', 'Source host', 'Start', 'Start because'
+    'End', 'End because', 'Duration', 'Caveats', 'Source'
+)
+$AccountsNoiseColumns = @(
+    'Window', 'Kind', 'Account', 'Logon session', 'Logon kind', 'Source host', 'Start', 'Start because'
+    'End', 'End because', 'Duration', 'Caveats', 'Noise rule', 'Source'
+)
+
+# Stage 3: 5-overview
+# The overview's columns (ADR 0011).
+$OverviewColumns = @('Section', 'Item', 'Value', 'Count', 'Rests on')
+# The most lines of Other hosts; only the least telling lines are cut.
+$OtherHostLinesShown = 40
+# The actions, and those narrower, whose lines of Other hosts name the account
+# acted on, not who acted: whom a logon was tried for, whose credentials were
+# used. By action, the words before the names, as JSON Lines has them for key.
+$ActedOnAccountWords = @{
+    'logon refused'             = 'Accounts tried'
+    'explicit credentials used' = 'Credentials of'
+}
+# Two choices of noctuary's own for the section Searched. A kind of record of
+# which none was read is named where at least so many indicators read it.
+$MainKindIndicators = 10
+# A log is named where its first record is later than its folder's earliest, or
+# its last is earlier than its folder's latest, by more than this: nothing it
+# would show of the time before, or after, is there, and that is no sign that
+# nothing happened. A day, since a log that is quiet overnight is ordinary.
+$LogSpanDiffersBy = [TimeSpan]::FromDays(1)
+# Refused logons so far apart, or farther, are two rows: the attempts after such
+# a pause are an action of their own. noctuary's own choice.
+$RefusedLogonGap = [TimeSpan]::FromHours(1)
+# The words of Met that name no kind of record and no kind of action:
+# 'always', and a condition of the run. What holds each, of $Run (a row is one
+# of $Run.Rows, on the timeline or in the noise file):
+#   'role not determined'    HostFacts.Roles holds more than one role
+#   'a server'               HostFacts.Roles holds a role but 'workstation'
+#   'loose input'            Intake.Recognised is $false
+#   'a collection'           Intake.Recognised is $true
+#   'extracted input'        Intake.Packing is 'extracted'
+#   'a zip name outside ASCII'  Intake.Packing is 'zip' or 'split zip', and a
+#                            Path of Intake.Files or Intake.NotRead has a
+#                            character above '~' (an entry whose name could not
+#                            be read stands in NotRead, with U+FFFD in it)
+#   'a file under uploads/ntfs_vss'  a Path of Intake.Files or Intake.NotRead,
+#                            its \ read as /, holds uploads/ntfs_vss/ at its
+#                            start or after a /, letter case apart
+#   'a cut file'             a file of FilesToRead whose Decision.Cut is $true
+#   'a hive read'            HiveReadings is not empty
+#   'a dirty hive'           a hive reading whose Output.Reading is not 'clean'
+#   'a .NET Framework tool'  a tool of Tools whose Build.ClrHeader is 'present'
+#   'processing not passed'  the processing check's status is not PASS
+#   'another host'           a row whose OtherSide is not ''
+#   'a network logon from a public address'  a row with a record of Security
+#                            4624 type 3 where IpAddress is not -, 0.0.0.0,
+#                            ::1 or 127.0.0.1, whose IpAddress is a public
+#                            address, as Other hosts tells public from private
+#   'a level not stated for the role'  HostFacts.Roles holds more than one
+#                            role, and a row's Criticality is '6 not stated'
+#   'attribution by active window'  a row whose AttributionBasis is 'active window'
+#   'an account not determined'     a row whose AttributionBasis is 'not determined'
+#   'an account shown as its SID'   a row with one of Accounts beginning 'S-1-'
+#   'a time of unknown zone'  a row whose Time, or one of OtherTimes, is not
+#                            known to be UTC
+#   'a tactic not stated'    a row whose Tactics holds 'not stated'
+#   'several techniques'     a row with more than one of Techniques
+#   'a join caveat'          a row with a caveat beginning 'join: rests on' or
+#                            'join: not shown on this release'
+#   'a record that may repeat'  a row with a caveat beginning
+#                            'record: may repeat a record of'
+#   'a record on several rows'  one record among the Records of two rows
+#   'rows in the noise file' a row whose DroppedBy is not ''
+#   'a phrase of our own'    a row with a value for a piece of its first kind of
+#                            action, the Descriptor's, in $OwnDescriptorPieces,
+#                            where $DescriptorPieces has none for that action
+#                            and kind of record (Get-HeldKind)
+$GapConditionWords = @(
+    'always', 'role not determined', 'a server', 'loose input', 'a collection', 'extracted input', 'a zip name outside ASCII'
+    'a file under uploads/ntfs_vss', 'a network logon from a public address', 'a level not stated for the role'
+    'a cut file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'processing not passed', 'another host'
+    'attribution by active window', 'an account not determined', 'an account shown as its SID', 'a time of unknown zone'
+    'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record on several rows'
+    'rows in the noise file', 'a phrase of our own'
+)
+# What the two words of $GapConditionWords read that name a kind of record with
+# its field, or a folder of the input ('/' between folders).
+$GapConditionValues = @(
+    @{ Word = 'a network logon from a public address'; Folder = ''
+       RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress' }
+    @{ Word = 'a file under uploads/ntfs_vss'; Folder = 'uploads/ntfs_vss'; RecordKind = ''; Field = '' }
+)
+# What a knowledge gap means to a responder, in one sentence. Items: of
+# $KnowledgeGaps, each in one row; @() where the script stands in for the
+# knowledge base and no item says so. Met: what a run must hold for the overview
+# to show it, any one enough: a kind of record in a row, a kind of action on a
+# row, or a word of $GapConditionWords. @(): never shown, since it concerns the
+# build alone, or since no test tells it and no row is read wrongly without it.
+# Two sample rows until 5-overview/gaps writes them all.
+$GapStatements = @(
+    # Remote access and other hosts
+    @{ Items = @('rdp-first-logon-network'); Met = @('a network logon from a public address')
+       Statement = 'A network logon from a public address may be the first step of a Remote Desktop connection: look for a remote interactive logon from the same address beside it.' }
+    @{ Items = @('host-intermediary'); Met = @('another host')
+       Statement = 'The source host on a row can be a gateway, a relay or a jump host: no row says whether the action began further back.' }
+    @{ Items = @('host-own-address-not-told', 'host-own-name-values', 'host-own-session-side'); Met = @('another host')
+       Statement = 'A connection the examined host made to its own address or name can read as one from another host: compare the other side with the name and addresses under Host.' }
+    @{ Items = @('host-equal-under'); Met = @('another host')
+       Statement = 'One machine can stand under several names and addresses: none are taken as the same, so its rows can be spread over several lines of Other hosts.' }
+
+    # Whose action it is
+    @{ Items = @('win-lock-audit-off', 'win-lock-other-releases'); Met = @('attribution by active window')
+       Statement = 'An account can be named by active window while its screen was locked: a lock is seen only in a 4800, which needs Audit Other Logon/Logoff Events, and which records a lock writes is known from Windows 11 25H2 alone.' }
+    @{ Items = @('parent-fields-assigned-parent', 'ses-parent-assigned-unseen'); Met = @('Security 4688', 'Sysmon 1')
+       Statement = 'The parent on a process start is the one the record names. It can have been assigned (parent spoofing), and neither a 4688 nor a Sysmon 1 shows that.' }
+    @{ Items = @('creator-start-record-tie', 'ses-creator-tie-not-held', 'sec-4688-target-subject-role', 'ses-role-4688-subject-unknown'); Met = @('Security 4688')
+       Statement = 'A 4688 with an empty Target Subject is put down to its Creator Subject, which no record confirms. With a Target Subject, the Creator Subject may be neither the caller nor the account the process ran as, so it counts only where the creator''s own start record bears it out.' }
+    @{ Items = @('process-start-identifier-fields', 'ses-role-terminal-session'); Met = @('Security 4688', 'Sysmon 1')
+       Statement = 'No row says which other row is its parent''s start or its own end: follow the process ID or Sysmon''s ProcessGuid in the tool outputs in the run folder.' }
+    @{ Items = @('sec-4689-subject-role', 'ses-role-sysmon5-user'); Met = @('Security 4689', 'Sysmon 5')
+       Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
+    @{ Items = @('role-7045-header-user'); Met = @('System 7045')
+       Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, whose SID that is is not known.' }
+    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504')
+       Statement = 'A PowerShell row is put down to the account in its record''s header, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
+    @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
+       Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
+    @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')
+       Statement = 'A row whose record gives a logon ID and no account does not name the account behind that logon ID: look it up in the Logon session column of the accounts output.' }
+    @{ Items = @('activity-initiated-by', 'noise-initiator-held', 'noise-initiator-open'); Met = @('always')
+       Statement = 'No row says whether a person or Windows itself caused an action, and SYSTEM as the account does not rule a person out.' }
+    @{ Items = @('rv-log-cleared-fields'); Met = @('Security 1102', 'System 104')
+       Statement = 'On Windows 11 24H2 and Windows Server 2025, a cleared log''s 1102 or 104 can be in a newer form that has not been seen: its row may not name the account that cleared the log.' }
+    @{ Items = @('acc-machine-sid-place'); Met = @('Security 4624', 'Security 4625')
+       Statement = 'Whether an account is the host''s own or the domain''s is not told from its SID: of two accounts ending in -500, read the domain before the name.' }
+    @{ Items = @('sid-all-services', 'sid-others-not-held', 'acc-sids-not-held'); Met = @('an account shown as its SID')
+       Statement = 'Some well-known SIDs are not recognised: where the record gives no name, the row shows the SID alone.' }
+    @{ Items = @('ses-fast-startup-logon-id', 'logon-id-across-fast-startup'); Met = @('host shut down for fast startup', 'host started from fast startup')
+       Statement = 'Records before and after a fast-startup shutdown are never tied by logon ID, so a logon session that spans one can show without its logon or its end.' }
+    @{ Items = @('logoff-4634-after-4647-question'); Met = @('Security 4647')
+       Statement = 'A 4647 with no 4634 after it is not known to be unusual: the logon session is taken as ended at the first of the two.' }
+
+    # Indicators, techniques and levels
+    @{ Items = @('ordinary-count-4625', 'ordinary-counts-other', 'tie-failed-logons-guessing-spraying', 'tie-kerberos-failures-in-number', 'noise-ordinary-counts', 'noise-ordinary-count-4776-4771', 'noise-ordinary-count-logons'); Met = @('Security 4625', 'Security 4768', 'Security 4771', 'Security 4776')
+       Statement = 'How many failed logons or Kerberos failures are ordinary is not known, so no row is marked as password guessing, spraying or account enumeration for their number: judge it from the counts under Other hosts and the rows themselves.' }
+    @{ Items = @('conditions-over-several-actions', 'concurrent-process-count', 'crt-composite', 'crt-case-composite'); Met = @('always')
+       Statement = 'Each row is rated on its own: no sequence of actions, no logon session or Remote Desktop session as a whole and no second lsass.exe running beside the first is pointed out.' }
+    # Not shown: no run can tell it, and no row is read wrongly without it: no output compares two artefacts.
+    @{ Items = @('absence-as-tell'); Met = @()
+       Statement = 'An action that one artefact shows and another that covers its time does not is not pointed out.' }
+    @{ Items = @('ind-name-missing'); Met = @('Security 4688', 'Sysmon 1', 'Security 4697', 'System 7045')
+       Statement = 'No indicator is made for the name of evil-winrm, gsecdump.exe, jlaive, responder, secretsdump.py, timestomp.exe or winzapper: search the timeline for them. A case indicator matches only a whole value or file name, extension included, and the file name of evil-winrm, jlaive and responder on Windows is not known.' }
+    @{ Items = @('ind-norm-path-form', 'ind-norm-early', 'ind-norm-system-form', 'ind-norm-other-parents'); Met = @('Security 4688', 'Sysmon 1')
+       Statement = 'An indicator match on the path or parent of a Windows process can be an ordinary start, above all for explorer.exe, a child of lsass.exe and the first processes of a boot: check the path and parent on the row.' }
+    @{ Items = @('eva-parts-unsettled'); Met = @('PowerShell 4104')
+       Statement = 'Whether a log holds every part of a long PowerShell script block is not known: where the row''s caveat says parts are not there, an indicator may have missed what they held.' }
+    @{ Items = @('eva-hex-odd-operands'); Met = @('Security 4656', 'Security 4663', 'Sysmon 1')
+       Statement = 'Two detection rules test a value whose reading is not settled: LSASS Access From Non System Account can miss a match for it, and WmiPrvSE Spawned A Process is not tested.' }
+    @{ Items = @('crt-role-unknown'); Met = @('a level not stated for the role')
+       Statement = 'Where the host role is not determined, some kinds of action have the level 6 not stated: such a row is unrated, not low.' }
+    @{ Items = @('tec-no-tie', 'tec-words-restriction', 'tec-case-tests-and-words', 'eva-missing-field-tie'); Met = @('always')
+       Statement = 'A row with no technique is not shown to be free of one: for many records none is known, and one that rests on more than the record shows, such as pass the hash behind an NTLM logon, is left out.' }
+    @{ Items = @('tec-tactic-statements', 'tec-case-two-tie-forms', 'tec-case-registry-pattern', 'tec-case-indicator-alone', 'tec-case-three-tactics'); Met = @('a tactic not stated')
+       Statement = 'Where Tactics starts with not stated, the tactics after it are all those the row''s techniques can serve, not what the action was shown to be for.' }
+    @{ Items = @('tec-strength-ties-order'); Met = @('several techniques')
+       Statement = 'Where a row has several techniques, being first does not always mean better shown: those of equal strength are only put in a fixed order.' }
+
+    # The words of a row
+    @{ Items = @(); Met = @('a phrase of our own')
+       Statement = 'For some kinds of action, such as a PowerShell engine started or software installed, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own until the knowledge base has one: Details has the values the phrase was made of.' }
+
+    # Noise
+    @{ Items = @('noise-case-service-logon', 'noise-case-system-logon', 'noise-case-system-privileges'); Met = @('service logon of a built-in account', 'system logon', 'special privileges assigned to a System logon')
+       Statement = 'Most logons by SYSTEM, LOCAL SERVICE and NETWORK SERVICE are in the noise file, none of them with an indicator match. Whether a person''s act, such as starting a service, can lie behind one is not known.' }
+    @{ Items = @('noise-case-anonymous-logon'); Met = @('anonymous network logon', 'anonymous network logon with no address')
+       Statement = 'Anonymous network logons of one form (NTLM V1, key length 0, no address, no workstation name) up to 60 s after a start of Windows are in the noise file, none of them with an indicator match; they were read on Windows 7 and Windows 10 1511 to 1607 alone, never more than one a start. Any other, one with a loopback address among them, stays on the timeline.' }
+    @{ Items = @('noise-case-dollar-name-logon'); Met = @('network logon of a name ending in $')
+       Statement = 'An account name ending in $ does not show a computer account: attackers create such names too. Its rows are never dropped for the name.' }
+    @{ Items = @('noise-case-no-word'); Met = @('Sysmon service stopped')
+       Statement = 'A row of the Sysmon service stopping is not by itself a sign of tampering: an update, an uninstall or a shutdown stops it too.' }
+    @{ Items = @('noise-case-service-started'); Met = @('service state changed')
+       Statement = 'On a Windows in another display language than English, a service starting or stopping may read only as a change of its state.' }
+
+    # Times, and records that belong together
+    @{ Items = @('rv-zone-unknown', 'zones-of-joined-times', 'rv-zone-defender-detection-time'); Met = @('a time of unknown zone')
+       Statement = 'A time without a Z is of unknown zone and can be hours off, and so can its row''s place in the timeline: Defender''s Detection Time on Windows before 10 1709 and on Windows Server before 2022 is one.' }
+    @{ Items = @('multi-trace-activities-without-join', 'powershell-800-4103-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'PowerShell 4103', 'Windows PowerShell 800', 'Defender 1118', 'Defender 1119',
+        'remote desktop connection started', 'remote desktop connection accepted',
+        'remote desktop session reconnected', 'remote desktop session disconnected')
+       Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either.' }
+    @{ Items = @('record-shows-several-actions'); Met = @('a record on several rows')
+       Statement = 'One record can stand behind several rows, where it shows several actions: rows are not a count of records.' }
+    @{ Items = @('task-run-joins', 'powershell-joins', 'identifier-bounds-others'); Met = @('a join caveat')
+       Statement = 'A row with the caveat join: rests on an identifier not known to be unique, or join: not shown on this release, may hold a record of another run of the same task or script block.' }
+    @{ Items = @('record-identity-across-inputs'); Met = @('a record that may repeat')
+       Statement = 'A record that is in two of the files read gives two rows, each with a caveat: they may be one action.' }
+    @{ Items = @('task-registration-writes-140'); Met = @('scheduled task created')
+       Statement = 'Creating a scheduled task can also write a record of an update (140): an update within moments of the creation may be no second change.' }
+    @{ Items = @('service-ties-without-partner'); Met = @('Security 4697', 'System 7045')
+       Statement = 'A service install with a 4697 and no 7045, or the other way round, is not known to be suspicious.' }
+
+    # The host
+    @{ Items = @('host-ipv6-addresses', 'host-adapter-removed-other-cases'); Met = @('another host')
+       Statement = 'The host''s addresses are IPv4 alone, and one of them may belong to an adapter since removed or disabled. IPv6, VPN and tunnel addresses are not read, so a row from one is not recognised as the host''s own.' }
+    # Not shown: the Host section's own line says not determined, which no reader takes as not joined.
+    @{ Items = @('host-entra-join-beyond'); Met = @()
+       Statement = 'An Entra ID join given as not determined does not mean that the host was not joined: ask the tenant''s administrators.' }
+    # Not shown: no step of a run reads whether the value was changed while Windows ran, and no case of it is known.
+    @{ Items = @('host-current-control-set-conflict'); Met = @()
+       Statement = 'The host''s name, zone, role and addresses come from the control set the SYSTEM hive names as current. If that value was changed while Windows ran, another set may have been in use.' }
+    @{ Items = @('role-tests-by-server-release', 'role-polprdms-empty-data'); Met = @('role not determined')
+       Statement = 'A member server and a standalone server are told apart on Windows Server 2022 alone: elsewhere the host role gives both.' }
+    @{ Items = @('role-between-action-and-restart', 'role-other-controllers'); Met = @('a server')
+       Statement = 'The host role of a server promoted or demoted and not yet restarted reads as if it had been. How a read-only domain controller or a forest''s first one reads is not known.' }
+    @{ Items = @('role-past-domain-controller'); Met = @('a server')
+       Statement = 'Nothing here says whether a server was once a domain controller.' }
+
+    # What was read, and what the input may leave out
+    @{ Items = @('vr-timeout-collection'); Met = @('a collection')
+       Statement = 'A collection that ran into the collector''s time limit still opens and can match its reference hash. Look for Timeout Error in the collector''s log before taking an artefact as not on the host.' }
+    # Not shown: the Searched section lists what the input lacks and explains none of it, which is all this says.
+    @{ Items = @('ovr-logs-default-install'); Met = @()
+       Statement = 'An event log that is not in the input is not explained: whether that release has it by default is not known for every log.' }
+    @{ Items = @('recmd-damaged-hive-counted', 'recmdrun-damaged-hive-handling'); Met = @('a hive read')
+       Statement = 'For a registry hive, Processing PASS means that RECmd reported no damage: a hive damaged in part can lose values without a word, so an empty host fact is not shown to have been empty.' }
+    # Not shown: a test would put a log's name into a function, and the two events give no row to read wrongly.
+    @{ Items = @('rv-event-providers'); Met = @()
+       Statement = 'Events 39 and 40 of the MBAM/Operational log give no rows: look for them in EvtxECmd''s output in the run folder.' }
+    @{ Items = @('evtxrun-faulted-outputs'); Met = @('processing not passed')
+       Statement = 'Where Processing fails for an event log, which of its records were not written out is not known: treat its rows as incomplete.' }
+    @{ Items = @('vr-cut-file-sign', 'vr-cut-file-staging', 'evtxrun-truncated-record'); Met = @('a cut file')
+       Statement = 'A cut file is read as far as it goes: the last record of a cut event log can hold values that are not its own, and a cut hive can lack values. A cut is told only from the sizes the collector recorded.' }
+    @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('processing not passed')
+       Statement = 'A hive or event log of which the collector could not read a range is not read and fails Processing, though part of it may be sound: the collection still holds it.' }
+    @{ Items = @('evtx-resized-log-gap'); Met = @('processing not passed')
+       Statement = 'An event log whose maximum size was changed after it filled may fail Processing with nothing lost.' }
+    # Not shown: a run claims a clearing only from a record of it, and no step keeps where a log's numbers start.
+    @{ Items = @('evtx-cleared-log-first-id'); Met = @()
+       Statement = 'An event log whose record numbers do not start at 1 is not reported as cleared: only the record of a clearing shows one.' }
+    @{ Items = @('ntfs-vss-tree', 'vr-accessor-rule'); Met = @('a file under uploads/ntfs_vss')
+       Statement = 'If the collection was made with VSS_MAX_AGE_DAYS above 0, event logs and hives it stored under uploads/ntfs_vss may not have been read.' }
+    @{ Items = @('manifest-row-without-entry', 'extraction-awkward-names', 'stored-name-other-collisions-and-extraction', 'vr-stored-name-case-collision'); Met = @('extracted input')
+       Statement = 'A file that the collector stored and the input does not hold, such as one lost when the zip was extracted, is not pointed out: compare with the collector''s uploads.json, or run on the zip.' }
+    # Not shown: no step reads the collector's log for the sign, and the host's name comes from its hives.
+    @{ Items = @('vr-image-remap-signs', 'vr-host-name-source'); Met = @()
+       Statement = 'The collector''s records name the machine it ran on, even where it read an image of the examined host there. A remapped image can show as a message in the collector''s log.json that begins with Applying remapping; one attached under a drive letter leaves no sign.' }
+    @{ Items = @('latro-zip-form', 'latro-kape-reference-hash', 'told-apart-collectors', 'kape-form', 'split-collection', 'extraction-levels'); Met = @('loose input')
+       Statement = 'Output of latro or KAPE, and a Velociraptor collection given below its top folder, is read by the loose fallback: files are chosen by name alone, and what the collector recorded of them is not used.' }
+    @{ Items = @('zip-bit11-non-ascii-names', 'vr-zip-zip64-bit11'); Met = @('a zip name outside ASCII')
+       Statement = 'A file in a zip whose name has letters outside ASCII may not be recognised: not-read.csv lists those whose name could not be read.' }
+    @{ Items = @('exceptionless-net472-off'); Met = @('a .NET Framework tool')
+       Statement = 'If the .NET Framework 4.7.2 build of a tool was used (the run log names it), it is not shown that its error reporting made no network connection from the analysis machine.' }
+
+    # Nothing a responder sees or does changes
+    @{ Items = @('zip64-when-written'); Met = @()
+       Statement = 'A zip is read the same with or without Zip64 records.' }
+    @{ Items = @('idx-accessors-offering-ranges'); Met = @()
+       Statement = 'Whether a file with an index beside it is laid out rests on that index and the collector''s record of it, not on how it was collected.' }
+    @{ Items = @('recmd-regfiletime-order', 'recmdrun-regfiletime-invariant-order'); Met = @()
+       Statement = 'No host fact is read from a time RECmd writes as text, so its order of day and month reaches no output.' }
+    @{ Items = @('evtxrun-json-unreadable-time-line'); Met = @()
+       Statement = 'A record without a time is given as not determined, whichever way the tool leaves the time out.' }
+    @{ Items = @('evtxrun-inc-shared-ids'); Met = @()
+       Statement = 'The event logs are written out whole and filtered afterwards, so the tool''s own filter is not used.' }
+    @{ Items = @('vr-release-in-collection'); Met = @()
+       Statement = 'No row, host fact or check rests on which release of the collector made the collection.' }
+    @{ Items = @('loose-hive-type-content'); Met = @()
+       Statement = 'The hives whose type cannot be told from their content are none this release reads.' }
+    @{ Items = @('recmdrun-batch-json-generated-members'); Met = @()
+       Statement = 'An output with a key more or fewer than tested is not read, and Processing says so.' }
+    @{ Items = @('recmdrun-two-readings'); Met = @()
+       Statement = 'It concerns only how the two readings of a dirty hive are made; which reading a value comes from is recorded.' }
+    @{ Items = @('recmdrun-raw-read'); Met = @()
+       Statement = 'A hive that Windows has in use is not taken as read: Processing fails for it.' }
+    @{ Items = @('evtxecmd-files-of-2026-12-0'); Met = @()
+       Statement = 'Each tool''s version, SHA-256 and signature are recorded, and none is compared with a known hash.' }
+    @{ Items = @('exceptionless-off-outputs-same'); Met = @()
+       Statement = 'Every output is judged by its own form and its count of records, with the tools'' error reporting off as in every run.' }
+    @{ Items = @('evtxecmd-ctrl-c-outcome'); Met = @()
+       Statement = 'It concerns a run that was stopped, which leaves no overview.' }
+    @{ Items = @('tool-path-lookup', 'tool-child-time-limit'); Met = @()
+       Statement = 'It concerns how the tools are found, started and stopped, not what they read.' }
+    @{ Items = @('foundational-sets-none-held'); Met = @()
+       Statement = 'No kind of action is known that only two records together show, so none is left out for it.' }
+    @{ Items = @('dsc-values-differ'); Met = @()
+       Statement = 'Where two records of a row differ on a value, Details gives both.' }
+    @{ Items = @('dsc-no-value-not-researched'); Met = @()
+       Statement = 'The value is shown as the record writes it.' }
+    @{ Items = @('rv-time-sysmon-meaning'); Met = @()
+       Statement = 'The two times it could mean were milliseconds apart in every sample seen.' }
+    @{ Items = @('crt-combine'); Met = @()
+       Statement = 'A row simply has the highest of its action''s own level and those of its matches.' }
+    @{ Items = @('eva-system-root-value'); Met = @()
+       Statement = 'Where the Windows folder cannot be read, the indicators that need it are named as not tested.' }
+    @{ Items = @('noise-normal-on-events'); Met = @()
+       Statement = 'What is ordinary is stated for the action, never for the event that records it.' }
+    @{ Items = @('acc-service-logon-names-open', 'acc-names-localised'); Met = @()
+       Statement = 'Windows'' own accounts are told by SID, never by name or language.' }
+    @{ Items = @('acc-first-user-rid'); Met = @()
+       Statement = 'No output says which account was created first.' }
+    @{ Items = @('acc-name-compare'); Met = @()
+       Statement = 'An account is shown under the name its records give; only letter case is disregarded where names are compared.' }
+    @{ Items = @('ind-licence-open', 'ovr-drl-match', 'ovr-drl-open', 'ovr-licence-texts'); Met = @()
+       Statement = 'It concerns the licence of the detection rules, not what a match on one says.' }
+    @{ Items = @('jl-id-differ-open', 'jl-pair-one-process', 'jl-recmd-equal-rows'); Met = @()
+       Statement = 'A record is located by its line or row in the one tool output it was read from, never by a number or by its values.' }
+    @{ Items = @('ovr-log-folder-old'); Met = @()
+       Statement = 'It concerns the .evt logs of Windows before Vista, whose releases are not read.' }
+    @{ Items = @('ovr-log-file-names-open'); Met = @()
+       Statement = 'Every .evtx file in the event logs'' folder is read, whatever its name.' }
+)
+# What a caveat means for the rows that carry it, in one clause, for the
+# overview's Warnings: Holds, a part of the caveat's text; the first row whose
+# Holds the caveat has gives Means.
+$CaveatMeanings = @(
+    @{ Holds = 'join: rests on an identifier not known to be unique'; Means = 'a record joined to the row may be of another action' }
+    @{ Holds = 'join: not shown on this release'; Means = 'the row''s records are joined by a rule shown on other releases of Windows alone' }
+    @{ Holds = 'join: may be the same action as another row'; Means = 'one action may stand on two rows' }
+    @{ Holds = 'record: joined from the parts that are there'; Means = 'a part of the record''s text is not in the input, so not on the row' }
+    @{ Holds = 'record: recovered'; Means = 'the tool recovered a record of the row: it was not among its log''s live records' }
+    @{ Holds = 'record: may repeat a record of'; Means = 'one record held by two files may stand on two rows' }
+    @{ Holds = 'record: outside the date window'; Means = 'a value on the row comes from a record outside the date window' }
+    @{ Holds = 'time: when the record was written; the action came before'; Means = 'the row stands later on the timeline than its action was' }
+    @{ Holds = 'time: when the record was written; the action''s own time'; Means = 'the row may stand later on the timeline than its action was' }
+    @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
+    @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
+    @{ Holds = 'time: active windows taken by when the record was written'; Means = 'the accounts put forward were active when the record was written, perhaps not at the action' }
+    @{ Holds = 'time: the host''s clock was set back over it'; Means = 'the time was on the clock more than once: the accounts put forward were active at any of the times it can be' }
+    @{ Holds = 'account: active when the task was created or last changed'; Means = 'the accounts put forward are those who can have set the task up, not those active when it ran' }
+    @{ Holds = 'account: not every one put forward was active at every attempt'; Means = 'the row stands for several attempts: an account put forward was active at one of them at least' }
+    @{ Holds = 'active window: its account is not recorded'; Means = 'an account active then has no name in the records, so it is not among those put forward' }
+    @{ Holds = 'active window: its start is not recorded'; Means = 'an account put forward may not have been active yet' }
+    @{ Holds = 'active window: its end is not recorded'; Means = 'an account put forward may no longer have been active' }
+    @{ Holds = 'active window: ended by a lock'; Means = 'an account put forward had locked its session just before' }
+    @{ Holds = 'host: '; Means = 'which host the action came from, or reached, is open to that extent' }
+    @{ Holds = ': may name the program that acted'; Means = 'an indicator on a program''s name was not tested there, so a match can have been missed' }
+    @{ Holds = ': a program''s name stands in its text'; Means = 'an indicator on a program''s name was not tested there, so a match can have been missed' }
+    @{ Holds = ': a pattern was not tested to its end'; Means = 'an indicator was not tested whole there, so a match can have been missed' }
+)
+# MITRE's notice for ATT&CK's identifiers and names, as MITRE words it.
+$AttackNotice = [string][char]0xA9 + ' 2026 The MITRE Corporation. This work is reproduced and distributed with the permission of The MITRE Corporation.'
+
 #endregion CONFIG
 
 #region KNOWLEDGE
@@ -2094,7 +3002,7 @@ $FieldLabels = @(
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = '1c513dcc'; Build = 'build.py 0.30.0'; Grading = 'grading.py 0.15.0' }
+$KnowledgePointInTime = @{ Commit = '944b91d6'; Build = 'build.py 0.30.0'; Grading = 'grading.py 0.15.0' }
 
 $KnowledgeGaps = @(
     @{
@@ -2197,7 +3105,7 @@ $KnowledgeGaps = @(
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 1c513dcc'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -2493,7 +3401,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-audit-off'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 1c513dcc; lab, Windows 11 25H2'
+        Scope   = 'The knowledge base''s open question at 944b91d6; lab, Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'A lock or unlock where Audit Other Logon/Logoff Events is off; default: for the stage session'
     }
@@ -2501,7 +3409,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-other-releases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open questions at 1c513dcc'
+        Scope   = 'The knowledge base''s open questions at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'Lock and unlock records in every case but the run cases (other ways of locking and unlocking, other releases and accounts); default: for the stage session'
     }
@@ -2509,7 +3417,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-fast-startup-logon-id'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 1c513dcc'
+        Scope   = 'The knowledge base''s open question at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'Logon ID uniqueness across a fast-startup stop; default: for the stage session'
     }
@@ -2571,11 +3479,11 @@ $KnowledgeGaps = @(
     }
     @{
         Item    = 'activity-initiated-by'
-        State   = 'unknown'
-        Grade   = $null
-        Scope   = 'The property''s definition and the statements at this point in time (all unknown)'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The property''s definition and the statements at this point in time (eight either, each inferred, the releases of each in noise-initiator-held; the others unknown)'
         RestsOn = 'knowledge base'
-        Gap     = 'No activity is held as person- or system-initiated; default: for the stage session'
+        Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and fifteen are unknown; default: for the stage session'
     }
     @{
         Item    = 'xref-other-activities'
@@ -2621,7 +3529,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-values-differ'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, at 1c513dcc'
+        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'Which record wins when records of one row differ on a value that is neither a descriptor piece''s nor the action''s own time; default: for the stage session'
     }
@@ -2629,7 +3537,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-no-value-not-researched'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s special values at 1c513dcc'
+        Scope   = 'The knowledge base''s special values at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'Special values of those fields; default: the value shown as the record writes it (the knowledge base''s value rule)'
     }
@@ -2659,17 +3567,17 @@ $KnowledgeGaps = @(
     }
     @{
         Item    = 'host-own-name-values'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'The knowledge base''s special values at 1c513dcc'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The knowledge base''s special values at 944b91d6. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
-        Gap     = 'default: for the stage session'
+        Gap     = 'No value is held that marks a host''s own non-loopback address, its own name, or the Address of LocalSessionManager; default: for the stage session'
     }
     @{
         Item    = 'host-equal-under'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 1c513dcc. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
+        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 944b91d6. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -2677,7 +3585,7 @@ $KnowledgeGaps = @(
         Item    = 'host-intermediary'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 1c513dcc; the side is in the vocabulary'
+        Scope   = 'Searched at 944b91d6; the side is in the vocabulary'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -2829,7 +3737,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-xref-account-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s cross-reference statements at 1c513dcc'
+        Scope   = 'The knowledge base''s cross-reference statements at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'No account comes to a row through its logon ID''s logon; default: for the stage session'
     }
@@ -2845,7 +3753,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-creator-tie-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s process start activity and field roles at 1c513dcc'
+        Scope   = 'The knowledge base''s process start activity and field roles at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'The tie from a process start to its creator''s own start record; default: the condition tested where that record is found, else no definitive attribution from that field'
     }
@@ -2853,7 +3761,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-sysmon5-user'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 1c513dcc'
+        Scope   = 'The knowledge base''s field role at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'The role of a process end''s User; default: for the stage session'
     }
@@ -2861,7 +3769,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-terminal-session'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 1c513dcc'
+        Scope   = 'The knowledge base''s field role at 944b91d6'
         RestsOn = 'knowledge base'
         Gap     = 'The session of TerminalSessionId; default: for the stage session'
     }
@@ -2901,7 +3809,7 @@ $KnowledgeGaps = @(
         Item    = 'rv-zone-defender-detection-time'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Release verdicts of the knowledge base at 1c513dcc; extrapolated is an expectation, not evidence'
+        Scope   = 'Release verdicts of the knowledge base at 944b91d6; extrapolated is an expectation, not evidence'
         RestsOn = 'knowledge base'
         Gap     = 'The zone on the releases before the evidence is not held; default: for the stage session'
     }
@@ -2917,9 +3825,481 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-not-settled'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 1c513dcc'
+        Scope   = 'The knowledge base''s open question at 944b91d6; the counts from ten collections and its own runs, inferred'
         RestsOn = 'knowledge base'
         Gap     = 'The header''s account is shown in Details, labelled as the record header''s account, and never attributed'
+    }
+    @{
+        Item    = 'crt-combine'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The knowledge base''s own schema and README at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'How several levels on one row combine; default: for the stage session'
+    }
+    @{
+        Item    = 'crt-role-unknown'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Every simple action held at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'The level of these 15 actions where the role is unknown; default: for the stage session'
+    }
+    @{
+        Item    = 'crt-composite'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Every composite action held at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'The level of a composite action, which has only its steps''; default: for the stage session'
+    }
+    @{
+        Item    = 'crt-case-composite'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Asked at 944b91d6; not researched'
+        RestsOn = 'knowledge base'
+        Gap     = 'No level for a remote desktop session as a whole; default: for the stage session'
+    }
+    @{
+        Item    = 'eva-missing-field-tie'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The rules for reading a test at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether a negative test in a technique tie on an event holds, fails or is unknown on a record without the field; default: for the stage session'
+    }
+    @{
+        Item    = 'eva-hex-odd-operands'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The rules for reading a test at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'The reading of such a test value, and of a zero read in part; default: for the stage session'
+    }
+    @{
+        Item    = 'eva-system-root-value'
+        State   = 'holds'
+        Grade   = 'catalogued'
+        Scope   = 'Held as text on the key, not yet as a statement on the value itself. Evidence reaches client Windows 8.1 and Server 2012 R2'
+        RestsOn = 'knowledge base'
+        Gap     = 'A statement on the value itself (its data''s form, the releases); default: for the stage session'
+    }
+    @{
+        Item    = 'eva-parts-unsettled'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Windows PowerShell 5.1; open questions, each to be settled by a run'
+        RestsOn = 'knowledge base'
+        Gap     = 'The order and completeness of the parts in a log; default: for the stage session'
+    }
+    @{
+        Item    = 'role-polprdms-empty-data'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The tests: one Windows Server 2022 Standard lab server. The value''s presence and type (run): Windows Server 2022 and Windows 11 25H2 Enterprise lab hosts'
+        RestsOn = 'knowledge base'
+        Gap     = 'What a hive without the value shows of the role is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'role-between-action-and-restart'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Windows Server 2022 21H2, Standard edition (Evaluation, build 20348.587), a lab run on one server VM (the test kit''s template, not a clean install), offline, its hives saved live by reg save, SYSTEM''s values read under the control set Select\Current names and SECURITY''s from the hive''s root; read at seven points: in no domain, after a join, after a promotion to a further domain controller before and after its restart, after a demotion (the role not removed) before and after its restart, and after leaving the domain; and one domain controller VM read at one point, after a restart. One point read after each action'
+        RestsOn = 'knowledge base'
+        Gap     = 'Other instants between an action''s end and its restart: not held; default: for the stage session'
+    }
+    @{
+        Item    = 'role-tests-by-server-release'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The LanmanNT statement is research, its evidence reaching Windows Server 2016, and names the server line and no release, so it is given for 2019 and 2025 with no release-reach verdict; the three others one Windows Server 2022 21H2 lab run, Standard edition (Evaluation, build 20348.587). Asked by release for Windows Server 2019, 2022 and 2025'
+        RestsOn = 'knowledge base'
+        Gap     = 'The member server, standalone server and NTDS key tests on server releases other than Windows Server 2022: not held; default: for the stage session'
+    }
+    @{
+        Item    = 'role-other-controllers'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Open question. The lab run read a further domain controller promoted and demoted, and one domain controller of a new domain at one point'
+        RestsOn = 'knowledge base'
+        Gap     = 'Not held; default: for the stage session'
+    }
+    @{
+        Item    = 'role-past-domain-controller'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Open question; one lab server''s reading'
+        RestsOn = 'knowledge base'
+        Gap     = 'What shows a past domain controller is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'ind-licence-open'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Questions of law, not answered by the knowledge base'
+        RestsOn = 'knowledge base'
+        Gap     = 'Default: the owner''s decision of 2026-12-20 (the title on the row, each matched rule''s author once in the overview, every shipped rule''s author and the licence in the third-party notices file)'
+    }
+    @{
+        Item    = 'ind-name-missing'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'At 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'An image name for evil-winrm, jlaive and responder, and for the other four an indicator or why there is none; default: for the stage session'
+    }
+    @{
+        Item    = 'ind-norm-path-form'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'No source read says; to be settled by a run'
+        RestsOn = 'knowledge base'
+        Gap     = 'The path form each record writes; default: for the stage session'
+    }
+    @{
+        Item    = 'ind-norm-early'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'No source read says; to be settled by a run'
+        RestsOn = 'knowledge base'
+        Gap     = 'What the records hold for these processes; default: for the stage session'
+    }
+    @{
+        Item    = 'ind-norm-system-form'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'No source read says; to be settled by a run'
+        RestsOn = 'knowledge base'
+        Gap     = 'The value the parent field holds; default: for the stage session'
+    }
+    @{
+        Item    = 'ind-norm-other-parents'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Posters and books read; the norm on explorer.exe''s parent is applied to every start, past what the sources state'
+        RestsOn = 'knowledge base'
+        Gap     = 'These exceptions as conditions; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-initiator-held'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Each of the eight inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read. Counted over the 267 simple actions at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'No action is held as started by a person alone or by the system alone: on eight both happen and the action''s records do not say which, on fifteen it is unknown; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-initiator-open'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Open question. The counts: inferred, paired by time alone, one Windows 7 host and Windows Server 2022'
+        RestsOn = 'knowledge base'
+        Gap     = 'Not held; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-case-service-logon'
+        State   = 'holds'
+        Grade   = 'opinion'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on (whether each time: conditional). Reach Windows 11 25H2 and Server 2025 (which starts of a service have one: Windows 11 25H2 and Server 2022); the sources behind how normal do not say how often it happens'
+        RestsOn = 'knowledge base'
+        Gap     = 'Who starts it is unknown; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-case-system-logon'
+        State   = 'holds'
+        Grade   = 'opinion'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned; no source says how often. The record and its test reported. Written where the audit policy subcategory Audit Logon (success) is on. Reach Windows 11 26H2 and 26H1, and Server 2025'
+        RestsOn = 'knowledge base'
+        Gap     = 'Who starts it is unknown; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-case-anonymous-logon'
+        State   = 'holds'
+        Grade   = 'opinion'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host. Reach Windows 11 24H2 and Server 2025. The kind with no address: record and tests inferred, two hosts, reach Windows 10 1607'
+        RestsOn = 'knowledge base'
+        Gap     = 'Who starts it is unknown; that one with no address comes from the host itself is inferred, near a start of Windows alone; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-case-dollar-name-logon'
+        State   = 'holds'
+        Grade   = 'opinion'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host; whether one from the host itself writes it the knowledge base does not state on the action. Reach Windows 11 26H2 and 26H1, and Server 2025. The 4627: inferred, where Audit Group Membership is on, Windows 11 25H2 and Server 2025'
+        RestsOn = 'knowledge base'
+        Gap     = 'Who starts it is unknown; whether a record selected is a computer account''s is not shown by the record''s name or SID, and a 4627 beside it is a sign, not proof; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-case-system-privileges'
+        State   = 'holds'
+        Grade   = 'opinion'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned from two sources, neither of which counts the logons; the record and its test inferred. Written where the audit policy subcategory Audit Special Logon (success) is on. Reach Windows 11 24H2 and Server 2025. Which logons have one: inferred, Windows 11 25H2 and Server 2022'
+        RestsOn = 'knowledge base'
+        Gap     = 'Who starts it is unknown; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-case-service-started'
+        State   = 'holds'
+        Grade   = 'opinion'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the value 7036 under HKLM\SYSTEM\CurrentControlSet\Control\ScEvents is 1, or on a server edition where it is not 0; whether each time is not established. Reach Windows 8.1 and Server 2012 R2 (stopped: Windows 10 20H2 and Server 2019)'
+        RestsOn = 'knowledge base'
+        Gap     = 'The value on other display languages is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'noise-case-no-word'
+        State   = 'holds'
+        Grade   = 'opinion'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where Sysmon is installed (its configuration cannot filter the event out); whether each time is not established. Reach Windows 11 26H1 and Server 2025'
+        RestsOn = 'knowledge base'
+        Gap     = 'How often is not held; default: not stated'
+    }
+    @{
+        Item    = 'noise-ordinary-counts'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The knowledge base''s README and every alert threshold held at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
+    }
+    @{
+        Item    = 'noise-ordinary-count-4776-4771'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Open questions'
+        RestsOn = 'knowledge base'
+        Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
+    }
+    @{
+        Item    = 'noise-ordinary-count-logons'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'Open questions'
+        RestsOn = 'knowledge base'
+        Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
+    }
+    @{
+        Item    = 'noise-normal-on-events'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Counted at 944b91d6; the README says so of the property'
+        RestsOn = 'knowledge base'
+        Gap     = 'How normal is read from the action, not the event; default: for the stage session'
+    }
+    @{
+        Item    = 'sid-all-services'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The knowledge base''s note on virtual service accounts (it carries no grade)'
+        RestsOn = 'knowledge base'
+        Gap     = 'All Services as an account of its own is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'sid-others-not-held'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Looked up by SID one by one; what no-value means of S-1-0-0 in logon and process records is in ses-no-value-null-sid'
+        RestsOn = 'knowledge base'
+        Gap     = 'What these SIDs name is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-words-restriction'
+        State   = 'holds'
+        Grade   = $null
+        Scope   = 'The knowledge base''s own schema and README at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'No test is held for a restriction held in words; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-no-tie'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Counted over every event, action and indicator held at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Which technique these events, actions and indicators show is not held; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-strength-ties-order'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The knowledge base''s own schema and README at 944b91d6: its strength vocabulary and README'
+        RestsOn = 'knowledge base'
+        Gap     = 'Order within a rank, the place of a tie with no strength, and duplicate ties to one technique; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-tactic-statements'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Every event (325), action (276) and indicator (2,414) held at 944b91d6 asked'
+        RestsOn = 'knowledge base'
+        Gap     = 'The tactic served for every technique with several tactics; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-case-tests-and-words'
+        State   = 'holds'
+        Grade   = 'research'
+        Scope   = 'Where the logon came from another host. Names no release; extrapolated on Windows 10 22H2, Windows 11 25H2 and Server 2022'
+        RestsOn = 'knowledge base'
+        Gap     = 'The restriction held in words has no test; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-case-two-tie-forms'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'T1543.003 inferred, the other two research. Names no release. T1543.003 extrapolated on Windows 10 22H2, Windows 11 25H2 and Server 2022; T1564.003 shown on Windows 10 22H2 and Server 2022, extrapolated on Windows 11 25H2; T1021.002 interpolated on Windows 10 22H2, extrapolated on Windows 11 25H2, shown on Server 2022'
+        RestsOn = 'knowledge base'
+        Gap     = 'The tactic served for T1543.003; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-case-registry-pattern'
+        State   = 'holds'
+        Grade   = 'catalogued'
+        Scope   = 'Where that auditing is in place. Names no release; nothing dates it on Windows 10 22H2, Windows 11 25H2 or Server 2022 (beyond-evidence)'
+        RestsOn = 'knowledge base'
+        Gap     = 'The tactic served for T1574.011; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-case-indicator-alone'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The ties inferred, the tags catalogued. Nothing dates them on Windows 10 22H2, Windows 11 25H2 or Server 2022 (beyond-evidence)'
+        RestsOn = 'knowledge base'
+        Gap     = 'The tactic served for T1112; default: for the stage session'
+    }
+    @{
+        Item    = 'tec-case-three-tactics'
+        State   = 'holds'
+        Grade   = 'catalogued'
+        Scope   = 'Names no release'
+        RestsOn = 'knowledge base'
+        Gap     = 'The tactic served for T1053.005; default: for the stage session'
+    }
+    @{
+        Item    = 'acc-service-logon-names-open'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'How often the type 5 logons of the three system accounts occur on a host of each role; default: for the stage session'
+    }
+    @{
+        Item    = 'acc-machine-sid-place'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The knowledge base''s open question at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Where the machine SID is, to tell a local account from a domain one by SID; default: for the stage session'
+    }
+    @{
+        Item    = 'acc-first-user-rid'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The knowledge base''s open question at 944b91d6. The two statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
+        RestsOn = 'knowledge base'
+        Gap     = 'The RID of the first account made on a Windows 11 host; default: for the stage session'
+    }
+    @{
+        Item    = 'acc-sids-not-held'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Searched at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'A well-known SID outside the 43 has no name or kind; default: for the stage session'
+    }
+    @{
+        Item    = 'acc-name-compare'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'At 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'The rule for comparing account names and SIDs; default: for the stage session'
+    }
+    @{
+        Item    = 'acc-names-localised'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Searched at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Names of system accounts and groups on a Windows of another language; default (the owner''s rule for the logon rows): told by the SID'
+    }
+    @{
+        Item    = 'jl-id-differ-open'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'The knowledge base''s open question at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'The rule for when the two differ, by how the log was taken; default: for the stage session'
+    }
+    @{
+        Item    = 'jl-pair-one-process'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'The knowledge base''s open question at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether the CSV and the JSON of one process hold the same records in the same order; default: for the stage session'
+    }
+    @{
+        Item    = 'jl-recmd-equal-rows'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'At 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether a row of the batch CSV can be told by its values alone; default: for the stage session'
+    }
+    @{
+        Item    = 'rdp-first-logon-network'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'A match of the detection rule External Remote SMB Logon from Public IP on such a type 3 logon'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether the type 3 logon before a type 10 from the same address belongs to it, so whether that rule''s match may stand on it; default: the match stands, and the overview says how to read it'
+    }
+    @{
+        Item    = 'ovr-drl-match'
+        State   = 'holds'
+        Grade   = $null
+        Scope   = 'The knowledge base''s README on licences at 944b91d6, its reading of the DRL 1.1'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether naming each matched rule''s author once, away from the row, meets the condition is left open by the licence''s text; default: for the stage session'
+    }
+    @{
+        Item    = 'ovr-drl-open'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'The knowledge base''s README on licences at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Both questions are open in law; default: for the stage session'
+    }
+    @{
+        Item    = 'ovr-licence-texts'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'The knowledge base''s records of the three sources at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'The texts have to be taken from the named files and checked against the hashes; default: for the stage session'
+    }
+    @{
+        Item    = 'ovr-log-folder-old'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The first path only; the second is open'
+        RestsOn = 'knowledge base'
+        Gap     = 'The place of the .evt files; default: for the stage session'
+    }
+    @{
+        Item    = 'ovr-logs-default-install'
+        State   = 'unknown'
+        Grade   = $null
+        Scope   = 'The open question, as held at 944b91d6; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether a log that a collection does not hold would be there on that release, so whether its absence is normal; default: for the stage session'
+    }
+    @{
+        Item    = 'ovr-log-file-names-open'
+        State   = 'not-held'
+        Grade   = $null
+        Scope   = 'Asked of the 26 channels held at 944b91d6'
+        RestsOn = 'knowledge base'
+        Gap     = 'The log file of these three channels; default: for the stage session'
     }
 )
 
@@ -3049,7 +4429,7 @@ $RecordKinds = @(
     @{ Name = 'Microsoft Office 14 Alerts 300'; Provider = 'Microsoft Office 14 Alerts'; EventId = 300; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Microsoft Office 15 Alerts 300'; Provider = 'Microsoft Office 15 Alerts'; EventId = 300; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Microsoft Office 16 Alerts 300'; Provider = 'Microsoft Office 16 Alerts'; EventId = 300; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'MsiInstaller 1022'; Provider = 'MsiInstaller'; EventId = 1022; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'MsiInstaller 1022'; Provider = 'MsiInstaller'; EventId = 1022; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'MsiInstaller 1033'; Provider = 'MsiInstaller'; EventId = 1033; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'MsiInstaller 1034'; Provider = 'MsiInstaller'; EventId = 1034; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'MsiInstaller 11707'; Provider = 'MsiInstaller'; EventId = 11707; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
@@ -3114,14 +4494,19 @@ $RecordKinds = @(
     @{ Name = 'Security 4624 type 13'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 2'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 2 where LogonProcessName is User32'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 over NTLM'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 where TargetUserName ends with $'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 4'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 5'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
@@ -3272,6 +4657,8 @@ $RecordKinds = @(
     @{ Name = 'Security 5150'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5150; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 5151'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5151; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 5152'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5152 where Direction is %%14592'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5152 where Direction is %%14593'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 5153'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5153; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 5154'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5154; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 5155'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5155; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
@@ -3323,6 +4710,7 @@ $RecordKinds = @(
     @{ Name = 'System 7036 where param2 is running'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'System 7036 where param2 is stopped'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'System 7040'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'System 7045'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TZUtil 20001'; Provider = 'Microsoft-Windows-TZUtil'; EventId = 20001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 100'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 100; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
@@ -3414,19 +4802,30 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4624 type 2'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonProcessName'; Test = 'in'; Values = @('User32', 'User32 '); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-90-0-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-96-0-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'IpAddress'; Test = 'equals'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Field = 'TargetUserName'; Test = 'ends-with'; Values = @('$'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-18'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 4'; Field = 'LogonType'; Test = 'equals'; Values = @('4'); Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 5'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'TargetUserSid'; Test = 'in'; Values = @('S-1-5-18', 'S-1-5-19', 'S-1-5-20'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-83-1-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 8'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -3482,6 +4881,8 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 5137 where ObjectClass is groupPolicyContainer'; Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer'); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ RecordKind = 'Security 5140 where IpAddress is ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'in'; Values = @('::1', '127.0.0.1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 5141 where ObjectClass is groupPolicyContainer'; Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer'); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'Security 5152 where Direction is %%14592'; Field = 'Direction'; Test = 'equals'; Values = @('%%14592'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5152 where Direction is %%14593'; Field = 'Direction'; Test = 'equals'; Values = @('%%14593'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestAddress'; Test = 'is-not-loopback'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestAddress'; Test = 'is-not-multicast'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'SourceAddress'; Test = 'is-not-loopback'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
@@ -3497,6 +4898,10 @@ $RecordKindTests = @(
     @{ RecordKind = 'Sysmon 23 where Archived is true'; Field = 'Archived'; Test = 'equals'; Values = @('true'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'System 7036 where param2 is running'; Field = 'param2'; Test = 'equals'; Values = @('running'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'System 7036 where param2 is stopped'; Field = 'param2'; Test = 'equals'; Values = @('stopped'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-18'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param2'; Test = 'in'; Values = @('auto start', 'demand start'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param3'; Test = 'in'; Values = @('auto start', 'demand start'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param4'; Test = 'in'; Values = @('BITS', 'TrustedInstaller'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'TaskScheduler 106 where UserContext contains \'; Field = 'UserContext'; Test = 'contains'; Values = @('\'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Test = 'equals'; Values = @('SYSTEM'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'TaskScheduler 140 where UserName contains \'; Field = 'UserName'; Test = 'contains'; Values = @('\'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
@@ -3526,6 +4931,8 @@ $TimeFields = @(
     @{ RecordKind = 'Defender 1117'; Field = 'Detection Time'; Verdict = 'extrapolated'; Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'Defender 1118'; Field = 'Detection Time'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     @{ RecordKind = 'Defender 1119'; Field = 'Detection Time'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
+    # Bytes 16 to 31, the last time the host was known to be running: it stopped then or later.
+    @{ RecordKind = 'EventLog 6008'; Field = 'Binary'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'what the time of the field means' } # inferred
     # Held in UTC on a condition no field shows.
     @{ RecordKind = 'Kernel-General 1'; Field = 'CmosTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     @{ RecordKind = 'Kernel-General 1'; Field = 'NewTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 25H2', 'Windows Server 2012 R2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
@@ -3608,7 +5015,8 @@ $IdentifierValues = @(
 
 # $ActionTraces: which kind of record shows which kind of action. Part:
 # 'foundational' shows it alone, 'complementary' only adds to it. Side: the
-# examined host's in the action. TimeField: the field that dates the action
+# examined host's in the action; 'domain controller or local', the first where
+# the host is one. TimeField: the field that dates the action
 # by this record; '' where the record gives it no time (one written at a
 # later action, $WrittenAt). SeedPlace: the order in which kinds of record
 # start an occurrence, from 1. OwnTimePlace: the order in which their fields
@@ -3941,15 +5349,21 @@ $ActionTraces = @(
     # Microsoft's 4625 page names.
     @{ Action = 'service logon refused'; RecordKind = 'Security 4625 type 5'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (success).
+    @{ Action = 'font driver host logon'; RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: the audit policy subcategory Audit Logon (success).
     @{ Action = 'interactive logon'; RecordKind = 'Security 4624 type 2'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the audit policy subcategory Audit Logon (success); the logon came from another host.
     @{ Action = 'network logon'; RecordKind = 'Security 4624 type 3'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the audit policy subcategory Audit Logon (success); the logon came from another host.
     @{ Action = 'anonymous network logon'; RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: the audit policy subcategory Audit Logon (success).
+    @{ Action = 'anonymous network logon with no address'; RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (success); the logon came from another host.
     @{ Action = 'network cleartext logon'; RecordKind = 'Security 4624 type 8'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: the audit policy subcategory Audit Logon (success); the logon came from another host.
     @{ Action = 'network logon of a name ending in $'; RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: the audit policy subcategory Audit Logon (success).
+    @{ Action = 'network logon of SYSTEM to its own host'; RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (success).
     @{ Action = 'new credentials logon'; RecordKind = 'Security 4624 type 9'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: the audit policy subcategory Audit Logon (success); the logon came from another host.
@@ -3971,6 +5385,10 @@ $ActionTraces = @(
     @{ Action = 'service logon of a built-in account'; RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (success).
     @{ Action = 'system logon'; RecordKind = 'Security 4624 type 0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # Needs: the audit policy subcategory Audit Logon (success).
+    @{ Action = 'virtual machine account logon'; RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: the audit policy subcategory Audit Logon (success).
+    @{ Action = 'window manager logon'; RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'malware action failed'; RecordKind = 'Defender 1008'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'malware action failed'; RecordKind = 'Defender 1118'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'malware action failed'; RecordKind = 'Defender 1119'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
@@ -4016,6 +5434,12 @@ $ActionTraces = @(
     # Needs: The audit policy subcategory Audit Filtering Platform Packet Drop is audited for failure
     # (Microsoft lists the event as 5152(F)).
     @{ Action = 'network packet blocked'; RecordKind = 'Security 5152'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # Needs: The audit policy subcategory Audit Filtering Platform Packet Drop is audited for failure
+    # (Microsoft lists the event as 5152(F)); the packet came from another host.
+    @{ Action = 'network packet blocked'; RecordKind = 'Security 5152 where Direction is %%14592'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The audit policy subcategory Audit Filtering Platform Packet Drop is audited for failure
+    # (Microsoft lists the event as 5152(F)).
+    @{ Action = 'network packet blocked'; RecordKind = 'Security 5152 where Direction is %%14593'; Part = 'foundational'; Side = 'source'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The audit policy subcategory Audit Filtering Platform Packet Drop is audited for success
     # (Microsoft lists the event as 5153(S)).
     @{ Action = 'network packet blocked'; RecordKind = 'Security 5153'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
@@ -4291,7 +5715,9 @@ $ActionTraces = @(
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
     @{ Action = 'security group changed'; RecordKind = 'Security 4735'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
-    @{ Action = 'security group changed'; RecordKind = 'Security 4737'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # The host's role tells which: a domain controller's record is of a domain's group, any other host's of
+    # its own.
+    @{ Action = 'security group changed'; RecordKind = 'Security 4737'; Part = 'foundational'; Side = 'domain controller or local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
     @{ Action = 'security group changed'; RecordKind = 'Security 4755'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
@@ -4307,13 +5733,17 @@ $ActionTraces = @(
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
     @{ Action = 'security group deleted'; RecordKind = 'Security 4758'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
-    @{ Action = 'security group member added'; RecordKind = 'Security 4728'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # The host's role tells which: a domain controller's record is of a domain's group, any other host's of
+    # its own.
+    @{ Action = 'security group member added'; RecordKind = 'Security 4728'; Part = 'foundational'; Side = 'domain controller or local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
     @{ Action = 'security group member added'; RecordKind = 'Security 4732'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
     @{ Action = 'security group member added'; RecordKind = 'Security 4756'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
-    @{ Action = 'security group member removed'; RecordKind = 'Security 4729'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # The host's role tells which: a domain controller's record is of a domain's group, any other host's of
+    # its own.
+    @{ Action = 'security group member removed'; RecordKind = 'Security 4729'; Part = 'foundational'; Side = 'domain controller or local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
     @{ Action = 'security group member removed'; RecordKind = 'Security 4733'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
@@ -4329,6 +5759,8 @@ $ActionTraces = @(
     # Needs: Audit Security System Extension is enabled for Success, by local or group policy.
     @{ Action = 'service installed'; RecordKind = 'Security 4697'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
+    # Needs: Windows writes the start types in English: in another display language the strings were not read.
+    @{ Action = 'service start type set back and forth'; RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The DWORD value 7036 under HKLM\SYSTEM\CurrentControlSet\Control\ScEvents is 1, or the host runs
     # a server edition of Windows and that value is not set to 0.
     @{ Action = 'service started'; RecordKind = 'System 7036 where param2 is running'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -5092,14 +6524,14 @@ $ActionKinds = @(
     @{ Name = 'cached interactive logon'; Label = 'An account logged on interactively with cached credentials (logon type 11)'; Place = 3; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'cached remote interactive logon'; Label = 'An account logged on remotely by Remote Desktop with cached credentials (logon type 12)'; Place = 4; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'cached unlock logon'; Label = 'An account logged on with cached credentials to unlock a session'; Place = 5; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'batch logon refused'; Label = 'A logon as a batch job was refused (logon type 4)'; Place = 6; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'cached interactive logon refused'; Label = 'A logon interactively with cached credentials was refused (logon type 11)'; Place = 7; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'interactive logon refused'; Label = 'A logon interactively was refused (logon type 2)'; Place = 8; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'batch logon refused'; Label = 'A batch logon was refused (logon type 4)'; Place = 6; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'cached interactive logon refused'; Label = 'An interactive logon with cached credentials was refused (logon type 11)'; Place = 7; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'interactive logon refused'; Label = 'An interactive logon was refused (logon type 2)'; Place = 8; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'network logon refused'; Label = 'A logon from the network was refused (logon type 3)'; Place = 9; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'network cleartext logon refused'; Label = 'A logon from the network with a cleartext password was refused (logon type 8)'; Place = 10; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'new credentials logon refused'; Label = 'A logon with new credentials for outbound connections was refused (logon type 9)'; Place = 11; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote interactive logon refused'; Label = 'A logon remotely by Remote Desktop was refused (logon type 10)'; Place = 12; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service logon refused'; Label = 'A logon as a service was refused (logon type 5)'; Place = 13; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote interactive logon refused'; Label = 'A Remote Desktop logon was refused (logon type 10)'; Place = 12; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service logon refused'; Label = 'A service logon was refused (logon type 5)'; Place = 13; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'interactive logon'; Label = 'An account logged on interactively (logon type 2)'; Place = 14; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'network logon'; Label = 'An account logged on from the network (logon type 3)'; Place = 15; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'network cleartext logon'; Label = 'An account logged on from the network with a cleartext password (logon type 8)'; Place = 16; Grade = 'none'; RestsOn = 'the name of the action' }
@@ -5191,159 +6623,165 @@ $ActionKinds = @(
     @{ Name = 'logoff'; Label = 'A logon session ended'; Place = 102; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'logon'; Label = 'An account logged on'; Place = 103; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'logon refused'; Label = 'A logon was refused'; Place = 104; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'anonymous network logon'; Label = 'An anonymous logon from the network'; Place = 105; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network logon of a name ending in $'; Label = 'A network logon by an account whose name ends in $'; Place = 106; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service logon of a built-in account'; Label = 'A built-in service account logged on as a service'; Place = 107; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware action failed'; Label = 'An action on detected malware or potentially unwanted software failed'; Place = 108; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware action taken'; Label = 'Action was taken on detected malware or potentially unwanted software'; Place = 109; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware detected'; Label = 'Malware or potentially unwanted software was detected'; Place = 110; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware history deleted'; Label = 'Malware detection history was deleted'; Place = 111; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware scanning disabled'; Label = 'Scanning for malware and other potentially unwanted software was disabled'; Place = 112; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'mark-of-the-web added'; Label = 'A mark-of-the-web stream was added to a file'; Place = 113; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'module loaded'; Label = 'A module was loaded into a process'; Place = 114; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named pipe connected'; Label = 'A named pipe was connected to'; Place = 115; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named pipe created'; Label = 'A named pipe was created'; Place = 116; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named stream created'; Label = 'A named file stream was created'; Place = 117; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network connection blocked'; Label = 'A network connection was blocked'; Place = 118; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network connection permitted'; Label = 'A network connection was permitted'; Place = 119; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network diagnostics ran'; Label = 'Windows Network Diagnostics ran'; Place = 120; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network packet blocked'; Label = 'A network packet was blocked'; Place = 121; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share accessed'; Label = 'Access to a network share was attempted'; Place = 122; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share accessed locally'; Label = 'Access to a network share was attempted from the same host'; Place = 123; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share created'; Label = 'A network share was created'; Place = 124; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share deleted'; Label = 'A network share was deleted'; Place = 125; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share file accessed'; Label = 'Access to a file or folder in a network share was checked'; Place = 126; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share modified'; Label = 'A network share was modified'; Place = 127; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object access requested'; Label = 'Access to an object was requested'; Place = 128; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object accessed'; Label = 'An object was accessed'; Place = 129; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object deleted'; Label = 'An object was deleted'; Place = 130; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object permissions changed'; Label = 'Permissions on an object were changed'; Place = 131; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Office alert shown'; Label = 'An alert was shown to the user by an Office application'; Place = 132; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system shut down'; Label = 'The operating system shut down or restarted cleanly'; Place = 133; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system started'; Label = 'The operating system started'; Place = 134; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system started in safe mode'; Label = 'The operating system started in Safe Mode'; Place = 135; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system stopped'; Label = 'The operating system stopped'; Place = 136; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system stopped uncleanly'; Label = 'The operating system stopped without a clean shutdown'; Place = 137; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection'; Label = 'An outbound network connection was made by a process'; Place = 138; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection blocked'; Label = 'An outbound network connection was blocked'; Place = 139; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection permitted'; Label = 'An outbound network connection was permitted'; Place = 140; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'per-user audit policy table created'; Label = 'The per-user audit policy table was created'; Place = 141; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'power off initiated'; Label = 'A power off of the system was initiated'; Place = 142; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell console started'; Label = 'A PowerShell console was started'; Place = 143; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell engine started'; Label = 'A PowerShell engine was started'; Place = 144; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell engine stopped'; Label = 'A PowerShell engine was stopped'; Place = 145; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell IPC listener started'; Label = 'A PowerShell named pipe IPC listener was started'; Place = 146; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell pipeline executed'; Label = 'A PowerShell pipeline was run'; Place = 147; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider was started or stopped'; Place = 148; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace created'; Label = 'A PowerShell runspace was created'; Place = 149; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace pool created'; Label = 'A PowerShell runspace pool was created'; Place = 150; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace state changed'; Label = 'A PowerShell runspace changed state'; Place = 151; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell script block run'; Label = 'A PowerShell script block was run'; Place = 152; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'privileged object operation attempted'; Label = 'A privileged operation was attempted on a protected subsystem object'; Place = 153; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'privileged service called'; Label = 'A call to a privileged service was attempted'; Place = 154; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process blocked from binding local port'; Label = 'A process was blocked from binding to a local network port'; Place = 155; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process blocked from listening'; Label = 'A process was blocked from listening on a network port'; Place = 156; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process created'; Label = 'A process was created'; Place = 157; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process exited'; Label = 'A process exited'; Place = 158; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process network connection'; Label = 'A network connection was made or received by a process'; Place = 159; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process opened'; Label = 'A process was opened by another process'; Place = 160; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process permitted to bind local port'; Label = 'A process was permitted to bind to a local network port'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process permitted to listen'; Label = 'A process was permitted to listen on a network port'; Place = 162; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 163; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 164; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop accepted connection ended'; Label = 'A remote desktop connection the host accepted ended'; Place = 165; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection accepted'; Label = 'A remote desktop connection was accepted'; Place = 166; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection ended'; Place = 167; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was started'; Place = 168; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service started'; Label = 'A service started'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became active'; Label = 'A session became active'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'Tamper protection reported a change to an antimalware setting'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'font driver host logon'; Label = 'A font driver host account logged on (UMFD-n)'; Place = 105; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'anonymous network logon'; Label = 'An anonymous logon from the network'; Place = 106; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'anonymous network logon with no address'; Label = 'An anonymous network logon with no address'; Place = 107; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network logon of SYSTEM to its own host'; Label = 'The host''s own SYSTEM account logged on to it over the network'; Place = 108; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network logon of a name ending in $'; Label = 'A network logon by an account whose name ends in $'; Place = 109; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service logon of a built-in account'; Label = 'A built-in service account logged on as a service'; Place = 110; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual machine account logon'; Label = 'A virtual machine''s account logged on as a service'; Place = 111; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'window manager logon'; Label = 'A window manager account logged on (DWM-n)'; Place = 112; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware action failed'; Label = 'An action on detected malware or potentially unwanted software failed'; Place = 113; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware action taken'; Label = 'Action was taken on detected malware or potentially unwanted software'; Place = 114; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware detected'; Label = 'Malware or potentially unwanted software was detected'; Place = 115; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware history deleted'; Label = 'Malware detection history was deleted'; Place = 116; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware scanning disabled'; Label = 'Scanning for malware and other potentially unwanted software was disabled'; Place = 117; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'mark-of-the-web added'; Label = 'A mark-of-the-web stream was added to a file'; Place = 118; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'module loaded'; Label = 'A module was loaded into a process'; Place = 119; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named pipe connected'; Label = 'A named pipe was connected to'; Place = 120; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named pipe created'; Label = 'A named pipe was created'; Place = 121; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named stream created'; Label = 'A named file stream was created'; Place = 122; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network connection blocked'; Label = 'A network connection was blocked'; Place = 123; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network connection permitted'; Label = 'A network connection was permitted'; Place = 124; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network diagnostics ran'; Label = 'Windows Network Diagnostics ran'; Place = 125; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network packet blocked'; Label = 'A network packet was blocked'; Place = 126; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share accessed'; Label = 'Access to a network share was attempted'; Place = 127; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share accessed locally'; Label = 'Access to a network share was attempted from the same host'; Place = 128; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share created'; Label = 'A network share was created'; Place = 129; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share deleted'; Label = 'A network share was deleted'; Place = 130; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share file accessed'; Label = 'Access to a file or folder in a network share was checked'; Place = 131; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share modified'; Label = 'A network share was modified'; Place = 132; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object access requested'; Label = 'Access to an object was requested'; Place = 133; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object accessed'; Label = 'An object was accessed'; Place = 134; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object deleted'; Label = 'An object was deleted'; Place = 135; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object permissions changed'; Label = 'Permissions on an object were changed'; Place = 136; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Office alert shown'; Label = 'An alert was shown to the user by an Office application'; Place = 137; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system shut down'; Label = 'The operating system shut down or restarted cleanly'; Place = 138; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system started'; Label = 'The operating system started'; Place = 139; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system started in safe mode'; Label = 'The operating system started in Safe Mode'; Place = 140; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system stopped'; Label = 'The operating system stopped'; Place = 141; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system stopped uncleanly'; Label = 'The operating system stopped without a clean shutdown'; Place = 142; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection'; Label = 'An outbound network connection was made by a process'; Place = 143; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection blocked'; Label = 'An outbound network connection was blocked'; Place = 144; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection permitted'; Label = 'An outbound network connection was permitted'; Place = 145; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'per-user audit policy table created'; Label = 'The per-user audit policy table was created'; Place = 146; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'power off initiated'; Label = 'A power off of the system was initiated'; Place = 147; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell console started'; Label = 'A PowerShell console was started'; Place = 148; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell engine started'; Label = 'A PowerShell engine was started'; Place = 149; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell engine stopped'; Label = 'A PowerShell engine was stopped'; Place = 150; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell IPC listener started'; Label = 'A PowerShell named pipe IPC listener was started'; Place = 151; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell pipeline executed'; Label = 'A PowerShell pipeline was run'; Place = 152; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider was started or stopped'; Place = 153; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace created'; Label = 'A PowerShell runspace was created'; Place = 154; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace pool created'; Label = 'A PowerShell runspace pool was created'; Place = 155; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace state changed'; Label = 'A PowerShell runspace changed state'; Place = 156; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell script block run'; Label = 'A PowerShell script block was run'; Place = 157; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'privileged object operation attempted'; Label = 'A privileged operation was attempted on a protected subsystem object'; Place = 158; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'privileged service called'; Label = 'A call to a privileged service was attempted'; Place = 159; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process blocked from binding local port'; Label = 'A process was blocked from binding to a local network port'; Place = 160; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process blocked from listening'; Label = 'A process was blocked from listening on a network port'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process created'; Label = 'A process was created'; Place = 162; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process exited'; Label = 'A process exited'; Place = 163; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process network connection'; Label = 'A network connection was made or received by a process'; Place = 164; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process opened'; Label = 'A process was opened by another process'; Place = 165; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process permitted to bind local port'; Label = 'A process was permitted to bind to a local network port'; Place = 166; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process permitted to listen'; Label = 'A process was permitted to listen on a network port'; Place = 167; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 168; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop accepted connection ended'; Label = 'A remote desktop connection the host accepted ended'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection accepted'; Label = 'A remote desktop connection was accepted'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection ended'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was started'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service started'; Label = 'A service started'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became active'; Label = 'A session became active'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'Tamper protection reported a change to an antimalware setting'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
 )
 
 # $BroaderActions: each kind of action and the next broader ones it is a case
@@ -5382,16 +6820,21 @@ $BroaderActions = @(
     @{ Narrower = 'new credentials logon refused'; Broader = 'logon refused'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'remote interactive logon refused'; Broader = 'logon refused'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service logon refused'; Broader = 'logon refused'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'font driver host logon'; Broader = 'interactive logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'interactive logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'network logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'anonymous network logon'; Broader = 'network logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'anonymous network logon with no address'; Broader = 'anonymous network logon'; Grade = 'inferred'; RestsOn = 'the tests of the two' } # inferred
     @{ Narrower = 'network cleartext logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'network logon of a name ending in $'; Broader = 'network logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'network logon of SYSTEM to its own host'; Broader = 'network logon'; Grade = 'inferred'; RestsOn = 'the tests of the two' } # inferred
     @{ Narrower = 'new credentials logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'remote interactive logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service logon of a built-in account'; Broader = 'service logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'system logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'virtual machine account logon'; Broader = 'service logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'window manager logon'; Broader = 'interactive logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'malware scanning disabled'; Broader = 'antimalware configuration changed'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'mark-of-the-web added'; Broader = 'named stream created'; Grade = 'reported'; RestsOn = 'the broader action' } # reported
     @{ Narrower = 'network share accessed locally'; Broader = 'network share accessed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
@@ -5414,6 +6857,7 @@ $BroaderActions = @(
     @{ Narrower = 'restart after unexpected shutdown'; Broader = 'operating system started'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'restart initiated'; Broader = 'shutdown or restart initiated'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'security log cleared'; Broader = 'event log cleared'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
+    @{ Narrower = 'service start type set back and forth'; Broader = 'service start type changed'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'service started'; Broader = 'service state changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service stopped'; Broader = 'service state changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'session locked'; Broader = 'session became inactive'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
@@ -6197,6 +7641,8 @@ $SpecialValues = @(
     @{ RecordKind = 'Security 4627'; Field = 'SubjectUserSid'; Value = 'S-1-0-0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'IpAddress'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'IpAddress'; Value = '0.0.0.0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Security 4648'; Field = 'TargetInfo'; Value = 'localhost'; Means = 'examined host'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Security 4648'; Field = 'TargetServerName'; Value = 'localhost'; Means = 'examined host'; Grade = 'documented'; RestsOn = 'what the value means' }
     @{ RecordKind = 'Security 4688'; Field = 'SubjectUserName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4688'; Field = 'TargetUserSid'; Value = 'S-1-0-0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4728'; Field = 'MemberName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
@@ -6232,6 +7678,114 @@ $SpecialValues = @(
     @{ RecordKind = 'Sysmon 1'; Field = 'ParentUser'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Sysmon 1'; Field = 'Product'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Sysmon 16'; Field = 'ConfigurationFileHash'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+)
+
+# $ValueMeanings: what a field's value given as a code means, in short. A code
+# with no row is shown as it stands.
+$ValueMeanings = @(
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '0'; Meaning = 'system'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '9'; Meaning = 'new credentials'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '8'; Meaning = 'network cleartext'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '2'; Meaning = 'interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '7'; Meaning = 'unlock'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '5'; Meaning = 'service'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '11'; Meaning = 'cached interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '13'; Meaning = 'cached unlock'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '10'; Meaning = 'remote interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '4'; Meaning = 'batch'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '3'; Meaning = 'network'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '12'; Meaning = 'cached remote interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '4'; Meaning = 'batch'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '9'; Meaning = 'new credentials'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '2'; Meaning = 'interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '5'; Meaning = 'service'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '7'; Meaning = 'unlock'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '8'; Meaning = 'network cleartext'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '11'; Meaning = 'cached interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '10'; Meaning = 'remote interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'LogonType'; Value = '3'; Meaning = 'network'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000133'; Meaning = 'clock too far from the domain controller''s'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000192'; Meaning = 'Netlogon service not started'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC000006F'; Meaning = 'outside authorised hours'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC00002EE'; Meaning = 'security context deleted before it was completed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC000006E'; Meaning = 'account restriction'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000072'; Meaning = 'account disabled'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000234'; Meaning = 'account locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC000018C'; Meaning = 'trust relationship between the domains failed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000064'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC000005E'; Meaning = 'no logon server available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000070'; Meaning = 'unauthorised workstation'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000193'; Meaning = 'account expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC000015B'; Meaning = 'logon type not granted on this host'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000224'; Meaning = 'password must be changed first'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC00000DC'; Meaning = 'SAM server in the wrong state'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC000006D'; Meaning = 'bad user name or authentication information'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000413'; Meaning = 'account not allowed by the authentication firewall'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC0000071'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Value = '0xC000006A'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC00002EE'; Meaning = 'security context deleted before it was completed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000006A'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000192'; Meaning = 'Netlogon service not started'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000133'; Meaning = 'clock too far from the domain controller''s'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC00000DC'; Meaning = 'SAM server in the wrong state'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000224'; Meaning = 'password must be changed first'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000071'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000018C'; Meaning = 'trust relationship between the domains failed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000005E'; Meaning = 'no logon server available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000015B'; Meaning = 'logon type not granted on this host'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000193'; Meaning = 'account expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000006E'; Meaning = 'account restriction'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000064'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000413'; Meaning = 'account not allowed by the authentication firewall'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000234'; Meaning = 'account locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000070'; Meaning = 'unauthorised workstation'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000006F'; Meaning = 'outside authorised hours'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000072'; Meaning = 'account disabled'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000006D'; Meaning = 'bad user name or authentication information'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '3'; Meaning = 'network'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '7'; Meaning = 'unlock'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '9'; Meaning = 'new credentials'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '5'; Meaning = 'service'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '8'; Meaning = 'network cleartext'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '10'; Meaning = 'remote interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '11'; Meaning = 'cached interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '4'; Meaning = 'batch'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4634'; Field = 'LogonType'; Value = '2'; Meaning = 'interactive'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4688'; Field = 'TokenElevationType'; Value = '%%1938'; Meaning = 'limited token, type 3'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4688'; Field = 'TokenElevationType'; Value = '%%1936'; Meaning = 'full token, type 1'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4688'; Field = 'TokenElevationType'; Value = '%%1937'; Meaning = 'elevated token, type 2'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x7'; Meaning = 'server not found in the Kerberos database'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x20'; Meaning = 'ticket expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x25'; Meaning = 'clocks of client and server too far apart'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0xC'; Meaning = 'refused by policy, usually a logon restriction on the account'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x6'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x12'; Meaning = 'account disabled, expired or locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x9'; Meaning = 'client or server has no key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x17'; Meaning = 'RC4-HMAC'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x18'; Meaning = 'RC4-HMAC-EXP'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x18'; Meaning = 'RC4-HMAC-EXP'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x17'; Meaning = 'RC4-HMAC'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x6'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x25'; Meaning = 'clocks of client and server too far apart'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x9'; Meaning = 'client or server has no key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0xC'; Meaning = 'refused by policy'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x18'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x12'; Meaning = 'account disabled, expired or locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x7'; Meaning = 'server not found in the Kerberos database'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC000006D'; Meaning = 'logon failure, possibly a bad user name or password'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000071'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000371'; Meaning = 'no secret held for the account in the local store'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC000006F'; Meaning = 'outside authorised hours'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000072'; Meaning = 'account disabled'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000064'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000070'; Meaning = 'unauthorised workstation'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000224'; Meaning = 'password must be changed first'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000234'; Meaning = 'account locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0x0'; Meaning = 'success'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000193'; Meaning = 'account expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC000006A'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
 )
 
 # $WindowEdges: the kinds of action that open and close active windows (ADR
@@ -6443,6 +7997,7 @@ $DescriptorPieces = @(
     @{ Action = 'remote interactive logon refused'; Piece = 1; InsteadOfLabel = $false; Text = ' for {}'; FieldPlace = 1; RecordKind = 'Security 4625'; Field = 'TargetUserName'; NoValue = @('-'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote interactive logon refused'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Security 4625'; Field = 'IpAddress'; NoValue = @('-', '0.0.0.0'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service logon refused'; Piece = 1; InsteadOfLabel = $false; Text = ' for {}'; FieldPlace = 1; RecordKind = 'Security 4625'; Field = 'TargetUserName'; NoValue = @('-'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'font driver host logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Font driver host account {} logged on'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'interactive logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on interactively (logon type 2)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'interactive logon'; Piece = 2; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'ProcessName'; NoValue = @('-'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'network logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on from the network (logon type 3)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6452,6 +8007,7 @@ $DescriptorPieces = @(
     @{ Action = 'network cleartext logon'; Piece = 2; InsteadOfLabel = $false; Text = ', from {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'IpAddress'; NoValue = @('-', '0.0.0.0'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'network logon of a name ending in $'; Piece = 1; InsteadOfLabel = $true; Text = 'A network logon by account {}, whose name ends in $'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'network logon of a name ending in $'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'IpAddress'; NoValue = @('-', '0.0.0.0'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'network logon of SYSTEM to its own host'; Piece = 1; InsteadOfLabel = $true; Text = 'SYSTEM logged on to its own host over the network (as {})'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'new credentials logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on with new credentials for outbound connections (logon type 9)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'new credentials logon'; Piece = 2; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'ProcessName'; NoValue = @('-'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote interactive logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on remotely by Remote Desktop (logon type 10)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6459,6 +8015,8 @@ $DescriptorPieces = @(
     @{ Action = 'service logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on as a service (logon type 5)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service logon'; Piece = 2; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'ProcessName'; NoValue = @('-'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service logon of a built-in account'; Piece = 1; InsteadOfLabel = $true; Text = 'Built-in service account {} logged on as a service'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'virtual machine account logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Virtual machine account {} logged on as a service'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'window manager logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Window manager account {} logged on'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'malware action failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Defender 1118'; Field = 'Threat Name'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'malware action failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 2; RecordKind = 'Defender 1008'; Field = 'Threat Name'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'malware action failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 3; RecordKind = 'Defender 1119'; Field = 'Threat Name'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6674,6 +8232,8 @@ $DescriptorPieces = @(
     @{ Action = 'service installed'; Piece = 3; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4697'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service start type changed'; Piece = 1; InsteadOfLabel = $true; Text = 'The start type of service {} was changed'; FieldPlace = 1; RecordKind = 'System 7040'; Field = 'param1'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service start type changed'; Piece = 2; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'System 7040'; Field = 'param3'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'service start type set back and forth'; Piece = 1; InsteadOfLabel = $true; Text = 'The start type of service {} was changed'; FieldPlace = 1; RecordKind = 'System 7040'; Field = 'param1'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'service start type set back and forth'; Piece = 2; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'System 7040'; Field = 'param3'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service started'; Piece = 1; InsteadOfLabel = $true; Text = 'Service {} started'; FieldPlace = 1; RecordKind = 'System 7036'; Field = 'param1'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'Service {} changed state'; FieldPlace = 1; RecordKind = 'System 7036'; Field = 'param1'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service state changed'; Piece = 2; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'System 7036'; Field = 'param2'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -8214,6 +9774,2387 @@ $DetailFields = @(
 )
 #endregion KNOWLEDGE: rows and joins
 
+#region KNOWLEDGE: indicators
+# The indicators of bad behaviour the knowledge base holds, at
+# $KnowledgePointInTime, and the detection rules most of them were converted
+# from. Their rows stand in the rules file beside the script, data that is
+# read and never run: Microsoft Defender blocks a script that holds them. No
+# string of a rule is changed for that. The step 'reading the rules file' fills
+# the five tables here, before they are checked. The file and this region are
+# written by one table script and held to it by running again, as are the three
+# regions below; until that script has run, each table has sample rows alone,
+# real ones, enough to show its form and to load.
+#
+# $RulesFile: the file's name, in the script's own folder; its SHA-256, so that
+# a run uses the rules made for this script and no others; and its format's
+# number (Read-RulesFile). $RulesFileTables: the tables in it.
+$RulesFile = @{ Name = 'noctuary-rules.json'; Sha256 = '36e5aa9b06f71d4bd9afa0ed366e2f1b8bbc357ee3773557d10e12a81d8638ce'; Format = 1 }
+$RulesFileTables = @('Indicators', 'IndicatorTests', 'ProgramNames', 'DetectionRules', 'RuleSets')
+
+# Clauses, here, in $ProgramFields (Where), $TechniqueTies and $NoiseRules, say
+# what a record's values must be: every clause holds, and a clause holds where
+# one of its tests does; @() holds for every record. A test: Field; Test, one
+# of the words of Get-ClauseRowProblem, each also with not- before it; Values;
+# and, only where $true, Exact (letter case counts), Dashes (every kind of
+# dash, and the slash, read as one) and Escaped (\uXXXX in Values stands for
+# that character). One clause of one test is written @(, @(@{ ... })).
+
+# $Indicators: Indicator is its key: a converted rule's file name without its
+# extension, with ' 2', ' 3' where one rule gives several, else its name. It is
+# never shown; Title is. Behaviour: what the knowledge base says it is a sign
+# of, '' where it states nothing. Criticality: a cell of $CriticalityLevels.
+# LeftOut: how its tests answer for a field the record left out: 'fails', as
+# its rule's own language has it (a test is not met, one with not- is), or
+# 'unknown', never told. Rule: in $DetectionRules, '' for none.
+$Indicators = @()
+
+# $IndicatorTests: one way an indicator matches a record of one of Kinds; a
+# second way is a second row.
+$IndicatorTests = @()
+
+# $ProgramNames: an indicator that is a program's name, matched wherever a
+# field of $ProgramFields holds one of Programs.
+$ProgramNames = @()
+
+# $DetectionRules, $RuleSets: the rule an indicator was converted from, and the
+# set it is of. A rule's link: Link, Folder, Rule and .yml, with / between.
+$DetectionRules = @()
+$RuleSets = @()
+#endregion KNOWLEDGE: indicators
+
+#region KNOWLEDGE: reading of fields
+# How the tests of Clauses read a record's fields.
+
+# $ProgramFields: the fields that name a program. Holds: a path, whose last
+# part is the name; the name itself; or a text in which one can stand, a
+# command with its arguments among them. Shows 'unknown': the field names the
+# program that acted in some cases only, so a name there leaves an indicator
+# undecided and never matches it. Where: the clauses under which it is read. A
+# program's name in a field with no row here is not looked for (run.log names
+# the fields it is looked for in, and the kinds of record that have none).
+$ProgramFields = @(
+    @{ RecordKind = 'Defender 1000'; Field = 'Scan Resources'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1006'; Field = 'Path Found'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1006'; Field = 'Process Name'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1007'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1008'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1008'; Field = 'Path Found'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1010'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1015'; Field = 'Path Found'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1015'; Field = 'Process Name'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1015'; Field = 'TargetFileName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1116'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1116'; Field = 'Process Name'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1117'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1117'; Field = 'Process Name'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1118'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1118'; Field = 'Process Name'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1119'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 1119'; Field = 'Process Name'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 5007'; Field = 'New Value'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 5007'; Field = 'Old Value'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Defender 5013'; Field = 'Value'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Kernel-General 1'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'PowerShell 4103'; Field = 'ContextInfo'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'PowerShell 4103'; Field = 'Payload'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'PowerShell 4104'; Field = 'Path'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'PowerShell 4104'; Field = 'ScriptBlockText'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4616'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4624'; Field = 'LogonProcessName'; Holds = 'name'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4624'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4625'; Field = 'LogonProcessName'; Holds = 'name'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4625'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4648'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4649'; Field = 'ProcessName'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4656'; Field = 'ObjectName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4656'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4657'; Field = 'NewValue'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4657'; Field = 'ObjectName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4657'; Field = 'ObjectValueName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4657'; Field = 'OldValue'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4657'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4658'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4660'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4663'; Field = 'ObjectName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4663'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4670'; Field = 'ObjectName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4670'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4673'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4674'; Field = 'ObjectName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4674'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4688'; Field = 'CommandLine'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4688'; Field = 'NewProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'documented'; RestsOn = 'knowledge base' } # documented
+    @{ RecordKind = 'Security 4688'; Field = 'ParentProcessName'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4689'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'documented'; RestsOn = 'knowledge base' } # documented
+    @{ RecordKind = 'Security 4697'; Field = 'ServiceFileName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4698'; Field = 'TaskContent'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4699'; Field = 'TaskContent'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4700'; Field = 'TaskContent'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4701'; Field = 'TaskContent'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4702'; Field = 'TaskContentNew'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4720'; Field = 'ScriptPath'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4738'; Field = 'ScriptPath'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4741'; Field = 'ScriptPath'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4742'; Field = 'ScriptPath'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 4798'; Field = 'CallerProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4799'; Field = 'CallerProcessName'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5031'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5136'; Field = 'AttributeValue'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 5145'; Field = 'RelativeTargetName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Security 5152'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(, @(@{ Field = 'Direction'; Test = 'equals'; Values = @('%%14592', '%%14593') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5154'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5155'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5156'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(, @(@{ Field = 'Direction'; Test = 'equals'; Values = @('%%14592', '%%14593') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5157'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(, @(@{ Field = 'Direction'; Test = 'equals'; Values = @('%%14592', '%%14593') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5158'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 5159'; Field = 'Application'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Sysmon 1'; Field = 'CommandLine'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 1'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Sysmon 1'; Field = 'OriginalFileName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 1'; Field = 'ParentCommandLine'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 1'; Field = 'ParentImage'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 2'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 2'; Field = 'TargetFilename'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 3'; Field = 'Image'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 5'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 6'; Field = 'ImageLoaded'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 7'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 7'; Field = 'ImageLoaded'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 7'; Field = 'OriginalFileName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 8'; Field = 'SourceImage'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 8'; Field = 'StartModule'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 8'; Field = 'TargetImage'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 9'; Field = 'Image'; Holds = 'path'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 10'; Field = 'CallTrace'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 10'; Field = 'SourceImage'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Sysmon 10'; Field = 'TargetImage'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 11'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 11'; Field = 'TargetFilename'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 13'; Field = 'Details'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 13'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 13'; Field = 'TargetObject'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 14'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 14'; Field = 'NewName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 14'; Field = 'TargetObject'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 15'; Field = 'Contents'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 15'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 15'; Field = 'TargetFilename'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 17'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 18'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 22'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Sysmon 23'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 23'; Field = 'TargetFilename'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Sysmon 26'; Field = 'Image'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 26'; Field = 'TargetFilename'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'System 7045'; Field = 'ImagePath'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'TaskScheduler 201'; Field = 'ActionName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'User32 1074'; Field = 'param1'; Holds = 'text'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'UserPnp 20003'; Field = 'AddServiceID/DriverFileName'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'WMI-Activity 5857'; Field = 'Operation_StartedOperational/HostProcess'; Holds = 'name'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857'; Field = 'Operation_StartedOperational/ProviderPath'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'WMI-Activity 5860'; Field = 'Operation_TemporaryEssStarted/Query'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'WMI-Activity 5861'; Field = 'Operation_ESStoConsumerBinding/PossibleCause'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Windows PowerShell 400'; Field = 'Data'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Windows PowerShell 600'; Field = 'Data'; Holds = 'text'; Shows = 'unknown'
+       Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+)
+
+# $SharedFieldNames: the one name a test uses for a field that several kinds of
+# record write under names of their own: a test on Image reads NewProcessName
+# on a 4688. The items of a Windows PowerShell 400 have no name, and the tool
+# output has them as one text, Data: a test on Data 1 reads that.
+$SharedFieldNames = @(
+    @{ RecordKind = 'Security 4688'; Shared = 'Image'; Field = 'NewProcessName' }
+    @{ RecordKind = 'Security 4688'; Shared = 'ParentImage'; Field = 'ParentProcessName' }
+    @{ RecordKind = 'Windows PowerShell 400'; Shared = 'Data 1'; Field = 'Data' }
+    @{ RecordKind = 'Windows PowerShell 400'; Shared = 'Data 2'; Field = 'Data' }
+    @{ RecordKind = 'Windows PowerShell 400'; Shared = 'Data 3'; Field = 'Data' }
+    @{ RecordKind = 'Windows PowerShell 600'; Shared = 'Data 1'; Field = 'Data' }
+    @{ RecordKind = 'Windows PowerShell 600'; Shared = 'Data 2'; Field = 'Data' }
+    @{ RecordKind = 'Windows PowerShell 600'; Shared = 'Data 3'; Field = 'Data' }
+)
+
+# $HexadecimalFields: the fields whose value is a number written after 0x,
+# compared as one: 0x00000000 equals 0x0.
+$HexadecimalFields = @(
+    @{ RecordKind = 'Security 4625'; Field = 'Status'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4656'; Field = 'AccessMask'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4656'; Field = 'SubjectLogonId'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4663'; Field = 'AccessMask'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4673'; Field = 'Header/Keywords'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Security 4674'; Field = 'SubjectLogonId'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4697'; Field = 'ServiceType'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4769'; Field = 'TicketOptions'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 4776'; Field = 'Status'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Security 5145'; Field = 'AccessMask'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ RecordKind = 'Sysmon 1'; Field = 'LogonId'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Sysmon 10'; Field = 'GrantedAccess'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+)
+#endregion KNOWLEDGE: reading of fields
+
+#region KNOWLEDGE: techniques
+# The ATT&CK techniques a row shows, and the tactics they serve.
+
+# $TechniqueTies: that a record of the kind Subject (Of 'record'), or a match
+# of the indicator Subject (Of 'indicator'), shows Technique. Strength: how far
+# it alone shows it. Serves: the tactics it serves there; @() where nothing is
+# stated, @('none') where the knowledge base states that there is no one
+# tactic. Roles: the roles of the host it is held for, @() for every one.
+# FromOtherHost: only on a row whose action came from another host. A tie of an
+# indicator has no test, role or scope: it holds wherever the indicator does.
+$TechniqueTies = @(
+    @{ Of = 'record'; Subject = 'Defender 5001'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Defender 5007'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'New Value'; Test = 'contains'; Values = @('\Microsoft\Windows Defender\Exclusions',
+               '\Windows Defender\DisableAntiSpyware = 0x1',
+               '\Windows Defender\Scan\DisableRemovableDriveScanning = 0x1',
+               '\Windows Defender\Scan\DisableScanningMappedNetworkDrivesForFullScan = 0x1',
+               '\Windows Defender\SpyNet\DisableBlockAtFirstSeen = 0x1') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Defender 5010'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Defender 5012'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Defender 5013'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'Value'; Test = 'ends-with'; Values = @('\Windows Defender\DisableAntiSpyware',
+               '\Windows Defender\DisableAntiVirus', '\Windows Defender\Scan\DisableArchiveScanning',
+               '\Windows Defender\Scan\DisableScanningNetworkFiles',
+               '\Real-Time Protection\DisableRealtimeMonitoring', '\Real-Time Protection\DisableBehaviorMonitoring',
+               '\Real-Time Protection\DisableIOAVProtection', '\Real-Time Protection\DisableScriptScanning') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'LocalSessionManager 21'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'LocalSessionManager 22'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'LocalSessionManager 24'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'LocalSessionManager 25'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'RDPClient 1025'; Technique = 'T1021.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'RDPClient 1027'; Technique = 'T1021.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 1102'; Technique = 'T1685.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('10'); Exact = $true }),
+           @(@{ Field = 'IpAddress'; Test = 'not-equals'; Values = @('-', '0.0.0.0', '127.0.0.1', '::1'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('10'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('12'); Exact = $true }),
+           @(@{ Field = 'IpAddress'; Test = 'not-equals'; Values = @('-', '0.0.0.0', '127.0.0.1', '::1'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('7'); Exact = $true }),
+           @(@{ Field = 'IpAddress'; Test = 'not-equals'; Values = @('-', '0.0.0.0', '127.0.0.1', '::1'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1505.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\services\TermService\Parameters') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('ServiceDll') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1546.007'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'equals'; Values = @('\REGISTRY\MACHINE\SOFTWARE\Microsoft\Netsh') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1546.009'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\Control\Session Manager\AppCertDlls') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1546.012'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'contains'; Values = @(
+               '\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('Debugger') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1547.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'starts-with'; Values = @('\REGISTRY\MACHINE\SOFTWARE\',
+               '\REGISTRY\USER\S-1-') }),
+           @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\Microsoft\Windows\CurrentVersion\Run',
+               '\Microsoft\Windows\CurrentVersion\RunOnce') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1547.002'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\Control\Lsa') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('Authentication Packages') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1547.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\Control\Lsa', '\Control\Lsa\OSConfig') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('Security Packages') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1553.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'contains'; Values = @(
+               '\Microsoft\Cryptography\OID\EncodingType 0\CryptSIPDllGetSignedDataMsg\',
+               '\Microsoft\Cryptography\OID\EncodingType 0\CryptSIPDllVerifyIndirectData\',
+               '\Microsoft\Cryptography\Providers\Trust\FinalPolicy\') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('Dll', 'FuncName', 'Function') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1574.011'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'matches'; Values = @(
+               '\A\\REGISTRY\\MACHINE\\SYSTEM\\[^\\]+\\Services\\[^\\]+\\Parameters\z') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('ServiceDll') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1574.011'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'matches'; Values = @(
+               '\A\\REGISTRY\\MACHINE\\SYSTEM\\[^\\]+\\Services\\[^\\]+\z') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('ImagePath', 'FailureCommand') }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1690'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @(
+               '\Microsoft\Windows\CurrentVersion\Policies\System\Audit') }),
+           @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('ProcessCreationIncludeCmdLine_Enabled') }),
+           @(@{ Field = 'NewValue'; Test = 'equals'; Values = @('0'); Exact = $true }),
+           @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4688'; Technique = 'T1003.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\reg.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @(' save ') }),
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('HKLM\SAM ') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4688'; Technique = 'T1059.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\cmd.exe') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4720'; Technique = 'T1136.001'; Strength = 'with others'
+       Serves = @(); Roles = @('member server', 'standalone server', 'workstation'); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4720'; Technique = 'T1136.002'; Strength = 'with others'
+       Serves = @(); Roles = @('domain controller'); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4728'; Technique = 'T1098.007'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-512'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4732'; Technique = 'T1098.007'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544', 'S-1-5-32-555'); Exact = $true }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4778'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4779'; Technique = 'T1021.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); Exact = $true }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 5136'; Technique = 'T1484.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 5136'; Technique = 'T1484.002'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'AttributeLDAPDisplayName'; Test = 'equals'; Values = @('trustDirection', 'trustType',
+               'trustAttributes') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 5145'; Technique = 'T1021.002'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $true
+       Clauses = @(
+           , @(@{ Field = 'ShareName'; Test = 'ends-with'; Values = @('\ADMIN$') }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Sysmon 1'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Sysmon 2'; Technique = 'T1070.006'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'reported'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Sysmon 8'; Technique = 'T1055'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'reported'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Sysmon 9'; Technique = 'T1006'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'reported'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Sysmon 13'; Technique = 'T1547.001'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'TargetObject'; Test = 'contains'; Values = @('\Microsoft\Windows\CurrentVersion\Run\',
+               '\Microsoft\Windows\CurrentVersion\RunOnce\', '\Microsoft\Windows\CurrentVersion\RunOnceEx\',
+               '\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run\') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Sysmon 23'; Technique = 'T1070.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'TargetFilename'; Test = 'ends-with'; Values = @('\ConsoleHost_history.txt') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Sysmon 23'; Technique = 'T1070.008'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'TargetFilename'; Test = 'ends-with'; Values = @('\Unistore.db') }))
+       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'System 104'; Technique = 'T1685.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1564.003'; Strength = 'not judged'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ImagePath'; Test = 'contains'; Values = @('%COMSPEC%') }),
+           @(@{ Field = 'ImagePath'; Test = 'contains'; Values = @('powershell') }),
+           @(@{ Field = 'ImagePath'; Test = 'contains'; Values = @('-w hidden', '-windowstyle hidden') }))
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'TaskScheduler 106'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'WMI-Activity 5861'; Technique = 'T1546.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Sec_4720_High_AcctCreated_PossibleHiddenUserAcct'; Technique = 'T1136'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Sec_4728_High_MemberAddedToGlobalGrp_DomainAdmins'; Technique = 'T1098'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Sec_4732_High_MemberAddedToLocalGrp_Administrators'; Technique = 'T1098'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Sec_4732_High_MemberAddedToLocalGrp_DomainAdmins'; Technique = 'T1098'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'create_stream_hash_regedit_export_to_ads'; Technique = 'T1564.004'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_delete_win_delete_prefetch'; Technique = 'T1070.004'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_ntds_dit_uncommon_process'; Technique = 'T1003.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_office_startup_persistence'; Technique = 'T1137'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_powershell_startup_shortcuts'; Technique = 'T1547.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_powershell_startup_shortcuts'; Technique = 'T1547.009'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_ripzip_attack'; Technique = 'T1547'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_susp_right_to_left_override_extension_spoofing'; Technique = 'T1036.002'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_susp_startup_folder_persistence'; Technique = 'T1547.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_susp_task_write'; Technique = 'T1053'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_taskmgr_lsass_dump'; Technique = 'T1003.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_winrar_file_creation_in_startup_folder'; Technique = 'T1547.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'file_event_win_wmi_persistence_script_event_consumer_write'; Technique = 'T1546.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'image_load_cmstp_load_dll_from_susp_location'; Technique = 'T1218.003'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'image_load_uac_bypass_iscsicpl'; Technique = 'T1548.002'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'image_load_win_trusted_path_bypass'; Technique = 'T1548.002'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_access_win_lsass_dump_comsvcs_dll'; Technique = 'T1003.001'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_access_win_lsass_python_based_tool'; Technique = 'T1003.001'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_access_win_lsass_remote_access_trough_winrm'; Technique = 'T1021.006'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_addinutil_suspicious_cmdline'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_agentexecutor_susp_usage'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_at_interactive_execution'; Technique = 'T1053.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_autorun_registry_modified_via_wmic'; Technique = 'T1047'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_autorun_registry_modified_via_wmic'; Technique = 'T1547.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_bcdedit_boot_conf_tamper'; Technique = 'T1490'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_bginfo_suspicious_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_direct_ip'; Technique = 'T1197'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_file_sharing_domains'; Technique = 'T1197'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_susp_extensions'; Technique = 'T1197'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_susp_targetfolder'; Technique = 'T1197'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_browsers_chromium_headless_file_download'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_browsers_chromium_susp_load_extension'; Technique = 'T1176.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_browsers_tor_execution'; Technique = 'T1090.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_certoc_load_dll_susp_locations'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_certutil_decode'; Technique = 'T1140'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_certutil_encode_susp_extensions'; Technique = 'T1027'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_certutil_encode_susp_location'; Technique = 'T1027'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_mklink_osk_cmd'; Technique = 'T1546.008'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_no_space_execution'; Technique = 'T1059.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_ping_del_combined_execution'; Technique = 'T1070.004'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_sticky_key_like_backdoor_execution'; Technique = 'T1546.008'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_sticky_keys_replace'; Technique = 'T1546.008'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_conhost_susp_winshell_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_defender_remove_context_menu'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_driverquery_recon'; Technique = 'T1652'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_event_logging_disable_via_key_minint'; Technique = 'T1112'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_event_logging_disable_via_key_minint'; Technique = 'T1685.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_eventvwr_susp_child_process'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_findstr_gpp_passwords'; Technique = 'T1552.006'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_fltmc_unload_driver_sysmon'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_gup_download'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hh_chm_remote_download_or_execution'; Technique = 'T1218.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_adcspwn'; Technique = 'T1557.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_c3_rundll32_pattern'; Technique = 'T1218.011'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_cobaltstrike_load_by_rundll32'; Technique = 'T1218.011'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_edrsilencer'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_hollowreaper'; Technique = 'T1055.012'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_invoke_obfuscation_clip'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_invoke_obfuscation_via_var'; Technique = 'T1027'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_powersploit_empire_default_schtasks'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_ieexec_download'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_logman_disable_eventlog'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_devtoolslauncher'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_mavinject_process_injection'; Technique = 'T1055.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_mavinject_process_injection'; Technique = 'T1218.013'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_openwith'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_pcwrun_follina'; Technique = 'T1202'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_pcwrun_follina'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_tttracer_mod_load'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_mmc_rlo_abuse_pattern'; Technique = 'T1218.014'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_mpcmdrun_download_arbitrary_file'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_mpcmdrun_remove_windows_defender_definition'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_mshta_http'; Technique = 'T1218.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_mshta_javascript'; Technique = 'T1218.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_mshta_susp_execution'; Technique = 'T1218.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_msxsl_remote_execution'; Technique = 'T1220'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_netsh_fw_allow_program_in_susp_location'; Technique = 'T1686.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_netsh_fw_allow_rdp'; Technique = 'T1686.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_odbcconf_register_dll_regsvr_susp'; Technique = 'T1218.008'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_office_arbitrary_cli_download'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_plink_susp_tunneling'; Technique = 'T1572'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_amsi_init_failed_bypass'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_encoded_cmd'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_encoded_cmd_patterns'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_hidden_flag'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_invoke'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_reflection_assembly_load_obfusc'; Technique = 'T1027'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_wmi_classes'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_cmdlet_invocation_via_exported_commands_array_index'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_cmdline_reversed_strings'; Technique = 'T1027'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_cmdline_reversed_strings'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_comobject_msi'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_disable_defender_av_security_monitoring'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_download_cradle_obfuscated'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_download_iex'; Technique = 'T1059'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_frombase64string'; Technique = 'T1140'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_iex_patterns'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_import_cert_susp_locations'; Technique = 'T1553.004'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_kerberos_kerberos_ticket_request_via_cli'; Technique = 'T1558.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_public_folder'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_remove_mppreference'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_reverse_shell_connection'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_sam_access'; Technique = 'T1003.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_shadowcopy_deletion'; Technique = 'T1490'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_snapins_hafnium'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_susp_download_patterns'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_susp_parameter_variation'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_susp_parent_process'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_uninstall_defender_feature'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_webclient_casing'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_provlaunch_susp_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_pua_advancedrun_priv_user'; Technique = 'T1134.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_python_base64_encoded_execution'; Technique = 'T1059.006'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_python_pty_spawn'; Technique = 'T1059'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_reg_delete_runmru'; Technique = 'T1070.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_reg_rdp_keys_tamper'; Technique = 'T1112'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_regedit_export_critical_keys'; Technique = 'T1012'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_regsvr32_http_ip_pattern'; Technique = 'T1218.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_regsvr32_remote_share'; Technique = 'T1218.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_regsvr32_susp_extensions'; Technique = 'T1218.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_remote_access_tools_anydesk_susp_exec'; Technique = 'T1219.002'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_remote_access_tools_renamed_meshagent_execution'; Technique = 'T1036.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_remote_access_tools_renamed_meshagent_execution'; Technique = 'T1219.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_binary_highly_relevant'; Technique = 'T1036.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_browsercore'; Technique = 'T1036.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_jusched'; Technique = 'T1036.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_megasync'; Technique = 'T1036.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_msdt'; Technique = 'T1036.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_whoami'; Technique = 'T1033'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_shell32_susp_execution'; Technique = 'T1218.011'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_susp_shellexec_ordinal_execution'; Technique = 'T1218.011'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_sys'; Technique = 'T1218.011'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_unc_path'; Technique = 'T1218.011'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_sc_service_path_modification'; Technique = 'T1543.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_appdata_local_system'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_change'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_creation_temp_folder'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_folder_combos'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_one_time_only_midnight_task'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_openssh_tunnelling'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_powershell_persistence'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_reg_loader_encoded'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_schedule_type'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_susp_pattern'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_system'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_system_process'; Technique = 'T1053.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_setres_uncommon_child_process'; Technique = 'T1202'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_setres_uncommon_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_sqlcmd_veeam_dump'; Technique = 'T1005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_sqlite_chromium_profile_data'; Technique = 'T1005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_sqlite_firefox_gecko_profile_data'; Technique = 'T1005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_ssh_rdp_tunneling'; Technique = 'T1572'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_add_user_privileged_group'; Technique = 'T1098'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_add_user_remote_desktop_group'; Technique = 'T1098.007'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_clickfix_filefix_whitespace_padding'; Technique = 'T1027.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_disable_raccine'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_double_extension_parent'; Technique = 'T1036.007'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_download_office_domain'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_script_exec_from_env_folder'; Technique = 'T1059'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_service_creation'; Technique = 'T1543.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_workfolders'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_taskkill_sep'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_cleanmgr'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_dismhost'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_icmluautil'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_idiagnostic_profile'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_ieinstal'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_msconfig_gui'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_trustedpath'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_winsat'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_wmp'; Technique = 'T1548.002'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_ultravnc_susp_execution'; Technique = 'T1021.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_uninstall_crowdstrike_falcon'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_user_shell_folders_registry_modification'; Technique = 'T1112'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_user_shell_folders_registry_modification'; Technique = 'T1547.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wbadmin_delete_all_backups'; Technique = 'T1490'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_webshell_chopper'; Technique = 'T1505.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_whoami_execution_from_high_priv_process'; Technique = 'T1033'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_winrs_local_command_execution'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_eventconsumer_creation'; Technique = 'T1546.003'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_susp_execution_via_office_process'; Technique = 'T1047'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_susp_process_creation'; Technique = 'T1047'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_uninstall_security_products'; Technique = 'T1685'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wsl_binary_hijack_execution'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wsl_installlocation_modification_via_cmdline'; Technique = 'T1112'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'proc_creation_win_wuauclt_dll_loading'; Technique = 'T1218'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_defender_threat_action_modified'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint'; Technique = 'T1685.001'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint 2'; Technique = 'T1112'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint 2'; Technique = 'T1685.001'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_disable_wdigest_credential_guard'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_disable_wdigest_credential_guard 2'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_redmimicry_winnti_reg'; Technique = 'T1112'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_redmimicry_winnti_reg 2'; Technique = 'T1112'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_runkey_winekey'; Technique = 'T1547'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_susp_download_run_key'; Technique = 'T1547.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_event_susp_lsass_dll_load'; Technique = 'T1547.008'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_amsi_disable'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_cobaltstrike_service_installs'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_create_minint_key'; Technique = 'T1112'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_create_minint_key'; Technique = 'T1685.001'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_credential_guard_disabled'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_devdrv_disallow_antivirus_filter'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_disable_windows_defender_service'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_disabled_microsoft_defender_eventlog'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_disabled_pua_protection_on_microsoft_defender'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_dot_net_etw_tamper'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_exploit_guard_susp_allowed_apps'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_lsa_disablerestrictedadmin'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_net_cli_ngenassemblyusagelog'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_netsh_help_dll_persistence_susp_location'; Technique = 'T1546.007'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_office_access_vbom_tamper'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_office_trust_record_susp_location'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_office_trusted_location_uncommon'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_office_vba_warnings_tamper'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_com_hijacking_builtin'; Technique = 'T1546.015'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_comhijack_psfactorybuffer'; Technique = 'T1546.015'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_outlook_homepage'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_outlook_homepage'; Technique = 'T1137.004'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_outlook_todaypage'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_shim_database_susp_application'; Technique = 'T1546.011'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_shim_database_uncommon_location'; Technique = 'T1546.011'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_persistence_xll'; Technique = 'T1137.006'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_potential_oci_dll_redirection'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_powershell_logging_disabled'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_sophos_av_tamper'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_special_accounts'; Technique = 'T1564.002'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_susp_run_key_img_folder'; Technique = 'T1547.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_susp_runmru_space_character'; Technique = 'T1027.010'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_susp_typedpaths_space_characters'; Technique = 'T1027.010'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_system_lsa_nolmhash'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_terminal_server_tampering'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_timeproviders_dllname'; Technique = 'T1547.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_vulnerable_driver_blocklist_disable'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_wdigest_enable_uselogoncredential'; Technique = 'T1112'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'registry_set_winlogon_notify_key'; Technique = 'T1547.004'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_cobaltstrike_service_installs'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_disable_event_auditing_critical'; Technique = 'T1685.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_dot_net_etw_tamper'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_hktl_defendnot_default_scheduled_task_activity'; Technique = 'T1053.005'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_invoke_obfuscation_via_var_services_security'; Technique = 'T1027'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_service_installation_by_unusal_client'; Technique = 'T1543'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_susp_scheduled_task_creation'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_susp_scheduled_task_update'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'win_security_wmiprvse_wbemcomn_dll_hijack'; Technique = 'T1021.002'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+)
+
+# $Techniques: a technique's name and its tactics, by ID.
+$Techniques = @(
+    @{ Technique = 'T1003.001'; Name = 'OS Credential Dumping: LSASS Memory'; Tactics = @('TA0006') }
+    @{ Technique = 'T1003.002'; Name = 'OS Credential Dumping: Security Account Manager'; Tactics = @('TA0006') }
+    @{ Technique = 'T1003.003'; Name = 'OS Credential Dumping: NTDS'; Tactics = @('TA0006') }
+    @{ Technique = 'T1005'; Name = 'Data from Local System'; Tactics = @('TA0009') }
+    @{ Technique = 'T1006'; Name = 'Direct Volume Access'; Tactics = @('TA0005') }
+    @{ Technique = 'T1012'; Name = 'Query Registry'; Tactics = @('TA0007') }
+    @{ Technique = 'T1021.001'; Name = 'Remote Services: Remote Desktop Protocol'; Tactics = @('TA0008') }
+    @{ Technique = 'T1021.002'; Name = 'Remote Services: SMB/Windows Admin Shares'; Tactics = @('TA0008') }
+    @{ Technique = 'T1021.005'; Name = 'Remote Services: VNC'; Tactics = @('TA0008') }
+    @{ Technique = 'T1021.006'; Name = 'Remote Services: Windows Remote Management'; Tactics = @('TA0008') }
+    @{ Technique = 'T1027'; Name = 'Obfuscated Files or Information'; Tactics = @('TA0005') }
+    @{ Technique = 'T1027.010'; Name = 'Obfuscated Files or Information: Command Obfuscation'; Tactics = @('TA0005') }
+    @{ Technique = 'T1033'; Name = 'System Owner/User Discovery'; Tactics = @('TA0007') }
+    @{ Technique = 'T1036.002'; Name = 'Masquerading: Right-to-Left Override'; Tactics = @('TA0005') }
+    @{ Technique = 'T1036.003'; Name = 'Masquerading: Rename Legitimate Utilities'; Tactics = @('TA0005') }
+    @{ Technique = 'T1036.007'; Name = 'Masquerading: Double File Extension'; Tactics = @('TA0005') }
+    @{ Technique = 'T1047'; Name = 'Windows Management Instrumentation'; Tactics = @('TA0002') }
+    @{ Technique = 'T1053'; Name = 'Scheduled Task/Job'; Tactics = @('TA0002', 'TA0003', 'TA0004') }
+    @{ Technique = 'T1053.002'; Name = 'Scheduled Task/Job: At'; Tactics = @('TA0002', 'TA0003', 'TA0004') }
+    @{ Technique = 'T1053.005'; Name = 'Scheduled Task/Job: Scheduled Task'; Tactics = @('TA0002', 'TA0003', 'TA0004') }
+    @{ Technique = 'T1055'; Name = 'Process Injection'; Tactics = @('TA0004', 'TA0005') }
+    @{ Technique = 'T1055.001'; Name = 'Process Injection: Dynamic-link Library Injection'; Tactics = @('TA0004', 'TA0005') }
+    @{ Technique = 'T1055.012'; Name = 'Process Injection: Process Hollowing'; Tactics = @('TA0004', 'TA0005') }
+    @{ Technique = 'T1059'; Name = 'Command and Scripting Interpreter'; Tactics = @('TA0002') }
+    @{ Technique = 'T1059.001'; Name = 'Command and Scripting Interpreter: PowerShell'; Tactics = @('TA0002') }
+    @{ Technique = 'T1059.003'; Name = 'Command and Scripting Interpreter: Windows Command Shell'; Tactics = @('TA0002') }
+    @{ Technique = 'T1059.006'; Name = 'Command and Scripting Interpreter: Python'; Tactics = @('TA0002') }
+    @{ Technique = 'T1070.003'; Name = 'Indicator Removal: Clear Command History'; Tactics = @('TA0005') }
+    @{ Technique = 'T1070.004'; Name = 'Indicator Removal: File Deletion'; Tactics = @('TA0005') }
+    @{ Technique = 'T1070.006'; Name = 'Indicator Removal: Timestomp'; Tactics = @('TA0005') }
+    @{ Technique = 'T1070.008'; Name = 'Indicator Removal: Clear Mailbox Data'; Tactics = @('TA0005') }
+    @{ Technique = 'T1090.003'; Name = 'Proxy: Multi-hop Proxy'; Tactics = @('TA0011') }
+    @{ Technique = 'T1098'; Name = 'Account Manipulation'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1098.007'; Name = 'Account Manipulation: Additional Local or Domain Groups'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1105'; Name = 'Ingress Tool Transfer'; Tactics = @('TA0011') }
+    @{ Technique = 'T1112'; Name = 'Modify Registry'; Tactics = @('TA0003', 'TA0112') }
+    @{ Technique = 'T1134.002'; Name = 'Access Token Manipulation: Create Process with Token'; Tactics = @('TA0004', 'TA0005') }
+    @{ Technique = 'T1136'; Name = 'Create Account'; Tactics = @('TA0003') }
+    @{ Technique = 'T1136.001'; Name = 'Create Account: Local Account'; Tactics = @('TA0003') }
+    @{ Technique = 'T1136.002'; Name = 'Create Account: Domain Account'; Tactics = @('TA0003') }
+    @{ Technique = 'T1137'; Name = 'Office Application Startup'; Tactics = @('TA0003') }
+    @{ Technique = 'T1137.004'; Name = 'Office Application Startup: Outlook Home Page'; Tactics = @('TA0003') }
+    @{ Technique = 'T1137.006'; Name = 'Office Application Startup: Add-ins'; Tactics = @('TA0003') }
+    @{ Technique = 'T1140'; Name = 'Deobfuscate/Decode Files or Information'; Tactics = @('TA0005') }
+    @{ Technique = 'T1176.001'; Name = 'Software Extensions: Browser Extensions'; Tactics = @('TA0003') }
+    @{ Technique = 'T1197'; Name = 'BITS Jobs'; Tactics = @('TA0002', 'TA0003', 'TA0005') }
+    @{ Technique = 'T1202'; Name = 'Indirect Command Execution'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218'; Name = 'System Binary Proxy Execution'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.001'; Name = 'System Binary Proxy Execution: Compiled HTML File'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.003'; Name = 'System Binary Proxy Execution: CMSTP'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.005'; Name = 'System Binary Proxy Execution: Mshta'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.008'; Name = 'System Binary Proxy Execution: Odbcconf'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.010'; Name = 'System Binary Proxy Execution: Regsvr32'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.011'; Name = 'System Binary Proxy Execution: Rundll32'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.013'; Name = 'System Binary Proxy Execution: Mavinject'; Tactics = @('TA0005') }
+    @{ Technique = 'T1218.014'; Name = 'System Binary Proxy Execution: MMC'; Tactics = @('TA0005') }
+    @{ Technique = 'T1219.002'; Name = 'Remote Access Tools: Remote Desktop Software'; Tactics = @('TA0011') }
+    @{ Technique = 'T1220'; Name = 'XSL Script Processing'; Tactics = @('TA0005') }
+    @{ Technique = 'T1484.001'; Name = 'Domain or Tenant Policy Modification: Group Policy Modification'; Tactics = @('TA0004', 'TA0112') }
+    @{ Technique = 'T1484.002'; Name = 'Domain or Tenant Policy Modification: Trust Modification'; Tactics = @('TA0004', 'TA0112') }
+    @{ Technique = 'T1490'; Name = 'Inhibit System Recovery'; Tactics = @('TA0040') }
+    @{ Technique = 'T1505.003'; Name = 'Server Software Component: Web Shell'; Tactics = @('TA0003') }
+    @{ Technique = 'T1505.005'; Name = 'Server Software Component: Terminal Services DLL'; Tactics = @('TA0003') }
+    @{ Technique = 'T1543'; Name = 'Create or Modify System Process'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1543.003'; Name = 'Create or Modify System Process: Windows Service'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1546.003'; Name = 'Event Triggered Execution: Windows Management Instrumentation Event Subscription'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1546.007'; Name = 'Event Triggered Execution: Netsh Helper DLL'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1546.008'; Name = 'Event Triggered Execution: Accessibility Features'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1546.009'; Name = 'Event Triggered Execution: AppCert DLLs'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1546.011'; Name = 'Event Triggered Execution: Application Shimming'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1546.012'; Name = 'Event Triggered Execution: Image File Execution Options Injection'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1546.015'; Name = 'Event Triggered Execution: Component Object Model Hijacking'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547'; Name = 'Boot or Logon Autostart Execution'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547.001'; Name = 'Boot or Logon Autostart Execution: Registry Run Keys / Startup Folder'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547.002'; Name = 'Boot or Logon Autostart Execution: Authentication Package'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547.003'; Name = 'Boot or Logon Autostart Execution: Time Providers'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547.004'; Name = 'Boot or Logon Autostart Execution: Winlogon Helper DLL'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547.005'; Name = 'Boot or Logon Autostart Execution: Security Support Provider'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547.008'; Name = 'Boot or Logon Autostart Execution: LSASS Driver'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1547.009'; Name = 'Boot or Logon Autostart Execution: Shortcut Modification'; Tactics = @('TA0003', 'TA0004') }
+    @{ Technique = 'T1548.002'; Name = 'Abuse Elevation Control Mechanism: Bypass User Account Control'; Tactics = @('TA0004') }
+    @{ Technique = 'T1552.006'; Name = 'Unsecured Credentials: Group Policy Preferences'; Tactics = @('TA0006') }
+    @{ Technique = 'T1553.003'; Name = 'Subvert Trust Controls: SIP and Trust Provider Hijacking'; Tactics = @('TA0112') }
+    @{ Technique = 'T1553.004'; Name = 'Subvert Trust Controls: Install Root Certificate'; Tactics = @('TA0112') }
+    @{ Technique = 'T1557.001'; Name = 'Adversary-in-the-Middle: Name Resolution Poisoning and SMB Relay'; Tactics = @('TA0006', 'TA0009') }
+    @{ Technique = 'T1558.003'; Name = 'Steal or Forge Kerberos Tickets: Kerberoasting'; Tactics = @('TA0006') }
+    @{ Technique = 'T1564.002'; Name = 'Hide Artifacts: Hidden Users'; Tactics = @('TA0005') }
+    @{ Technique = 'T1564.003'; Name = 'Hide Artifacts: Hidden Window'; Tactics = @('TA0005') }
+    @{ Technique = 'T1564.004'; Name = 'Hide Artifacts: NTFS File Attributes'; Tactics = @('TA0005') }
+    @{ Technique = 'T1572'; Name = 'Protocol Tunneling'; Tactics = @('TA0011') }
+    @{ Technique = 'T1574.011'; Name = 'Hijack Execution Flow: Services Registry Permissions Weakness'; Tactics = @('TA0002', 'TA0005') }
+    @{ Technique = 'T1652'; Name = 'Device Driver Discovery'; Tactics = @('TA0007') }
+    @{ Technique = 'T1685'; Name = 'Disable or Modify Tools'; Tactics = @('TA0112') }
+    @{ Technique = 'T1685.001'; Name = 'Disable or Modify Tools: Disable or Modify Windows Event Log'; Tactics = @('TA0112') }
+    @{ Technique = 'T1685.005'; Name = 'Disable or Modify Tools: Clear Windows Event Logs'; Tactics = @('TA0112') }
+    @{ Technique = 'T1686.003'; Name = 'Disable or Modify System Firewall: Windows Host Firewall'; Tactics = @('TA0112') }
+    @{ Technique = 'T1690'; Name = 'Prevent Command History Logging'; Tactics = @('TA0112') }
+)
+
+# $Tactics: every tactic, Place its order in ATT&CK's matrix.
+$Tactics = @(
+    @{ Tactic = 'TA0043'; Name = 'Reconnaissance'; Place = 1 }
+    @{ Tactic = 'TA0042'; Name = 'Resource Development'; Place = 2 }
+    @{ Tactic = 'TA0001'; Name = 'Initial Access'; Place = 3 }
+    @{ Tactic = 'TA0002'; Name = 'Execution'; Place = 4 }
+    @{ Tactic = 'TA0003'; Name = 'Persistence'; Place = 5 }
+    @{ Tactic = 'TA0004'; Name = 'Privilege Escalation'; Place = 6 }
+    @{ Tactic = 'TA0005'; Name = 'Stealth'; Place = 7 }
+    @{ Tactic = 'TA0112'; Name = 'Defense Impairment'; Place = 8 }
+    @{ Tactic = 'TA0006'; Name = 'Credential Access'; Place = 9 }
+    @{ Tactic = 'TA0007'; Name = 'Discovery'; Place = 10 }
+    @{ Tactic = 'TA0008'; Name = 'Lateral Movement'; Place = 11 }
+    @{ Tactic = 'TA0009'; Name = 'Collection'; Place = 12 }
+    @{ Tactic = 'TA0011'; Name = 'Command and Control'; Place = 13 }
+    @{ Tactic = 'TA0010'; Name = 'Exfiltration'; Place = 14 }
+    @{ Tactic = 'TA0040'; Name = 'Impact'; Place = 15 }
+)
+
+# $TieStrengths: a strength and its rank, 1 the strongest. The knowledge base
+# ranks four words in two ranks; a tie it has not judged stands after them.
+$TieStrengths = @(
+    @{ Strength = 'alone'; Rank = 1 }
+    @{ Strength = 'is the trace'; Rank = 1 }
+    @{ Strength = 'beyond execution'; Rank = 2 }
+    @{ Strength = 'with others'; Rank = 2 }
+    @{ Strength = 'not judged'; Rank = 3 }
+)
+#endregion KNOWLEDGE: techniques
+
+#region KNOWLEDGE: ratings and noise
+# How far a kind of action calls for review, the host's role that decides some
+# of it, and which rows are noise.
+
+# $ActionLevels: a kind of action's own level (a cell of $CriticalityLevels) on
+# a host of Roles, @() for every role. No two rows of one action share a role.
+$ActionLevels = @(
+    @{ Action = 'console session switched back to'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'batch logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'cached interactive logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'cached remote interactive logon'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'cached unlock logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'batch logon refused'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'cached interactive logon refused'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'interactive logon refused'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'interactive logon refused'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network logon refused'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network logon refused'; Roles = @('workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network cleartext logon refused'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'new credentials logon refused'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote interactive logon refused'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service logon refused'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'interactive logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network cleartext logon'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'new credentials logon'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote interactive logon'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote interactive logon'; Roles = @('workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'system logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote desktop session reconnected'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote desktop session reconnected'; Roles = @('workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'session unlocked'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'account disabled'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'account enabled'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'account name changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'account password change attempted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'account password reset attempted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Active Directory replica source naming context removed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware configuration changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware definitions load failed'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware engine update failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware scan failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware scan finished'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware scan started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware scan stopped'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'application blocked from accepting connections'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'application error'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'application hang'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'AppLocker file allowed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'AppLocker file blocked'; Roles = @(); Criticality = '3 medium'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'audit policy changed'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'computer account changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'computer account created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'computer account deleted'; Roles = @(); Criticality = '4 low'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'console session switched away from'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'credentials validated'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'device driver install concluded'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'device''s user-mode drivers loaded'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'device enabled'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'device installation forbidden by policy'; Roles = @(); Criticality = '3 medium'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'device''s user-mode Plug and Play or power operation'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'device service add concluded'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'device service added'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'directory object created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'directory object deleted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'directory object modified'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'directory object moved'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'directory object operation performed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'directory object undeleted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'distribution group changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'distribution group created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'distribution group deleted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'distribution group member added'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'distribution group member removed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'DNS query made'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'domain controller computer account created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'DPAPI auditable data protection attempted'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'DPAPI auditable data unprotection attempted'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'DPAPI master key backup attempted'; Roles = @(); Criticality = '3 medium'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'DPAPI master key recovery attempted'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'driver loaded'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'driver service installed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'event log cleared'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'event log service started'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'event log service stopped'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'explicit credentials used'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'external device recognised'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'external device recognised'; Roles = @('member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'external device recognised'; Roles = @('domain controller'); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'fast startup failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'file created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'file creation time changed'; Roles = @(); Criticality = '4 low'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'file deleted'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'file deleted and archived'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'file signature verified'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'file system filter loaded'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'group policy object created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'group policy object deleted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host entered hibernation'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host entered hibernation'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host entered sleep'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host entered sleep'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host resumed from hibernation'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host resumed from hibernation'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host resumed from sleep'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host resumed from sleep'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host shut down for fast startup'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host shut down for fast startup'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host started from fast startup'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host started from fast startup'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host started running'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'host stopped running'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'inbound network connection'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'inbound network connection blocked'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'inbound network connection permitted'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Kerberos pre-authentication failed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Kerberos replay detected'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'Kerberos service ticket renewed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'local group membership enumerated'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'logoff'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'logon refused'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'font driver host logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'anonymous network logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'anonymous network logon with no address'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network logon of SYSTEM to its own host'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network logon of a name ending in $'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service logon of a built-in account'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'virtual machine account logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'window manager logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'malware action failed'; Roles = @(); Criticality = '2 high'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'malware action taken'; Roles = @(); Criticality = '2 high'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'malware detected'; Roles = @(); Criticality = '2 high'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'malware history deleted'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'malware scanning disabled'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'mark-of-the-web added'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'module loaded'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'named pipe connected'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'named pipe created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'named stream created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network connection blocked'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'network connection permitted'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'network diagnostics ran'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network packet blocked'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network share accessed'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'network share accessed locally'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network share created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network share deleted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network share file accessed'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network share file accessed'; Roles = @('workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'network share modified'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'object access requested'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'object accessed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'object deleted'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'object permissions changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Office alert shown'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'operating system shut down'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'operating system started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'operating system started in safe mode'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'operating system stopped'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'operating system stopped uncleanly'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'outbound network connection'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'outbound network connection blocked'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'outbound network connection permitted'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'per-user audit policy table created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'power off initiated'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell console started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell engine started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell engine stopped'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell IPC listener started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell pipeline executed'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'PowerShell provider state changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell runspace created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell runspace pool created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell runspace state changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'PowerShell script block run'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'privileged object operation attempted'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'privileged service called'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'process blocked from binding local port'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'process blocked from listening'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'process created'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'process exited'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'process network connection'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'process opened'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'process permitted to bind local port'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'process permitted to listen'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'quarantine restore failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'raw drive read'; Roles = @(); Criticality = '3 medium'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'remote desktop accepted connection ended'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote desktop accepted connection ended'; Roles = @('workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote desktop connection accepted'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'remote desktop connection ended'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote desktop connection started'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'remote desktop session disconnected'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote desktop session disconnected'; Roles = @('workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'read-only domain controller computer account created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'real-time protection disabled'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'real-time protection feature configuration changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'real-time protection feature failed'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'registry object renamed'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'registry value changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'registry value set'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'logon from another host'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'remote thread created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'removable drive dismounted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'removable drive mounted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'restart after unexpected shutdown'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'restart initiated'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'scheduled task created'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'scheduled task deleted'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'scheduled task disabled'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'scheduled task enabled'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'scheduled task ran'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'scheduled task updated'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'screen saver dismissed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'screen saver started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'security group changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'security group created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'security group deleted'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'security group member added'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'security group member removed'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'security intelligence update failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'security log cleared'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'security log full'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service connect timed out'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service control sent'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service installed'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'service start type changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service start type set back and forth'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service state changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service stopped'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service terminated unexpectedly'; Roles = @(); Criticality = '4 low'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'service ticket requested'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'session became active'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'session became inactive'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'session locked'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'shutdown or restart initiated'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'SMB negotiation tampering detected'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'SMB SPN check failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'SMB unencrypted access denied'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'software installation failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'software installation finished'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'software installed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'software removal finished'; Roles = @(); Criticality = '4 low'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'software removed'; Roles = @(); Criticality = '4 low'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'software update installed'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'special privileges assigned to a System logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'suspicious behaviour detected'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'Sysmon configuration changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Sysmon service started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Sysmon service state changed'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'Sysmon service stopped'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'system time adjusted to time zone'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'system time changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'system time changed by application'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'system time synchronised with hardware clock'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'tamper protection blocked change'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'time zone bias changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'time zone set'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user-mode driver package install began'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user account changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user account created'; Roles = @(); Criticality = '4 low'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'user account deleted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user account locked out'; Roles = @('domain controller'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user account locked out'; Roles = @('member server', 'standalone server', 'workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user account unlocked'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user-initiated logoff'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'user local group membership enumerated'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'virtual disk dismounted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'virtual disk mounted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'virus scanning disabled'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'Windows error report created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'WinRM connection failed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'WinRM operation failed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'WinRM session started'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'wireless association started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'wireless network connected'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'wireless network connection failed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'wireless network disconnected'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'WMI permanent consumer registered'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'WMI program consumer registered'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'WMI provider started'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+    @{ Action = 'WMI script consumer registered'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'WMI temporary consumer registered'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
+)
+
+# $HostRoleTests: Roles is what the host may be where every row of one
+# Statement holds. HiveType, KeyPath, ValueName: the value read. Releases: those
+# it is held for, @() for every one.
+$HostRoleTests = @(
+    @{ Statement = 'a workstation, by its product type'; Roles = @('workstation')
+       HiveType = 'System'; KeyPath = 'Control\ProductOptions'; ValueName = 'ProductType'; Test = 'equals'; Value = 'WinNT'; Releases = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Statement = 'a domain controller, by its product type'; Roles = @('domain controller')
+       HiveType = 'System'; KeyPath = 'Control\ProductOptions'; ValueName = 'ProductType'; Test = 'equals'; Value = 'LanmanNT'; Releases = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
+    @{ Statement = 'a server and no domain controller, by its product type'; Roles = @('member server', 'standalone server')
+       HiveType = 'System'; KeyPath = 'Control\ProductOptions'; ValueName = 'ProductType'; Test = 'equals'; Value = 'ServerNT'; Releases = @()
+       Grade = 'inferred'; RestsOn = 'derived from the two statements of its kinds' } # inferred
+    @{ Statement = 'a domain controller, by its directory service key'; Roles = @('domain controller')
+       HiveType = 'System'; KeyPath = 'Services\NTDS\Parameters'; ValueName = ''; Test = 'present'; Value = ''; Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Statement = 'a member server, by the domain SID it holds'; Roles = @('member server')
+       HiveType = 'System'; KeyPath = 'Control\ProductOptions'; ValueName = 'ProductType'; Test = 'equals'; Value = 'ServerNT'; Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Statement = 'a member server, by the domain SID it holds'; Roles = @('member server')
+       HiveType = 'Security'; KeyPath = 'Policy\PolPrDmS'; ValueName = '(default)'; Test = 'not-empty'; Value = ''; Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Statement = 'a standalone server, by the domain SID it does not hold'; Roles = @('standalone server')
+       HiveType = 'System'; KeyPath = 'Control\ProductOptions'; ValueName = 'ProductType'; Test = 'equals'; Value = 'ServerNT'; Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Statement = 'a standalone server, by the domain SID it does not hold'; Roles = @('standalone server')
+       HiveType = 'Security'; KeyPath = 'Policy\PolPrDmS'; ValueName = '(default)'; Test = 'empty'; Value = ''; Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+)
+
+# $NoiseRules (ADR 0005), in the order that decides which names a dropped row.
+# A rule drops a known ordinary form of an action by the record's own values,
+# a logon of one of Windows' own accounts and what goes with it among them;
+# never by an account's SID alone (the owner, 2026-12-22). Any other form
+# stays. Roles: the host's, @() for every one: a rule on some applies only
+# where the host can be no other.
+# Actions: every kind of action the rule covers, the narrower ones written out:
+# a row that shows another stays. Words: what it drops, for the overview.
+# Grade: how settled the knowledge is that it rests on; Caveat: what each row it
+# drops then says of it, never '' for 'inferred' or 'opinion'. What a rule asks
+# beyond the record's own values: $NoiseContext.
+$NoiseRules = @(
+    @{ Name = 'logon of SYSTEM at a start of Windows'; Kinds = @('Security 4624'); Roles = @()
+       Actions = @('logon', 'system logon')
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-18') }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('0') }),
+           @(@{ Field = 'TargetLogonId'; Test = 'equals'; Values = @('0x3e7') }),
+           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-0-0') }),
+           @(@{ Field = 'ProcessId'; Test = 'equals'; Values = @('0x4') }),
+           @(@{ Field = 'ProcessName'; Test = 'equals'; Values = @('') }))
+       Words = 'logon type 0 of SYSTEM by process 0x4, with no process name'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'service logon of SYSTEM, LOCAL SERVICE or NETWORK SERVICE'; Kinds = @('Security 4624'); Roles = @()
+       Actions = @('logon', 'service logon', 'service logon of a built-in account')
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-18', 'S-1-5-19', 'S-1-5-20') }),
+           @(@{ Field = 'TargetUserSid'; Test = 'not-equals'; Values = @('S-1-5-18') },
+             @{ Field = 'TargetLogonId'; Test = 'equals'; Values = @('0x3e7') }),
+           @(@{ Field = 'TargetUserSid'; Test = 'not-equals'; Values = @('S-1-5-19') },
+             @{ Field = 'TargetLogonId'; Test = 'equals'; Values = @('0x3e5') }),
+           @(@{ Field = 'TargetUserSid'; Test = 'not-equals'; Values = @('S-1-5-20') },
+             @{ Field = 'TargetLogonId'; Test = 'equals'; Values = @('0x3e4') }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('5') }),
+           @(@{ Field = 'SubjectLogonId'; Test = 'equals'; Values = @('0x3e7') }),
+           @(@{ Field = 'LogonProcessName'; Test = 'equals'; Values = @('Advapi  ') }),
+           @(@{ Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('Negotiate') }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\services.exe') }))
+       Words = 'logon type 5 by services.exe, its process ID that of most of them since the start of Windows, with no address'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'service logon of a virtual machine''s account'; Kinds = @('Security 4624'); Roles = @()
+       Actions = @('logon', 'service logon', 'virtual machine account logon')
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-83-1-') }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('5') }),
+           @(@{ Field = 'SubjectLogonId'; Test = 'equals'; Values = @('0x3e7') }),
+           @(@{ Field = 'LogonProcessName'; Test = 'equals'; Values = @('Advapi  ') }),
+           @(@{ Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('Negotiate') }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\vmcompute.exe') }))
+       Words = 'logon type 5 by vmcompute.exe, with no address'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'anonymous network logon with no address'; Kinds = @('Security 4624'); Roles = @()
+       Actions = @('logon', 'network logon', 'anonymous network logon', 'anonymous network logon with no address')
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7') }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('3') }),
+           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-0-0') }),
+           @(@{ Field = 'LogonProcessName'; Test = 'equals'; Values = @('NtLmSsp ') }),
+           @(@{ Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM') }),
+           @(@{ Field = 'LmPackageName'; Test = 'equals'; Values = @('NTLM V1') }),
+           @(@{ Field = 'KeyLength'; Test = 'equals'; Values = @('0') }),
+           @(@{ Field = 'ProcessName'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'WorkstationName'; Test = 'equals'; Values = @('') }))
+       Words = 'logon type 3 of the anonymous account over NTLM V1, address -, workstation name empty, up to 60 s after a start of Windows'
+       Caveat = 'that these records are routine is an opinion of the knowledge base; they were read on Windows 7 and Windows 10 1511 to 1607 alone, never more than one a start'
+       Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'network logon of the examined host''s own computer account'; Kinds = @('Security 4624'); Roles = @()
+       Actions = @('logon', 'network logon', 'network logon of SYSTEM to its own host',
+           'network logon of a name ending in $', 'logon from another host')
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-18') }),
+           @(@{ Field = 'TargetUserName'; Test = 'examined-host-account'; Values = @() }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('3') }),
+           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-0-0') }),
+           @(@{ Field = 'LogonProcessName'; Test = 'equals'; Values = @('Kerberos') }),
+           @(@{ Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('Kerberos') }),
+           @(@{ Field = 'ImpersonationLevel'; Test = 'equals'; Values = @('%%1833', '%%1840') }),
+           @(@{ Field = 'ProcessName'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') },
+             @{ Field = 'IpAddress'; Test = 'in-network'; Values = @('127.0.0.0/8', '::1/128') },
+             @{ Field = 'IpAddress'; Test = 'examined-host-address'; Values = @() }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') },
+             @{ Field = 'IpAddress'; Test = 'in-network'; Values = @('127.0.0.0/8', '::1/128', '10.0.0.0/8',
+               '172.16.0.0/12', '192.168.0.0/16', '169.254.0.0/16', 'fe80::/10', 'fc00::/7') }))
+       Words = 'logon type 3 over Kerberos of SYSTEM under the host''s own name, address -, loopback or one the host held, none public'
+       Caveat = 'that these records are routine is an opinion of the knowledge base; a logon of SYSTEM that another host sent back to this one can look the same'
+       Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'logon of the window manager or the font driver host at a start of Windows'; Kinds = @('Security 4624'); Roles = @()
+       Actions = @('logon', 'interactive logon', 'font driver host logon', 'window manager logon')
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'windows-own-sid'; Values = @() }),
+           @(@{ Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-90-0-1', 'S-1-5-96-0-0', 'S-1-5-96-0-1') }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('2') }),
+           @(@{ Field = 'SubjectLogonId'; Test = 'equals'; Values = @('0x3e7') }),
+           @(@{ Field = 'LogonProcessName'; Test = 'equals'; Values = @('Advapi  ') }),
+           @(@{ Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('Negotiate') }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-96-0-0') },
+             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\winlogon.exe') }),
+           @(@{ Field = 'TargetUserSid'; Test = 'not-equals'; Values = @('S-1-5-96-0-0') },
+             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\wininit.exe') }))
+       Words = 'logon type 2 of DWM-1, UMFD-0 or UMFD-1 by winlogon.exe or wininit.exe, up to 60 s after a start of Windows'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'logon of the window manager or the font driver host beside a person''s logon or sign-out'; Kinds = @('Security 4624'); Roles = @()
+       Actions = @('logon', 'interactive logon', 'font driver host logon', 'window manager logon')
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'windows-own-sid'; Values = @() }),
+           @(@{ Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-90-0-', 'S-1-5-96-0-') }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('2') }),
+           @(@{ Field = 'SubjectLogonId'; Test = 'equals'; Values = @('0x3e7') }),
+           @(@{ Field = 'LogonProcessName'; Test = 'equals'; Values = @('Advapi  ') }),
+           @(@{ Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('Negotiate') }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-96-0-0') },
+             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\winlogon.exe') }),
+           @(@{ Field = 'TargetUserSid'; Test = 'not-equals'; Values = @('S-1-5-96-0-0') },
+             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\wininit.exe') }))
+       Words = 'logon type 2 of DWM-n or UMFD-n by winlogon.exe or wininit.exe, beside a person''s logon or sign-out'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'explicit credentials of a dropped logon of the window manager or the font driver host'; Kinds = @('Security 4648'); Roles = @()
+       Actions = @('explicit credentials used')
+       Clauses = @(
+           @(@{ Field = 'TargetUserName'; Test = 'starts-with'; Values = @('DWM-', 'UMFD-') }),
+           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18') }),
+           @(@{ Field = 'SubjectLogonId'; Test = 'equals'; Values = @('0x3e7') }),
+           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
+           @(@{ Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost') }),
+           @(@{ Field = 'TargetUserName'; Test = 'equals'; Values = @('UMFD-0') },
+             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\winlogon.exe') }),
+           @(@{ Field = 'TargetUserName'; Test = 'not-equals'; Values = @('UMFD-0') },
+             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\wininit.exe') }))
+       Words = 'DWM-n or UMFD-n named by winlogon.exe or wininit.exe on the host itself, up to 5 s before that account''s dropped logon, whatever domain it names'
+       Caveat = 'that Windows itself asked for this logon is inferred by the knowledge base'
+       Grade = 'inferred'; RestsOn = 'knowledge base, but for the domain name, which is not tested' }
+    @{ Name = 'logoff of a dropped logon'; Kinds = @('Security 4634', 'Security 4647'); Roles = @()
+       Actions = @('logoff', 'user-initiated logoff')
+       Clauses = @(
+           , @(@{ Field = 'TargetUserSid'; Test = 'windows-own-sid'; Values = @() }))
+       Words = 'the end of a logon session of one of Windows'' own accounts whose logon another rule dropped'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Name = 'special privileges of a dropped logon of SYSTEM'; Kinds = @('Security 4672'); Roles = @()
+       Actions = @('special privileges assigned to a System logon')
+       Clauses = @(
+           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18') }),
+           @(@{ Field = 'SubjectLogonId'; Test = 'not-equals'; Values = @('0x3e7') }))
+       Words = 'the privileges of a logon session of SYSTEM whose logon another rule dropped'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Name = 'special privileges of SYSTEM''s own logon session'; Kinds = @('Security 4672'); Roles = @()
+       Actions = @('special privileges assigned to a System logon')
+       Clauses = @(
+           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18') }),
+           @(@{ Field = 'SubjectLogonId'; Test = 'equals'; Values = @('0x3e7') }))
+       Words = 'the privileges of SYSTEM''s logon session 0x3e7, which its service logons share'
+       Caveat = 'that these records are routine is an opinion of the knowledge base'
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Name = 'start type of BITS or the Windows Modules Installer set back and forth by SYSTEM'; Kinds = @('System 7040'); Roles = @()
+       Actions = @('service start type changed', 'service start type set back and forth')
+       Clauses = @(
+           @(@{ Field = 'param4'; Test = 'equals'; Values = @('BITS', 'TrustedInstaller') }),
+           @(@{ Field = 'param2'; Test = 'equals'; Values = @('auto start', 'demand start') }),
+           @(@{ Field = 'param3'; Test = 'equals'; Values = @('auto start', 'demand start') }),
+           @(@{ Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-18') }))
+       Words = 'a change by SYSTEM between the start types demand start and auto start, in the words of a Windows in English alone'
+       Caveat = 'that these records are routine is an opinion of the knowledge base; the same change by a program that runs as SYSTEM looks the same'
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Name = 'new local account added to the host''s own group None'; Kinds = @('Security 4728'); Roles = @('member server', 'standalone server', 'workstation')
+       Actions = @('security group member added')
+       Clauses = @(
+           , @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513') }))
+       Words = 'the group of RID 513 on a host that is no domain controller, beside the creation of the member''s account'
+       Caveat = 'that this goes with the making of the account is inferred by the knowledge base'
+       Grade = 'inferred'; RestsOn = 'knowledge base, but for the domain name, which is not tested' }
+    @{ Name = 'deleted local account removed from the host''s own group None'; Kinds = @('Security 4729'); Roles = @('member server', 'standalone server', 'workstation')
+       Actions = @('security group member removed')
+       Clauses = @(
+           , @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513') }))
+       Words = 'the group of RID 513 on a host that is no domain controller, beside the deletion of the member''s account'
+       Caveat = 'that this goes with the deleting of the account is inferred by the knowledge base'
+       Grade = 'inferred'; RestsOn = 'knowledge base, but for the domain name, which is not tested' }
+)
+
+# $NoiseContext: what a rule asks beyond the record's own values, for each of
+# the row's records of its Kinds. Rows of one rule with one word of Needs: any
+# of them is enough. Needs:
+#   'a record beside'   a record of RecordKind that meets Clauses, from
+#                       SecondsBefore before to SecondsAfter after it; where
+#                       Field is given, its RecordField holds what Field does
+#   'the usual value'   Field holds what it holds in more than half of the
+#                       records that meet the rule's clauses since the same
+#                       start of Windows, in the log's own order: a record of
+#                       RecordKind is the first of each
+#   'a dropped logon beside'   a record of RecordKind as 'a record beside' has
+#                       it, every row of which another rule dropped, and none
+#                       so beside it that stayed
+#   'a dropped logon'   the logon of the logon session that Field names was
+#                       dropped by another rule
+$NoiseContext = @(
+    @{ Rule = 'service logon of SYSTEM, LOCAL SERVICE or NETWORK SERVICE'
+       Needs = 'the usual value'; Field = 'ProcessId'; RecordKind = 'Security 4608'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'our own unreviewed test' }
+    @{ Rule = 'anonymous network logon with no address'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Security 4608'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 60; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'logon of the window manager or the font driver host at a start of Windows'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Security 4608'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 60; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'our own unreviewed test' }
+    @{ Rule = 'logon of the window manager or the font driver host beside a person''s logon or sign-out'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Security 4624'; RecordField = ''
+       Clauses = @(
+           @(@{ Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-21-', 'S-1-12-1-') }),
+           @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('2', '7', '10', '11') }))
+       SecondsBefore = 5; SecondsAfter = 60
+       Grade = 'inferred'; RestsOn = 'our own unreviewed test' }
+    @{ Rule = 'logon of the window manager or the font driver host beside a person''s logon or sign-out'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Security 4647'; RecordField = ''
+       Clauses = @(
+           , @(@{ Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-21-', 'S-1-12-1-') }))
+       SecondsBefore = 10; SecondsAfter = 10
+       Grade = 'inferred'; RestsOn = 'our own unreviewed test' }
+    @{ Rule = 'explicit credentials of a dropped logon of the window manager or the font driver host'
+       Needs = 'a dropped logon beside'; Field = 'TargetUserName'; RecordKind = 'Security 4624'; RecordField = 'TargetUserName'
+       Clauses = @(
+           , @(@{ Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-90-0-', 'S-1-5-96-0-') }))
+       SecondsBefore = 0; SecondsAfter = 5
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'logoff of a dropped logon'
+       Needs = 'a dropped logon'; Field = 'TargetLogonId'; RecordKind = ''; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'special privileges of a dropped logon of SYSTEM'
+       Needs = 'a dropped logon'; Field = 'SubjectLogonId'; RecordKind = ''; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'new local account added to the host''s own group None'
+       Needs = 'a record beside'; Field = 'MemberSid'; RecordKind = 'Security 4720'; RecordField = 'TargetSid'
+       Clauses = @()
+       SecondsBefore = 1; SecondsAfter = 1
+       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Rule = 'deleted local account removed from the host''s own group None'
+       Needs = 'a record beside'; Field = 'MemberSid'; RecordKind = 'Security 4726'; RecordField = 'TargetSid'
+       Clauses = @()
+       SecondsBefore = 1; SecondsAfter = 1
+       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+)
+
+# $LogonTypes: a logon type in words, for the accounts output.
+$LogonTypes = @(
+    @{ LogonType = '0'; Words = 'system'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '2'; Words = 'interactive'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '3'; Words = 'network'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '4'; Words = 'batch'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '5'; Words = 'service'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '7'; Words = 'unlock'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '8'; Words = 'network cleartext'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '9'; Words = 'new credentials'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '10'; Words = 'remote interactive'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '11'; Words = 'cached interactive'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '12'; Words = 'cached remote interactive'; Grade = 'documented'; RestsOn = 'knowledge base' }
+    @{ LogonType = '13'; Words = 'cached unlock'; Grade = 'documented'; RestsOn = 'knowledge base' }
+)
+#endregion KNOWLEDGE: ratings and noise
+
 #region FUNCTIONS: Messages
 # Every line the script prints or writes to run.log goes through these, the
 # text first. The console and the run log differ: run.log is the record,
@@ -8432,7 +12373,7 @@ function New-RunState {
 
         # Stage 2: 2-joins/rows
         Rows          = @()         # the timeline's rows (New-Row); a List[object] once made
-        RecordCounts  = $null       # each record counted once, @{ HandedOn; InRows; NotInRows }
+        RecordCounts  = $null       # each record counted once, @{ HandedOn; InRows; NotInRows; Dropped } (Get-RecordCount)
 
         # Stage 2: 2-cross-references
 
@@ -8449,6 +12390,8 @@ function New-RunState {
         LockStatement = ''          # the overview's line where no lock or no disconnect bounds an active window, else ''
 
         # Stage 2: 2-correlator
+        ConditionCounts = @{}       # each condition over several actions, by name in the table's order: @{ Groups; Rows; NoKey };
+                                    # an ordered dictionary once made
 
         # Stage 2: 2-active-windows/attribution
 
@@ -8458,6 +12401,47 @@ function New-RunState {
         # Stage 2: 2-row-values/order
 
         # Stage 2: 2-descriptors
+
+        # Stage 3, an anchor a piece. A step that has not run, or not landed,
+        # leaves its fields as here, and every reader takes them so.
+        # Stage 3: 3-indicators/match
+        CaseIndicatorRows = $null   # each value of -IndicatorPath to the rows it is on, 0 too, in the file's order: an ordered
+                                    # dictionary; $null with no -IndicatorPath
+        CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
+        UntestedSets  = @()         # the sets of indicators not tested for one field, @{ Name; RecordKind; Field; Why; Indicators;
+                                    # Rows }: Name 'U1' on, Why 'left out', 'written empty', 'Windows folder not known' or
+                                    # 'value of the test not readable'; a List[object] once made
+        UntestedFields = @()        # @{ RecordKind; Field; Why; Rows; Of; Indicators }: the rows with the caveat, of those with a
+                                    # record of the kind, and how many indicators; a List[object] once made
+        UntestedIndicators = @{}    # an indicator's key to the rows it could not be tested on, Dictionary[string, int]
+        PatternsTimedOut = @{}      # an indicator's key to the values not tested to their end, Dictionary[string, int]
+
+        # Stage 3: 3-indicators/case-and-order
+        CaseIndicatorBytes = $null  # byte[]: the file of -IndicatorPath as read; $null where not given
+
+        # Stage 3: 3-techniques
+        TechniquesNotTold = @{}     # '<technique> by <kind of record>' to the rows it is not told on, for a pattern not tested to
+                                    # its end: an ordered dictionary once made
+
+        # Stage 3: 3-criticality (none)
+
+        # Stage 3: 3-noise
+        NoiseCounts   = @{}         # every noise rule, by name in the table's order: @{ Rows; Records; ByOutput; KeptByMatch;
+                                    # KeptForValue; KeptForAction; KeptForContext; Applied; Why; Caveats }; an ordered dictionary
+                                    # once made. Records: those of RecordCounts.Dropped; ByOutput: the same for each tool output
+                                    # read, 0 too; Caveats: each caveat put on a row to those rows. All but these two and Why: counts
+
+        # Stage 3: 5-csv/one-walk
+        Outputs       = @()         # each output file (New-OutputFile), added by its writer (+=) before the file is opened
+
+        # Stage 3: 5-jsonlines (none)
+
+        # Stage 3: 4-accounts
+        AccountsCounts = $null      # @{ Windows; Periods; NoiseWindows; OwnSessions }, once written
+
+        # Stage 3: 5-overview
+        # (none: $Run.Warnings is stage 1's, each entry added with +=)
+        LogsWithNoHive = @()        # not-read.csv's rows of the hive logs with no hive of their name beside them (Invoke-FileChoice)
     }
 }
 
@@ -8501,24 +12485,165 @@ function Set-RunStopped {
 
 #region FUNCTIONS: Tables
 
+function Invoke-RulesFileReading {
+    # Fills the script's tables of $RulesFileTables from the rules file in the
+    # script's own folder.
+    param([hashtable]$Run)
+    $path = Join-Path (Split-Path -Parent $Run.ScriptPath) $RulesFile['Name']
+    $tables = Read-RulesFile -Path $path -Sha256 $RulesFile['Sha256'] -Format $RulesFile['Format'] -Commit $KnowledgePointInTime['Commit'] `
+        -TableNames $RulesFileTables
+    foreach ($name in $RulesFileTables) { Set-Variable -Name $name -Scope Script -Value $tables[$name] }
+}
+
+function Read-RulesFile {
+    # The tables of a rules file, each of -TableNames to its rows, an
+    # object[], as literals of the script would give them (ConvertTo-TableRow).
+    # Its bytes are read once, and are used only where their SHA-256 is
+    # -Sha256. Throws where it cannot be used, naming the file, its folder and
+    # what was found.
+    param([string]$Path, [string]$Sha256, [int]$Format, [string]$Commit, [string[]]$TableNames)
+    try {
+        try {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+        } catch [System.IO.FileNotFoundException] {
+            throw 'it is not there'
+        } catch {
+            throw ("it could not be read:`n{0}" -f (Get-ErrorMessage $_.Exception))
+        }
+        $algorithm = [System.Security.Cryptography.SHA256]::Create()
+        try { $found = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() } finally { $algorithm.Dispose() }
+        if ($found -cne $Sha256) { throw ("its SHA-256 is`n{0}`nthis script's is`n{1}" -f $found, $Sha256) }
+        # $false, $true: no BOM expected; bytes that are no UTF-8 throw.
+        $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
+        try { $text = $utf8.GetString($bytes) } catch { throw 'it is not UTF-8' }
+        return ConvertFrom-RulesText -Text $text -Format $Format -Commit $Commit -TableNames $TableNames
+    } catch {
+        throw ("the rules file cannot be used:`n{0}`nfile: {1}`nfolder: {2}`nnoctuary.ps1 and its rules file belong together:`nreplace both together" -f
+            (Get-ErrorMessage $_.Exception), (Split-Path -Leaf $Path), (Split-Path -Parent $Path))
+    }
+}
+
+function ConvertFrom-RulesText {
+    # The tables in a rules file's text: a JSON object a line. The first says
+    # what the file is: What, for whoever opens it; Format, its format's
+    # number; Commit, the knowledge base's; Rows, each table's name to its
+    # number of rows. Each later line is one row under its table's name:
+    # {"Indicators": {...}}. A line, a table or a key of the first line that is
+    # not known throws; a row's keys are the shape check's (Assert-TableShape).
+    # Pure.
+    param([string]$Text, [int]$Format, [string]$Commit, [string[]]$TableNames)
+    $serializer = New-PayloadSerializer
+    $rowsOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    foreach ($name in $TableNames) { $rowsOf[$name] = [System.Collections.Generic.List[object]]::new() }
+    $first = $null
+    # A last line that is not ended is a line; what follows a last line feed is none.
+    $lines = ($Text -replace '\n\z', '').Split("`n")
+    for ($at = 0; $at -lt $lines.Length; $at++) {
+        # The parser's own words would repeat the line.
+        try {
+            $object = $serializer.DeserializeObject($lines[$at])
+            if ($object -isnot [System.Collections.IDictionary]) { throw 'no object' }
+            $line = ConvertTo-TableRow -Object $object
+        } catch { throw ('line {0} could not be read' -f ($at + 1)) }
+        if ($at -eq 0) { $first = $line; Assert-RulesFirstLine -First $first -Format $Format -Commit $Commit -TableNames $TableNames; continue }
+        if ($line.get_Count() -ne 1) { throw ('line {0} is not one row' -f ($at + 1)) }
+        foreach ($pair in $line.GetEnumerator()) {
+            if (-not $rowsOf.ContainsKey($pair.Key)) { throw ("line {0} is of no table this script knows:`n'{1}'" -f ($at + 1), $pair.Key) }
+            $rowsOf[$pair.Key].Add($pair.Value)
+        }
+    }
+    $tables = @{}
+    foreach ($name in $TableNames) {
+        if ($rowsOf[$name].Count -ne $first['Rows'][$name]) {
+            throw ('rows of table {0}: {1}; its first line says {2}' -f $name, $rowsOf[$name].Count, $first['Rows'][$name])
+        }
+        $tables[$name] = $rowsOf[$name].ToArray()
+    }
+    return $tables
+}
+
+function Assert-RulesFirstLine {
+    # Throws unless a rules file's first line is of this format, this point in
+    # time and these tables. The format first: another has other keys. Pure.
+    param([hashtable]$First, [int]$Format, [string]$Commit, [string[]]$TableNames)
+    if ($First['Format'] -isnot [int] -or $First['Format'] -ne $Format) {
+        throw ('its format is {0}; this script reads format {1}' -f $First['Format'], $Format)
+    }
+    if ($First['Commit'] -cne $Commit) { throw ("its knowledge base commit is '{0}';`nthis script's is '{1}'" -f $First['Commit'], $Commit) }
+    foreach ($pair in $First.GetEnumerator()) {
+        if ($pair.Key -cnotin 'What', 'Format', 'Commit', 'Rows') { throw ("its first line has a key not known: '{0}'" -f $pair.Key) }
+    }
+    $rows = $First['Rows']
+    if ($rows -isnot [hashtable]) { $rows = @{} }
+    foreach ($pair in $rows.GetEnumerator()) {
+        if ($pair.Key -cnotin $TableNames) { throw ("its first line has a table not known: '{0}'" -f $pair.Key) }
+    }
+    foreach ($name in $TableNames) {
+        if (-not $rows.ContainsKey($name)) { throw ("its first line has no table '{0}'" -f $name) }
+    }
+}
+
+function ConvertTo-TableRow {
+    # An object the JSON parser gave, as a literal of the script would give it:
+    # each object in it a hashtable, whose keys mind no letter case (two that
+    # differ in nothing else throw); each list, which the parser gives as an
+    # object[] or an ArrayList, an object[]; any other value as it is. One loop
+    # and no call of its own: there are tens of thousands of lists. Pure.
+    param([System.Collections.IDictionary]$Object)
+    $anyCase = [System.StringComparer]::OrdinalIgnoreCase
+    $row = [hashtable]::new($Object, $anyCase)
+    # What is still to be looked through: as the parser gave it, and as made.
+    $given = [System.Collections.Generic.Stack[object]]::new()
+    $made = [System.Collections.Generic.Stack[object]]::new()
+    $given.Push($Object)
+    $made.Push($row)
+    while ($given.Count -gt 0) {
+        $from = $given.Pop()
+        $to = $made.Pop()
+        if ($to -is [hashtable]) {
+            # GetEnumerator, never .Keys: a member of that name would answer for it.
+            foreach ($pair in $from.GetEnumerator()) {
+                $item = $pair.Value
+                if ($item -isnot [System.Collections.ICollection]) { continue }
+                if ($item -is [System.Collections.IDictionary]) { $new = [hashtable]::new($item, $anyCase) } else { $new = [object[]]$item }
+                $to[$pair.Key] = $new
+                $given.Push($item)
+                $made.Push($new)
+            }
+        } else {
+            for ($i = 0; $i -lt $to.Length; $i++) {
+                $item = $to[$i]
+                if ($item -isnot [System.Collections.ICollection]) { continue }
+                if ($item -is [System.Collections.IDictionary]) { $new = [hashtable]::new($item, $anyCase) } else { $new = [object[]]$item }
+                $to[$i] = $new
+                $given.Push($item)
+                $made.Push($new)
+            }
+        }
+    }
+    return $row
+}
+
 function Assert-TableShape {
     # Throws, naming every problem, unless each table has its shape.
-    param([string]$ScriptPath)
-    $tables = Get-ShapeCheckedTable -ScriptPath $ScriptPath -Shapes $TableShapes
+    $tables = Get-ShapeCheckedTable -Shapes $TableShapes
     $problems = @(Get-TableShapeProblem -Tables $tables -Shapes $TableShapes)
     if ($problems.Count -gt 0) {
+        # A row of the rules file is one of its lines, not one of the script's.
+        $fromFile = @($RulesFileTables | Where-Object { @($problems -cmatch ('^table ' + $_ + '[ :]')).Count -gt 0 } | Sort-Object)
+        if ($fromFile.Count -gt 0) { $problems += 'read from {0}: {1}' -f $RulesFile['Name'], ($fromFile -join ', ') }
         throw ((@('a table is not in its shape:') + $problems) -join "`n")
     }
 }
 
 function Get-ShapeCheckedTable {
     # Every table the shape check covers, name to value: each table -Shapes
-    # names, and each one the KNOWLEDGE region of the script's own file
-    # assigns, so that a table added there without a shape is caught. A
-    # name with no variable is left out, for the check to report.
-    param([string]$ScriptPath, [hashtable]$Shapes)
+    # names, and each one the script's KNOWLEDGE region assigns, so that a
+    # table added there without a shape is caught. A name with no variable is
+    # left out, for the check to report.
+    param([hashtable]$Shapes)
     $tableNames = @{}
-    foreach ($tableName in (Get-KnowledgeRegionTableName -ScriptPath $ScriptPath)) { $tableNames[$tableName] = $true }
+    foreach ($tableName in (Get-KnowledgeRegionTableName)) { $tableNames[$tableName] = $true }
     foreach ($tableName in $Shapes.Keys) { $tableNames[$tableName] = $true }
     $tables = @{}
     foreach ($tableName in $tableNames.Keys) {
@@ -8533,23 +12658,20 @@ function Get-ShapeCheckedTable {
 }
 
 function Get-KnowledgeRegionTableName {
-    # The variable each statement of the KNOWLEDGE region assigns, read by
-    # PowerShell's own parser from the script's file.
-    param([string]$ScriptPath)
-    $tokens = $null
-    $parseErrors = $null
-    $syntaxTree = [System.Management.Automation.Language.Parser]::ParseFile($ScriptPath, [ref]$tokens, [ref]$parseErrors)
-    # The script has hundreds of thousands of tokens, too many for a pipeline:
-    # one plain loop takes the comments, the few left are piped.
-    $comments = @(foreach ($token in $tokens) { if ($token.Kind -eq 'Comment') { $token } })
-    $regionStarts = @($comments | Where-Object { $_.Text.Trim() -eq '#region KNOWLEDGE' })
-    $regionEnds = @($comments | Where-Object { $_.Text.Trim() -eq '#endregion KNOWLEDGE' })
-    if ($regionStarts.Count -ne 1 -or $regionEnds.Count -ne 1) {
-        throw ("{0}`ndoes not hold one KNOWLEDGE region" -f $ScriptPath)
+    # The variable each statement of the KNOWLEDGE region assigns, in the
+    # script's order. Read from the syntax tree PowerShell made of the running
+    # script, so the file is not parsed a second time. The region is what
+    # stands between its two lines, each a line of its own and there once.
+    $tree = ${function:Get-KnowledgeRegionTableName}.Ast
+    while ($null -ne $tree.Parent) { $tree = $tree.Parent }
+    $text = $tree.Extent.StartScriptPosition.GetFullScript()
+    $starts = [regex]::Matches($text, '(?m)^[ \t]*#region KNOWLEDGE[ \t]*\r?$')
+    $ends = [regex]::Matches($text, '(?m)^[ \t]*#endregion KNOWLEDGE[ \t]*\r?$')
+    if ($starts.Count -ne 1 -or $ends.Count -ne 1 -or $ends[0].Index -lt $starts[0].Index) {
+        throw ("{0}`ndoes not hold one KNOWLEDGE region" -f $tree.Extent.File)
     }
-    foreach ($statement in $syntaxTree.EndBlock.Statements) {
-        $inRegion = $statement.Extent.StartOffset -gt $regionStarts[0].Extent.EndOffset -and
-            $statement.Extent.EndOffset -lt $regionEnds[0].Extent.StartOffset
+    foreach ($statement in $tree.EndBlock.Statements) {
+        $inRegion = $statement.Extent.StartOffset -gt $starts[0].Index -and $statement.Extent.EndOffset -le $ends[0].Index
         if ($inRegion -and $statement -is [System.Management.Automation.Language.AssignmentStatementAst] -and
             $statement.Left -is [System.Management.Automation.Language.VariableExpressionAst]) {
             $statement.Left.VariablePath.UserPath
@@ -8560,8 +12682,9 @@ function Get-KnowledgeRegionTableName {
 function Get-TableShapeProblem {
     # The problems found in -Tables (name to value) against -Shapes (name to
     # @{ Form; Fields }, as $TableShapes), one line each naming the table,
-    # the row and the field; nothing where every table has its shape. Pure:
-    # it reads only its parameters.
+    # the row and the field; nothing where every table has its shape. A table
+    # with conditions, and one of more than $LargeTableRows rows, is checked in
+    # one loop (Get-ClauseRowProblem), whose problems read the same.
     param([hashtable]$Tables, [hashtable]$Shapes)
     foreach ($tableName in ($Tables.Keys | Sort-Object)) {
         $table = $Tables[$tableName]
@@ -8574,6 +12697,8 @@ function Get-TableShapeProblem {
             } else {
                 'table {0}: a hashtable expected, found {1}' -f $tableName, (Get-TypeNameOfValue $table)
             }
+        } elseif ($shape['Form'] -eq 'clause rows' -or ($shape['Form'] -eq 'rows' -and $table -is [array] -and $table.Count -gt $LargeTableRows)) {
+            Get-ClauseRowProblem -TableName $tableName -Table $table -Fields $shape['Fields']
         } elseif ($shape['Form'] -eq 'rows') {
             if ($table -is [array]) {
                 $rowNumber = 0
@@ -8592,7 +12717,7 @@ function Get-TableShapeProblem {
         } elseif ($shape['Form'] -eq 'strings') {
             if (-not (Test-StringList -Value $table)) { 'table {0}: an array of strings expected' -f $tableName }
         } else {
-            'table {0}: its shape''s Form is none of hashtable, rows and strings' -f $tableName
+            'table {0}: its shape''s Form is none of hashtable, rows, clause rows and strings' -f $tableName
         }
     }
     foreach ($tableName in ($Shapes.Keys | Sort-Object)) {
@@ -8617,6 +12742,126 @@ function Get-RowShapeProblem {
     foreach ($field in ($Row.Keys | Sort-Object)) {
         if (-not $Fields.ContainsKey($field)) {
             '{0} field {1}: not in the table''s shape' -f $Where, $field
+        }
+    }
+}
+
+function Get-ClauseRowProblem {
+    # What Get-RowShapeProblem finds, and in its words, for a whole table of
+    # rows in one loop: a function call a value is what a start on the large
+    # tables cost. It alone knows the field type 'clauses', what the values of
+    # a record must be, the one form every table that states conditions uses:
+    #   Clauses   a list of clauses, each of which must hold; @() holds for
+    #             every record
+    #   a clause  a list of tests, one of which must hold. One clause of one
+    #             test is written @(, @(@{ ... })): without the comma
+    #             PowerShell takes the test itself for a clause, a problem here
+    #   a test    @{ Field; Test; Values }, and Exact, Dashes or Escaped, each
+    #             $true, where the test needs it
+    param([string]$TableName, $Table, [hashtable]$Fields)
+    if ($Table -isnot [array]) {
+        'table {0}: an array of rows expected, found {1}' -f $TableName, (Get-TypeNameOfValue $Table)
+        return
+    }
+    # Each word of Test, and how many Values it takes. A word of a test has
+    # its case, and each has its opposite with not- before it.
+    $valuesOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($word in 'equals', 'starts-with', 'ends-with', 'contains', 'contains-all', 'matches', 'in-network') { $valuesOf[$word] = 'some' }
+    foreach ($word in 'equals-field', 'ends-with-field') { $valuesOf[$word] = 'one' }
+    foreach ($word in 'exists', 'windows-own-sid', 'examined-host-account', 'examined-host-address') { $valuesOf[$word] = 'none' }
+    foreach ($word in @($valuesOf.Keys)) { $valuesOf['not-' + $word] = $valuesOf[$word] }
+
+    # Each field's name and type, in the order the problems are given.
+    $names = @($Fields.Keys | Sort-Object)
+    $types = @(foreach ($name in $names) {
+        if ($Fields[$name] -like 'one of: *') { 'one of' }
+        elseif ('string', 'string-or-null', 'integer', 'boolean', 'string-list', 'clauses' -ccontains $Fields[$name]) { $Fields[$name] }
+        else { throw ('$TableShapes names a field type it does not define: ''{0}''' -f $Fields[$name]) }
+    })
+    $words = @(for ($i = 0; $i -lt $names.Count; $i++) {
+        $allowed = [System.Collections.Generic.HashSet[string]]::new()
+        if ($types[$i] -ceq 'one of') { foreach ($word in ($Fields[$names[$i]].Substring(8) -split ', ')) { $null = $allowed.Add($word) } }
+        , $allowed
+    })
+
+    $rowNumber = 0
+    foreach ($row in $Table) {
+        $rowNumber++
+        if ($row -isnot [hashtable]) {
+            'table {0} row {1}: a hashtable expected, found {2}' -f $TableName, $rowNumber, (Get-TypeNameOfValue $row)
+            continue
+        }
+        $held = 0
+        for ($i = 0; $i -lt $names.Count; $i++) {
+            $value = $row[$names[$i]]
+            if ($null -eq $value -and -not $row.ContainsKey($names[$i])) {
+                'table {0} row {1} field {2}: missing' -f $TableName, $rowNumber, $names[$i]
+                continue
+            }
+            $held++
+            $type = $types[$i]
+            if ($type -ceq 'string') { $right = $value -is [string] }
+            elseif ($type -ceq 'one of') { $right = $value -is [string] -and $words[$i].Contains($value) }
+            elseif ($type -ceq 'string-or-null') { $right = $null -eq $value -or $value -is [string] }
+            elseif ($type -ceq 'integer') { $right = $value -is [int] -or $value -is [long] }
+            elseif ($type -ceq 'boolean') { $right = $value -is [bool] }
+            else {
+                $right = $value -is [array]
+                if ($right -and $type -ceq 'string-list') { foreach ($item in $value) { if ($item -isnot [string]) { $right = $false } } }
+            }
+            if (-not $right) {
+                $found = Get-TypeNameOfValue $value
+                if ($type -ceq 'one of' -and $value -is [string]) { $found = "'" + $value + "'" }
+                'table {0} row {1} field {2}: {3} expected, found {4}' -f $TableName, $rowNumber, $names[$i], $Fields[$names[$i]], $found
+                continue
+            }
+            if ($type -cne 'clauses') { continue }
+
+            $clauseNumber = 0
+            foreach ($clause in $value) {
+                $clauseNumber++
+                if ($clause -isnot [array] -or $clause.Count -eq 0) {
+                    'table {0} row {1} clause {2}: a list of tests expected' -f $TableName, $rowNumber, $clauseNumber
+                    continue
+                }
+                foreach ($test in $clause) {
+                    if ($test -isnot [hashtable]) {
+                        'table {0} row {1} clause {2}: a test expected, found {3}' -f $TableName, $rowNumber, $clauseNumber, (Get-TypeNameOfValue $test)
+                        continue
+                    }
+                    $word = $test['Test']
+                    $needs = ''
+                    if ($null -ne $word -and $word -isnot [string]) {
+                        'table {0} row {1} clause {2} key Test: string expected, found {3}' -f $TableName, $rowNumber, $clauseNumber, (Get-TypeNameOfValue $word)
+                    } elseif (-not $valuesOf.TryGetValue([string]$word, [ref]$needs)) { 'table {0} row {1} clause {2}: no test ''{3}''' -f $TableName, $rowNumber, $clauseNumber, $word }
+                    foreach ($key in $test.Keys) {
+                        $what = ''
+                        if ($key -ceq 'Exact' -or $key -ceq 'Dashes' -or $key -ceq 'Escaped') {
+                            if ($test[$key] -isnot [bool]) { $what = 'boolean expected, found ' + (Get-TypeNameOfValue $test[$key]) }
+                        } elseif ($key -cne 'Field' -and $key -cne 'Test' -and $key -cne 'Values') { $what = 'not one of a test' }
+                        if ($what -cne '') { 'table {0} row {1} clause {2} key {3}: {4}' -f $TableName, $rowNumber, $clauseNumber, $key, $what }
+                    }
+                    if ($test['Field'] -isnot [string] -or $test['Field'] -ceq '') {
+                        'table {0} row {1} clause {2} key Field: a field''s name expected' -f $TableName, $rowNumber, $clauseNumber
+                    }
+                    $values = $test['Values']
+                    $what = ''
+                    if ($values -is [array]) { foreach ($item in $values) { if ($item -isnot [string]) { $what = 'string-list expected, found ' + (Get-TypeNameOfValue $values) } } }
+                    else { $what = 'string-list expected, found ' + (Get-TypeNameOfValue $values) }
+                    if ($what -ceq '') {
+                        if ($needs -ceq 'some' -and $values.Count -eq 0) { $what = "'" + $word + "' needs a value" }
+                        elseif ($needs -ceq 'none' -and $values.Count -gt 0) { $what = "'" + $word + "' takes no value" }
+                        elseif ($needs -ceq 'one' -and ($values.Count -ne 1 -or $values[0] -ceq '')) { $what = "'" + $word + "' takes one field" }
+                    }
+                    if ($what -cne '') { 'table {0} row {1} clause {2} key Values: {3}' -f $TableName, $rowNumber, $clauseNumber, $what }
+                }
+            }
+        }
+        # As many fields as are known to be there are all the row has.
+        if ($held -ne $row.Count) {
+            foreach ($key in ($row.Keys | Sort-Object)) {
+                if (-not $Fields.ContainsKey($key)) { 'table {0} row {1} field {2}: not in the table''s shape' -f $TableName, $rowNumber, $key }
+            }
         }
     }
 }
@@ -9095,6 +13340,1141 @@ namespace HELPER_NAMESPACE {
 }
 '@
     }
+    @{
+        # Stage 3: 3-evaluator/tests and 3-evaluator/index. What every test of
+        # Clauses gives of a record, and which of thousands of ways are worth
+        # testing on it. In PowerShell 5.1 one process start took about 20 ms,
+        # and making the tests ready 11 to 12 s of a run's start (measured
+        # 2026-12-22).
+        # It reads no table of the script, writes nothing but the count of
+        # patterns timed out that it is given, and starts no thread.
+        Name   = 'ClauseEvaluator'
+        Source = @'
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.Collections;
+    using System.Collections.Generic;
+    using System.Globalization;
+    using System.Net;
+    using System.Net.Sockets;
+    using System.Text;
+    using System.Text.RegularExpressions;
+
+    // What one test gives of one record, before its not- is read.
+    internal enum Answer : byte { NotAsked, Holds, DoesNotHold, CannotTell, TimedOut, LeftOut }
+
+    // A test of Clauses made ready for one kind of record.
+    public sealed class ReadyTest {
+        internal ReadyTest(ClauseEvaluator evaluator) { Evaluator = evaluator; }
+
+        public ClauseEvaluator Evaluator { get; private set; }
+        // Its place among the evaluator's tests: tests that ask the same share one.
+        public int Number { get; internal set; }
+        public string Field { get; internal set; }        // as the tool output has it
+        public string OtherField { get; internal set; }   // the field equals-field and ends-with-field name, else null
+        public string Word { get; internal set; }         // without its not-
+        public bool Not { get; internal set; }
+        public bool Exact { get; internal set; }
+        public bool Dashes { get; internal set; }
+        public bool Hexadecimal { get; internal set; }
+        public bool OtherHexadecimal { get; internal set; }
+        public bool EmptyMeansLeftOut { get; internal set; }
+        public bool OtherEmptyMeansLeftOut { get; internal set; }
+        // As they are compared: Escaped read, dashes made one, numbers without
+        // the zeros after 0x. A value that cannot be read is not among them.
+        public string[] Values { get; internal set; }
+        // An empty value on a hexadecimal field: where no other value holds,
+        // or contains-all finds every other, the test cannot be told.
+        public bool HasUnreadableValue { get; internal set; }
+        internal ReadyPattern[] Patterns;
+        internal ReadyNetwork[] Networks;
+    }
+
+    internal sealed class ReadyPattern {
+        internal string Text;          // as the table has it: what a time-out is counted under
+        internal bool RootNotKnown;    // it needs the Windows folder, which is not known
+        internal Regex Built;          // on first use
+        internal Regex[] Literals;     // with it: the texts every match holds, in their order
+    }
+
+    internal sealed class ReadyNetwork {
+        internal byte[] Address;
+        internal int Bits;
+    }
+
+    // One way made ready for one kind of record.
+    internal sealed class ReadyWay {
+        internal int Number;           // its place among the kind's ways
+        internal int OwnerNumber;      // its owner's place among the kind's owners
+        internal bool LeftOutFails;
+        internal ReadyTest[][] Clauses;
+    }
+
+    // What clauses give of a record: 1, 0 or -1; for -1, why.
+    internal sealed class Outcome {
+        internal static readonly Outcome Holds = new Outcome { Result = 1 };
+        internal static readonly Outcome DoesNotHold = new Outcome { Result = 0 };
+        internal int Result;
+        internal readonly List<string> LeftOut = new List<string>();
+        internal bool TimedOut;
+        internal int EntryNumber = -1; // of its entry in the kind's undecided ones, once it has one
+    }
+
+    public sealed class ClauseEvaluator {
+        internal const string SystemRootMark = "{SystemRoot}";
+        private readonly Dictionary<string, string> sharedFieldNames;
+        private readonly HashSet<string> hexadecimalFields;
+        private readonly HashSet<string> emptyFields;
+        private readonly IDictionary[] ownSids;
+        private readonly string systemRoot;
+        private readonly string hostName;
+        private readonly byte[][] hostAddresses;
+        private readonly TimeSpan patternTimeLimit;
+        private readonly int patternTimeOutsAllowed;
+        private readonly Dictionary<string, int> timedOut;
+        // By a pattern's text, the values it ran past the limit on.
+        private readonly Dictionary<string, HashSet<string>> valuesTimedOut = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        private readonly Dictionary<string, ReadyTest> testsByContent = new Dictionary<string, ReadyTest>(StringComparer.Ordinal);
+
+        // sharedFieldNames, hexadecimalFields and emptyFields are keyed by
+        // FieldKey. systemRoot: null or empty where it is not known. timedOut:
+        // each pattern to how many values it ran past the limit on, written here.
+        // hostName: null or empty where it is not known. hostAddresses: those
+        // the examined host held; a text that is no address is none.
+        public ClauseEvaluator(Dictionary<string, string> sharedFieldNames, HashSet<string> hexadecimalFields, HashSet<string> emptyFields,
+                IEnumerable ownSids, string systemRoot, int patternTimeLimit, int patternTimeOutsAllowed, Dictionary<string, int> timedOut,
+                string hostName, string[] hostAddresses) {
+            this.sharedFieldNames = sharedFieldNames;
+            this.hexadecimalFields = hexadecimalFields;
+            this.emptyFields = emptyFields;
+            List<IDictionary> rows = new List<IDictionary>();
+            foreach (object row in ownSids) { rows.Add((IDictionary)row); }
+            this.ownSids = rows.ToArray();
+            this.systemRoot = systemRoot;
+            this.hostName = hostName;
+            List<byte[]> held = new List<byte[]>();
+            foreach (string text in hostAddresses) {
+                byte[] address = ReadAddress(text);
+                if (address != null) { held.Add(address); }
+            }
+            this.hostAddresses = held.ToArray();
+            this.patternTimeLimit = TimeSpan.FromMilliseconds(patternTimeLimit);
+            this.patternTimeOutsAllowed = patternTimeOutsAllowed;
+            this.timedOut = timedOut;
+        }
+
+        internal int TestCount { get { return testsByContent.Count; } }
+
+        // A field of a kind of record, as the three lookups are keyed.
+        public static string FieldKey(string recordKind, string field) { return recordKind + "\n" + field; }
+
+        // \uXXXX in a text read as the character it stands for.
+        public static string ReadEscaped(string text) {
+            return Regex.Replace(text, @"\\u([0-9A-Fa-f]{4})", delegate(Match escape) {
+                return ((char)int.Parse(escape.Groups[1].Value, NumberStyles.HexNumber, CultureInfo.InvariantCulture)).ToString();
+            }, RegexOptions.CultureInvariant);
+        }
+
+        // The hyphen, the slash, the en dash, the em dash and the horizontal
+        // bar as one character.
+        internal static string WithOneDash(string text) {
+            return text.Replace('/', '-').Replace('\u2013', '-').Replace('\u2014', '-').Replace('\u2015', '-');
+        }
+
+        // A number written after 0x without the zeros before it, zero as 0x0;
+        // any other text as it is.
+        internal static string WithoutLeadingZeros(string text) {
+            if (text.Length < 3 || !text.StartsWith("0x", StringComparison.OrdinalIgnoreCase)) { return text; }
+            for (int i = 2; i < text.Length; i++) { if (!Uri.IsHexDigit(text[i])) { return text; } }
+            string digits = text.Substring(2).TrimStart('0');
+            return "0x" + (digits.Length == 0 ? "0" : digits);
+        }
+
+        // An address, read whole, as its bytes, an IPv4 one in an IPv6 one as
+        // the IPv4 one; null for any other text, one with a port among them.
+        internal static byte[] ReadAddress(string text) {
+            IPAddress address;
+            if (text.IndexOf('[') >= 0 || !IPAddress.TryParse(text, out address)) { return null; }
+            if (address.AddressFamily == AddressFamily.InterNetwork) {
+                // .NET also takes 1 for 0.0.0.1.
+                return address.ToString() == text ? address.GetAddressBytes() : null;
+            }
+            return (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).GetAddressBytes();
+        }
+
+        private static ReadyNetwork ReadNetwork(string text) {
+            int slash = text.IndexOf('/');
+            byte[] address = slash < 0 ? null : ReadAddress(text.Substring(0, slash));
+            int bits;
+            if (address == null || !int.TryParse(text.Substring(slash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out bits) || bits > address.Length * 8) {
+                throw new ArgumentException("no network '" + text + "'");
+            }
+            return new ReadyNetwork { Address = address, Bits = bits };
+        }
+
+        internal static bool IsInNetwork(byte[] address, ReadyNetwork network) {
+            if (address.Length != network.Address.Length) { return false; }
+            for (int i = 0, bits = network.Bits; bits > 0; i++, bits -= 8) {
+                int mask = bits >= 8 ? 255 : 256 - (1 << (8 - bits));
+                if ((address[i] & mask) != (network.Address[i] & mask)) { return false; }
+            }
+            return true;
+        }
+
+        // The texts a record holds of a field; null where it left the field
+        // out. A row's Fields hold a text, or a list of them.
+        internal static string[] TextsOf(IDictionary fields, string field) {
+            object held = fields[field];
+            if (held == null) { return fields.Contains(field) ? new string[] { "" } : null; }
+            string text = held as string;
+            if (text != null) { return new string[] { text }; }
+            string[] texts = held as string[];
+            if (texts != null) { return texts; }
+            IList list = held as IList;
+            if (list == null) { throw new ArgumentException("the field '" + field + "' holds neither a text nor a list of texts: " + held.GetType().FullName); }
+            texts = new string[list.Count];
+            for (int i = 0; i < texts.Length; i++) { texts[i] = (string)list[i]; }
+            return texts;
+        }
+
+        // The same, with a field written empty taken as left out where that is
+        // what it means.
+        internal static string[] TestedTexts(IDictionary fields, string field, bool emptyMeansLeftOut) {
+            string[] texts = TextsOf(fields, field);
+            if (texts == null || !emptyMeansLeftOut) { return texts; }
+            foreach (string text in texts) { if (text.Length > 0) { return texts; } }
+            return null;
+        }
+
+        // A text with its length before it, so that two texts in a row are
+        // never read as two others.
+        internal static void AppendText(StringBuilder to, string text) {
+            to.Append(text.Length.ToString(CultureInfo.InvariantCulture)).Append(':').Append(text);
+        }
+
+        // Which of the fields a record holds, and every text of each.
+        public static string ValueKey(IDictionary fields, string[] reads) {
+            StringBuilder key = new StringBuilder();
+            foreach (string field in reads) {
+                string[] texts = TextsOf(fields, field);
+                if (texts == null) { key.Append('-'); continue; }
+                key.Append(texts.Length.ToString(CultureInfo.InvariantCulture)).Append('=');
+                foreach (string text in texts) { AppendText(key, text); }
+            }
+            return key.ToString();
+        }
+
+        // 'fails' or 'unknown': how a test reads a field the record left out.
+        internal static bool ReadLeftOut(string leftOut) {
+            if (leftOut == "fails") { return true; }
+            if (leftOut == "unknown") { return false; }
+            throw new ArgumentException("a field left out is read as 'fails' or 'unknown', not '" + leftOut + "'");
+        }
+
+        private static bool IsSet(IDictionary test, string key) {
+            object value = test[key];
+            return value != null && (bool)value;
+        }
+
+        // One test of a table's Clauses made ready for a kind of record.
+        public ReadyTest MakeReady(IDictionary test, string recordKind) {
+            string word = (string)test["Test"];
+            bool not = word.StartsWith("not-", StringComparison.Ordinal);
+            if (not) { word = word.Substring(4); }
+            List<string> values = new List<string>();
+            foreach (object value in (IEnumerable)test["Values"]) { values.Add((string)value); }
+            if (IsSet(test, "Escaped")) { for (int i = 0; i < values.Count; i++) { values[i] = ReadEscaped(values[i]); } }
+
+            ReadyTest ready = new ReadyTest(this) { Word = word, Not = not, Exact = IsSet(test, "Exact"), Dashes = IsSet(test, "Dashes") };
+            ready.Field = OwnName(recordKind, (string)test["Field"]);
+            ready.Hexadecimal = hexadecimalFields.Contains(FieldKey(recordKind, ready.Field));
+            ready.EmptyMeansLeftOut = emptyFields.Contains(FieldKey(recordKind, ready.Field));
+            if (word == "equals-field" || word == "ends-with-field") {
+                ready.OtherField = OwnName(recordKind, values[0]);
+                ready.OtherHexadecimal = hexadecimalFields.Contains(FieldKey(recordKind, ready.OtherField));
+                ready.OtherEmptyMeansLeftOut = emptyFields.Contains(FieldKey(recordKind, ready.OtherField));
+            }
+
+            bool comparesText = ready.OtherField != null || word == "equals" || word == "starts-with" || word == "ends-with" || word == "contains" || word == "contains-all";
+            if (!comparesText && (ready.Dashes || IsSet(test, "Escaped"))) { throw new ArgumentException("'" + word + "' takes no Dashes and no Escaped"); }
+
+            StringBuilder content = new StringBuilder();
+            AppendText(content, ready.Field);
+            AppendText(content, word);
+            foreach (bool part in new bool[] { not, ready.Exact, ready.Dashes, ready.Hexadecimal, ready.EmptyMeansLeftOut, ready.OtherHexadecimal, ready.OtherEmptyMeansLeftOut }) {
+                content.Append(part ? '1' : '0');
+            }
+            if (ready.OtherField != null) { AppendText(content, ready.OtherField); }
+            else { foreach (string value in values) { AppendText(content, value); } }
+            ReadyTest known;
+            if (testsByContent.TryGetValue(content.ToString(), out known)) { return known; }
+
+            switch (word) {
+                case "equals": case "starts-with": case "ends-with": case "contains": case "contains-all":
+                    List<string> compared = new List<string>();
+                    foreach (string value in values) {
+                        if (ready.Hexadecimal && value.Length == 0) { ready.HasUnreadableValue = true; continue; }
+                        compared.Add(AsCompared(value, ready.Hexadecimal, ready.Dashes));
+                    }
+                    ready.Values = compared.ToArray();
+                    break;
+                case "matches":
+                    ready.Patterns = new ReadyPattern[values.Count];
+                    for (int i = 0; i < values.Count; i++) {
+                        ready.Patterns[i] = new ReadyPattern { Text = values[i], RootNotKnown = string.IsNullOrEmpty(systemRoot) && values[i].Contains(SystemRootMark) };
+                    }
+                    ready.Values = values.ToArray();
+                    break;
+                case "in-network":
+                    ready.Networks = new ReadyNetwork[values.Count];
+                    for (int i = 0; i < values.Count; i++) { ready.Networks[i] = ReadNetwork(values[i]); }
+                    ready.Values = values.ToArray();
+                    break;
+                case "exists": case "windows-own-sid": case "examined-host-account": case "examined-host-address": case "equals-field": case "ends-with-field":
+                    ready.Values = new string[0];
+                    break;
+                default:
+                    throw new ArgumentException("no test '" + word + "'");
+            }
+            ready.Number = testsByContent.Count;
+            testsByContent.Add(content.ToString(), ready);
+            return ready;
+        }
+
+        private string OwnName(string recordKind, string field) {
+            string own;
+            return sharedFieldNames.TryGetValue(FieldKey(recordKind, field), out own) ? own : field;
+        }
+
+        internal static string AsCompared(string text, bool hexadecimal, bool dashes) {
+            if (hexadecimal) { text = WithoutLeadingZeros(text); }
+            return dashes ? WithOneDash(text) : text;
+        }
+
+        public string[] TestedValue(ReadyTest test, IDictionary fields) {
+            return TestedTexts(fields, test.Field, test.EmptyMeansLeftOut);
+        }
+
+        // What one test gives of a record: 1 holds, 0 does not, -1 cannot be told.
+        public int ResultOfTest(ReadyTest test, IDictionary fields, string leftOut) {
+            return new RecordAnswers(this, fields).ResultOf(test, ReadLeftOut(leftOut));
+        }
+
+        // What clauses, each a list of ready tests, give of a record.
+        public Hashtable ResultOfClauses(object[] clauses, IDictionary fields, string leftOut) {
+            ReadyTest[][] ready = new ReadyTest[clauses.Length][];
+            for (int i = 0; i < clauses.Length; i++) {
+                IList clause = (IList)clauses[i];
+                ready[i] = new ReadyTest[clause.Count];
+                for (int j = 0; j < clause.Count; j++) { ready[i][j] = (ReadyTest)clause[j]; }
+            }
+            Outcome outcome = new RecordAnswers(this, fields).OutcomeOf(ready, ReadLeftOut(leftOut));
+            Hashtable result = new Hashtable(StringComparer.OrdinalIgnoreCase);
+            result["Result"] = outcome.Result;
+            result["LeftOut"] = outcome.LeftOut.ToArray();
+            result["TimedOut"] = outcome.TimedOut;
+            return result;
+        }
+
+        public ClauseStore NewStore(IEnumerable ways, HashSet<string> recordKinds) { return new ClauseStore(this, ways, recordKinds); }
+
+        internal bool IsOwnSid(string sid) {
+            foreach (IDictionary row in ownSids) {
+                string own = (string)row["Sid"];
+                if ((string)row["Test"] == "equals" ? sid == own : sid.StartsWith(own, StringComparison.Ordinal)) { return true; }
+            }
+            return false;
+        }
+
+        // The examined host's own computer account: the first 15 characters of
+        // its name and a $.
+        internal Answer IsHostAccount(string name) {
+            if (string.IsNullOrEmpty(hostName)) { return Answer.CannotTell; }
+            string shortName = hostName.Length > 15 ? hostName.Substring(0, 15) : hostName;
+            return string.Equals(name, shortName + "$", StringComparison.OrdinalIgnoreCase) ? Answer.Holds : Answer.DoesNotHold;
+        }
+
+        // An address the examined host held. Where none of its family is
+        // known, whether it held this one cannot be told.
+        internal Answer IsHostAddress(string text) {
+            byte[] address = ReadAddress(text);
+            if (address == null) { return Answer.DoesNotHold; }
+            Answer answer = Answer.CannotTell;
+            foreach (byte[] held in hostAddresses) {
+                if (held.Length != address.Length) { continue; }
+                if (IsInNetwork(address, new ReadyNetwork { Address = held, Bits = held.Length * 8 })) { return Answer.Holds; }
+                answer = Answer.DoesNotHold;
+            }
+            return answer;
+        }
+
+        // Whether a value holds a pattern's texts, one after another: where
+        // not, the pattern cannot match, and is spared a try at every place
+        // its beginning stands, each to the value's end (set[^\n]*&& on a long
+        // script with no && in it). A text is looked for by a pattern of its
+        // own with the same options, so a letter is taken as the pattern
+        // takes it.
+        private static bool HoldsLiterals(ReadyPattern pattern, string value) {
+            int from = 0;
+            foreach (Regex literal in pattern.Literals) {
+                Match found = literal.Match(value, from);
+                if (!found.Success) { return false; }
+                from = found.Index + found.Length;
+            }
+            return true;
+        }
+
+        // The texts every match of a pattern holds, in their order and apart:
+        // its plain characters outside any group or set, none of which may be
+        // missing. None for a pattern with anything in it that is not read
+        // here: the pattern is then tried alone.
+        public static string[] LiteralsOf(string pattern) {
+            string[] none = new string[0];
+            List<string> literals = new List<string>();
+            StringBuilder literal = new StringBuilder();
+            int place = 0;
+            while (place < pattern.Length) {
+                char one = pattern[place];
+                bool plain = false;
+                if (one == '(') {
+                    place = EndOfGroup(pattern, place);
+                } else if (one == '[') {
+                    place = EndOfSet(pattern, place);
+                } else if (one == '\\') {
+                    int start = place;
+                    place = EndOfEscape(pattern, start);
+                    if (place == start + 6) { one = (char)int.Parse(pattern.Substring(start + 2, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture); plain = true; }
+                    else if (place > 0) { one = pattern[start + 1]; plain = !char.IsLetter(one); }
+                } else if ("|)*+?{".IndexOf(one) >= 0) {
+                    return none;
+                } else {
+                    plain = ".^$".IndexOf(one) < 0;
+                    place++;
+                }
+                if (place < 0) { return none; }
+
+                Match repeat = repeats.Match(pattern, place);
+                if (!repeat.Success && place < pattern.Length && "*+?{".IndexOf(pattern[place]) >= 0) { return none; }
+                place += repeat.Length;
+                bool mayBeMissing = repeat.Success && (repeat.Value[0] == '*' || repeat.Value[0] == '?' || (repeat.Groups[1].Success && repeat.Groups[1].Value.Trim('0').Length == 0));
+                if (plain && !mayBeMissing) { literal.Append(one); }
+                if ((!plain || repeat.Success) && literal.Length > 0) {
+                    literals.Add(literal.ToString());
+                    literal.Length = 0;
+                }
+            }
+            if (literal.Length > 0) { literals.Add(literal.ToString()); }
+            return literals.ToArray();
+        }
+
+        // A repeat, from the place a search begins at.
+        private static readonly Regex repeats = new Regex(@"\G(?:[*+?]|\{([0-9]+)(?:,[0-9]*)?\})\??", RegexOptions.CultureInvariant);
+
+        // The place after what begins at a place, each -1 where it is not
+        // plainly one: an escaped sign, \uXXXX, or an anchor or a set of one
+        // letter; a set with no other in it; a group with no name or options.
+        private static int EndOfEscape(string pattern, int place) {
+            if (place + 1 >= pattern.Length) { return -1; }
+            char escaped = pattern[place + 1];
+            if (escaped == 'u') {
+                if (place + 6 > pattern.Length) { return -1; }
+                for (int i = place + 2; i < place + 6; i++) { if (!Uri.IsHexDigit(pattern[i])) { return -1; } }
+                return place + 6;
+            }
+            bool isSign = escaped < 128 && !char.IsLetterOrDigit(escaped) && escaped != '_';
+            return isSign || "AzZbBdDwWsS".IndexOf(escaped) >= 0 ? place + 2 : -1;
+        }
+
+        private static int EndOfSet(string pattern, int place) {
+            place++;
+            if (place < pattern.Length && pattern[place] == '^') { place++; }
+            // First in a set, ] is one of its characters.
+            for (int first = place; place >= 0 && place < pattern.Length; ) {
+                if (pattern[place] == ']' && place > first) { return place + 1; }
+                if (pattern[place] == '[') { return -1; }
+                place = pattern[place] == '\\' ? EndOfEscape(pattern, place) : place + 1;
+            }
+            return -1;
+        }
+
+        private static int EndOfGroup(string pattern, int place) {
+            place++;
+            if (place < pattern.Length && pattern[place] == '?') {
+                place++;
+                if (place < pattern.Length && pattern[place] == '<') { place++; }
+                if (place >= pattern.Length || ":=!".IndexOf(pattern[place]) < 0) { return -1; }
+                place++;
+            }
+            while (place >= 0 && place < pattern.Length) {
+                switch (pattern[place]) {
+                    case ')': return place + 1;
+                    case '(': place = EndOfGroup(pattern, place); break;
+                    case '[': place = EndOfSet(pattern, place); break;
+                    case '\\': place = EndOfEscape(pattern, place); break;
+                    default: place++; break;
+                }
+            }
+            return -1;
+        }
+
+        // One pattern on one value. A value it ran past the limit on is not
+        // tried again, whatever test or record has it; and after as many values
+        // as are allowed the pattern is tried no more.
+        internal Answer AnswerOfPattern(ReadyPattern pattern, string value, bool exact) {
+            if (pattern.RootNotKnown) { return Answer.CannotTell; }
+            int timesOut;
+            timedOut.TryGetValue(pattern.Text, out timesOut);
+            if (timesOut >= patternTimeOutsAllowed || (timesOut > 0 && valuesTimedOut[pattern.Text].Contains(value))) { return Answer.TimedOut; }
+            if (pattern.Built == null) {
+                string text = string.IsNullOrEmpty(systemRoot) ? pattern.Text : pattern.Text.Replace(SystemRootMark, Regex.Escape(systemRoot));
+                RegexOptions options = RegexOptions.CultureInvariant;
+                if (!exact) { options |= RegexOptions.IgnoreCase; }
+                pattern.Built = new Regex(text, options, patternTimeLimit);
+                pattern.Literals = Array.ConvertAll(LiteralsOf(text), delegate(string literal) { return new Regex(Regex.Escape(literal), options, patternTimeLimit); });
+            }
+            try {
+                return HoldsLiterals(pattern, value) && pattern.Built.IsMatch(value) ? Answer.Holds : Answer.DoesNotHold;
+            } catch (RegexMatchTimeoutException) {
+                if (timesOut == 0) { valuesTimedOut.Add(pattern.Text, new HashSet<string>(StringComparer.Ordinal)); }
+                valuesTimedOut[pattern.Text].Add(value);
+                timedOut[pattern.Text] = timesOut + 1;
+                return Answer.TimedOut;
+            }
+        }
+    }
+
+    // One record as the tests read it, each test answered once.
+    internal sealed class RecordAnswers {
+        private readonly ClauseEvaluator evaluator;
+        private readonly IDictionary fields;
+        private readonly Answer[] answers;
+
+        internal RecordAnswers(ClauseEvaluator evaluator, IDictionary fields) {
+            this.evaluator = evaluator;
+            this.fields = fields;
+            answers = new Answer[evaluator.TestCount];
+        }
+
+        internal Answer AnswerOf(ReadyTest test) {
+            Answer answer = answers[test.Number];
+            if (answer == Answer.NotAsked) {
+                answer = Ask(test);
+                answers[test.Number] = answer;
+            }
+            return answer;
+        }
+
+        internal int ResultOf(ReadyTest test, bool leftOutFails) {
+            switch (AnswerOf(test)) {
+                case Answer.Holds: return test.Not ? 0 : 1;
+                case Answer.DoesNotHold: return test.Not ? 1 : 0;
+                case Answer.LeftOut: return test.Not && leftOutFails ? 1 : -1;
+                default: return -1;
+            }
+        }
+
+        // A clause: 1 where a test is, else -1 where one is, else 0.
+        internal int ResultOf(ReadyTest[] clause, bool leftOutFails) {
+            int result = 0;
+            foreach (ReadyTest test in clause) {
+                int one = ResultOf(test, leftOutFails);
+                if (one == 1) { return 1; }
+                if (one == -1) { result = -1; }
+            }
+            return result;
+        }
+
+        // Clauses: 0 where one is, else -1 where one is, else 1.
+        internal int ResultOf(ReadyTest[][] clauses, bool leftOutFails) {
+            int result = 1;
+            foreach (ReadyTest[] clause in clauses) {
+                int one = ResultOf(clause, leftOutFails);
+                if (one == 0) { return 0; }
+                if (one == -1) { result = -1; }
+            }
+            return result;
+        }
+
+        internal Outcome OutcomeOf(ReadyTest[][] clauses, bool leftOutFails) {
+            int result = ResultOf(clauses, leftOutFails);
+            if (result != -1) { return result == 1 ? Outcome.Holds : Outcome.DoesNotHold; }
+            Outcome outcome = new Outcome { Result = result };
+            foreach (ReadyTest[] clause in clauses) {
+                if (ResultOf(clause, leftOutFails) != -1) { continue; }
+                foreach (ReadyTest test in clause) {
+                    Answer answer = AnswerOf(test);
+                    if (answer == Answer.TimedOut) { outcome.TimedOut = true; }
+                    if (answer != Answer.LeftOut) { continue; }
+                    AddWhereLeftOut(outcome.LeftOut, test.Field, test.EmptyMeansLeftOut);
+                    if (test.OtherField != null) { AddWhereLeftOut(outcome.LeftOut, test.OtherField, test.OtherEmptyMeansLeftOut); }
+                }
+            }
+            return outcome;
+        }
+
+        private void AddWhereLeftOut(List<string> to, string field, bool emptyMeansLeftOut) {
+            if (!to.Contains(field) && ClauseEvaluator.TestedTexts(fields, field, emptyMeansLeftOut) == null) { to.Add(field); }
+        }
+
+        private Answer Ask(ReadyTest test) {
+            string[] texts = ClauseEvaluator.TestedTexts(fields, test.Field, test.EmptyMeansLeftOut);
+            if (test.Word == "exists") { return texts != null ? Answer.Holds : Answer.DoesNotHold; }
+            if (texts == null) { return Answer.LeftOut; }
+            string[] values = test.Values;
+            string word = test.Word;
+            if (test.OtherField != null) {
+                string[] others = ClauseEvaluator.TestedTexts(fields, test.OtherField, test.OtherEmptyMeansLeftOut);
+                if (others == null) { return Answer.LeftOut; }
+                values = new string[others.Length];
+                for (int i = 0; i < others.Length; i++) { values[i] = ClauseEvaluator.AsCompared(others[i], test.OtherHexadecimal, test.Dashes); }
+                word = word.Substring(0, word.Length - "-field".Length);
+            }
+            // One of several texts that holds is enough; one that cannot be
+            // told counts only where none does.
+            Answer answer = Answer.DoesNotHold;
+            foreach (string text in texts) {
+                Answer one = AskOfText(test, word, values, text);
+                if (one == Answer.Holds) { return Answer.Holds; }
+                if (one != Answer.DoesNotHold && answer != Answer.TimedOut) { answer = one; }
+            }
+            return answer;
+        }
+
+        private Answer AskOfText(ReadyTest test, string word, string[] values, string text) {
+            if (word == "matches") {
+                Answer answer = Answer.DoesNotHold;
+                foreach (ReadyPattern pattern in test.Patterns) {
+                    Answer one = evaluator.AnswerOfPattern(pattern, text, test.Exact);
+                    if (one == Answer.Holds) { return Answer.Holds; }
+                    if (one != Answer.DoesNotHold && answer != Answer.TimedOut) { answer = one; }
+                }
+                return answer;
+            }
+            if (word == "examined-host-account") { return evaluator.IsHostAccount(text); }
+            if (word == "examined-host-address") { return evaluator.IsHostAddress(text); }
+            bool holds = false;
+            if (word == "windows-own-sid") {
+                holds = evaluator.IsOwnSid(text);
+            } else if (word == "in-network") {
+                byte[] address = ClauseEvaluator.ReadAddress(text);
+                foreach (ReadyNetwork network in test.Networks) { holds = holds || (address != null && ClauseEvaluator.IsInNetwork(address, network)); }
+            } else {
+                text = ClauseEvaluator.AsCompared(text, test.Hexadecimal, test.Dashes);
+                holds = Compare(word, text, values, test.Exact ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+                // The value that cannot be read could still hold, or, of all, not.
+                if (test.HasUnreadableValue && holds == (word == "contains-all")) { return Answer.CannotTell; }
+            }
+            return holds ? Answer.Holds : Answer.DoesNotHold;
+        }
+
+        private static bool Compare(string word, string text, string[] values, StringComparison comparison) {
+            switch (word) {
+                case "equals": foreach (string value in values) { if (string.Equals(text, value, comparison)) { return true; } } return false;
+                case "starts-with": foreach (string value in values) { if (text.StartsWith(value, comparison)) { return true; } } return false;
+                case "ends-with": foreach (string value in values) { if (text.EndsWith(value, comparison)) { return true; } } return false;
+                case "contains": foreach (string value in values) { if (text.IndexOf(value, comparison) >= 0) { return true; } } return false;
+                case "contains-all": foreach (string value in values) { if (text.IndexOf(value, comparison) < 0) { return false; } } return true;
+                default: throw new ArgumentException("no comparison '" + word + "'");
+            }
+        }
+    }
+
+    // Ways grouped by kind of record, and what each different record gave.
+    public sealed class ClauseStore {
+        private static readonly Hashtable nothingFound = NewResult(new object[0], new object[0]);
+
+        // Of the kinds the run holds, those with a way.
+        public Dictionary<string, ReadyWays> Kinds { get; private set; }
+
+        internal ClauseStore(ClauseEvaluator evaluator, IEnumerable ways, HashSet<string> recordKinds) {
+            Kinds = new Dictionary<string, ReadyWays>(StringComparer.Ordinal);
+            foreach (object given in ways) {
+                IDictionary way = (IDictionary)given;
+                foreach (object kind in (IEnumerable)way["Kinds"]) {
+                    string recordKind = (string)kind;
+                    if (!recordKinds.Contains(recordKind)) { continue; }
+                    ReadyWays ofKind;
+                    if (!Kinds.TryGetValue(recordKind, out ofKind)) {
+                        ofKind = new ReadyWays(evaluator, recordKind);
+                        Kinds.Add(recordKind, ofKind);
+                    }
+                    ofKind.Add(way["Owner"], (IEnumerable)way["Clauses"], (string)way["LeftOut"]);
+                }
+            }
+            foreach (ReadyWays ofKind in Kinds.Values) { ofKind.Complete(); }
+        }
+
+        // The owners whose ways the record matches, and those undecided. One
+        // object for all records of the same values, never to be changed.
+        public Hashtable Find(string recordKind, IDictionary fields) {
+            ReadyWays ofKind;
+            return Kinds.TryGetValue(recordKind, out ofKind) ? ofKind.Find(fields) : nothingFound;
+        }
+
+        internal static Hashtable NewResult(object[] matched, object[] undecided) {
+            Hashtable result = new Hashtable(StringComparer.OrdinalIgnoreCase);
+            result["Matched"] = matched;
+            result["Undecided"] = undecided;
+            return result;
+        }
+    }
+
+    // A field the ways of one kind of record read.
+    internal sealed class FieldRead {
+        internal bool Hexadecimal;
+        internal bool EmptyMeansLeftOut;
+        // The different values the ways' tests name for it.
+        internal readonly HashSet<string> ValuesNamed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    }
+
+    // The ways of one kind of record.
+    public sealed class ReadyWays {
+        internal readonly ClauseEvaluator Evaluator;
+        internal readonly List<ReadyWay> Ways = new List<ReadyWay>();
+        internal readonly Dictionary<string, FieldRead> FieldsRead = new Dictionary<string, FieldRead>(StringComparer.Ordinal);
+        private readonly List<object> owners = new List<object>();
+        private readonly Dictionary<object, int> ownerNumbers = new Dictionary<object, int>();
+        private readonly List<string> reads = new List<string>();
+        private readonly Dictionary<string, ClauseIndex> indexes = new Dictionary<string, ClauseIndex>(StringComparer.Ordinal);
+        private readonly Dictionary<string, Hashtable> found = new Dictionary<string, Hashtable>(StringComparer.Ordinal);
+        // Each different entry, and each different list of them, once: a host
+        // that writes no command lines leaves hundreds undecided on a record.
+        private readonly List<Hashtable> undecidedEntries = new List<Hashtable>();
+        private readonly Dictionary<string, int> entryNumbers = new Dictionary<string, int>(StringComparer.Ordinal);
+        private readonly Dictionary<string, object[]> undecidedLists = new Dictionary<string, object[]>(StringComparer.Ordinal);
+
+        public string RecordKind { get; private set; }
+        public int Count { get { return Ways.Count; } }
+        // The fields the ways read, in the one order of the keys.
+        public string[] Reads { get; private set; }
+        public int RecordsTested { get; private set; }     // the others' result was remembered
+        public int ResultsRemembered { get { return found.Count; } }
+        public int IndexesMade { get { return indexes.Count; } }
+
+        internal ReadyWays(ClauseEvaluator evaluator, string recordKind) { Evaluator = evaluator; RecordKind = recordKind; }
+
+        internal void Add(object owner, IEnumerable clauses, string leftOut) {
+            ReadyWay way = new ReadyWay { Number = Ways.Count, LeftOutFails = ClauseEvaluator.ReadLeftOut(leftOut) };
+            if (!ownerNumbers.TryGetValue(owner, out way.OwnerNumber)) {
+                way.OwnerNumber = owners.Count;
+                ownerNumbers.Add(owner, way.OwnerNumber);
+                owners.Add(owner);
+            }
+            List<ReadyTest[]> ready = new List<ReadyTest[]>();
+            foreach (object clause in clauses) {
+                List<ReadyTest> tests = new List<ReadyTest>();
+                foreach (object test in (IEnumerable)clause) {
+                    ReadyTest one = Evaluator.MakeReady((IDictionary)test, RecordKind);
+                    tests.Add(one);
+                    AddRead(one.Field, one.Hexadecimal, one.EmptyMeansLeftOut);
+                    if (one.OtherField != null) { AddRead(one.OtherField, one.OtherHexadecimal, one.OtherEmptyMeansLeftOut); }
+                    FieldsRead[one.Field].ValuesNamed.UnionWith(one.Values);
+                }
+                ready.Add(tests.ToArray());
+            }
+            way.Clauses = ready.ToArray();
+            Ways.Add(way);
+        }
+
+        private void AddRead(string field, bool hexadecimal, bool emptyMeansLeftOut) {
+            if (FieldsRead.ContainsKey(field)) { return; }
+            FieldsRead.Add(field, new FieldRead { Hexadecimal = hexadecimal, EmptyMeansLeftOut = emptyMeansLeftOut });
+            reads.Add(field);
+        }
+
+        internal void Complete() { Reads = reads.ToArray(); }
+
+        public ClauseIndex NewIndex(string[] held) { return new ClauseIndex(this, held); }
+
+        internal Hashtable Find(IDictionary fields) {
+            string key = ClauseEvaluator.ValueKey(fields, Reads);
+            Hashtable result;
+            if (found.TryGetValue(key, out result)) { return result; }
+            result = Test(fields);
+            found.Add(key, result);
+            RecordsTested++;
+            return result;
+        }
+
+        private ClauseIndex IndexFor(IDictionary fields) {
+            List<string> held = new List<string>();
+            StringBuilder key = new StringBuilder();
+            foreach (string field in Reads) {
+                bool isHeld = ClauseEvaluator.TestedTexts(fields, field, FieldsRead[field].EmptyMeansLeftOut) != null;
+                key.Append(isHeld ? '1' : '0');
+                if (isHeld) { held.Add(field); }
+            }
+            ClauseIndex index;
+            if (!indexes.TryGetValue(key.ToString(), out index)) {
+                index = NewIndex(held.ToArray());
+                indexes.Add(key.ToString(), index);
+            }
+            return index;
+        }
+
+        private Hashtable Test(IDictionary fields) {
+            RecordAnswers record = new RecordAnswers(Evaluator, fields);
+            ClauseIndex index = IndexFor(fields);
+            bool[] matched = new bool[owners.Count];
+            Outcome[] undecided = new Outcome[owners.Count];
+            foreach (int number in index.WaysWorthTesting(fields, record)) {
+                ReadyWay way = Ways[number];
+                if (matched[way.OwnerNumber]) { continue; }
+                Outcome outcome = index.Settled[number] ?? record.OutcomeOf(way.Clauses, way.LeftOutFails);
+                if (outcome.Result == 1) { matched[way.OwnerNumber] = true; }
+                if (outcome.Result == -1) {
+                    Outcome earlier = undecided[way.OwnerNumber];
+                    undecided[way.OwnerNumber] = earlier == null ? outcome : Together(earlier, outcome);
+                }
+            }
+            List<object> ownersMatched = new List<object>();
+            List<int> entries = new List<int>();
+            for (int i = 0; i < owners.Count; i++) {
+                if (matched[i]) { ownersMatched.Add(owners[i]); }
+                else if (undecided[i] != null) { entries.Add(EntryNumberOf(i, undecided[i])); }
+            }
+            return ClauseStore.NewResult(ownersMatched.ToArray(), UndecidedList(entries));
+        }
+
+        // Two undecided ways of one owner: the fields of both.
+        private static Outcome Together(Outcome one, Outcome other) {
+            Outcome both = new Outcome { Result = -1, TimedOut = one.TimedOut || other.TimedOut };
+            both.LeftOut.AddRange(one.LeftOut);
+            foreach (string field in other.LeftOut) { if (!both.LeftOut.Contains(field)) { both.LeftOut.Add(field); } }
+            return both;
+        }
+
+        private int EntryNumberOf(int owner, Outcome outcome) {
+            if (outcome.EntryNumber >= 0) { return outcome.EntryNumber; }
+            StringBuilder content = new StringBuilder(outcome.TimedOut ? "1" : "0");
+            foreach (string field in outcome.LeftOut) { ClauseEvaluator.AppendText(content, field); }
+            content.Append('|').Append(owner.ToString(CultureInfo.InvariantCulture));
+            int number;
+            if (!entryNumbers.TryGetValue(content.ToString(), out number)) {
+                Hashtable entry = new Hashtable(StringComparer.OrdinalIgnoreCase);
+                entry["Owner"] = owners[owner];
+                entry["Fields"] = outcome.LeftOut.ToArray();
+                entry["TimedOut"] = outcome.TimedOut;
+                number = undecidedEntries.Count;
+                undecidedEntries.Add(entry);
+                entryNumbers.Add(content.ToString(), number);
+            }
+            outcome.EntryNumber = number;
+            return number;
+        }
+
+        private object[] UndecidedList(List<int> entries) {
+            StringBuilder content = new StringBuilder();
+            foreach (int number in entries) { content.Append(number.ToString(CultureInfo.InvariantCulture)).Append(' '); }
+            object[] list;
+            if (!undecidedLists.TryGetValue(content.ToString(), out list)) {
+                list = new object[entries.Count];
+                for (int i = 0; i < list.Length; i++) { list[i] = undecidedEntries[entries[i]]; }
+                undecidedLists.Add(content.ToString(), list);
+            }
+            return list;
+        }
+    }
+
+    // A test that a way cannot match or be undecided without, unless it
+    // holds or cannot be told, and the ways it leads to.
+    internal sealed class Lead {
+        internal ReadyTest Test;
+        internal List<int> Ways = new List<int>();
+        internal RecordAnswers LastAskedOf;
+    }
+
+    // The leads that rest on one field.
+    internal sealed class FieldLeads {
+        internal readonly Dictionary<string, List<int>> WholeValues = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<string, List<int>> LastParts = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+        internal readonly Dictionary<long, List<Lead>> ThreeCharacters = new Dictionary<long, List<Lead>>();
+        internal readonly Dictionary<string, List<Lead>> ShortValues = new Dictionary<string, List<Lead>>(StringComparer.Ordinal);   // of fewer than three
+        internal readonly Dictionary<int, Lead> Others = new Dictionary<int, Lead>();    // by the test's number
+    }
+
+    // For one kind of record and one set of fields held, the ways worth
+    // testing on a record's values. It leaves out none that could match or be
+    // undecided; the test of each way it gives decides. Its lookups take every
+    // dash and either letter case as one, which can only give a way too many.
+    public sealed class ClauseIndex {
+        // A field for which the kind's ways name fewer different values leads
+        // only where no other does: most records hold one of them.
+        private const int FewValues = 20;
+        private const int NoLead = int.MaxValue;
+
+        private readonly ReadyWays ways;
+        private readonly HashSet<string> held;
+        private readonly Dictionary<string, FieldLeads> leadsByField = new Dictionary<string, FieldLeads>(StringComparer.Ordinal);
+        private readonly List<int> always = new List<int>();
+
+        // The outcome of a way none of whose tests reads a field held: the
+        // same for every record of the set. Null for the others.
+        internal readonly Outcome[] Settled;
+
+        public int SettledCount { get; private set; }
+        public int DeniedCount { get; private set; }       // a clause on fields not held says no
+        public int AlwaysTestedCount { get { return always.Count - SettledCount; } }
+
+        internal ClauseIndex(ReadyWays ways, string[] held) {
+            this.ways = ways;
+            this.held = new HashSet<string>(held, StringComparer.Ordinal);
+            Settled = new Outcome[ways.Ways.Count];
+            // What a test on a field not held gives hangs on no value.
+            Dictionary<string, object> anyValues = new Dictionary<string, object>(StringComparer.Ordinal);
+            foreach (string field in held) { anyValues[field] = "any"; }
+            RecordAnswers anyRecord = new RecordAnswers(ways.Evaluator, anyValues);
+
+            List<Lead> byThreeCharacters = new List<Lead>();
+            foreach (ReadyWay way in ways.Ways) {
+                bool settled = true;
+                bool denied = false;
+                foreach (ReadyTest[] clause in way.Clauses) {
+                    if (!Array.TrueForAll(clause, IsOnFieldNotHeld)) { settled = false; }
+                    else if (anyRecord.ResultOf(clause, way.LeftOutFails) == 0) { denied = true; }
+                }
+                if (denied) { DeniedCount++; continue; }
+                if (settled) {
+                    Settled[way.Number] = anyRecord.OutcomeOf(way.Clauses, way.LeftOutFails);
+                    SettledCount++;
+                    always.Add(way.Number);
+                    continue;
+                }
+                ReadyTest[] leading = null;
+                int leadingRank = NoLead;
+                foreach (ReadyTest[] clause in way.Clauses) {
+                    int rank = 0;
+                    foreach (ReadyTest test in clause) { rank = Math.Max(rank, RankOf(test)); }
+                    if (rank < leadingRank) { leadingRank = rank; leading = clause; }
+                }
+                if (leading == null) { always.Add(way.Number); continue; }
+                foreach (ReadyTest test in leading) { AddLead(test, way.Number, byThreeCharacters); }
+            }
+            PlaceByThreeCharacters(byThreeCharacters);
+        }
+
+        private bool IsOnFieldNotHeld(ReadyTest test) {
+            return !held.Contains(test.Field) || (test.OtherField != null && !held.Contains(test.OtherField));
+        }
+
+        // How well a test leads, the least the best.
+        private int RankOf(ReadyTest test) {
+            if (test.Not || test.Word == "exists" || IsOnFieldNotHeld(test)) { return NoLead; }
+            int rank;
+            switch (test.Word) {
+                case "equals": rank = 0; break;
+                case "ends-with": rank = HasLastParts(test) ? 1 : 4; break;
+                case "starts-with": rank = 2; break;
+                case "contains-all": rank = 3; break;
+                case "contains": rank = 4; break;
+                default: rank = 5; break;
+            }
+            return ways.FieldsRead[test.Field].ValuesNamed.Count < FewValues ? rank + 10 : rank;
+        }
+
+        private static bool HasLastParts(ReadyTest test) {
+            foreach (string value in test.Values) { if (value.IndexOf('\\') < 0) { return false; } }
+            return true;
+        }
+
+        private static string LastPart(string text) { return text.Substring(text.LastIndexOf('\\') + 1); }
+
+        private void AddLead(ReadyTest test, int way, List<Lead> byThreeCharacters) {
+            FieldLeads leads;
+            if (!leadsByField.TryGetValue(test.Field, out leads)) { leadsByField[test.Field] = leads = new FieldLeads(); }
+            if (test.Word == "equals" && !test.HasUnreadableValue) {
+                foreach (string value in test.Values) { AddTo(leads.WholeValues, ClauseEvaluator.WithOneDash(value), way); }
+                return;
+            }
+            if (test.Word == "ends-with" && !test.HasUnreadableValue && HasLastParts(test)) {
+                foreach (string value in test.Values) { AddTo(leads.LastParts, ClauseEvaluator.WithOneDash(LastPart(value)), way); }
+                return;
+            }
+            Lead lead;
+            if (!leads.Others.TryGetValue(test.Number, out lead)) {
+                lead = new Lead { Test = test };
+                leads.Others.Add(test.Number, lead);
+                if (IsFoundByCharacters(test)) { byThreeCharacters.Add(lead); }
+            }
+            lead.Ways.Add(way);
+        }
+
+        private static void AddTo<TKey, TItem>(Dictionary<TKey, List<TItem>> lists, TKey key, TItem item) {
+            List<TItem> list;
+            if (!lists.TryGetValue(key, out list)) { lists[key] = list = new List<TItem>(); }
+            list.Add(item);
+        }
+
+        // Whether every text the test holds for has one of its values in it,
+        // or, where all must be there, one of three characters or more.
+        private static bool IsFoundByCharacters(ReadyTest test) {
+            if (test.HasUnreadableValue) { return false; }
+            if (test.Word == "contains-all") { return Array.Exists(test.Values, IsLongEnough); }
+            return test.Word == "contains" || test.Word == "starts-with" || test.Word == "ends-with";
+        }
+
+        private static bool IsLongEnough(string value) { return value.Length >= 3; }
+
+        private static string Folded(string text) { return ClauseEvaluator.WithOneDash(text).ToUpperInvariant(); }
+
+        private static long ThreeAt(string folded, int place) {
+            return ((long)folded[place] << 32) | ((long)folded[place + 1] << 16) | folded[place + 2];
+        }
+
+        // Each lead under the three characters of its values that the fewest
+        // others hold, so that a text is read once, not once for every test.
+        private void PlaceByThreeCharacters(List<Lead> leads) {
+            Dictionary<long, int> uses = new Dictionary<long, int>();
+            foreach (Lead lead in leads) {
+                foreach (string value in lead.Test.Values) {
+                    string folded = Folded(value);
+                    for (int i = 0; i + 3 <= folded.Length; i++) {
+                        int count;
+                        uses.TryGetValue(ThreeAt(folded, i), out count);
+                        uses[ThreeAt(folded, i)] = count + 1;
+                    }
+                }
+            }
+            foreach (Lead lead in leads) {
+                FieldLeads ofField = leadsByField[lead.Test.Field];
+                ofField.Others.Remove(lead.Test.Number);
+                bool allValues = lead.Test.Word == "contains-all";
+                long rarest = 0;
+                int rarestUses = int.MaxValue;
+                foreach (string value in lead.Test.Values) {
+                    string folded = Folded(value);
+                    if (!allValues) { rarestUses = int.MaxValue; }
+                    for (int i = 0; i + 3 <= folded.Length; i++) {
+                        long three = ThreeAt(folded, i);
+                        if (uses[three] < rarestUses) { rarest = three; rarestUses = uses[three]; }
+                    }
+                    if (allValues) { continue; }
+                    if (IsLongEnough(value)) { AddTo(ofField.ThreeCharacters, rarest, lead); }
+                    else { AddTo(ofField.ShortValues, folded, lead); }
+                }
+                if (allValues) { AddTo(ofField.ThreeCharacters, rarest, lead); }
+            }
+        }
+
+        // The numbers of the ways worth testing, in the ways' order.
+        internal List<int> WaysWorthTesting(IDictionary fields, RecordAnswers record) {
+            HashSet<int> numbers = new HashSet<int>(always);
+            foreach (KeyValuePair<string, FieldLeads> leads in leadsByField) {
+                bool hexadecimal = ways.FieldsRead[leads.Key].Hexadecimal;
+                foreach (string text in ClauseEvaluator.TextsOf(fields, leads.Key)) {
+                    string compared = ClauseEvaluator.AsCompared(text, hexadecimal, true);
+                    List<int> led;
+                    if (leads.Value.WholeValues.TryGetValue(compared, out led)) { numbers.UnionWith(led); }
+                    if (leads.Value.LastParts.TryGetValue(LastPart(compared), out led)) { numbers.UnionWith(led); }
+                    if (leads.Value.ThreeCharacters.Count == 0 && leads.Value.ShortValues.Count == 0) { continue; }
+                    string folded = compared.ToUpperInvariant();
+                    foreach (KeyValuePair<string, List<Lead>> value in leads.Value.ShortValues) {
+                        if (folded.IndexOf(value.Key, StringComparison.Ordinal) < 0) { continue; }
+                        foreach (Lead lead in value.Value) { AddWhereNotDenied(numbers, lead, record); }
+                    }
+                    for (int i = 0; i + 3 <= folded.Length; i++) {
+                        List<Lead> found;
+                        if (!leads.Value.ThreeCharacters.TryGetValue(ThreeAt(folded, i), out found)) { continue; }
+                        foreach (Lead lead in found) { AddWhereNotDenied(numbers, lead, record); }
+                    }
+                }
+                foreach (Lead lead in leads.Value.Others.Values) { AddWhereNotDenied(numbers, lead, record); }
+            }
+            List<int> inOrder = new List<int>(numbers);
+            inOrder.Sort();
+            return inOrder;
+        }
+
+        private static void AddWhereNotDenied(HashSet<int> numbers, Lead lead, RecordAnswers record) {
+            if (lead.LastAskedOf == record) { return; }
+            lead.LastAskedOf = record;
+            if (record.AnswerOf(lead.Test) != Answer.DoesNotHold) { numbers.UnionWith(lead.Ways); }
+        }
+    }
+}
+'@
+    }
+    @{
+        # Stage 3: 5-csv/one-walk. JSON text, written by hand, never
+        # ConvertTo-Json. A row has about a hundred keys and strings: in
+        # PowerShell their text took a third of the time a row took to write
+        # (0.39 of 1.2 ms, measured in PowerShell 7).
+        Name   = 'JsonText'
+        Source = @'
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.Collections;
+    using System.Collections.Specialized;
+    using System.Globalization;
+    using System.Management.Automation;
+    using System.Text;
+
+    public static class JsonText {
+        // A string, a boolean, a whole number, or an array or an ordered
+        // dictionary of these and of each other, with no space between them; a
+        // dictionary's value can be null too; anything else throws.
+        public static string Of(object value) {
+            StringBuilder text = new StringBuilder();
+            Append(text, value);
+            return text.ToString();
+        }
+
+        private static void Append(StringBuilder to, object value) {
+            PSObject wrapped = value as PSObject;
+            if (wrapped != null) { value = wrapped.BaseObject; }
+            string text = value as string;
+            if (text != null) { AppendString(to, text); return; }
+            if (value is int || value is long || value is uint || value is ulong || value is byte || value is sbyte || value is short || value is ushort) {
+                to.Append(Convert.ToString(value, CultureInfo.InvariantCulture));
+                return;
+            }
+            if (value is bool) { to.Append((bool)value ? "true" : "false"); return; }
+            OrderedDictionary members = value as OrderedDictionary;
+            if (members != null) {
+                to.Append('{');
+                bool first = true;
+                foreach (DictionaryEntry member in members) {
+                    if (!first) { to.Append(','); }
+                    first = false;
+                    AppendString(to, Convert.ToString(member.Key, CultureInfo.InvariantCulture));
+                    to.Append(':');
+                    if (member.Value == null) { to.Append("null"); } else { Append(to, member.Value); }
+                }
+                to.Append('}');
+                return;
+            }
+            IList items = value as IList;
+            if (items == null) {
+                throw new ArgumentException("no JSON text is made of a value of this type:\n" + (value == null ? "null" : value.GetType().FullName));
+            }
+            to.Append('[');
+            for (int i = 0; i < items.Count; i++) {
+                if (i > 0) { to.Append(','); }
+                Append(to, items[i]);
+            }
+            to.Append(']');
+        }
+
+        // Escaped: ", \, a control character below U+0020 and half of a
+        // surrogate pair standing alone; nothing else, nothing trimmed.
+        private static void AppendString(StringBuilder to, string text) {
+            to.Append('"');
+            int written = 0; // the characters before this place are in the text
+            for (int i = 0; i < text.Length; i++) {
+                char one = text[i];
+                if (one >= ' ' && one != '"' && one != '\\' && !char.IsSurrogate(one)) { continue; }
+                if (char.IsHighSurrogate(one) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) { i++; continue; }
+                to.Append(text, written, i - written).Append('\\');
+                if (one == '"' || one == '\\') { to.Append(one); }
+                else { to.Append('u').Append(((int)one).ToString("x4", CultureInfo.InvariantCulture)); }
+                written = i + 1;
+            }
+            to.Append(text, written, text.Length - written).Append('"');
+        }
+    }
+}
+'@
+    }
 )
 
 function Get-CompiledHelperTypeName {
@@ -9162,12 +14542,18 @@ function Write-CompiledHelperRecord {
     }
 }
 
+$CompiledHelperTypes = @{} # a helper's name to its loaded type (Get-CompiledHelperType)
+
 function Get-CompiledHelperType {
     # The loaded type of the helper of that name in $CompiledHelpers; throws
-    # where it has not been compiled (Initialize-CompiledHelper).
+    # where it has not been compiled (Initialize-CompiledHelper). Found once
+    # and kept in $CompiledHelperTypes, since some are asked for every row.
     param([string]$Name)
-    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq $Name })[0]
-    return [type](Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source'])
+    if (-not $CompiledHelperTypes.ContainsKey($Name)) {
+        $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq $Name })[0]
+        $CompiledHelperTypes[$Name] = [type](Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source'])
+    }
+    return $CompiledHelperTypes[$Name]
 }
 
 function New-ZipPartStream {
@@ -9226,7 +14612,9 @@ function Read-CommandLine {
 
     if ($Run.Arguments.ContainsKey('IndicatorPath')) {
         $indicatorFullPath = Resolve-GivenPath -ParameterName 'IndicatorPath' -Text $Run.Arguments['IndicatorPath']
-        $Run.CaseIndicators = @(Read-CaseIndicatorFile -Path $indicatorFullPath)
+        $read = Read-CaseIndicatorFile -Path $indicatorFullPath
+        $Run.CaseIndicators = $read['Values']
+        $Run.CaseIndicatorBytes = $read['Bytes']
     }
 }
 
@@ -9561,9 +14949,10 @@ function Get-OutputParent {
 }
 
 function Read-CaseIndicatorFile {
-    # The case indicators in the file -IndicatorPath names (ADR 0008).
-    # Refuses a file that is not there, cannot be read, is not UTF-8 or
-    # holds a line with a control character.
+    # The case indicators in the file -IndicatorPath names (ADR 0008), and
+    # the bytes they were read from, for the run folder's copy: @{ Values;
+    # Bytes }. Refuses a file that is not there, cannot be read, is not UTF-8
+    # or holds a line with a control character.
     param([string]$Path)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
         throw ("{0}-IndicatorPath {1}:`nno such file" -f $RefusalPrefix, $Path)
@@ -9571,7 +14960,8 @@ function Read-CaseIndicatorFile {
     # Strict: a byte sequence that is not UTF-8 throws, never becomes U+FFFD.
     $strictUtf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
     try {
-        $text = $strictUtf8.GetString([System.IO.File]::ReadAllBytes($Path))
+        $bytes = [System.IO.File]::ReadAllBytes($Path)
+        $text = $strictUtf8.GetString($bytes)
     } catch {
         throw ("{0}-IndicatorPath {1}`ncannot be read as UTF-8:`n{2}" -f $RefusalPrefix, $Path, (Get-ErrorMessage $_.Exception))
     }
@@ -9582,7 +14972,7 @@ function Read-CaseIndicatorFile {
         if ($problems.Count -gt $shown.Count) { $shown += ('and {0} more lines' -f ($problems.Count - $shown.Count)) }
         throw ((@('{0}-IndicatorPath {1}:' -f $RefusalPrefix, $Path) + $shown) -join "`n")
     }
-    return $indicators['Values']
+    return @{ Values = $indicators['Values']; Bytes = $bytes }
 }
 
 function ConvertFrom-CaseIndicatorText {
@@ -9594,19 +14984,22 @@ function ConvertFrom-CaseIndicatorText {
     # character's code. Pure.
     param([string]$Text)
     if ($Text.Length -gt 0 -and $Text[0] -eq [char]0xFEFF) { $Text = $Text.Substring(1) }
-    $values = @()
-    $problems = @()
+    # Lists, and no pipeline a line: a file can hold tens of thousands.
+    $values = [System.Collections.Generic.List[string]]::new()
+    $problems = [System.Collections.Generic.List[string]]::new()
+    # What [char]::IsControl takes.
+    $controlCharacters = [char[]]@(@(0..31) + @(127..159))
     $lineNumber = 0
     foreach ($line in ($Text -split '\r?\n')) {
         $lineNumber++
-        $controlCharacters = @($line.ToCharArray() | Where-Object { [char]::IsControl($_) })
-        if ($controlCharacters.Count -gt 0) {
-            $problems += ('line {0} holds the control character U+{1:X4}' -f $lineNumber, [int]$controlCharacters[0])
+        $at = $line.IndexOfAny($controlCharacters)
+        if ($at -ge 0) {
+            $problems.Add(('line {0} holds the control character U+{1:X4}' -f $lineNumber, [int]$line[$at]))
         } elseif (-not [string]::IsNullOrWhiteSpace($line) -and -not $line.StartsWith('#', [StringComparison]::Ordinal)) {
-            $values += $line
+            $values.Add($line)
         }
     }
-    return @{ Values = $values; Problems = $problems }
+    return @{ Values = $values.ToArray(); Problems = $problems.ToArray() }
 }
 #endregion FUNCTIONS: CommandLine
 
@@ -10121,6 +15514,8 @@ function Write-RunRecord {
     param([hashtable]$Run)
     Write-RunLogLine 'noctuary run log'
     Write-RunLogField 'Ran' ('noctuary {0} (SHA-256 {1})' -f $NoctuaryVersion, $Run.ScriptSha256)
+    # The one it was read by: another stopped the run (Read-RulesFile).
+    Write-RunLogField 'Rules file' ('{0} (SHA-256 {1}): {2} detection rules' -f $RulesFile['Name'], $RulesFile['Sha256'], (Format-Count $DetectionRules.Count))
     Write-RunLogField 'Knowledge base' ('{0} ({1}, {2})' -f $KnowledgePointInTime['Commit'],
         $KnowledgePointInTime['Build'], $KnowledgePointInTime['Grading'])
     Write-RunLogField 'Started' (Format-UtcTime $Run.StartUtc)
@@ -11366,6 +16761,7 @@ function Invoke-FileChoice {
     $Run.FilesToRead = $chosen.Files
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
     $Run.KindsInInput = @($chosen.Files | ForEach-Object { $_.Kind } | Sort-Object -Unique)
+    $Run.LogsWithNoHive = $chosen.NotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
     $counts = @(foreach ($role in @('event log', 'hive', 'hive log')) {
         $ofRole = @($chosen.Files | Where-Object { $_.Role -eq $role })
@@ -13120,6 +18516,10 @@ function New-EventLogOutput {
         # record, and the RecordNumber of each.
         $fileOutput['LiveLines'] = [long]0
         $fileOutput['LiveNumbers'] = New-Object 'System.Collections.Generic.HashSet[long]'
+        # The earliest and latest TimeCreated of those lines, kept or left out,
+        # as written; $null where none has one of the form tested.
+        $fileOutput['FirstTimeText'] = $null
+        $fileOutput['LastTimeText'] = $null
         $fileOutput
     })
     return @{
@@ -13272,6 +18672,9 @@ function Read-EventLogOutput {
     # HiddenRecord's true are part of it.
     $shapes = New-Object 'System.Collections.Generic.Dictionary[string,bool]' -ArgumentList ([System.StringComparer]::Ordinal)
     $numberPattern = New-Object regex -ArgumentList '"RecordNumber":([0-9]{1,18})[,}]', 'Compiled'
+    # The form ConvertFrom-ToolTimeText takes: of one length, so its texts stand
+    # in the order of their times.
+    $timePattern = New-Object regex -ArgumentList '"TimeCreated":"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{7}Z)"', 'Compiled'
     $isLive = $false
     # By SourceFile, as the text has it: the file a line parsed was put to.
     $outputBySource = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
@@ -13291,6 +18694,11 @@ function Read-EventLogOutput {
                     if ($isLive) {
                         $fileOutput.LiveLines++
                         $null = $fileOutput.LiveNumbers.Add([long]$numberPattern.Match($line).Groups[1].Value)
+                        $time = $timePattern.Match($line).Groups[1].Value
+                        if ($time -cne '') {
+                            if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) { $fileOutput.FirstTimeText = $time }
+                            if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
+                        }
                     }
                     $Output.NotParsed++
                     continue
@@ -13314,6 +18722,11 @@ function Read-EventLogOutput {
             if ($isLive) {
                 $fileOutput.LiveLines++
                 $null = $fileOutput.LiveNumbers.Add([long]$read.Values['RecordNumber'])
+                $time = $read.Values['TimeCreated']
+                if ($null -ne $time -and $null -ne (ConvertFrom-ToolTimeText -Text $time)) {
+                    if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) { $fileOutput.FirstTimeText = $time }
+                    if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
+                }
             }
             $eventId = [long]$read.Values['EventId']
             if (-not $EventsById.ContainsKey($eventId)) {
@@ -13922,7 +19335,9 @@ function Invoke-ProcessingCheck {
 # What each value holds: the knowledge base at 1c513dcc, inferred bar where a
 # function says otherwise, mostly from Windows 10 and 11 and Windows Server
 # 2022. A fact is a hashtable: Text, what the outputs show; Data, what later
-# steps read, $null where it is not determined; Notes, what goes with it;
+# steps read, $null where it is not determined, bar the host role's, which
+# holds the roles it may still be ($null only where two hives differ: the set's
+# Roles and RoleRestsOn are what to read); Notes, what goes with it;
 # AlsoCompared, what else two hives must give alike for the fact to be one.
 
 function Get-HostFactSet {
@@ -13947,6 +19362,14 @@ function Get-HostFactSet {
         foreach ($label in $HostFactLabels) { $facts[$label] = Join-HostFact -Facts @($sets | ForEach-Object { $_.Facts[$label] }) }
     }
 
+    $role = Get-HostRoleSet -Facts @($sets | ForEach-Object { $_.Facts['Host role'] })
+    # Hives that differ may still leave a server's roles alone: its note stays.
+    if ($role.Roles -cnotcontains 'workstation') {
+        $facts['Host role'].Notes = @($sets | ForEach-Object { $_.Facts['Host role'].Notes } | Select-Object -Unique)
+    }
+    $systemRoot = $sets[0].SystemRoot
+    foreach ($set in $sets) { if ($set.SystemRoot -ne $systemRoot) { $systemRoot = $null } }
+
     $name = $facts['Host name'].Data
     $given = 'no name'
     if ($null -ne $name) { $given = $name }
@@ -13963,7 +19386,10 @@ function Get-HostFactSet {
         Basis      = $basis                              # the host basis
         Zone       = $facts['Host zone'].Data            # for ConvertTo- and ConvertFrom-HostLocalTime, or $null
         ZoneReason = $facts['Host zone'].Reason          # why Zone is $null, else ''
-        Role       = $facts['Host role'].Data            # one of $HostRoles, or $null
+        Roles      = $role.Roles                         # string[], each of $HostRoleWords the host may still be, never empty
+        RoleText   = $facts['Host role'].Text            # the role as an output shows it
+        RoleRestsOn = $role.RestsOn                      # string[], the statements of $HostRoleTests that held
+        SystemRoot = $systemRoot                         # its Windows folder, or $null where not read or not alike
         Domain     = $facts['Host domain'].Data          # @{ Joined; DnsName; ShortName; Sid }, or $null
         Addresses  = [string[]]@($facts['Host addresses'].Data | Where-Object { $null -ne $_ }) # IPv4, each held at some time
         Facts      = $facts                              # each fact whole, by its label in $HostFactLabels
@@ -14048,7 +19474,8 @@ function Get-ValueData {
 
 function New-HostFact {
     # A host fact. Text: the fact as a line shows it; without it the fact is
-    # not determined, for the Reason. Reason: why Data is $null, else ''.
+    # not determined, for the Reason. Reason: why Data is $null, or tells no
+    # role (Get-HostRole), else ''.
     # AlsoCompared: what else must agree between hives of equal standing. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
@@ -14074,9 +19501,9 @@ function Join-HostFact {
 function Get-HostFactOfHive {
     # The facts one SYSTEM hive gives, with the SOFTWARE and SECURITY hives
     # that go with it: those in its folder, else the only one of the input.
-    # Returns @{ Facts; HivePaths }. With no SYSTEM hive, or none of its
-    # control sets known to be the current one, what rests on one is not
-    # determined. Pure.
+    # Returns @{ Facts; HivePaths; SystemRoot }. With no SYSTEM hive, or none
+    # of its control sets known to be the current one, what rests on one is
+    # not determined. Pure.
     param([hashtable]$System, [object[]]$Hives)
     $companions = @{}
     foreach ($kind in @('SOFTWARE', 'SECURITY')) {
@@ -14090,16 +19517,17 @@ function Get-HostFactOfHive {
     if ($null -eq $System) { $why = 'no SYSTEM hive was read' } elseif ($null -eq $System.ControlSet) { $why = 'which control set was current is not known' }
     foreach ($label in $HostFactLabels) { $facts[$label] = New-HostFact -Reason $why }
     $facts['Host release'] = Get-HostReleaseFact -Software $companions['SOFTWARE']
+    $facts['Host role'] = Get-HostRole -System $System -Security $companions['SECURITY'] -Tests $HostRoleTests `
+        -Release (Get-ReadableReleaseName -Release $facts['Host release'].Data)
     if ($null -eq $why) {
         $facts['Host name'] = Get-HostNameFact -System $System
         $facts['Host zone'] = Get-HostZoneFact -System $System -Software $companions['SOFTWARE']
-        $facts['Host role'] = Get-HostRoleFact -System $System
         $facts['Host domain'] = Get-HostDomainFact -System $System -Security $companions['SECURITY']
         $facts['Host Entra ID'] = Get-EntraJoinFact -System $System
         $facts['Host addresses'] = Get-HostAddressFact -System $System
     }
     $used = @(@($System, $companions['SOFTWARE'], $companions['SECURITY']) | Where-Object { $null -ne $_ } | ForEach-Object { $_.InputPath })
-    return @{ Facts = $facts; HivePaths = $used }
+    return @{ Facts = $facts; HivePaths = $used; SystemRoot = (Get-HostSystemRoot -Software $companions['SOFTWARE']) }
 }
 
 function Get-HostNameFact {
@@ -14160,16 +19588,6 @@ function Get-HostReleaseFact {
     $data = @{ Product = $product; Release = $release; Build = [int]$build; Revision = $revision
         Edition = (Get-ValueData -Hive $Software -Place ($key + 'EditionID')) }
     return (New-HostFact -Text ('{0} (build {1})' -f $text, $buildText) -Data $data -AlsoCompared $data.Edition)
-}
-
-function Get-HostRoleFact {
-    # The host role as far as ProductType shows it: not whether a server is a
-    # domain's member. Pure.
-    param([hashtable]$System)
-    $place = '{0}\Control\ProductOptions|ProductType' -f $System.ControlSet
-    $productType = Get-ValueText -Hive $System -Place $place
-    if (-not $HostRoles.ContainsKey($productType)) { return (New-HostFact -Reason ('ProductType: {0}' -f $productType)) }
-    return (New-HostFact -Text ('{0} (ProductType {1})' -f $HostRoles[$productType], $productType) -Data $HostRoles[$productType])
 }
 
 function Get-HostDomainFact {
@@ -14374,7 +19792,8 @@ function ConvertFrom-ZoneRule {
     param([byte[]]$Bytes)
     if ($null -eq $Bytes -or $Bytes.Count -ne 44) { return $null }
     $bias = [long][BitConverter]::ToInt32($Bytes, 0)
-    $rule = @{ StandardBias = $bias + [BitConverter]::ToInt32($Bytes, 4); DaylightBias = $bias + [BitConverter]::ToInt32($Bytes, 8); ToStandard = $null; ToDaylight = $null }
+    $rule = @{ StandardBias = $bias + [BitConverter]::ToInt32($Bytes, 4); DaylightBias = $bias + [BitConverter]::ToInt32($Bytes, 8); ToStandard = $null; ToDaylight = $null
+        ChangesOfYear = @{} } # filled by Test-DaylightTime
     $changes = @(foreach ($offset in @(12, 28)) {
         $field = @(0, 2, 4, 6, 8, 10, 12, 14 | ForEach-Object { [BitConverter]::ToUInt16($Bytes, $offset + $_) })
         if ($field[0] -ne 0 -or $field[1] -gt 12 -or $field[2] -gt 6 -or $field[4] -gt 23 -or $field[5] -gt 59 -or $field[6] -gt 59 -or $field[7] -gt 999) { return $null }
@@ -14425,13 +19844,24 @@ function Test-DaylightTime {
     # Whether a zone's rule for a year has daylight time in force at a UTC
     # time: from one change to the other, or outside them where daylight time
     # spans the new year; a change that is the year's start holds from before
-    # it, where the clock comes to the year. Pure.
+    # it, where the clock comes to the year. A year's two changes are worked
+    # out once and kept in the rule's ChangesOfYear: every row's time is asked.
     param([hashtable]$Zone, [hashtable]$Rule, [int]$Year, [DateTime]$Utc)
     if ($Zone.DaylightOff -or $null -eq $Rule.ToDaylight) { return $false }
-    $toDaylight = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToDaylight -BiasBefore $Rule.StandardBias
-    $toStandard = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToStandard -BiasBefore $Rule.DaylightBias
-    if (Test-YearStart -Change $Rule.ToDaylight) { return ($Utc -lt $toStandard) }
-    if (Test-YearStart -Change $Rule.ToStandard) { return ($Utc -ge $toDaylight) }
+    $changes = $Rule.ChangesOfYear[$Year]
+    if ($null -eq $changes) {
+        $changes = @{
+            ToDaylight    = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToDaylight -BiasBefore $Rule.StandardBias
+            ToStandard    = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToStandard -BiasBefore $Rule.DaylightBias
+            DaylightFirst = Test-YearStart -Change $Rule.ToDaylight
+            StandardFirst = Test-YearStart -Change $Rule.ToStandard
+        }
+        $Rule.ChangesOfYear[$Year] = $changes
+    }
+    $toDaylight = $changes.ToDaylight
+    $toStandard = $changes.ToStandard
+    if ($changes.DaylightFirst) { return ($Utc -lt $toStandard) }
+    if ($changes.StandardFirst) { return ($Utc -ge $toDaylight) }
     if ($toDaylight -lt $toStandard) { return ($Utc -ge $toDaylight -and $Utc -lt $toStandard) }
     return ($Utc -ge $toDaylight -or $Utc -lt $toStandard)
 }
@@ -14442,7 +19872,8 @@ function ConvertTo-HostLocalTime {
     # clock comes to the new one, as Windows does (round 0.9.1). $null where the
     # zone is $null or that rule was not read, or for a year at the calendar's
     # ends. The rules are those the hive held when it was written: an earlier
-    # change of the host's zone is not in them. Pure.
+    # change of the host's zone is not in them. Pure, bar the year's changes
+    # Test-DaylightTime keeps in the zone.
     param([DateTime]$Utc, [hashtable]$Zone)
     if ($null -eq $Zone -or $Utc.Year -lt 2 -or $Utc.Year -gt 9998) { return $null }
     # No bias is over 14 hours: the first year the clock can have been in.
@@ -14453,7 +19884,7 @@ function ConvertTo-HostLocalTime {
         $bias = $rule.StandardBias
         if (Test-DaylightTime -Zone $Zone -Rule $rule -Year $year -Utc $Utc) { $bias = $rule.DaylightBias }
         $local = [DateTime]::SpecifyKind($Utc.AddMinutes(-$bias), [DateTimeKind]::Unspecified)
-        if ($local.Year -le $year) { return (New-Object DateTimeOffset -ArgumentList $local, ([TimeSpan]::FromMinutes(-$bias))) }
+        if ($local.Year -le $year) { return [DateTimeOffset]::new($local, [TimeSpan]::FromMinutes(-$bias)) }
         $year++
     }
 }
@@ -14466,7 +19897,8 @@ function ConvertFrom-HostLocalTime {
     # forward, Utc by the bias before that. Utc is what Windows'
     # TzSpecificLocalTimeToSystemTimeEx gives (round 0.9.1: 144 zones, 2000 to
     # 2027), but in the first hour of 2020 in Volgograd, skipped, for which
-    # Windows takes the bias after. A row's caveat says which case. Pure.
+    # Windows takes the bias after. A row's caveat says which case. Pure, bar
+    # the year's changes Test-DaylightTime keeps in the zone.
     param([DateTime]$Local, [hashtable]$Zone)
     if ($null -eq $Zone -or $Local.Year -lt 2 -or $Local.Year -gt 9998) { return $null }
     $biases = @(foreach ($year in $Local.AddHours(-14).Year..$Local.AddHours(14).Year) {
@@ -14506,6 +19938,123 @@ function Write-HostFactRecord {
     Write-RunLogField 'Host basis' ($lines -join "`n")
     foreach ($label in $HostFactLabels) { Write-RunLogField $label (Format-HostFactLine -Fact $HostFacts.Facts[$label]) }
     foreach ($warning in $HostFacts.Warnings) { Write-RunLogField 'Host warning' $warning }
+}
+
+
+# Stage 3: 3-evaluator/forms
+
+function Test-RoleApplies {
+    # Whether what a table states for -Roles holds on the examined host:
+    # every role it may still be (-HostRoles, $Run.HostFacts.Roles) is among
+    # them, so that nothing is taken as true for a role not told. @() is
+    # every role. Pure.
+    param([string[]]$Roles, [string[]]$HostRoles)
+    if ($null -eq $Roles -or $Roles.Count -eq 0) { return $true }
+    if ($null -eq $HostRoles -or $HostRoles.Count -eq 0) { return $false }
+    foreach ($role in $HostRoles) { if ($Roles -cnotcontains $role) { return $false } }
+    return $true
+}
+
+# Stage 3: 3-host-role
+
+function Test-HostRoleRow {
+    # Whether one row of $HostRoleTests holds: on the host's release, its key
+    # below the current control set, or below SECURITY's root. equals: letter
+    # case aside; present: the key, by any value or by the row RECmd gives one
+    # with none; empty, not-empty: a value that is there. What was not read
+    # holds nothing. Pure.
+    param([hashtable]$Test, [hashtable]$System, [hashtable]$Security, [string]$Release)
+    if ($Test['Releases'].Count -gt 0 -and $Test['Releases'] -cnotcontains $Release) { return $false }
+    $hive = $Security
+    $key = $Test['KeyPath'] + '|'
+    if ($Test['HiveType'] -ceq 'System') {
+        $hive = $System
+        $key = $System.ControlSet + '\' + $key
+    }
+    if ($null -eq $hive) { return $false }
+    if ($Test['Test'] -ceq 'present') {
+        return (@($hive.Values.Keys | Where-Object { $_.StartsWith($key, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0)
+    }
+    $place = $key + $Test['ValueName']
+    if (-not $hive.Values.Contains($place)) { return $false }
+    if ($Test['Test'] -ceq 'equals') { return [string]::Equals($hive.Values[$place], $Test['Value'], [StringComparison]::OrdinalIgnoreCase) }
+    return (($hive.Values[$place] -eq '') -eq ($Test['Test'] -ceq 'empty'))
+}
+
+function Get-CommonHostRole {
+    # The roles every one of -Given (each with Roles) allows, in the order of
+    # $HostRoleWords: all of them where none is given, none where they have
+    # none in common. Pure.
+    param([object[]]$Given)
+    foreach ($role in $HostRoleWords) {
+        if (@($Given | Where-Object { $_['Roles'] -cnotcontains $role }).Count -eq 0) { $role }
+    }
+}
+
+function Get-HostRole {
+    # The host role, as a host fact, from the statements of -Tests that hold on
+    # the host's release (-Release, Get-ReadableReleaseName's; '' where not
+    # known). Data is never $null: @{ Roles, every role the host may still be,
+    # all where none is told; RestsOn, the statements that held }; Reason says
+    # why no role is told. A test that does not hold states nothing.
+    # Between a promotion or a demotion and its restart the hive reads as after
+    # the restart (the knowledge base at daee857a, inferred: Windows Server
+    # 2022), and nothing read tells that state: a server's note. Pure.
+    param([hashtable]$System, [hashtable]$Security, [object[]]$Tests, [string]$Release)
+    $held = @()
+    $reason = ''
+    if ($null -eq $System) {
+        $reason = 'no SYSTEM hive was read'
+    } elseif ($null -eq $System.ControlSet) {
+        $reason = 'which control set was current is not known'
+    } else {
+        foreach ($statement in @($Tests | ForEach-Object { $_['Statement'] } | Select-Object -Unique)) {
+            $rows = @($Tests | Where-Object { $_['Statement'] -ceq $statement })
+            $failed = @($rows | Where-Object { -not (Test-HostRoleRow -Test $_ -System $System -Security $Security -Release $Release) })
+            if ($failed.Count -eq 0) { $held += $rows }
+        }
+        if ($held.Count -eq 0) {
+            # The one value that the tests compare.
+            $compared = @($Tests | Where-Object { $_['Test'] -ceq 'equals' })[0]
+            $place = '{0}\{1}|{2}' -f $System.ControlSet, $compared['KeyPath'], $compared['ValueName']
+            $reason = 'its SYSTEM hive has no {0}' -f $compared['ValueName']
+            if ($System.Values.Contains($place)) {
+                $reason = '{0} is {1}, which no rule here reads' -f $compared['ValueName'], (Get-ValueText -Hive $System -Place $place)
+            }
+        }
+    }
+    $roles = @(Get-CommonHostRole -Given $held)
+    if ($roles.Count -eq 0) {
+        $reason = 'its registry values are at odds'
+        $roles = $HostRoleWords
+    }
+    $text = ''
+    $notes = @()
+    if ($reason -eq '') {
+        $text = $roles -join ' or '
+        if ($roles -cnotcontains 'workstation') { $notes += 'a promotion or demotion not yet followed by its restart reads as if it were' }
+    }
+    $data = @{ Roles = [string[]]$roles; RestsOn = [string[]]@($held | ForEach-Object { $_['Statement'] } | Select-Object -Unique) }
+    return (New-HostFact -Text $text -Data $data -Notes $notes -AlsoCompared ($roles -join '|') -Reason $reason)
+}
+
+function Get-HostRoleSet {
+    # The roles the host may be by the SYSTEM hives of equal standing, from each
+    # one's fact (Get-HostRole): what they have in common, else all; and every
+    # statement that held in one. Pure.
+    param([object[]]$Facts)
+    $given = @($Facts | ForEach-Object { $_.Data })
+    $roles = @(Get-CommonHostRole -Given $given)
+    if ($roles.Count -eq 0) { $roles = $HostRoleWords }
+    return @{ Roles = [string[]]$roles; RestsOn = [string[]]@($given | ForEach-Object { $_['RestsOn'] } | Select-Object -Unique) }
+}
+
+function Get-HostSystemRoot {
+    # The host's Windows folder as its registry holds it, or $null (the
+    # knowledge base at daee857a, catalogued; the form it takes is not held).
+    # Pure.
+    param([hashtable]$Software)
+    return (Get-ValueData -Hive $Software -Place 'Microsoft\Windows NT\CurrentVersion|SystemRoot')
 }
 #endregion FUNCTIONS: HostFacts
 
@@ -15010,7 +20559,8 @@ function New-EventRecord {
         #   EventXML/User           nested user data, the path below the user data's root;
         #   EventXML/@Name          an attribute, after @
         #   ProcessingErrorData/... what stands in place of the event's own data where it could not be rendered
-        #   Header/ProcessId, Header/UserId   two values of the record's header
+        #   Header/ProcessId, Header/UserId   two values of the record's header;
+        #   Header/Level, Header/Keywords     two more, on the kinds $HeaderFields names
         # A payload '', and one whose EventData is '', have no field.
         Fields       = $Fields
         Time         = $Time         # DateTime (Utc) or $null: TimeCreated, when the record was written
@@ -15050,7 +20600,12 @@ function New-Occurrence {
 }
 
 function New-Row {
-    # One row of the timeline. The three given are never empty.
+    # One row of the timeline. The three given are never empty. Two kinds of
+    # row have one key more, never both: one of several attempts Attempts
+    # (Join-AttemptRun), and of a logon that got in directly after refused
+    # ones RefusedBefore (Add-RefusedBefore). So a run of 180,000 rows does not
+    # pay for them: a hashtable of more than 26 keys takes twice the memory
+    # (measured in PowerShell 7).
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([string[]]$Actions, [object[]]$Records, [object[]]$Traces)
@@ -15078,15 +20633,40 @@ function New-Row {
         AttributionBasis = ''           # string: 'definitive', 'active window' or 'not determined'; never '' when written
         AttributionNote  = ''           # string: the reason of 'not determined', without its brackets, else ''
         ActiveWindows    = $NoStrings   # string[]: the active windows' names, W1 on
-        # By 2-correlator and stage 3:
-        Matches          = $NoObjects   # object[] of @{ Name; Addition; Criticality; Techniques }: strings, Techniques string[]
-        # By stage 3:
-        Criticality      = '6 not stated' # string
-        Tactics          = $NoStrings   # string[]
-        Techniques       = $NoStrings   # string[]
+        # By 3-indicators/match and 2-correlator, then put in order by 3-indicators/case-and-order:
+        Matches          = $NoObjects   # object[] (New-Match), the strongest first
+        # By 3-indicators/match:
+        Untested         = $NoObjects   # object[] of @{ RecordKind; Field; Count; Set }: the fields for which, most often left out,
+                                        # indicators were not tested, how many, and their set in $Run.UntestedSets, 'U1' on
+        # By 3-techniques:
+        Techniques       = $NoStrings   # string[]: the cell's parts, 'T1021.001 Remote Services: Remote Desktop Protocol'
+        Tactics          = $NoStrings   # string[]: the cell's parts, 'TA0008 Lateral Movement'
+        # By 3-criticality:
+        Criticality      = '6 not stated' # string: one of $CriticalityLevels
+        # By 3-noise:
         DroppedBy        = ''           # string: the noise rule that sends it to the noise file, else ''
         # By every step, through Add-RowCaveat alone:
         Caveats          = $NoStrings   # string[]
+    }
+}
+
+function New-Match {
+    # What a row says of one indicator, case indicator or condition over
+    # several actions that it met. One object a run for each, shared by every
+    # row that has it, so never changed after: the first of a row's matches is
+    # replaced by a copy with its Addition.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Name, [string]$Indicator, [string]$Behaviour, [string]$Criticality, [string[]]$Techniques = @())
+    return @{
+        Name        = $Name        # string: what the cell shows: an indicator's title, 'case indicator: <value>', a condition's name
+        Indicator   = $Indicator   # string: its key in $Indicators, since a title can stand on several; '' for the other two
+        Behaviour   = $Behaviour   # string: what the knowledge base says it is a sign of, '' where it states nothing; a condition's
+                                   # own name; '' for a case indicator
+        Addition    = ''           # string: what it adds to the row's Descriptor, by 3-indicators/case-and-order: on a row's first
+                                   # match alone
+        Criticality = $Criticality # string: one of $CriticalityLevels
+        Techniques  = $Techniques  # string[]: a condition's own, by ID; @() for an indicator, whose ties are found by Indicator
     }
 }
 
@@ -15159,9 +20739,11 @@ function New-HostSpan {
         EndBecause   = ''
         StartKnown   = $false    # bool: whether the end is recorded; where not, its row gets a caveat
         EndKnown     = $false
-        StartOutside = $false    # bool: whether that end rests on a record outside the date window
+        StartOutside = $false    # bool: whether StartRecord, or EndRecord, is outside the date window
         EndOutside   = $false
-        LogonRow     = $null     # hashtable or $null: its logon session's; a dropped one takes the active window out of attribution
+        StartRecord  = $null     # hashtable or $null: the event record behind Start, the one its time is of; $null where Start is
+        EndRecord    = $null
+        LogonRow     = $null     # hashtable or $null: its logon session's
     }
 }
 
@@ -15228,12 +20810,13 @@ function Add-RowCaveat {
 }
 
 function Test-TableReference {
-    # Whether stage 2's tables hold together: every name one takes from
-    # another is defined there, and no row says what a step could only answer
-    # by silently tying or dating nothing. -Tables: each table's name to its
-    # value, all in their shapes (Assert-TableShape). A List[object] of
-    # problems, each naming the table, the row and the name; empty where all
-    # hold. Names compare with their case. Pure.
+    # Whether the tables of stages 2 and 3 hold together: every name one
+    # takes from another is defined there, and no row says what a step could
+    # only answer by silently tying or dating nothing. -Tables: each table's
+    # name to its value, all in their shapes (Assert-TableShape). A
+    # List[object] of problems, each naming the table, the row and the name,
+    # of stage 3's tables the table and the name; empty where all hold. Names
+    # compare with their case. Pure.
     param([hashtable]$Tables)
     $problems = New-Object 'System.Collections.Generic.List[object]'
 
@@ -15243,7 +20826,9 @@ function Test-TableReference {
         @('BroaderActions', 'Narrower', 'Broader'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
         @('WrittenAt', 'Action', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
-        @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name')
+        @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
+        @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
+        @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value')
     )
     foreach ($unique in $uniqueFields) {
         $tableName = $unique[0]
@@ -15322,7 +20907,14 @@ function Test-TableReference {
         @('GroupConditions', 'Action', 'kind of action', $false), @('GroupConditions', 'RecordKind', 'record kind', $false),
         @('DescriptorPieces', 'Action', 'kind of action', $false), @('DescriptorPieces', 'RecordKind', 'record kind', $false),
         @('DetailFields', 'Action', 'kind of action', $false), @('DetailFields', 'RecordKind', 'record kind', $false),
-        @('OwnDetailFields', 'Action', 'kind of action', $false), @('OwnDetailFields', 'RecordKind', 'record kind', $false)
+        @('OwnDetailFields', 'Action', 'kind of action', $false), @('OwnDetailFields', 'RecordKind', 'record kind', $false),
+        @('OwnDescriptorPieces', 'Action', 'kind of action', $false), @('OwnDescriptorPieces', 'RecordKind', 'record kind', $false),
+        @('OwnDetailOrder', 'Action', 'kind of action', $false), @('OwnDetailOrder', 'RecordKind', 'record kind', $false),
+        @('DataParts', 'RecordKind', 'own record kind', $false), @('ClockFields', 'RecordKind', 'own record kind', $false),
+        @('ValueMeanings', 'RecordKind', 'record kind', $false),
+        @('AttemptRuns', 'Action', 'kind of action', $false), @('AttemptRuns', 'RecordKind', 'record kind', $false), @('AttemptRuns', 'EndedBy', 'record kind', $false),
+        @('AttemptRuns', 'Anonymous', 'record kind', $false),
+        @('AttemptLabels', 'Action', 'kind of action', $false)
     )
     foreach ($reference in $references) {
         $tableName, $field, $what, $emptyAllowed = $reference
@@ -15445,26 +21037,152 @@ function Test-TableReference {
             $problems.Add(('table WindowEdges row {0}: a logon ID goes with ''logon session'' and with nothing else' -f $rowNumber))
         }
     }
-    $pieceTexts = New-Object 'System.Collections.Generic.Dictionary[string, string]'
-    $rowNumber = 0
-    foreach ($row in $Tables['DescriptorPieces']) {
-        $rowNumber++
-        if (($row['Text'].Length - $row['Text'].Replace('{}', '').Length) -ne 2) {
-            $problems.Add(('table DescriptorPieces row {0} field Text: one {{}} expected in ''{1}''' -f $rowNumber, $row['Text']))
+    foreach ($tableName in 'DescriptorPieces', 'OwnDescriptorPieces') {
+        $pieceTexts = New-Object 'System.Collections.Generic.Dictionary[string, string]'
+        $rowNumber = 0
+        foreach ($row in $Tables[$tableName]) {
+            $rowNumber++
+            if (($row['Text'].Length - $row['Text'].Replace('{}', '').Length) -ne 2) {
+                $problems.Add(('table {0} row {1} field Text: one {{}} expected in ''{2}''' -f $tableName, $rowNumber, $row['Text']))
+            }
+            $piece = '{0}, piece {1}' -f $row['Action'], $row['Piece']
+            $said = '{0}|{1}' -f $row['InsteadOfLabel'], $row['Text']
+            if (-not $pieceTexts.ContainsKey($piece)) { $pieceTexts[$piece] = $said }
+            if ($pieceTexts[$piece] -cne $said) {
+                $problems.Add(('table {0} row {1}: {2} has two texts' -f $tableName, $rowNumber, $piece))
+            }
         }
-        $piece = '{0}, piece {1}' -f $row['Action'], $row['Piece']
-        $said = '{0}|{1}' -f $row['InsteadOfLabel'], $row['Text']
-        if (-not $pieceTexts.ContainsKey($piece)) { $pieceTexts[$piece] = $said }
-        if ($pieceTexts[$piece] -cne $said) {
-            $problems.Add(('table DescriptorPieces row {0}: {1} has two texts' -f $rowNumber, $piece))
+    }
+
+    # Stage 3: 3-evaluator/forms. What each table defines, once each: the
+    # table, its field, and what its names are.
+    foreach ($defines in @(
+            @('Indicators', 'Indicator', 'indicator'), @('DetectionRules', 'Rule', 'detection rule'), @('RuleSets', 'Set', 'rule set'),
+            @('Techniques', 'Technique', 'technique'), @('Tactics', 'Tactic', 'tactic'), @('TieStrengths', 'Strength', 'strength'),
+            @('NoiseRules', 'Name', 'noise rule'), @('GapStatements', 'Items', 'gap with a statement')
+        )) {
+        $tableName, $field, $what = $defines
+        $defined[$what] = New-Object 'System.Collections.Generic.HashSet[string]'
+        foreach ($row in $Tables[$tableName]) {
+            foreach ($name in $row[$field]) {
+                if (-not $defined[$what].Add($name)) { $problems.Add(('table {0}: ''{1}'' is given twice' -f $tableName, $name)) }
+            }
+        }
+    }
+    foreach ($what in 'level', 'role', 'knowledge gap', 'condition of the run') { $defined[$what] = New-Object 'System.Collections.Generic.HashSet[string]' }
+    foreach ($level in $Tables['CriticalityLevels']) { $null = $defined['level'].Add($level) }
+    foreach ($role in $Tables['HostRoleWords']) { $null = $defined['role'].Add($role) }
+    foreach ($word in $Tables['GapConditionWords']) { $null = $defined['condition of the run'].Add($word) }
+    foreach ($row in $Tables['KnowledgeGaps']) { $null = $defined['knowledge gap'].Add($row['Item']) }
+    $defined['kind of record'] = $defined['record kind']
+    $metBy = 'kind of record, kind of action or condition of the run'
+    $defined[$metBy] = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($name in @($defined['kind of record']) + @($defined['kind of action']) + $Tables['GapConditionWords']) { $null = $defined[$metBy].Add($name) }
+
+    # Table, field, what the field names, and the one word that names nothing.
+    # A name not defined is said once a table.
+    foreach ($reference in @(
+            @('IndicatorTests', 'Indicator', 'indicator', $null), @('ProgramNames', 'Indicator', 'indicator', $null),
+            @('IndicatorsLeftOut', 'Indicator', 'indicator', $null),
+            @('Indicators', 'Rule', 'detection rule', ''), @('DetectionRules', 'Set', 'rule set', $null),
+            @('TechniqueTies', 'Technique', 'technique', $null), @('GroupConditions', 'Techniques', 'technique', $null),
+            @('TechniqueTies', 'Serves', 'tactic', 'none'), @('Techniques', 'Tactics', 'tactic', $null),
+            @('TechniqueTies', 'Strength', 'strength', $null),
+            @('Indicators', 'Criticality', 'level', $null), @('GroupConditions', 'Criticality', 'level', $null), @('ActionLevels', 'Criticality', 'level', $null),
+            @('TechniqueTies', 'Roles', 'role', $null), @('ActionLevels', 'Roles', 'role', $null),
+            @('HostRoleTests', 'Roles', 'role', $null), @('NoiseRules', 'Roles', 'role', $null),
+            @('HostRoleTests', 'Releases', 'release', $null),
+            @('ActionLevels', 'Action', 'kind of action', $null), @('NoiseRules', 'Actions', 'kind of action', $null),
+            @('IndicatorTests', 'Kinds', 'kind of record', $null), @('ProgramFields', 'RecordKind', 'kind of record', $null),
+            @('SharedFieldNames', 'RecordKind', 'kind of record', $null), @('HexadecimalFields', 'RecordKind', 'kind of record', $null),
+            @('EmptyMeansNotRecorded', 'RecordKind', 'kind of record', $null), @('HeaderFields', 'RecordKind', 'kind of record', $null),
+            @('NoiseRules', 'Kinds', 'kind of record', $null), @('NoiseContext', 'Rule', 'noise rule', $null), @('NoiseContext', 'RecordKind', 'kind of record', ''),
+            @('GapStatements', 'Items', 'knowledge gap', $null), @('GapStatements', 'Met', $metBy, $null),
+            @('GapConditionValues', 'Word', 'condition of the run', $null), @('GapConditionValues', 'RecordKind', 'kind of record', '')
+        )) {
+        $tableName, $field, $what, $nothing = $reference
+        $said = New-Object 'System.Collections.Generic.HashSet[string]'
+        foreach ($row in $Tables[$tableName]) {
+            foreach ($name in $row[$field]) {
+                if ($defined[$what].Contains($name) -or $name -ceq $nothing) { continue }
+                if ($said.Add($name)) { $problems.Add(('table {0}: no {1} ''{2}''' -f $tableName, $what, $name)) }
+            }
+        }
+    }
+    foreach ($row in $Tables['TechniqueTies']) {
+        $what = 'kind of record'
+        if ($row['Of'] -ceq 'indicator') {
+            $what = 'indicator'
+            if ($row['Clauses'].Count -gt 0 -or $row['Roles'].Count -gt 0 -or $row['FromOtherHost']) {
+                $problems.Add(('table TechniqueTies: a test, a role or a scope for the indicator ''{0}''' -f $row['Subject']))
+            }
+        }
+        if (-not $defined[$what].Contains($row['Subject'])) { $problems.Add(('table TechniqueTies: no {0} ''{1}''' -f $what, $row['Subject'])) }
+    }
+    # An action has one level a role; a row with no role is of every one.
+    $rated = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($row in $Tables['ActionLevels']) {
+        $roles = $row['Roles']
+        if ($roles.Count -eq 0) { $roles = $Tables['HostRoleWords'] }
+        foreach ($role in $roles) {
+            if (-not $rated.Add($row['Action'] + "`n" + $role)) {
+                $problems.Add(('table ActionLevels: two levels for ''{0}'' on a {1}' -f $row['Action'], $role))
+                break
+            }
+        }
+    }
+    foreach ($row in $Tables['NoiseRules']) {
+        if ($row['Grade'] -cin @('inferred', 'opinion') -and $row['Caveat'] -ceq '') { $problems.Add(('table NoiseRules: no caveat for ''{0}''' -f $row['Name'])) }
+    }
+    foreach ($row in $Tables['NoiseContext']) {
+        # Which of Field, RecordKind and RecordField each word of Needs reads.
+        $given = @($row['Field'], $row['RecordKind'], $row['RecordField'] | ForEach-Object { [int]($_ -cne '') }) -join ''
+        $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon beside' = @('111'); 'a dropped logon' = @('100') }
+        if ($read[$row['Needs']] -cnotcontains $given) {
+            $problems.Add(('table NoiseContext: ''{0}'' of ''{1}'': a Field, a RecordKind or a RecordField missing, or given where it says nothing' -f $row['Needs'], $row['Rule']))
+        }
+    }
+
+    $rowNumber = 0
+    foreach ($row in $Tables['GapConditionValues']) {
+        $rowNumber++
+        $named = @($row['RecordKind'], $row['Field'], $row['Folder'] | ForEach-Object { [int]($_ -cne '') }) -join ''
+        if ($named -cnotin @('110', '001')) {
+            $problems.Add(('table GapConditionValues row {0}: a kind of record with its field, or a folder' -f $rowNumber))
+        }
+    }
+
+    # That a table is whole: each line came with the piece that landed it.
+    # Stage 3: 3-indicators-table. Every one of $Indicators has a row in
+    # $IndicatorTests or $ProgramNames, or in $IndicatorsLeftOut.
+    $testedIndicators = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($tableName in 'IndicatorTests', 'ProgramNames', 'IndicatorsLeftOut') {
+        foreach ($row in $Tables[$tableName]) { $null = $testedIndicators.Add($row['Indicator']) }
+    }
+    foreach ($row in $Tables['Indicators']) {
+        if (-not $testedIndicators.Contains($row['Indicator'])) { $problems.Add(('table IndicatorTests: no test for ''{0}''' -f $row['Indicator'])) }
+    }
+    # Stage 3: 3-noise-table. Every one of $ActionKinds has a row in
+    # $ActionLevels.
+    $levelledActions = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($row in $Tables['ActionLevels']) { $null = $levelledActions.Add($row['Action']) }
+    foreach ($row in $Tables['ActionKinds']) {
+        if (-not $levelledActions.Contains($row['Name'])) { $problems.Add(('table ActionLevels: no level for ''{0}''' -f $row['Name'])) }
+    }
+    # Stage 3: 5-overview/gaps. Every item of $KnowledgeGaps is in a row of
+    # $GapStatements.
+    foreach ($row in $Tables['KnowledgeGaps']) {
+        if (-not $defined['gap with a statement'].Contains($row['Item'])) {
+            $problems.Add(('table GapStatements: no statement for the knowledge gap ''{0}''' -f $row['Item']))
         }
     }
     return ,$problems
 }
 
 function Assert-TableReference {
-    # Throws, naming every problem, unless stage 2's tables hold together
-    # (Test-TableReference). Called once their shapes have been checked.
+    # Throws, naming every problem, unless the tables of stages 2 and 3 hold
+    # together (Test-TableReference). Called once their shapes have been
+    # checked.
     $problems = Test-TableReference -Tables @{
         EventsToRead = $EventsToRead; ReadableReleases = $ReadableReleases
         RecordKinds = $RecordKinds; RecordKindTests = $RecordKindTests; TimeFields = $TimeFields
@@ -15474,9 +21192,21 @@ function Assert-TableReference {
         FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
+        OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields
+        ValueMeanings = $ValueMeanings
+        AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels
+        # Stage 3: 3-evaluator/forms
+        CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; KnowledgeGaps = $KnowledgeGaps
+        Indicators = $Indicators; IndicatorTests = $IndicatorTests; ProgramNames = $ProgramNames; IndicatorsLeftOut = $IndicatorsLeftOut
+        DetectionRules = $DetectionRules; RuleSets = $RuleSets
+        ProgramFields = $ProgramFields; SharedFieldNames = $SharedFieldNames; HexadecimalFields = $HexadecimalFields
+        EmptyMeansNotRecorded = $EmptyMeansNotRecorded; HeaderFields = $HeaderFields
+        TechniqueTies = $TechniqueTies; Techniques = $Techniques; Tactics = $Tactics; TieStrengths = $TieStrengths
+        ActionLevels = $ActionLevels; HostRoleTests = $HostRoleTests; NoiseRules = $NoiseRules; NoiseContext = $NoiseContext; GapStatements = $GapStatements
+        GapConditionWords = $GapConditionWords; GapConditionValues = $GapConditionValues
     }
     if ($problems.Count -gt 0) {
-        throw ("the tables of stage 2 do not hold together:`n" + ($problems.ToArray() -join "`n"))
+        throw ("the tables do not hold together:`n" + ($problems.ToArray() -join "`n"))
     }
 }
 
@@ -15559,6 +21289,89 @@ function ConvertFrom-EventPayload {
         if (-not ($isEventData -and $section.Value -ceq '')) { Add-PayloadNode -Fields $fields -Path $section.Key -Node $section.Value }
     }
     return ,$fields
+}
+
+function Add-DataPart {
+    # The values a record's one unnamed text holds, each put with its fields
+    # under a name of its own; the text stays. -Parts: a row of $DataParts.
+    # Nothing is added where the text does not parse whole, where it does so in
+    # two ways, or where the record has a field of such a name.
+    param($Fields, [hashtable]$Parts)
+    if (-not $Fields.ContainsKey('Data') -or $Fields['Data'] -isnot [string]) { return }
+    $text = $Fields['Data']
+    $found = [System.Collections.Generic.List[object]]::new() # @(name, value)
+    if ($Parts['Names'].Count -gt 0) {
+        $from = [System.Collections.Generic.List[int]]::new()
+        foreach ($name in $Parts['Names']) {
+            $pair = "`t" + $name + '='
+            $at = $text.IndexOf($pair, [System.StringComparison]::Ordinal)
+            if ($at -lt 0 -or $text.IndexOf($pair, $at + 1, [System.StringComparison]::Ordinal) -ge 0) { return }
+            if ($from.Count -gt 0 -and $at -lt $from[$from.Count - 1]) { return }
+            $from.Add($at)
+        }
+        $breaks = [char[]]"`r`n"
+        for ($i = 0; $i -lt $from.Count; $i++) {
+            # A value's own line breaks at its end cannot be told from those the
+            # text puts between its pairs: neither is kept.
+            $end = $text.Length
+            if ($i + 1 -lt $from.Count) { $end = $from[$i + 1] }
+            $start = $from[$i] + $Parts['Names'][$i].Length + 2
+            $found.Add(@($Parts['Names'][$i], $text.Substring($start, $end - $start).TrimEnd($breaks)))
+        }
+        $ahead = $text.Substring(0, $from[0])
+        if ($Parts['After'] -cne '') {
+            # What stands before the pairs says where the last one's value ends.
+            if (-not $ahead.EndsWith(', ', [System.StringComparison]::Ordinal)) { return }
+            $value = $ahead.Substring(0, $ahead.Length - 2).TrimEnd($breaks)
+            $last = $found[$found.Count - 1]
+            if (-not $last[1].StartsWith($value, [System.StringComparison]::Ordinal)) { return }
+            $rest = $last[1].Substring($value.Length).TrimStart($breaks)
+            if (-not $rest.StartsWith(', ', [System.StringComparison]::Ordinal)) { return }
+            $last[1] = $value
+            $found.Add(@($Parts['After'], $rest.Substring(2)))
+        } elseif ($ahead -cne ($found[0][1] + ', ' + $found[1][1] + ', ')) { return }
+    } else {
+        # Read from either end, a text of one meaning gives the same values.
+        $options = [System.Text.RegularExpressions.RegexOptions]'CultureInvariant, Singleline'
+        $limit = [TimeSpan]::FromMilliseconds($PatternTimeLimit)
+        try {
+            $match = [regex]::Match($text, $Parts['Pattern'], $options, $limit)
+            if (-not $match.Success) { return }
+            $other = [regex]::Match($text, $Parts['Pattern'], ($options -bor [System.Text.RegularExpressions.RegexOptions]::RightToLeft), $limit)
+        } catch [System.Text.RegularExpressions.RegexMatchTimeoutException] { return }
+        foreach ($name in [regex]::new($Parts['Pattern']).GetGroupNames()) {
+            if ($name -ceq '0') { continue }
+            if ($match.Groups[$name].Value -cne $other.Groups[$name].Value) { return }
+            $found.Add(@($name, $match.Groups[$name].Value))
+        }
+    }
+    foreach ($pair in $found) { if ($Fields.ContainsKey($pair[0])) { return } }
+    foreach ($pair in $found) { $Fields[$pair[0]] = $pair[1] }
+}
+
+function Add-ClockStep {
+    # By how much and which way a record says the host's clock was set, as its
+    # field ClockStep; none where either time cannot be read. -ClockField: a
+    # row of $ClockFields. The two are of one record and one zone, so their
+    # difference holds whatever that zone is.
+    param([hashtable]$Record, [hashtable]$ClockField)
+    $noUtcFields = [System.Collections.Generic.HashSet[string]]::new()
+    $times = foreach ($field in $ClockField['Before'], $ClockField['After']) {
+        if (-not $Record['Fields'].ContainsKey($field)) { return }
+        $read = Get-RecordTime -Record $Record -RecordKind $ClockField['RecordKind'] -Field $field -UtcFields $noUtcFields
+        if ($null -eq $read['Time']) { return }
+        $read['Time']
+    }
+    $ticks = $times[1].Ticks - $times[0].Ticks
+    if ($ticks -eq 0) { $text = 'clock not moved' }
+    else {
+        $text = $(if ($ticks -gt 0) { 'set forward by ' } else { 'set back by ' })
+        $size = [TimeSpan]::FromTicks([Math]::Abs($ticks))
+        if ($size.Days -gt 0) { $text += '{0} {1} ' -f $size.Days, $(if ($size.Days -eq 1) { 'day' } else { 'days' }) }
+        if ($size.Ticks -lt [TimeSpan]::TicksPerMillisecond) { $text += 'less than 1 ms' }
+        else { $text += $size.ToString('hh\:mm\:ss\.fff', [System.Globalization.CultureInfo]::InvariantCulture) }
+    }
+    $Record['Fields']['ClockStep'] = $text
 }
 
 function New-KindIndex {
@@ -15732,7 +21545,7 @@ function Get-HeldTrace {
 function Get-RecordTime {
     # One time of a record as @{ Time; KnownUtc; Label }: TimeCreated, or a
     # field of its payload under its event's own kind (-RecordKind). Time is
-    # $null where the field is left out, repeated, or in none of the three
+    # $null where the field is left out, repeated, or in none of the four
     # forms, and of kind Utc only where -UtcFields holds it: the text never
     # decides the zone, a Z in it included. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, $UtcFields)
@@ -15750,6 +21563,15 @@ function Get-RecordTime {
         # records read; whether always so is an open question) and Sysmon's
         # UtcTime (seen in --fj output of 2026.10.2).
         $forms = [string[]]@('yyyy-MM-dd HH:mm:ss.fffffff', "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", 'yyyy-MM-dd HH:mm:ss.fff')
+        # An unclean stop's Binary, 64 bytes: a Windows SYSTEMTIME in the
+        # host's local time, then the same moment in UTC, the one taken.
+        if ($text -is [string] -and $text -match '\A[0-9A-F]{2}(?:-[0-9A-F]{2}){63}\z') {
+            $bytes = $text.Split('-')
+            # Year, month, day of the week, day, hour, minute, second and
+            # millisecond, the low byte of each first.
+            $parts = @(foreach ($i in 16, 18, 20, 22, 24, 26, 28, 30) { [Convert]::ToInt32($bytes[$i + 1] + $bytes[$i], 16) })
+            $text = '{0:d4}-{1:d2}-{3:d2} {4:d2}:{5:d2}:{6:d2}.{7:d3}' -f $parts
+        }
         $parsed = [DateTime]::MinValue
         if ($text -is [string] -and [DateTime]::TryParseExact($text, $forms, [System.Globalization.CultureInfo]::InvariantCulture,
                 [System.Globalization.DateTimeStyles]::None, [ref]$parsed)) { $time = $parsed }
@@ -15806,6 +21628,9 @@ function Invoke-RecordKind {
         if (-not $payloadTimes.ContainsKey($kind)) { $payloadTimes[$kind] = New-Object 'System.Collections.Generic.HashSet[string]' }
         $null = $payloadTimes[$kind].Add($row['Field'])
     }
+    $headerValues = Group-TableRow -Rows $HeaderFields -Field 'RecordKind'
+    $dataParts = Group-TableRow -Rows $DataParts -Field 'RecordKind'
+    $clockFields = Group-TableRow -Rows $ClockFields -Field 'RecordKind'
     $serializer = New-PayloadSerializer
     $records = New-Object 'System.Collections.Generic.List[object]'
     $recordsByKind = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]'
@@ -15836,7 +21661,8 @@ function Invoke-RecordKind {
             # Get-ErrorMessage's place, once this is merged onto main.
             throw ("the payload of a record cannot be read`n{0} line {1}`n{2}" -f $read['OutputFile'], $read['Line'], (Get-ErrorMessage $_.Exception))
         }
-        if ($values.ContainsKey('ProcessId')) { $fields['Header/ProcessId'] = [string]$values['ProcessId'] }
+        # EvtxECmd's --json writes 0 for a record that holds none, as for a real 0.
+        if ($values.ContainsKey('ProcessId') -and [string]$values['ProcessId'] -cne '0') { $fields['Header/ProcessId'] = [string]$values['ProcessId'] }
         if ($values.ContainsKey('UserId')) { $fields['Header/UserId'] = [string]$values['UserId'] }
         $recordNumber = [long]-1
         if ($values.ContainsKey('RecordNumber')) { $recordNumber = [long]$values['RecordNumber'] }
@@ -15851,8 +21677,14 @@ function Invoke-RecordKind {
         foreach ($kind in $record['Kinds']) {
             if (-not $recordsByKind.ContainsKey($kind)) { $recordsByKind[$kind] = [System.Collections.Generic.List[object]]::new() }
             $recordsByKind[$kind].Add($record)
+            if (-not $headerValues.ContainsKey($kind)) { continue }
+            foreach ($row in $headerValues[$kind]) {
+                if ($values.ContainsKey($row['Value'])) { $fields['Header/' + $row['Value']] = [string]$values[$row['Value']] }
+            }
         }
         $ownKind = $record['Kinds'][0]
+        if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $fields -Parts $dataParts[$ownKind][0] }
+        if ($clockFields.ContainsKey($ownKind)) { Add-ClockStep -Record $record -ClockField $clockFields[$ownKind][0] }
         if (-not $payloadTimes.ContainsKey($ownKind)) { continue }
         foreach ($field in $payloadTimes[$ownKind]) {
             if (-not $fields.ContainsKey($field)) { continue }
@@ -16869,10 +22701,12 @@ function Group-ActionRecord {
             if ($rule['Basis'] -ceq 'identifier') { $identifierRules.Add($rule) } else { $seedRules.Add($rule) }
         }
     }
-    # A kind of record with no place in the seed order (0) seeds last.
+    # A kind of record with no place in the seed order (0) seeds last; of one
+    # event's kinds the narrower first, whose trace says more of the record.
     $seedOrder = @()
     if ($Traces.ContainsKey($Action)) {
-        $seedOrder = @($Traces[$Action] | Sort-Object -Property { $_['SeedPlace'] -eq 0 }, { $_['SeedPlace'] }, { $_['RecordKind'] })
+        $seedOrder = @($Traces[$Action] | Sort-Object -Property { $_['SeedPlace'] -eq 0 }, { $_['SeedPlace'] },
+                { $_['RecordKind'] -creplace '(?<= \d+) .*\z', '' }, { -$_['RecordKind'].Length }, { $_['RecordKind'] })
     }
     foreach ($trace in $seedOrder) {
         $ofKind = [System.Collections.Generic.List[object]]::new()
@@ -17931,7 +23765,8 @@ function Get-RowPlacement {
 
 function Get-RecordCount {
     # Each record the reader handed on, counted once (ADR 0003): @{ HandedOn;
-    # InRows; NotInRows }, NotInRows each of six reasons to its count. A record
+    # InRows; NotInRows; Dropped }, NotInRows each of six reasons to its count,
+    # Dropped 0: of InRows, those whose every row a noise rule then drops. A record
     # in no row takes the first reason that fits. The last two, for one that
     # only adds to an action, part by whether a join rule of the action's group
     # names one of its kinds. A record in no row that shows an action alone and
@@ -17994,7 +23829,7 @@ function Get-RecordCount {
             $notInRows['no tie to its action is held']++
         }
     }
-    return @{ HandedOn = $Records.Count + $NoKindRecords; InRows = $inRows.Count; NotInRows = $notInRows }
+    return @{ HandedOn = $Records.Count + $NoKindRecords; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
 }
 
 function Test-RecordAccount {
@@ -18244,6 +24079,8 @@ function Find-TaskChange {
     # the order cannot be told, as where one of the task's changes or
     # deletions has no time that can be read. ChangedBy, on the entry: the
     # record that dates the change, its first, where Record says who made it.
+    # UpdateAlone: whether the change is an update, with no creation of the task
+    # at most -BesideSeconds before it that no deletion followed.
     # -Occurrences: over all records, by action. A List[object], an entry a
     # row. Pure.
     param($Rows, $Occurrences, [int]$BesideSeconds, [hashtable]$HostClock)
@@ -18267,6 +24104,8 @@ function Find-TaskChange {
             $entry = New-PlacedRecord -Record $first -HostClock $HostClock
             $entry['Naming'] = $naming
             $entry['Deleted'] = $action -ceq 'scheduled task deleted'
+            $entry['Created'] = $action -ceq 'scheduled task created'
+            $entry['Updated'] = $action -ceq 'scheduled task updated'
             if (-not $byTask.ContainsKey($task)) { $byTask[$task] = [System.Collections.Generic.List[object]]::new() }
             $byTask[$task].Add($entry)
         }
@@ -18301,7 +24140,21 @@ function Find-TaskChange {
                 $naming = $other['Naming']
             }
         }
-        $entry = @{ Record = $change['Record']; RecordKind = $change['Record']['Kinds'][0]; Via = $TaskChangeVia; Brings = $NoStrings; ChangedBy = $change['Record'] }
+        $updateAlone = $change['Updated']
+        if ($updateAlone) {
+            $created = [long]-1
+            $deleted = [long]-1
+            foreach ($other in $byTask[$task]) {
+                if ($other['First'] -gt $change['First']) { continue }
+                if ($other['Created']) { $created = [Math]::Max($created, $other['First']) }
+                if ($other['Deleted']) { $deleted = [Math]::Max($deleted, $other['First']) }
+            }
+            $updateAlone = $created -lt 0 -or $deleted -ge $created -or $change['First'] - $created -gt $BesideSeconds * [TimeSpan]::TicksPerSecond
+        }
+        $entry = @{
+            Record = $change['Record']; RecordKind = $change['Record']['Kinds'][0]; Via = $TaskChangeVia; Brings = $NoStrings
+            ChangedBy = $change['Record']; UpdateAlone = $updateAlone
+        }
         if ($null -ne $naming) {
             $entry['Record'] = $naming
             $entry['RecordKind'] = $naming['Kinds'][0]
@@ -18409,11 +24262,14 @@ function Get-HostValueMeaning {
 }
 
 function Test-OwnHostName {
-    # Whether a name is the examined host's own: the host facts' Name, or
-    # localhost, which every host calls itself (RFC 6761); without case.
+    # Whether a name is the examined host's own: the host facts' Name, that
+    # name as its computer account has it, with a $ after it, or localhost,
+    # which every host calls itself (RFC 6761); without case.
     param([string]$Name, $HostName)
-    return [string]::Equals($Name, 'localhost', [StringComparison]::OrdinalIgnoreCase) -or
-        [string]::Equals($Name, $HostName, [StringComparison]::OrdinalIgnoreCase)
+    if ([string]::Equals($Name, 'localhost', [StringComparison]::OrdinalIgnoreCase)) { return $true }
+    if ([string]::IsNullOrEmpty($HostName)) { return $false }
+    return [string]::Equals($Name, $HostName, [StringComparison]::OrdinalIgnoreCase) -or
+        [string]::Equals($Name, $HostName + '$', [StringComparison]::OrdinalIgnoreCase)
 }
 
 function Test-FieldNamesOtherHost {
@@ -18488,19 +24344,31 @@ function Get-RowHost {
 
     # The foundational records' traces: a side one states, the first in the
     # row's order, else 'either'. A domain controller stands as the
-    # destination of the host that asked it. A client edition can never be one
-    # and writes such records of its own groups too (seen on eight): local.
+    # destination of the host that asked it. A client edition can never be one:
+    # local. 'domain controller or local' is told by the host's role alone.
     $statedSide = ''
     $eitherSide = $false
+    $roleNotTold = $false # whether a record's side waits on a role that is not told
     foreach ($trace in $Row['Traces']) {
         if ($trace['Part'] -cne 'foundational' -or $trace['Side'] -ceq 'local') { continue }
         if ($trace['Side'] -ceq 'either') { $eitherSide = $true; continue }
-        if ($trace['Side'] -ceq 'domain controller' -and (Test-ClientRelease -Release $HostFacts['Release'])) { continue }
+        $side = $trace['Side']
+        if ($side -clike 'domain controller*' -and (Test-ClientRelease -Release $HostFacts['Release'])) { continue }
+        if ($side -ceq 'domain controller or local') {
+            if ($HostFacts['Roles'] -cnotcontains 'domain controller') { continue }
+            if ($HostFacts['Roles'].Count -gt 1) { $roleNotTold = $true; continue }
+            $side = 'domain controller'
+        }
         if ($statedSide -cne '') { continue }
-        $statedSide = $trace['Side']
+        $statedSide = $side
         if ($statedSide -ceq 'domain controller') { $statedSide = 'destination' }
     }
-    if ($statedSide -ceq '' -and -not $eitherSide) { return $onOneHost }
+    if ($statedSide -ceq '' -and -not $eitherSide) {
+        if ($roleNotTold) {
+            $onOneHost['Caveats'] = [string[]]@('host: not determined whether the examined host is a domain controller, so not whether the group is a domain''s or its own')
+        }
+        return $onOneHost
+    }
 
     $sides = @{}
     foreach ($sideName in 'source', 'destination') {
@@ -18782,7 +24650,7 @@ function Get-LogonSession {
 function Invoke-LogonSession {
     # Keeps the logon sessions in $Run.LogonSessions. A logon outside the date
     # window has no row in the timeline: one is made of it and its hosts named,
-    # for its session alone, so it is never written, counted or dropped.
+    # for its session alone, so it is never written or counted.
     param([hashtable]$Run)
     if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['SpanOccurrences']) { return }
     $outside = [System.Collections.Generic.List[object]]::new()
@@ -18859,7 +24727,9 @@ function Invoke-RowAccount {
         }
         $row['Accounts'] = $account['Accounts']
         # A record that gives an account's SID alone: its name, once.
-        if (@($account['Accounts'] | Where-Object { $nameOfSid.ContainsKey($_) }).Count -gt 0) {
+        $givesSid = $false
+        foreach ($text in $account['Accounts']) { if ($nameOfSid.ContainsKey($text)) { $givesSid = $true; break } }
+        if ($givesSid) {
             $given = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
             $row['Accounts'] = [string[]]@(foreach ($text in $account['Accounts']) {
                 if ($nameOfSid.ContainsKey($text)) { $text = $nameOfSid[$text] }
@@ -19187,7 +25057,8 @@ function Test-UnreadRecordData {
 #   LogonKey the logon session it names (Get-LogonKey), '' for none; it
 #            reaches that one's linked pair's other too
 #   Reached  the logon sessions it reaches (Get-ActiveWindow's), for a logon session's mark
-#   Outside  whether it rests on a record outside the date window
+#   Record   the event record its time is of; $null where no action is there
+#   Outside  whether that record is outside the date window
 
 function Get-WrittenTime {
     # When a record was written, as a time. Its zone is not said here: that
@@ -19214,7 +25085,8 @@ function Get-EdgeMark {
     # An occurrence with no place marks nothing. Its first record is the one
     # that shows the action; the first record of LogonIdKind names the logon
     # session. OwnTime is Get-DatedOccurrence's; an occurrence without one is
-    # dated by when its first record was written. Pure.
+    # dated by when its first record was written. Record: the one the mark's
+    # time is of, and Outside is said of it. Pure.
     param([object[]]$Edges, $Occurrences)
     $marks = [System.Collections.Generic.List[object]]::new()
     foreach ($edge in $Edges) {
@@ -19223,11 +25095,13 @@ function Get-EdgeMark {
             if ($occurrence['OrderTicks'] -lt 0) { continue }
             $place = $occurrence['OrderTicks']
             $ownTime = $occurrence['OwnTime']
+            $dated = $occurrence['Records'][0]
             if ($null -ne $ownTime) {
-                $time = @{ Time = $ownTime['Time']; KnownUtc = $ownTime['KnownUtc']; Label = $ownTime['Label'] }
+                if ($null -ne $ownTime['DatedBy']) { $dated = $ownTime['DatedBy'] }
+                $time = @{ Time = $ownTime['Time']; KnownUtc = $ownTime['KnownUtc']; Label = $ownTime['Label']; AsWritten = $ownTime['AsWritten'] }
                 if ($ownTime['OrderTicks'] -ge 0) { $place = $ownTime['OrderTicks'] }
             } else {
-                $time = Get-WrittenTime -Record $occurrence['Records'][0]
+                $time = Get-WrittenTime -Record $dated
             }
             $logonKey = ''
             if ($edge['Reaches'] -ceq 'logon session') {
@@ -19240,7 +25114,7 @@ function Get-EdgeMark {
             $marks.Add(@{
                 Place = $place; Time = $time; Edge = $edge['Edge']; Because = $edge['Because']
                 Reaches = $edge['Reaches']; LogonKey = $logonKey; Reached = $NoObjects
-                Outside = ($occurrence['Records'][0]['Placement'] -ceq 'Outside')
+                Outside = ($dated['Placement'] -ceq 'Outside'); Record = $dated
             })
         }
     }
@@ -19301,6 +25175,7 @@ function Open-HostSpan {
     $span.StartBecause = $Mark['Because']
     $span.StartKnown = $Known
     $span.StartOutside = $Mark['Outside']
+    $span.StartRecord = $Mark['Record']
     return $span
 }
 
@@ -19314,6 +25189,7 @@ function Close-HostSpan {
     $Span.EndBecause = $Mark['Because']
     $Span.EndKnown = $Known
     $Span.EndOutside = $Mark['Outside']
+    $Span.EndRecord = $Mark['Record']
 }
 
 function Get-RunningPeriod {
@@ -19367,16 +25243,7 @@ function Get-ActiveWindow {
     $followedByKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($session in $Sessions) {
         if ($session['BootSpan'] -lt 0) { continue }
-        $windowsOwn = $false
-        foreach ($own in $WindowsOwnSids) {
-            if ($own['Test'] -ceq 'equals') {
-                $windowsOwn = $session['Sid'] -ceq $own['Sid']
-            } else {
-                $windowsOwn = $session['Sid'].StartsWith($own['Sid'], [System.StringComparison]::Ordinal)
-            }
-            if ($windowsOwn) { break }
-        }
-        if ($windowsOwn) { continue }
+        if ($null -ne (Test-WindowsOwnSid -Sid $session['Sid'] -OwnSids $WindowsOwnSids)) { continue }
         $key = Get-LogonKey -BootSpan $session['BootSpan'] -LogonId $session['LogonId']
         $twinKey = ''
         if ($null -ne $session['Twin']) { $twinKey = Get-LogonKey -BootSpan $session['Twin']['BootSpan'] -LogonId $session['Twin']['LogonId'] }
@@ -19394,7 +25261,7 @@ function Get-ActiveWindow {
             $marks.Add(@{
                 Place = $session['StartTicks']; Time = (Get-WrittenTime -Record $session['Logon'])
                 Edge = 'opens'; Because = 'logon'; Reaches = 'logon session'; LogonKey = ''; Reached = @($followed)
-                Outside = ($session['Logon']['Placement'] -ceq 'Outside')
+                Outside = ($session['Logon']['Placement'] -ceq 'Outside'); Record = $session['Logon']
             })
         }
         if ($session['EndKnown']) {
@@ -19404,7 +25271,7 @@ function Get-ActiveWindow {
             $marks.Add(@{
                 Place = $session['EndTicks']; Time = (Get-WrittenTime -Record $session['End'])
                 Edge = 'ends'; Because = 'logoff'; Reaches = 'logon session'; LogonKey = $key; Reached = @($followed)
-                Outside = ($session['End']['Placement'] -ceq 'Outside')
+                Outside = ($session['End']['Placement'] -ceq 'Outside'); Record = $session['End']
             })
         }
     }
@@ -19425,7 +25292,7 @@ function Get-ActiveWindow {
     # marks, To $null while no sleep is shown, AfterStop whether From is a
     # stop, so that the next start of the host is its start instead.
     $unseen = [System.Collections.Generic.List[object]]::new()
-    $unseen.Add(@{ From = @{ Place = $FirstTicks; Time = $null; Because = ''; Outside = $false }; To = $null; AfterStop = $false })
+    $unseen.Add(@{ From = @{ Place = $FirstTicks; Time = $null; Because = ''; Outside = $false; Record = $null }; To = $null; AfterStop = $false })
     foreach ($mark in $marks) {
         if ($mark['Reaches'] -ceq 'host') {
             $stops = $mark['Edge'] -ceq 'closes'
@@ -19455,7 +25322,7 @@ function Get-ActiveWindow {
             $asleep = $null -ne $last['To']
             if ($mark['Edge'] -ceq 'opens' -and -not $asleep -and -not $last['AfterStop']) { continue }
             if ($mark['Edge'] -cne 'opens' -or -not $asleep) { $unseen.Clear() }
-            $from = @{ Place = $mark['Place']; Time = $mark['Time']; Because = $mark['Because']; Outside = $mark['Outside'] }
+            $from = @{ Place = $mark['Place']; Time = $mark['Time']; Because = $mark['Because']; Outside = $mark['Outside']; Record = $mark['Record'] }
             if ($stops) { $from['Because'] = '' }
             $unseen.Add(@{ From = $from; To = $null; AfterStop = $stops })
             continue
@@ -19473,7 +25340,7 @@ function Get-ActiveWindow {
                     foreach ($stretch in $unseen) {
                         if ($null -ne $stretch['To'] -and $stretch['To']['Place'] -lt $notBefore) { continue }
                         $from = $stretch['From']
-                        if ($from['Place'] -lt $notBefore) { $from = @{ Place = $notBefore; Time = $null; Because = ''; Outside = $false } }
+                        if ($from['Place'] -lt $notBefore) { $from = @{ Place = $notBefore; Time = $null; Because = ''; Outside = $false; Record = $null } }
                         $followed['Window'] = Open-HostSpan -Kind 'active window' -Mark $from -Known $false -Session $followed['Session']
                         $windows.Add($followed['Window'])
                         $followed['State'] = 'active'
@@ -19498,7 +25365,7 @@ function Get-ActiveWindow {
             }
         }
     }
-    $inputEnd = @{ Place = $LastTicks; Time = $null; Because = ''; Outside = $false }
+    $inputEnd = @{ Place = $LastTicks; Time = $null; Because = ''; Outside = $false; Record = $null }
     foreach ($followed in $begun.Values) {
         if ($followed['State'] -ceq 'active') { Close-HostSpan -Span $followed['Window'] -Mark $inputEnd -Known $false }
     }
@@ -19691,6 +25558,29 @@ function Get-OpenWindowAttribution {
     }
 }
 
+function Test-AccountDiffers {
+    # Whether an account of the active windows open at one of several places
+    # had none at another. -OpenAtEach: int[] a place, positions in -Windows.
+    # One SID is one account, as Get-OpenWindowAttribution has it; an account
+    # not recorded is none. Pure.
+    param($Windows, $OpenAtEach)
+    $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new()
+    $different = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($open in $OpenAtEach) {
+        $accounts = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($position in $open) {
+            $account = $Windows[$position]['Account']
+            if ($account -ceq '') { continue }
+            $sid = ''
+            if ($null -ne $Windows[$position]['Session']) { $sid = $Windows[$position]['Session']['Sid'] }
+            if ($sid -cne '') { if ($nameOfSid.ContainsKey($sid)) { $account = $nameOfSid[$sid] } else { $nameOfSid[$sid] = $account } }
+            $null = $accounts.Add($account)
+        }
+        $null = $different.Add($accounts -join "`n")
+    }
+    return $different.Count -gt 1
+}
+
 function Get-WindowAttribution {
     # Attribution by active window (ADR 0011), for a row whose records name no
     # account: every account with an active window containing the row's place
@@ -19713,10 +25603,14 @@ function Get-WindowAttribution {
     # start, which would name who was active after a crash.
     # A scheduled task's run whose task's creation or last change is shown
     # (Find-TaskChange), by a record that names nobody, is placed there: it is
-    # put down to who was active then, never at the run, with a caveat.
+    # put down to who was active then, never at the run, with a caveat; to
+    # nobody where that change is an update alone, which the system may have
+    # made by itself.
     # A row whose time, or that change's, has several places on the clock
     # takes the active windows at each, with a caveat where they differ; not a
-    # row in -HostEdges, whose log settles its place (Limit-WrittenPlace).
+    # row in -HostEdges, whose log settles its place (Limit-WrittenPlace). So
+    # does a row of several attempts at the places of each, whose caveat is on
+    # the accounts alone: two active windows of one account are no difference.
     # -LogonRecordsFrom: the place of the input's first logon or logoff
     # record, -1 for none: a row before it that is in no active window says so.
     param($Rows, $ActiveWindows, [bool]$WrittenKnownUtc, [System.Collections.Generic.HashSet[string]]$HostEdges, [hashtable]$LockSeconds = @{},
@@ -19741,7 +25635,14 @@ function Get-WindowAttribution {
         if ($row['AttributionBasis'] -cne '') { continue }
         $place = $row['OrderTicks']
         $every = $null
-        if ($clockStepped -and $place -ne -1 -and $null -ne $row['Time']) { $every = Get-RowPlace -Row $row -HostClock $HostClock }
+        if ($null -ne $row['Attempts']) {
+            $atAttempts = [System.Collections.Generic.SortedSet[long]]::new()
+            foreach ($attempt in $row['Attempts']['Rows']) {
+                $null = $atAttempts.Add($attempt['OrderTicks'])
+                if ($clockStepped) { $atAttempts.UnionWith([long[]](Get-RowPlace -Row $attempt -HostClock $HostClock)) }
+            }
+            $every = [long[]]@($atAttempts)
+        } elseif ($clockStepped -and $place -ne -1 -and $null -ne $row['Time']) { $every = Get-RowPlace -Row $row -HostClock $HostClock }
         # A trace with no TimeField: a record written at a later start.
         if ($place -eq -1 -and $WrittenKnownUtc -and $row['Traces'][0]['TimeField'] -cne '') {
             $place = $row['Records'][0]['OrderTicks']
@@ -19750,10 +25651,17 @@ function Get-WindowAttribution {
         }
         foreach ($reference in $row['CrossReferences']) {
             if ($reference['Via'] -cne $TaskChangeVia) { continue }
+            if ($reference['UpdateAlone']) {
+                $changedAt = ConvertTo-TimeText -Time $reference['ChangedBy']['Time'] -KnownUtc $WrittenKnownUtc
+                $answers[$i] = $noPlace.Clone()
+                $answers[$i]['Note'] = 'whether a person''s act was behind the task''s last change ({}) is not known'.Replace('{}', $changedAt)
+                break
+            }
             $place = $reference['ChangedBy']['OrderTicks']
             $every = Get-WrittenPlaceOf -Record $reference['ChangedBy'] -HostClock $HostClock
             $placedByTaskChange[$i] = $reference['ChangedBy']
         }
+        if ($null -ne $answers[$i]) { continue }
         if ($place -eq -1) {
             $answers[$i] = $noPlace
             continue
@@ -19763,12 +25671,9 @@ function Get-WindowAttribution {
         $rowPositions.Add($i)
     }
 
-    # The active windows of a logon row a noise rule dropped give no row
-    # attribution (ADR 0011).
+    # That a noise rule dropped the logon's row takes no active window away.
     $windows = [System.Collections.Generic.List[object]]::new()
-    foreach ($window in $ActiveWindows) {
-        if ($null -eq $window['LogonRow'] -or $window['LogonRow']['DroppedBy'] -ceq '') { $windows.Add($window) }
-    }
+    foreach ($window in $ActiveWindows) { $windows.Add($window) }
     $starts = [long[]]::new($windows.Count)
     $startPositions = [int[]]::new($windows.Count)
     $ends = [long[]]::new($windows.Count)
@@ -19803,17 +25708,21 @@ function Get-WindowAttribution {
             $answer = $null
         }
         if ($severalPlaces.ContainsKey($positions[$k])) {
-            $atEach = [System.Collections.Generic.HashSet[string]]::new()
+            $atEach = [System.Collections.Generic.Dictionary[string, int[]]]::new() # the active windows of each, by their positions
             $atAny = [System.Collections.Generic.SortedSet[int]]::new()
             foreach ($place in $severalPlaces[$positions[$k]]) {
-                $openThen = @(for ($i = 0; $i -lt $windows.Count; $i++) { if ($windows[$i]['StartTicks'] -le $place -and $windows[$i]['EndTicks'] -ge $place) { $i } })
-                $null = $atEach.Add($openThen -join ' ')
+                $openThen = [int[]]@(for ($i = 0; $i -lt $windows.Count; $i++) { if ($windows[$i]['StartTicks'] -le $place -and $windows[$i]['EndTicks'] -ge $place) { $i } })
+                $atEach[$openThen -join ' '] = $openThen
                 foreach ($position in $openThen) { $null = $atAny.Add($position) }
             }
             $rowAnswer = Get-OpenWindowAttribution -Windows $windows -Open $atAny
-            if ($atEach.Count -gt 1) {
+            $caveat = ''
+            if ($null -eq $Rows[$positions[$k]]['Attempts']) {
+                if ($atEach.Count -gt 1) { $caveat = 'time: the host''s clock was set back over it; active windows taken at each time it can be' }
+            } elseif (Test-AccountDiffers -Windows $windows -OpenAtEach $atEach.Values) { $caveat = 'account: not every one put forward was active at every attempt' }
+            if ($caveat -cne '') {
                 $rowAnswer = $rowAnswer.Clone()
-                $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + 'time: the host''s clock was set back over it; active windows taken at each time it can be')
+                $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + $caveat)
             }
         } elseif ($HostEdges.Overlaps([string[]]$Rows[$positions[$k]]['Actions'])) {
             $notBounded = [System.Collections.Generic.SortedSet[int]]::new()
@@ -19922,6 +25831,476 @@ function Invoke-WindowAttribution {
 }
 
 #endregion FUNCTIONS: ActiveWindows
+
+#region FUNCTIONS: RefusedLogons
+# Stage 3: 3-refused-logons
+# A run of attempts ($AttemptRuns) told as one row: what an analyst asks of
+# them is how many there were, from where, for whom and until when.
+
+function Get-AttemptPlace {
+    # Where an attempt came from, as text to compare: the addresses in the Host
+    # cell's text of the other side, else its client's name without case; on
+    # the examined host itself the address the record gives for it (loopback),
+    # '' for none; '?' from a host the record does not name. -FieldRoles,
+    # -SpecialValues: by RecordKind. Pure.
+    param([hashtable]$Record, [string]$OtherSide, $FieldRoles, $SpecialValues)
+    if ($OtherSide -ceq '?') { return '?' }
+    if ($OtherSide -cne '') { return (Get-OtherSidePlace -OtherSide $OtherSide -Held @())['Keys'] -join ' ' }
+    foreach ($kind in $Record['Kinds']) {
+        if (-not $FieldRoles.ContainsKey($kind)) { continue }
+        foreach ($role in $FieldRoles[$kind]) {
+            $name = $role['Field']
+            if ($role['Form'] -cne 'address' -or $role['Side'] -cne 'source' -or -not $Record['Fields'].ContainsKey($name)) { continue }
+            $value = [string]$Record['Fields'][$name]
+            if ((Get-HostValueMeaning -Kinds $Record['Kinds'] -Field $name -Value $value -SpecialValues $SpecialValues) -ceq 'examined host') { return $value }
+        }
+    }
+    return ''
+}
+
+function Get-AttemptOtherSide {
+    # The other side of the record of an attempt alone, as the Host cell gives
+    # it: '' for one made on the examined host itself. -FieldRoles,
+    # -SpecialValues: by RecordKind. Pure.
+    param([hashtable]$Record, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
+    $row = @{ Records = @($Record); Traces = @(@{ Part = 'foundational'; Side = 'either' }); CrossReferences = @() }
+    $named = Get-RowHost -Row $row -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts
+    if ($named['ExaminedSide'] -cne 'destination') { return '' }
+    return $named['OtherSide']
+}
+
+function Get-OutsideAttempt {
+    # The refused logons outside the date window, of which no row is made: a
+    # List[object] of @{ Records; OtherSide; OrderTicks; Time; TimeKnownUtc;
+    # Placement }, as a row of one gives them. -Records: every one of their
+    # kind. Thousands can have the same values, whose other side is asked
+    # once. -FieldRoles, -SpecialValues: by RecordKind. Pure.
+    param($Records, [bool]$KnownUtc, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
+    $outside = [System.Collections.Generic.List[object]]::new()
+    $fieldsOf = [System.Collections.Generic.Dictionary[string, object]]::new() # the kinds of a record to the fields that can name a host
+    $sideOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($record in $Records) {
+        if ($record['Placement'] -cne 'Outside' -or $record['OrderTicks'] -lt 0) { continue }
+        $key = $record['Kinds'] -join '|'
+        if (-not $fieldsOf.ContainsKey($key)) {
+            $fieldsOf[$key] = @(foreach ($kind in $record['Kinds']) {
+                if (-not $FieldRoles.ContainsKey($kind)) { continue }
+                foreach ($role in $FieldRoles[$kind]) { if ($role['Party'] -ceq 'host' -and $role['Form'] -cne 'port') { $role['Field'] } }
+            })
+        }
+        foreach ($name in $fieldsOf[$key]) { if ($record['Fields'].ContainsKey($name)) { $key += "`n" + $name + '=' + $record['Fields'][$name] } }
+        if (-not $sideOf.ContainsKey($key)) { $sideOf[$key] = Get-AttemptOtherSide -Record $record -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts }
+        $outside.Add(@{ Records = @($record); OtherSide = $sideOf[$key]; OrderTicks = $record['OrderTicks']; Time = $record['Time']; TimeKnownUtc = $KnownUtc; Placement = 'Outside' })
+    }
+    return ,$outside
+}
+
+function Get-AcceptedPlace {
+    # What a record of an attempt that succeeded ends the runs of: @{ Places;
+    # OnHost }. Places: string[], each place it names (Get-AttemptPlace), its
+    # address and its client's name apart. OnHost: whether it came from the
+    # examined host itself, so that it ends the runs of its account that give
+    # no place. -FieldRoles, -SpecialValues: by RecordKind. Pure.
+    param([hashtable]$Record, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
+    $other = Get-AttemptOtherSide -Record $Record -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts
+    $places = [System.Collections.Generic.List[string]]::new()
+    $place = Get-AttemptPlace -Record $Record -OtherSide $other -FieldRoles $FieldRoles -SpecialValues $SpecialValues
+    if ($place -cne '') { $places.Add($place) }
+    if ($other -cmatch '^(.+) \([^()]*\)\z') { $places.Add($Matches[1].ToUpperInvariant()) }
+    return @{ Places = $places; OnHost = ($other -ceq '') }
+}
+
+function Get-FieldOfForm {
+    # The fields of a record of -Kinds that hold what -Forms names ($FieldRoles'
+    # Form): a HashSet[string]. -FieldRoles: by RecordKind. Pure.
+    param($Kinds, [string[]]$Forms, $FieldRoles)
+    $fields = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($kind in $Kinds) {
+        if (-not $FieldRoles.ContainsKey($kind)) { continue }
+        foreach ($role in $FieldRoles[$kind]) { if ($role['Form'] -cin $Forms) { $null = $fields.Add($role['Field']) } }
+    }
+    return ,$fields
+}
+
+function Find-AttemptRun {
+    # The runs of attempts: a List[object] of List[object] of rows, each in the
+    # clock's order. -Rows: the attempts, each of one record; -Accepted: each
+    # that succeeded, @{ Ticks; Id; Places; OnHost; Account; IsAnonymous },
+    # Places and OnHost as Get-AcceptedPlace gives them; -HostChanges: the
+    # places the host started or stopped at. A run from an address, or a client's name, ends
+    # where the account, a value of -SameFields (a name or a domain in any
+    # letter case) or whom the row is put down to changes, by an attempt of
+    # -CountedOnly too where its record shows another, and at a success
+    # from there, whoever it is for. With neither to
+    # go by, each account and its values have a run of their own, which a
+    # success of that account on the host itself ends. Every run ends where the
+    # host started or stopped, where its next attempt is $RefusedLogonGap or more
+    # after its last, and where the clock was set back over its last attempt, so
+    # that its last is never before its first.
+    # Each of -Accepted gets RefusedBefore: @{ Count; First; Last; HasOutside;
+    # ByName }, the attempts, whoever they were for, refused from the places it
+    # names since the last success from there and the last of -HostChanges, one
+    # of -Rows or -CountedOnly each; $null for none, and for an anonymous one,
+    # which is no such success. HasOutside: one is outside the date window.
+    # ByName: the success gives an address, and one of them the client's name
+    # alone. -CountedOnly: attempts that make no run (Get-OutsideAttempt's form,
+    # or a row). One made on the examined host itself, or from a host its record
+    # does not name, is not counted.
+    # -FieldRoles, -SpecialValues: by RecordKind.
+    param($Rows, $CountedOnly, $Accepted, [long[]]$HostChanges, [string]$AccountField, [string[]]$SameFields, $FieldRoles, $SpecialValues)
+    # Everything on the clock in one order: at one place a start or stop
+    # first, then the records as they were read.
+    $marks = [System.Collections.Generic.List[object]]::new()
+    $order = [System.Collections.Generic.List[string]]::new()
+    foreach ($ticks in $HostChanges) { $marks.Add($null); $order.Add($ticks.ToString('D19')) }
+    foreach ($success in $Accepted) { $marks.Add($success); $order.Add($success['Ticks'].ToString('D19') + $success['Id'].ToString('D10')) }
+    foreach ($row in $Rows) { $marks.Add($row); $order.Add($row['OrderTicks'].ToString('D19') + $row['Records'][0]['Id'].ToString('D10')) }
+    $countedOnlyFrom = $marks.Count
+    foreach ($row in $CountedOnly) { $marks.Add($row); $order.Add($row['OrderTicks'].ToString('D19') + $row['Records'][0]['Id'].ToString('D10')) }
+    $keys = $order.ToArray()
+    $positions = [int[]]::new($keys.Length)
+    for ($i = 0; $i -lt $positions.Length; $i++) { $positions[$i] = $i }
+    [Array]::Sort($keys, $positions, [System.StringComparer]::Ordinal)
+
+    $runs = [System.Collections.Generic.List[object]]::new()
+    # The runs not ended: a place to its identities, each to its run.
+    $open = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $placeOf = [System.Collections.Generic.Dictionary[string, string]]::new() # an OtherSide to its place, where it names one
+    $refused = [System.Collections.Generic.Dictionary[string, object]]::new() # a place to its @{ Count; First; Last; HasOutside; ByName }
+    $namedFields = $null
+    foreach ($position in $positions) {
+        $mark = $marks[$position]
+        if ($null -eq $mark) { $open.Clear(); $refused.Clear(); continue }
+        if ($mark.ContainsKey('Places')) {
+            $mark['RefusedBefore'] = $null
+            foreach ($place in $mark['Places']) {
+                $null = $open.Remove($place)
+                $since = $null
+                if ($mark['IsAnonymous'] -or -not $refused.TryGetValue($place, [ref]$since)) { continue }
+                $null = $refused.Remove($place)
+                $since['ByName'] = $place -cne $mark['Places'][0]
+                $before = $mark['RefusedBefore']
+                if ($null -eq $before) { $mark['RefusedBefore'] = $since; continue }
+                # By its address and by its client's name.
+                $before['Count'] += $since['Count']
+                $before['HasOutside'] = $before['HasOutside'] -or $since['HasOutside']
+                $before['ByName'] = $true
+                if ($since['First']['OrderTicks'] -lt $before['First']['OrderTicks']) { $before['First'] = $since['First'] }
+                if ($since['Last']['OrderTicks'] -gt $before['Last']['OrderTicks']) { $before['Last'] = $since['Last'] }
+            }
+            if ($mark['OnHost']) { $null = $open.Remove("`n" + $mark['Account'].ToUpperInvariant()) }
+            continue
+        }
+        $side = $mark['OtherSide']
+        $place = $null
+        if (-not $placeOf.TryGetValue($side, [ref]$place)) {
+            $place = Get-AttemptPlace -Record $mark['Records'][0] -OtherSide $side -FieldRoles $FieldRoles -SpecialValues $SpecialValues
+            if ($side -cne '') { $placeOf[$side] = $place }
+        }
+        $isNamed = $place -cne '' -and $place -cne '?'
+        if ($isNamed -and $side -cne '') {
+            $since = $null
+            if (-not $refused.TryGetValue($place, [ref]$since)) { $since = @{ Count = 0; First = $mark; Last = $null; HasOutside = $false; ByName = $false }; $refused[$place] = $since }
+            $since['Count']++
+            if ($mark['Placement'] -ceq 'Outside') { $since['HasOutside'] = $true }
+            $since['Last'] = $mark
+        }
+        $fields = $mark['Records'][0]['Fields']
+        if ($position -ge $countedOnlyFrom) {
+            if (-not $isNamed -or -not $open.ContainsKey($place)) { continue }
+            # A named place has one run open: an account or a reason that this
+            # one shows to be another ends it.
+            $runFields = @($open[$place].Values)[0][0]['Records'][0]['Fields']
+            foreach ($name in @($AccountField) + $SameFields) {
+                if ($fields.ContainsKey($name) -and -not [string]::Equals([string]$fields[$name], $runFields[$name], [System.StringComparison]::OrdinalIgnoreCase)) {
+                    $null = $open.Remove($place)
+                    break
+                }
+            }
+            continue
+        }
+        $account = $fields[$AccountField].ToUpperInvariant()
+        # The logon type is the kind of action; the place and the accounts, the
+        # attribution's basis.
+        $identity = $account + "`n" + $place
+        if ($null -eq $namedFields) { $namedFields = Get-FieldOfForm -Kinds $mark['Records'][0]['Kinds'] -Forms 'name', 'domain' -FieldRoles $FieldRoles }
+        foreach ($name in $SameFields) {
+            $value = $fields[$name]
+            if ($namedFields.Contains($name)) { $value = $value.ToUpperInvariant() }
+            $identity += "`n" + $value
+        }
+        $identity += "`n" + ($mark['Accounts'] -join '|')
+        if (-not $isNamed) { $place = "`n" + $account }
+        if (-not $open.ContainsKey($place)) { $open[$place] = [System.Collections.Generic.Dictionary[string, object]]::new() }
+        $run = $null
+        if ($open[$place].TryGetValue($identity, [ref]$run)) {
+            $pause = $mark['Time'] - $run[$run.Count - 1]['Time']
+            if ($pause -ge [TimeSpan]::Zero -and $pause -lt $RefusedLogonGap) { $run.Add($mark); continue }
+        }
+        if ($isNamed) { $open[$place].Clear() }
+        $run = [System.Collections.Generic.List[object]]::new()
+        $run.Add($mark)
+        $open[$place][$identity] = $run
+        $runs.Add($run)
+    }
+    return ,$runs
+}
+
+function Get-SharedRecord {
+    # What every one of -Records holds: @{ Record; Differ }. Record: the first,
+    # with the kinds all are of and the fields that have one value in all,
+    # names and domains compared without case, an address however it is
+    # written, and each written as the first has it; the records are not
+    # changed. Differ: each other field to @{ Values; LeftOut }, how many
+    # values it has and whether a record gives none: '', '-' and what
+    # -SpecialValues holds as none are no value. -FieldRoles, -SpecialValues:
+    # by RecordKind. Pure.
+    param($Records, $FieldRoles, $SpecialValues)
+    $kinds = [System.Collections.Generic.List[string]]::new([string[]]$Records[0]['Kinds'])
+    $valuesOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new()
+    $heldBy = [System.Collections.Generic.Dictionary[string, int]]::new()
+    $namedFields = Get-FieldOfForm -Kinds $kinds -Forms 'name', 'domain' -FieldRoles $FieldRoles
+    $addressFields = Get-FieldOfForm -Kinds $kinds -Forms 'address' -FieldRoles $FieldRoles
+    foreach ($record in $Records) {
+        if ($record['Kinds'].Count -ne $kinds.Count -or ($record['Kinds'] -join '|') -cne ($kinds -join '|')) {
+            foreach ($kind in $kinds.ToArray()) { if ($record['Kinds'] -cnotcontains $kind) { $null = $kinds.Remove($kind) } }
+        }
+        foreach ($field in $record['Fields'].GetEnumerator()) {
+            $name = $field.Key
+            if (-not $valuesOf.ContainsKey($name)) {
+                $compare = [System.StringComparer]::Ordinal
+                if ($namedFields.Contains($name)) { $compare = [System.StringComparer]::OrdinalIgnoreCase }
+                $valuesOf[$name] = [System.Collections.Generic.HashSet[string]]::new([System.Collections.Generic.IEqualityComparer[string]]$compare)
+                $heldBy[$name] = 0
+            }
+            $null = $valuesOf[$name].Add($field.Value -join "`n")
+            $heldBy[$name]++
+        }
+    }
+    $shared = $Records[0].Clone()
+    $shared['Kinds'] = $kinds.ToArray()
+    $shared['Fields'] = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $differ = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($field in $valuesOf.GetEnumerator()) {
+        $name = $field.Key
+        $values = $field.Value
+        if ($values.Count -gt 1 -and $addressFields.Contains($name)) {
+            $values = [System.Collections.Generic.HashSet[string]]::new([string[]]@(foreach ($value in $values) {
+                $address = ConvertTo-IpAddress -Text $value
+                if ($null -eq $address) { $value } else { $address.ToString() }
+            }))
+        }
+        $leftOut = $heldBy[$name] -lt $Records.Count
+        if ($values.Count -eq 1 -and -not $leftOut) { $shared['Fields'][$name] = $Records[0]['Fields'][$name]; continue }
+        $number = $values.Count
+        $nothing = [System.Collections.Generic.HashSet[string]]::new([string[]]@('', '-'))
+        foreach ($kind in $kinds) {
+            if (-not $SpecialValues.ContainsKey($kind)) { continue }
+            foreach ($special in $SpecialValues[$kind]) { if ($special['Means'] -ceq 'no value' -and $special['Field'] -ceq $name) { $null = $nothing.Add($special['Value']) } }
+        }
+        foreach ($value in $nothing) { if ($values.Contains($value)) { $number--; $leftOut = $true } }
+        $differ[$name] = @{ Values = $number; LeftOut = $leftOut }
+    }
+    return @{ Record = $shared; Differ = $differ }
+}
+
+function Join-AttemptRun {
+    # The one row of a run of several attempts: the first's, with every
+    # attempt's records and caveats, and Attempts: Count, how many; Last, the
+    # last one's @{ Time; KnownUtc }; Shared and Differ, Get-SharedRecord's;
+    # Rows, the attempts' own rows, which it leaves as they are; MetBy, empty
+    # here (Add-MeetingAttempt). The other side is what all name. -Attempts: a run of Find-AttemptRun's. -FieldRoles,
+    # -SpecialValues: by RecordKind. Pure.
+    param($Attempts, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
+    $first = $Attempts[0]
+    $last = $Attempts[$Attempts.Count - 1]
+    $records = [object[]]::new($Attempts.Count)
+    $traces = [object[]]::new($Attempts.Count)
+    $caveats = [System.Collections.Generic.List[string]]::new()
+    $row = $first.Clone()
+    $isOneSide = $true
+    for ($i = 0; $i -lt $Attempts.Count; $i++) {
+        $attempt = $Attempts[$i]
+        $records[$i] = $attempt['Records'][0]
+        $traces[$i] = $attempt['Traces'][0]
+        foreach ($caveat in $attempt['Caveats']) { if (-not $caveats.Contains($caveat)) { $caveats.Add($caveat) } }
+        if ($attempt['Placement'] -ceq 'KeptOnMargin') { $row['Placement'] = 'KeptOnMargin' }
+        if ($attempt['OtherSide'] -cne $first['OtherSide']) { $isOneSide = $false }
+    }
+    $shared = Get-SharedRecord -Records $records -FieldRoles $FieldRoles -SpecialValues $SpecialValues
+    $row['Records'] = $records
+    $row['Traces'] = $traces
+    $row['Caveats'] = $caveats.ToArray()
+    $row['Attempts'] = @{
+        Count = $Attempts.Count; Last = @{ Time = $last['Time']; KnownUtc = $last['TimeKnownUtc'] }
+        Shared = $shared['Record']; Differ = $shared['Differ']; Rows = $Attempts
+        MetBy = [System.Collections.Generic.Dictionary[string, object]]::new()
+    }
+    if (-not $isOneSide) {
+        $row['OtherSide'] = (Get-RowHost -Row (Get-ShownRow -Row $row) -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts)['OtherSide']
+    }
+    return $row
+}
+
+function Add-MeetingAttempt {
+    # Keeps on a row of several attempts which of them meet what gives it a
+    # match: MetBy, a match's Indicator, of a condition over several actions
+    # its Behaviour, or of a case indicator its Name, to @{ Places; First;
+    # Last }, their places in its Attempts.Rows, which are in the clock's
+    # order. -Places: some of them, the lowest first.
+    param([hashtable]$Attempts, [string]$Match, [int[]]$Places)
+    $met = $null
+    if (-not $Attempts['MetBy'].TryGetValue($Match, [ref]$met)) {
+        $met = @{ Places = [System.Collections.Generic.HashSet[int]]::new(); First = $Places[0]; Last = $Places[$Places.Length - 1] }
+        $Attempts['MetBy'][$Match] = $met
+    }
+    $met['Places'].UnionWith($Places)
+    if ($Places[0] -lt $met['First']) { $met['First'] = $Places[0] }
+    if ($Places[$Places.Length - 1] -gt $met['Last']) { $met['Last'] = $Places[$Places.Length - 1] }
+}
+
+function Add-RefusedBefore {
+    # Puts on the row of each logon of -Accepted (Find-AttemptRun's) that got
+    # in directly after refused ones RefusedBefore: @{ Count; First; Last;
+    # RecordKind }, First and Last each a time, @{ Time; KnownUtc }; with a
+    # caveat where one of them is outside the date window, and one where only
+    # the client's name ties one to the logon's address. The row is the
+    # logon's own, else the first its record stands in, such as a reconnect's.
+    # None for a logon from an address of -Held, the examined host's
+    # (Get-OtherSidePlace).
+    param($Rows, $Accepted, $Held, [string]$RecordKind)
+    $rowOf = [System.Collections.Generic.Dictionary[int, object]]::new() # by the Id of the logon's record; $null until one is found
+    foreach ($success in $Accepted) { if ($null -ne $success['RefusedBefore']) { $rowOf[$success['Id']] = $null } }
+    if ($rowOf.Count -eq 0) { return }
+    $own = [System.Collections.Generic.HashSet[int]]::new()
+    foreach ($row in $Rows) {
+        if ($row['OtherSide'] -ceq '') { continue }
+        for ($i = 0; $i -lt $row['Records'].Count; $i++) {
+            $id = $row['Records'][$i]['Id']
+            if (-not $rowOf.ContainsKey($id) -or $own.Contains($id)) { continue }
+            $isOwn = $row['Traces'][$i]['Part'] -ceq 'foundational'
+            if ($isOwn) { $null = $own.Add($id) }
+            if ($isOwn -or $null -eq $rowOf[$id]) { $rowOf[$id] = $row }
+        }
+    }
+    foreach ($success in $Accepted) {
+        $before = $success['RefusedBefore']
+        if ($null -eq $before) { continue }
+        $row = $rowOf[$success['Id']]
+        if ($null -eq $row -or (Get-OtherSidePlace -OtherSide $row['OtherSide'] -Held $Held)['IsHeld']) { continue }
+        $row['RefusedBefore'] = @{
+            Count = $before['Count']; RecordKind = $RecordKind
+            First = @{ Time = $before['First']['Time']; KnownUtc = $before['First']['TimeKnownUtc'] }
+            Last = @{ Time = $before['Last']['Time']; KnownUtc = $before['Last']['TimeKnownUtc'] }
+        }
+        if ($before['HasOutside']) { Add-RowCaveat -Row $row -Caveat 'record: outside the date window, used for the refused logons before it' }
+        if ($before['ByName']) { Add-RowCaveat -Row $row -Caveat 'host: refused logons before it counted by the client''s name, their records giving no address' }
+    }
+}
+
+function Get-ShownRow {
+    # The row as its Descriptor and Details speak of it: itself, or of several
+    # attempts one whose only record is what all of them hold, so that no
+    # attempt's own value is given for every one. Pure.
+    param([hashtable]$Row)
+    if ($null -eq $Row['Attempts']) { return $Row }
+    $shown = $Row.Clone()
+    $shown['Records'] = [object[]]@($Row['Attempts']['Shared'])
+    $shown['Traces'] = [object[]]@($Row['Traces'][0])
+    return $shown
+}
+
+function Invoke-RefusedLogonRun {
+    # The step 'folding the refused logons': of the rows of each of
+    # $AttemptRuns, every run of several attempts is one row, in the place of
+    # its first; run.log says how many attempts are on how many rows. A row
+    # that is not one attempt by one record that holds the account and the
+    # reason, or that has no place on the clock, is left as it is. A logon
+    # that got in directly after refused ones gets their number
+    # (Add-RefusedBefore), for which those outside the date window count too.
+    param([hashtable]$Run)
+    $held = @(foreach ($text in $Run['HostFacts']['Addresses']) {
+            $address = ConvertTo-IpAddress -Text $text
+            if ($null -ne $address) { $address.ToString() }
+        })
+    $hostClock = $Run['HostClock']
+    if ($null -eq $hostClock) { $hostClock = New-EmptyHostClock }
+    $rolesByKind = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'
+    $specialByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
+    $broaderByNarrower = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
+    foreach ($kindOfRun in $AttemptRuns) {
+        $isOfAction = [System.Collections.Generic.Dictionary[string, bool]]::new()
+        $needed = [string[]]@($kindOfRun['AccountField']) + $kindOfRun['SameFields']
+        $attempts = [System.Collections.Generic.List[object]]::new()
+        $countedOnly = [System.Collections.Generic.List[object]]::new()
+        if ($null -ne $Run['RecordsByKind'] -and $Run['RecordsByKind'].ContainsKey($kindOfRun['RecordKind'])) {
+            $countedOnly = Get-OutsideAttempt -Records $Run['RecordsByKind'][$kindOfRun['RecordKind']] -KnownUtc $hostClock['WrittenKnownUtc'] `
+                -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
+        }
+        $seen = 0
+        foreach ($row in $Run['Rows']) {
+            $record = $row['Records'][0]
+            if ($record['Kinds'] -cnotcontains $kindOfRun['RecordKind']) { continue }
+            $action = $row['Actions'][0]
+            if (-not $isOfAction.ContainsKey($action)) {
+                $isOfAction[$action] = (Get-ActionAndBroader -Action $action -BroaderActions $broaderByNarrower).Contains($kindOfRun['Action'])
+            }
+            if (-not $isOfAction[$action]) { continue }
+            $seen++
+            if ($row['OrderTicks'] -lt 0) { continue }
+            $isWhole = $row['Records'].Count -eq 1 -and $row['CrossReferences'].Count + $row['OtherTimes'].Count -eq 0
+            foreach ($name in $needed) { if (-not $record['Fields'].ContainsKey($name) -or $record['Fields'][$name] -isnot [string]) { $isWhole = $false } }
+            if ($isWhole) { $attempts.Add($row) } else { $countedOnly.Add($row) }
+        }
+
+        # One attempt alone, on the examined host itself: no run, and no logon to tell of it.
+        $isAsked = $attempts.Count -gt 1
+        foreach ($list in $attempts, $countedOnly) { foreach ($row in $list) { if ($isAsked) { break }; $isAsked = $row['OtherSide'] -cne '' } }
+
+        $runs = @()
+        if ($isAsked) {
+            $accepted = [System.Collections.Generic.List[object]]::new()
+            if ($Run['RecordsByKind'].ContainsKey($kindOfRun['EndedBy'])) {
+                foreach ($record in $Run['RecordsByKind'][$kindOfRun['EndedBy']]) {
+                    if ($record['OrderTicks'] -lt 0) { continue }
+                    $account = ''
+                    if ($record['Fields'].ContainsKey($kindOfRun['AccountField'])) { $account = [string]$record['Fields'][$kindOfRun['AccountField']] }
+                    $from = Get-AcceptedPlace -Record $record -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
+                    $accepted.Add(@{ Ticks = $record['OrderTicks']; Id = $record['Id']; Places = $from['Places']; OnHost = $from['OnHost']; Account = $account
+                            IsAnonymous = $record['Kinds'] -ccontains $kindOfRun['Anonymous'] })
+                }
+            }
+            $hostChanges = [System.Collections.Generic.List[long]]::new()
+            foreach ($period in $Run['RunningPeriods']) {
+                $hostChanges.Add($period['StartTicks'])
+                if ($period['EndKnown']) { $hostChanges.Add($period['EndTicks']) }
+            }
+            $runs = Find-AttemptRun -Rows $attempts -CountedOnly $countedOnly -Accepted $accepted -HostChanges $hostChanges.ToArray() -AccountField $kindOfRun['AccountField'] `
+                -SameFields $kindOfRun['SameFields'] -FieldRoles $rolesByKind -SpecialValues $specialByKind
+            Add-RefusedBefore -Rows $Run['Rows'] -Accepted $accepted -Held $held -RecordKind $kindOfRun['RecordKind']
+        }
+        if ($seen -eq 0) { continue }
+        $several = 0
+        # A row, by reference, to the one in its place; $null for none.
+        $inPlaceOf = [System.Collections.Generic.Dictionary[object, object]]::new()
+        foreach ($attemptRun in $runs) {
+            if ($attemptRun.Count -eq 1) { continue }
+            $several++
+            foreach ($attempt in $attemptRun) { $inPlaceOf[$attempt] = $null }
+            $inPlaceOf[$attemptRun[0]] = Join-AttemptRun -Attempts $attemptRun -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
+        }
+        if ($several -gt 0) {
+            $rows = [System.Collections.Generic.List[object]]::new()
+            foreach ($row in $Run['Rows']) {
+                if (-not $inPlaceOf.ContainsKey($row)) { $rows.Add($row) } elseif ($null -ne $inPlaceOf[$row]) { $rows.Add($inPlaceOf[$row]) }
+            }
+            $Run['Rows'] = $rows
+        }
+        Add-RunLogField -Run $Run -Label 'Refused logons' -Value (
+            "attempts: {0}`nrows: {1}`nrows of several attempts: {2}" -f (Format-Count $seen), (Format-Count ($seen - $inPlaceOf.Count + $several)), (Format-Count $several))
+    }
+}
+#endregion FUNCTIONS: RefusedLogons
 
 #region FUNCTIONS: Correlator
 # Stage 2: 2-correlator
@@ -20050,21 +26429,39 @@ function Invoke-ConditionGroup {
     # that meets a condition gets that condition's match, and run.log names
     # each condition with its groups, each counted once, their rows, and the
     # rows left out for their key or their places, where there are any.
+    # $Run.ConditionCounts keeps the first three for the overview. A row of
+    # several attempts is tested as the row of each, and marked once.
     param([hashtable]$Run)
+    $Run.ConditionCounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $broader = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
     $special = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
+    $rows = [System.Collections.Generic.List[object]]::new()
+    $rowOf = [System.Collections.Generic.Dictionary[object, object]]::new() # an attempt's row, by reference, to the one it is told on, @{ Row; Place }
+    foreach ($row in $(if ($GroupConditions.Count -gt 0) { $Run.Rows })) {
+        if ($null -eq $row['Attempts']) { $rows.Add($row); continue }
+        $place = 0
+        foreach ($attempt in $row['Attempts']['Rows']) { $rows.Add($attempt); $rowOf[$attempt] = @{ Row = $row; Place = $place }; $place++ }
+    }
     foreach ($condition in $GroupConditions) {
-        $found = Find-ConditionGroup -Condition $condition -Rows $Run.Rows -BroaderActions $broader -SpecialValues $special -HostClock $Run.HostClock
-        $match = @{
-            Name = $condition['Name']; Addition = ' (' + $condition['Name'] + ')'
-            Criticality = $condition['Criticality']; Techniques = [string[]]$condition['Techniques']
-        }
-        # A row has one key a condition, so it is in one group of it at most.
+        $found = Find-ConditionGroup -Condition $condition -Rows $rows -BroaderActions $broader -SpecialValues $special -HostClock $Run.HostClock
+        $match = New-Match -Name $condition['Name'] -Indicator '' -Behaviour $condition['Name'] -Criticality $condition['Criticality'] -Techniques $condition['Techniques']
+        # A row has one key a condition, so it is in one group of it at most;
+        # only one of several attempts can be in two.
         $marked = 0
+        $isMarked = [System.Collections.Generic.HashSet[object]]::new()
         foreach ($group in $found['Groups']) {
-            foreach ($row in $group) { $row['Matches'] = [object[]]($row['Matches'] + $match) }
-            $marked += $group.Count
+            foreach ($row in $group) {
+                if ($rowOf.ContainsKey($row)) {
+                    $place = $rowOf[$row]['Place']
+                    $row = $rowOf[$row]['Row']
+                    Add-MeetingAttempt -Attempts $row['Attempts'] -Match $condition['Name'] -Places $place
+                    if (-not $isMarked.Add($row)) { continue }
+                }
+                $row['Matches'] = [object[]]($row['Matches'] + $match)
+                $marked++
+            }
         }
+        $Run.ConditionCounts[[string]$condition['Name']] = @{ Groups = $found['Groups'].Count; Rows = $marked; NoKey = $found['NoKey'] }
         $text = $condition['Name'] + "`ngroups: " + (Format-Count $found['Groups'].Count) + "`nrows marked: " + (Format-Count $marked)
         if ($found['NoKey'] -gt 0) { $text += "`nrows left out, no one value for the key: " + (Format-Count $found['NoKey']) }
         if ($found['SeveralPlaces'] -gt 0) {
@@ -20076,19 +26473,1656 @@ function Invoke-ConditionGroup {
 
 #endregion FUNCTIONS: Correlator
 
+#region FUNCTIONS: Evaluator
+# The one evaluator of Clauses, for indicators, technique ties, noise rules and
+# the fields that name a program.
+# Stage 3: 3-evaluator/tests
+# How it is used: one reading of a record's fields a run (New-FieldReading),
+# then, for the ways of a table, one store (New-ClauseStore) that each record
+# is put to (Find-ClauseMatch); or, for a few clauses by themselves, tests made
+# ready once (New-ReadyTest) and their result (Get-ClauseResult). The work is
+# the compiled helper's, ClauseEvaluator; what stands here hands it the tables.
+#
+# A test answers 1, it holds; 0, it does not; or -1, it cannot be told. A
+# clause is 1 where a test is, else -1 where one is, else 0; clauses are 0
+# where one is, else -1 where one is, else 1. A field the record left out:
+#   LeftOut 'fails'     a test is -1, one with not- 1 (the converted rules)
+#   LeftOut 'unknown'   -1 for both
+# exists is 1 or 0 whatever LeftOut says. A field in $EmptyMeansNotRecorded
+# that is written empty is left out; any other is a value, ''.
+
+function New-FieldReading {
+    # How every test of a run reads a record's fields. A hashtable of the
+    # first seven parameters, the tables among them keyed for lookup; TimedOut, each
+    # pattern to how many values it ran past the limit on, the one thing the
+    # functions below write to; and Evaluator, the compiled helper made of
+    # them. -SharedFieldNames: by RecordKind (Group-TableRow). -SystemRoot: the
+    # examined host's Windows folder, $null where it is not known.
+    # -PatternTimeLimit: in milliseconds. -HostName, -HostAddresses: the
+    # examined host's, '' and @() where not known.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes objects in memory; changes nothing outside them.')]
+    param($SharedFieldNames, [object[]]$HexadecimalFields, [object[]]$EmptyFields, [object[]]$OwnSids, $SystemRoot, [int]$PatternTimeLimit, [int]$PatternTimeOutsAllowed,
+        [string]$HostName = '', [string[]]$HostAddresses = @())
+    $evaluatorType = Get-CompiledHelperType -Name 'ClauseEvaluator'
+    $sharedByKey = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($kind in $SharedFieldNames.Keys) {
+        foreach ($row in $SharedFieldNames[$kind]) { $sharedByKey[$evaluatorType::FieldKey($kind, $row['Shared'])] = $row['Field'] }
+    }
+    $hexadecimalKeys = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $HexadecimalFields) { $null = $hexadecimalKeys.Add($evaluatorType::FieldKey($row['RecordKind'], $row['Field'])) }
+    $emptyKeys = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $EmptyFields) { $null = $emptyKeys.Add($evaluatorType::FieldKey($row['RecordKind'], $row['Field'])) }
+    $timedOut = [System.Collections.Generic.Dictionary[string, int]]::new()
+    $ownSidRows = [object[]]@($OwnSids)
+    return @{
+        SharedFieldNames       = $sharedByKey
+        HexadecimalFields      = $hexadecimalKeys
+        EmptyFields            = $emptyKeys
+        OwnSids                = $ownSidRows
+        SystemRoot             = $SystemRoot
+        PatternTimeLimit       = $PatternTimeLimit
+        PatternTimeOutsAllowed = $PatternTimeOutsAllowed
+        TimedOut               = $timedOut
+        Evaluator              = $evaluatorType::new($sharedByKey, $hexadecimalKeys, $emptyKeys, $ownSidRows, $SystemRoot, $PatternTimeLimit, $PatternTimeOutsAllowed, $timedOut,
+            $HostName, $HostAddresses)
+    }
+}
+
+function New-RunFieldReading {
+    # New-FieldReading of the script's tables, for a run whose host facts are
+    # -HostFacts ($Run.HostFacts), $null or without a fact where not known.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes objects in memory; changes nothing outside them.')]
+    param($HostFacts)
+    if ($null -eq $HostFacts) { $HostFacts = @{} }
+    return New-FieldReading -SharedFieldNames (Group-TableRow -Rows $SharedFieldNames -Field 'RecordKind') -HexadecimalFields $HexadecimalFields `
+        -EmptyFields $EmptyMeansNotRecorded -OwnSids $WindowsOwnSids -SystemRoot $HostFacts['SystemRoot'] -PatternTimeLimit $PatternTimeLimit `
+        -PatternTimeOutsAllowed $PatternTimeOutsAllowed -HostName $HostFacts['Name'] -HostAddresses ([string[]]@($HostFacts['Addresses'] | Where-Object { $null -ne $_ }))
+}
+
+function ConvertFrom-EscapedText {
+    # A table's text with each \uXXXX in it read as the character it stands
+    # for (a row's Escaped), since the script is ASCII. Pure.
+    param([string]$Text)
+    return (Get-CompiledHelperType -Name 'ClauseEvaluator')::ReadEscaped($Text)
+}
+
+function New-ReadyTest {
+    # One test of Clauses made ready for one kind of record: Field, as the
+    # tool output has it; Word and Not, its Test; Values, as they are
+    # compared. Throws on a word, a network or a flag it does not know.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
+    param([hashtable]$Test, [string]$RecordKind, [hashtable]$Reading)
+    return $Reading['Evaluator'].MakeReady($Test, $RecordKind)
+}
+
+function Get-TestedValue {
+    # The texts a record holds of a ready test's field, as string[], or $null
+    # where the field is left out. -Fields: a record's Fields. Pure.
+    param($Ready, $Fields)
+    $texts = $Ready.Evaluator.TestedValue($Ready, $Fields)
+    if ($null -eq $texts) { return $null }
+    return , $texts
+}
+
+function Test-ReadyTest {
+    # What a ready test gives of a record's Fields: 1, 0 or -1.
+    param($Ready, $Fields, [string]$LeftOut)
+    return $Ready.Evaluator.ResultOfTest($Ready, $Fields, $LeftOut)
+}
+
+function Get-ClauseResult {
+    # What clauses give of a record's Fields: @{ Result; LeftOut; TimedOut }.
+    # -Clauses: a list of clauses, each a list of ready tests of one reading;
+    # @() holds for every record. Result: 1, 0 or -1. LeftOut: string[], the
+    # fields left out in the clauses that are -1. TimedOut: a pattern in one of
+    # those ran past its time. A -1 with neither rests on a Windows folder not
+    # known, or on a value of the table that cannot be read.
+    param([object[]]$Clauses, $Fields, [string]$LeftOut)
+    if ($Clauses.Count -eq 0) { return @{ Result = 1; LeftOut = $NoStrings; TimedOut = $false } }
+    return $Clauses[0][0].Evaluator.ResultOfClauses($Clauses, $Fields, $LeftOut)
+}
+
+function Test-WindowsOwnSid {
+    # The row of $WindowsOwnSids (-OwnSids) that a SID is one of, or $null.
+    # Pure. The compiled helper asks the same for the test windows-own-sid.
+    param([string]$Sid, [object[]]$OwnSids)
+    foreach ($own in $OwnSids) {
+        if ($own['Test'] -ceq 'equals') { $isOwn = $Sid -ceq $own['Sid'] }
+        else { $isOwn = $Sid.StartsWith($own['Sid'], [System.StringComparison]::Ordinal) }
+        if ($isOwn) { return $own }
+    }
+    return $null
+}
+
+# Stage 3: 3-evaluator/index
+# Without an index the same ways took 11 times as long (measured 2026-12-22 in
+# PowerShell 7). For each kind of record and each set of fields held, a way is
+# looked up by one clause it needs: by whole values, by the last parts of
+# paths, by three characters in a row, or, where none of these serves, by
+# trying that clause's tests on every different record.
+
+function New-ClauseStore {
+    # The ways of a table made ready for the kinds of record a run holds, and
+    # what each different record gave. -Ways: a list of @{ Owner; Kinds;
+    # Clauses; LeftOut }, Owner whatever the caller gives and gets back: two
+    # ways with an equal Owner are one owner's. Its Kinds: each kind to its
+    # ways (Count, Reads, RecordsTested, ResultsRemembered). A local of the
+    # step that makes it, never in $Run.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
+    param($Ways, [System.Collections.Generic.HashSet[string]]$RecordKinds, [hashtable]$Reading)
+    return $Reading['Evaluator'].NewStore($Ways, $RecordKinds)
+}
+
+function New-ClauseIndex {
+    # The index of one kind's ways, of a store's Kinds, for the records that
+    # hold the fields of -Held and no other field the ways read. The store
+    # makes its own as it meets each set.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
+    param($Ways, [string[]]$Held = @())
+    return $Ways.NewIndex($Held)
+}
+
+function Get-ValueKey {
+    # One text for which of the fields -Reads names a record holds, and each
+    # of their texts with its length before it. Pure.
+    param($Fields, [string[]]$Reads)
+    return (Get-CompiledHelperType -Name 'ClauseEvaluator')::ValueKey($Fields, $Reads)
+}
+
+function Find-ClauseMatch {
+    # The owners of a store's ways that a record's Fields match, and those
+    # they leave undecided, in the ways' order: @{ Matched = object[] of
+    # Owner; Undecided = object[] of @{ Owner; Fields; TimedOut } }, Fields
+    # and TimedOut as LeftOut and TimedOut of Get-ClauseResult. An owner that
+    # one way matches is not undecided by another. Records of the same values
+    # share one object, and so do entries: never change one.
+    param($Store, [string]$RecordKind, $Fields)
+    return $Store.Find($RecordKind, $Fields)
+}
+#endregion FUNCTIONS: Evaluator
+
+#region FUNCTIONS: Indicators
+# Stage 3: 3-indicators/match
+# The indicators of bad behaviour (ADR 0008): each row is tested on its own
+# records, against those its kinds of record have. One that cannot be told is
+# never shown as no match: the row has a caveat, and $Run and run.log name it.
+
+function Get-IndicatorWay {
+    # $IndicatorTests as New-ClauseStore takes them: a List[object] of
+    # @{ Owner; Kinds; Clauses; LeftOut }, Owner the indicator's key; none for
+    # an indicator of -LeftOutNames. -Indicators: by Indicator. Pure.
+    param([object[]]$Tests, $Indicators, [System.Collections.Generic.HashSet[string]]$LeftOutNames)
+    $ways = [System.Collections.Generic.List[object]]::new()
+    foreach ($test in $Tests) {
+        $key = $test['Indicator']
+        if ($LeftOutNames.Contains($key)) { continue }
+        $ways.Add(@{ Owner = $key; Kinds = $test['Kinds']; Clauses = $test['Clauses']; LeftOut = $Indicators[$key][0]['LeftOut'] })
+    }
+    return ,$ways
+}
+
+function New-ProgramNameSet {
+    # The programs' names of $ProgramNames, once a run, for Find-ProgramName:
+    # @{ Keys; Pattern }. Keys: a name in any case to its indicators' keys,
+    # none of -LeftOutNames; Pattern: any of the names standing by itself in a
+    # text, never as part of a longer name; $null with no name. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([object[]]$ProgramNames, [System.Collections.Generic.HashSet[string]]$LeftOutNames)
+    $keys = [System.Collections.Generic.Dictionary[string, string[]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($row in $ProgramNames) {
+        if ($LeftOutNames.Contains($row['Indicator'])) { continue }
+        foreach ($name in $row['Programs']) {
+            $before = $NoStrings
+            if ($keys.ContainsKey($name)) { $before = $keys[$name] }
+            $keys[$name] = [string[]]($before + $row['Indicator'])
+        }
+    }
+    $pattern = $null
+    if ($keys.Count -gt 0) {
+        $names = @(foreach ($name in $keys.Keys) { [regex]::Escape($name) }) -join '|'
+        # A full stop after the name ends a sentence, or begins an extension.
+        $pattern = [regex]::new('(?<![A-Za-z0-9_.-])(?:' + $names + ')(?![A-Za-z0-9_-]|\.[A-Za-z0-9])',
+            [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant', [TimeSpan]::FromMilliseconds($PatternTimeLimit))
+    }
+    return @{ Keys = $keys; Pattern = $pattern }
+}
+
+function Find-ProgramName {
+    # The indicators that are a program's name, on one kind of a record:
+    # @{ Matched; Undecided }. Matched: string[], the keys of those a field
+    # names whose row of -ProgramFields ($ProgramFields by RecordKind) shows a
+    # match. Undecided: object[] of @{ Field; Indicator; Holds }, for a field
+    # that names one and cannot show it, or whose Where cannot be told; those
+    # of a text last, since another field says more. A field left out names
+    # nothing. -Programs: New-ProgramNameSet's. Pure.
+    param([string]$RecordKind, $Fields, $ProgramFields, [hashtable]$Programs, [hashtable]$Reading)
+    $matched = $NoStrings
+    $byField = $NoObjects
+    $inText = $NoObjects
+    foreach ($row in $ProgramFields[$RecordKind]) {
+        $field = $row['Field']
+        if (-not $Fields.ContainsKey($field)) { continue }
+        $holds = $row['Holds']
+        $names = [System.Collections.Generic.List[string]]::new()
+        foreach ($value in $Fields[$field]) {
+            if ($holds -ceq 'text') {
+                if ($null -ne $Programs['Pattern']) { foreach ($found in $Programs['Pattern'].Matches($value)) { $names.Add($found.Value) } }
+                continue
+            }
+            $name = $value
+            if ($holds -ceq 'path') { $name = $value.Substring($value.LastIndexOf('\') + 1) }
+            if ($Programs['Keys'].ContainsKey($name)) { $names.Add($name) }
+        }
+        if ($names.Count -eq 0) { continue }
+
+        $result = 1
+        if ($row['Where'].Count -gt 0) {
+            $clauses = [System.Collections.Generic.List[object]]::new()
+            foreach ($clause in $row['Where']) {
+                $clauses.Add([object[]]@(foreach ($test in $clause) { New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading }))
+            }
+            $result = (Get-ClauseResult -Clauses $clauses.ToArray() -Fields $Fields -LeftOut 'unknown')['Result']
+        }
+        if ($result -eq 0) { continue }
+        foreach ($name in $names) {
+            foreach ($key in $Programs['Keys'][$name]) {
+                if ($result -eq 1 -and $row['Shows'] -ceq 'match') { $matched += $key; continue }
+                $entry = @{ Field = $field; Indicator = $key; Holds = $holds }
+                if ($holds -ceq 'text') { $inText += $entry } else { $byField += $entry }
+            }
+        }
+    }
+    return @{ Matched = [string[]]$matched; Undecided = [object[]]($byField + $inText) }
+}
+
+function Test-UnreadyTest {
+    # Whether one of an indicator's tests of a kind of record may not be told
+    # whatever the record holds: a value of the table that cannot be read, or
+    # one that needs the Windows folder, which is not known. -Ways: the
+    # indicator's. Pure.
+    param([object[]]$Ways, [string]$RecordKind, [hashtable]$Reading)
+    foreach ($way in $Ways) {
+        if ($way['Kinds'] -cnotcontains $RecordKind) { continue }
+        foreach ($clause in $way['Clauses']) {
+            foreach ($test in $clause) {
+                if (-not $Reading['SystemRoot'] -and ($test['Values'] -join "`n").Contains('{SystemRoot}')) { return $true }
+                if ((New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading).HasUnreadableValue) { return $true }
+            }
+        }
+    }
+    return $false
+}
+
+function Get-UndecidedTest {
+    # Why an indicator is undecided on a record for another reason than a
+    # field left out: object[] of @{ Field; Why }, a line each test that the
+    # record's value could not be put to. Why: 'pattern not tested to its
+    # end', 'value of the test not readable' or 'Windows folder not known'.
+    # -Ways: the indicator's. Pure.
+    param([object[]]$Ways, [string]$RecordKind, $Fields, [hashtable]$Reading)
+    $reasons = [System.Collections.Generic.List[object]]::new()
+    foreach ($way in $Ways) {
+        if ($way['Kinds'] -cnotcontains $RecordKind) { continue }
+        $clauses = [System.Collections.Generic.List[object]]::new()
+        foreach ($clause in $way['Clauses']) {
+            $clauses.Add([object[]]@(foreach ($test in $clause) { New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading }))
+        }
+        if ((Get-ClauseResult -Clauses $clauses.ToArray() -Fields $Fields -LeftOut $way['LeftOut'])['Result'] -ne -1) { continue }
+        foreach ($clause in $clauses) {
+            if ((Get-ClauseResult -Clauses @(, $clause) -Fields $Fields -LeftOut $way['LeftOut'])['Result'] -ne -1) { continue }
+            foreach ($ready in $clause) {
+                $answer = Get-ClauseResult -Clauses @(, @($ready)) -Fields $Fields -LeftOut $way['LeftOut']
+                if ($answer['Result'] -ne -1 -or $answer['LeftOut'].Count -gt 0) { continue }
+                if ($answer['TimedOut']) { $why = 'pattern not tested to its end' }
+                elseif ($ready.HasUnreadableValue) { $why = 'value of the test not readable' }
+                else { $why = 'Windows folder not known' }
+                $reasons.Add(@{ Field = $ready.Field; Why = $why })
+            }
+        }
+    }
+    return ,$reasons.ToArray()
+}
+
+function Get-RowIndicator {
+    # What a row's own records give of the indicators, each once:
+    #   Matched    string[]: the keys of those matched, whatever another
+    #              record of the row leaves undecided
+    #   Undecided  object[] of @{ RecordKind; Field; Why; Indicators }: those
+    #              undecided for a field, by their keys, in order as text. Why:
+    #              'left out', 'written empty', or two of Get-UndecidedTest's
+    #   MayName    object[] of @{ Field; Indicator; Holds }: a program's name
+    #              that is no match (Find-ProgramName), the first field alone
+    #   TimedOut   object[] of @{ Field; Indicator; Value }: a pattern not
+    #              tested to its end, on that value
+    #   Kinds      string[]: the kinds of its records that were tested
+    # A further part of an event written in parts is not tested: the first
+    # holds the text whole. Rows whose records give the same share one object,
+    # kept in -Remembered, @{ Numbers; Results; Unready }, dictionaries that
+    # are empty at first: never change one. A row of several attempts is given
+    # which of them meet each matched (Add-MeetingAttempt). -Store: of the ways
+    # of -Ways, which are those by Owner.
+    param([hashtable]$Row, $Store, $Ways, $ProgramFields, [hashtable]$Programs, [hashtable]$Reading, [hashtable]$Remembered)
+    # Records that give the same, as those of many attempts do, are one part.
+    $parts = [System.Collections.Generic.List[object]]::new()
+    $partOfKey = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $isOfAttempts = $null -ne $Row['Attempts']
+    $key = ''
+    $place = -1
+    foreach ($record in $Row['Records']) {
+        $place++
+        if ($record['PartOf'] -ne -1) { continue }
+        $fields = $record['Fields']
+        foreach ($kind in $record['Kinds']) {
+            $partKey = ''
+            $part = @{ RecordKind = $kind; Fields = $fields; Found = $null; Names = $null; Places = $null }
+            if ($Store.Kinds.ContainsKey($kind)) {
+                # One object for the kind's records of the same values, so its
+                # number stands for them.
+                $part['Found'] = Find-ClauseMatch -Store $Store -RecordKind $kind -Fields $fields
+                if (-not $Remembered['Numbers'].ContainsKey($part['Found'])) { $Remembered['Numbers'][$part['Found']] = $Remembered['Numbers'].Count }
+                $partKey += [string]$Remembered['Numbers'][$part['Found']]
+            }
+            if ($ProgramFields.ContainsKey($kind)) {
+                $part['Names'] = Find-ProgramName -RecordKind $kind -Fields $fields -ProgramFields $ProgramFields -Programs $Programs -Reading $Reading
+                foreach ($name in $part['Names']['Matched']) { $partKey += "`t+" + $name }
+                foreach ($entry in $part['Names']['Undecided']) { $partKey += "`t?" + $entry['Field'] + "`t" + $entry['Indicator'] }
+            }
+            if ($null -eq $part['Found'] -and $null -eq $part['Names']) { continue }
+            $partKey += "`n" + $kind + "`n"
+            if ($partOfKey.ContainsKey($partKey)) {
+                if ($isOfAttempts) { $partOfKey[$partKey]['Places'].Add($place) }
+                continue
+            }
+            if ($isOfAttempts) { $part['Places'] = [System.Collections.Generic.List[int]]::new(); $part['Places'].Add($place) }
+            $partOfKey[$partKey] = $part
+            $key += $partKey
+            $parts.Add($part)
+        }
+    }
+    if ($isOfAttempts) {
+        # An attempt has one record: the two are in one order.
+        foreach ($part in $parts) {
+            foreach ($from in 'Found', 'Names') {
+                if ($null -eq $part[$from]) { continue }
+                foreach ($name in $part[$from]['Matched']) { Add-MeetingAttempt -Attempts $Row['Attempts'] -Match $name -Places $part['Places'] }
+            }
+        }
+    }
+    if ($Remembered['Results'].ContainsKey($key)) { return $Remembered['Results'][$key] }
+
+    $matched = [System.Collections.Generic.List[string]]::new()
+    $isMatched = [System.Collections.Generic.HashSet[string]]::new()
+    $kinds = [System.Collections.Generic.List[string]]::new()
+    foreach ($part in $parts) {
+        if (-not $kinds.Contains($part['RecordKind'])) { $kinds.Add($part['RecordKind']) }
+        foreach ($from in 'Found', 'Names') {
+            if ($null -eq $part[$from]) { continue }
+            foreach ($name in $part[$from]['Matched']) { if ($isMatched.Add($name)) { $matched.Add($name) } }
+        }
+    }
+    $undecided = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    $timedOut = [System.Collections.Generic.List[object]]::new()
+    $mayName = [System.Collections.Generic.List[object]]::new()
+    $isNamed = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($part in $parts) {
+        $kind = $part['RecordKind']
+        $entries = $NoObjects
+        if ($null -ne $part['Found']) { $entries = $part['Found']['Undecided'] }
+        foreach ($entry in $entries) {
+            $name = $entry['Owner']
+            if ($isMatched.Contains($name)) { continue }
+            $reasons = [System.Collections.Generic.List[object]]::new()
+            foreach ($field in $entry['Fields']) {
+                $why = 'left out'
+                if ($part['Fields'].ContainsKey($field)) { $why = 'written empty' }
+                $reasons.Add(@{ Field = $field; Why = $why })
+            }
+            $of = $kind + "`n" + $name
+            if (-not $Remembered['Unready'].ContainsKey($of)) { $Remembered['Unready'][$of] = Test-UnreadyTest -Ways $Ways[$name] -RecordKind $kind -Reading $Reading }
+            if ($entry['TimedOut'] -or $reasons.Count -eq 0 -or $Remembered['Unready'][$of]) {
+                foreach ($reason in (Get-UndecidedTest -Ways $Ways[$name] -RecordKind $kind -Fields $part['Fields'] -Reading $Reading)) { $reasons.Add($reason) }
+            }
+            foreach ($reason in $reasons) {
+                if ($reason['Why'] -ceq 'pattern not tested to its end') {
+                    $timedOut.Add(@{ Field = $reason['Field']; Indicator = $name; Value = $part['Fields'][$reason['Field']] -join "`n" })
+                    continue
+                }
+                $of = $kind, $reason['Field'], $reason['Why'] -join "`n"
+                if (-not $undecided.Contains($of)) {
+                    $undecided[$of] = @{ RecordKind = $kind; Field = $reason['Field']; Why = $reason['Why']; Indicators = [System.Collections.Generic.HashSet[string]]::new() }
+                }
+                $null = $undecided[$of]['Indicators'].Add($name)
+            }
+        }
+        if ($null -eq $part['Names']) { continue }
+        foreach ($entry in $part['Names']['Undecided']) {
+            if (-not $isMatched.Contains($entry['Indicator']) -and $isNamed.Add($entry['Indicator'])) { $mayName.Add($entry) }
+        }
+    }
+    foreach ($entry in $undecided.Values) {
+        $names = [string[]]@($entry['Indicators'])
+        [Array]::Sort($names, [System.StringComparer]::Ordinal)
+        $entry['Indicators'] = $names
+    }
+    $result = @{
+        Matched = $matched.ToArray(); Undecided = [object[]]@($undecided.Values); MayName = $mayName.ToArray()
+        TimedOut = $timedOut.ToArray(); Kinds = $kinds.ToArray()
+    }
+    $Remembered['Results'][$key] = $result
+    return $result
+}
+
+function Get-UntestedSet {
+    # The name of the set of exactly these indicators, not tested for that
+    # field of that kind of record and for that reason: one of -Sets
+    # ($Run.UntestedSets), or a new one added to it, with no row yet. Its
+    # members are given in order as text.
+    param([System.Collections.Generic.List[object]]$Sets, [string]$RecordKind, [string]$Field, [string]$Why, [string[]]$Indicators)
+    $members = $Indicators -join "`n"
+    foreach ($set in $Sets) {
+        if ($set['RecordKind'] -ceq $RecordKind -and $set['Field'] -ceq $Field -and $set['Why'] -ceq $Why -and
+            $set['Indicators'].Count -eq $Indicators.Count -and ($set['Indicators'] -join "`n") -ceq $members) { return $set['Name'] }
+    }
+    $name = 'U' + ($Sets.Count + 1)
+    $Sets.Add(@{ Name = $name; RecordKind = $RecordKind; Field = $Field; Why = $Why; Indicators = $Indicators; Rows = 0 })
+    return $name
+}
+
+function Get-UntestedCaveat {
+    # The caveat of a row on which -Count indicators were not tested for one
+    # field. -Why: Get-RowIndicator's. -FieldWords: $FieldWords by Field. Pure.
+    param([string]$Field, [int]$Count, $FieldWords, [string]$Why = 'left out')
+    $words = $Field
+    if ($FieldWords.ContainsKey($Field)) { $words = $FieldWords[$Field][0]['Words'] }
+    if ($Why -ceq 'Windows folder not known') { return '{0}: the Windows folder is not known, indicators not tested ({1})' -f $words, $Count }
+    if ($Why -ceq 'value of the test not readable') { return '{0}: a value it is tested for cannot be read, indicators not tested ({1})' -f $words, $Count }
+    return '{0} not recorded: indicators not tested ({1})' -f $words, $Count
+}
+
+function Get-IndicatorCaveat {
+    # The caveats of a row for a result of Get-RowIndicator: string[], one for
+    # each field's words, whatever kinds of record hold it, with how many
+    # different indicators it leaves untested; then one for each field with a
+    # program's name that is no match, or a pattern not tested to its end,
+    # with the titles.
+    # -Indicators: by Indicator. Pure.
+    param([hashtable]$Result, $Indicators, $FieldWords)
+    $caveats = [System.Collections.Generic.List[string]]::new()
+    $untested = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($entry in $Result['Undecided']) {
+        # Told apart by the caveat's own words, its number aside.
+        $said = Get-UntestedCaveat -Field $entry['Field'] -Count 0 -FieldWords $FieldWords -Why $entry['Why']
+        if (-not $untested.Contains($said)) { $untested[$said] = @{ Field = $entry['Field']; Why = $entry['Why']; Indicators = [System.Collections.Generic.HashSet[string]]::new() } }
+        $untested[$said]['Indicators'].UnionWith([string[]]$entry['Indicators'])
+    }
+    foreach ($entry in $untested.Values) {
+        $caveats.Add((Get-UntestedCaveat -Field $entry['Field'] -Count $entry['Indicators'].Count -FieldWords $FieldWords -Why $entry['Why']))
+    }
+    $titlesOf = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($entry in ($Result['MayName'] + $Result['TimedOut'])) {
+        $words = $entry['Field']
+        if ($FieldWords.ContainsKey($words)) { $words = $FieldWords[$words][0]['Words'] }
+        if (-not $entry.ContainsKey('Holds')) { $said = $words + ': a pattern was not tested to its end' }
+        elseif ($entry['Holds'] -ceq 'text') { $said = $words + ': a program''s name stands in its text, indicators not tested' }
+        else { $said = $words + ': may name the program that acted, indicators not tested' }
+        if (-not $titlesOf.Contains($said)) { $titlesOf[$said] = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal) }
+        $null = $titlesOf[$said].Add($Indicators[$entry['Indicator']][0]['Title'])
+    }
+    foreach ($pair in $titlesOf.GetEnumerator()) { $caveats.Add($pair.Key + ' (' + ($pair.Value -join ', ') + ')') }
+    return ,$caveats.ToArray()
+}
+
+function Measure-IndicatorResult {
+    # The rows of each result added up: @{ Fields; Indicators; Patterns;
+    # Kinds; NotRecorded; Named }. Fields: $Run.UntestedFields; Indicators
+    # and Patterns: its UntestedIndicators and PatternsTimedOut; Kinds: how
+    # many kinds of record were tested; NotRecorded: the rows with a field
+    # left out or written empty; Named: those with a program's name that is
+    # no match.
+    # -Given: each result to what its rows were given, their number in Rows.
+    # Pure.
+    param($Given)
+    $rowsOfKind = [System.Collections.Generic.Dictionary[string, int]]::new()
+    $fields = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    $indicatorRows = [System.Collections.Generic.Dictionary[string, int]]::new()
+    $values = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new()
+    $notRecorded = 0
+    $named = 0
+    foreach ($pair in $Given.GetEnumerator()) {
+        $result = $pair.Key
+        $rows = $pair.Value['Rows']
+        foreach ($kind in $result['Kinds']) {
+            if ($rowsOfKind.ContainsKey($kind)) { $rowsOfKind[$kind] += $rows } else { $rowsOfKind[$kind] = $rows }
+        }
+        $untested = [System.Collections.Generic.HashSet[string]]::new()
+        $forField = $false
+        foreach ($entry in $result['Undecided']) {
+            $untested.UnionWith([string[]]$entry['Indicators'])
+            if ($entry['Why'] -ceq 'left out' -or $entry['Why'] -ceq 'written empty') { $forField = $true }
+            $of = $entry['RecordKind'], $entry['Field'], $entry['Why'] -join "`n"
+            if (-not $fields.Contains($of)) { $fields[$of] = @{ RecordKind = $entry['RecordKind']; Field = $entry['Field']; Why = $entry['Why']; Rows = 0; Of = 0; Indicators = [System.Collections.Generic.HashSet[string]]::new() } }
+            $fields[$of]['Rows'] += $rows
+            $fields[$of]['Indicators'].UnionWith([string[]]$entry['Indicators'])
+        }
+        if ($forField) { $notRecorded += $rows }
+        if ($result['MayName'].Count -gt 0) { $named += $rows }
+        foreach ($entry in $result['MayName']) { $null = $untested.Add($entry['Indicator']) }
+        foreach ($entry in $result['TimedOut']) {
+            $name = $entry['Indicator']
+            $null = $untested.Add($name)
+            if (-not $values.ContainsKey($name)) { $values[$name] = [System.Collections.Generic.HashSet[string]]::new() }
+            $null = $values[$name].Add($entry['Field'] + "`n" + $entry['Value'])
+        }
+        foreach ($name in $untested) {
+            if ($indicatorRows.ContainsKey($name)) { $indicatorRows[$name] += $rows } else { $indicatorRows[$name] = $rows }
+        }
+    }
+    $fieldList = [System.Collections.Generic.List[object]]::new()
+    foreach ($field in $fields.Values) { $field['Of'] = $rowsOfKind[$field['RecordKind']]; $field['Indicators'] = $field['Indicators'].Count; $fieldList.Add($field) }
+    $patterns = [System.Collections.Generic.Dictionary[string, int]]::new()
+    foreach ($name in $values.Keys) { $patterns[$name] = $values[$name].Count }
+    return @{ Fields = $fieldList; Indicators = $indicatorRows; Patterns = $patterns; Kinds = $rowsOfKind.Count; NotRecorded = $notRecorded; Named = $named }
+}
+
+function Format-KindList {
+    # Kinds of record in words, those of one provider together, by event ID:
+    # 'Security 4688, 4697; Sysmon 1, 11'. Pure.
+    param([string[]]$Kinds)
+    $idsOf = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($kind in $Kinds) {
+        $provider = $kind; $id = -1
+        if ($kind -cmatch '\A(.+) ([0-9]{1,9})\z') { $provider = $Matches[1]; $id = [int]$Matches[2] }
+        if (-not $idsOf.ContainsKey($provider)) { $idsOf[$provider] = [System.Collections.Generic.SortedSet[int]]::new() }
+        $null = $idsOf[$provider].Add($id)
+    }
+    return @(foreach ($pair in $idsOf.GetEnumerator()) { ($pair.Key + ' ' + ($pair.Value -join ', ')).Replace(' -1', '') }) -join '; '
+}
+
+function Get-IndicatorLogText {
+    # run.log's account of the indicators, a line each: how many were tested
+    # and what came of it, the fields that programs' names were looked for in,
+    # each indicator left out and why, and each field for want of which some
+    # were not tested, their titles in the overview's JSON Lines alone.
+    # -Counts: Measure-IndicatorResult's;
+    # -Indicators: by Indicator; -ProgramFields: by RecordKind; -LeftOut:
+    # $IndicatorsLeftOut; -RecordKinds: those the run read; -NarrowerKinds: of
+    # them, those that are another's too ($RecordKindTests). Pure.
+    param([hashtable]$Counts, [int]$RowsWithMatch, $Indicators, [object[]]$LeftOut, $ProgramFields, [string[]]$RecordKinds, [string[]]$NarrowerKinds)
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $tested = '{0} of {1} tested' -f (Format-Count ($Indicators.Count - $LeftOut.Count)), (Format-Count $Indicators.Count)
+    if ($LeftOut.Count -gt 0) { $tested += '; {0} left out until the knowledge base answers' -f $LeftOut.Count }
+    $lines.Add($tested)
+    $lines.Add('kinds of record tested: ' + $Counts['Kinds'])
+    $lines.Add('rows with a match: ' + (Format-Count $RowsWithMatch))
+    $lines.Add('rows with a field not recorded: ' + (Format-Count $Counts['NotRecorded']))
+    $timedOut = 0
+    foreach ($name in $Counts['Patterns'].Keys) { $timedOut += $Counts['Patterns'][$name] }
+    $lines.Add('patterns not tested to their end: ' + (Format-Count $timedOut))
+    # A name in a field not listed here was not looked for: no row can say so.
+    [Array]::Sort($RecordKinds, [System.StringComparer]::Ordinal)
+    $withNone = [System.Collections.Generic.List[string]]::new()
+    foreach ($kind in $RecordKinds) {
+        if (-not $ProgramFields.ContainsKey($kind)) {
+            if ($NarrowerKinds -cnotcontains $kind) { $withNone.Add($kind) }
+            continue
+        }
+        $lines.Add(('programs'' names: looked for in {0}: {1}' -f $kind, (@(foreach ($row in $ProgramFields[$kind]) { $row['Field'] }) -join ', ')))
+    }
+    $rest = 'programs'' names: looked for in no other field'
+    if ($withNone.Count -gt 0) { $rest += '; kinds of record with no such field: ' + $withNone.Count }
+    $lines.Add($rest)
+    if ($withNone.Count -gt 0) {
+        # As wide as 79 columns leave: run.log indents a further line by 18.
+        $indent = ' ' * 18
+        foreach ($line in (Split-ConsoleText -First ($indent + '  ') -Next ($indent + '  ') -Text (Format-KindList -Kinds $withNone))) { $lines.Add($line.Substring($indent.Length)) }
+    }
+    $lines.Add('rows with such a name that is no match: ' + (Format-Count $Counts['Named']))
+    foreach ($row in $LeftOut) { $lines.Add(('left out: {0}: {1}' -f $Indicators[$row['Indicator']][0]['Title'], $row['Why'])) }
+
+    foreach ($field in $Counts['Fields']) {
+        $number = '1 indicator'
+        if ($field['Indicators'] -ne 1) { $number = (Format-Count $field['Indicators']) + ' indicators' }
+        $lines.Add(('not tested, {0} {1} {2}: {3}, on {4} of {5} rows with such a record' -f $field['RecordKind'], $field['Field'], $field['Why'], $number,
+                (Format-Count $field['Rows']), (Format-Count $field['Of'])))
+    }
+    return $lines -join "`n"
+}
+
+function Invoke-IndicatorTest {
+    # The step 'testing the indicators': each row's Matches, Untested and
+    # caveats, of the indicators and of the case indicators; the run's
+    # CaseIndicatorRows, CaseIndicatorAttempts, UntestedSets, UntestedFields,
+    # UntestedIndicators and PatternsTimedOut; and run.log's account of them.
+    # With no row, the case indicators' rows and attempts alone, each 0.
+    param([hashtable]$Run)
+    $caseIndicators = $null
+    if ($null -ne $Run.CaseIndicators) {
+        $caseIndicators = New-CaseIndicatorSet -Values $Run.CaseIndicators
+        $Run.CaseIndicatorRows = $caseIndicators['Rows']
+        $Run.CaseIndicatorAttempts = $caseIndicators['Attempts']
+    }
+    if ($Run.Rows.Count -eq 0) { return }
+
+    $byKey = Group-TableRow -Rows $Indicators -Field 'Indicator'
+    $wordsByField = Group-TableRow -Rows $FieldWords -Field 'Field'
+    $programFieldsByKind = Group-TableRow -Rows $ProgramFields -Field 'RecordKind'
+    $rolesByKind = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'
+    $leftOutNames = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $IndicatorsLeftOut) { $null = $leftOutNames.Add($row['Indicator']) }
+    $programs = New-ProgramNameSet -ProgramNames $ProgramNames -LeftOutNames $leftOutNames
+    $reading = New-RunFieldReading -HostFacts $Run.HostFacts
+    $ways = Get-IndicatorWay -Tests $IndicatorTests -Indicators $byKey -LeftOutNames $leftOutNames
+    $store = New-ClauseStore -Ways $ways -RecordKinds ([System.Collections.Generic.HashSet[string]]::new([string[]]@($Run.RecordsByKind.Keys))) -Reading $reading
+    $waysByKey = Group-TableRow -Rows $ways -Field 'Owner'
+    $remembered = @{
+        Numbers = [System.Collections.Generic.Dictionary[object, int]]::new()
+        Results = [System.Collections.Generic.Dictionary[string, object]]::new()
+        Unready = [System.Collections.Generic.Dictionary[string, bool]]::new()
+    }
+
+    # Each result to what it gives every row that has it, and its rows.
+    $given = [System.Collections.Generic.Dictionary[object, object]]::new()
+    $matchOf = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $sets = [System.Collections.Generic.List[object]]::new()
+    $rowsWithMatch = 0
+    foreach ($row in $Run.Rows) {
+        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered
+        if (-not $given.ContainsKey($result)) {
+            $found = [object[]]@(foreach ($name in $result['Matched']) {
+                if (-not $matchOf.ContainsKey($name)) {
+                    $indicator = $byKey[$name][0]
+                    $matchOf[$name] = New-Match -Name $indicator['Title'] -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality']
+                }
+                $matchOf[$name]
+            })
+            $untested = [object[]]@(foreach ($entry in $result['Undecided']) {
+                $name = Get-UntestedSet -Sets $sets -RecordKind $entry['RecordKind'] -Field $entry['Field'] -Why $entry['Why'] -Indicators $entry['Indicators']
+                @{ RecordKind = $entry['RecordKind']; Field = $entry['Field']; Count = $entry['Indicators'].Count; Set = $name }
+            })
+            $given[$result] = @{ Matches = $found; Untested = $untested; Caveats = (Get-IndicatorCaveat -Result $result -Indicators $byKey -FieldWords $wordsByField); Rows = 0 }
+        }
+        $gives = $given[$result]
+        $gives['Rows']++
+        if ($gives['Matches'].Count -gt 0) { $row['Matches'] = $gives['Matches'] }
+        if ($gives['Untested'].Count -gt 0) { $row['Untested'] = $gives['Untested'] }
+        foreach ($caveat in $gives['Caveats']) { Add-RowCaveat -Row $row -Caveat $caveat }
+        if ($null -ne $caseIndicators) {
+            $met = Find-CaseIndicator -Row $row -Values $caseIndicators['Places'] -List $caseIndicators['List'] -RolesByKind $rolesByKind
+            if ($met.Count -gt 0) {
+                $row['Matches'] = [object[]]($row['Matches'] + @(foreach ($value in $met) { $caseIndicators['Matches'][$caseIndicators['Places'][$value]] }))
+                foreach ($value in $met) {
+                    $caseIndicators['Rows'][$value]++
+                    $number = 1
+                    if ($null -ne $row['Attempts']) { $number = $row['Attempts']['MetBy']['case indicator: ' + $value]['Places'].Count }
+                    $caseIndicators['Attempts'][$value] += $number
+                }
+            }
+        }
+        if ($row['Matches'].Count -gt 0) { $rowsWithMatch++ }
+    }
+    # The row of a logon outside the date window is in no output and no count;
+    # a match keeps it from the noise rules, and so what goes with it.
+    foreach ($session in $Run['LogonSessions']) {
+        $row = $session['LogonRow']
+        if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside') { continue }
+        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered
+        $found = @(foreach ($name in $result['Matched']) {
+            $indicator = $byKey[$name][0]
+            New-Match -Name $indicator['Title'] -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality']
+        })
+        if ($null -ne $caseIndicators) {
+            $met = Find-CaseIndicator -Row $row -Values $caseIndicators['Places'] -List $caseIndicators['List'] -RolesByKind $rolesByKind
+            $found += @(foreach ($value in $met) { $caseIndicators['Matches'][$caseIndicators['Places'][$value]] })
+        }
+        $row['Matches'] = [object[]]$found
+    }
+
+    # A row is in a set once: a result names each field of a kind once a reason.
+    $setsByName = Group-TableRow -Rows $sets -Field 'Name'
+    foreach ($gives in $given.Values) {
+        foreach ($entry in $gives['Untested']) { $setsByName[$entry['Set']][0]['Rows'] += $gives['Rows'] }
+    }
+    $counts = Measure-IndicatorResult -Given $given
+    $Run.UntestedSets = $sets
+    $Run.UntestedFields = $counts['Fields']
+    $Run.UntestedIndicators = $counts['Indicators']
+    $Run.PatternsTimedOut = $counts['Patterns']
+    Write-RunLogField 'Indicators' (Get-IndicatorLogText -Counts $counts -RowsWithMatch $rowsWithMatch -Indicators $byKey `
+            -LeftOut $IndicatorsLeftOut -ProgramFields $programFieldsByKind -RecordKinds @($Run.RecordsByKind.Keys) `
+            -NarrowerKinds @(foreach ($test in $RecordKindTests) { $test['RecordKind'] }))
+}
+
+# Stage 3: 3-indicators/case-and-order
+# The case indicators (ADR 0008), and the order in which a row's matches
+# speak.
+
+function New-CaseIndicatorSet {
+    # The case indicators of a run, once, for Find-CaseIndicator and the step
+    # that calls it: @{ List; Places; Matches; Rows; Attempts }. -Values: the file's, in
+    # its order. List: each value once, of two that differ only by letter case
+    # the first; Places: a value in any case to its place in List; Matches: in
+    # List's order, the one match each value gives a row; Rows, Attempts: an
+    # ordered dictionary each, every value of List to 0, for the rows it is on
+    # and the attempts they stand for. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string[]]$Values)
+    $list = [System.Collections.Generic.List[string]]::new()
+    $places = [System.Collections.Generic.Dictionary[string, int]]::new([StringComparer]::OrdinalIgnoreCase)
+    $given = [System.Collections.Generic.List[object]]::new()
+    $rows = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $attempts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($value in $Values) {
+        if ($places.ContainsKey($value)) { continue }
+        $places[$value] = $list.Count
+        $list.Add($value)
+        # No Indicator and no Behaviour: what Get-OrderedMatch knows it by.
+        $given.Add((New-Match -Name ('case indicator: ' + $value) -Indicator '' -Behaviour '' -Criticality '1 critical'))
+        $rows[$value] = 0
+        $attempts[$value] = 0
+    }
+    return @{ List = $list.ToArray(); Places = $places; Matches = $given.ToArray(); Rows = $rows; Attempts = $attempts }
+}
+
+function Find-CaseIndicator {
+    # The case indicators a row meets: string[], as the file writes them, each
+    # once, in its order. A value is met where it equals, in any case, a value
+    # of one of the row's records or one a cross-reference brings, the part of
+    # such a value after its last \ or /, the address of one of a field that
+    # holds an address and a port (-RolesByKind: $FieldRoles by RecordKind),
+    # or an account a definitive attribution gives the row, or its last part.
+    # On a row of several attempts, keeps which of them meet each under the
+    # name of its match (Add-MeetingAttempt): all, for what is not of one
+    # attempt's record. -Values, -List: Places and List of
+    # New-CaseIndicatorSet.
+    param([hashtable]$Row, [System.Collections.Generic.Dictionary[string, int]]$Values, [string[]]$List, $RolesByKind)
+    $separators = [char[]]@('\', '/')
+    $textsOf = [System.Collections.Generic.List[object]]::new() # every value the row is tested by, a list a source, its records first
+    $sources = [System.Collections.Generic.List[object]]::new()
+    foreach ($record in $Row['Records']) { $sources.Add(@{ Record = $record; Brings = $null }) }
+    foreach ($reference in $Row['CrossReferences']) { $sources.Add(@{ Record = $reference['Record']; Brings = $reference['Brings'] }) }
+    foreach ($source in $sources) {
+        $fields = $source['Record']['Fields']
+        $brings = $source['Brings']
+        $texts = [System.Collections.Generic.List[string]]::new()
+        $textsOf.Add($texts)
+        if ($null -eq $brings) {
+            # get_Values(): a record's field named Values would hide the property.
+            foreach ($value in $fields.get_Values()) {
+                if ($value -is [string]) { $texts.Add($value) } else { $texts.AddRange([string[]]$value) }
+            }
+        } else {
+            foreach ($field in $brings) {
+                if ($fields.ContainsKey($field)) { $texts.AddRange([string[]]@($fields[$field])) }
+            }
+        }
+        foreach ($kind in $source['Record']['Kinds']) {
+            if (-not $RolesByKind.ContainsKey($kind)) { continue }
+            foreach ($role in $RolesByKind[$kind]) {
+                $field = $role['Field']
+                if ($role['Form'] -cne 'address and port' -or -not $fields.ContainsKey($field)) { continue }
+                if ($null -ne $brings -and $brings -cnotcontains $field) { continue }
+                foreach ($value in $fields[$field]) {
+                    # <IPv4>:<port>, the one form Get-RowHost reads too.
+                    $found = [regex]::Match($value, '^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z',
+                        [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds($PatternTimeLimit))
+                    if ($found.Success) { $texts.Add($found.Groups[1].Value) }
+                }
+            }
+        }
+    }
+    if ($Row['AttributionBasis'] -ceq 'definitive') { $textsOf.Add([string[]]$Row['Accounts']) }
+
+    # A value's place in -List to the sources that meet it, in their order.
+    $places = [System.Collections.Generic.SortedDictionary[int, System.Collections.Generic.SortedSet[int]]]::new()
+    $found = [System.Collections.Generic.List[int]]::new()
+    for ($i = 0; $i -lt $textsOf.Count; $i++) {
+        $found.Clear()
+        foreach ($text in $textsOf[$i]) {
+            if ($Values.ContainsKey($text)) { $found.Add($Values[$text]) }
+            $cut = $text.LastIndexOfAny($separators)
+            if ($cut -lt 0) { continue }
+            $last = $text.Substring($cut + 1)
+            if ($Values.ContainsKey($last)) { $found.Add($Values[$last]) }
+        }
+        foreach ($place in $found) {
+            if (-not $places.ContainsKey($place)) { $places[$place] = [System.Collections.Generic.SortedSet[int]]::new() }
+            $null = $places[$place].Add($i)
+        }
+    }
+    if ($null -ne $Row['Attempts']) {
+        foreach ($pair in $places.GetEnumerator()) {
+            $attempts = [int[]]@($pair.Value)
+            if ($pair.Value.Max -ge $Row['Records'].Count) { $attempts = 0..($Row['Records'].Count - 1) }
+            Add-MeetingAttempt -Attempts $Row['Attempts'] -Match ('case indicator: ' + $List[$pair.Key]) -Places $attempts
+        }
+    }
+    $met = [string[]]@(foreach ($place in $places.Keys) { $List[$place] })
+    return ,$met
+}
+
+function Copy-CaseIndicatorFile {
+    # The step 'copying the case indicator file': the bytes read from
+    # -IndicatorPath's file, as case-indicators.txt in the run folder, so that
+    # the run shows what was matched; nothing with no -IndicatorPath. The file
+    # is not read again. A file already there is never written over, and one
+    # not written to its end is removed.
+    param([hashtable]$Run)
+    $bytes = $Run.CaseIndicatorBytes
+    if ($null -eq $bytes) { return }
+    $path = Join-Path $Run.Folder $CaseIndicatorCopyName
+    $stream = [System.IO.File]::Open($path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+    $whole = $false
+    try {
+        $stream.Write($bytes, 0, $bytes.Length)
+        $stream.Flush()
+        $whole = $true
+    } finally {
+        try { $stream.Dispose() } finally { if (-not $whole) { [System.IO.File]::Delete($path) } }
+    }
+}
+
+function Get-OrderedMatch {
+    # A row's matches in the order they speak: the case indicators first, then
+    # by the criticality cell, then by title, each as text by its UTF-16
+    # units, two of one title by their indicator's key. The first is a copy
+    # whose Addition says what the row's Descriptor gets: what it is a sign
+    # of, else its title, or the case indicator, and how many other titles
+    # there are. The matches given are not changed. object[]. Pure.
+    param([Alias('Matches')][object[]]$Found)
+    if ($null -eq $Found -or $Found.Count -eq 0) { return ,$NoObjects }
+    $ordered = [object[]]::new($Found.Count)
+    $keys = [string[]]::new($Found.Count)
+    for ($i = 0; $i -lt $Found.Count; $i++) {
+        $match = $Found[$i]
+        $rank = '1'
+        if ($match['Indicator'] -ceq '' -and $match['Behaviour'] -ceq '') { $rank = '0' } # a case indicator
+        $ordered[$i] = $match
+        $keys[$i] = $rank, $match['Criticality'], $match['Name'], $match['Indicator'] -join "`0"
+    }
+    # Cast, or PowerShell takes an overload that sorts a copy of the matches.
+    [Array]::Sort([Array]$keys, [Array]$ordered, [System.Collections.IComparer][System.StringComparer]::Ordinal)
+
+    $first = $ordered[0]
+    $titles = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($match in $ordered) { $null = $titles.Add($match['Name']) }
+    $more = ''
+    if ($titles.Count -gt 1) { $more = '; and {0} more' -f ($titles.Count - 1) }
+    if ($first['Behaviour'] -cne '') { $said = 'sign of: ' + $first['Behaviour'] }
+    elseif ($first['Indicator'] -ceq '') { $said = $first['Name'] } # 'case indicator: <value>'
+    else { $said = 'matches: ' + $first['Name'] }
+    $spoken = $first.Clone()
+    $spoken['Addition'] = ' (' + $said + $more + ')'
+    $ordered[0] = $spoken
+    return ,$ordered
+}
+
+function Invoke-MatchOrder {
+    # The step 'putting the matches in order': each row's Matches as
+    # Get-OrderedMatch gives them, one array for the rows with the same
+    # matches.
+    param([hashtable]$Run)
+    $numberOf = [System.Collections.Generic.Dictionary[object, int]]::new() # a match, by reference, to its number
+    $orderedOf = [System.Collections.Generic.Dictionary[string, object]]::new() # the numbers of a row's to the array
+    foreach ($row in $Run.Rows) {
+        $given = $row['Matches']
+        if ($given.Count -eq 0) { continue }
+        $numbers = [int[]]::new($given.Count)
+        for ($i = 0; $i -lt $given.Count; $i++) {
+            $match = $given[$i]
+            if (-not $numberOf.ContainsKey($match)) { $numberOf[$match] = $numberOf.Count }
+            $numbers[$i] = $numberOf[$match]
+        }
+        [Array]::Sort($numbers)
+        $key = $numbers -join ' '
+        if (-not $orderedOf.ContainsKey($key)) { $orderedOf[$key] = Get-OrderedMatch -Matches $given }
+        $row['Matches'] = $orderedOf[$key]
+    }
+}
+#endregion FUNCTIONS: Indicators
+
+#region FUNCTIONS: Techniques
+# Stage 3: 3-techniques
+# The ATT&CK techniques a row shows, and the tactic its cell starts with (ADR
+# 0008): those tied to a kind of record it holds, to an indicator it matches,
+# and those of a condition over several actions it met.
+
+function Get-TieWay {
+    # The ties of a kind of record as ways of the evaluator, for
+    # New-ClauseStore: a List of @{ Owner; Kinds; Clauses; LeftOut }, Owner
+    # the row of -Ties ($TechniqueTies) itself. An indicator's tie has no
+    # test, so it is no way. Pure.
+    param([object[]]$Ties)
+    $ways = [System.Collections.Generic.List[object]]::new()
+    foreach ($tie in $Ties) {
+        if ($tie['Of'] -cne 'record') { continue }
+        $ways.Add(@{ Owner = $tie; Kinds = [string[]]@($tie['Subject']); Clauses = $tie['Clauses']; LeftOut = 'unknown' })
+    }
+    return ,$ways
+}
+
+function Find-TechniqueTie {
+    # The rows of $TechniqueTies that hold on a row, a List, each once: of its
+    # own records, one that a record of the kind meets, for every role the
+    # host may be (-HostRoles) and, with FromOtherHost, where the action came
+    # from another host the row names; and every tie of an indicator it
+    # matches (-IndicatorTies: those ties by Subject). -Store: of Get-TieWay's
+    # ways. A tie that cannot be told, a field left out, is not given; where
+    # it is for a pattern past its time, and no other tie of that technique and
+    # kind holds, -NotTold, a HashSet of texts, gets its words. A further part
+    # of a text in parts is not read: its first part has the whole text.
+    param([hashtable]$Row, $Store, $IndicatorTies, [string[]]$HostRoles, $NotTold = $null)
+    $held = [System.Collections.Generic.List[object]]::new()
+    $fromOtherHost = $Row['ExaminedSide'] -ceq 'destination' -and $Row['OtherSide'] -cnotin @('', '?')
+    foreach ($record in $Row['Records']) {
+        if ($record['PartOf'] -ne -1) { continue }
+        foreach ($kind in $record['Kinds']) {
+            if (-not $Store.Kinds.ContainsKey($kind)) { continue }
+            $found = Find-ClauseMatch -Store $Store -RecordKind $kind -Fields $record['Fields']
+            foreach ($tie in $found['Matched']) {
+                if ($held.Contains($tie) -or ($tie['FromOtherHost'] -and -not $fromOtherHost)) { continue }
+                if (Test-RoleApplies -Roles $tie['Roles'] -HostRoles $HostRoles) { $held.Add($tie) }
+            }
+            if ($null -eq $NotTold) { continue }
+            foreach ($entry in $found['Undecided']) {
+                $tie = $entry['Owner']
+                if (-not $entry['TimedOut'] -or ($tie['FromOtherHost'] -and -not $fromOtherHost)) { continue }
+                if (Test-RoleApplies -Roles $tie['Roles'] -HostRoles $HostRoles) { $null = $NotTold.Add($tie['Technique'] + ' by ' + $tie['Subject']) }
+            }
+        }
+    }
+    if ($null -ne $NotTold -and $NotTold.Count -gt 0) {
+        foreach ($tie in $held) { $null = $NotTold.Remove($tie['Technique'] + ' by ' + $tie['Subject']) }
+    }
+    foreach ($match in $Row['Matches']) {
+        if (-not $IndicatorTies.ContainsKey($match['Indicator'])) { continue }
+        foreach ($tie in $IndicatorTies[$match['Indicator']]) {
+            if (-not $held.Contains($tie)) { $held.Add($tie) }
+        }
+    }
+    return ,$held
+}
+
+function Get-RowTechnique {
+    # The parts of a row's two cells: @{ Techniques; Tactics }, string[] each.
+    # -Ties: Find-TechniqueTie's; -ConditionTechniques: the IDs its conditions
+    # over several actions carry, whose strength is not judged. The tables by
+    # their key (Group-TableRow).
+    # Each technique once, by the best of its ties. The order: the strength's
+    # rank; one whose tactic is stated before one whose is not; a record's,
+    # an indicator's, a condition's; the ID. The knowledge base gives none
+    # within a rank: an arrangement, not a claim. Tactics starts with the
+    # first technique's: those it serves there, 'none' where the knowledge
+    # base says there is no one, else its only one, else 'not stated'; then
+    # every other tactic of every technique, by Place. Pure.
+    param($Ties, [string[]]$ConditionTechniques, $Techniques, $Strengths, $Tactics)
+    $claims = [System.Collections.Generic.List[object]]::new()
+    foreach ($tie in $Ties) {
+        $claims.Add(@{ Technique = $tie['Technique']; Strength = $tie['Strength']; Serves = $tie['Serves']; Source = [int]($tie['Of'] -cne 'record') })
+    }
+    foreach ($technique in $ConditionTechniques) {
+        $claims.Add(@{ Technique = $technique; Strength = 'not judged'; Serves = @(); Source = 2 })
+    }
+
+    # The tactics served stand last in the key, so that of two ties alike in
+    # all else the same one is taken whatever order they come in.
+    $ordered = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($claim in $claims) {
+        $serves = $claim['Serves']
+        if ($serves.Count -eq 0) { $serves = $Techniques[$claim['Technique']][0]['Tactics'] }
+        if ($claim['Serves'].Count -eq 0 -and $serves.Count -ne 1) { $serves = @('not stated') }
+        $claim['Starts'] = $serves
+        $notStated = [int](-not $Tactics.ContainsKey($serves[0]))
+        $key = '{0:d3}' -f $Strengths[$claim['Strength']][0]['Rank']
+        $key = $key, $notStated, $claim['Source'], $claim['Technique'], ($serves -join ' ') -join "`0"
+        $ordered[$key] = $claim
+    }
+
+    $techniqueParts = [System.Collections.Generic.List[string]]::new()
+    $tacticParts = [System.Collections.Generic.List[string]]::new()
+    $shown = [System.Collections.Generic.HashSet[string]]::new()
+    $tacticsShown = [System.Collections.Generic.HashSet[string]]::new()
+    $others = [System.Collections.Generic.SortedDictionary[int, string]]::new() # by Place
+    foreach ($claim in $ordered.get_Values()) {
+        if (-not $shown.Add($claim['Technique'])) { continue }
+        $technique = $Techniques[$claim['Technique']][0]
+        $part = $technique['Technique'] + ' ' + $technique['Name']
+        if ($claim['Strength'] -ceq 'not judged') { $part += ' (strength not stated)' }
+        $techniqueParts.Add($part)
+        if ($techniqueParts.Count -eq 1) {
+            $starts = [System.Collections.Generic.SortedDictionary[int, string]]::new()
+            foreach ($name in $claim['Starts']) {
+                if (-not $Tactics.ContainsKey($name)) { $tacticParts.Add($name); continue } # 'none', 'not stated'
+                $null = $tacticsShown.Add($name)
+                $starts[$Tactics[$name][0]['Place']] = $name + ' ' + $Tactics[$name][0]['Name']
+            }
+            $tacticParts.AddRange($starts.get_Values())
+        }
+        foreach ($name in $technique['Tactics']) {
+            if ($tacticsShown.Add($name)) { $others[$Tactics[$name][0]['Place']] = $name + ' ' + $Tactics[$name][0]['Name'] }
+        }
+    }
+    $tacticParts.AddRange($others.get_Values())
+    return @{ Techniques = $techniqueParts.ToArray(); Tactics = $tacticParts.ToArray() }
+}
+
+function Invoke-RowTechnique {
+    # The step 'giving the rows their techniques': each row's Techniques and
+    # Tactics, one pair of lists for the rows with the same ties, and
+    # run.log's count of the rows with a technique, then, a line a
+    # technique, of those it is not told on for a pattern past its time. With no row, nothing
+    # to give or to log.
+    param([hashtable]$Run)
+    if ($Run.Rows.Count -eq 0) { return }
+    $ways = Get-TieWay -Ties $TechniqueTies
+    $kinds = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($way in $ways) { $null = $kinds.Add($way['Kinds'][0]) }
+    $reading = New-RunFieldReading -HostFacts $Run.HostFacts
+    $store = New-ClauseStore -Ways $ways -RecordKinds $kinds -Reading $reading
+    $indicatorTies = Group-TableRow -Rows @(foreach ($tie in $TechniqueTies) { if ($tie['Of'] -ceq 'indicator') { $tie } }) -Field 'Subject'
+    $byTechnique = Group-TableRow -Rows $Techniques -Field 'Technique'
+    $byStrength = Group-TableRow -Rows $TieStrengths -Field 'Strength'
+    $byTactic = Group-TableRow -Rows $Tactics -Field 'Tactic'
+    $hostRoles = [string[]]$Run.HostFacts['Roles']
+
+    $numberOf = [System.Collections.Generic.Dictionary[object, int]]::new() # a tie, by reference, to its number
+    $givenOf = [System.Collections.Generic.Dictionary[string, object]]::new() # the numbers and conditions of a row's to its lists
+    $rowsWithOne = 0
+    $notTold = [System.Collections.Generic.HashSet[string]]::new() # the ties not told on one row, in words
+    $rowsNotTold = [System.Collections.Specialized.OrderedDictionary]::new() # such words to their rows
+    foreach ($row in $Run.Rows) {
+        # Most rows can show none; the calls below are what the step costs.
+        $mayShow = $row['Matches'].Count -gt 0
+        foreach ($record in $row['Records']) {
+            if ($mayShow) { break }
+            foreach ($kind in $record['Kinds']) { if ($kinds.Contains($kind)) { $mayShow = $true } }
+        }
+        if (-not $mayShow) { continue }
+        $notTold.Clear()
+        $held = Find-TechniqueTie -Row $row -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold
+        foreach ($name in $notTold) { $rowsNotTold[$name] += 1 }
+        $ofConditions = [string[]]@(foreach ($match in $row['Matches']) { $match['Techniques'] })
+        if ($held.Count + $ofConditions.Count -eq 0) { continue }
+        $numbers = foreach ($tie in $held) {
+            if (-not $numberOf.ContainsKey($tie)) { $numberOf[$tie] = $numberOf.Count }
+            $numberOf[$tie]
+        }
+        $key = ($numbers -join ' ') + '|' + ($ofConditions -join ' ')
+        if (-not $givenOf.ContainsKey($key)) {
+            $givenOf[$key] = Get-RowTechnique -Ties $held -ConditionTechniques $ofConditions -Techniques $byTechnique -Strengths $byStrength -Tactics $byTactic
+        }
+        $row['Techniques'] = $givenOf[$key]['Techniques']
+        $row['Tactics'] = $givenOf[$key]['Tactics']
+        $rowsWithOne++
+    }
+    $Run.TechniquesNotTold = $rowsNotTold
+    $said = 'rows with a technique: ' + (Format-Count $rowsWithOne)
+    foreach ($name in $rowsNotTold.Keys) {
+        $rows = '1 row'
+        if ($rowsNotTold[$name] -ne 1) { $rows = (Format-Count $rowsNotTold[$name]) + ' rows' }
+        $said += "`nnot told on {0}, a pattern not tested to its end: {1}" -f $rows, $name
+    }
+    Write-RunLogField 'Techniques' $said
+}
+#endregion FUNCTIONS: Techniques
+
+#region FUNCTIONS: Criticality
+# Stage 3: 3-criticality
+# A row's criticality (ADR 0008): the highest of its actions' own level and
+# its matches'.
+
+function Get-ActionLevel {
+    # A kind of action's own level on the examined host: the cell -Levels
+    # ($ActionLevels by Action) gives it for every role the host may still be
+    # (-HostRoles); '6 not stated' where they differ, where a role has none,
+    # or where the action has no row. With no role told, a level for every
+    # role alone holds. Pure.
+    param([string]$Action, $Levels, [string[]]$HostRoles)
+    if (-not $Levels.ContainsKey($Action)) { return '6 not stated' }
+    $roles = $HostRoles
+    if ($null -eq $roles -or $roles.Count -eq 0) { $roles = [string[]]@('') }
+    $level = $null
+    foreach ($role in $roles) {
+        $given = $null
+        foreach ($row in $Levels[$Action]) {
+            if (Test-RoleApplies -Roles $row['Roles'] -HostRoles $role) { $given = $row['Criticality']; break }
+        }
+        if ($null -eq $given -or ($null -ne $level -and $given -cne $level)) { return '6 not stated' }
+        $level = $given
+    }
+    return $level
+}
+
+function Get-RowCriticality {
+    # A row's cell: its own level, the highest of its actions' and
+    # '6 not stated' where one of those is; raised, never lowered, by a match
+    # of a higher one. The cells compare as text, the highest first. Pure.
+    param([hashtable]$Row, $Levels, [string[]]$HostRoles)
+    $criticality = $null
+    foreach ($action in $Row['Actions']) {
+        $given = Get-ActionLevel -Action $action -Levels $Levels -HostRoles $HostRoles
+        if ($given -ceq '6 not stated') { $criticality = $given; break }
+        if ($null -eq $criticality -or [string]::CompareOrdinal($given, $criticality) -lt 0) { $criticality = $given }
+    }
+    foreach ($match in $Row['Matches']) {
+        if ([string]::CompareOrdinal($match['Criticality'], $criticality) -lt 0) { $criticality = $match['Criticality'] }
+    }
+    return $criticality
+}
+
+function Invoke-RowCriticality {
+    # The step 'rating the rows': each row's Criticality, and run.log's count
+    # of rows at each level. Rows alike in their actions and their matches'
+    # levels are rated once. With no row, nothing to rate or to log.
+    param([hashtable]$Run)
+    if ($Run.Rows.Count -eq 0) { return }
+    $levels = Group-TableRow -Rows $ActionLevels -Field 'Action'
+    $hostRoles = [string[]]$Run.HostFacts['Roles']
+    $rated = [System.Collections.Generic.Dictionary[string, string]]::new()
+    $counts = [System.Collections.Generic.Dictionary[string, int]]::new()
+    foreach ($level in $CriticalityLevels) { $counts[$level] = 0 }
+    foreach ($row in $Run.Rows) {
+        $key = $row['Actions'] -join "`n"
+        foreach ($match in $row['Matches']) { $key += "`t" + $match['Criticality'] }
+        if (-not $rated.ContainsKey($key)) { $rated[$key] = Get-RowCriticality -Row $row -Levels $levels -HostRoles $hostRoles }
+        $row['Criticality'] = $rated[$key]
+        $counts[$rated[$key]]++
+    }
+    $lines = foreach ($level in $CriticalityLevels) { $level + ': ' + (Format-Count $counts[$level]) }
+    Write-RunLogField 'Criticality' ($lines -join "`n")
+}
+#endregion FUNCTIONS: Criticality
+
+#region FUNCTIONS: Noise
+# Stage 3: 3-noise
+
+function Get-NoiseWay {
+    # The noise rules as the ways of a clause store. Owner: the rule's name. A
+    # field the record left out leaves a rule undecided, never met. Pure.
+    param([object[]]$Rules)
+    $ways = [System.Collections.Generic.List[object]]::new()
+    foreach ($rule in $Rules) { $ways.Add(@{ Owner = $rule['Name']; Kinds = $rule['Kinds']; Clauses = $rule['Clauses']; LeftOut = 'unknown' }) }
+    return ,$ways
+}
+
+function Get-NoiseContext {
+    # What the rows of $NoiseContext (-Context) ask for, looked up once in
+    # every record of the input, those outside the date window too. By the
+    # rule's name: @{ Needs; Field; Beside; Starts; Usual; DroppedLogons }.
+    # Beside: for each row @{ Records; Field; Places; Stayed; Before; After }:
+    # the records that meet it; their field that is to hold what the rule's
+    # record holds in Field; their places by it (Get-NoisePlace), of 'a dropped
+    # logon beside' empty until Invoke-NoiseRule knows which were dropped; its
+    # places of those that stayed; and ticks. Starts: each
+    # log to the record numbers a start of Windows begins at. Usual: each start
+    # (Get-NoiseStart) to the value more than half of the rule's records there
+    # hold. DroppedLogons: the keys of logon sessions, empty until
+    # Get-DroppedLogonKey. -RecordsByKind: $Run's.
+    param([object[]]$Context, [object[]]$Rules, $RecordsByKind, [hashtable]$Reading)
+    $byRule = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $ruleOf = Group-TableRow -Rows $Rules -Field 'Name'
+    $ways = [System.Collections.Generic.List[object]]::new()
+    $kinds = [System.Collections.Generic.HashSet[string]]::new()
+    # An Owner is the row's position in -Context.
+    for ($i = 0; $i -lt $Context.Count; $i++) {
+        $row = $Context[$i]
+        if (-not $byRule.ContainsKey($row['Rule'])) {
+            $byRule[$row['Rule']] = @{
+                Needs = $row['Needs']; Field = $row['Field']; Beside = [System.Collections.Generic.List[object]]::new()
+                Starts = [System.Collections.Generic.Dictionary[string, object]]::new(); Usual = [System.Collections.Generic.Dictionary[string, string]]::new()
+                DroppedLogons = [System.Collections.Generic.HashSet[string]]::new()
+            }
+        }
+        if ($row['Needs'] -cin @('a record beside', 'a dropped logon beside')) { $way = @{ Owner = $i; Kinds = @($row['RecordKind']); Clauses = $row['Clauses']; LeftOut = 'fails' } }
+        elseif ($row['Needs'] -ceq 'the usual value') {
+            $rule = $ruleOf[$row['Rule']][0]
+            $way = @{ Owner = $i; Kinds = $rule['Kinds']; Clauses = $rule['Clauses']; LeftOut = 'fails' }
+        } else { continue }
+        $ways.Add($way)
+        foreach ($kind in $way['Kinds']) { if ($null -ne $RecordsByKind -and $RecordsByKind.ContainsKey($kind)) { $null = $kinds.Add($kind) } }
+    }
+    $met = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
+    foreach ($way in $ways) { $met[$way['Owner']] = [System.Collections.Generic.List[object]]::new() }
+    $store = New-ClauseStore -Ways $ways -RecordKinds $kinds -Reading $Reading
+    foreach ($kind in $kinds) {
+        foreach ($record in $RecordsByKind[$kind]) {
+            foreach ($owner in (Find-ClauseMatch -Store $store -RecordKind $kind -Fields $record['Fields'])['Matched']) { $met[$owner].Add($record) }
+        }
+    }
+    foreach ($i in $met.Keys) {
+        $row = $Context[$i]
+        $needed = $byRule[$row['Rule']]
+        if ($row['Needs'] -cne 'the usual value') {
+            $now = @()
+            if ($row['Needs'] -ceq 'a record beside') { $now = $met[$i] }
+            $needed['Beside'].Add(@{
+                    Records = $met[$i]; Field = $row['RecordField']; Places = (Get-NoisePlace -Records $now -Field $row['RecordField']); Stayed = (Get-NoisePlace)
+                    Before = $row['SecondsBefore'] * [TimeSpan]::TicksPerSecond; After = $row['SecondsAfter'] * [TimeSpan]::TicksPerSecond
+                })
+            continue
+        }
+        if ($null -ne $RecordsByKind -and $RecordsByKind.ContainsKey($row['RecordKind'])) {
+            foreach ($record in $RecordsByKind[$row['RecordKind']]) {
+                $log = $record['File']['InputPath']
+                if (-not $needed['Starts'].ContainsKey($log)) { $needed['Starts'][$log] = [System.Collections.Generic.List[long]]::new() }
+                $needed['Starts'][$log].Add($record['RecordNumber'])
+            }
+            foreach ($numbers in $needed['Starts'].Values) { $numbers.Sort() }
+        }
+        # Each start to its records' values, each to how many hold it.
+        $valuesOf = [System.Collections.Generic.Dictionary[string, object]]::new()
+        foreach ($record in $met[$i]) {
+            $start = Get-NoiseStart -Record $record -Starts $needed['Starts']
+            if (-not $valuesOf.ContainsKey($start)) { $valuesOf[$start] = [System.Collections.Generic.Dictionary[string, int]]::new() }
+            $value = [string]$record['Fields'][$row['Field']]
+            $valuesOf[$start][$value] = 1 + $valuesOf[$start][$value]
+        }
+        foreach ($start in $valuesOf.Keys) {
+            $of = 0
+            foreach ($count in $valuesOf[$start].Values) { $of += $count }
+            foreach ($value in $valuesOf[$start].Keys) { if (2 * $valuesOf[$start][$value] -gt $of) { $needed['Usual'][$start] = $value } }
+        }
+    }
+    return ,$byRule
+}
+
+function Get-NoisePlace {
+    # The places of records, in the clock's order as -Records has them, one
+    # with no place left out, by the value of -Field in any case; all under ''
+    # where -Field is ''. Pure.
+    param($Records, [string]$Field)
+    $places = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[long]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($record in $Records) {
+        if ($record['OrderTicks'] -lt 0) { continue }
+        $value = ''
+        if ($Field -cne '') { $value = [string]$record['Fields'][$Field] }
+        if (-not $places.ContainsKey($value)) { $places[$value] = [System.Collections.Generic.List[long]]::new() }
+        $places[$value].Add($record['OrderTicks'])
+    }
+    return ,$places
+}
+
+function Test-NoisePlace {
+    # Whether one of -Places (Get-NoisePlace) under -Value is from -From to -To,
+    # in ticks. Pure.
+    param($Places, [string]$Value, [long]$From, [long]$To)
+    $under = $null
+    if (-not $Places.TryGetValue($Value, [ref]$under)) { return $false }
+    # The first place from From on, or where it would stand.
+    $at = $under.BinarySearch($From)
+    if ($at -lt 0) { $at = -bnot $at }
+    return ($at -lt $under.Count -and $under[$at] -le $To)
+}
+
+function Split-DroppedRecord {
+    # -Records as @{ Dropped; Stayed }. Dropped: those that stand in a row of
+    # -Rows, and in none that no noise rule dropped. Stayed: the others. Pure.
+    param($Records, $Rows)
+    $ids = [System.Collections.Generic.HashSet[int]]::new()
+    foreach ($record in $Records) { $null = $ids.Add($record['Id']) }
+    $dropped = [System.Collections.Generic.HashSet[int]]::new()
+    $kept = [System.Collections.Generic.HashSet[int]]::new()
+    foreach ($row in $Rows) {
+        $of = $dropped
+        if ($row['DroppedBy'] -ceq '') { $of = $kept }
+        foreach ($record in $row['Records']) { if ($ids.Contains($record['Id'])) { $null = $of.Add($record['Id']) } }
+    }
+    $dropped.ExceptWith($kept)
+    return @{ Dropped = @($Records | Where-Object { $dropped.Contains($_['Id']) }); Stayed = @($Records | Where-Object { -not $dropped.Contains($_['Id']) }) }
+}
+
+function Get-NoiseStart {
+    # Which start of Windows a record was written in, as text: its log and how
+    # many of -Starts (Get-NoiseContext's) come before it there. By record
+    # number, never the clock, which a start can set back. Pure.
+    param([hashtable]$Record, $Starts)
+    $log = $Record['File']['InputPath']
+    $before = 0
+    if ($Starts.ContainsKey($log)) {
+        $before = $Starts[$log].BinarySearch($Record['RecordNumber'])
+        if ($before -lt 0) { $before = -bnot $before }
+    }
+    return $log + '|' + [string]$before
+}
+
+function Test-NoiseContext {
+    # Whether a record has what its rule asks beyond its own values (-Needed,
+    # an entry of Get-NoiseContext): 1 where it has, 0 where not, -1 where it
+    # left out the field asked for. Pure.
+    param([hashtable]$Record, [hashtable]$Needed)
+    $value = ''
+    if ($Needed['Field'] -cne '') {
+        $value = $Record['Fields'][$Needed['Field']]
+        if ($value -isnot [string] -or $value -ceq '') { return -1 }
+    }
+    if ($Needed['Beside'].Count -gt 0) {
+        foreach ($beside in $Needed['Beside']) {
+            $near = @{ Value = $value; From = $Record['OrderTicks'] - $beside['Before']; To = $Record['OrderTicks'] + $beside['After'] }
+            if ((Test-NoisePlace -Places $beside['Places'] @near) -and -not (Test-NoisePlace -Places $beside['Stayed'] @near)) { return 1 }
+        }
+        return 0
+    }
+    if ($Needed['Needs'] -ceq 'the usual value') {
+        $usual = ''
+        return [int]($Needed['Usual'].TryGetValue((Get-NoiseStart -Record $Record -Starts $Needed['Starts']), [ref]$usual) -and $usual -ceq $value)
+    }
+    $id = ConvertTo-ComparedValue -Value $value -Compare 'number'
+    return [int]($null -ne $id -and $Needed['DroppedLogons'].Contains((Get-LogonSessionKey -Record $Record -ComparedId $id)))
+}
+
+function Get-DroppedLogonKey {
+    # The keys of the logon sessions whose logon a noise rule dropped
+    # (Get-LogonSessionKey). One of no established boot span has none. Pure.
+    param($Sessions)
+    $keys = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($session in $Sessions) {
+        if ($null -eq $session['LogonRow'] -or $session['LogonRow']['DroppedBy'] -ceq '' -or $session['BootSpan'] -lt 0) { continue }
+        $id = ConvertTo-ComparedValue -Value $session['LogonId'] -Compare 'number'
+        if ($null -ne $id) { $null = $keys.Add((Get-LogonSessionKey -Record $session -ComparedId $id)) }
+    }
+    return ,$keys
+}
+
+function Find-NoiseRule {
+    # The rule that drops a row: @{ Rule; KeptBy; Would }. Rule '' where none
+    # does; then Would is the first rule whose clauses its records meet, or
+    # leave undecided, and KeptBy why it stays all the same:
+    #   'action'    the row also shows a kind of action the rule does not name
+    #   'value'     a value the rule tests is not recorded
+    #   'context'   what the rule asks beyond the record's own values is not met
+    #   'match'     the row has an indicator match, of whatever level
+    # Every record of the row of the rule's Kinds must meet it, bar the further
+    # parts of one written in parts. -Store: made of Get-NoiseWay's;
+    # -Context: Get-NoiseContext's.
+    param([hashtable]$Row, [object[]]$Rules, $Store, [string[]]$HostRoles, $Context)
+    $answer = @{ Rule = ''; KeptBy = ''; Would = '' }
+    # Each record of a kind some rule tests, with what the store gives of it.
+    $tested = @(foreach ($record in $Row['Records']) {
+        if ($record['PartOf'] -ne -1) { continue }
+        foreach ($kind in $record['Kinds']) {
+            if ($Store.Kinds.ContainsKey($kind)) {
+                @{ Record = $record; Kind = $kind; Found = (Find-ClauseMatch -Store $Store -RecordKind $kind -Fields $record['Fields']) }
+            }
+        }
+    })
+    if ($tested.Count -eq 0) { return $answer }
+    foreach ($rule in $Rules) {
+        $name = $rule['Name']
+        # 1 where every one of them meets the rule, 0 where one does not.
+        $result = -2
+        $records = @(foreach ($one in $tested) {
+            if ($rule['Kinds'] -cnotcontains $one['Kind']) { continue }
+            $given = 0
+            if ($one['Found']['Matched'] -ccontains $name) { $given = 1 }
+            else { foreach ($undecided in $one['Found']['Undecided']) { if ($undecided['Owner'] -ceq $name) { $given = -1 } } }
+            if ($result -eq -2 -or $given -eq 0 -or ($given -eq -1 -and $result -eq 1)) { $result = $given }
+            $one['Record']
+        })
+        if ($result -eq -2 -or $result -eq 0) { continue }
+        if (-not (Test-RoleApplies -Roles $rule['Roles'] -HostRoles $HostRoles)) { continue }
+        $keptBy = ''
+        foreach ($action in $Row['Actions']) { if ($rule['Actions'] -cnotcontains $action) { $keptBy = 'action' } }
+        if ($keptBy -ceq '' -and $result -eq -1) { $keptBy = 'value' }
+        if ($keptBy -ceq '' -and $Context.ContainsKey($name)) {
+            foreach ($record in $records) {
+                $has = Test-NoiseContext -Record $record -Needed $Context[$name]
+                if ($has -eq 0) { $keptBy = 'context'; break }
+                if ($has -eq -1) { $keptBy = 'value' }
+            }
+        }
+        if ($keptBy -ceq '' -and $Row['Matches'].Count -gt 0) { $keptBy = 'match' }
+        if ($keptBy -ceq '') { return @{ Rule = $name; KeptBy = ''; Would = '' } }
+        if ($answer['KeptBy'] -ceq '') { $answer = @{ Rule = ''; KeptBy = $keptBy; Would = $name } }
+    }
+    return $answer
+}
+
+function Get-NoiseCaveat {
+    # What a dropped row says of the knowledge its rule rests on (ADR 0005):
+    # the rule's own caveat, and that of the kind of SID the row was told to
+    # be one of Windows' own accounts by; '' where all of it is settled. Pure.
+    param([hashtable]$Row, [hashtable]$Rule, [object[]]$OwnSids)
+    $caveats = [System.Collections.Generic.List[string]]::new()
+    if ($Rule['Caveat'] -cne '') { $caveats.Add($Rule['Caveat']) }
+    foreach ($clause in $Rule['Clauses']) {
+        foreach ($test in $clause) {
+            if ($test['Test'] -cne 'windows-own-sid') { continue }
+            foreach ($record in $Row['Records']) {
+                if ($record['PartOf'] -ne -1 -or -not $record['Fields'].ContainsKey($test['Field'])) { continue }
+                $own = Test-WindowsOwnSid -Sid ([string]$record['Fields'][$test['Field']]) -OwnSids $OwnSids
+                if ($null -ne $own -and $own['Caveat'] -cne '' -and -not $caveats.Contains($own['Caveat'])) { $caveats.Add($own['Caveat']) }
+            }
+        }
+    }
+    if ($caveats.Count -eq 0) { return '' }
+    return 'noise rule: ' + ($caveats -join '; ')
+}
+
+function Get-NoiseRecordCount {
+    # The records whose every row was dropped, by the rule they are counted
+    # under, the first of -Rules that dropped a row of theirs, and by the tool
+    # output they came from: @{ Dropped; ByRule }, ByRule each rule's name to
+    # an ordered dictionary, each of -Outputs to its count, 0 too. Pure.
+    param($Rows, [object[]]$Rules, [string[]]$Outputs)
+    $byRule = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $positionOf = [System.Collections.Generic.Dictionary[string, int]]::new()
+    for ($i = 0; $i -lt $Rules.Count; $i++) {
+        $positionOf[$Rules[$i]['Name']] = $i
+        $byOutput = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        foreach ($output in $Outputs) { $byOutput[$output] = 0 }
+        $byRule[$Rules[$i]['Name']] = $byOutput
+    }
+    # A record's Id to @{ Position; Output } of its first rule.
+    $dropped = [System.Collections.Generic.Dictionary[int, object]]::new()
+    $known = $null
+    foreach ($row in $Rows) {
+        if ($row['DroppedBy'] -ceq '') { continue }
+        $position = $positionOf[$row['DroppedBy']]
+        foreach ($record in $row['Records']) {
+            if (-not $dropped.TryGetValue($record['Id'], [ref]$known)) { $dropped[$record['Id']] = @{ Position = $position; Output = $record['OutputFile'] } }
+            elseif ($position -lt $known['Position']) { $known['Position'] = $position }
+        }
+    }
+    foreach ($row in $Rows) {
+        if ($row['DroppedBy'] -cne '') { continue }
+        foreach ($record in $row['Records']) { $null = $dropped.Remove($record['Id']) }
+    }
+    foreach ($record in $dropped.Values) {
+        $byOutput = $byRule[$Rules[$record['Position']]['Name']]
+        $byOutput[$record['Output']] = 1 + $byOutput[$record['Output']]
+    }
+    return @{ Dropped = $dropped.Count; ByRule = $byRule }
+}
+
+function Get-NoiseRuleText {
+    # One rule's entry in the run log: its name and its counts, one a line.
+    # -Counts: its entry of $Run.NoiseCounts. Pure.
+    param([string]$Name, [hashtable]$Counts)
+    $lines = [System.Collections.Generic.List[string]]::new()
+    $lines.Add($Name)
+    if (-not $Counts['Applied']) { $lines.Add('not applied, the host''s role: ' + $Counts['Why']) }
+    $lines.Add('rows dropped: ' + (Format-Count $Counts['Rows']))
+    $lines.Add('records dropped: ' + (Format-Count $Counts['Records']))
+    foreach ($output in $Counts['ByOutput'].Keys) { $lines.Add('of ' + $output + ': ' + (Format-Count $Counts['ByOutput'][$output])) }
+    $lines.Add('kept for an indicator match: ' + (Format-Count $Counts['KeptByMatch']))
+    $lines.Add('kept, a tested value not recorded: ' + (Format-Count $Counts['KeptForValue']))
+    $lines.Add('kept, the row also shows an action the rule does not name: ' + (Format-Count $Counts['KeptForAction']))
+    $lines.Add('kept, what the rule asks of other records not met: ' + (Format-Count $Counts['KeptForContext']))
+    return $lines.ToArray() -join "`n"
+}
+
+function Invoke-NoiseRule {
+    # Drops the rows a noise rule covers (ADR 0005): their DroppedBy, and a
+    # caveat where the rule's knowledge is not settled. Nothing else of a row
+    # changes: its records still serve logon sessions, active windows and
+    # cross-references. Counts into $Run.NoiseCounts and RecordCounts.Dropped.
+    param([hashtable]$Run)
+    $facts = $Run['HostFacts']
+    if ($null -eq $facts) { $facts = @{} }
+    $hostRoles = [string[]]@($facts['Roles'] | Where-Object { $null -ne $_ })
+    $recordKinds = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($rule in $NoiseRules) { foreach ($kind in $rule['Kinds']) { $null = $recordKinds.Add($kind) } }
+    $reading = New-RunFieldReading -HostFacts $facts
+    $store = New-ClauseStore -Ways (Get-NoiseWay -Rules $NoiseRules) -RecordKinds $recordKinds -Reading $reading
+    $context = Get-NoiseContext -Context $NoiseContext -Rules $NoiseRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading
+
+    $Run.NoiseCounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    $ruleOf = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($rule in $NoiseRules) {
+        $ruleOf[$rule['Name']] = $rule
+        $applied = Test-RoleApplies -Roles $rule['Roles'] -HostRoles $hostRoles
+        $why = ''
+        if (-not $applied) { $why = [string]$facts['RoleText'] }
+        $Run.NoiseCounts[$rule['Name']] = @{
+            Rows = 0; Records = 0; ByOutput = $null; KeptByMatch = 0; KeptForValue = 0; KeptForAction = 0; KeptForContext = 0; Applied = $applied; Why = $why
+            Caveats = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+        }
+    }
+    # Most rows hold no record of a kind a rule tests. A logon that got in
+    # directly after refused ones is never noise, whatever its form.
+    $rows = [System.Collections.Generic.List[object]]::new()
+    foreach ($row in $Run['Rows']) {
+        if ($null -ne $row['RefusedBefore']) { continue }
+        foreach ($record in $row['Records']) { if ($recordKinds.Overlaps([string[]]$record['Kinds'])) { $rows.Add($row); break } }
+    }
+    # The rules on a dropped logon come last, once the logons are dropped.
+    $first = [System.Collections.Generic.List[object]]::new()
+    $afterLogons = [System.Collections.Generic.List[object]]::new()
+    foreach ($rule in $NoiseRules) {
+        if ($context.ContainsKey($rule['Name']) -and $context[$rule['Name']]['Needs'] -clike 'a dropped logon*') { $afterLogons.Add($rule) } else { $first.Add($rule) }
+    }
+    $keptKey = @{ match = 'KeptByMatch'; value = 'KeptForValue'; action = 'KeptForAction'; context = 'KeptForContext' }
+    foreach ($rules in $first, $afterLogons) {
+        if ($rules.Count -eq 0) { continue }
+        if ([object]::ReferenceEquals($rules, $afterLogons)) {
+            # The row of a logon outside the date window is in no output and no
+            # count; what goes with it is.
+            $withOutside = [System.Collections.Generic.List[object]]::new($rows)
+            foreach ($session in $Run['LogonSessions']) {
+                $row = $session['LogonRow']
+                if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside' -or $row['DroppedBy'] -cne '') { continue }
+                $row['DroppedBy'] = (Find-NoiseRule -Row $row -Rules $first -Store $store -HostRoles $hostRoles -Context $context)['Rule']
+                $withOutside.Add($row)
+            }
+            $keys = Get-DroppedLogonKey -Sessions $Run['LogonSessions']
+            foreach ($rule in $rules) {
+                $needed = $context[$rule['Name']]
+                $needed['DroppedLogons'] = $keys
+                foreach ($beside in $needed['Beside']) {
+                    $split = Split-DroppedRecord -Records $beside['Records'] -Rows $withOutside
+                    $beside['Places'] = Get-NoisePlace -Records $split['Dropped'] -Field $beside['Field']
+                    $beside['Stayed'] = Get-NoisePlace -Records $split['Stayed'] -Field $beside['Field']
+                }
+            }
+        }
+        foreach ($row in $rows) {
+            if ($row['DroppedBy'] -cne '') { continue }
+            $found = Find-NoiseRule -Row $row -Rules $rules -Store $store -HostRoles $hostRoles -Context $context
+            if ($found['Rule'] -ceq '') {
+                if ($found['KeptBy'] -cne '') { $Run.NoiseCounts[$found['Would']][$keptKey[$found['KeptBy']]]++ }
+                continue
+            }
+            $counts = $Run.NoiseCounts[$found['Rule']]
+            $row['DroppedBy'] = $found['Rule']
+            $counts['Rows']++
+            $caveat = Get-NoiseCaveat -Row $row -Rule $ruleOf[$found['Rule']] -OwnSids $WindowsOwnSids
+            if ($caveat -cne '') {
+                Add-RowCaveat -Row $row -Caveat $caveat
+                $counts['Caveats'][$caveat] = 1 + $counts['Caveats'][$caveat]
+            }
+        }
+    }
+
+    $outputs = [string[]]@(foreach ($output in $Run['EventLogOutputs']) { $output['OutputFile'] })
+    $records = Get-NoiseRecordCount -Rows $Run['Rows'] -Rules $NoiseRules -Outputs $outputs
+    if ($null -ne $Run['RecordCounts']) { $Run.RecordCounts['Dropped'] = $records['Dropped'] }
+    foreach ($name in $Run.NoiseCounts.Keys) {
+        $counts = $Run.NoiseCounts[$name]
+        $counts['ByOutput'] = $records['ByRule'][$name]
+        foreach ($count in $counts['ByOutput'].Values) { $counts['Records'] += $count }
+        Add-RunLogField -Run $Run -Label 'Noise rule' -Value (Get-NoiseRuleText -Name $name -Counts $counts)
+    }
+}
+#endregion FUNCTIONS: Noise
+
 #region FUNCTIONS: Descriptors
 # Stage 2: 2-descriptors
+function Get-HeldKind {
+    # The kinds of action and of record that the knowledge base's rows of a
+    # table (-Held) speak of: HashSet[string], '<action>', a line break and
+    # '<kind of record>'. A value of the record's header, which does not say
+    # what happened, does not count. Pure.
+    param([object[]]$Held)
+    $kinds = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $Held) {
+        if (-not $row['Field'].StartsWith('Header/', [System.StringComparison]::Ordinal)) { $null = $kinds.Add($row['Action'] + "`n" + $row['RecordKind']) }
+    }
+    return ,$kinds
+}
+
+function Join-OwnTableRow {
+    # The knowledge base's rows of a table (-Held) with those of our own choice
+    # (-Own) after them: an own row stands where the knowledge base has none
+    # for its action and kind of record (Get-HeldKind), and from 90 on in its
+    # place (-Order, the field that orders an action's rows) beside the
+    # knowledge base's too. So a later answer of the knowledge base takes the
+    # own row's place. Pure.
+    param([object[]]$Held, [object[]]$Own, [string]$Order)
+    $heldFor = Get-HeldKind -Held $Held
+    return @($Held; foreach ($row in $Own) { if (-not $heldFor.Contains($row['Action'] + "`n" + $row['RecordKind']) -or $row[$Order] -ge 90) { $row } })
+}
+
+function Get-OwnDetailRow {
+    # $OwnDetailOrder in $DetailFields' form: a row a field, ranked from 1; from
+    # 90 Binary and the record's header, which do not say what happened. Pure.
+    param([object[]]$Order)
+    foreach ($row in $Order) {
+        $rank = 0
+        $lastRank = 89
+        foreach ($field in $row['Fields']) {
+            if ($field -ceq 'Binary' -or $field.StartsWith('Header/', [System.StringComparison]::Ordinal)) { $lastRank++; $place = $lastRank } else { $rank++; $place = $rank }
+            @{ Action = $row['Action']; RecordKind = $row['RecordKind']; Field = $field; Rank = $place; Grade = $row['Grade']; RestsOn = $row['RestsOn'] }
+        }
+    }
+}
+
+function Get-DescriptorValue {
+    # A value as a Descriptor has it: cut at $DescriptorValueLength. Pure.
+    param([string]$Value)
+    if ($Value.Length -le $DescriptorValueLength) { return $Value }
+    $length = $DescriptorValueLength
+    # Never between the two halves of one character.
+    if ([char]::IsHighSurrogate($Value[$length - 1])) { $length-- }
+    return $Value.Substring(0, $length) + '...'
+}
+
 function Get-RowDescriptor {
     # The row's Descriptor (ADR 0011): the phrase of its first action. A piece
     # takes the first of its fields, by FieldPlace, that a record of the row
-    # holds with a value, '' and the field's NoValue being none; a piece with
-    # none is left out; a value longer than $DescriptorValueLength is cut there
+    # holds with a value, '', a code (%% and a number, which names nothing)
+    # and the field's NoValue being none; a piece with none is left out; a value longer than $DescriptorValueLength is cut there
     # and ends in '...'. The label stands first unless a piece that replaces it
-    # has a value. Each match's addition goes on the end. -Pieces:
-    # $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name. Pure.
+    # has a value. A row of several attempts says how many first
+    # ($AttemptLabels) and until when last; a logon that got in directly after
+    # refused ones, after how many, 'from there' where the phrase gives the
+    # address, else from what the Host cell gives. Each match's addition goes on
+    # the end. -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds
+    # by Name. Pure.
     param([hashtable]$Row, $Pieces, $ActionKinds)
     $action = $Row['Actions'][0]
     $phrase = $ActionKinds[$action][0]['Label']
+    $attempts = $Row['Attempts']
+    if ($null -ne $attempts) {
+        $number = Format-Count $attempts['Count']
+        $phrase = $number + ' attempts: ' + $phrase
+        foreach ($label in $AttemptLabels) { if ($label['Action'] -ceq $action) { $phrase = $label['Label'].Replace('{}', $number) } }
+    }
     if ($Pieces.ContainsKey($action)) {
         # Each piece that has a value, under its place in the phrase.
         $filled = [System.Collections.Generic.SortedDictionary[int, object]]::new()
@@ -20100,26 +28134,36 @@ function Get-RowDescriptor {
             :own foreach ($record in $Row['Records']) {
                 if ($record['Kinds'] -cnotcontains $field['RecordKind'] -or -not $record['Fields'].ContainsKey($field['Field'])) { continue }
                 foreach ($text in $record['Fields'][$field['Field']]) {
-                    if ($text -cne '' -and $field['NoValue'] -cnotcontains $text) { $value = $text; break own }
+                    if ($text -cne '' -and $text -cnotmatch '\A%%\d+\z' -and $field['NoValue'] -cnotcontains $text) { $value = $text; break own }
                 }
             }
             if ($null -eq $value -and $Row['CrossReferences'].Count -gt 0) {
                 foreach ($held in (Get-RowValue -Row $Row -RecordKind $field['RecordKind'] -Field $field['Field'])) {
-                    if ($held['Value'] -cne '' -and $field['NoValue'] -cnotcontains $held['Value']) { $value = $held['Value']; break }
+                    if ($held['Value'] -cne '' -and $held['Value'] -cnotmatch '\A%%\d+\z' -and $field['NoValue'] -cnotcontains $held['Value']) { $value = $held['Value']; break }
                 }
             }
             if ($null -eq $value) { continue }
-            if ($value.Length -gt $DescriptorValueLength) {
-                $length = $DescriptorValueLength
-                # Never between the two halves of one character.
-                if ([char]::IsHighSurrogate($value[$length - 1])) { $length-- }
-                $value = $value.Substring(0, $length) + '...'
-            }
+            if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
             $filled[$number] = @{ Place = $field['FieldPlace']; Replaces = $field['InsteadOfLabel']; Text = $field['Text'].Replace('{}', $value) }
         }
         foreach ($piece in $filled.Values) {
             if ($piece['Replaces']) { $phrase = $piece['Text'] } else { $phrase += $piece['Text'] }
         }
+    }
+    if ($null -ne $attempts) {
+        # To the second: Details have the time as the record gives it.
+        $phrase += ', until ' + ((ConvertTo-TimeText -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc']) -creplace '\.[0-9]{7}', '')
+    }
+    $before = $Row['RefusedBefore']
+    if ($null -ne $before) {
+        $phrase += ', after ' + (Format-Count $before['Count']) + ' refused logon'
+        if ($before['Count'] -ne 1) { $phrase += 's' }
+        $from = 'there'
+        $other = $Row['OtherSide']
+        if ($other -cnotmatch '\(([^()]*)\)\z' -or @($Matches[1] -csplit ', ' | Where-Object { $phrase.Contains($_) }).Count -eq 0) {
+            $from = Get-DescriptorValue -Value ($other -creplace '\A\(([^()]*)\)\z', '$1')
+        }
+        $phrase += ' from ' + $from
     }
     foreach ($match in $Row['Matches']) { $phrase += $match['Addition'] }
     return $phrase
@@ -20174,8 +28218,9 @@ function Get-DetailRank {
     # record the row holds. These without the fields that name an account:
     # Get-RowDetail's step 5 gives those of an account not in Account; and
     # without a field whose one value makes the record of its kind
-    # (-KindTests, $RecordKindTests by RecordKind): the action says it. A
-    # list, empty where there are none. Pure.
+    # (-KindTests, $RecordKindTests by RecordKind): the action says it. One
+    # ranked from 90 on, by our own choice, stays: no action says it. A list,
+    # empty where there are none. Pure.
     param([string]$Action, [hashtable]$Row, $DetailFields, $BroaderActions, $FieldRoles, $KindTests = @{})
     if ($DetailFields.ContainsKey($Action)) { return ,$DetailFields[$Action] }
     $ranked = [System.Collections.Generic.List[object]]::new()
@@ -20190,7 +28235,7 @@ function Get-DetailRank {
         if (-not $DetailFields.ContainsKey($broader)) { continue }
         foreach ($field in $DetailFields[$broader]) {
             $kind = $field['RecordKind']
-            if (-not $held.Contains($kind) -or $fixed.Contains($field['Field'])) { continue }
+            if (-not $held.Contains($kind) -or ($field['Rank'] -lt 90 -and $fixed.Contains($field['Field']))) { continue }
             $namesAccount = $false
             if ($FieldRoles.ContainsKey($kind)) {
                 foreach ($role in $FieldRoles[$kind]) {
@@ -20211,7 +28256,8 @@ function Get-RowDetail {
     # as the record gives it, which Field always is.
     #   1. of each of the row's actions in turn, its ranked fields or its
     #      nearest broader action's (Get-DetailRank), or with none those of its
-    #      phrase; where none of them gives a value, every field of the row's
+    #      phrase; where none of them gives a value, those ranked from 90 on (Binary
+    #      and a header's, by our own choice) aside, every field of the row's
     #      records, in the records' order; then a value of its phrase that the
     #      Descriptor cuts;
     #   2. the account that requested the action ($AttributionFields), of the
@@ -20220,13 +28266,15 @@ function Get-RowDetail {
     #   4. what its cross-references bring;
     #   5. what is left that names a host, a port or an account not in
     #      Account.
+    # A code whose meaning is held has it before it: "<meaning> (<code>)"; the
+    # code of a logon type stands alone where the action's own label says both.
     # A time stands under its time label in the timeline's form, at its rank
     # too; one whose text gives no time, as its text under that label. A value
     # that says nothing (Test-DetailValue) is left out. The tables:
     # $DetailFields and $DescriptorPieces by Action, $AttributionFields by
     # Action, $BroaderActions by Narrower, $FieldRoles, $SpecialValues,
-    # $TimeFields and $RecordKindTests by RecordKind. Pure.
-    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null)
+    # $TimeFields and $RecordKindTests by RecordKind, $ActionKinds by Name. Pure.
+    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null, $ValueMeanings = @{}, $ActionKinds = @{})
     $details = [System.Collections.Generic.List[object]]::new()
     $said = [System.Collections.Generic.HashSet[string]]::new()
 
@@ -20237,6 +28285,18 @@ function Get-RowDetail {
         if ($null -eq $time['Time'] -or $time['Label'] -ceq 'EvtxECmd TimeCreated') { continue }
         if (-not $times.ContainsKey($time['Label'])) { $times[$time['Label']] = [System.Collections.Generic.List[string]]::new() }
         $times[$time['Label']].Add((ConvertTo-TimeText -Time $time['Time'] -KnownUtc $time['KnownUtc']))
+    }
+
+    # What says nothing in each of the row's records: the rows of $SpecialValues
+    # Test-DetailValue goes by. A function call costs fifty statements or more
+    # (measured in PowerShell 7), so the loops over values make none, bar steps
+    # 2 and 4, which few rows have.
+    $nothingIn = [System.Collections.Generic.Dictionary[int, object[]]]::new() # by a record's Id
+    foreach ($record in $Row['Records']) {
+        $nothingIn[$record['Id']] = @(foreach ($kind in $record['Kinds']) {
+            if (-not $SpecialValues.ContainsKey($kind)) { continue }
+            foreach ($special in $SpecialValues[$kind]) { if ($special['Means'] -ceq 'no value') { $special } }
+        })
     }
 
     # 1. The fields to give, each @{ Group; Record; Field; Value }: a group is
@@ -20267,15 +28327,19 @@ function Get-RowDetail {
                 foreach ($value in $record['Fields'][$name]) {
                     if (-not $seen.Add($value)) { continue }
                     $leading.Add(@{ Group = $group; Record = $record; Field = $name; Value = $value })
-                    if (-not $given) { $given = Test-DetailValue -Record $record -Field $name -Value $value -SpecialValues $SpecialValues }
+                    if ($given -or $entry.Key -ge 900000) { continue }
+                    $given = $value -cne ''
+                    foreach ($special in $nothingIn[$record['Id']]) { if ($special['Field'] -ceq $name -and $special['Value'] -ceq $value) { $given = $false } }
                 }
             }
         }
     }
     if (-not $given) {
+        $leading.Clear()
         foreach ($record in $Row['Records']) {
             # Never .Keys, as in step 5.
             foreach ($field in $record['Fields'].GetEnumerator()) {
+                if ($field.Key -ceq 'ClockStep') { continue } # of two of these fields
                 foreach ($value in $field.Value) {
                     $group++
                     $leading.Add(@{ Group = $group; Record = $record; Field = $field.Key; Value = $value })
@@ -20297,17 +28361,6 @@ function Get-RowDetail {
                 }
             }
         }
-    }
-    # What says nothing in each of the row's records: the rows of $SpecialValues
-    # Test-DetailValue goes by. A function call costs fifty statements or more
-    # (measured in PowerShell 7), so the loops over values from here on make
-    # none, bar steps 2 and 4, which few rows have.
-    $nothingIn = [System.Collections.Generic.Dictionary[int, object[]]]::new() # by a record's Id
-    foreach ($record in $Row['Records']) {
-        $nothingIn[$record['Id']] = @(foreach ($kind in $record['Kinds']) {
-            if (-not $SpecialValues.ContainsKey($kind)) { continue }
-            foreach ($special in $SpecialValues[$kind]) { if ($special['Means'] -ceq 'no value') { $special } }
-        })
     }
     $inGroup = [System.Collections.Generic.HashSet[string]]::new()
     $noUtcFields = [System.Collections.Generic.HashSet[string]]::new()
@@ -20419,7 +28472,7 @@ function Get-RowDetail {
         }
         # Whether Account gives the party, asked once a party.
         foreach ($party in $parties.Values) {
-            $party['Said'] = -not $party['Repeated'] -and $Row['Accounts'].Count -gt 0 -and
+            $party['Said'] = -not $party['Repeated'] -and $Row['Accounts'].Count -gt 0 -and ($party['Names'].Count -gt 0 -or $party['Sids'].Count -gt 0) -and
                 (Test-AccountSaid -Accounts $Row['Accounts'] -Names $party['Names'] -Domains $party['Domains'] -Sids $party['Sids'])
         }
         # Never .Keys: a dictionary keeps the object that makes, and every
@@ -20441,6 +28494,12 @@ function Get-RowDetail {
     # name from here on, not its time label.
     foreach ($detail in $details) {
         if ($detail['Field'].StartsWith('EvtxECmd Payload ', [System.StringComparison]::Ordinal)) { $detail['Field'] = $detail['Field'].Substring(17) }
+        $meaning = $null
+        if ($ValueMeanings.Count -gt 0 -and $ValueMeanings.TryGetValue($detail['RecordKind'] + "`n" + $detail['Field'] + "`n" + $detail['Value'], [ref]$meaning)) {
+            if ($detail['Field'] -ceq 'LogonType' -and $ActionKinds.ContainsKey($Row['Actions'][0]) -and
+                $ActionKinds[$Row['Actions'][0]][0]['Label'].Contains('(logon type ' + $detail['Value'] + ')')) { continue }
+            $detail['Value'] = $meaning + ' (' + $detail['Value'] + ')'
+        }
     }
     if ($null -eq $FieldLabels -or $FieldLabels.Count -eq 0) { return ,$details }
     $labelled = [System.Collections.Generic.List[object]]::new($details.Count)
@@ -20462,10 +28521,67 @@ function Get-RowDetail {
             if ($detail['Via'] -cne '') { $label += ' (via ' + $detail['Via'] + ')' }
             $detail['Label'] = $label
         }
-        if ($shown.Add($detail['Label'] + "`n" + $detail['Value'])) { $labelled.Add($detail) }
+        if (-not $shown.Add($detail['Label'] + "`n" + $detail['Value'])) { continue }
+        # One time, known as UTC by one record and of unknown zone in another,
+        # stands once, as UTC, where it stood first.
+        if ($detail['Value'] -cmatch '\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{7}Z?\z') {
+            if (-not $detail['Value'].EndsWith('Z', [System.StringComparison]::Ordinal)) {
+                if ($shown.Contains($detail['Label'] + "`n" + $detail['Value'] + 'Z')) { continue }
+            } elseif ($shown.Contains($detail['Label'] + "`n" + $detail['Value'].TrimEnd('Z'))) {
+                foreach ($first in $labelled) {
+                    if ($first['Label'] -ceq $detail['Label'] -and $first['Value'] + 'Z' -ceq $detail['Value']) { $first['Value'] = $detail['Value'] }
+                }
+                continue
+            }
+        }
+        $labelled.Add($detail)
     }
     return ,$labelled
 }
+
+function Get-WrittenDetail {
+    # The row's Details as the outputs write them: Get-RowDetail's list; of a
+    # row of several attempts, how many there were, the first and the last,
+    # what all share, then the fields that are not the same in every one, by
+    # how many values each has: those Details gives of such a record, which
+    # are those with a label; of a logon that got in directly after refused
+    # ones, their number, the first and the last, at the end. -Tables:
+    # Get-RowDetail's other parameters. Pure, as ConvertTo-HostLocalText is.
+    param([hashtable]$Row, [hashtable]$Tables, $HostFacts)
+    $details = Get-RowDetail -Row (Get-ShownRow -Row $Row) @Tables
+    $before = $Row['RefusedBefore']
+    if ($null -ne $before) {
+        $first = ConvertTo-TimeText -Time $before['First']['Time'] -KnownUtc $before['First']['KnownUtc']
+        $value = '1, at ' + $first
+        if ($before['Count'] -ne 1) { $value = (Format-Count $before['Count']) + ', first ' + $first + ', last ' + (ConvertTo-TimeText -Time $before['Last']['Time'] -KnownUtc $before['Last']['KnownUtc']) }
+        $details.Add(@{ Label = 'Refused logons before it'; Value = $value; Via = ''; Field = ''; RecordKind = $before['RecordKind'] })
+    }
+    $attempts = $Row['Attempts']
+    if ($null -eq $attempts) { return ,$details }
+    $kind = $attempts['Shared']['Kinds'][0]
+    $all = [System.Collections.Generic.List[object]]::new()
+    $all.Add(@{ Label = 'Attempts'; Value = (Format-Count $attempts['Count']); Via = ''; Field = ''; RecordKind = $kind })
+    foreach ($end in @{ Label = 'First attempt'; At = @{ Time = $Row['Time']; KnownUtc = $Row['TimeKnownUtc'] } }, @{ Label = 'Last attempt'; At = $attempts['Last'] }) {
+        $text = ConvertTo-TimeText -Time $end.At['Time'] -KnownUtc $end.At['KnownUtc']
+        $local = ConvertTo-HostLocalText -Time $end.At['Time'] -KnownUtc $end.At['KnownUtc'] -HostFacts $HostFacts
+        if (-not $local.StartsWith('not determined', [System.StringComparison]::Ordinal)) { $text += ' (host local ' + $local + ')' }
+        $all.Add(@{ Label = $end.Label; Value = $text; Via = ''; Field = 'TimeCreated'; RecordKind = $kind })
+    }
+    $all.AddRange($details)
+    $differ = @(foreach ($field in $attempts['Differ'].GetEnumerator()) {
+        $label = $null
+        if ($field.Value['Values'] -eq 0 -or $null -eq $Tables['FieldLabels'] -or -not $Tables['FieldLabels'].TryGetValue($kind + "`n" + $field.Key, [ref]$label)) { continue }
+        $number = (Format-Count $field.Value['Values']) + ' values'
+        if ($field.Value['Values'] -eq 1) { $number = '1 value' }
+        if ($field.Value['LeftOut']) { $number += ', not recorded in some' }
+        $label + ' (' + $number + ')'
+    })
+    if ($differ.Count -gt 0) {
+        $all.Add(@{ Label = 'Not the same in every attempt'; Value = ($differ -join ', '); Via = ''; Field = ''; RecordKind = $kind })
+    }
+    return ,$all
+}
+
 function Get-FieldLabelTable {
     # $FieldLabels as Get-RowDetail looks a label up: a Dictionary of
     # "<kind of record>`n<field>" to the label. Pure.
@@ -20475,13 +28591,160 @@ function Get-FieldLabelTable {
     return ,$labelOf
 }
 
+function Get-ValueMeaningTable {
+    # $ValueMeanings as Get-RowDetail looks a value up: a Dictionary of
+    # "<kind of record>`n<field>`n<value>" to its meaning. Pure.
+    param($Rows)
+    $meaningOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($row in $Rows) { $meaningOf[$row['RecordKind'] + "`n" + $row['Field'] + "`n" + $row['Value']] = $row['Meaning'] }
+    return ,$meaningOf
+}
+
 #endregion FUNCTIONS: Descriptors
 
 #region FUNCTIONS: Outputs
+# Stage 3: 3-evaluator/forms
+
+function New-OutputFile {
+    # One of the analyser's output files, for $Run.Outputs: its name, its full
+    # path, its form, whether it takes the rows a noise rule dropped or the
+    # others, its columns, and the rows written, which its writer counts.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Name, [string]$Path, [ValidateSet('csv', 'jsonl')][string]$Form, [bool]$Noise, [string[]]$Columns)
+    return @{ Name = $Name; Path = $Path; Form = $Form; Noise = $Noise; Columns = $Columns; Rows = 0 }
+}
+
+# Stage 3: 5-csv/one-walk
+
+function Get-RowOutputFile {
+    # The files one walk of rows writes (New-OutputFile), in each form asked
+    # for that the step can write (-Forms): CSV unless -NoCsv, JSON Lines with
+    # -JsonLines; of each the output's file, of the rows not dropped, and its
+    # noise file, of the dropped ones. Each is added to $Run.Outputs here,
+    # before any is opened, so that a run that stops finds it.
+    param([hashtable]$Run, [string]$Output, [string]$NoiseOutput, [string[]]$Columns, [string[]]$NoiseColumns, [string[]]$Forms)
+    $asked = @()
+    if (-not $Run.Arguments.ContainsKey('NoCsv')) { $asked += 'csv' }
+    if ($Run.Arguments.ContainsKey('JsonLines')) { $asked += 'jsonl' }
+    $files = [System.Collections.Generic.List[object]]::new()
+    foreach ($form in $asked) {
+        if ($Forms -cnotcontains $form) { continue }
+        foreach ($noise in $false, $true) {
+            if ($noise) { $outputName = $NoiseOutput; $header = $NoiseColumns } else { $outputName = $Output; $header = $Columns }
+            $name = Get-OutputFileName -HostName $Run.HostFacts['Name'] -Output $outputName -Extension $form
+            $file = New-OutputFile -Name $name -Path (Join-Path $Run.Folder $name) -Form $form -Noise $noise -Columns $header
+            $Run.Outputs += $file
+            $files.Add($file)
+        }
+    }
+    return ,$files
+}
+
+function Write-RowOutput {
+    # One walk of the rows, in the order given. -ToParts gives a row's parts,
+    # made once, @{ Cells = string[]; Exact = an ordered dictionary of what
+    # JSON Lines holds otherwise than the cell, or $null }; they go to every
+    # file of -Files whose Noise is whether the row's DroppedBy is not ''. A
+    # noise file's cells have DroppedBy before the last one, Source. CSV is
+    # CR LF with a header, JSON Lines LF with none; both UTF-8 without BOM. A
+    # file already there is never written over. Each file's Rows counts its
+    # rows. All files are closed, or all those made are removed: a part of an
+    # output would read as a whole one (ADR 0011). -ToParts sees this
+    # function's variables: its own must not take the same names.
+    param($Rows, $Files, [scriptblock]$ToParts)
+    $utf8WithoutBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
+    $opened = [System.Collections.Generic.List[object]]::new()
+    $whole = $false
+    try {
+        foreach ($file in $Files) {
+            $stream = [System.IO.File]::Open($file['Path'], [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+            $writer = New-Object System.IO.StreamWriter -ArgumentList $stream, $utf8WithoutBom
+            $opened.Add(@{ File = $file; Writer = $writer })
+            if ($file['Form'] -ceq 'csv') {
+                $writer.NewLine = "`r`n"
+                $writer.WriteLine((Format-CsvLine -Cells $file['Columns']))
+            } else {
+                $writer.NewLine = "`n"
+            }
+        }
+        foreach ($row in $Rows) {
+            $parts = & $ToParts $row
+            $noise = $row['DroppedBy'] -cne ''
+            $cells = $parts['Cells']
+            if ($noise) {
+                # The noise rule stands before Source, the last cell (ADR 0011).
+                $last = $cells.Length - 1
+                $withRule = [string[]]::new($cells.Length + 1)
+                [Array]::Copy($cells, $withRule, $last)
+                $withRule[$last] = $row['DroppedBy']
+                $withRule[$last + 1] = $cells[$last]
+                $cells = $withRule
+            }
+            foreach ($open in $opened) {
+                $file = $open['File']
+                if ($file['Noise'] -ne $noise) { continue }
+                if ($file['Form'] -ceq 'csv') {
+                    $open['Writer'].WriteLine((Format-CsvLine -Cells $cells))
+                } else {
+                    $object = ConvertTo-CellObject -Columns $file['Columns'] -Cells $cells -Exact $parts['Exact']
+                    $open['Writer'].WriteLine((ConvertTo-JsonText -Value $object))
+                }
+                $file['Rows']++
+            }
+        }
+        # Closing writes what is still held: a failure there is the walk's.
+        foreach ($open in $opened) { $open['Writer'].Dispose() }
+        $whole = $true
+    } finally {
+        if (-not $whole) {
+            foreach ($open in $opened) {
+                # The walk's own failure is the one that stands; a file that
+                # stays is Remove-RunOutput's to name.
+                try { $open['Writer'].Dispose() } catch { $null = $_ }
+                try {
+                    [System.IO.File]::Delete($open['File']['Path'])
+                    $open['File']['Removed'] = $true
+                } catch { $null = $_ }
+            }
+        }
+    }
+}
+
+function Remove-RunOutput {
+    # Removes each of the analyser's output files of $Run.Outputs that is
+    # there: a run that stops leaves none (ADR 0011). The tool output and
+    # run.log are not in that list. Never throws: a file that cannot be
+    # removed is named on the console and, where it takes it, in run.log.
+    # Returns the number of files removed, those a failed walk removed itself
+    # (marked Removed) among them, each counted once.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'The run''s own outputs; noctuary declares no -WhatIf (no ShouldProcess support).')]
+    param([hashtable]$Run)
+    $removed = 0
+    foreach ($file in $Run.Outputs) {
+        try {
+            if ($file['Removed']) {
+                $file['Removed'] = $false
+                $removed++
+                continue
+            }
+            if (-not [System.IO.File]::Exists($file['Path'])) { continue }
+            [System.IO.File]::Delete($file['Path'])
+            $removed++
+        } catch {
+            $problem = "{0}: could not be removed,`nand is no output of a whole run:`n{1}" -f $file['Path'], (Get-ErrorMessage $_.Exception)
+            Write-ConsoleField 'Output' $problem
+            try { Write-RunLogField 'Output' $problem } catch { $null = $_ }
+        }
+    }
+    return $removed
+}
+
 # Stage 2: 5-csv
 # The timeline's CSV (ADR 0011): UTF-8 without a byte order mark, CR LF,
-# every cell quoted (Format-CsvLine). The writer and the cells' text are for
-# the noise file and the accounts output too, when they come.
+# every cell quoted (Format-CsvLine). The writer and the cells' text are the
+# noise file's too, and the accounts output's when it comes.
 
 function ConvertTo-CellText {
     # A value as a CSV cell holds it: every control character below U+0020
@@ -20581,25 +28844,29 @@ function Get-RowCount {
     }
 }
 
+function ConvertTo-HostLocalText {
+    # A time in the examined host's zone as the outputs write it, or 'not
+    # determined (<why>)'. Pure, bar the year's changes Test-DaylightTime keeps
+    # in the zone.
+    param([DateTime]$Time, [bool]$KnownUtc, $HostFacts)
+    if (-not $KnownUtc) { return 'not determined (the time is not known to be UTC)' }
+    if ($null -eq $HostFacts['Zone']) { return 'not determined (' + $HostFacts['ZoneReason'] + ')' }
+    $local = ConvertTo-HostLocalTime -Utc $Time -Zone $HostFacts['Zone']
+    if ($null -eq $local) { return 'not determined (no rule of the host''s zone was read for this time)' }
+    return $local.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffffzzz", [System.Globalization.CultureInfo]::InvariantCulture)
+}
+
 function Get-TimelineCell {
     # A row's cells, in $TimelineColumns' order (ADR 0011), each as the CSV
     # holds it: one line a cell bar Details. -Details: Get-RowDetail's list.
-    # Pure, as the functions it calls are.
+    # Pure, bar the year's changes Test-DaylightTime keeps in the host's zone.
     param($Row, [string]$Descriptor, $Details, [string]$Source, $HostFacts)
     if ($null -eq $Row['Time']) {
         $time = 'not determined (' + $Row['TimeNote'] + ')'
         $hostLocal = $time
     } else {
         $time = ConvertTo-TimeText -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc']
-        if (-not $Row['TimeKnownUtc']) {
-            $hostLocal = 'not determined (the time is not known to be UTC)'
-        } elseif ($null -eq $HostFacts['Zone']) {
-            $hostLocal = 'not determined (' + $HostFacts['ZoneReason'] + ')'
-        } else {
-            $local = ConvertTo-HostLocalTime -Utc $Row['Time'] -Zone $HostFacts['Zone']
-            if ($null -eq $local) { $hostLocal = 'not determined (no rule of the host''s zone was read for this time)' }
-            else { $hostLocal = $local.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffffzzz", [System.Globalization.CultureInfo]::InvariantCulture) }
-        }
+        $hostLocal = ConvertTo-HostLocalText -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc'] -HostFacts $HostFacts
     }
 
     # An examined host with no name: not determined, or ? as a side of a
@@ -20618,7 +28885,8 @@ function Get-TimelineCell {
     if ($attribution -ceq 'active window') { $attribution += ' (' + ($Row['ActiveWindows'] -join '; ') + ')' }
     elseif ($attribution -ceq 'not determined') { $attribution += ' (' + $Row['AttributionNote'] + ')' }
 
-    $indicators = @(foreach ($found in $Row['Matches']) { $found['Name'] })
+    $indicators = [System.Collections.Generic.List[string]]::new() # a title once: two indicators can have one
+    foreach ($found in $Row['Matches']) { if (-not $indicators.Contains($found['Name'])) { $indicators.Add($found['Name']) } }
     $cells = [string[]]@(
         $time, $hostLocal, $Row['Criticality'], $hosts, ($Row['Accounts'] -join '; '), $attribution
         ($Row['Tactics'] -join '; '), $Descriptor, '', ($Row['Techniques'] -join '; '), ($indicators -join '; ')
@@ -20652,33 +28920,6 @@ function Get-OutputFileName {
     return $part.ToString() + '_' + $name
 }
 
-function Write-TimelineFile {
-    # The header and a line a row, UTF-8 without BOM, CR LF. -ToCells gives a
-    # row's cells, so that they are made, written and let go one row at a
-    # time. A file already there is never written over. Returns the number of
-    # rows written. A file not written to its end is removed: an output of a
-    # run that stops would read as a whole one (ADR 0011).
-    param([string]$Path, [string[]]$Header, $Rows, [scriptblock]$ToCells)
-    $utf8WithoutBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
-    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
-    $writer = New-Object System.IO.StreamWriter -ArgumentList $stream, $utf8WithoutBom
-    $written = 0
-    $whole = $false
-    try {
-        $writer.NewLine = "`r`n"
-        $writer.WriteLine((Format-CsvLine -Cells $Header))
-        foreach ($row in $Rows) {
-            $writer.WriteLine((Format-CsvLine -Cells (& $ToCells $row)))
-            $written++
-        }
-        $writer.Flush()
-        $whole = $true
-    } finally {
-        try { $writer.Dispose() } finally { if (-not $whole) { [System.IO.File]::Delete($Path) } }
-    }
-    return $written
-}
-
 function Invoke-RowCount {
     # The step 'counting the rows'.
     param([hashtable]$Run)
@@ -20686,14 +28927,18 @@ function Invoke-RowCount {
 }
 
 function Invoke-TimelineOutput {
-    # The step 'writing the timeline': the rows not dropped, sorted, as
-    # <host>_timeline.csv in the run folder, named with its SHA-256 in the run
-    # log; no file with -NoCsv.
+    # The step 'writing the timeline and the noise file': every row, sorted
+    # once, to <host>_timeline or, where a noise rule dropped it, to
+    # <host>_noise, in the run folder, in each form asked for, every file named
+    # with its rows in the run log. The outputs are not hashed (ADR 0009).
     param([hashtable]$Run)
-    if ($Run.Arguments.ContainsKey('NoCsv')) { return }
-    $piecesByAction = Group-TableRow -Rows $DescriptorPieces -Field 'Action'
+    $files = Get-RowOutputFile -Run $Run -Output 'timeline' -NoiseOutput 'noise' -Columns $TimelineColumns -NoiseColumns $NoiseColumns -Forms 'csv', 'jsonl'
+    if ($files.Count -eq 0) { return }
+    $withExact = $Run.Arguments.ContainsKey('JsonLines')
+    $piecesByAction = Group-TableRow -Rows (Join-OwnTableRow -Held $DescriptorPieces -Own $OwnDescriptorPieces -Order 'Piece') -Field 'Action'
     $kindsByName = Group-TableRow -Rows $ActionKinds -Field 'Name'
-    $detailFieldsByAction = Group-TableRow -Rows ($DetailFields + $OwnDetailFields) -Field 'Action'
+    $ownDetails = @($OwnDetailFields; Get-OwnDetailRow -Order $OwnDetailOrder)
+    $detailFieldsByAction = Group-TableRow -Rows (Join-OwnTableRow -Held $DetailFields -Own $ownDetails -Order 'Rank') -Field 'Action'
     $timeFieldsByKind = Group-TableRow -Rows $TimeFields -Field 'RecordKind'
     $attributionByAction = Group-TableRow -Rows $AttributionFields -Field 'Action'
     $broaderByNarrower = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
@@ -20701,50 +28946,1777 @@ function Invoke-TimelineOutput {
     $specialByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $fileNames = Get-FileNameCount -Files $Run.FilesToRead
 
-    # Run by Sort-TimelineRow and Write-TimelineFile, which see these
+    # Run by Sort-TimelineRow and Write-RowOutput, which see these
     # variables: theirs must not take the same names.
     $detailTables = @{
         DetailFields = $detailFieldsByAction; Pieces = $piecesByAction; AttributionFields = $attributionByAction; BroaderActions = $broaderByNarrower
         FieldRoles = $rolesByKind; SpecialValues = $specialByKind; TimeFields = $timeFieldsByKind
         KindTests = (Group-TableRow -Rows $RecordKindTests -Field 'RecordKind'); FieldLabels = (Get-FieldLabelTable -Rows $FieldLabels)
+        ValueMeanings = (Get-ValueMeaningTable -Rows $ValueMeanings); ActionKinds = $kindsByName
     }
     # The two texts a row was sorted by, kept until it is written, so that
     # they are made once: a hashtable is its own key, by reference.
     $tieTextOf = [System.Collections.Generic.Dictionary[object, string[]]]::new()
+    $tieDetailsOf = [System.Collections.Generic.Dictionary[object, object]]::new() # and, for JSON Lines alone, the Details list
     $tieText = {
         param($row)
-        $texts = [string[]]@((Get-RowSource -Row $row -FileNames $fileNames), (Format-DetailsCell -Details (Get-RowDetail -Row $row @detailTables)))
+        $details = Get-WrittenDetail -Row $row -Tables $detailTables -HostFacts $Run.HostFacts
+        $texts = [string[]]@((Get-RowSource -Row $row -FileNames $fileNames), (Format-DetailsCell -Details $details))
         $tieTextOf[$row] = $texts
+        if ($withExact) { $tieDetailsOf[$row] = $details }
         return ,$texts
     }
-    $toCells = {
+    $toParts = {
         param($row)
-        $descriptor = Get-RowDescriptor -Row $row -Pieces $piecesByAction -ActionKinds $kindsByName
+        $descriptor = Get-RowDescriptor -Row (Get-ShownRow -Row $row) -Pieces $piecesByAction -ActionKinds $kindsByName
+        $details = $null
         if ($tieTextOf.ContainsKey($row)) {
-            $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $NoObjects -Source $tieTextOf[$row][0] -HostFacts $Run.HostFacts
+            $source = $tieTextOf[$row][0]
+            $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $NoObjects -Source $source -HostFacts $Run.HostFacts
             $cells[8] = $tieTextOf[$row][1]
             $null = $tieTextOf.Remove($row)
+            if ($withExact) { $details = $tieDetailsOf[$row]; $null = $tieDetailsOf.Remove($row) }
         } else {
-            $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details (Get-RowDetail -Row $row @detailTables) `
-                -Source (Get-RowSource -Row $row -FileNames $fileNames) -HostFacts $Run.HostFacts
+            $source = Get-RowSource -Row $row -FileNames $fileNames
+            $details = Get-WrittenDetail -Row $row -Tables $detailTables -HostFacts $Run.HostFacts
+            $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $details -Source $source -HostFacts $Run.HostFacts
         }
-        return ,$cells
+        $exact = $null
+        if ($withExact) {
+            # A call saved on nearly every row: one entry is the cell itself.
+            $entries = [string[]]@($source)
+            if ($source.Contains('; ')) { $entries = Get-RowSourceEntry -Row $row -Source $source -FileNames $fileNames }
+            $exact = Get-RowExact -Row $row -Descriptor $descriptor -Details $details -HostFacts $Run.HostFacts -Source $entries
+        }
+        return @{ Cells = $cells; Exact = $exact }
     }
 
-    $kept = [System.Collections.Generic.List[object]]::new()
-    foreach ($row in $Run.Rows) { if ($row['DroppedBy'] -ceq '') { $kept.Add($row) } }
-    $sorted = Sort-TimelineRow -Rows $kept -TieText $tieText
-    $name = Get-OutputFileName -HostName $Run.HostFacts['Name'] -Output 'timeline' -Extension 'csv'
-    $path = Join-Path $Run.Folder $name
-    $written = Write-TimelineFile -Path $path -Header $TimelineColumns -Rows $sorted -ToCells $toCells
-    Add-RunLogField -Run $Run -Label 'Timeline' -Value (@(
-            $name
-            'rows: ' + (Format-Count $written)
-            'SHA-256: ' + (Get-FileSha256 -Path $path)
-        ) -join "`n")
+    $sorted = Sort-TimelineRow -Rows $Run.Rows -TieText $tieText
+    Write-RowOutput -Rows $sorted -Files $files -ToParts $toParts
+    foreach ($kind in @{ Label = 'Timeline'; Noise = $false }, @{ Label = 'Noise file'; Noise = $true }) {
+        $lines = @()
+        $rows = 0
+        foreach ($file in $files) { if ($file['Noise'] -eq $kind.Noise) { $lines += $file['Name']; $rows = $file['Rows'] } }
+        $lines += 'rows: ' + (Format-Count $rows)
+        Add-RunLogField -Run $Run -Label $kind.Label -Value ($lines -join "`n")
+    }
 }
 
 #endregion FUNCTIONS: Outputs
+
+#region FUNCTIONS: JsonLines
+# Stage 3: 5-csv/one-walk
+
+function ConvertTo-JsonText {
+    # A string, a boolean, a whole number, or an array or an ordered
+    # dictionary of these and of each other, as JSON text with no space in
+    # it; a dictionary's value can be $null too; anything else throws. Pure.
+    param($Value)
+    $jsonText = $CompiledHelperTypes['JsonText']
+    if ($null -eq $jsonText) { $jsonText = Get-CompiledHelperType -Name 'JsonText' }
+    return $jsonText::Of($Value)
+}
+
+function ConvertTo-CellObject {
+    # A row as JSON Lines holds it: -Columns in their order, each with -Exact's
+    # value of that name, else its cell's text; then -Exact's other keys, in
+    # its order. -Exact $null: the cells alone. Pure.
+    param([string[]]$Columns, [string[]]$Cells, [System.Collections.Specialized.OrderedDictionary]$Exact)
+    $object = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    for ($i = 0; $i -lt $Columns.Length; $i++) {
+        $column = $Columns[$i]
+        if ($null -ne $Exact -and $Exact.Contains($column)) { $object[$column] = $Exact[$column] } else { $object[$column] = $Cells[$i] }
+    }
+    if ($null -ne $Exact) {
+        foreach ($key in $Exact.Keys) { if (-not $object.Contains($key)) { $object[$key] = $Exact[$key] } }
+    }
+    return $object
+}
+
+function Get-RecordLocator {
+    # Where a record stands in the tool output, for Records: its file, from
+    # the run folder, and its line, from 1, since every tool output a row's
+    # record is read from is JSON Lines. 'cross-referenced' where the row only
+    # takes values from it. Pure.
+    param($Record, [bool]$CrossReferenced)
+    $locator = [ordered]@{ file = $Record['OutputFile']; line = $Record['Line'] }
+    if ($CrossReferenced) { $locator['cross-referenced'] = $true }
+    return $locator
+}
+
+# Stage 3: 5-jsonlines
+
+function Get-RowSourceEntry {
+    # The entries the Source cell joins, apart, in its order: -Source as it
+    # stands where it holds no separator, else asked of Get-RowSource record by
+    # record, since a file's path may hold one too. Pure.
+    param([hashtable]$Row, [string]$Source, $FileNames)
+    if (-not $Source.Contains('; ')) { return ,[string[]]@($Source) }
+    $entries = [System.Collections.Generic.List[string]]::new()
+    foreach ($record in @($Row['Records']; foreach ($reference in $Row['CrossReferences']) { $reference['Record'] })) {
+        $entry = Get-RowSource -Row @{ Records = @($record); CrossReferences = $NoObjects } -FileNames $FileNames
+        if (-not $entries.Contains($entry)) { $entries.Add($entry) }
+    }
+    return ,$entries.ToArray()
+}
+
+function Get-RowExact {
+    # What JSON Lines holds of a row otherwise than the CSV's cell (ADR 0011):
+    # by column, the exact value, no control picture in it, several values as
+    # an array, of one or none too; then 'Indicators not tested', on a row
+    # that has one alone, its set's titles being in the overview; then
+    # 'Attempts', on a row of several alone, or 'Refused before', on a logon
+    # that got in directly after refused ones alone; then Records, each place
+    # in the tool output once, the row's own first.
+    # -Details: Get-RowDetail's list, given in the cell's order
+    # (Format-DetailsCell); -Source: Get-RowSourceEntry's. Pure.
+    param([hashtable]$Row, [string]$Descriptor, $Details, [string[]]$Source, $HostFacts)
+    # The sides, as Get-TimelineCell writes them.
+    $name = $HostFacts['Name']
+    if ($Row['ExaminedSide'] -ceq '') {
+        if ($null -eq $name) { $name = 'not determined (' + $HostFacts['NameReason'] + ')' }
+        $sides = [string[]]@($name)
+    } else {
+        if ($null -eq $name) { $name = '?' }
+        if ($Row['ExaminedSide'] -ceq 'source') { $sides = [string[]]@($name, $Row['OtherSide']) }
+        else { $sides = [string[]]@($Row['OtherSide'], $name) }
+    }
+
+    $ordered = [System.Collections.Generic.List[object]]::new()
+    $short = [System.Collections.Generic.List[object]]::new() # under five lines
+    $long = [System.Collections.Generic.List[object]]::new()
+    foreach ($detail in $Details) {
+        $value = $detail['Value']
+        $entry = [ordered]@{ label = $detail['Label']; value = $value; record = $detail['RecordKind']; field = $detail['Field'] }
+        if (-not $value.Contains("`n")) { $ordered.Add($entry); continue }
+        # The line breaks that end a value add no line.
+        $lineCount = ($value -creplace '(\r?\n)+\z', '').Split("`n").Length
+        if ($lineCount -eq 1) { $ordered.Add($entry) }
+        elseif ($lineCount -lt 5) { $short.Add($entry) }
+        else { $long.Add($entry) }
+    }
+    $ordered.AddRange($short)
+    $ordered.AddRange($long)
+
+    $indicators = [System.Collections.Generic.List[string]]::new() # a title once, as in the cell
+    foreach ($found in $Row['Matches']) { if (-not $indicators.Contains($found['Name'])) { $indicators.Add($found['Name']) } }
+
+    $exact = [ordered]@{
+        'Host' = $sides; 'Account' = $Row['Accounts']; 'Tactics' = $Row['Tactics']; 'Descriptor' = $Descriptor; 'Details' = $ordered
+        'Techniques' = $Row['Techniques']; 'Indicator match' = $indicators; 'Caveats' = $Row['Caveats']; 'Source' = $Source
+    }
+    if ($Row['Untested'].Count -gt 0) {
+        $exact['Indicators not tested'] = [object[]]@(foreach ($untested in $Row['Untested']) {
+                [ordered]@{ record = $untested['RecordKind']; field = $untested['Field']; count = $untested['Count']; set = $untested['Set'] }
+            })
+    }
+    if ($null -ne $Row['Attempts']) {
+        $last = $Row['Attempts']['Last']
+        $exact['Attempts'] = [ordered]@{
+            count = $Row['Attempts']['Count']; first = ConvertTo-TimeText -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc']
+            last = ConvertTo-TimeText -Time $last['Time'] -KnownUtc $last['KnownUtc']
+        }
+    }
+    $before = $Row['RefusedBefore']
+    if ($null -ne $before) {
+        $exact['Refused before'] = [ordered]@{
+            count = $before['Count']; first = ConvertTo-TimeText -Time $before['First']['Time'] -KnownUtc $before['First']['KnownUtc']
+            last = ConvertTo-TimeText -Time $before['Last']['Time'] -KnownUtc $before['Last']['KnownUtc']
+        }
+    }
+    $places = [System.Collections.Generic.HashSet[string]]::new()
+    $locators = [System.Collections.Generic.List[object]]::new()
+    foreach ($record in $Row['Records']) {
+        if ($places.Add([string]$record['Line'] + ' ' + $record['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $record -CrossReferenced $false)) }
+    }
+    foreach ($reference in $Row['CrossReferences']) {
+        $record = $reference['Record']
+        if ($places.Add([string]$record['Line'] + ' ' + $record['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $record -CrossReferenced $true)) }
+    }
+    $exact['Records'] = $locators
+    return $exact
+}
+
+#endregion FUNCTIONS: JsonLines
+
+#region FUNCTIONS: Accounts
+# Stage 3: 4-accounts
+# Who was active when (ADR 0011): a row for each active window and each
+# running period of the host, a span (New-HostSpan). What a span does not
+# hold is said in its cell, never left empty as if there were nothing.
+
+function Select-AccountsRow {
+    # The spans in the accounts output's order, List of @{ Span; DroppedBy }:
+    # by where each starts on the host's clock, a running period before the
+    # active windows of the same place, those by their number. DroppedBy: the
+    # noise rule that dropped the row of an active window's logon, which sends
+    # it to the accounts noise file; '' for every other span, and for an active
+    # window of -NamedWindows, the names that rows' Attribution gives: such a
+    # name must be found in the accounts output. Pure.
+    param($Windows, $Periods, [System.Collections.Generic.HashSet[string]]$NamedWindows)
+    $spans = [System.Collections.Generic.List[object]]::new()
+    foreach ($span in $Periods) { $spans.Add($span) }
+    foreach ($span in $Windows) { $spans.Add($span) }
+    $keys = [string[]]::new($spans.Count)
+    $positions = [int[]]::new($spans.Count)
+    for ($i = 0; $i -lt $spans.Count; $i++) {
+        $number = 0
+        if ($spans[$i]['Name'] -cne '') { $number = [int]$spans[$i]['Name'].Substring(1) }
+        $keys[$i] = $spans[$i]['StartTicks'].ToString('D19') + $number.ToString('D9') + $i.ToString('D9')
+        $positions[$i] = $i
+    }
+    [Array]::Sort($keys, $positions, [System.StringComparer]::Ordinal)
+    $rows = [System.Collections.Generic.List[object]]::new($spans.Count)
+    foreach ($position in $positions) {
+        $span = $spans[$position]
+        $droppedBy = ''
+        if ($null -ne $span['LogonRow'] -and -not $NamedWindows.Contains($span['Name'])) { $droppedBy = $span['LogonRow']['DroppedBy'] }
+        $rows.Add(@{ Span = $span; DroppedBy = $droppedBy })
+    }
+    return ,$rows
+}
+
+function Format-Duration {
+    # The time between two places on the host's clock, d.hh:mm:ss, a part of a
+    # second cut. The end is never before the start (Close-HostSpan). Pure.
+    param([long]$StartTicks, [long]$EndTicks)
+    return [TimeSpan]::FromTicks($EndTicks - $StartTicks).ToString('d\.hh\:mm\:ss', [System.Globalization.CultureInfo]::InvariantCulture)
+}
+
+function Get-SpanCaveat {
+    # A span's caveats. A crash's own time is not recorded, but the input
+    # shows the crash: its End is when a later start wrote the record. Pure.
+    param([hashtable]$Span)
+    $subject = $Span['Kind']
+    if ($Span['Name'] -cne '') { $subject += ' (' + $Span['Name'] + ')' }
+    $caveats = [System.Collections.Generic.List[string]]::new()
+    if (-not $Span['StartKnown']) { $caveats.Add($subject + ': its start is not recorded') }
+    if (-not $Span['EndKnown'] -and $Span['EndBecause'] -cne 'crash') { $caveats.Add($subject + ': its end is not recorded') }
+    if ($Span['StartOutside'] -or $Span['EndOutside']) { $caveats.Add($subject + ': rests on a record outside the date window') }
+    # From here on the words the timeline's row of the same record has.
+    if ($Span['EndBecause'] -ceq 'crash') { $caveats.Add('time: when the record was written; the action came before this time') }
+    if (($null -ne $Span['Start'] -and $Span['Start']['AsWritten']) -or ($null -ne $Span['End'] -and $Span['End']['AsWritten'] -and $Span['EndBecause'] -cne 'crash')) {
+        $caveats.Add('time: when the record was written; the action''s own time is not recorded')
+    }
+    foreach ($time in $Span['Start'], $Span['End']) {
+        if ($null -eq $time -or $null -eq $time['Time'] -or $time['KnownUtc']) { continue }
+        $caveat = 'time: of unknown zone (' + $time['Label'] + ')'
+        if (-not $caveats.Contains($caveat)) { $caveats.Add($caveat) }
+    }
+    if ($null -ne $Span['Session'] -and $Span['Session']['SourceHost'] -ceq '?') { $caveats.Add('host: the source is not named by the record') }
+    return ,$caveats.ToArray()
+}
+
+function Get-SpanSource {
+    # Each file and event ID a span rests on, once, by Get-RowSource's rule:
+    # of the record at its start, then of the one at its end, where there is
+    # one. Pure.
+    param([hashtable]$Span, [System.Collections.Generic.Dictionary[string, int]]$FileNames)
+    $entries = [System.Collections.Generic.List[string]]::new()
+    foreach ($record in $Span['StartRecord'], $Span['EndRecord']) {
+        if ($null -eq $record) { continue }
+        $entry = Get-RowSource -Row @{ Records = @($record); CrossReferences = $NoObjects } -FileNames $FileNames
+        if (-not $entries.Contains($entry)) { $entries.Add($entry) }
+    }
+    return ,$entries.ToArray()
+}
+
+function Get-SpanCell {
+    # A span's cells, string[13], in $AccountsColumns' order, with any control
+    # character as it stands: JSON Lines keeps it. -LogonTypes: $LogonTypes by
+    # LogonType. An end that is not recorded but has a time, of the boot or
+    # the crash that closed it, shows that time. Duration goes to it, but for a
+    # crash to just before the next boot, since Windows writes a crash's record
+    # after that boot. Pure.
+    param([hashtable]$Span, $LogonTypes, [System.Collections.Generic.Dictionary[string, int]]$FileNames)
+    # A running period is the host's own: it has none of these.
+    $account = ''; $logonId = ''; $logonKind = ''; $sourceHost = ''
+    $session = $Span['Session']
+    if ($null -ne $session) {
+        $account = $Span['Account']
+        if ($account -ceq '') { $account = 'not determined (no record names it)' }
+        $logonId = $session['LogonId']
+        $logonType = $session['LogonType']
+        $sourceHost = $session['SourceHost']
+        $noLogon = 'not determined (no Security 4624 read for it)'
+        $givenBy = ''
+        if ($null -eq $session['Logon']) {
+            # An empty Source host says that the logon was a local one. Why
+            # none was read is not known: the session may be older than the log.
+            $sourceHost = $noLogon
+            $givenBy = ', from the Security 4634'
+        }
+        if ($logonType -cne '') {
+            $logonKind = 'logon type ' + $logonType + $givenBy
+            if ($LogonTypes.ContainsKey($logonType)) { $logonKind = $LogonTypes[$logonType][0]['Words'] + ' (' + $logonKind + ')' }
+        } elseif ($null -eq $session['Logon']) {
+            $logonKind = $noLogon
+        } else {
+            $logonKind = 'not determined (the logon record gives no logon type)'
+        }
+    }
+
+    $shown = @{}
+    $hasTime = @{}
+    foreach ($edge in 'Start', 'End') {
+        $hasTime[$edge] = $null -ne $Span[$edge] -and $null -ne $Span[$edge]['Time']
+        if ($hasTime[$edge]) { $shown[$edge] = ConvertTo-TimeText -Time $Span[$edge]['Time'] -KnownUtc $Span[$edge]['KnownUtc'] }
+        elseif ($null -ne $Span[$edge]) { $shown[$edge] = 'not determined (the record''s time cannot be read)' }
+        else { $shown[$edge] = 'not determined (its {} is not recorded)'.Replace('{}', $edge.ToLowerInvariant()) }
+    }
+    if (-not $hasTime['End']) { $duration = $shown['End'] }
+    elseif (-not $hasTime['Start']) { $duration = $shown['Start'] }
+    else { $duration = Format-Duration -StartTicks $Span['StartTicks'] -EndTicks $Span['EndTicks'] }
+
+    $cells = [string[]]@(
+        $Span['Name'], $Span['Kind'], $account, $logonId, $logonKind, $sourceHost, $shown['Start'], $Span['StartBecause']
+        $shown['End'], $Span['EndBecause'], $duration, ((Get-SpanCaveat -Span $Span) -join '; ')
+        ((Get-SpanSource -Span $Span -FileNames $FileNames) -join '; ')
+    )
+    return ,$cells
+}
+
+function Get-SpanExact {
+    # A span as JSON Lines holds it: each of -Columns with its text in -Cells
+    # (Get-SpanCell's), bar Caveats and Source, arrays always; then Records,
+    # where the records at its two ends stand in the tool output, one where
+    # both are one record, none where neither end has one. Pure.
+    param([hashtable]$Span, [string[]]$Columns, [string[]]$Cells, [System.Collections.Generic.Dictionary[string, int]]$FileNames)
+    $exact = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    for ($i = 0; $i -lt $Columns.Length; $i++) { $exact[$Columns[$i]] = $Cells[$i] }
+    $exact['Caveats'] = Get-SpanCaveat -Span $Span
+    $exact['Source'] = Get-SpanSource -Span $Span -FileNames $FileNames
+    $locators = [System.Collections.Generic.List[object]]::new()
+    if ($null -ne $Span['StartRecord']) { $locators.Add((Get-RecordLocator -Record $Span['StartRecord'] -CrossReferenced $false)) }
+    if ($null -ne $Span['EndRecord'] -and -not [object]::ReferenceEquals($Span['StartRecord'], $Span['EndRecord'])) {
+        $locators.Add((Get-RecordLocator -Record $Span['EndRecord'] -CrossReferenced $false))
+    }
+    $exact['Records'] = $locators.ToArray()
+    return $exact
+}
+
+function Get-AccountName {
+    # The SIDs that the logon sessions give more than one name, a list of
+    # @{ Sid; Names }, in the order first met; Names: object[] of
+    # @{ Name; First; Last }, the times of the first and the last logon under
+    # that name, $null where no logon record gives it. The times are a
+    # record's (New-EventRecord): whether they are known to be UTC is
+    # HostClock.WrittenKnownUtc. Two names that differ in case alone are one,
+    # as in Account. A property of a table keyed by name is read through its
+    # method: PowerShell would take an account named Count for it. Pure.
+    param($Sessions)
+    $accounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($session in $Sessions) {
+        if ($session['Sid'] -ceq '' -or $session['Account'] -ceq '') { continue }
+        if (-not $accounts.Contains($session['Sid'])) {
+            $accounts[$session['Sid']] = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
+        }
+        $names = $accounts[$session['Sid']]
+        if (-not $names.Contains($session['Account'])) { $names[$session['Account']] = @{ Name = $session['Account']; First = $null; Last = $null } }
+        if ($null -eq $session['Logon'] -or $null -eq $session['Logon']['Time']) { continue }
+        $name = $names[$session['Account']]
+        $time = $session['Logon']['Time']
+        if ($null -eq $name['First'] -or $time -lt $name['First']) { $name['First'] = $time }
+        if ($null -eq $name['Last'] -or $time -gt $name['Last']) { $name['Last'] = $time }
+    }
+    $several = [System.Collections.Generic.List[object]]::new()
+    foreach ($sid in $accounts.Keys) {
+        if ($accounts[$sid].get_Count() -gt 1) { $several.Add(@{ Sid = $sid; Names = [object[]]@($accounts[$sid].get_Values()) }) }
+    }
+    return ,$several
+}
+
+function Invoke-AccountsOutput {
+    # The step 'writing the accounts output': every active window and running
+    # period to <host>_accounts or, where a noise rule dropped its logon's row
+    # and no row names it, to <host>_accounts-noise, in the run folder. Both
+    # are named in the run log and counted in AccountsCounts: Windows, Periods
+    # and NoiseWindows are the rows written; OwnSessions the logon sessions of
+    # Windows' own accounts, which open no active window.
+    param([hashtable]$Run)
+    $namedWindows = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $Run.Rows) { foreach ($name in $row['ActiveWindows']) { $null = $namedWindows.Add($name) } }
+    $rows = Select-AccountsRow -Windows $Run.ActiveWindows -Periods $Run.RunningPeriods -NamedWindows $namedWindows
+    $files = Get-RowOutputFile -Run $Run -Output 'accounts' -NoiseOutput 'accounts-noise' -Columns $AccountsColumns `
+        -NoiseColumns $AccountsNoiseColumns -Forms 'csv', 'jsonl'
+    $wordsByLogonType = Group-TableRow -Rows $LogonTypes -Field 'LogonType'
+    $fileNames = Get-FileNameCount -Files $Run.FilesToRead
+
+    # Run by Write-RowOutput, which sees these variables: its own must not
+    # take the same names.
+    $toParts = {
+        param($row)
+        $spanCells = Get-SpanCell -Span $row['Span'] -LogonTypes $wordsByLogonType -FileNames $fileNames
+        $exact = Get-SpanExact -Span $row['Span'] -Columns $AccountsColumns -Cells $spanCells -FileNames $fileNames
+        if (($spanCells -join '') -cmatch '[\x00-\x1F]') {
+            for ($i = 0; $i -lt $spanCells.Length; $i++) { $spanCells[$i] = ConvertTo-CellText -Text $spanCells[$i] -KeepLineBreaks $false }
+        }
+        return @{ Cells = $spanCells; Exact = $exact }
+    }
+    Write-RowOutput -Rows $rows -Files $files -ToParts $toParts
+
+    $counts = @{ Windows = 0; Periods = 0; NoiseWindows = 0; OwnSessions = 0 }
+    foreach ($row in $rows) {
+        if ($row['Span']['Kind'] -ceq 'running period') { $counts.Periods++ }
+        elseif ($row['DroppedBy'] -ceq '') { $counts.Windows++ }
+        else { $counts.NoiseWindows++ }
+    }
+    $sessionsBySid = Group-TableRow -Rows $Run.LogonSessions -Field 'Sid'
+    foreach ($sid in $sessionsBySid.Keys) {
+        if ($null -ne (Test-WindowsOwnSid -Sid $sid -OwnSids $WindowsOwnSids)) { $counts.OwnSessions += $sessionsBySid[$sid].Count }
+    }
+    $Run.AccountsCounts = $counts
+
+    $accountsLines = @(foreach ($file in $files) { if (-not $file['Noise']) { $file['Name'] } })
+    $accountsLines += 'active windows: ' + (Format-Count $counts.Windows)
+    $accountsLines += 'running periods: ' + (Format-Count $counts.Periods)
+    Add-RunLogField -Run $Run -Label 'Accounts' -Value ($accountsLines -join "`n")
+    $noiseLines = @(foreach ($file in $files) { if ($file['Noise']) { $file['Name'] } })
+    $noiseLines += 'active windows: ' + (Format-Count $counts.NoiseWindows)
+    Add-RunLogField -Run $Run -Label 'Accounts noise' -Value ($noiseLines -join "`n")
+}
+#endregion FUNCTIONS: Accounts
+
+#region FUNCTIONS: Overview
+# Stage 3: 3-evaluator/forms
+
+function New-OverviewLine {
+    # A line of the overview, a key a column. -Count: an int, or $null for a
+    # line that counts nothing. -Members: the names behind Value, which the
+    # JSON Lines form gives in its place; $null where it stands for none.
+    # -Keys: what that form alone gives beside the columns, each under a key of
+    # its own: an [ordered] dictionary, a text or a string[] a key.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Section, [string]$Item, [string]$Value, $Count = $null, [string]$RestsOn, [string[]]$Members = $null, $Keys = $null)
+    return @{ Section = $Section; Item = $Item; Value = $Value; Count = $Count; RestsOn = $RestsOn; Members = $Members; Keys = $Keys }
+}
+
+# Stage 3: 5-overview/matches
+# The sections on what the rows show: each function gives one section's lines,
+# in their order, and one line that says so where it has none. All pure. A
+# table is given by its key (Group-TableRow), bar those a function walks.
+
+function Get-RowGroupFact {
+    # What the overview says of a group of rows: @{ Level; NotStated; Times;
+    # First; Last; FirstTicks; Noise }. Level: their highest criticality cell;
+    # NotStated: how many have the level 6 not stated. Times: 'first
+    # ..., last ...' as the timeline writes a time, and on how many none was
+    # determined; First, Last: each alone, '' with none.
+    # FirstTicks: the first one's place in the timeline's order. Noise: how
+    # many are in the noise file. A row of several attempts runs to its last.
+    # Pure.
+    param($Rows)
+    $level = $Rows[0]['Criticality']
+    $first = $null; $last = $null; $noTime = 0; $noise = 0; $notStated = 0
+    $firstTicks = [long]::MaxValue; $lastTicks = [long]-1
+    foreach ($row in $Rows) {
+        if ([string]::CompareOrdinal($row['Criticality'], $level) -lt 0) { $level = $row['Criticality'] }
+        if ($row['Criticality'] -ceq '6 not stated') { $notStated++ }
+        if ($row['DroppedBy'] -cne '') { $noise++ }
+        if ($null -eq $row['Time']) { $noTime++; continue }
+        # As Sort-TimelineRow has them: a time of unknown zone before the same in UTC.
+        $ticks = $row['Time'].Ticks * 2 + [int]$row['TimeKnownUtc']
+        if ($ticks -lt $firstTicks) { $firstTicks = $ticks; $first = $row }
+        $end = @{ Time = $row['Time']; KnownUtc = $row['TimeKnownUtc'] }
+        if ($null -ne $row['Attempts']) { $end = $row['Attempts']['Last']; $ticks = $end['Time'].Ticks * 2 + [int]$end['KnownUtc'] }
+        if ($ticks -gt $lastTicks) { $lastTicks = $ticks; $last = $end }
+    }
+    $times = 'time not determined'
+    $firstText = ''; $lastText = ''
+    if ($null -ne $first) {
+        $firstText = ConvertTo-TimeText -Time $first['Time'] -KnownUtc $first['TimeKnownUtc']
+        $lastText = ConvertTo-TimeText -Time $last['Time'] -KnownUtc $last['KnownUtc']
+        $times = 'first ' + $firstText + ', last ' + $lastText
+        if ($firstText -ceq $lastText) { $times = 'first and last ' + $firstText }
+        if ($noTime -gt 0) { $times += '; time not determined on ' + (Format-Count $noTime) }
+    }
+    return @{ Level = $level; NotStated = $notStated; Times = $times; First = $firstText; Last = $lastText; FirstTicks = $firstTicks; Noise = $noise }
+}
+
+function New-LevelKey {
+    # The keys JSON Lines has of a group of rows: Level; First and Last, none
+    # where no time was determined. -Fact: Get-RowGroupFact's. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a dictionary in memory; changes nothing outside it.')]
+    param([string]$Level, [hashtable]$Fact)
+    $keys = [ordered]@{ Level = $Level }
+    if ($Fact['First'] -cne '') { $keys['First'] = $Fact['First']; $keys['Last'] = $Fact['Last'] }
+    return $keys
+}
+
+function Format-AttemptCount {
+    # What a line of the overview says where it counts attempts and they are on
+    # fewer rows: 'attempts counted, on 9 rows; '; '' where they are as many.
+    # Pure.
+    param([int]$Counted, [int]$Rows)
+    if ($Counted -eq $Rows) { return '' }
+    if ($Rows -eq 1) { return 'attempts counted, on 1 row; ' }
+    return 'attempts counted, on ' + (Format-Count $Rows) + ' rows; '
+}
+
+function Get-IndicatorOrigin {
+    # What a matched title rests on: 'Sigma rule by <author>', the author as
+    # the rule gives it, or 'knowledge base (<grade>)'; several, each once,
+    # where the title is of several indicators. -Keys: their keys, '' for a
+    # condition over several actions. Pure.
+    param($Keys, $Indicators, $DetectionRules, $RuleSets)
+    $origins = [System.Collections.Generic.List[string]]::new()
+    foreach ($key in $Keys) {
+        if ($key -ceq '') {
+            $origin = 'condition over several actions'
+        } elseif ($Indicators[$key][0]['Rule'] -ceq '') {
+            $origin = $Indicators[$key][0]['RestsOn'] + ' (' + $Indicators[$key][0]['Grade'] + ')'
+        } else {
+            $rule = $DetectionRules[$Indicators[$key][0]['Rule']][0]
+            $origin = $RuleSets[$rule['Set']][0]['Words'] + ' by ' + $rule['Author']
+        }
+        if (-not $origins.Contains($origin)) { $origins.Add($origin) }
+    }
+    return $origins.ToArray() -join '; '
+}
+
+function Get-MatchLine {
+    # Indicator matches: a line a title on the timeline's rows, by level, then
+    # fewest rows first, so that many rows of one never hide a rare other. The
+    # one place that names a matched rule's author (ADR 0008). It counts the
+    # attempts that meet it, where a row stands for several, says on how many
+    # rows where those are fewer, and gives those attempts' times.
+    # -Indicators by Indicator, -DetectionRules by Rule, -RuleSets by Set.
+    param($Rows, $Indicators, $DetectionRules, $RuleSets)
+    $titles = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $withCaseIndicator = $false
+    foreach ($row in $Rows) {
+        if ($row['Matches'].Count -eq 0 -or $row['DroppedBy'] -cne '') { continue }
+        # The row's titles, each to the attempts that meet it, $null on a row of one.
+        $counted = [System.Collections.Generic.Dictionary[string, object]]::new()
+        foreach ($match in $row['Matches']) {
+            # Neither an indicator nor a condition: a case indicator, which has its own section.
+            if ($match['Indicator'] -ceq '' -and $match['Behaviour'] -ceq '') { $withCaseIndicator = $true; continue }
+            $name = $match['Name']
+            if (-not $titles.ContainsKey($name)) {
+                $titles[$name] = @{
+                    Level = $match['Criticality']; Rows = [System.Collections.Generic.List[object]]::new()
+                    MetBy = [System.Collections.Generic.List[object]]::new() # the rows, or their attempts, it is dated by
+                    Count = 0 # the attempts, a row that stands for one being one
+                    Keys = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+                }
+            }
+            $title = $titles[$name]
+            $null = $title['Keys'].Add($match['Indicator'])
+            if ([string]::CompareOrdinal($match['Criticality'], $title['Level']) -lt 0) { $title['Level'] = $match['Criticality'] }
+            $isCounted = $counted.ContainsKey($name)
+            if (-not $isCounted) { $title['Rows'].Add($row); $counted[$name] = $null }
+            if ($null -ne $row['Attempts']) {
+                $key = $match['Indicator']
+                if ($key -ceq '') { $key = $match['Behaviour'] }
+                $met = $row['Attempts']['MetBy'][$key]
+                foreach ($end in 'First', 'Last') { $title['MetBy'].Add($row['Attempts']['Rows'][$met[$end]]) }
+                if (-not $isCounted) { $counted[$name] = [System.Collections.Generic.HashSet[int]]::new() }
+                $counted[$name].UnionWith($met['Places'])
+            } elseif (-not $isCounted) { $title['MetBy'].Add($row) }
+        }
+        foreach ($pair in $counted.GetEnumerator()) {
+            if ($null -eq $pair.Value) { $titles[$pair.Key]['Count']++ } else { $titles[$pair.Key]['Count'] += $pair.Value.Count }
+        }
+    }
+    $sorted = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($pair in $titles.GetEnumerator()) {
+        $title = $pair.Value
+        $fact = Get-RowGroupFact -Rows $title['MetBy']
+        $value = $title['Level'] + '; ' + (Format-AttemptCount -Counted $title['Count'] -Rows $title['Rows'].Count) + $fact['Times']
+        $origin = Get-IndicatorOrigin -Keys $title['Keys'] -Indicators $Indicators -DetectionRules $DetectionRules -RuleSets $RuleSets
+        $sorted[$title['Level'] + $title['Rows'].Count.ToString('D10') + $pair.Key] = New-OverviewLine -Section 'Indicator matches' -Item $pair.Key `
+            -Value $value -Count $title['Count'] -RestsOn $origin -Keys (New-LevelKey -Level $title['Level'] -Fact $fact)
+    }
+    $lines = [System.Collections.Generic.List[object]]::new()
+    foreach ($pair in $sorted.GetEnumerator()) { $lines.Add($pair.Value) }
+    if ($lines.Count -eq 0) {
+        $item = 'none'
+        if ($withCaseIndicator) { $item = 'none but case indicators' }
+        $lines.Add((New-OverviewLine -Section 'Indicator matches' -Item $item -Value 'on the rows made, within the date window' -Count 0))
+    }
+    return ,$lines
+}
+
+function Get-RatedActionLine {
+    # Actions rated high: a line a kind of action whose rows on the timeline
+    # are critical or high with no match, so by the action's own level; ordered
+    # as Get-MatchLine's. Rows of several actions are named by all of them,
+    # since any can be the one so rated. -KindsByName: $ActionKinds by Name.
+    param($Rows, $KindsByName)
+    $groups = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    foreach ($row in $Rows) {
+        if ($row['Criticality'] -cnotin '1 critical', '2 high' -or $row['Matches'].Count -gt 0 -or $row['DroppedBy'] -cne '') { continue }
+        $key = $row['Actions'] -join [string][char]0
+        if (-not $groups.ContainsKey($key)) { $groups[$key] = [System.Collections.Generic.List[object]]::new() }
+        $groups[$key].Add($row)
+    }
+    $sorted = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($pair in $groups.GetEnumerator()) {
+        $fact = Get-RowGroupFact -Rows $pair.Value
+        $labels = @(foreach ($action in $pair.Value[0]['Actions']) { $KindsByName[$action][0]['Label'] }) -join '; '
+        $sorted[$fact['Level'] + $pair.Value.Count.ToString('D10') + $labels + [char]0 + $pair.Key] = New-OverviewLine -Section 'Actions rated high' `
+            -Item $labels -Value ($fact['Level'] + '; ' + $fact['Times']) -Count $pair.Value.Count -RestsOn 'the action''s own level' -Keys (New-LevelKey -Level $fact['Level'] -Fact $fact)
+    }
+    $lines = [System.Collections.Generic.List[object]]::new()
+    foreach ($pair in $sorted.GetEnumerator()) { $lines.Add($pair.Value) }
+    if ($lines.Count -eq 0) {
+        $lines.Add((New-OverviewLine -Section 'Actions rated high' -Item 'none' -Value 'no action rated high or critical without an indicator match' -Count 0))
+    }
+    return ,$lines
+}
+
+function Get-CaseIndicatorLine {
+    # Case indicators: a line a value of -IndicatorPath's file that a row
+    # matched, in the file's order, then one with the number of the rest: the
+    # file can hold any number. A line counts the attempts a value is on, as
+    # Get-MatchLine does. -CaseIndicatorRows, -CaseIndicatorAttempts: $Run's.
+    # Read by their enumerator: a value can be a word such as Count or Keys.
+    param($CaseIndicatorRows, $CaseIndicatorAttempts)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    if ($null -eq $CaseIndicatorRows) {
+        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'none' -Value 'no case indicator file was given (-IndicatorPath)'))
+        return ,$lines
+    }
+    $notMatched = 0
+    foreach ($pair in $CaseIndicatorRows.GetEnumerator()) {
+        if ($pair.Value -eq 0) { $notMatched++; continue }
+        $counted = $CaseIndicatorAttempts[[string]$pair.Key]
+        $value = ('matched; ' + (Format-AttemptCount -Counted $counted -Rows $pair.Value)).TrimEnd([char[]]'; ')
+        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item $pair.Key -Value $value -Count $counted -RestsOn 'case-indicators.txt'))
+    }
+    if ($notMatched -gt 0) {
+        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'not matched' -Value 'values of the file that no row matched' -Count $notMatched -RestsOn 'case-indicators.txt'))
+    }
+    if ($lines.Count -eq 0) {
+        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'none' -Value 'the case indicator file holds no value' -Count 0 -RestsOn 'case-indicators.txt'))
+    }
+    return ,$lines
+}
+
+function Get-OtherSidePlace {
+    # Where the lines of another host stand, from the Host cell's text of it,
+    # 'KALI (203.0.113.50)': @{ Keys; Place; IsLocal; IsHeld }. Keys: its
+    # addresses, whatever name is before them, a loopback one and one of -Held
+    # only where it has no other; without an address its text, without case.
+    # Place: 0 with a public address, 2 with none but loopback ones and those
+    # of -Held, else 1. IsLocal: it has an address and none is public. IsHeld:
+    # one is of -Held, the examined host's, as ConvertTo-IpAddress writes them.
+    # Not public here: RFC 1918, RFC 4193, link-local, multicast and the
+    # unspecified address. Pure.
+    param([string]$OtherSide, $Held)
+    $texts = @($OtherSide)
+    if ($OtherSide -cmatch '\(([^()]*)\)\z') { $texts = @($Matches[1] -csplit ', ') }
+    $keys = [System.Collections.Generic.List[string]]::new()
+    $ownKeys = [System.Collections.Generic.List[string]]::new() # loopback and held
+    $hasPublic = $false; $isHeld = $false
+    foreach ($text in $texts) {
+        $address = ConvertTo-IpAddress -Text $text
+        if ($null -eq $address) { continue }
+        $key = $address.ToString()
+        if ([System.Net.IPAddress]::IsLoopback($address)) { $ownKeys.Add($key); continue }
+        if ($Held -ccontains $key) { $isHeld = $true; $ownKeys.Add($key); continue }
+        $keys.Add($key)
+        $bytes = $address.GetAddressBytes()
+        if ($bytes.Length -eq 4) {
+            $isPrivate = $bytes[0] -eq 10 -or ($bytes[0] -eq 172 -and ($bytes[1] -band 0xF0) -eq 16) -or ($bytes[0] -eq 192 -and $bytes[1] -eq 168) -or
+                ($bytes[0] -eq 169 -and $bytes[1] -eq 254) -or $bytes[0] -ge 224 -or $key -ceq '0.0.0.0'
+        } else {
+            $isPrivate = ($bytes[0] -band 0xFE) -eq 0xFC -or $address.IsIPv6LinkLocal -or $address.IsIPv6Multicast -or $key -ceq '::'
+        }
+        if (-not $isPrivate) { $hasPublic = $true }
+    }
+    $place = 1
+    if ($hasPublic) { $place = 0 } elseif ($keys.Count -eq 0 -and $ownKeys.Count -gt 0) { $place = 2 }
+    $isLocal = $keys.Count + $ownKeys.Count -gt 0 -and -not $hasPublic
+    if ($keys.Count -eq 0) { $keys = $ownKeys }
+    if ($keys.Count -eq 0) { $keys.Add($OtherSide.ToUpperInvariant()) }
+    return @{ Keys = $keys; Place = $place; IsLocal = $isLocal; IsHeld = $isHeld }
+}
+
+function Get-ActedOnAccount {
+    # The accounts rows' actions were done to, or with ($ActedOnAccountWords),
+    # those of most records first: string[], the names their own records give
+    # for the account acted on, letter case apart. Never the rows' Accounts,
+    # which name who acted. Pure.
+    param($Rows, $RolesByKind)
+    $countOf = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $fieldsOfKind = [System.Collections.Generic.Dictionary[string, string[]]]::new() # each kind of record looked up once
+    foreach ($row in $Rows) {
+        foreach ($record in $row['Records']) {
+            foreach ($kind in $record['Kinds']) {
+                if (-not $fieldsOfKind.ContainsKey($kind)) {
+                    $fieldsOfKind[$kind] = [string[]]@(if ($RolesByKind.ContainsKey($kind)) {
+                            foreach ($role in $RolesByKind[$kind]) {
+                                if ($role['Party'] -ceq 'account' -and $role['Side'] -ceq 'acted-on' -and $role['Form'] -cin 'name', 'qualified name') { $role['Field'] }
+                            }
+                        })
+                }
+                foreach ($field in $fieldsOfKind[$kind]) {
+                    if (-not $record['Fields'].ContainsKey($field)) { continue }
+                    # '-' and '' name no account, as Get-AccountFieldValue has it.
+                    foreach ($name in $record['Fields'][$field]) {
+                        if ($name -ceq '' -or $name -ceq '-') { continue }
+                        if ($countOf.ContainsKey($name)) { $countOf[$name]++ } else { $countOf[$name] = 1 }
+                    }
+                }
+            }
+        }
+    }
+    return ,(Get-NameByCount -CountOf $countOf)
+}
+
+function Get-NameByCount {
+    # The keys of a dictionary of counts, the highest first, then as text:
+    # string[]. Pure.
+    param($CountOf)
+    $sorted = [System.Collections.Generic.SortedDictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    foreach ($pair in $CountOf.GetEnumerator()) { $sorted[([int]::MaxValue - $pair.Value).ToString('D10') + $pair.Key] = $pair.Key }
+    return ,[string[]]@(foreach ($pair in $sorted.GetEnumerator()) { $pair.Value })
+}
+
+function Format-FirstName {
+    # The first three of -Names, and how many more there are: 'CORP\anna,
+    # CORP\ben, CORP\carl, and 2 more'. Pure.
+    param([string[]]$Names)
+    if ($Names.Length -le 3) { return $Names -join ', ' }
+    return ($Names[0..2] -join ', ') + ', and ' + (Format-Count ($Names.Length - 3)) + ' more'
+}
+
+function Get-NamedAccount {
+    # The accounts rows name, those on most rows first, letter case apart:
+    # string[]. Only those a row's records name: one given by active window was
+    # active at the time, and is not said to have done this. Pure.
+    param($Rows)
+    $countOf = [System.Collections.Generic.Dictionary[string, int]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($row in $Rows) {
+        if ($row['AttributionBasis'] -cne 'definitive') { continue }
+        foreach ($account in $row['Accounts']) {
+            if ($countOf.ContainsKey($account)) { $countOf[$account]++ } else { $countOf[$account] = 1 }
+        }
+    }
+    return ,(Get-NameByCount -CountOf $countOf)
+}
+
+function Get-OtherHostLine {
+    # Other hosts: a line for each other side of an action that crosses hosts,
+    # the way it went ('from' the other host, or 'to' it) and kind of action,
+    # on the timeline or in the noise file, so that what
+    # was refused and what was accepted from one address stand together, with
+    # any line that shares an address with one of them. An address by its
+    # highest level, then public ones first, then most rows; a loopback address
+    # and those the examined host held after all others. Of more than -Shown
+    # lines only informational ones with no public address and no row whose
+    # level is not stated are cut, into one line; [int]::MaxValue for every
+    # one, as the JSON Lines form has. A line counts attempts, where a row
+    # stands for several, and says on how many rows where those are fewer.
+    # -KindsByName: $ActionKinds by Name; -BroaderActions by Narrower;
+    # -RolesByKind: $FieldRoles by RecordKind.
+    param($Rows, $KindsByName, $BroaderActions, $RolesByKind, $HostFacts, [int]$Shown)
+    $groups = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    $unnamed = 0; $unnamedRows = 0
+    foreach ($row in $Rows) {
+        $other = $row['OtherSide']
+        if ($other -ceq '') { continue }
+        if ($other -ceq '?') {
+            $unnamedRows++
+            if ($null -eq $row['Attempts']) { $unnamed++ } else { $unnamed += $row['Attempts']['Count'] }
+            continue
+        }
+        $key = $row['Actions'][0] + [char]0 + $row['ExaminedSide'] + [char]0 + $other
+        if (-not $groups.ContainsKey($key)) { $groups[$key] = [System.Collections.Generic.List[object]]::new() }
+        $groups[$key].Add($row)
+    }
+    $held = @(foreach ($text in $HostFacts['Addresses']) {
+            $address = ConvertTo-IpAddress -Text $text
+            if ($null -ne $address) { $address.ToString() }
+        })
+
+    # A line a group, under its addresses: one entry for all that are shared.
+    $addresses = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($pair in $groups.GetEnumerator()) {
+        $rowsOfLine = $pair.Value
+        $other = $rowsOfLine[0]['OtherSide']
+        $action = $rowsOfLine[0]['Actions'][0]
+        $fact = Get-RowGroupFact -Rows $rowsOfLine
+        $side = Get-OtherSidePlace -OtherSide $other -Held $held
+        $value = $KindsByName[$action][0]['Label']
+        # What JSON Lines alone has: every account, never the first three.
+        $direction = 'from'
+        if ($rowsOfLine[0]['ExaminedSide'] -ceq 'source') { $direction = 'to' }
+        $keys = New-LevelKey -Level $fact['Level'] -Fact $fact
+        $keys.Insert(0, 'Direction', $direction)
+        $keys.Insert(1, 'Other host', $other)
+        $keys.Insert(2, 'Action', $value)
+        $counted = 0
+        foreach ($row in $rowsOfLine) { if ($null -eq $row['Attempts']) { $counted++ } else { $counted += $row['Attempts']['Count'] } }
+        $actedOnWords = $null
+        foreach ($name in (Get-ActionAndBroader -Action $action -BroaderActions $BroaderActions)) {
+            if ($ActedOnAccountWords.ContainsKey($name)) { $actedOnWords = $ActedOnAccountWords[$name] }
+        }
+        if ($null -ne $actedOnWords) {
+            $actedOn = Get-ActedOnAccount -Rows $rowsOfLine -RolesByKind $RolesByKind
+            if ($actedOn.Length -gt 0) { $value += '; ' + $actedOnWords.ToLowerInvariant() + ': ' + (Format-FirstName -Names $actedOn) }
+            else { $value += '; ' + $actedOnWords.ToLowerInvariant() + ': not recorded' }
+            $keys[$actedOnWords] = $actedOn
+        } else {
+            $named = Get-NamedAccount -Rows $rowsOfLine
+            if ($named.Length -gt 0) { $value += ': ' + (Format-FirstName -Names $named); $keys['Accounts'] = $named }
+        }
+        $value += '; ' + (Format-AttemptCount -Counted $counted -Rows $rowsOfLine.Count) + 'highest level ' + $fact['Level']
+        # A level not stated is not a low one.
+        $isPartStated = $fact['NotStated'] -gt 0 -and $fact['Level'] -cne '6 not stated'
+        if ($isPartStated) { $value += ', not stated on ' + (Format-Count $fact['NotStated']) }
+        $value += '; ' + $fact['Times']
+        if ($fact['Noise'] -gt 0) { $value += '; in the noise file: ' + (Format-Count $fact['Noise']) }
+        if ($side['IsHeld']) { $value += '; an address the examined host held' }
+
+        $address = $null
+        foreach ($key in $side['Keys']) {
+            if (-not $addresses.ContainsKey($key)) { continue }
+            $known = $addresses[$key]
+            if ($null -eq $address) { $address = $known }
+            if ([object]::ReferenceEquals($known, $address)) { continue }
+            # This line joins two entries made before it: the second goes into the first.
+            if ([string]::CompareOrdinal($known['Level'], $address['Level']) -lt 0) { $address['Level'] = $known['Level'] }
+            if ($known['Place'] -lt $address['Place']) { $address['Place'] = $known['Place'] }
+            $address['Rows'] += $known['Rows']
+            $address['Lines'].AddRange($known['Lines'])
+            $address['Keys'].UnionWith($known['Keys'])
+            foreach ($knownKey in $known['Keys']) { $addresses[$knownKey] = $address }
+        }
+        if ($null -eq $address) {
+            $address = @{
+                Level = $fact['Level']; Place = $side['Place']; Rows = 0; Lines = [System.Collections.Generic.List[object]]::new()
+                Keys = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+            }
+        }
+        if ([string]::CompareOrdinal($fact['Level'], $address['Level']) -lt 0) { $address['Level'] = $fact['Level'] }
+        if ($side['Place'] -lt $address['Place']) { $address['Place'] = $side['Place'] }
+        $address['Rows'] += $counted
+        foreach ($key in $side['Keys']) { $null = $address['Keys'].Add($key); $addresses[$key] = $address }
+        $address['Lines'].Add(@{
+                Line = New-OverviewLine -Section 'Other hosts' -Item ($direction + ' ' + $other) -Value $value -Count $counted -RestsOn 'rows' -Keys $keys
+                Rows = $rowsOfLine.Count
+                Order = ([int]::MaxValue - $counted).ToString('D10') + $fact['FirstTicks'].ToString('D19') + $pair.Key
+                CanBeCut = $side['IsLocal'] -and $fact['Level'] -ceq '5 informational' -and -not $isPartStated
+            })
+    }
+
+    $sorted = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($pair in $addresses.GetEnumerator()) {
+        $address = $pair.Value
+        if ($pair.Key -cne $address['Keys'].Min) { continue } # it is under each of its addresses; taken once
+        $isLast = '0'
+        if ($address['Place'] -eq 2) { $isLast = '1' }
+        $order = $isLast + $address['Level'] + $address['Place'] + ([int]::MaxValue - $address['Rows']).ToString('D10') + $pair.Key + [char]0
+        foreach ($made in $address['Lines']) { $sorted[$order + $made['Order']] = $made }
+    }
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $cut = 0; $cutRows = 0; $cutCount = 0
+    foreach ($pair in $sorted.GetEnumerator()) {
+        if ($lines.Count -ge $Shown -and $pair.Value['CanBeCut']) { $cut++; $cutRows += $pair.Value['Rows']; $cutCount += $pair.Value['Line']['Count']; continue }
+        $lines.Add($pair.Value['Line'])
+    }
+    if ($cut -gt 0) {
+        $lines.Add((New-OverviewLine -Section 'Other hosts' -Item ((Format-Count $cut) + ' more') -Count $cutCount -RestsOn 'rows' `
+                    -Value ('at level 5 informational, from or to an address that is not public, or that the examined host held; ' +
+                        (Format-AttemptCount -Counted $cutCount -Rows $cutRows) + 'the JSON Lines form (-JsonLines) has each')))
+    }
+    if ($unnamed -gt 0) {
+        $lines.Add((New-OverviewLine -Section 'Other hosts' -Item '?' -Count $unnamed -RestsOn 'rows' `
+                    -Value ((Format-AttemptCount -Counted $unnamed -Rows $unnamedRows) + 'the other side is not named by the record')))
+    }
+    if ($lines.Count -eq 0) {
+        $lines.Add((New-OverviewLine -Section 'Other hosts' -Item 'none' -Value 'no row made shows an action that crosses hosts' -Count 0 -RestsOn 'rows'))
+    }
+    return ,$lines
+}
+
+function New-UntestedLine {
+    # One line of Indicators not tested: how many, their titles in Members, a
+    # title as often as there are indicators of it. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Item, [string[]]$Keys, $Count = $null, [string]$RestsOn, $Indicators, $LineKeys = $null)
+    $titles = [string[]]@(foreach ($key in $Keys) { $Indicators[$key][0]['Title'] })
+    $value = (Format-Count $titles.Length) + ' indicators; -JsonLines names each'
+    if ($titles.Length -eq 1) { $value = '1 indicator; -JsonLines names each' }
+    return New-OverviewLine -Section 'Indicators not tested' -Item $Item -Value $value -Count $Count -RestsOn $RestsOn -Members $titles -Keys $LineKeys
+}
+
+function Get-IncludedSet {
+    # The largest other set whose indicators the one at -At all has, $null
+    # with none; of two alike the earlier has no part of the later, so that no
+    # set comes back to itself. Pure.
+    param($Sets, [int]$At)
+    $members = [System.Collections.Generic.HashSet[string]]::new([string[]]$Sets[$At]['Indicators'])
+    $largest = $null
+    for ($i = 0; $i -lt $Sets.Count; $i++) {
+        $others = [string[]]$Sets[$i]['Indicators']
+        if ($i -eq $At -or $others.Length -gt $members.Count -or ($others.Length -eq $members.Count -and $i -gt $At)) { continue }
+        if ($null -ne $largest -and $others.Length -le $largest['Indicators'].Count) { continue }
+        if ($members.IsSupersetOf($others)) { $largest = $Sets[$i] }
+    }
+    return $largest
+}
+
+function Get-UntestedLine {
+    # Indicators not tested: those a release never tests, in one line with
+    # each reason and how many it is of; one for those untested for a reason
+    # that only the rows' caveats give. Those untested for want of a field
+    # stand in the Warnings, a line a field (Get-WarningEntry), and the last
+    # line says so. -EachSet, for
+    # JSON Lines: a line a reason of the first, and before them a line a set of
+    # a field's, its name under Set as the rows have it, one that has all of
+    # another given as that set, under Includes set, and the rest of its
+    # titles. -Sets and -UntestedIndicators: $Run's; -LeftOut:
+    # $IndicatorsLeftOut; -Indicators by Indicator; -FieldWords by Field.
+    param($Sets, $UntestedIndicators, $LeftOut, $Indicators, $FieldWords, [bool]$EachSet = $false)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $inSet = [System.Collections.Generic.HashSet[string]]::new()
+    for ($i = 0; $i -lt $Sets.Count; $i++) {
+        $set = $Sets[$i]
+        $inSet.UnionWith([string[]]$set['Indicators'])
+        if (-not $EachSet) { continue }
+        $words = $set['Field']
+        if ($FieldWords.ContainsKey($words)) { $words = $FieldWords[$words][0]['Words'] }
+        $item = $words + ' of ' + $set['RecordKind']
+        $keys = [ordered]@{ 'Set' = $set['Name'] }
+        $rest = [string[]]$set['Indicators']
+        $included = Get-IncludedSet -Sets $Sets -At $i
+        if ($null -ne $included) {
+            $keys['Includes set'] = $included['Name']
+            $known = [System.Collections.Generic.HashSet[string]]::new([string[]]$included['Indicators'])
+            $rest = [string[]]@(foreach ($key in $rest) { if (-not $known.Contains($key)) { $key } })
+        }
+        $lines.Add((New-UntestedLine -Item $item -Keys $rest -Count $set['Rows'] -RestsOn $set['Why'] -Indicators $Indicators -LineKeys $keys))
+    }
+    $others = [string[]]@(foreach ($pair in $UntestedIndicators.GetEnumerator()) { if (-not $inSet.Contains($pair.Key)) { $pair.Key } })
+    if ($others.Length -gt 0) {
+        [Array]::Sort($others, [System.StringComparer]::Ordinal)
+        $lines.Add((New-UntestedLine -Item 'other' -Keys $others -RestsOn 'the rows'' caveats say why' -Indicators $Indicators))
+    }
+    $keysOfReason = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($row in $LeftOut) {
+        if (-not $keysOfReason.Contains($row['Why'])) { $keysOfReason[$row['Why']] = [System.Collections.Generic.List[string]]::new() }
+        $keysOfReason[$row['Why']].Add($row['Indicator'])
+    }
+    if ($EachSet) {
+        foreach ($pair in $keysOfReason.GetEnumerator()) {
+            $lines.Add((New-UntestedLine -Item 'not tested by this release' -Keys $pair.Value -RestsOn $pair.Key -Indicators $Indicators))
+        }
+    } elseif ($keysOfReason.Count -gt 0) {
+        $keys = [string[]]@(foreach ($pair in $keysOfReason.GetEnumerator()) { $pair.Value })
+        $reasons = @(foreach ($pair in $keysOfReason.GetEnumerator()) { $pair.Key + ' (' + (Format-Count $pair.Value.Count) + ')' })
+        $lines.Add((New-UntestedLine -Item 'not tested by this release' -Keys $keys -RestsOn ($reasons -join '; ') -Indicators $Indicators))
+    }
+    if ($lines.Count -eq 0 -and $inSet.Count -gt 0) {
+        $lines.Add((New-OverviewLine -Section 'Indicators not tested' -Item 'none but those in the Warnings' -Value 'a line a field there; -JsonLines names each'))
+    } elseif (-not $EachSet -and $inSet.Count -gt 0) {
+        $lines[$lines.Count - 1]['Value'] += '; those not tested on some rows are in the Warnings'
+    } elseif ($lines.Count -eq 0) {
+        $lines.Add((New-OverviewLine -Section 'Indicators not tested' -Item 'none' -Value 'every indicator was tested on every row it applies to' -Count 0))
+    }
+    return ,$lines
+}
+
+function Get-NoiseLine {
+    # Noise rules: a line a rule, one that dropped nothing too (ADR 0005): its
+    # condition in words, the rows it covers that stayed on the timeline, and
+    # why where it was not applied. -NoiseRules: the table; -NoiseCounts:
+    # $Run's. A rule not counted there has no Count, never 0. -Folded, for the
+    # CSV: the rules applied that dropped no row and kept none are one last
+    # line that names them.
+    param($NoiseRules, $NoiseCounts, [bool]$Folded = $false)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $noRow = [System.Collections.Generic.List[string]]::new()
+    foreach ($rule in $NoiseRules) {
+        $value = $rule['Words']
+        $dropped = $null
+        if ($NoiseCounts.Contains($rule['Name'])) {
+            $counts = $NoiseCounts[$rule['Name']]
+            $dropped = $counts['Rows']
+            $touched = $dropped + $counts['KeptByMatch'] + $counts['KeptForAction'] + $counts['KeptForValue'] + $counts['KeptForContext']
+            if ($Folded -and $counts['Applied'] -and $touched -eq 0) { $noRow.Add($rule['Name']); continue }
+            if ($counts['KeptByMatch'] -gt 0) { $value += '; kept for an indicator match: ' + (Format-Count $counts['KeptByMatch']) }
+            if ($counts['KeptForAction'] -gt 0) { $value += '; kept for another action: ' + (Format-Count $counts['KeptForAction']) }
+            if ($counts['KeptForValue'] -gt 0) { $value += '; kept, a value it tests not recorded: ' + (Format-Count $counts['KeptForValue']) }
+            if ($counts['KeptForContext'] -gt 0) { $value += '; kept, what it asks of other records not met: ' + (Format-Count $counts['KeptForContext']) }
+            if (-not $counts['Applied']) { $value += '; not applied: ' + $counts['Why'] }
+        } else {
+            $value += '; not applied'
+        }
+        $lines.Add((New-OverviewLine -Section 'Noise rules' -Item $rule['Name'] -Value $value -Count $dropped -RestsOn ($rule['RestsOn'] + ' (' + $rule['Grade'] + ')')))
+    }
+    if ($noRow.Count -gt 0) {
+        $lines.Add((New-OverviewLine -Section 'Noise rules' -Item ((Format-Count $noRow.Count) + ' more') -Value ('applied, and dropped no row: ' + ($noRow -join '; ')) -Count 0))
+    }
+    return ,$lines
+}
+
+# Stage 3: 5-overview
+# The sections on the run itself, the files and the console's counts. Every
+# function but the last two is pure, and gives a section's lines in their
+# order, with one line that says so where it has none.
+
+function Get-WarningEntry {
+    # The entries of $Run.Warnings that the rows give, after stage 1's: a
+    # caveat with its rows, each text once (-Counts: $Run.RowCounts); a field
+    # not tested, with how many indicators, which the overview's CSV says here
+    # alone; one for all the noise rules, with the rows dropped by what is
+    # not settled, each row under one caveat;
+    # the host's role where it is not determined; the patterns not tested to
+    # their end, and the techniques not told for one. A caveat that says a field was not tested has that field's
+    # entry alone, in the caveat's words. -FieldWords by Field; -CaveatMeanings:
+    # the table; -Indicators by Indicator.
+    param($Counts, $UntestedFields, $NoiseCounts, $NoiseRules, $HostFacts, $PatternsTimedOut, $TechniquesNotTold, $FieldWords, $CaveatMeanings, $Indicators)
+    $entries = [System.Collections.Generic.List[object]]::new()
+    $ofFields = [System.Collections.Generic.HashSet[string]]::new()
+    $fieldEntries = @(foreach ($untested in $UntestedFields) {
+            # Without its number, as Get-RowCount counts the caveat.
+            $item = (Get-UntestedCaveat -Field $untested['Field'] -Count 0 -FieldWords $FieldWords -Why $untested['Why']) -creplace ' \([^()]*\)', ''
+            $null = $ofFields.Add($item)
+            # Not each of them on every such row.
+            $number = '1 indicator, named with -JsonLines'
+            if ($untested['Indicators'] -ne 1) { $number = (Format-Count $untested['Indicators']) + ' indicators in all, each named with -JsonLines' }
+            ConvertTo-WarningEntry -Item $item -Count $untested['Rows'] -RestsOn '' -Value ('on ' + (Format-Count $untested['Rows']) + ' of ' +
+                (Format-Count $untested['Of']) + ' rows with a ' + $untested['RecordKind'] + ' record; ' + $untested['Why'] + '; ' + $number)
+        })
+    foreach ($caveat in $Counts['ByCaveat'].Keys) {
+        if ($ofFields.Contains($caveat)) { continue }
+        $means = 'the rows with it say so in their Caveats'
+        foreach ($row in $CaveatMeanings) { if ($caveat.Contains($row['Holds'])) { $means = $row['Means']; break } }
+        $entries.Add((ConvertTo-WarningEntry -Item $caveat -Value $means -Count $Counts['ByCaveat'][$caveat] -RestsOn ''))
+    }
+    $entries.AddRange($fieldEntries)
+    $notSettled = 0
+    foreach ($rule in $NoiseRules) {
+        if (-not $NoiseCounts.Contains($rule['Name'])) { continue }
+        foreach ($pair in $NoiseCounts[$rule['Name']]['Caveats'].GetEnumerator()) { $notSettled += $pair.Value }
+    }
+    if ($notSettled -gt 0) {
+        $entries.Add((ConvertTo-WarningEntry -Item 'noise rules not settled' -Count $notSettled -RestsOn 'the section Noise rules' `
+                    -Value 'rows dropped as ordinary though that is not confirmed: what seems missing from the timeline can be among them, in the noise file'))
+    }
+    if ($null -ne $HostFacts -and $HostFacts['Roles'].Count -gt 1) {
+        $entries.Add((ConvertTo-WarningEntry -Item 'host role not determined' -Count ([int]$Counts['ByCriticality']['6 not stated']) -RestsOn '' `
+                    -Value ($HostFacts['RoleText'] + '; counted: the rows whose level is not stated, for this or another reason')))
+    }
+    if ($PatternsTimedOut.Count -gt 0) {
+        $values = 0
+        foreach ($number in $PatternsTimedOut.Values) { $values += $number }
+        $titles = @(foreach ($name in $PatternsTimedOut.Keys) { $Indicators[$name][0]['Title'] }) | Select-Object -Unique
+        $entries.Add((ConvertTo-WarningEntry -Item 'a pattern not tested to its end' -Count $values -RestsOn '' `
+                    -Value ('on these values a match can have been missed of: ' + ($titles -join '; '))))
+    }
+    foreach ($name in $TechniquesNotTold.Keys) {
+        $entries.Add((ConvertTo-WarningEntry -Item ($name + ' not told') -Count $TechniquesNotTold[$name] -RestsOn '' `
+                    -Value 'a pattern was not tested to its end on these rows, so the technique can have been missed'))
+    }
+    return ,$entries
+}
+
+function Get-WarningLine {
+    # Warnings: a line an entry of $Run.Warnings, as the console has them too.
+    param($Warnings)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    foreach ($entry in $Warnings) {
+        $lines.Add((New-OverviewLine -Section 'Warnings' -Item $entry['Item'] -Value $entry['Value'] -Count $entry['Count'] -RestsOn $entry['RestsOn']))
+    }
+    if ($lines.Count -eq 0) { $lines.Add((New-OverviewLine -Section 'Warnings' -Item 'none' -Value 'no step of the run gave a warning' -Count 0)) }
+    return ,$lines
+}
+
+function Get-ResultLine {
+    # Results: the rows counted ($Run.RowCounts), each of -Levels
+    # ($CriticalityLevels) with none too, and each condition over several
+    # actions ($Run.ConditionCounts) with its groups. -Folded, for the CSV:
+    # the levels, the margin and the place on the clock with no row are one
+    # last line that names them.
+    param($Counts, [string[]]$Levels, $ConditionCounts, [bool]$Folded = $false)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $noLevel = [System.Collections.Generic.List[string]]::new() # with no row, as the last line names them
+    $noRow = [System.Collections.Generic.List[string]]::new()
+    $add = {
+        param([string]$Item, [string]$Value, $Count, $Keys)
+        $lines.Add((New-OverviewLine -Section 'Results' -Item $Item -Value $Value -Count $Count -Keys $Keys))
+    }
+    $value = ''
+    if ($Counts['Rows'] -eq 0) {
+        $value = 'no row was made'
+        if ($Counts['Dropped'] -gt 0) { $value = 'every row is in the noise file' }
+    }
+    & $add 'rows on the timeline' $value $Counts['Rows']
+    & $add 'rows with an indicator match' '' $Counts['WithMatch']
+    foreach ($level in $Levels) {
+        $number = [int]$Counts['ByCriticality'][$level]
+        if ($Folded -and $number -eq 0) { $noLevel.Add($level.Substring(2)); continue }
+        & $add ('rows at level ' + $level.Substring(2)) $level $number ([ordered]@{ Level = $level })
+    }
+    & $add 'rows in the noise file' '' $Counts['Dropped']
+    $value = ''
+    if ($Counts['MarginRecords'] -gt 0) { $value = 'records kept on it, in a row or not: ' + (Format-Count $Counts['MarginRecords']) }
+    if ($Folded -and $Counts['MarginRows'] + $Counts['MarginRecords'] -eq 0) { $noRow.Add('on the date window''s margin') }
+    else { & $add 'rows on the date window''s margin' $value $Counts['MarginRows'] }
+    if ($Folded -and $Counts['NoPlace'] -eq 0) { $noRow.Add('with no place on the clock') }
+    else { & $add 'rows with no place on the clock' '' $Counts['NoPlace'] }
+    foreach ($name in $ConditionCounts.Keys) {
+        $condition = $ConditionCounts[$name]
+        $value = 'groups of rows that meet it'
+        if ($condition['Rows'] -gt 0) { $value += '; rows in them: ' + (Format-Count $condition['Rows']) }
+        if ($condition['NoKey'] -gt 0) { $value += '; rows left out, no one value to group them by: ' + (Format-Count $condition['NoKey']) }
+        & $add $name $value $condition['Groups']
+    }
+    $more = $noLevel.Count + $noRow.Count
+    if ($noLevel.Count -gt 0) { $noRow.Insert(0, 'at level ' + ($noLevel -join ', ' -creplace ', ([^,]*)\z', ' or $1')) }
+    if ($noRow.Count -gt 1) { $noRow[$noRow.Count - 1] = 'or ' + $noRow[$noRow.Count - 1] }
+    if ($more -gt 0) { & $add ([string]$more + ' more') ('no row ' + ($noRow -join ', ')) 0 }
+    return ,$lines
+}
+
+function Get-HostLine {
+    # Host: a line a fact of the examined host, its value or why it is not
+    # determined, with its notes, and what it was read from: for the role each
+    # test of the statements it rests on (-RoleTests: $HostRoleTests by
+    # Statement), for the release its SOFTWARE hive, else the host basis; then
+    # the clock, in its own words.
+    param($HostFacts, $HostClock, $RoleTests)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    if ($null -ne $HostFacts) {
+        foreach ($fact in @('Host name', 'name'), @('Host release', 'release'), @('Host zone', 'zone'), @('Host role', 'role'),
+            @('Host domain', 'domain'), @('Host addresses', 'addresses'), @('Host Entra ID', 'Entra ID join')) {
+            $label, $item = $fact
+            $stated = $HostFacts['Facts'][$label]
+            $value = $stated['Text']
+            $restsOn = $HostFacts['Basis']
+            if ($label -ceq 'Host release') {
+                $restsOn = @(foreach ($hive in $HostFacts['Hives']) { if ($hive['Kind'] -ceq 'SOFTWARE') { 'the hive ' + $hive['InputPath'] } }) -join '; '
+                if ($restsOn -ceq '') { $restsOn = 'no SOFTWARE hive' }
+            }
+            if ($label -ceq 'Host role') {
+                $value = $HostFacts['RoleText']
+                $restsOn = @(foreach ($statement in $HostFacts['RoleRestsOn']) {
+                        foreach ($test in $RoleTests[$statement]) {
+                            $read = $test['ValueName'] + ' ' + $test['Value']
+                            if ($test['Test'] -cne 'equals') { $read = $test['KeyPath'] + ' ' + $test['Test'].Replace('-', ' ') }
+                            $read + ' (' + $test['Grade'] + ')'
+                        }
+                    }) -join '; '
+            }
+            $value = (@($value.Replace("`n", '; ')) + $stated['Notes']) -join '; '
+            $lines.Add((New-OverviewLine -Section 'Host' -Item $item -Value $value -RestsOn $restsOn))
+        }
+    }
+    if ($null -ne $HostClock) { $lines.Add((New-OverviewLine -Section 'Host' -Item 'clock' -Value $HostClock['Statement'] -RestsOn 'the event logs')) }
+    if ($lines.Count -eq 0) { $lines.Add((New-OverviewLine -Section 'Host' -Item 'none' -Value 'no fact of the host was stated' -Count 0)) }
+    return ,$lines
+}
+
+function Get-AccountsLine {
+    # Accounts: the active windows, the running periods and the logon sessions
+    # of Windows' own accounts (-AccountsCounts: $Run's), the rows attributed
+    # by active window, what the lock statement says, and each SID that the
+    # logon sessions give several names (-AccountNames: Get-AccountName's;
+    # -KnownUtc: whether its times are known to be UTC).
+    param($AccountsCounts, [int]$RowsByWindow, [string]$LockStatement, $AccountNames, [bool]$KnownUtc)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $add = {
+        param([string]$Item, [string]$Value, $Count, [string]$RestsOn, $Keys)
+        $lines.Add((New-OverviewLine -Section 'Accounts' -Item $Item -Value $Value -Count $Count -RestsOn $RestsOn -Keys $Keys))
+    }
+    if ($null -eq $AccountsCounts) {
+        & $add 'active windows and running periods' 'not counted: the accounts output was not written' $null ''
+    } else {
+        & $add 'active windows' '' $AccountsCounts['Windows'] ''
+        if ($AccountsCounts['NoiseWindows'] -gt 0) {
+            & $add 'active windows in the accounts noise file' 'a noise rule dropped the logon''s row, and no row names them' $AccountsCounts['NoiseWindows'] ''
+        }
+        & $add 'running periods' '' $AccountsCounts['Periods'] ''
+        & $add 'logon sessions of Windows'' own accounts' 'they open no active window' $AccountsCounts['OwnSessions'] 'the kind of SID'
+    }
+    & $add 'rows attributed by active window' 'their accounts were active then, not named by the records' $RowsByWindow ''
+    if ($LockStatement -cne '') { & $add 'locks and disconnects' $LockStatement $null '' }
+    foreach ($account in $AccountNames) {
+        $first = $null; $last = $null
+        $names = @(foreach ($name in $account['Names']) {
+                if ($null -eq $name['First']) { $name['Name'] + ', time not determined'; continue }
+                if ($null -eq $first -or $name['First'] -lt $first) { $first = $name['First'] }
+                if ($null -eq $last -or $name['Last'] -gt $last) { $last = $name['Last'] }
+                $name['Name'] + ', first ' + (ConvertTo-TimeText -Time $name['First'] -KnownUtc $KnownUtc) + ', last ' + (ConvertTo-TimeText -Time $name['Last'] -KnownUtc $KnownUtc)
+            })
+        $keys = [ordered]@{ Accounts = [string[]]@(foreach ($name in $account['Names']) { $name['Name'] }) }
+        if ($null -ne $first) {
+            $keys['First'] = ConvertTo-TimeText -Time $first -KnownUtc $KnownUtc
+            $keys['Last'] = ConvertTo-TimeText -Time $last -KnownUtc $KnownUtc
+        }
+        & $add $account['Sid'] ('one SID of ' + (Format-Count $names.Count) + ' names: ' + ($names -join '; ')) $names.Count 'the logon sessions in the input' $keys
+    }
+    return ,$lines
+}
+
+function Get-EventLogSpan {
+    # The reach of each event log that gave a row: @{ Path; First; Last;
+    # Records }, by every record its tool wrote out, of an event this release
+    # reads or not and whatever the date window: a log that starts inside the
+    # window shows nothing of the time before. Records recovered or hidden, and
+    # those with no time that can be read, are left out; so is a log judged a
+    # FAIL (-FileOutcomes), whose first and last record are not known. Path: on
+    # the examined host, or in the input where that is not known. In the order
+    # of -EventLogOutputs ($Run's). Pure.
+    param($EventLogOutputs, $FileOutcomes, $Rows)
+    $gaveRow = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+    foreach ($row in $Rows) { foreach ($record in $row['Records']) { $null = $gaveRow.Add($record['File']['InputPath']) } }
+    foreach ($outcome in $FileOutcomes) { if ($outcome['Status'] -ceq 'FAIL') { $null = $gaveRow.Remove($outcome['File']['InputPath']) } }
+    return ,[object[]]@(foreach ($output in $EventLogOutputs) {
+            foreach ($fileOutput in $output['FileOutputs']) {
+                $file = $fileOutput['File']
+                $first = ConvertFrom-ToolTimeText -Text $fileOutput['FirstTimeText']; $last = ConvertFrom-ToolTimeText -Text $fileOutput['LastTimeText']
+                if ($null -eq $first -or $null -eq $last -or -not $gaveRow.Contains($file['InputPath'])) { continue }
+                $shown = $file['HostPath']
+                if ($null -eq $shown) { $shown = $file['InputPath'] }
+                @{ Path = $shown; First = $first; Last = $last; Records = $fileOutput['LiveLines'] }
+            }
+        })
+}
+
+function Get-KindWithNone {
+    # The kinds of record of which none was read, by name: @{ All; Main }, of
+    # an event's own kinds alone, never a narrower one of -RecordKindTests.
+    # Main: those that -Least or more indicators read. -RecordsByKind: $Run's,
+    # $null with no record. Pure.
+    param($RecordKinds, $RecordKindTests, $RecordsByKind, $IndicatorTests, [int]$Least)
+    $indicatorsOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new()
+    foreach ($test in $IndicatorTests) {
+        foreach ($kind in $test['Kinds']) {
+            if (-not $indicatorsOf.ContainsKey($kind)) { $indicatorsOf[$kind] = [System.Collections.Generic.HashSet[string]]::new() }
+            $null = $indicatorsOf[$kind].Add($test['Indicator'])
+        }
+    }
+    $narrower = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($test in $RecordKindTests) { $null = $narrower.Add($test['RecordKind']) }
+    $all = [string[]]@(foreach ($kind in $RecordKinds) {
+            if ($narrower.Contains($kind['Name']) -or ($null -ne $RecordsByKind -and $RecordsByKind.ContainsKey($kind['Name']))) { continue }
+            $kind['Name']
+        })
+    [Array]::Sort($all, [System.StringComparer]::Ordinal)
+    $main = [string[]]@(foreach ($kind in $all) { if ($indicatorsOf.ContainsKey($kind) -and $indicatorsOf[$kind].Count -ge $Least) { $kind } })
+    return @{ All = $all; Main = $main }
+}
+
+function Get-LogSpanLine {
+    # The time the event logs cover: a line a folder of them, with its first
+    # and last record, the logs whose first is much later than that and those
+    # whose last is much earlier ($LogSpanDiffersBy), those with most records
+    # first. -EachLog, for JSON Lines: then a line a log. -Spans: Get-EventLogSpan's. Pure.
+    param($Spans, [bool]$KnownUtc, [bool]$EachLog)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $folders = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($span in $Spans) {
+        $folder = $span['Path'].Substring(0, [Math]::Max(0, $span['Path'].LastIndexOf('\')))
+        if (-not $folders.Contains($folder)) { $folders[$folder] = [System.Collections.Generic.List[object]]::new() }
+        $folders[$folder].Add($span)
+    }
+    # To the second: a log's reach needs no more.
+    $say = { param($time) (ConvertTo-TimeText -Time $time -KnownUtc $KnownUtc) -creplace '\.[0-9]{7}', '' }
+    foreach ($pair in $folders.GetEnumerator()) {
+        $first = [DateTime]::MaxValue; $last = [DateTime]::MinValue
+        foreach ($span in $pair.Value) {
+            if ($span['First'] -lt $first) { $first = $span['First'] }
+            if ($span['Last'] -gt $last) { $last = $span['Last'] }
+        }
+        $later = [System.Collections.Generic.SortedDictionary[string, string]]::new([System.StringComparer]::Ordinal)
+        $earlier = [System.Collections.Generic.SortedDictionary[string, string]]::new([System.StringComparer]::Ordinal)
+        foreach ($span in $pair.Value) {
+            $name = $span['Path'].Substring($span['Path'].LastIndexOf('\') + 1) -creplace '\.[Ee][Vv][Tt][Xx]\z', ''
+            $order = ([int]::MaxValue - $span['Records']).ToString('D10') + $span['Path']
+            if ($span['First'] - $first -gt $LogSpanDiffersBy) { $later[$order] = $name + ' ' + (& $say $span['First']) }
+            if ($last - $span['Last'] -gt $LogSpanDiffersBy) { $earlier[$order] = $name + ' ' + (& $say $span['Last']) }
+        }
+        $value = 'their live records of every event: first ' + (& $say $first) + ', last ' + (& $say $last)
+        if ($later.Count -gt 0) { $value += '; first more than a day later in: ' + ($later.Values -join ', ') }
+        if ($earlier.Count -gt 0) { $value += '; last more than a day earlier in: ' + ($earlier.Values -join ', ') }
+        $lines.Add((New-OverviewLine -Section 'Searched' -Item 'time span of the event logs with a row' -Value $value -Count $pair.Value.Count -RestsOn $pair.Key `
+                    -Keys ([ordered]@{ First = (ConvertTo-TimeText -Time $first -KnownUtc $KnownUtc); Last = (ConvertTo-TimeText -Time $last -KnownUtc $KnownUtc) })))
+    }
+    if (-not $EachLog) { return ,$lines }
+    foreach ($span in $Spans) {
+        $lines.Add((New-OverviewLine -Section 'Searched' -Item 'event log' -Value $span['Path'] -Count $span['Records'] -RestsOn 'its live records of every event' `
+                    -Keys ([ordered]@{ First = (ConvertTo-TimeText -Time $span['First'] -KnownUtc $KnownUtc); Last = (ConvertTo-TimeText -Time $span['Last'] -KnownUtc $KnownUtc) })))
+    }
+    return ,$lines
+}
+
+function Get-SearchedLine {
+    # Searched: what the run looked at, and what it did not. -CollectorFiles:
+    # the listing rows of the collector's own two records, $null for none;
+    # -Rules: $FilesToReadRules; -CollectorOutcomes: the collector's own words
+    # for a place it failed on, by the line's Item; -KindsWithRecord and
+    # -KindsRead: kinds of record; -KnownUtc: whether the event records' times
+    # are; -CaseIndicators: $Run.CaseIndicatorRows, $null with none given;
+    # -FileOutcomes and -LogsWithNoHive: $Run's; -LogSpans: Get-EventLogSpan's,
+    # -EachLog as Get-LogSpanLine has it; -KindsWithNone: Get-KindWithNone's.
+    param($IntakeCheck, $Intake, $FilesToRead, $LogsWithNoHive, $CollectorFiles, $Rules, $CollectorOutcomes, $EventLogOutputs, $HiveReadings, $FileOutcomes,
+        [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $add = {
+        param([string]$Item, [string]$Value, $Count, [string]$RestsOn, $Keys)
+        $lines.Add((New-OverviewLine -Section 'Searched' -Item $Item -Value $Value -Count $Count -RestsOn $RestsOn -Keys $Keys))
+    }
+    if ($null -eq $IntakeCheck) {
+        & $add 'the collection against its reference hash' 'not checked' $null ''
+    } else {
+        # Its reason states the result too.
+        & $add 'the collection against its reference hash' ($IntakeCheck['Reason'] -creplace '\s*\n\s*', ' ') $null $IntakeCheck['ReferencePath']
+    }
+
+    # A file is read where it was judged so: PASS, or WARN for a part of it.
+    $filesRead = [System.Collections.Generic.HashSet[object]]::new()
+    foreach ($outcome in $FileOutcomes) { if ($outcome['Status'] -cin @('PASS', 'WARN')) { $null = $filesRead.Add($outcome['File']) } }
+    $logs = 0; $logsFailed = 0; $records = [long]0; $leftOut = [long]0; $otherEvents = [long]0
+    foreach ($output in $EventLogOutputs) {
+        foreach ($fileOutput in $output['FileOutputs']) {
+            if ($filesRead.Contains($fileOutput['File'])) { $logs++ } else { $logsFailed++ }
+            $records += $fileOutput['Kept'] + $fileOutput['LeftOutByWindow']; $leftOut += $fileOutput['LeftOutByWindow']; $otherEvents += $fileOutput['LeftOutByEvent']
+        }
+    }
+    # A record kept though outside the date window is in the section Records.
+    $value = 'records of an event this release reads: ' + (Format-Count $records)
+    if ($leftOut -gt 0) { $value += ', of them left out as outside the date window: ' + (Format-Count $leftOut) }
+    $value += '; of other events: ' + (Format-Count $otherEvents)
+    if ($logsFailed -gt 0) { $value += '; failed: ' + (Format-Count $logsFailed) + ', see Warnings' }
+    & $add 'event logs read' $value $logs ''
+    $lines.AddRange((Get-LogSpanLine -Spans $LogSpans -KnownUtc $KnownUtc -EachLog $EachLog))
+    $hives = 0; $hivesFailed = 0
+    foreach ($reading in $HiveReadings) {
+        if ($reading['Alone']) { continue }
+        if ($filesRead.Contains($reading['File'])) { $hives++ } else { $hivesFailed++ }
+    }
+    $value = ''
+    if ($hivesFailed -gt 0) { $value = 'failed: ' + (Format-Count $hivesFailed) + ', see Warnings' }
+    & $add 'registry hives read' $value $hives ''
+    & $add 'kinds of record with a record in the input' ('of ' + (Format-Count $KindsRead) + ' this release reads') $KindsWithRecord ''
+    if ($null -ne $KindsWithNone -and $KindsWithNone['All'].Length -gt 0) {
+        $value = 'none of those that most indicators read'
+        if ($KindsWithNone['Main'].Length -gt 0) { $value = 'what only these show is not on the timeline: ' + (Format-KindList -Kinds $KindsWithNone['Main']) }
+        $value += '; -JsonLines names every kind'
+        if ($leftOut -gt 0) { $value += '; a record outside the date window counts as none' }
+        & $add 'kinds of record with none read' $value $KindsWithNone['All'].Length `
+            ('noctuary''s own choice of those to name: the kinds that ' + $MainKindIndicators + ' or more indicators read') ([ordered]@{ Names = $KindsWithNone['All'] })
+    }
+
+    if ($null -eq $DateWindow) {
+        & $add 'date window' 'none given' $null ''
+    } else {
+        $bounds, $asGiven = (Format-DateWindow -DateWindow $DateWindow) -split "`n"
+        & $add 'date window' $bounds $null $asGiven
+        $applied = 'applied'
+        if (-not $KnownUtc) { $applied = 'applied with the margin: its times are not known to be UTC' }
+        foreach ($output in $EventLogOutputs) {
+            $anyRead = $false
+            foreach ($fileOutput in $output['FileOutputs']) { if ($filesRead.Contains($fileOutput['File'])) { $anyRead = $true; break } }
+            if ($anyRead) { & $add ('date window on ' + $output['OutputFile']) $applied $null '' }
+        }
+        foreach ($reading in $HiveReadings) {
+            if ($null -ne $reading['Output']) { & $add ('date window on ' + $reading['Output']['OutputFile']) 'not applied: its values are read whatever their time' $null '' }
+        }
+    }
+
+    foreach ($rule in $Rules) {
+        $found = $false
+        foreach ($file in $FilesToRead) {
+            if ($file['Kind'] -cne $rule['Kind']) { continue }
+            # A loose file has no path on the host: it is of its kind alone,
+            # but beside a collection it is not the collection's.
+            if ($null -eq $file['HostPath']) { if ($file['Beside']) { continue }; $found = $true; break }
+            if ($file['HostPath'].Substring(3).StartsWith($rule['HostFolder'] + '\', [StringComparison]::OrdinalIgnoreCase)) { $found = $true; break }
+        }
+        if ($found) { continue }
+        $place = $rule['Kind'] + ' in ' + $rule['HostFolder']
+        $value = 'not in the input'
+        if ($CollectorOutcomes.ContainsKey($place)) { $value += '; the collector''s record: "' + $CollectorOutcomes[$place] + '"' }
+        & $add $place $value $null ''
+    }
+
+    $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    if ($null -ne $Intake) {
+        $others = $Intake['Files'].Count
+        foreach ($file in $LogsWithNoHive) { $others-- }
+        foreach ($file in $FilesToRead) { $others -= 1 + [int]($null -ne $file['Index']) }
+        foreach ($file in $CollectorFiles) { if ($null -ne $file) { $others-- } }
+        if ($others -gt 0) { & $add 'other files in the input' 'not read by this release' $others '' }
+        foreach ($file in $Intake['NotRead']) { $reasons[$file['Reason']] = 1 + $reasons[$file['Reason']] }
+    }
+    foreach ($file in $LogsWithNoHive) { $reasons[$file['Reason']] = 1 + $reasons[$file['Reason']] }
+    foreach ($file in $FilesToRead) {
+        if ($null -ne $file['ReadPath']) { continue }
+        $reason = [string]$file['Reason']
+        if ($file['How'] -ceq 'not needed') { $reason = 'its tool was not found, gone on without at the analyst''s request' }
+        $reasons[$reason] = 1 + $reasons[$reason]
+    }
+    foreach ($reason in $reasons.Keys) { & $add 'files not read' $reason $reasons[$reason] $NotReadFileName }
+
+    if ($null -ne $CaseIndicators) {
+        & $add 'case indicators' ('compared, letter case apart, with each whole value of a row''s records and of those it takes values from, a value''s part after its last \ or /, ' +
+            'the address before a port, and each account its records name; not with one given by active window, nor inside a value') $null ''
+    }
+    return ,$lines
+}
+
+function Get-JoinLine {
+    # Joins: a line a join rule that made a tie (-JoinRuleCounts: $Run's;
+    # -JoinRules by Name), the records left apart by reason, what could not be
+    # settled outside the join rules (-NotSettled: an ordered dictionary, what
+    # to how many, $null where nothing counts it), and the rows of
+    # $ActionTraces not used since the host's release is not determined, or
+    # (-ReleaseStated) is none of $ReadableReleases.
+    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled = $null)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    foreach ($name in $JoinRuleCounts.Keys) {
+        if ($JoinRuleCounts[$name] -eq 0) { continue }
+        $rule = $JoinRules[$name][0]
+        $lines.Add((New-OverviewLine -Section 'Joins' -Item $name -Value 'ties made' -Count $JoinRuleCounts[$name] -RestsOn ($rule['RestsOn'] + ' (' + $rule['Grade'] + ')')))
+    }
+    if ($lines.Count -eq 0) { $lines.Add((New-OverviewLine -Section 'Joins' -Item 'none' -Value 'no two records were joined' -Count 0)) }
+    $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($pair in $PairsLeftApart) { $reasons[$pair['Why']] = 1 + $reasons[$pair['Why']] }
+    foreach ($why in $reasons.Keys) { $lines.Add((New-OverviewLine -Section 'Joins' -Item 'records left apart' -Value $why -Count $reasons[$why])) }
+    if ($null -eq $NotSettled) {
+        $lines.Add((New-OverviewLine -Section 'Joins' -Item 'not settled: values taken from other actions, ends of logon sessions' -Value 'not counted by this release'))
+    } else {
+        foreach ($what in $NotSettled.Keys) {
+            $lines.Add((New-OverviewLine -Section 'Joins' -Item ('not settled: ' + $what) -Value 'an order or a distance that cannot be told' -Count $NotSettled[$what]))
+        }
+    }
+    if ($TracesNotUsed -gt 0) {
+        $why = 'not used: the host''s release was not determined'
+        if ($ReleaseStated) { $why = 'not used: the host''s release is not among those this version of noctuary knows' }
+        $lines.Add((New-OverviewLine -Section 'Joins' -Item 'signs of an action held for some releases alone' -Value $why -Count $TracesNotUsed))
+    }
+    return ,$lines
+}
+
+function Get-RecordLine {
+    # Records: the event records handed on, in rows, in dropped rows alone,
+    # and in no row by reason (-RecordCounts: $Run's).
+    param($RecordCounts)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    if ($null -eq $RecordCounts) {
+        $lines.Add((New-OverviewLine -Section 'Records' -Item 'none' -Value 'the records were not counted'))
+        return ,$lines
+    }
+    $lines.Add((New-OverviewLine -Section 'Records' -Item 'handed on by the reader' -Count $RecordCounts['HandedOn']))
+    $lines.Add((New-OverviewLine -Section 'Records' -Item 'in rows' -Count $RecordCounts['InRows']))
+    $lines.Add((New-OverviewLine -Section 'Records' -Item 'in rows of the noise file alone' -Value 'among those in rows' -Count $RecordCounts['Dropped']))
+    foreach ($reason in $RecordCounts['NotInRows'].Keys) {
+        $number = $RecordCounts['NotInRows'][$reason]
+        if ($number -gt 0) { $lines.Add((New-OverviewLine -Section 'Records' -Item 'in no row' -Value $reason -Count $number)) }
+    }
+    return ,$lines
+}
+
+function Get-MetCondition {
+    # What the run holds of all that Met in $GapStatements can name: each kind
+    # of record and kind of action of a row, and each word of
+    # $GapConditionWords that holds, as the comment there says it is told.
+    # HashSet[string]. -ConditionValues: $GapConditionValues, the kind of
+    # record, field or folder that two of the words read. -OwnPieces: the rows
+    # of $OwnDescriptorPieces by Action, of the kinds of action and of record
+    # the knowledge base has no piece for. Pure.
+    param($HostFacts, $Intake, $FilesToRead, $HiveReadings, $Tools, [string]$ProcessingStatus, $Rows, $ConditionValues, $OwnPieces)
+    $met = [System.Collections.Generic.HashSet[string]]::new()
+    $null = $met.Add('always')
+
+    $roles = $NoStrings
+    if ($null -ne $HostFacts) { $roles = $HostFacts['Roles'] }
+    $roleNotDetermined = $roles.Count -gt 1
+    if ($roleNotDetermined) { $null = $met.Add('role not determined') }
+    foreach ($role in $roles) { if ($role -cne 'workstation') { $null = $met.Add('a server') } }
+
+    if ($null -ne $Intake) {
+        if ($Intake['Recognised'] -eq $false) { $null = $met.Add('loose input') }
+        if ($Intake['Recognised'] -eq $true) { $null = $met.Add('a collection') }
+        if ($Intake['Packing'] -ceq 'extracted') { $null = $met.Add('extracted input') }
+        $isZip = $Intake['Packing'] -cin @('zip', 'split zip')
+        foreach ($listed in $Intake['Files'], $Intake['NotRead']) {
+            foreach ($file in $listed) {
+                if ($isZip -and $file['Path'] -cmatch '[^\x00-~]') { $null = $met.Add('a zip name outside ASCII') }
+                foreach ($value in $ConditionValues) {
+                    if ($value['Folder'] -ceq '') { continue }
+                    if (('/' + $file['Path'].Replace('\', '/')).IndexOf('/' + $value['Folder'] + '/', [StringComparison]::OrdinalIgnoreCase) -ge 0) { $null = $met.Add($value['Word']) }
+                }
+            }
+        }
+    }
+    foreach ($file in $FilesToRead) { if ($null -ne $file['Decision'] -and $file['Decision']['Cut']) { $null = $met.Add('a cut file') } }
+    foreach ($reading in $HiveReadings) {
+        $null = $met.Add('a hive read')
+        if ($null -ne $reading['Output'] -and $reading['Output']['Reading'] -cne 'clean') { $null = $met.Add('a dirty hive') }
+    }
+    foreach ($tool in $Tools.Values) { if ($null -ne $tool['Build'] -and $tool['Build']['ClrHeader'] -ceq 'present') { $null = $met.Add('a .NET Framework tool') } }
+    if ($ProcessingStatus -cne 'PASS') { $null = $met.Add('processing not passed') }
+
+    # The one walk of the rows: no call in it but for an address not seen yet,
+    # and for a phrase of our own until one is met.
+    $ofPublicAddress = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($value in $ConditionValues) { if ($value['RecordKind'] -cne '') { $ofPublicAddress[$value['RecordKind']] = $value } }
+    $notPublic = [System.Collections.Generic.HashSet[string]]::new()
+    $recordsSeen = [System.Collections.Generic.HashSet[int]]::new()
+    foreach ($row in $Rows) {
+        foreach ($action in $row['Actions']) { $null = $met.Add($action) }
+        foreach ($record in $row['Records']) {
+            if (-not $recordsSeen.Add($record['Id'])) { $null = $met.Add('a record on several rows') }
+            foreach ($kind in $record['Kinds']) {
+                $null = $met.Add($kind)
+                if (-not $ofPublicAddress.ContainsKey($kind) -or $met.Contains($ofPublicAddress[$kind]['Word'])) { continue }
+                $address = $record['Fields'][$ofPublicAddress[$kind]['Field']]
+                if ($address -isnot [string] -or $notPublic.Contains($address)) { continue }
+                if ((Get-OtherSidePlace -OtherSide $address -Held $NoStrings)['Place'] -eq 0) { $null = $met.Add($ofPublicAddress[$kind]['Word']) }
+                else { $null = $notPublic.Add($address) }
+            }
+        }
+        if ($row['OtherSide'] -cne '') { $null = $met.Add('another host') }
+        if ($roleNotDetermined -and $row['Criticality'] -ceq '6 not stated') { $null = $met.Add('a level not stated for the role') }
+        if ($row['AttributionBasis'] -ceq 'active window') { $null = $met.Add('attribution by active window') }
+        if ($row['AttributionBasis'] -ceq 'not determined') { $null = $met.Add('an account not determined') }
+        foreach ($account in $row['Accounts']) { if ($account.StartsWith('S-1-', [StringComparison]::Ordinal)) { $null = $met.Add('an account shown as its SID') } }
+        if ($null -ne $row['Time'] -and -not $row['TimeKnownUtc']) { $null = $met.Add('a time of unknown zone') }
+        foreach ($time in $row['OtherTimes']) { if ($null -ne $time['Time'] -and -not $time['KnownUtc']) { $null = $met.Add('a time of unknown zone') } }
+        if ($row['Tactics'] -ccontains 'not stated') { $null = $met.Add('a tactic not stated') }
+        if ($row['Techniques'].Count -gt 1) { $null = $met.Add('several techniques') }
+        foreach ($caveat in $row['Caveats']) {
+            if ($caveat.StartsWith('join: rests on', [StringComparison]::Ordinal) -or $caveat.StartsWith('join: not shown on this release', [StringComparison]::Ordinal)) { $null = $met.Add('a join caveat') }
+            if ($caveat.StartsWith('record: may repeat a record of', [StringComparison]::Ordinal)) { $null = $met.Add('a record that may repeat') }
+        }
+        if ($row['DroppedBy'] -cne '') { $null = $met.Add('rows in the noise file') }
+        if ($OwnPieces.ContainsKey($row['Actions'][0]) -and -not $met.Contains('a phrase of our own')) {
+            foreach ($piece in $OwnPieces[$row['Actions'][0]]) {
+                foreach ($held in (Get-RowValue -Row $row -RecordKind $piece['RecordKind'] -Field $piece['Field'])) {
+                    if ($held['Value'] -cne '') { $null = $met.Add('a phrase of our own') }
+                }
+            }
+        }
+    }
+    return ,$met
+}
+
+function Select-GapStatement {
+    # The rows of -Statements ($GapStatements) that the run met (-IsMet), or
+    # those it could have met and did not. One with no Met is neither: it is
+    # of the build alone. -Met: Get-MetCondition's. Pure.
+    param($Statements, $Met, [bool]$IsMet)
+    $selected = [System.Collections.Generic.List[object]]::new()
+    foreach ($row in $Statements) {
+        if ($row['Met'].Count -eq 0) { continue }
+        $holds = $false
+        foreach ($name in $row['Met']) { if ($Met.Contains($name)) { $holds = $true; break } }
+        if ($holds -eq $IsMet) { $selected.Add($row) }
+    }
+    return ,$selected
+}
+
+function Get-KnowledgeLine {
+    # Knowledge: the point in time of the knowledge the script holds, then
+    # what is not known and was met in this run, and how many more there are.
+    # -All: each of those too, as the JSON Lines form has them.
+    param($PointInTime, $Statements, $Met, [bool]$All)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $lines.Add((New-OverviewLine -Section 'Knowledge' -Item 'point in time' -Value $PointInTime['Commit'] -RestsOn ($PointInTime['Build'] + ', ' + $PointInTime['Grading'])))
+    foreach ($row in (Select-GapStatement -Statements $Statements -Met $Met -IsMet $true)) {
+        $lines.Add((New-OverviewLine -Section 'Knowledge' -Item 'knowledge gap, met' -Value $row['Statement']))
+    }
+    $notMet = Select-GapStatement -Statements $Statements -Met $Met -IsMet $false
+    if ($All) {
+        foreach ($row in $notMet) { $lines.Add((New-OverviewLine -Section 'Knowledge' -Item 'knowledge gap, not met' -Value $row['Statement'])) }
+    } elseif ($notMet.Count -gt 0) {
+        $lines.Add((New-OverviewLine -Section 'Knowledge' -Item ((Format-Count $notMet.Count) + ' more') -Value 'not met in this run: named in the run log' -Count $notMet.Count))
+    }
+    return ,$lines
+}
+
+function Get-NoticeLine {
+    # Notices: each licence that rule sets (-RuleSets) are under, once, and
+    # ATT&CK's notice. The licences' texts are in the notices file.
+    param($RuleSets, [string]$AttackNotice)
+    $restsOn = 'THIRD-PARTY-NOTICES.md, released with the script'
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $wordsOfLicence = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    foreach ($set in $RuleSets) { $wordsOfLicence[$set['Licence']] = @($wordsOfLicence[$set['Licence']] | Where-Object { $null -ne $_ }) + ($set['Words'] + 's') }
+    foreach ($licence in $wordsOfLicence.Keys) {
+        $lines.Add((New-OverviewLine -Section 'Notices' -Item 'detection rules' -RestsOn $restsOn `
+                    -Value (($wordsOfLicence[$licence] -join ' and ') + ', changed for noctuary, under the ' + $licence)))
+    }
+    $lines.Add((New-OverviewLine -Section 'Notices' -Item 'MITRE ATT&CK' -Value $AttackNotice -RestsOn $restsOn))
+    return ,$lines
+}
+
+function Get-RunLine {
+    # Run: the script, the start, both checks as graded, the outcome they give
+    # and each output file with its rows; the overview's own (-Own) without,
+    # since they are not written yet.
+    param([string]$Version, [string]$ScriptSha256, $Started, $IntakeGrade, $ProcessingGrade, $Outcome, $Outputs, $Own)
+    $lines = [System.Collections.Generic.List[object]]::new()
+    $lines.Add((New-OverviewLine -Section 'Run' -Item 'script' -Value ('noctuary ' + $Version + ' (SHA-256 ' + $ScriptSha256 + ')')))
+    if ($null -ne $Started) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'started' -Value (Format-UtcTime $Started))) }
+    foreach ($check in @('intake', $IntakeGrade), @('processing', $ProcessingGrade)) {
+        $value = 'not graded'
+        if ($null -ne $check[1]) { $value = $check[1]['Status'] + ': ' + $check[1]['Covers'] + '; ' + $check[1]['Detail'] }
+        $lines.Add((New-OverviewLine -Section 'Run' -Item $check[0] -Value $value))
+    }
+    $lines.Add((New-OverviewLine -Section 'Run' -Item 'outcome' -Value ($Outcome['Outcome'] + ' (exit code ' + $Outcome['ExitCode'] + ')')))
+    foreach ($file in $Outputs) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'output' -Value $file['Name'] -Count $file['Rows'])) }
+    foreach ($file in $Own) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'output' -Value $file['Name'])) }
+    return ,$lines
+}
+
+function Get-OverviewPart {
+    # A line's parts, as Write-RowOutput takes them. In JSON Lines a count is
+    # a number, null with none, Members stand in Value's place, a control
+    # character stays as it is, and the line's own keys follow. Pure.
+    param($Line)
+    $texts = [string[]]@($Line['Section'], $Line['Item'], $Line['Value'], '', $Line['RestsOn'])
+    $exact = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    for ($i = 0; $i -lt $texts.Length; $i++) { $exact[$OverviewColumns[$i]] = $texts[$i] }
+    $exact['Count'] = $Line['Count']
+    if ($null -ne $Line['Count']) {
+        $texts[3] = $Line['Count'].ToString([System.Globalization.CultureInfo]::InvariantCulture)
+    }
+    if ($null -ne $Line['Members']) { $exact['Value'] = $Line['Members'] }
+    if ($null -ne $Line['Keys']) { foreach ($pair in $Line['Keys'].GetEnumerator()) { $exact[$pair.Key] = $pair.Value } }
+    for ($i = 0; $i -lt $texts.Length; $i++) { $texts[$i] = ConvertTo-CellText -Text $texts[$i] }
+    return @{ Cells = $texts; Exact = $exact }
+}
+
+function Invoke-OverviewOutput {
+    # The step 'writing the overview': adds the rows' entries to $Run.Warnings,
+    # then writes <host>_overview in each form asked for, CSV unless -NoCsv,
+    # JSON Lines with -JsonLines, which alone has every line of Results, Other
+    # hosts and Noise rules, every knowledge gap, each log, and each set of
+    # indicators not tested and each reason. The knowledge gaps not met are
+    # named in the run log.
+    param([hashtable]$Run)
+    $counts = $Run.RowCounts
+    if ($null -eq $counts) { $counts = Get-RowCount -Rows $Run.Rows -Records $Run.Records }
+    $fieldWordsByField = Group-TableRow -Rows $FieldWords -Field 'Field'
+    $indicatorsByKey = Group-TableRow -Rows $Indicators -Field 'Indicator'
+    $kindsByName = Group-TableRow -Rows $ActionKinds -Field 'Name'
+    $hostTables = @{
+        Rows = $Run.Rows; HostFacts = $Run.HostFacts; KindsByName = $kindsByName
+        BroaderActions = (Group-TableRow -Rows $BroaderActions -Field 'Narrower'); RolesByKind = (Group-TableRow -Rows $FieldRoles -Field 'RecordKind')
+    }
+    if ($null -eq $Run.HostFacts) { $hostTables['HostFacts'] = @{ Addresses = $NoStrings } }
+    $knownUtc = $null -ne $Run.HostClock -and $Run.HostClock['WrittenKnownUtc']
+    $kindsWithRecord = 0
+    if ($null -ne $Run.RecordsByKind) { $kindsWithRecord = $Run.RecordsByKind.Count }
+    $joinRuleCounts = $Run.JoinRuleCounts
+    if ($null -eq $joinRuleCounts) { $joinRuleCounts = @{} }
+    $rowsByWindow = 0
+    foreach ($row in $Run.Rows) { if ($row['AttributionBasis'] -ceq 'active window' -and $row['DroppedBy'] -ceq '') { $rowsByWindow++ } }
+    # Without a release it knows, a trace held for some releases alone is not used.
+    $tracesNotUsed = 0
+    $releaseStated = $false
+    if ($null -ne $Run.HostFacts -and $Run.HostFacts['Release'] -ceq '') {
+        $tracesNotUsed = $ActionTraces.Count - $Run.HeldTraces.Count
+        $releaseStated = $null -ne $Run.HostFacts['Facts']['Host release']['Data']
+    }
+    # Checks not graded give FAIL, as in Complete-Run.
+    $statuses = @{ IntakeStatus = ''; ProcessingStatus = '' }
+    if ($null -ne $Run['IntakeGrade']) { $statuses['IntakeStatus'] = $Run['IntakeGrade']['Status'] }
+    if ($null -ne $Run['ProcessingGrade']) { $statuses['ProcessingStatus'] = $Run['ProcessingGrade']['Status'] }
+
+    $entries = Get-WarningEntry -Counts $counts -UntestedFields $Run.UntestedFields -NoiseCounts $Run.NoiseCounts -NoiseRules $NoiseRules -HostFacts $Run.HostFacts `
+        -PatternsTimedOut $Run.PatternsTimedOut -TechniquesNotTold $Run.TechniquesNotTold -FieldWords $fieldWordsByField -CaveatMeanings $CaveatMeanings -Indicators $indicatorsByKey
+    $Run.Warnings = @($Run.Warnings) + $entries.ToArray()
+    $heldKinds = Get-HeldKind -Held $DescriptorPieces
+    $ownPieces = Group-TableRow -Rows @(foreach ($piece in $OwnDescriptorPieces) { if (-not $heldKinds.Contains($piece['Action'] + "`n" + $piece['RecordKind'])) { $piece } }) -Field 'Action'
+    $met = Get-MetCondition -HostFacts $Run.HostFacts -Intake $Run.Intake -FilesToRead $Run.FilesToRead -HiveReadings $Run.HiveReadings -Tools $Run.Tools `
+        -ProcessingStatus $statuses['ProcessingStatus'] -Rows $Run.Rows -ConditionValues $GapConditionValues -OwnPieces $ownPieces
+
+    $hostName = ''
+    if ($null -ne $Run.HostFacts) { $hostName = $Run.HostFacts['Name'] }
+    $forms = @()
+    if (-not $Run.Arguments.ContainsKey('NoCsv')) { $forms += 'csv' }
+    if ($Run.Arguments.ContainsKey('JsonLines')) { $forms += 'jsonl' }
+    $files = @(foreach ($form in $forms) {
+            $name = Get-OutputFileName -HostName $hostName -Output 'overview' -Extension $form
+            New-OutputFile -Name $name -Path (Join-Path $Run.Folder $name) -Form $form -Noise $false -Columns $OverviewColumns
+        })
+
+    $searched = @{
+        IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; LogsWithNoHive = $Run.LogsWithNoHive
+        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log']); Rules = $FilesToReadRules
+        CollectorOutcomes = @{} # Nothing in $Run holds the collector's own outcomes: none is quoted.
+        EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
+        KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
+        CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)
+        KindsWithNone = (Get-KindWithNone -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
+                -IndicatorTests $IndicatorTests -Least $MainKindIndicators)
+    }
+    $untestedTables = @{
+        Sets = $Run.UntestedSets; UntestedIndicators = $Run.UntestedIndicators; LeftOut = $IndicatorsLeftOut
+        Indicators = $indicatorsByKey; FieldWords = $fieldWordsByField
+    }
+    $sections = [ordered]@{
+        'Warnings'              = Get-WarningLine -Warnings $Run.Warnings
+        'Results'               = Get-ResultLine -Counts $counts -Levels $CriticalityLevels -ConditionCounts $Run.ConditionCounts -Folded $true
+        'Indicator matches'     = Get-MatchLine -Rows $Run.Rows -Indicators $indicatorsByKey -DetectionRules (Group-TableRow -Rows $DetectionRules -Field 'Rule') `
+            -RuleSets (Group-TableRow -Rows $RuleSets -Field 'Set')
+        'Actions rated high'    = Get-RatedActionLine -Rows $Run.Rows -KindsByName $kindsByName
+        'Case indicators'       = Get-CaseIndicatorLine -CaseIndicatorRows $Run.CaseIndicatorRows -CaseIndicatorAttempts $Run.CaseIndicatorAttempts
+        'Other hosts'           = Get-OtherHostLine @hostTables -Shown $OtherHostLinesShown
+        'Host'                  = Get-HostLine -HostFacts $Run.HostFacts -HostClock $Run.HostClock -RoleTests (Group-TableRow -Rows $HostRoleTests -Field 'Statement')
+        'Accounts'              = Get-AccountsLine -AccountsCounts $Run.AccountsCounts -RowsByWindow $rowsByWindow -LockStatement $Run.LockStatement `
+            -AccountNames (Get-AccountName -Sessions $Run.LogonSessions) -KnownUtc $knownUtc
+        'Searched'              = Get-SearchedLine @searched -EachLog $false
+        'Indicators not tested' = Get-UntestedLine @untestedTables
+        'Noise rules'           = Get-NoiseLine -NoiseRules $NoiseRules -NoiseCounts $Run.NoiseCounts -Folded $true
+        'Joins'                 = Get-JoinLine -JoinRuleCounts $joinRuleCounts -JoinRules (Group-TableRow -Rows $JoinRules -Field 'Name') `
+            -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated
+        'Records'               = Get-RecordLine -RecordCounts $Run.RecordCounts
+        'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false
+        'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice
+        'Run'                   = Get-RunLine -Version $NoctuaryVersion -ScriptSha256 $Run.ScriptSha256 -Started $Run.StartUtc -IntakeGrade $Run['IntakeGrade'] `
+            -ProcessingGrade $Run['ProcessingGrade'] -Outcome (Get-RunOutcome -Stopped $false @statuses) -Outputs $Run.Outputs -Own $files
+    }
+
+    # Each before it is opened, so that a run that stops finds it.
+    $Run.Outputs += $files
+    foreach ($file in $files) {
+        if ($file['Form'] -ceq 'jsonl') {
+            $sections['Results'] = Get-ResultLine -Counts $counts -Levels $CriticalityLevels -ConditionCounts $Run.ConditionCounts
+            $sections['Noise rules'] = Get-NoiseLine -NoiseRules $NoiseRules -NoiseCounts $Run.NoiseCounts
+            $sections['Other hosts'] = Get-OtherHostLine @hostTables -Shown ([int]::MaxValue)
+            $sections['Knowledge'] = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $true
+            $sections['Searched'] = Get-SearchedLine @searched -EachLog $true
+            $sections['Indicators not tested'] = Get-UntestedLine @untestedTables -EachSet $true
+        }
+        $lines = [System.Collections.Generic.List[object]]::new()
+        foreach ($section in $sections.Values) {
+            # Write-RowOutput asks of each row which noise rule dropped it.
+            foreach ($line in $section) { $line['DroppedBy'] = ''; $lines.Add($line) }
+        }
+        Write-RowOutput -Rows $lines -Files @($file) -ToParts { param($row) Get-OverviewPart -Line $row }
+    }
+    Add-RunLogField -Run $Run -Label 'Overview' -Value (@($files | ForEach-Object { $_['Name'] }) -join "`n")
+    $notMet = Select-GapStatement -Statements $GapStatements -Met $met -IsMet $false
+    $said = @('met: ' + (Format-Count (Select-GapStatement -Statements $GapStatements -Met $met -IsMet $true).Count)) + ('not met: ' + (Format-Count $notMet.Count))
+    Add-RunLogField -Run $Run -Label 'Knowledge gaps' -Value (($said + @($notMet | ForEach-Object { $_['Statement'] })) -join "`n")
+}
+
+function Write-ConsoleCount {
+    # The run's counts on the console, just before the result block, in every
+    # mode (ADR 0003), all six levels always. Called where the run did not
+    # stop; nothing where its later steps did not run (RowCounts $null).
+    param([hashtable]$Run)
+    $counts = $Run.RowCounts
+    if ($null -eq $counts) { return }
+    $levels = @(foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$counts['ByCriticality'][$level])) })
+    Write-ConsoleLine ('Timeline'.PadRight(15) + (Format-Count $counts['Rows']) + ' rows; with an indicator match: ' + (Format-Count $counts['WithMatch']))
+    foreach ($line in (Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels)) { Write-ConsoleLine $line }
+    Write-ConsoleLine ('Noise file'.PadRight(15) + (Format-Count $counts['Dropped']) + ' rows')
+}
+#endregion FUNCTIONS: Overview
 
 #region FUNCTIONS: Exit
 
@@ -20802,8 +30774,9 @@ function Write-ConsoleEnd {
     }
     Write-ConsoleSection -Title 'Warnings'
     foreach ($line in (Get-ConsoleWarningLine -Warnings $Run.Warnings)) { Write-ConsoleStatusLine $line }
-    # The run's counts come here, just before the result block, from the
-    # stage that makes rows, where the run did not stop (ADR 0003).
+    # The run's counts, just before the result block, where the run did not
+    # stop (ADR 0003), their blank line with them.
+    if ($null -eq $Run.StopCause) { Write-ConsoleCount -Run $Run }
     Write-ConsoleLine
     foreach ($line in (Get-ResultBlockLine -Run $Run -Outcome $Outcome -Finished $Finished)) { Write-ConsoleStatusLine $line }
     if ($null -ne $Run.Folder) { Write-ConsoleLine ('Run folder: {0}' -f $Run.Folder) }
@@ -20811,18 +30784,23 @@ function Write-ConsoleEnd {
 
 function Complete-Run {
     # The one exit path: removes the working folder, restores the console's
-    # QuickEdit, grades the checks where no step has, or the run has stopped,
-    # derives the outcome, ends the run log once it is open, ends the
+    # QuickEdit, removes a stopped run's outputs, grades the checks where no
+    # step has, or the run has stopped, derives the outcome, ends the run log once it is open, ends the
     # console, and returns the exit code for MAIN's exit. A run log that
     # cannot be ended stops the run (a failed write).
     param([hashtable]$Run)
     Remove-WorkingFolder -Run $Run
     Restore-QuickEdit -Run $Run
+    # ADR 0011: the analyser's outputs are those of a run that reached its end.
+    $removed = 0
+    if ($null -ne $Run.StopCause) { $removed = Remove-RunOutput -Run $Run }
+    $removedText = '{0} removed; the run stopped before its end'
     $finished = [DateTime]::UtcNow
     $outcome = Get-GradedOutcome -Run $Run
     if ($null -ne $Run.WorkingFolderNotRemoved) { Add-EndingWarning -Run $Run -Item 'working folder' -Value $Run.WorkingFolderNotRemoved }
     if ($null -ne $script:RunLogPath) {
         try {
+            if ($removed -gt 0) { Write-RunLogField 'Outputs' ($removedText -f $removed) }
             Write-RunLogEnd -Run $Run -Outcome $outcome -Finished $finished
         } catch {
             Add-EndingWarning -Run $Run -Item 'run.log' -Value ('could not be ended: {0}' -f (Get-ErrorMessage $_.Exception))
@@ -20830,7 +30808,10 @@ function Complete-Run {
                 $Run.Step = 'ending the run log'
                 Set-RunStopped -Run $Run -Cause (Get-ErrorMessage $_.Exception) -ScriptLine $_.InvocationInfo.ScriptLineNumber
                 $outcome = Get-GradedOutcome -Run $Run
+                $removed = Remove-RunOutput -Run $Run
             }
+            # run.log did not take it.
+            if ($removed -gt 0) { Write-ConsoleField 'Outputs' ($removedText -f $removed) }
         }
     }
     Write-ConsoleEnd -Run $Run -Outcome $outcome -Finished $finished
@@ -20939,8 +30920,9 @@ try {
     Invoke-RunStep 'checking the language mode' { Assert-FullLanguageMode }
     Invoke-RunStep 'reading the clock' { $Run.StartUtc = [DateTime]::UtcNow }
     Invoke-RunStep 'hashing the script' { $Run.ScriptSha256 = Get-FileSha256 -Path $Run.ScriptPath }
+    Invoke-RunStep 'reading the rules file' { Invoke-RulesFileReading -Run $Run }
     Invoke-RunStep 'checking the tables' {
-        Assert-TableShape -ScriptPath $Run.ScriptPath
+        Assert-TableShape
         Assert-TableReference
     }
     Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
@@ -20964,6 +30946,8 @@ try {
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
     Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
+    # Stage 3: 3-indicators/case-and-order
+    Invoke-RunStep 'copying the case indicator file' { Copy-CaseIndicatorFile -Run $Run }
     Invoke-RunStep 'recording the helpers' { Write-CompiledHelperRecord -Records $Run.CompiledHelpers }
     Invoke-RunStep 'listing the input' {
         $Run.Intake = Read-InputListing -InputPath $Run.InputFullPath -IndexLimit $Run.IndexLimit
@@ -21021,28 +31005,52 @@ try {
     # Stage 2: 2-active-windows/windows
     Invoke-RunStep 'finding the active windows' { Invoke-ActiveWindow -Run $Run }
 
-    # Stage 3: each row's own indicators, and techniques
+    # Stage 3: 3-refused-logons, once the hosts, the accounts and the running
+    # periods are known, and before the steps that walk every row
+    Invoke-RunStep 'folding the refused logons' { Invoke-RefusedLogonRun -Run $Run }
+
+    # Stage 3: 3-indicators/match
+    Invoke-RunStep 'testing the indicators' { Invoke-IndicatorTest -Run $Run }
 
     # Stage 2: 2-correlator
     Invoke-RunStep 'testing conditions over several actions' { Invoke-ConditionGroup -Run $Run }
 
-    # Stage 3: criticality, and noise
+    # Stage 3: 3-indicators/case-and-order
+    Invoke-RunStep 'putting the matches in order' { Invoke-MatchOrder -Run $Run }
+
+    # Stage 3: 3-techniques, after the conditions, which carry techniques of
+    # their own
+    Invoke-RunStep 'giving the rows their techniques' { Invoke-RowTechnique -Run $Run }
+
+    # Stage 3: 3-criticality
+    Invoke-RunStep 'rating the rows' { Invoke-RowCriticality -Run $Run }
+
+    # Stage 3: 3-noise
+    Invoke-RunStep 'dropping the noise' { Invoke-NoiseRule -Run $Run }
 
     # Stage 2: 2-active-windows/attribution
     Invoke-RunStep 'attributing by active window' { Invoke-WindowAttribution -Run $Run }
 
     # Stage 2: 5-csv
     Invoke-RunStep 'counting the rows' { Invoke-RowCount -Run $Run }
-    Invoke-RunStep 'writing the timeline' { Invoke-TimelineOutput -Run $Run }
+    # Stage 3: 5-csv/one-walk, 5-jsonlines
+    Invoke-RunStep 'writing the timeline and the noise file' { Invoke-TimelineOutput -Run $Run }
 
     # Stage 2: 2-row-values/order (no step)
 
     # Stage 2: 2-descriptors (no step)
 
+    # Stage 3: 4-accounts
+    Invoke-RunStep 'writing the accounts output' { Invoke-AccountsOutput -Run $Run }
+
     # After every step above that a Warnings entry comes from, 'stating the
     # host facts' among them, since it reads them once;
     # before any output that gives the grades. It runs after a mismatch too.
     Invoke-RunStep 'grading the checks' -EndsRun { Invoke-CheckGrading -Run $Run }
+
+    # Stage 3: 5-overview
+    Invoke-RunStep 'writing the overview' { Invoke-OverviewOutput -Run $Run }
+
     Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.

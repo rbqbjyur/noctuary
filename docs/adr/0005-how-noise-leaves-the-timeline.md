@@ -39,9 +39,10 @@ Chosen option: noise is dropped from the timeline by rule, counted per
 rule, and every dropped row is kept in a noise file beside the
 timeline; a rule applies by its condition whatever the certainty of
 the knowledge it rests on, and that certainty is shown on the dropped
-row in the noise file and in the rule's entry in the overview, with a
-line in the Warnings section for each rule whose knowledge is not
-settled. Because marking noise on the timeline would leave
+row in the noise file and in the rule's entry in the overview, with one
+line in the Warnings section for all the rules whose knowledge is not
+settled (amended 2026-12-22: a line for each). Because marking noise on
+the timeline would leave
 the analyst wading through what the timeline is meant to take away;
 because counts alone would not tell the analyst which records went;
 and because dropping a rule's rows only when its knowledge is settled
@@ -53,44 +54,95 @@ reach.
   action and after the date window (ADR 0004). A match drops the whole
   row, and each of its records counts as dropped by that rule, unless
   it also sits in a row that is kept, where it counts as in a row.
-- Rules are data, one table in the script. Each has a name of the
+- Rules are data, one table in the script, and a second for the contexts
+  they ask for (below; added 2026-12-22). Each has a name of the
   analyser's own, the records whose rows it tests, named by what
   identifies them (a Windows event by its channel, provider and ID),
   and conditions on the row values those records gave, all of which
-  must hold; a condition may narrow a rule to one kind of record, such
+  must hold; one may give several comparisons of which one must hold
+  (added 2026-12-22), and a condition may narrow a rule to one kind of
+  record, such
   as a 4624 of one logon type. The row values are taken once from a
   row's records when they are joined, deduplicated, each still known
   by the field and kind of record it came from; no rule reads the
   records again. (Amended 2026-12-02: it read "conditions on the values
   of those records".)
-  Each condition is one comparison from a list of named forms (equals,
-  one of a set, starts with, ends with, a number at most or at least),
-  the same list indicators' conditions use, a form added to it by name
-  when a condition needs one, a pattern form among them (amended
-  2026-12-12, ADR 0008); no other program's rule language is emulated.
+  Each comparison is one of a list of named forms (equals,
+  one of a set, starts with, ends with, contains, each with its
+  opposite), the same list indicators' conditions use, a form added to
+  it by name when a condition needs one, a pattern form among them (amended
+  2026-12-12, ADR 0008), one for an address within a network, one for a
+  SID of Windows' own accounts, and two that compare a value with the
+  host facts, the examined host's own account name and the addresses it
+  held (the last four added 2026-12-22); no other program's rule
+  language is emulated.
   (Amended 2026-12-15: it read "a closed list of literal forms" and "no
-  pattern language is used".) A condition on a value the row values
-  lack is not met, so the row is kept.
+  pattern language is used"; amended 2026-12-22: the forms listed had "a
+  number at most or at least", and neither "contains" nor the
+  opposites.) A condition on a value the row values lack is not met, so
+  the row is kept.
+- A rule drops a known ordinary form of an action, told by its record's
+  own values and, where these do not settle it, by the record's context;
+  never by an account alone, whether its SID or its name. A service
+  logon of SYSTEM by `services.exe`, under its usual process ID, is
+  dropped; a logon of SYSTEM in a form no rule describes, one from a
+  public address among them, stays, since nothing says that it is
+  ordinary (added 2026-12-22).
+- The privileges assigned to SYSTEM's own logon session (logon ID
+  `0x3e7`, which its service logons share) are noise even beside a logon
+  of SYSTEM that stays: an analyst learns nothing more from them than
+  from the logon (added 2026-12-22).
+- Refused logons are not noise, however many: those that follow one
+  another are one row of the timeline (ADR 0011), so that their number
+  buries nothing (added 2026-12-22).
+- A context is one of four: a record of a stated kind beside it, within
+  a stated number of seconds and, where the rule asks it, of the same
+  account (a new local account's addition to the host's own group None is
+  dropped only beside the creation of that account, and on no domain
+  controller); the value that more than half of the
+  rule's records share since the same start of Windows, such as the
+  process ID of `services.exe`; the logon of the same logon session,
+  dropped by a rule, without which its logoff and its privileges stay;
+  or, for the credentials a logon was asked for with, a dropped logon of
+  the same account within a stated number of seconds, with none there
+  that stayed. It is looked for among all records of the input, those
+  outside the date window too, which give the row nothing and make no
+  row there (added 2026-12-22).
+- Where a row holds several records of a kind the rule tests, each must
+  meet it; a row that also shows an action the rule does not name is
+  kept (added 2026-12-22).
+- Dropping a row changes where it is written, and where the active
+  windows of a logon it shows are (ADR 0011), and nothing else: its
+  records still serve logon sessions, active windows, attribution and
+  cross-references (added 2026-12-22).
 - Where the knowledge states a count, a rule carries it as a bound:
   the rows that match the rule and share named values, such as the
   account or the source, within a time span, are dropped only while
   the number of records they rest on stays within the bound.
-  Past it, every row of the group is kept.
+  Past it, every row of the group is kept. No rule has a bound yet
+  (added 2026-12-22).
 - A rule may hold only on one host role, such as a workstation, a
   member server or a domain controller. The host's role is one of the
   host facts, read
   from the collection with what it rests on. Where a run does not
   establish the role, a rule scoped to a role is not applied and its
-  rows are kept.
-- A row with an indicator match is never dropped. An event's tie to an
+  rows are kept. Where the host may still be one of several roles, a
+  rule that holds on every one of them is applied (added 2026-12-22).
+- A row with an indicator match is never dropped, nor is that of a logon
+  that got in directly after refused ones (ADR 0011; the last added
+  2026-12-22). An event's tie to an
   ATT&CK technique does not override a noise condition: that
   precedence is the analyser's own, since a noise condition is the
   knowledge base's statement of when its records show nothing an
   analyst needs (amended 2026-12-16: it read as if the knowledge base
   set the precedence).
-- A rule rests on one answer of the knowledge base. Where it gives no
-  answer, or answers that conflict, there is no rule, and the release
-  names a knowledge gap.
+- A rule rests on one answer of the knowledge base or, until the
+  knowledge base has decided on it, on an unreviewed test of the
+  analyser's own that was sent to it. A rule of the second kind is not
+  settled, and each row it drops says so. Where there is neither, or the
+  answers conflict, there is no rule, and the release names a knowledge
+  gap (amended 2026-12-22: a rule rested on the knowledge base's answer
+  alone).
 - There is no parameter to turn dropping off or to add a rule.
 
 ### Consequences
@@ -100,12 +152,15 @@ reach.
   after the run, dropped by a noise rule, or not in a row with its
   reason.
 - The run log counts drops per rule and per tool output, a rule that
-  dropped nothing included, and per rule the rows kept because a value
-  its condition tests was absent from the row values.
+  dropped nothing included, and per rule the rows kept, by reason: an
+  indicator match, a value it tests not recorded, another action on the
+  row, a context not met (amended 2026-12-22: it gave the second alone).
 - The overview gives one entry per rule: its name, its condition in
-  words, the knowledge it rests on with its certainty, and its count; a
+  words, the knowledge it rests on with its certainty, its count, and
+  the rows kept, by the same reasons (the last added 2026-12-22); a
   rule not applied because the host's role was not established is named
-  with that reason.
+  with that reason. In the CSV, the rules applied that dropped and kept
+  no row have one entry together, which names them (added 2026-12-22).
 - The noise file holds every dropped row in the timeline's columns,
   with one more naming the rule that dropped it. Its Source names the
   artefacts each row rests on, as the timeline's does, and its JSON
@@ -115,7 +170,9 @@ reach.
   is hashed: amended 2026-12-07, ADR 0009).
 - A drop resting on knowledge that is not settled carries its caveat
   on its row in the noise file, and the Warnings section has one line
-  per such rule, with its count.
+  for all such rules together, with the number of rows they dropped; the
+  overview's entries say which they are (amended 2026-12-22: a line a
+  rule, which was noise itself).
 - Each rule records the knowledge it was written from, in words, with
   its certainty and the knowledge snapshot's point in time; the run log
   and the overview name that point in time.

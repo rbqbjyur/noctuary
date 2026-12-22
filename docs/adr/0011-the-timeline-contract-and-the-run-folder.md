@@ -162,6 +162,17 @@ A side of such an action that its records do not name:
 - `not determined (<reason>)` in its place.
 - `?` in its place, the reason in Caveats.
 
+Refused logons in number (added 2026-12-22):
+
+- One row for each attempt.
+- One row for the attempts that follow one another, alike in place,
+  account, logon type and reason.
+
+A logon that got in directly after refused ones (added 2026-12-22):
+
+- Shown by the overview alone.
+- Said on the logon's own row too, with their number.
+
 ## Decision Outcome
 
 Chosen options: the analyser's own columns; Source as artefacts an
@@ -174,7 +185,9 @@ source and destination, each side by every name and address its
 records give, a side they do not name as `?` with its reason in
 Caveats (amended 2026-12-08); in ODS, further sheets past Calc's row
 limit, times as date-time cells, and rows of up to four lines
-(amended 2026-12-12). Because the timeline is read
+(amended 2026-12-12); refused logons that follow one another as one row,
+and a logon that got in directly after some saying so on its own row
+(added 2026-12-22). Because the timeline is read
 first in Timeline Explorer, where the grid shows a row's first line
 and the details pane is where a long value is read; because Source is a
 quick reference an analyst reads in passing, as a report would cite it,
@@ -284,7 +297,9 @@ searching, not reading, so it takes no time on row heights or colour
   record of that change names, else the accounts active at that change;
   never the account it ran as, nor those active at the run. Where the
   change cannot be tied to the run the attribution is `not determined
-  (...)` (added 2026-12-22). A service's start, a start that timed out
+  (...)`, and so it is where that change is an update that names nobody,
+  with its time: the system updates tasks by itself. An update written
+  with the task's creation counts as the creation (added 2026-12-22). A service's start, a start that timed out
   and a driver's load are likewise put down to whoever installed or
   last changed the service or driver, never to the accounts active
   then; no tie to that act is built yet, so each is `not determined
@@ -296,9 +311,11 @@ searching, not reading, so it takes no time on row heights or colour
   application's error or hang and its report, an antimalware scan,
   detection or failed update, a failed WinRM operation or connection, a
   synchronisation of the clock or a change of its time zone bias, a
-  wireless network's connection, and an unclean stop of the operating
-  system with the restart after it (added 2026-12-22). Installing,
-  creating, changing or deleting something is an act, put down to the
+  wireless network's connection, an unclean stop of the operating
+  system with the restart after it, a scheduled task's update, a
+  service's start type changed, and an installation or a software update
+  finished, failed or not (added 2026-12-22). Any other installing,
+  creating, changing or deleting of something is an act, put down to the
   accounts active then where no record names one: antimalware
   protection turned off is one such (added 2026-12-22). A process keeps
   the account its record names, and a service or batch logon the
@@ -310,9 +327,56 @@ searching, not reading, so it takes no time on row heights or colour
   over a row's time and its log does not say which of two times it was,
   the accounts active at either are named, with a caveat where they
   differ (added 2026-12-22). Attribution by active window comes after
-  the noise rules, since the active windows of a logon session whose
-  logon row they drop give none; so no noise rule tests an account
-  attributed that way.
+  the noise rules, so no noise rule tests an account attributed that
+  way. An active window puts its account forward whether or not a noise
+  rule dropped its logon's row: dropping a row never changes an
+  attribution (amended 2026-12-22: such an active window gave none).
+- **Refused logons** (added 2026-12-22). Attempts that follow one
+  another from one place, for one account, of one logon type and refused
+  for one reason, are one row: to an analyst the action is so many
+  attempts over a period, and a row for each would bury the one logon
+  that got in. The place is the address, or the client's name where the
+  record gives no address. The attempts of a row end where the account
+  (its domain with it), the logon type, the reason or whom they are put
+  down to changes, where a logon from that place succeeds, whoever it is
+  for, where the host stops or starts, where its clock was set back
+  over the last of them, and where the next comes an hour or more after
+  the last: after such a pause, attempts are an action of their own (the
+  analyser's own choice). No number of attempts makes a row. The date
+  window is applied first: a row holds the attempts inside it, and its
+  number, first and last are theirs. Attempts
+  that try several accounts in turn from one place (a password spray)
+  are therefore not one row. Those with no place are put together by the
+  account, the logon type and the reason, those made on the examined
+  host itself apart from those from a host the record does not name, and
+  also end where a logon of that account on the examined host itself
+  succeeds. The row's time is the first attempt's; the Descriptor says
+  how many there were and until when. Details gives the number, the
+  first and the last time and what all attempts share, and names each
+  field that differs and that noctuary has a label for, with how many
+  values it has. An indicator is tested
+  on each attempt and marks the row once, and the row has every
+  attempt's caveats, bar that an indicator was not tested on one where
+  it matched on another. By active window it is put down to the accounts
+  active at any of the attempts, with a caveat where they were not
+  active at every one.
+- **A logon after refused ones** (added 2026-12-22). A logon that got in
+  directly after refused ones from its place says so on its own row,
+  which on the timeline would else read as any other logon's: the
+  Descriptor gives their number (`after 20 refused logons from there`,
+  or `from WKS01` where it gives no address), Details the number, the
+  first and the last. They count whatever their account, logon type or
+  reason, and however long before, a pause of an hour or more among
+  them included: directly means that no logon from
+  that place got in between, and that the host did not stop or start. An
+  anonymous logon is passed over: it neither gives the number nor ends
+  the count, though it ends a row of attempts as any other does. Refused
+  logons outside the date window count, with a caveat; so do those whose
+  records give the client's name alone, with a caveat where the logon's
+  gives an address. Nothing is said of a logon from the examined host
+  itself or from an address it held. The number is no indicator match
+  and changes no criticality. The refused logons' own rows stay as they
+  are, and the logon's `Records` does not name them.
 - **Host, where an action crosses hosts** (amended 2026-12-08): the
   source, ` > `, then the destination, the source first whichever side
   is the examined host (with DC01 examined, a logon to it: `WKS01,
@@ -334,7 +398,8 @@ searching, not reading, so it takes no time on row heights or colour
   examined host itself (such as a loopback address), the action does
   not cross hosts: `Host` names the examined host alone, and the value
   goes in Details. The same is done, with a caveat, where the examined
-  host's own name is all that names the other side: the host at that
+  host's own name, or that name with a `$` after it, its computer
+  account's, is all that names the other side: the host at that
   side writes the name itself, and could write any; with an address
   beside it the sides stay as given (added 2026-12-21). Where the other
   side's address equals one the host facts give as the examined host's
@@ -397,7 +462,13 @@ searching, not reading, so it takes no time on row heights or colour
   action were written are `Record written`. A label says no more than
   the knowledge base holds of the field: an account whose part is not
   known is labelled as one given, never as one that acted. A field
-  noctuary has no label for keeps its own name. `Time label` alone names
+  noctuary has no label for keeps its own name. A code whose meaning
+  the knowledge base states, and noctuary has short words for, has them
+  before it, in every form (`wrong password (0xC000006A)`), bar a logon
+  type that the action's own words give already; any other code is given
+  as it stands. A text that packs several unnamed values is given as its
+  parts where the analyser can tell them apart, else whole. `Time label`
+  alone names
   the tool and its column, since it says where the row's time was read.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
@@ -413,7 +484,9 @@ searching, not reading, so it takes no time on row heights or colour
   line break inside a value is written as its control pictures, CR as
   U+240D and LF as U+240A (added 2026-12-21). In the CSV and ODS, a
   lone CR, and any other control character below U+0020 bar tab and LF,
-  is written as its control picture (U+2400 plus its code); the JSON
+  is written as its control picture (U+2400 plus its code), and half of
+  a surrogate pair standing alone, which UTF-8 cannot hold, as U+FFFD
+  (added 2026-12-22); the JSON
   Lines form keeps the exact value, a line break that ends it included,
   as does the native output.
 - **What a run writes.** The timeline, the noise file, the accounts
@@ -426,8 +499,9 @@ searching, not reading, so it takes no time on row heights or colour
   - CSV, always, unless `-NoCsv` is given. `-NoCsv`
     without another format is a refusal (ADR 0003). None of the three
     switches by itself makes a run unprompted.
-  - JSON Lines with `-JsonLines`: one object per row,
-    keyed by the column names, the same values and tokens as the CSV bar
+  - JSON Lines with `-JsonLines`: one object per row, in UTF-8 without a
+    byte order mark, each ended by a line feed (added 2026-12-22), keyed
+    by the column names, the same values and tokens as the CSV bar
     control pictures and the ODS's four spaces (it keeps the exact
     value), several values as arrays, `Host` as an array of sides (one
     for a row on the examined host alone, source then destination for
@@ -435,7 +509,24 @@ searching, not reading, so it takes no time on row heights or colour
     as an ordered list of label, value, the source's own field name and
     its kind of record (the last two added 2026-12-22), and `Records`,
     each source record's place in the tool output (its file relative to
-    the run folder, and its line, row or item).
+    the run folder, and its line, row or item). The keys and their form
+    (added 2026-12-22): `Host`, `Account`, `Tactics`, `Details`,
+    `Techniques`, `Indicator match`, `Caveats` and `Source` are arrays
+    whatever they hold, one value or none too, and the other columns
+    text; in the accounts output `Caveats` and `Source` are arrays, and
+    `Records` gives the records at the two ends. An entry of Details has
+    `label`, `value`, `record` (the kind of record, empty for one of the
+    row's other times) and `field` (empty for what the analyser counted
+    itself); one of `Records` has `file` and `line`, and
+    `cross-referenced`, true, where the row only takes values from that
+    record, the row's own records first and each place once. A row that
+    left indicators untested for a field (ADR 0008) has one key more,
+    `Indicators not tested`: for each such field `record` (the kind of
+    record), `field`, `count` and `set`, the set's name in the overview.
+    A row of several refused logons has `Attempts`, with `count`,
+    `first` and `last`, and its `Records` give every attempt's place; a
+    logon that got in directly after refused ones has `Refused before`,
+    with the same three.
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline
     and Accounts; `<host>_noise.ods`, sheets Noise and Accounts noise.
     Each line of Details is its own paragraph, and a tab written as
@@ -475,25 +566,86 @@ searching, not reading, so it takes no time on row heights or colour
   (`timeline.csv`) (added 2026-12-21: any script, and the `_`). The run
   folder also holds `native\<tool>\` (RECmd's two readings of a hive in
   `replayed\` and `unreplayed\` under it), `filters\`, the copy of the
-  case indicator file, `run.log` and `not-read.csv`, listing what was
+  case indicator file (`case-indicators.txt`, added 2026-12-22),
+  `run.log` and `not-read.csv`, listing what was
   found and not read (its path in the input, its source path, its
   artefact and the reason).
 - **A run that stops** once its run folder exists writes its run log,
   naming where it stopped, and leaves the tool output written so far;
-  the analyser's own outputs are written only by a run that reaches its
-  end. A refusal before the run folder is made prints to the console
+  the analyser's own outputs are kept only by a run that reaches its
+  end. A run that stops removes those it had already written and the run
+  log says how many; one that cannot be removed is named on the console
+  and in the run log (amended 2026-12-22: the outputs were said to be
+  written only by a run that reaches its end). A refusal before the run
+  folder is made prints to the console
   alone (ADR 0003).
 - **The overview** is a long-form table (Section, Item, Value, Count,
-  Rests on), Warnings first.
+  Rests on), Warnings first, then the results, the indicator matches,
+  the actions rated high by their own level, the case indicators, the
+  other hosts, the host, the accounts, what was searched, the indicators
+  not tested, the noise rules, the joins, the records, the knowledge,
+  the notices and the run (added 2026-12-22). The CSV counts what would
+  bury the rest, and the JSON Lines form has every line: past 40 lines
+  of other hosts, those of informational rows alone, from or to an
+  address that is not public or that the examined host held, are one
+  line with their number, and the knowledge gaps the run did not meet
+  are another; likewise the levels, the date window's margin and no
+  place on the clock, each where there is nothing to count, and the
+  reasons for
+  which the release leaves indicators out, all named in their line (for
+  noise rules: ADR 0005). What was searched includes the whole reach of
+  the event logs with a row, by every live record their tool wrote out
+  (a recovered one says nothing of how far a log reaches), of an
+  event the release reads or not and whatever the date window, so that a
+  quiet log is not taken for one that ends early; a log judged a FAIL,
+  or with no time that can be read, is given none. It is a line a folder
+  of them, naming those that start more than a day after its
+  first record or end more than a day before its last; and the kinds of
+  record of which none was read, naming those that many indicators read.
+  A line of the other hosts says which way the action went, from the
+  other host or to it. A line of refused logons names the accounts
+  tried, one of credentials given explicitly those whose they were,
+  never who gave them. A line of the other hosts, the indicator matches
+  or the case indicators counts attempts where a row holds several
+  refused logons, those that it is of, and says on how many rows where
+  the two differ. In the JSON Lines form `Count` is a number, null where
+  a line has none; a line of indicators not tested has the array of
+  their titles as its `Value`, and one for a field that rows left out is
+  of one set; and each event log with a row has a line, its path as
+  `Value`. A line there has keys of its own beside the columns, where
+  they apply: `Level`; `First` and `Last`, as the timeline writes a
+  time; `Direction` (`from` or `to`); `Other host`; `Action`; `Accounts`,
+  `Accounts tried` and `Credentials of`, every one; `Names`, every name of which the CSV
+  gives some; `Set`, as the rows name it, and `Includes set`, another
+  set that this one holds whole, only the rest of its titles being in
+  `Value` (added
+  2026-12-22).
 - **The accounts output** has one row per active window and one per
-  host running period, a `Kind` column telling them apart, sorted by
-  start, with the fields Window (`W1`, `W2`, ...), Kind, Account, Logon
+  host running period, a `Kind` column telling them apart (`active
+  window`, `running period`), sorted by start on the host's clock, a
+  running period before an active window of the same start (added
+  2026-12-22), with the fields Window (`W1`, `W2`, ...), Kind, Account,
+  Logon
   session, Logon kind, Source host, Start, Start because, End, End
   because, Duration, Caveats and Source. Source host is the host the
   action that began a logon session came from, in the form `Host` gives
   it, empty for a local logon session, and `?` with a caveat for a
   remote one whose records do not name it (amended 2026-12-08; the
-  column renamed from Remote host, amended 2026-12-12). An active
+  column renamed from Remote host, amended 2026-12-12). Logon kind is
+  the logon type in words with its number, `remote interactive (logon
+  type 10)`, or `logon type <n>` where there is no word for it; where no
+  logon record was read, the logoff's, `interactive (logon type 2, from
+  the Security 4634)`. What an
+  active window's records do not give is said in its cell, never left
+  empty, but for Start because and End because, empty beside a Start or
+  End that is not recorded: `not determined (no Security 4624 read for
+  it)` for Logon kind and Source host, `not determined (no record names
+  it)` for Account, `not determined (its end is not recorded)` for End,
+  and likewise for Start. Where the next boot or a crash closed it, End
+  is the time of that record, with a caveat. Duration is `d.hh:mm:ss`, a
+  part of a second cut, for a crash to just before the next boot, since
+  its record is written after that boot, or the token of the start or end that has no
+  time (added 2026-12-22). An active
   window opens at a logon, unlock, resume, reconnect or switch back,
   and closes at a lock, sleep or hibernate, disconnect, switch away,
   logoff, shutdown or crash; a reconnect starts a new active window in
@@ -506,29 +658,34 @@ searching, not reading, so it takes no time on row heights or colour
   caveat says that the active window's own end is not recorded. A crash
   is recorded at the next start, and its row's caveat on its time says
   that it came before then. Every logon session opens active windows,
-  bar those of Windows' own accounts, told by their SID (amended
+  bar those of Windows' own accounts, told by their SID, whose logon
+  sessions the overview counts (amended
   2026-12-22). A network logon session that its logoff alone shows
   (logon type 3, no logon record read) opens none before the input's
   first Security record, since no record shows it on the host before
-  then (added 2026-12-22). The logon records written beside a reconnect,
-  a switch back or an unlock begin no logon session, and nor does a
-  logon whose logon ID recurs from one session to the next, so that no
-  end can be tied to it; each keeps its row. A lock, disconnect, switch
-  away or user-initiated logoff that names one of a pair of linked
-  logons closes the active windows of both. Where no Security 4800 or
-  4801 was read, the overview says once that an active window may run
-  through a lock (added 2026-12-21), and likewise for a disconnect
-  without Security 4778 or 4779, with the number of LocalSessionManager
-  24 and 25 records where any was read: they close and open no active
-  window by themselves (added 2026-12-22). Where a noise rule drops a
-  logon session's logon row, its active windows go to the accounts noise
-  file instead and give no row attribution by active window; definitive
-  attribution is unaffected, and a row with an indicator match is never
-  dropped.
+  then (added 2026-12-22). The logon records written beside a reconnect, a switch
+  back or an unlock begin no logon session, and nor does a logon whose
+  logon ID recurs from one session to the next, so that no end can be
+  tied to it; each keeps its row. A
+  lock, disconnect, switch away or user-initiated logoff that names one
+  of a pair of linked logons closes the active windows of both. Where
+  no Security 4800 or 4801 was read, the overview says once that an
+  active window may run through a lock (added 2026-12-21), and likewise
+  for a disconnect without Security 4778 or 4779, with the number of
+  LocalSessionManager 24 and 25 records where any was read: they close
+  and open no active window by themselves (added 2026-12-22). Where a
+  noise rule drops a logon session's logon row, its active windows go
+  to the accounts noise file instead, bar one that a row's Attribution
+  names, which stays in the accounts output, where that name is looked
+  up (amended 2026-12-22: they gave no row attribution by active
+  window); a row with an indicator match is never dropped.
 - **The contract**: the column names and their order, every format
-  above, the JSON Lines keys, the file names and the noise files' rule
-  column. A new column is a minor release and goes before Source; a
-  column removed or renamed, or a format changed, is a major one. Which
+  above, the JSON Lines keys, those inside Details, `Records`,
+  `Indicators not tested`, `Attempts` and `Refused before` and the
+  overview's own among them (added 2026-12-22), the file names and the
+  noise files' rule column. A new column is a minor release and goes
+  before Source; a column removed or renamed, or a format changed, is a
+  major one. Which
   rows appear, how records join, the wording of the Descriptor and
   Details, Criticality's level names and noise rules' names are not
   contract. Readers find columns by name.
