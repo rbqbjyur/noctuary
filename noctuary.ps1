@@ -355,7 +355,7 @@ $TableShapes = @{
 #                 hashed and its signature read with the program file
 #   Reads       - the kind of input file it reads: an input holding none
 #                 does not need the tool
-# The file names: the knowledge base at daee857a, the files of one install
+# The file names: the knowledge base at 1c513dcc, the files of one install
 # of each tool's .NET 10 build (run: RECmd 2026.11.0; EvtxECmd 2026.11.0,
 # carried to 2026.12.0, extrapolated). The .NET Framework 4.7.2 builds are
 # one program file each, with no library (inferred, the vendor's zips of
@@ -368,7 +368,7 @@ $ToolTable = @(
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
 # each variable set to its value, or removed where the value is $null.
 # - Exceptionless__Enabled=false turns off the tools' error reporting client
-#   (the knowledge base at daee857a: EvtxECmd inferred from its code and run
+#   (the knowledge base at 1c513dcc: EvtxECmd inferred from its code and run
 #   with no network row, 2026.11.0 carried to 2026.12.0, extrapolated; RECmd
 #   2026.11.0 inferred from its code; the name matched case-sensitively, the
 #   value read by Boolean.TryParse; whether outputs differ with it is an
@@ -377,12 +377,12 @@ $ToolTable = @(
 # - Exceptionless:Enabled is removed: the client reads that name first and
 #   the one above only where no variable has that exact name, so one left in
 #   noctuary's environment would mask ours (the knowledge base at
-#   daee857a: EvtxECmd 2026.11.0's code read with its Exceptionless
+#   1c513dcc: EvtxECmd 2026.11.0's code read with its Exceptionless
 #   6.2.0's, inferred; for RECmd, which carries the same client version,
 #   the order is not stated, and removing the name is a precaution).
 # - DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1, .NET's invariant globalisation
 #   mode: what the tools write does not depend on the analysis machine's
-#   culture (the knowledge base at daee857a, inferred from runs under en-US,
+#   culture (the knowledge base at 1c513dcc, inferred from runs under en-US,
 #   fi-FI and th-TH, EvtxECmd 2026.12.0 and RECmd 2026.11.0, .NET 10.0.16,
 #   no --dt; RECmd's RegFileTime text keeps a form of its own there).
 $ToolEnvironment = @{
@@ -392,7 +392,7 @@ $ToolEnvironment = @{
 }
 
 # The tools' vendor, as the subject of their Authenticode signer's
-# certificate names it (the knowledge base at daee857a, run: the program file
+# certificate names it (the knowledge base at 1c513dcc, run: the program file
 # and library of one install each, RECmd 2026.11.0 and EvtxECmd 2026.11.0,
 # EvtxECmd's carried to 2026.12.0, extrapolated; the chain and revocation
 # were not recorded). A signature not Valid, or by another signer, is a
@@ -477,11 +477,11 @@ $NotReadColumns = @('Path in input', 'Source path', 'Artefact', 'Reason')
 # 001 (GLOSSARY.md, "Split zip"). Reading a folder of zip parts as one
 # split zip is noctuary's own rule, for a zip split by hand: Velociraptor's
 # offline collector writes one zip a collection (the knowledge base at
-# daee857a, inferred, the code of 0.77.5); of latro it is not held.
+# 1c513dcc, inferred, the code of 0.77.5); of latro it is not held.
 $ZipPartNamePattern = '^(?<zip>.+\.zip)\.(?<number>[0-9]{3})$'
 
 # Change 1-intake-verify. The line of a Velociraptor offline collector's
-# log that gives its zip's SHA-256 (the knowledge base at daee857a: the
+# log that gives its zip's SHA-256 (the knowledge base at 1c513dcc: the
 # line and its form, run, one collection by the offline collector 0.77.5
 # with no password; that the hash is the zip's, inferred from that run and
 # from the code of 0.77.4 and 0.77.5; with a password, the outer zip's, from
@@ -510,7 +510,7 @@ $CopyPieceBytes = 1048576
 #                 file is chosen by its name alone
 #   NamePattern - the file's name, a regular expression, letter case aside;
 #                 a hive's names itself 'hive', its log's ending 'log'
-# The places (the knowledge base at daee857a): the event logs', what the
+# The places (the knowledge base at 1c513dcc): the event logs', what the
 # collector's rules take, inferred from them; the hives', run, ten
 # collections of 0.77.3. EvtxECmd takes *.evtx only (inferred, its code);
 # RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
@@ -556,7 +556,7 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 #   Key    - the key, letter case included
 #   Type   - 'text', 'text-or-null', 'number' (whole) or 'true-or-false'
 #   Always - whether every line holds it
-# EvtxECmd's plain JSON, with --rr (the knowledge base at daee857a: read
+# EvtxECmd's plain JSON, with --rr (the knowledge base at 1c513dcc: read
 # from the code of 2026.11.0, inferred): a key whose value is null is left
 # out, none is written as null. 2026.12.0 takes a later version of the
 # library that writes the JSON, not read; over one collection's 146 logs,
@@ -626,7 +626,7 @@ $ToolOutputKeys = @(
 # read, and Select says which was current.
 # The entries $HiveReadFact names are the evidence that a hive was read: its
 # root key is there whatever else is, and RECmd prints no line that says so.
-# What an entry selects and gives: the knowledge base at daee857a, inferred
+# What an entry selects and gives: the knowledge base at 1c513dcc, inferred
 # from the code of 2026.11.0 and from runs of it; the keys and what they
 # hold: the same, run or inferred, mostly Windows 10 and 11 and Windows
 # Server 2022.
@@ -667,7 +667,7 @@ $HiveBatchEntries = @(
 )
 
 # RECmd's console lines a hive's reading is judged by (the knowledge base at
-# daee857a: the texts run or inferred from the code, 2026.11.0). Matched with
+# 1c513dcc: the texts run or inferred from the code, 2026.11.0). Matched with
 # regard to case.
 #   Shows   - what the line shows, once a hive
 #   Reading - for a line on the hive's state: what the reading is then
@@ -717,7 +717,7 @@ $HiveProblemsShown = 5
 # Change 1-evtx-run.
 # The events a run reads, one row an event ID. Provisional: a sample, until
 # stage 2 gives the rows its actions need (the three are known to the
-# knowledge base at daee857a: 1102 and 4624 of the Security log, documented;
+# knowledge base at 1c513dcc: 1102 and 4624 of the Security log, documented;
 # 7045 of the System log, from research).
 #   EventId             - the event ID alone: EvtxECmd's filter knows no
 #                         provider or channel, so a record's provider is
@@ -744,7 +744,7 @@ $EventLogProblemsShown = 5
 # noctuary counts by, and under 'no loss' those that say nothing of a record
 # lost. A line of no row fails its log, or the run where it names none:
 # EvtxECmd's own error lines are left out so that each does. The knowledge
-# base at daee857a, EvtxECmd 2026.11.0: the lines run, but the ones on a
+# base at 1c513dcc, EvtxECmd 2026.11.0: the lines run, but the ones on a
 # hidden record, an unknown property name and the maps, inferred from its
 # code. 'Records included' is each log's own; 'Events dropped' runs on from
 # log to log under -d (run).
@@ -769,12 +769,12 @@ $EventLogConsoleLines = @(
 $ProcessingProblemsShown = 5
 
 # Change 1-host-facts.
-# The host role each ProductType shows (the knowledge base at daee857a,
+# The host role each ProductType shows (the knowledge base at 1c513dcc,
 # inferred: clean installs of Windows 10 1507 to Windows 11 22H2 and Windows
 # Server 2008 to 2022, and one Windows Server 2022 promoted and demoted).
 $HostRoles = @{ WinNT = 'workstation'; LanmanNT = 'domain controller'; ServerNT = 'server, not a domain controller' }
 # The first build of Windows 11, whose ProductName says Windows 10 (the
-# knowledge base at daee857a, inferred: 22000 is Windows 11 21H2).
+# knowledge base at 1c513dcc, inferred: 22000 is Windows 11 21H2).
 $FirstWindows11Build = 22000
 # What each fact is called where no control set can be read, or no hive.
 $HostFactLabels = @('Host name', 'Host release', 'Host zone', 'Host role', 'Host domain', 'Host Entra ID', 'Host addresses')
@@ -801,7 +801,7 @@ $HostFactLabels = @('Host name', 'Host release', 'Host zone', 'Host role', 'Host
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = 'daee857a'; Build = 'build.py 0.30.0'; Grading = 'grading.py 0.15.0' }
+$KnowledgePointInTime = @{ Commit = '1c513dcc'; Build = 'build.py 0.30.0'; Grading = 'grading.py 0.15.0' }
 
 $KnowledgeGaps = @(
     @{
@@ -904,7 +904,7 @@ $KnowledgeGaps = @(
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at daee857a'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 1c513dcc'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -1072,9 +1072,9 @@ $KnowledgeGaps = @(
         Item    = 'recmd-damaged-hive-counted'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'RECmd 2026.11.0; open question, to be settled by a workshop'
+        Scope   = 'RECmd 2026.11.0; open question, to be settled by a workshop; the missing root''s case: inferred from the code, not run'
         RestsOn = 'knowledge base'
-        Gap     = 'Whether a hive with a key record or subkey list missing, a value list too short or a broken root key is counted, and its rows and exit code, is an open question, as it is for a bad cell in a hive read under -f whose sequence numbers are equal; for a hive cut or zeroed in part it is held by runs. Default: for the stage session'
+        Gap     = 'Whether a hive with a key record or subkey list missing, a value list too short or a broken root key is counted, and its rows and exit code, is an open question (of the last the code alone says that it is counted), as it is for a bad cell in a hive read under -f whose sequence numbers are equal; for a hive cut or zeroed in part it is held by runs. Default: Processing FAIL for a hive of which RECmd prints a line noctuary does not know on standard output, whether RECmd counts it or not'
     }
     @{
         Item    = 'recmdrun-batch-json-generated-members'
@@ -3735,7 +3735,7 @@ function Get-IntakeCheck {
 
 function Get-CollectorLogPath {
     # Where a zip's collector's log lies: in the zip's folder (the knowledge
-    # base at daee857a, for an offline collector made by Velociraptor's
+    # base at 1c513dcc, for an offline collector made by Velociraptor's
     # CreateCollector artifact: inferred, 0.77.4's code, carried to 0.77.5,
     # extrapolated), under the zip's name with .log for .zip, whatever name
     # the collector was built to give (inferred, 0.77.5's code, for that
@@ -3863,7 +3863,7 @@ function Format-EntryTime {
 # 0003, 0009; ticket "Staging evidence for the tools").
 #
 # What a Velociraptor collection records of an upload, and how it stores one
-# by ranges (the knowledge base at daee857a):
+# by ranges (the knowledge base at 1c513dcc):
 # - uploads.json: JSON Lines, one row an upload, an index's own row (Type
 #   'idx') among them (run, offline collectors 0.77.3, ten collections,
 #   carried to 0.77.5, extrapolated). vfs_path: the host path. _Components:
@@ -3896,7 +3896,7 @@ function ConvertFrom-StoredName {
     # A stored name with each part unescaped, '/' between parts: a run of
     # %XX is the UTF-8 bytes of what it stands for. $null where a % starts no
     # %XX (upper-case hex) or the bytes are not UTF-8: such a name is tied
-    # to no row. The escaping: the knowledge base at daee857a, inferred from
+    # to no row. The escaping: the knowledge base at 1c513dcc, inferred from
     # the code of 0.77.4; the forms seen, run, ten collections. Pure.
     param([string]$StoredName)
     if ($StoredName -cmatch '%(?![0-9A-F]{2})') { return $null }
@@ -4698,7 +4698,7 @@ function Invoke-Staging {
     # is laid out there, its hive or its hive logs with it. A hive with a log
     # that is not staged is copied there too, without that log: RECmd looks
     # for a hive's logs in the hive's own folder (the knowledge base at
-    # daee857a, inferred from its code, 2026.11.0), and a symbolic link there
+    # 1c513dcc, inferred from its code, 2026.11.0), and a symbolic link there
     # was not used as a log (inferred, a run, 2026.11.0). A file that fails is
     # named and not read, and the run goes on; a full volume stops it.
     # With little free space a prompted run asks whether to go on; an
@@ -5037,7 +5037,7 @@ function Get-ToolProgramBuild {
     # 'present' or 'not determined', the last with the Cause. The .NET 10
     # build's exe has no CLR header, the .NET Framework 4.7.2 build's has one;
     # a .dll or runtimeconfig.json beside the exe does not tell them apart
-    # (the knowledge base at daee857a, inferred from the vendor's zips of
+    # (the knowledge base at 1c513dcc, inferred from the vendor's zips of
     # EvtxECmd 2026.12.0 and RECmd 2026.11.0, not run).
     param([string]$Path)
     try {
@@ -5588,7 +5588,7 @@ function ConvertTo-HiveBatchText {
     # single quotes, so that * and { are text. Every entry has its plugins
     # off, so that a key's values come out as themselves, and binary values
     # as their bytes (upper-case hexadecimal pairs joined by hyphens: the
-    # knowledge base at daee857a, inferred). Pure.
+    # knowledge base at 1c513dcc, inferred). Pure.
     param([object[]]$Entries)
     $lines = @('Description: ''The registry values of the host facts''', 'Author: ''outis''', 'Version: ''1''',
         'Id: ''5f0c1f0e-6d0b-4c39-9b53-0d2f3b8f4a61''', 'Keys:')
@@ -5606,7 +5606,7 @@ function Get-HiveArgument {
     # RECmd's arguments for one hive. --nl true: a dirty hive with no log
     # beside it is read as it is, where RECmd would refuse it; one with its
     # logs beside it is replayed all the same (the knowledge base at
-    # daee857a, inferred). --recover true: deleted keys and values too. Pure.
+    # 1c513dcc, inferred). --recover true: deleted keys and values too. Pure.
     param([string]$HivePath, [string]$BatchPath, [string]$OutputPath)
     $split = $OutputPath.LastIndexOf('\')
     return @('-f', $HivePath, '--bn', $BatchPath, '--json', $OutputPath.Substring(0, $split), '--jsonf', $OutputPath.Substring($split + 1),
@@ -5873,7 +5873,7 @@ function Get-HiveRecord {
 function Write-PluginLibraryRecord {
     # Records each plugin library RECmd loads, by name and SHA-256 (ADR
     # 0009): a batch run opens every one whatever its entries say (the
-    # knowledge base at daee857a, run, 2026.11.0).
+    # knowledge base at 1c513dcc, run, 2026.11.0).
     param([string]$ProgramPath)
     $folder = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($ProgramPath), 'Plugins')
     $files = @()
@@ -5971,7 +5971,7 @@ function Invoke-HiveReading {
 #region FUNCTIONS: EventLogs
 # Change 1-evtx-run: the event logs read with EvtxECmd: its plain JSON, with
 # the records it recovers (ADR 0010), each line counted for its file. What
-# is said of EvtxECmd here is the knowledge base's at daee857a, with its
+# is said of EvtxECmd here is the knowledge base's at 1c513dcc, with its
 # grade: its options, filters and exit codes of 2026.10.2 or 2026.11.0,
 # carried to 2026.12.0 (extrapolated); the form of its JSON (keys, types,
 # times, line breaks) of 2026.11.0, for 2026.12.0 as $ToolOutputKeys says.
@@ -6347,7 +6347,7 @@ function Format-EventLogOutput {
 # Change 1-processing: each file a tool is run for judged by the records the
 # tool wrote out (ADR 0009). An event log's records are counted here, from
 # its chunks; a hive's are not, so a hive passes on RECmd's word alone. What
-# is said of the event log format is the knowledge base's at daee857a,
+# is said of the event log format is the knowledge base's at 1c513dcc,
 # research unless marked: some 850 logs up to Windows 11 26H1 and Windows
 # Server 2025.
 
@@ -6548,8 +6548,10 @@ function Find-ConsolePath {
     # The path a console line names, of those with characters outside ASCII
     # (-Patterns: a pattern by path); $null where none fits, or more than one.
     # A tool writes in the code page of its console, and gives a character
-    # that one lacks as '?' or another (run, code page 437), so what stands
-    # for them is not compared, only that it ends no folder. Pure.
+    # that one lacks as '?' or another (the knowledge base at 1c513dcc,
+    # inferred from runs of EvtxECmd 2026.11.0 on Windows 11 25H2, no other
+    # code page tried), so what stands for them is not compared, only that
+    # it ends no folder. Pure.
     param([string]$Line, [hashtable]$Patterns, [string]$Before = '', [string]$After = '')
     $found = @(foreach ($path in $Patterns.Keys) { if ($Line -cmatch ($Before + $Patterns[$path] + $After)) { $path } })
     if ($found.Count -eq 1) { return $found[0] }
@@ -6817,7 +6819,7 @@ function Invoke-ProcessingCheck {
 #region FUNCTIONS: HostFacts
 # Change 1-host-facts: the examined host's facts, from the registry values
 # RECmd gave ($Run.HiveRecords), and a time converted by the host's zone.
-# What each value holds: the knowledge base at daee857a, inferred bar where a
+# What each value holds: the knowledge base at 1c513dcc, inferred bar where a
 # function says otherwise, mostly from Windows 10 and 11 and Windows Server
 # 2022. A fact is a hashtable: Text, what the outputs show; Data, what later
 # steps read, $null where it is not determined; Notes, what goes with it;
