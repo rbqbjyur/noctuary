@@ -5247,6 +5247,8 @@ function Close-ToolRun {
     # runs, records its outcome, closes its console files and its Process
     # object, whichever there are, and writes its "Tool ended" line. Run
     # again after being cut short at any point, it does what was left.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'What each meets is judged by the lines after it, or, of a console file or the Process object, is only that it was closed.')]
     param([hashtable]$Record, [System.Diagnostics.Process]$Process, [object[]]$Copies, [string]$StopCause, [object[]]$ConsoleFiles)
     if ($Record.Outcome -in @('not started', 'running')) {
         # .NET calls first, so that the outcome is kept however the step ends.
@@ -5669,19 +5671,19 @@ function Get-HiveReadingProblem {
     if ($toolRun.Outcome -eq 'not started') { return }
     if ($toolRun.ConsoleComplete -ne $true) { 'RECmd''s console was not copied whole' }
     foreach ($shows in @('processing', 'counts')) {
-        if ($Console.Shown[$shows] -ne 1) { '{0} console lines show ''{1}'', 1 expected' -f $Console.Shown[$shows], $shows }
+        if ($Console.Shown[$shows] -ne 1) { 'console lines that show ''{0}'': {1}, 1 expected' -f $shows, $Console.Shown[$shows] }
     }
     foreach ($shows in @('not processed', 'an error', 'in use')) {
         if ($Console.Shown[$shows] -gt 0) { 'RECmd''s console shows ''{0}'' for the hive' -f $shows }
     }
     if ($Console.NotKnown.Count -gt 0) {
-        'RECmd''s console holds {0} lines not known, so part of the hive may not be read; the first: {1}' -f $Console.NotKnown.Count, $Console.NotKnown[0]
+        'RECmd''s console holds lines not known: {0}, so part of the hive may not be read; the first: {1}' -f $Console.NotKnown.Count, $Console.NotKnown[0]
     }
     if ($null -ne $Console.Hives -and $Console.Hives -ne 1) { '1 hive was given, RECmd counts {0}' -f $Console.Hives }
     if ($null -ne $Console.Rows -and $Console.Rows -ne $Reading.Output.Lines) {
-        'RECmd counts {0} rows, its output holds {1} lines' -f $Console.Rows, $Reading.Output.Lines
+        'rows RECmd counts: {0}, lines in its output: {1}' -f $Console.Rows, $Reading.Output.Lines
     }
-    if ($Reading.Output.Problems.Count -gt 0) { '{0} lines of its output not read' -f $Reading.Output.Problems.Count }
+    if ($Reading.Output.Problems.Count -gt 0) { 'lines of its output not read: {0}' -f $Reading.Output.Problems.Count }
     if (-not $ShownRead) { 'no line of the output shows the hive was read: RECmd passed it over, or takes it for another kind of hive by its header' }
     elseif ($Reading.Output.Reading -eq 'not determined') { 'RECmd''s lines do not show whether the hive was not dirty, replayed or read as it is' }
     elseif ($Reading.Alone -and $Reading.Output.Reading -ne 'unreplayed') { 'read alone, the hive is not shown to be dirty, but its logs were applied before' }
@@ -5988,7 +5990,7 @@ function Invoke-EventLogReading {
         return
     }
     if (-not $Run.Tools.ContainsKey('EvtxECmd')) {
-        Write-RunLogField 'Event logs' ('{0} files, not read: the run goes on without EvtxECmd' -f (Format-Count $files.Count))
+        Write-RunLogField 'Event logs' ('files: {0}, not read: the run goes on without EvtxECmd' -f (Format-Count $files.Count))
         return
     }
     $eventsById = Get-EventToReadById -Events $EventsToRead
@@ -6002,7 +6004,7 @@ function Invoke-EventLogReading {
         Write-RunLogField 'Working folder' $Run.WorkingFolder
     }
     $batches = @(Split-EventLogByFolder -Files $files)
-    Write-RunLogField 'Event logs' ("{0} files, read by EvtxECmd in {1} processes`nevents read: {2}, filtered by {3}" -f
+    Write-RunLogField 'Event logs' ("files: {0}, EvtxECmd processes: {1}`nevents read: {2}, filtered by {3}" -f
         (Format-Count $files.Count), (Format-Count $batches.Count), (Format-EventIdList -EventsById $eventsById), $EventFilterBy)
     Write-RunLogField 'EvtxECmd maps' (Get-MapFolderDescription -MapsFolder $mapsFolder)
 
@@ -6017,7 +6019,7 @@ function Invoke-EventLogReading {
         $Run.EventLogOutputs += $output
         $Run.ToolOutputs += $output.FileOutputs
         $arguments = Get-EvtxECmdArgument -Batch $batch -OutputFolder $outputFolder -OutputName $outputName -MapsFolder $mapsFolder `
-            -FilterBy $EventFilterBy -EventsById $eventsById -DateWindow $Run.DateWindow -HasLibraryFile ($Run.Tools['EvtxECmd']['LibraryFound'] -eq $true)
+            -FilterBy $EventFilterBy -EventsById $eventsById -DateWindow $Run.DateWindow -ClrHeader $Run.Tools['EvtxECmd']['Build']['ClrHeader']
         $consolePath = [System.IO.Path]::Combine($Run.WorkingFolder, ('{0}-{1}' -f $consoleName, $number))
         $toolRun = Invoke-ToolProcess -Run $Run -ToolName 'EvtxECmd' -ProgramPath $programPath -Arguments $arguments `
             -WorkingFolder $Run.WorkingFolder -StandardOutputPath ($consolePath + '-output.txt') -StandardErrorPath ($consolePath + '-error.txt')
@@ -6131,23 +6133,23 @@ function Get-EvtxECmdArgument {
     #   run, read as UTC, the bound itself kept (run). It is read in the
     #   account's culture unless the invariant mode is on: under th-TH every
     #   record was then dropped, exit code 0 (run). That mode is .NET's, so
-    #   --ed is given only to a build with its library file beside it, which
-    #   the .NET 10 build has (whether the .NET Framework one lacks it is
-    #   not stated).
+    #   --ed is given only to the .NET 10 build, told by its program file
+    #   having no CLR header (-ClrHeader, Get-ToolProgramBuild's): a library
+    #   file beside it can be left by another build's zip.
     # - Never --sd: it also drops, unseen, each record whose TimeCreated
     #   could not be read (run), which the date window keeps (ADR 0004: a
     #   tool's filter only where it keeps all that the window keeps). --ed
     #   never drops one (inferred).
     param(
         [hashtable]$Batch, [string]$OutputFolder, [string]$OutputName, [string]$MapsFolder,
-        [string]$FilterBy, [hashtable]$EventsById, [hashtable]$DateWindow, [bool]$HasLibraryFile
+        [string]$FilterBy, [hashtable]$EventsById, [hashtable]$DateWindow, [string]$ClrHeader
     )
     if ($FilterBy -cnotin @('EvtxECmd', 'noctuary')) { throw ('$EventFilterBy is neither EvtxECmd nor noctuary: ''{0}''' -f $FilterBy) }
     if ($null -ne $Batch.Folder) { @('-d', $Batch.Folder, '--dedupe', 'false') } else { @('-f', $Batch.Files[0].ReadPath) }
     @('--json', $OutputFolder, '--jsonf', $OutputName, '--rr', '--co', 'false', '--maps', $MapsFolder)
     if ($FilterBy -ceq 'noctuary') { return }
     @('--inc', (Format-EventIdList -EventsById $EventsById))
-    if ($HasLibraryFile -and $null -ne $DateWindow -and $null -ne $DateWindow.End -and $EventsById.Values -notcontains $false) {
+    if ($ClrHeader -ceq 'none' -and $null -ne $DateWindow -and $null -ne $DateWindow.End -and $EventsById.Values -notcontains $false) {
         @('--ed', $DateWindow.End.ToString('yyyy-MM-dd HH:mm:ss.fffffff', [Globalization.CultureInfo]::InvariantCulture))
     }
 }
@@ -6361,6 +6363,7 @@ function New-FileOutcome {
         File        = $File   # its record in $Run.FilesToRead
         Status      = $null   # PASS, WARN or FAIL (Get-ProcessingStatus)
         RecordsHeld = $null   # an event log's records, by the walk of its chunks; $null where not counted
+        CutRecordNumber = $null # of a cut event log: the RecordNumber of the record it is cut in, where EvtxECmd wrote that out
         Problems    = New-Object 'System.Collections.Generic.List[string]' # any is a FAIL
         PartsRead   = New-Object 'System.Collections.Generic.List[string]' # why it is read in part, or not at all, where that is a WARN
         Notes       = New-Object 'System.Collections.Generic.List[string]' # shown, never graded
@@ -6564,6 +6567,8 @@ function ConvertFrom-EventLogConsole {
     # that name no log, and a count of files that is not the number given.
     # A line belongs to the log it names (by its path as given, else by
     # Find-ConsolePath), else to the one in hand. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseLiteralInitializerForHashtable', '',
+        Justification = 'Paths are told apart by letter case: an ordinal comparer, which @{} has not.')]
     param([string[]]$Lines, [string[]]$Paths, [object[]]$Patterns)
     $unsurePaths = New-Object hashtable -ArgumentList ([System.StringComparer]::Ordinal)
     foreach ($path in $Paths) {
@@ -6599,7 +6604,7 @@ function ConvertFrom-EventLogConsole {
             $log = $null
             $filesLines++
             $files = [long]$Matches['files'].Replace(',', '')
-            if ($files -ne $Paths.Count) { $console.Problems.Add(('{0} event logs were given, EvtxECmd counts {1}' -f $Paths.Count, $files)) }
+            if ($files -ne $Paths.Count) { $console.Problems.Add(('event logs given: {0}, by EvtxECmd''s count: {1}' -f $Paths.Count, $files)) }
             continue
         }
         $named = $log
@@ -6620,7 +6625,7 @@ function ConvertFrom-EventLogConsole {
         $named.NotKnown++
         if ($null -eq $named.FirstNotKnown) { $named.FirstNotKnown = $quoted }
     }
-    if ($filesLines -ne 1) { $console.Problems.Add(('{0} console lines give the number of event logs EvtxECmd read, 1 expected' -f $filesLines)) }
+    if ($filesLines -ne 1) { $console.Problems.Add(('console lines that give the number of event logs EvtxECmd read: {0}, 1 expected' -f $filesLines)) }
     return $console
 }
 
@@ -6646,30 +6651,37 @@ function Add-EventLogOutcome {
         }
     }
     if ($missing -gt 0) {
-        $Outcome.Problems.Add(('{0} of the {1} records it holds were not written out, the first with identifier {2}' -f
+        $Outcome.Problems.Add(('records it holds, not written out: {0} of {1}, the first with identifier {2}' -f
             (Format-Count $missing), (Format-Count $Count.Records), $firstMissing))
     }
     $extra = $FileOutput.LiveLines - ($Count.Records - $missing)
+    $numbersOfNoRecord = @()
     if ($extra -eq 1 -and $Count.CutInRecord) {
+        $left = New-Object 'System.Collections.Generic.HashSet[long]' -ArgumentList (, $FileOutput.LiveNumbers)
+        foreach ($run in $Count.Runs) { for ($i = 0; $i -lt $run.Count; $i++) { $null = $left.Remove($run.First + $i) } }
+        $numbersOfNoRecord = @($left)
+    }
+    if ($numbersOfNoRecord.Count -eq 1) {
         # EvtxECmd reads the bytes missing from a record as zeros and writes
         # it out with no error (run for a cut inside a record).
-        $Outcome.Notes.Add('one line is of the record the file is cut in: its values are not all the record''s own')
+        $Outcome.CutRecordNumber = $numbersOfNoRecord[0]
+        $Outcome.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
     } elseif ($extra -gt 0) {
-        $Outcome.Problems.Add(('{0} lines are of no record its chunks show' -f (Format-Count $extra)))
+        $Outcome.Problems.Add(('lines of no record its chunks show: {0}' -f (Format-Count $extra)))
     }
     if ($null -eq $ConsoleLog -or $ConsoleLog.Counts -ne 1) {
         $Outcome.Problems.Add('EvtxECmd''s console does not give its counts for it once')
     } else {
         if ($ConsoleLog.Included -ne $FileOutput.Lines) {
-            $Outcome.Problems.Add(('EvtxECmd counts {0} records included, its output holds {1} lines of it' -f
+            $Outcome.Problems.Add(('records EvtxECmd counts as included: {0}, lines of it in its output: {1}' -f
                 (Format-Count $ConsoleLog.Included), (Format-Count $FileOutput.Lines)))
         }
-        if ($ConsoleLog.Errors -ne 0) { $Outcome.Problems.Add(('EvtxECmd counts {0} errors' -f (Format-Count $ConsoleLog.Errors))) }
+        if ($ConsoleLog.Errors -ne 0) { $Outcome.Problems.Add(('errors EvtxECmd counts: {0}' -f (Format-Count $ConsoleLog.Errors))) }
         # noctuary leaves records out itself, after EvtxECmd ($EventFilterBy).
-        if ($ConsoleLog.Dropped -ne 0) { $Outcome.Problems.Add(('EvtxECmd counts {0} events it dropped itself' -f (Format-Count $ConsoleLog.Dropped))) }
+        if ($ConsoleLog.Dropped -ne 0) { $Outcome.Problems.Add(('events EvtxECmd counts as dropped by itself: {0}' -f (Format-Count $ConsoleLog.Dropped))) }
     }
     if ($null -ne $ConsoleLog -and $ConsoleLog.NotKnown -gt 0) {
-        $Outcome.Problems.Add(('{0} console lines of EvtxECmd''s that noctuary does not know, the first: {1}' -f
+        $Outcome.Problems.Add(('console lines of EvtxECmd''s that noctuary does not know: {0}, the first: {1}' -f
             (Format-Count $ConsoleLog.NotKnown), $ConsoleLog.FirstNotKnown))
     }
 }
@@ -6710,8 +6722,8 @@ function Add-EventLogOutputOutcome {
     param([hashtable]$Output, $OutcomeByPath, [System.Collections.Generic.List[string]]$RunProblems)
     $shared = New-Object 'System.Collections.Generic.List[string]'
     foreach ($problem in $Output.Problems) { $shared.Add($problem) }
-    if ($Output.Unplaced.Count -gt 0) { $shared.Add(('{0} lines put to no event log, the first: line {1}' -f (Format-Count $Output.Unplaced.Count), $Output.Unplaced[0])) }
-    if ($Output.TimesNotRead -gt 0) { $shared.Add(('{0} records kept, their time not in the form tested' -f (Format-Count $Output.TimesNotRead))) }
+    if ($Output.Unplaced.Count -gt 0) { $shared.Add(('lines put to no event log: {0}, the first: line {1}' -f (Format-Count $Output.Unplaced.Count), $Output.Unplaced[0])) }
+    if ($Output.TimesNotRead -gt 0) { $shared.Add(('records kept, their time not in the form tested: {0}' -f (Format-Count $Output.TimesNotRead))) }
     $paths = @($Output.FileOutputs | ForEach-Object { $_.File.ReadPath })
     $lines = @()
     if ($Output.ToolRun.Outcome -ne 'not started') {
@@ -6739,6 +6751,24 @@ function Add-EventLogOutputOutcome {
         if ($paths.Count -eq 1) { foreach ($problem in $shared) { $outcome.Problems.Add($problem) } }
     }
     if ($paths.Count -ne 1) { foreach ($problem in $shared) { $RunProblems.Add(('{0}: {1}' -f $Output.OutputFile, $problem)) } }
+}
+
+function Remove-CutRecord {
+    # Takes the record a cut event log ends in out of $Run.EventRecords,
+    # where noctuary reads its event: values that may not be the record's own
+    # are never shown as if they were (ADR 0002).
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Changes records in memory; nothing outside them.')]
+    param([hashtable]$Run, [hashtable]$Outcome)
+    for ($i = $Run.EventRecords.Count - 1; $i -ge 0; $i--) {
+        $record = $Run.EventRecords[$i]
+        if (-not [object]::ReferenceEquals($record.File, $Outcome.File) -or $record.Values['RecordNumber'] -ne $Outcome.CutRecordNumber) { continue }
+        if ($record.Values.ContainsKey('Recovered') -or $record.Values['HiddenRecord']) { continue }
+        $Run.EventRecords.RemoveAt($i)
+        foreach ($fileOutput in @($Run.EventLogOutputs | ForEach-Object { $_.FileOutputs })) {
+            if ([object]::ReferenceEquals($fileOutput.File, $Outcome.File)) { $fileOutput.Kept-- }
+        }
+    }
 }
 
 function Format-FileOutcome {
@@ -6791,6 +6821,7 @@ function Invoke-ProcessingCheck {
     foreach ($output in $Run.EventLogOutputs) { Add-EventLogOutputOutcome -Output $output -OutcomeByPath $logOutcomeByPath -RunProblems $runProblems }
     $elapsed.Stop()
     foreach ($outcome in $logOutcomeByPath.Values) {
+        if ($null -ne $outcome.CutRecordNumber) { Remove-CutRecord -Run $Run -Outcome $outcome }
         if ($null -eq $outcome.RecordsHeld -and $outcome.Problems.Count -eq 0) { $outcome.Problems.Add('EvtxECmd was not run on it') }
     }
     foreach ($folder in $Run.Intake.Unlisted) { $runProblems.Add(('a folder that could not be listed, so a file to read may be in it: {0}' -f $folder)) }
@@ -7558,19 +7589,34 @@ function Get-ReasonKind {
 function Group-FileReason {
     # Entries of $Run.Warnings from -Rows, @{ Item; File; Path; Reason } each,
     # a file's together: one entry an Item and kind of reason, however many
-    # files, with their number and the first one's own reason. File: the
-    # file's record, so that one with two such reasons counts once; $null
-    # counts each row. -NamedIn: the record that names the others. Pure.
+    # files, with their number and the first one's own reason. The kinds that
+    # one file alone has are one entry, its path once, each with how many
+    # more reasons of it the file has. File: the file's record, so that one
+    # with two such reasons counts once; $null counts each row. -NamedIn: the
+    # record that names the others. Pure.
     param([object[]]$Rows, [string]$NamedIn)
     $groups = [ordered]@{}
     foreach ($row in $Rows) {
         $key = '{0}|{1}' -f $row.Item, (Get-ReasonKind -Reason $row.Reason)
-        if (-not $groups.Contains($key)) { $groups[$key] = @{ First = $row; LastFile = $row.File; Count = 1 }; continue }
+        if (-not $groups.Contains($key)) { $groups[$key] = @{ First = $row; LastFile = $row.File; Count = 1; Rows = 1 }; continue }
+        $groups[$key].Rows++
         if ($null -eq $row.File -or -not [object]::ReferenceEquals($row.File, $groups[$key].LastFile)) { $groups[$key].Count++ }
         $groups[$key].LastFile = $row.File
     }
-    foreach ($group in $groups.Values) {
-        $value = $group.First.Reason
+    $ofOneFile = @{}   # by Item, then by file: its group, which takes its further ones' reasons
+    $entries = @(foreach ($group in $groups.Values) {
+        $group.Reasons = @($group.First.Reason)
+        if ($group.Count -eq 1 -and $null -ne $group.First.File) {
+            if ($group.Rows -gt 1) { $group.Reasons = @('{0} (and {1} more of this kind)' -f $group.First.Reason, (Format-Count ($group.Rows - 1))) }
+            if (-not $ofOneFile.ContainsKey($group.First.Item)) { $ofOneFile[$group.First.Item] = @{} }
+            $byFile = $ofOneFile[$group.First.Item]
+            if ($byFile.ContainsKey($group.First.File)) { $byFile[$group.First.File].Reasons += $group.Reasons; continue }
+            $byFile[$group.First.File] = $group
+        }
+        $group
+    })
+    foreach ($group in $entries) {
+        $value = $group.Reasons -join '; '
         if ("$($group.First.Path)" -ne '') { $value = '{0}: {1}' -f $group.First.Path, $value }
         if ($group.Count -gt 1) { $value += '; and {0} more of this kind, in {1}' -f (Format-Count ($group.Count - 1)), $NamedIn }
         ConvertTo-WarningEntry -Item $group.First.Item -Value $value -Count $group.Count -RestsOn $NamedIn -Whole $group.First.Path
@@ -7590,8 +7636,8 @@ function Get-ProcessingFailureRow {
     # not that nothing was written out or counted. A hive not staged: not
     # that its logs were not either. A text not known here is kept. Pure.
     param([hashtable]$Run)
-    $follows = '^(?:not read past line 0: |the output file is missing$|0 console lines give the number of event logs |' +
-        'EvtxECmd''s console does not give its counts |[0-9,]+ of the [0-9,]+ records it holds were not written out)'
+    $follows = '^(?:not read past line 0: |the output file is missing$|console lines that give the number of event logs EvtxECmd read: 0,|' +
+        'EvtxECmd''s console does not give its counts |records it holds, not written out: )'
     $notStarted = @(foreach ($output in $Run.EventLogOutputs) {
         if ($null -eq $output['ToolRun'] -or $output.ToolRun.Outcome -ne 'not started') { continue }
         @{ Files = @($output.FileOutputs | ForEach-Object { $_.File }); Prefix = '{0}: ' -f $output.OutputFile; Cause = Get-EvtxECmdRunProblem -ToolRun $output.ToolRun }
@@ -7984,14 +8030,15 @@ function Test-ShellStaysOpen {
     # so that it is not noctuary's to end: -NoExit before the script's name,
     # or no script or command given. -ProcessArguments: the process's
     # arguments, its program first. With no -NoExit they are read from the
-    # left, as powershell.exe reads them, and the first one not in
-    # $ShellStartArguments (-File, -Command, a command given bare, a form not
-    # known) answers no. Pure.
+    # left, as powershell.exe reads them, a slash standing for the dash
+    # (Test-ShellStartedWith), and the first one not in $ShellStartArguments
+    # (-File, -Command, a command given bare, a form not known) answers no.
+    # Pure.
     param([string[]]$ProcessArguments, [string]$ScriptPath)
     if (Test-ShellStartedWith -ProcessArguments $ProcessArguments -ScriptPath $ScriptPath -SwitchName '-NoExit' -ShortestForm '-noe') { return $true }
     $position = 1
     while ($position -lt $ProcessArguments.Count) {
-        $argument = $ProcessArguments[$position]
+        $argument = $ProcessArguments[$position] -replace '^/', '-'
         if (-not $ShellStartArguments.ContainsKey($argument)) { return $false }
         $position += 1 + $ShellStartArguments[$argument]
     }
