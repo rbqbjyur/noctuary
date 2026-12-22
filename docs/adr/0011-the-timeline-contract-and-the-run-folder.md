@@ -248,28 +248,71 @@ searching, not reading, so it takes no time on row heights or colour
   the row's tactics in matrix order, so that the first is not taken for
   it (added 2026-12-22). `Indicator match` names the indicator, or `case
   indicator: <value>`, and is empty where none matched.
-- **Attribution** (added 2026-12-21). An account that the row's own
-  records, or a cross-reference the knowledge base holds, name as
-  having acted is the attribution, definitive, wherever it acted from.
-  A row timed only by a tool's column with no established meaning is
-  the exception: it is `not determined (...)`, never definitive (ADR
-  0001). A failed logon is the requesting account's where that is a
-  person's, neither the host's own nor a system account; else its
-  records are taken as naming none. The account tried is never its
-  attribution. Where none is named and the action came from another
-  host, the attribution is `not determined (...)`, never the accounts
-  active on the examined host, since who acted was on the other host;
-  so too for a failed logon whose records do not say where it came
-  from, and where a record holds values of which the knowledge base
-  does not say whether one names the account. Any other row whose
+- **Attribution** (added 2026-12-21). It answers whom an analyst would
+  put the action down to, in one order for every kind of action: the
+  account its own data names, else the accounts active then, and `not
+  determined (...)` only after both (added 2026-12-22). The action is
+  the act someone is responsible for: for what is set up to run later,
+  its setting up or last change, never its run (added 2026-12-22). An
+  account that the row's own records, or a cross-reference the
+  knowledge base holds, name as having acted is the attribution,
+  definitive, wherever it acted from. A row timed only by a tool's
+  column with no established meaning is the exception: it is `not
+  determined (...)`, never definitive (ADR 0001). A failed logon is the
+  requesting account's where that is a person's, neither the host's own
+  nor a system account; else its records are taken as naming none. The
+  account tried is never its attribution. Where none is named and the
+  action came from another host, the attribution is `not determined
+  (...)`, never the accounts active on the examined host, since who
+  acted was on the other host; so too for a failed logon whose records
+  do not say where it came from. An account whose part in the action
+  the knowledge base does not say is in Details, labelled so, and names
+  nobody (amended 2026-12-22). An account a record gives by its SID
+  alone is written by the name a logon of the same SID in the input
+  gives, else by its SID (added 2026-12-22). Any other row whose
   records name no account is attributed by active window: every account
-  with an active window containing the row's time. A row whose time is
-  of unknown zone is placed among the active windows by its
-  record-written time, where that is UTC, with a caveat; a row that
-  cannot be placed among them is `not determined (...)`. Attribution by
-  active window comes after the noise rules, since the active windows
-  of a logon session whose logon row they drop give none; so no noise
-  rule tests an account attributed that way.
+  with an active window containing the row's time. The accounts of
+  Windows itself (SYSTEM, the service accounts, anonymous logon, the
+  desktop's own) are never put forward that way, since no analyst would
+  put an action down to one for being logged on; where a record names
+  one as acting, it is the attribution as any other (added 2026-12-22).
+  The host's sleep and hibernation are attributed by active window too,
+  those that a lock written with them ended counted as open: the lock
+  shows whose session it was, not who sent the host to sleep (added
+  2026-12-22). A scheduled task's run is put down to whoever created
+  the task or last changed it, in the version that ran: the account the
+  record of that change names, else the accounts active at that change;
+  never the account it ran as, nor those active at the run. Where the
+  change cannot be tied to the run the attribution is `not determined
+  (...)` (added 2026-12-22). A service's start, a start that timed out
+  and a driver's load are likewise put down to whoever installed or
+  last changed the service or driver, never to the accounts active
+  then; no tie to that act is built yet, so each is `not determined
+  (...)` (added 2026-12-22). A service's stop or unexpected end is `not
+  determined (...)` too: its records do not show who or what ended it
+  (added 2026-12-22). So are these, which the system may have carried
+  out by itself, where the records name nobody: a WMI provider's start,
+  PowerShell's engine, providers and runspaces changing state, an
+  application's error or hang and its report, an antimalware scan,
+  detection or failed update, a failed WinRM operation or connection, a
+  synchronisation of the clock or a change of its time zone bias, a
+  wireless network's connection, and an unclean stop of the operating
+  system with the restart after it (added 2026-12-22). Installing,
+  creating, changing or deleting something is an act, put down to the
+  accounts active then where no record names one: antimalware
+  protection turned off is one such (added 2026-12-22). A process keeps
+  the account its record names, and a service or batch logon the
+  account that logged on, until a tie shows who set up the task or
+  service behind it (added 2026-12-22). A row whose time is of unknown
+  zone is placed among the active windows by its record-written time,
+  where that is UTC, with a caveat; a row that cannot be placed among
+  them is `not determined (...)`. Where the host's clock was set back
+  over a row's time and its log does not say which of two times it was,
+  the accounts active at either are named, with a caveat where they
+  differ (added 2026-12-22). Attribution by active window comes after
+  the noise rules, since the active windows of a logon session whose
+  logon row they drop give none; so no noise rule tests an account
+  attributed that way.
 - **Host, where an action crosses hosts** (amended 2026-12-08): the
   source, ` > `, then the destination, the source first whichever side
   is the examined host (with DC01 examined, a logon to it: `WKS01,
@@ -307,8 +350,7 @@ searching, not reading, so it takes no time on row heights or colour
   with a caveat, and a row that crosses no hosts has `not determined
   (...)` (added 2026-12-21). An action touching more than two hosts
   names its source and destination here and the others in Details.
-  Details keeps every value that names a host under its own label, as
-  its record gives it.
+  Details keeps every value that names a host, as its record gives it.
 - **Source** lists each distinct artefact a row rests on once,
   foundational first, joined by `; `: the file by its name where that
   name is unique in the input and the file sits where that artefact
@@ -338,7 +380,7 @@ searching, not reading, so it takes no time on row heights or colour
   the time's own date, as the knowledge base states they are read, and
   `Time (host local)` from UTC the same way, never by the bias in force
   when the host was collected; its caveat names what the conversion
-  rested on, the value as written kept in Details under its time label;
+  rested on, the value as written kept in Details;
   a time in an hour a clock change repeats or skips says so (amended
   2026-12-16: the method was not named). Rows are sorted by row time,
   then Source, then Details, each compared as text by its UTF-16 code
@@ -346,21 +388,34 @@ searching, not reading, so it takes no time on row heights or colour
   runs over the same input write the same order. A row's time is the
   action's time where a field of its record holds it, else the record's
   own time, and the date window compares that same time.
+- **Labels** (added 2026-12-22). A value is as its source wrote it; what
+  it is called is noctuary's own wherever the source's field name is
+  inaccurate, vague or open to two readings: the words an analyst would
+  use for what the value is in that action. The account a scheduled task
+  runs as is `Runs as`, where Windows writes `UserContext` for a task
+  created and `UserName` for one changed; the times other records of the
+  action were written are `Record written`. A label says no more than
+  the knowledge base holds of the field: an account whose part is not
+  known is labelled as one given, never as one that acted. A field
+  noctuary has no label for keeps its own name. `Time label` alone names
+  the tool and its column, since it says where the row's time was read.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
-  what happened on that line. Details gives values of one line first,
-  as `Label: value`, the most telling first, since the grid shows only
-  the first line; then each value of several lines, those under five
-  lines before longer ones, as `Label:` on a line of its own followed
-  by the value's lines as written, with a blank line before the next
-  such value; within each of the two groups, the most telling first. A
-  line break that ends a Details value adds no line in the CSV and ODS.
-  In every other cell a line break inside a value is written as its
-  control pictures, CR as U+240D and LF as U+240A (added 2026-12-21).
-  In the CSV and ODS, a lone CR, and any other control character below
-  U+0020 bar tab and LF, is written as its control picture (U+2400 plus
-  its code); the JSON Lines form keeps the exact value, a line break
-  that ends it included, as does the native output.
+  what happened on that line, a value longer than 300 characters cut
+  there and ending in `...`, its whole in Details (added 2026-12-22).
+  Details gives values of one line first, as `Label: value`, the most
+  telling first, since the grid shows only the first line; then each
+  value of several lines, those under five lines before longer ones, as
+  `Label:` on a line of its own followed by the value's lines as
+  written, with a blank line before the next such value; within each of
+  the two groups, the most telling first. A line break that ends a
+  Details value adds no line in the CSV and ODS. In every other cell a
+  line break inside a value is written as its control pictures, CR as
+  U+240D and LF as U+240A (added 2026-12-21). In the CSV and ODS, a
+  lone CR, and any other control character below U+0020 bar tab and LF,
+  is written as its control picture (U+2400 plus its code); the JSON
+  Lines form keeps the exact value, a line break that ends it included,
+  as does the native output.
 - **What a run writes.** The timeline, the noise file, the accounts
   output, the accounts noise file and the overview, each in up to three
   formats. The two noise files have one more column than the timeline
@@ -377,9 +432,10 @@ searching, not reading, so it takes no time on row heights or colour
     value), several values as arrays, `Host` as an array of sides (one
     for a row on the examined host alone, source then destination for
     a crossing, each as the CSV writes it; amended 2026-12-08), Details
-    as an ordered list of label and value, and `Records`, each source
-    record's place in the tool output (its file relative to the run
-    folder, and its line, row or item).
+    as an ordered list of label, value, the source's own field name and
+    its kind of record (the last two added 2026-12-22), and `Records`,
+    each source record's place in the tool output (its file relative to
+    the run folder, and its line, row or item).
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline
     and Accounts; `<host>_noise.ods`, sheets Noise and Accounts noise.
     Each line of Details is its own paragraph, and a tab written as
@@ -447,19 +503,23 @@ searching, not reading, so it takes no time on row heights or colour
   attribution, saying so; likewise with no opening record. A resume
   reopens the active windows the sleep closed, not one locked or
   disconnected before it. At a boot, with no stop shown before it, a
-  caveat says that the active window's own end is not recorded. Every
-  logon session opens active windows. The logon records written beside
-  a reconnect, a switch back or an unlock begin no logon session, and
-  nor does a logon whose logon ID recurs from one session to the next,
-  so that no end can be tied to it; each keeps its row. A lock,
-  disconnect, switch away or user-initiated logoff that names one of a
-  pair of linked logons closes the active windows of both. Where the
-  input holds no record of a lock or an unlock, the overview says once
-  that an active window may run through a lock (added 2026-12-21).
-  Where a noise rule drops a logon session's logon row, its active
-  windows go to the accounts noise file instead and give no row
-  attribution by active window; definitive attribution is unaffected,
-  and a row with an indicator match is never dropped.
+  caveat says that the active window's own end is not recorded. A crash
+  is recorded at the next start, and its row's caveat on its time says
+  that it came before then. Every logon session opens active windows,
+  bar those of Windows' own accounts, told by their SID (amended
+  2026-12-22). The logon records written beside a reconnect, a switch
+  back or an unlock begin no logon session, and nor does a logon whose
+  logon ID recurs from one session to the next, so that no end can be
+  tied to it; each keeps its row. A
+  lock, disconnect, switch away or user-initiated logoff that names one
+  of a pair of linked logons closes the active windows of both. Where
+  the input holds no record of a lock or an unlock, the overview says
+  once that an active window may run through a lock (added 2026-12-21),
+  and likewise for a disconnect (added 2026-12-22). Where a noise rule
+  drops a logon session's logon row, its active windows go to the
+  accounts noise file instead and give no row attribution by active
+  window; definitive attribution is unaffected, and a row with an
+  indicator match is never dropped.
 - **The contract**: the column names and their order, every format
   above, the JSON Lines keys, the file names and the noise files' rule
   column. A new column is a minor release and goes before Source; a
