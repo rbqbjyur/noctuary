@@ -677,7 +677,10 @@ $HiveBatchEntries = @(
 # over prints none. Every line that hives with no known damage gave is here,
 # as 170 kept batch runs and the stage's own printed them (run, 2026.11.0),
 # so that any other is a problem: of a cut or damaged hive RECmd prints lines
-# of many forms, and exits 0.
+# of many forms, and exits 0. They come on standard output, warnings and
+# errors too: of the runs whose standard error was looked at, only one that an
+# exception ended wrote there (run, 2026.11.0). It is read all the same, by
+# this one table.
 # Known lines alone never show a hive whole, only that RECmd reported no
 # damage: it passes over a page whose bin size is 0 with no line, and checks
 # no checksum of what the bins hold (inferred, its code), and a value whose
@@ -1074,7 +1077,7 @@ $KnowledgeGaps = @(
         Grade   = $null
         Scope   = 'RECmd 2026.11.0; open question, to be settled by a workshop; the missing root''s case: inferred from the code, not run'
         RestsOn = 'knowledge base'
-        Gap     = 'Whether a hive with a key record or subkey list missing, a value list too short or a broken root key is counted, and its rows and exit code, is an open question (of the last the code alone says that it is counted), as it is for a bad cell in a hive read under -f whose sequence numbers are equal; for a hive cut or zeroed in part it is held by runs. Default: Processing FAIL for a hive of which RECmd prints a line noctuary does not know on standard output, whether RECmd counts it or not'
+        Gap     = 'Whether a hive with a key record or subkey list missing, a value list too short or a broken root key is counted, and its rows and exit code, is an open question (of the last the code alone says that it is counted), as it is for a bad cell in a hive read under -f whose sequence numbers are equal; for a hive cut or zeroed in part it is held by runs. Default: Processing FAIL for a hive of which RECmd prints a line noctuary does not know, whether RECmd counts it or not'
     }
     @{
         Item    = 'recmdrun-batch-json-generated-members'
@@ -5789,7 +5792,9 @@ function Complete-HiveReading {
     $Run.ToolOutputs += $Reading.Output
     Read-HiveOutput -Run $Run -Reading $Reading
     $consoleLines = @()
-    if ($Reading.ToolRun.Outcome -ne 'not started') { $consoleLines = [System.IO.File]::ReadAllLines($Reading.ToolRun.StandardOutputPath) }
+    if ($Reading.ToolRun.Outcome -ne 'not started') {
+        $consoleLines = @(foreach ($path in @($Reading.ToolRun.StandardOutputPath, $Reading.ToolRun.StandardErrorPath)) { [System.IO.File]::ReadAllLines($path) })
+    }
     $console = ConvertFrom-HiveConsole -Lines $consoleLines -Patterns $HiveConsoleLines
     $kind = $Reading.HivePath.Substring($Reading.HivePath.LastIndexOf('\') + 1)
     $shownRead = @($Reading.Records | Where-Object { $_.Values['Category'] -ceq $HiveReadFact -and $_.Values['HiveType'] -eq $kind }).Count -gt 0
