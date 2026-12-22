@@ -213,13 +213,15 @@ $ExitCodes = @{ PASS = 0; WARN = 1; FAIL = 2; STOPPED = 3 }
 
 # The arguments an interactive powershell.exe is started with, each with the
 # number of values that follow it: the names its -? lists (Windows PowerShell
-# 5.1), and the short forms -nop, -ep and -exec. Read by Test-ShellStaysOpen
-# alone, for a shell started without -NoExit. A form not listed here counts
-# as a process that ends with the run, so that an interrupted run never
-# leaves its caller an exit code of 0. No shape in $TableShapes, as
-# $ExitCodes has none: the exit path reads it, and its Pester tests check it.
+# 5.1), and the short forms -nop, -noe, -ep and -exec. Read by
+# Test-ShellStartedWith, to tell a value from a command given bare, and by
+# Test-ShellStaysOpen, for a shell started without -NoExit: there, a form not
+# listed here counts as a process that ends with the run, so that an
+# interrupted run never leaves its caller an exit code of 0. No shape in
+# $TableShapes, as $ExitCodes has none: the exit path reads it, and its Pester
+# tests check it.
 $ShellStartArguments = @{
-    '-NoLogo' = 0; '-NoProfile' = 0; '-nop' = 0; '-NonInteractive' = 0; '-Sta' = 0; '-Mta' = 0
+    '-NoExit' = 0; '-noe' = 0; '-NoLogo' = 0; '-NoProfile' = 0; '-nop' = 0; '-NonInteractive' = 0; '-Sta' = 0; '-Mta' = 0
     '-ExecutionPolicy' = 1; '-ep' = 1; '-exec' = 1; '-Version' = 1; '-WindowStyle' = 1; '-InputFormat' = 1
     '-OutputFormat' = 1; '-PSConsoleFile' = 1; '-ConfigurationName' = 1; '-WorkingDirectory' = 1
 }
@@ -995,11 +997,26 @@ function Get-ErrorMessage {
     # line feed alone is this script's own layout of a cause, and stays.
     # -Exception is untyped, and its type looked at only where it wraps
     # another, so that the exit path can call this in any language mode. Pure.
-    param($Exception)
+    # -AsWritten: every line break left in.
+    param($Exception, [switch]$AsWritten)
     while ($null -ne $Exception.InnerException -and $Exception -is [System.Management.Automation.ExtendedTypeSystemException]) {
         $Exception = $Exception.InnerException
     }
+    if ($AsWritten) { return $Exception.Message.Trim() }
     return ($Exception.Message -replace '\s*\r\s*', ' ').Trim()
+}
+
+function Get-EvidenceErrorMessage {
+    # Get-ErrorMessage for an error that can quote the collection's own text:
+    # one line whatever that text holds, each control character bar a tab
+    # written as its control picture (U+2400 plus its code), as in the
+    # timeline's cells (ADR 0011). A line break of Windows' own is written so
+    # too, since the two cannot be told apart. Pure.
+    param($Exception)
+    $characters = foreach ($character in (Get-ErrorMessage $Exception -AsWritten).ToCharArray()) {
+        if ([int]$character -lt 0x20 -and [int]$character -ne 9) { [char](0x2400 + [int]$character) } else { $character }
+    }
+    return (-join $characters)
 }
 #endregion FUNCTIONS: Messages
 
@@ -1755,6 +1772,8 @@ function Get-CompiledHelperType {
 
 function New-ZipPartStream {
     # The compiled ZipPartStream over the zip parts given, in order.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a stream that reads; changes nothing outside it.')]
     param([string[]]$Paths)
     return (New-Object -TypeName (Get-CompiledHelperType -Name 'ZipPartStream').FullName -ArgumentList (, [string[]]$Paths))
 }
@@ -2238,14 +2257,41 @@ function Get-NobodyToAnswerCause {
 
 function Test-ShellStartedWith {
     # Whether a powershell.exe was started with a switch of its own
-    # (-SwitchName), whole or cut short to -ShortestForm at the least. Every
-    # argument before the one that names the script is looked at, since those
-    # after it are the script's; none has to be known. Pure.
+    # (-SwitchName), whole or cut short to -ShortestForm at the least. The
+    # shell's own arguments end at the first -File or -Command, short forms
+    # included, or at a command given bare; what follows is the script's, or
+    # its caller's. They go on after -EncodedCommand and its value, and a
+    # slash stands for the dash (seen on 5.1). An argument with neither is
+    # the value of the switch before it, as $ShellStartArguments lists it,
+    # whole or cut short; one after a form that is neither is a value unless it
+    # names the script.
+    # Pure, with no .NET call, so that the exit path can call it in any
+    # language mode.
     param([string[]]$ProcessArguments, [string]$ScriptPath, [string]$SwitchName, [string]$ShortestForm)
-    $scriptFileName = [System.IO.Path]::GetFileName($ScriptPath)
+    $scriptFileName = @($ScriptPath -split '[\\/]')[-1]
+    $valuesToCome = 0   # of the switch before; $null where it is not listed
     foreach ($argument in ($ProcessArguments | Select-Object -Skip 1)) {
-        if ($argument.IndexOf($scriptFileName, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $false }
+        if ($valuesToCome -gt 0) { $valuesToCome--; continue }
+        $argument = $argument -replace '^/', '-'
+        if ($argument -notlike '-*') {
+            if ($null -ne $valuesToCome -or $argument.IndexOf($scriptFileName, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $false }
+            $valuesToCome = 0
+            continue
+        }
+        if ($argument -eq '-ec' -or ($argument.Length -ge 2 -and '-EncodedCommand'.StartsWith($argument, [StringComparison]::OrdinalIgnoreCase))) {
+            $valuesToCome = 1
+            continue
+        }
+        foreach ($name in @('-File', '-Command')) {
+            if ($argument.Length -ge 2 -and $name.StartsWith($argument, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+        }
         if ($argument.Length -ge $ShortestForm.Length -and $SwitchName.StartsWith($argument, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        $valuesToCome = $ShellStartArguments[$argument]
+        if ($null -eq $valuesToCome) {
+            $counts = @($ShellStartArguments.Keys | Where-Object { $_.StartsWith($argument, [StringComparison]::OrdinalIgnoreCase) } |
+                ForEach-Object { $ShellStartArguments[$_] } | Select-Object -Unique)
+            if ($counts.Count -eq 1) { $valuesToCome = $counts[0] }
+        }
     }
     return $false
 }
@@ -2507,6 +2553,8 @@ function Restore-QuickEdit {
     # question, and as the run ends (Complete-Run, which every ending goes
     # through). Never throws. The mode is forgotten last, so that where an
     # interruption cuts this short, the ending that follows it restores it.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'A run log that cannot be written is told of as its ending is written.')]
     param([hashtable]$Run)
     if ($null -eq $Run.ConsoleModeFound) { return }
     try {
@@ -2837,6 +2885,8 @@ function ConvertTo-ExtendedLengthPath {
 
 function New-NotReadRow {
     # A row of not-read.csv: what was found and not read, and why.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([string]$Path, [string]$Reason, [string]$SourcePath = 'not determined (not read)',
         [string]$Artefact = 'not determined (not read)')
     return @{ Path = $Path; SourcePath = $SourcePath; Artefact = $Artefact; Reason = $Reason }
@@ -3561,7 +3611,7 @@ function ConvertFrom-UploadRecordText {
             $name = @(Get-JsonField $record '_Components') -join '/'
             if ($rows.ContainsKey($name)) { $rows[$name] = @($rows[$name]) + $row } else { $rows[$name] = @($row) }
         } catch {
-            $problems += ('uploads.json line {0} could not be read: {1}' -f $lineNumber, (Get-ErrorMessage $_.Exception))
+            $problems += ('uploads.json line {0} could not be read: {1}' -f $lineNumber, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
     return @{ Rows = $rows; Problems = $problems }
@@ -3918,6 +3968,8 @@ function Invoke-FileChoice {
 function New-Crc32Stream {
     # The compiled Crc32Stream over a stream: reads it, and keeps the CRC-32
     # of what was read.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a stream that reads; changes nothing outside it.')]
     param([System.IO.Stream]$Source)
     $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq 'Crc32Stream' })[0]
     $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
@@ -4106,14 +4158,14 @@ function Read-UploadRecord {
             $records.Rows = $uploads.Rows
             $records.Problems += $uploads.Problems
         } catch {
-            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, (Get-ErrorMessage $_.Exception))
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
     if ($null -ne $CollectorRecords.Log) {
         try {
             $records.PaddingMessages = @(Select-PaddingLogMessage -Text (Read-InputText -Source $Source -File $CollectorRecords.Log))
         } catch {
-            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Log.Path, (Get-ErrorMessage $_.Exception))
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Log.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
     return $records
@@ -4130,7 +4182,7 @@ function Get-FileDecision {
             $ranges = ConvertFrom-RangeIndexText -Text (Read-InputText -Source $Source -File $File.Index)
         } catch {
             return @{ Action = 'not staged'; Cut = $false; StoredLength = $File.Length; WholeLength = $null
-                Reason = 'stored by ranges, and its index cannot be followed: {0}' -f (Get-ErrorMessage $_.Exception) }
+                Reason = 'stored by ranges, and its index cannot be followed: {0}' -f (Get-EvidenceErrorMessage $_.Exception) }
         }
     } elseif ($File.Beside -or -not $Source.Intake.Recognised) {
         return @{ Action = 'read as stored'; Cut = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
@@ -4743,6 +4795,8 @@ function New-ToolStartInfo {
     # its own console (so a Ctrl+C reaches noctuary alone, which stops it),
     # its standard output and error to pipes, and $ToolEnvironment over
     # noctuary's own environment.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes an object in memory; starts nothing.')]
     param([string]$ProgramPath, [string]$ArgumentLine, [string]$WorkingFolder)
     $startInfo = New-Object System.Diagnostics.ProcessStartInfo
     $startInfo.FileName = $ProgramPath
@@ -4774,6 +4828,8 @@ function Invoke-ToolProcess {
     # error, a throw from -BetweenWaits, the run stopped by Ctrl+C), finally
     # stops a tool still running and records its outcome; a throw goes on to
     # the caller. The callers are 1-evtx-run's and 1-recmd's.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'Each is in the finally that ends the tool: what it meets is judged by the lines after it.')]
     param(
         [hashtable]$Run, [string]$ToolName, [string]$ProgramPath, [string[]]$Arguments,
         [string]$WorkingFolder, [string]$StandardOutputPath, [string]$StandardErrorPath,
@@ -5166,11 +5222,14 @@ function Set-InterruptedExitCode {
     # SetShouldExit ends the process with the code given, a shell included,
     # so it is not called where the shell stays open, nor in a host other
     # than powershell.exe's own console (the ISE, an editor's), whose process
-    # is never noctuary's to end; $LASTEXITCODE is set in every case.
+    # is never noctuary's to end; $LASTEXITCODE is set in every case. Only
+    # FullLanguage allows these calls: a run interrupted before it is refused
+    # for its language mode ends without them.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Sets the exit code of a run already ending; there is nothing to confirm.')]
     param([int]$ExitCode, [string]$ScriptPath)
     $global:LASTEXITCODE = $ExitCode
+    if ($ExecutionContext.SessionState.LanguageMode -ne 'FullLanguage') { return }
     if ($Host.Name -eq 'ConsoleHost' -and -not (Test-ShellStaysOpen -ProcessArguments ([System.Environment]::GetCommandLineArgs()) -ScriptPath $ScriptPath)) {
         $Host.SetShouldExit($ExitCode)
     }
