@@ -149,10 +149,12 @@ cannot be filled says so. The rule itself is unchanged.
   result block gives the graded lines first, then information lines
   for the host with its host basis, the knowledge gaps and the caveats.
   The Warnings section lists each caveat with its row count, host bases
-  that differ, an event log with no record of the analyser's events,
-  each descriptor stand-in in use (its row count also on the
+  that differ, each descriptor stand-in in use (its row count also on the
   knowledge-gaps information line), and the other entries decided for
-  intake; the overview lists the rest. A Warnings entry never changes the verdict.
+  intake; the overview lists the rest. An event log with no record of the
+  analyser's events is named in the run log, not in Warnings: most event
+  logs of a host hold none (amended 2026-12-22). A Warnings entry never
+  changes the verdict.
   Just before the result block, in every mode, the console gives the
   run's counts as the overview counts them: the timeline's rows, the
   rows with an indicator match and the rows at each criticality level; they are

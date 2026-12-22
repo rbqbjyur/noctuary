@@ -5,7 +5,7 @@
 <#
 .SYNOPSIS
     noctuary 2.0.0-dev: the triage analyser's command line, input listing,
-    intake check, tool lookup and staging. It analyses nothing yet.
+    intake check, tool runs and verdict. It writes no timeline yet.
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode and that each
     of the script's tables has its shape, reads its command line and the
@@ -39,9 +39,17 @@
 
     The tools are run, what they write is kept in the run folder, and
     run.log judges each file by it. Not in this build: a timeline or any
-    other output, the verdict's grading. No run is graded PASS yet: one
-    that completes ends FAIL, since a verdict nothing supports is never a
-    PASS.
+    other output.
+
+    The verdict is the worse of two checks. Intake: PASS where a zip matches
+    its reference hash, WARN where the input has none, the check was skipped
+    or loose files were read from beside the zip, FAIL on a mismatch.
+    Processing: PASS where every record of each event log was written out and
+    RECmd reported no damage in a hive, WARN where a file was read in part or
+    a tool gone without, FAIL otherwise. It says nothing of what the input
+    lacks: the Warnings, before the result, name that, with each file or
+    check that is no PASS. The console and run.log end with the same Warnings
+    and result.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     asks for the input (a path, in double quotes or not) and the date
@@ -211,6 +219,8 @@ $NoctuaryVersion = '2.0.0-dev'
 # statuses, PASS < WARN < FAIL: the worst status is the one with the
 # highest code (Get-RunOutcome).
 $ExitCodes = @{ PASS = 0; WARN = 1; FAIL = 2; STOPPED = 3 }
+# The console's colour for each status word; NOT RUN has none.
+$StatusColours = @{ PASS = 'Green'; WARN = 'Yellow'; FAIL = 'Red'; STOPPED = 'Red'; INFO = 'Cyan' }
 
 # The arguments an interactive powershell.exe is started with, each with the
 # number of values that follow it: the names its -? lists (Windows PowerShell
@@ -329,6 +339,11 @@ $TableShapes = @{
     HostRoles = @{
         Form   = 'hashtable'
         Fields = @{ WinNT = 'string'; LanmanNT = 'string'; ServerNT = 'string' }
+    }
+    # Change 1-verdict
+    StatusColours = @{
+        Form   = 'hashtable'
+        Fields = @{ PASS = 'string'; WARN = 'string'; FAIL = 'string'; STOPPED = 'string'; INFO = 'string' }
     }
 }
 
@@ -749,7 +764,8 @@ $EventLogConsoleLines = @(
     @{ Shows = 'no loss'; Pattern = '^A map for event id .+ already exists\. Map .+ will be skipped' }
     @{ Shows = 'no loss'; Pattern = '^Files with errors$' }   # each is named by a line of its own, which fails it
 )
-# How many of one file's problems run.log names before "and <n> more".
+# How many of one file's problems run.log names before "and <n> more", bar
+# the first of each further kind, named too (Format-FileOutcome).
 $ProcessingProblemsShown = 5
 
 # Change 1-host-facts.
@@ -1216,11 +1232,34 @@ function Write-ConsoleLine {
     Write-Host $Text
 }
 
+function Write-ConsoleStatusLine {
+    # One line on the console, the status it starts with in its colour
+    # ($StatusColours): the verdict's, a check's row, a Warnings entry's.
+    # Plain where NO_COLOR is set, and where the output is redirected, since
+    # Write-Host's colour is the console's own and never text. Plain too where
+    # the table gives no colour Write-Host takes: a run's end is printed here.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
+        Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
+    param([string]$Text)
+    if ($env:NO_COLOR -or $Text -cnotmatch '^(?<before>  RESULT: |    \|-[^:]+: |  )(?<status>PASS|WARN|FAIL|STOPPED|INFO)(?<after>\W.*)$') {
+        Write-ConsoleLine $Text
+        return
+    }
+    $parts = $Matches
+    Write-Host $parts['before'] -NoNewline
+    try {
+        Write-Host $parts['status'] -NoNewline -ForegroundColor $StatusColours[$parts['status']]
+    } catch {
+        Write-Host $parts['status'] -NoNewline
+    }
+    Write-Host $parts['after']
+}
+
 function Write-ConsoleField {
     # A "label : value" line on the console; a value's further lines
     # indented under it.
-    param([string]$Label, [string]$Value)
-    foreach ($line in (Format-FieldLine -Label $Label -Value $Value)) { Write-ConsoleLine $line }
+    param([string]$Label, [string]$Value, [int]$LabelWidth = $FieldLabelWidth)
+    foreach ($line in (Format-FieldLine -Label $Label -Value $Value -LabelWidth $LabelWidth)) { Write-ConsoleLine $line }
 }
 
 function Write-RunLogLine {
@@ -1240,13 +1279,13 @@ function Write-RunLogField {
 }
 
 function Format-FieldLine {
-    # The lines of "label : value": the label padded to $FieldLabelWidth,
-    # each further line of the value one column right of where it starts.
-    param([string]$Label, [string]$Value)
+    # The lines of "label : value": the label padded to -LabelWidth, each
+    # further line of the value one column right of where it starts.
+    param([string]$Label, [string]$Value, [int]$LabelWidth = $FieldLabelWidth)
     $valueLines = @($Value -split "`n")
-    $lines = @($Label.PadRight($FieldLabelWidth) + ' : ' + $valueLines[0])
+    $lines = @($Label.PadRight($LabelWidth) + ' : ' + $valueLines[0])
     foreach ($valueLine in ($valueLines | Select-Object -Skip 1)) {
-        $lines += (' ' * ($FieldLabelWidth + 4)) + $valueLine
+        $lines += (' ' * ($LabelWidth + 4)) + $valueLine
     }
     return $lines
 }
@@ -1286,6 +1325,13 @@ function ConvertTo-OneLineText {
     }
     return (-join $characters)
 }
+
+function ConvertTo-UnbrokenText {
+    # A text of this script's own without the line breaks it is laid out
+    # with, for a place that wraps it itself. Pure.
+    param([string]$Text)
+    return ($Text -replace ' *\n *', ' ')
+}
 #endregion FUNCTIONS: Messages
 
 #region FUNCTIONS: Run
@@ -1306,7 +1352,6 @@ function New-RunState {
         ScriptSha256  = $null       # this script's own SHA-256, lower-case hex
         OutputParent  = $null       # the folder the run folder is made in
         Folder        = $null       # the run folder, once made
-        CheckStatuses = @()         # each check's PASS, WARN or FAIL; in this build only a mismatch's FAIL
         StopStep      = $null       # where a run that stopped stopped
         StopCause     = $null       # why: the error's message
         StopLine      = $null       # the script line the error came from; 0 where no error stopped it
@@ -1358,10 +1403,14 @@ function New-RunState {
         # Change 1-processing
         FileOutcomes  = @()         # each file a tool is run for, judged (New-FileOutcome)
         ProcessingProblems = @()    # what fails Processing and is put to no one file, a line each
-        ProcessingStatus = $null    # Processing's PASS, WARN or FAIL; not in CheckStatuses, where a run whose
-                                    # intake is WARN would then end PASS (change 1-verdict joins the two)
+        ProcessingStatus = $null    # the files' PASS, WARN or FAIL, which Processing's grade rests on
         # Change 1-host-facts
         HostFacts     = $null       # the examined host's facts (Get-HostFactSet), once stated
+        # Change 1-verdict
+        IntakeGrade   = $null       # Intake's grade (New-CheckGrade), once graded
+        ProcessingGrade = $null     # Processing's grade, the same
+        Warnings      = @()         # the one list of Warnings, the console's and the overview's: @{ Item; Value; Count; RestsOn }, and Whole
+                                    # (ConvertTo-WarningEntry); stage 1's entries (Get-StageWarning), later ones added with +=
     }
 }
 
@@ -1371,8 +1420,8 @@ function Invoke-RunStep {
     # pipeline is discarded, so that nothing reaches the console unformatted.
     # Once a step has set $Run.LaterStepsNotRunCause (the input does not
     # match its reference hash: FAIL, not STOPPED, ADR 0003), no later step
-    # runs: each is named in run.log instead. -EndsRun: the step that ends
-    # the run and gives its exit code, which runs all the same.
+    # runs: each is named in run.log instead. -EndsRun: a step the run's end
+    # needs, its grading or the ending itself, which runs all the same.
     param([string]$Step, [scriptblock]$Action, [switch]$EndsRun)
     if ($null -ne $script:Run.LaterStepsNotRunCause -and -not $EndsRun) {
         Write-RunLogField 'Not run' ('{0}: {1}' -f $Step, $script:Run.LaterStepsNotRunCause)
@@ -2083,6 +2132,7 @@ function Read-CommandLine {
     # (Assert-InputLocation), the other parameters' values by the steps that
     # use them ($CommandLineParameters, CheckedBy).
     param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters)
+    Write-ConsoleOpening   # before a prompted run's questions
     $callerDefaults = Get-CallerParameterDefault
     $Run.CallerParameterDefaults = @(Format-ParameterDefault -Defaults $callerDefaults)
     # A variable of the script's own scope hides the caller's from every
@@ -3008,9 +3058,11 @@ function Write-RunRecord {
     Write-RunLogField 'Knowledge base' ('{0} ({1}, {2})' -f $KnowledgePointInTime['Commit'],
         $KnowledgePointInTime['Build'], $KnowledgePointInTime['Grading'])
     Write-RunLogField 'Started' (Format-UtcTime $Run.StartUtc)
-    Write-RunLogField 'Account' ([System.Security.Principal.WindowsIdentity]::GetCurrent().Name)
+    $account = Get-RunAccount
+    Write-RunLogField 'Account' $account
     Write-RunLogField 'Machine' ([System.Environment]::MachineName)
-    Write-RunLogField 'OS' (Get-OperatingSystemName)
+    $operatingSystem = Get-OperatingSystemName
+    Write-RunLogField 'OS' $operatingSystem
     Write-RunLogField 'PowerShell' ('{0} {1}' -f $PSVersionTable.PSEdition, $PSVersionTable.PSVersion)
     Write-RunLogField 'Language mode' ([string]$ExecutionContext.SessionState.LanguageMode)
     Write-RunLogField 'Output parent' $Run.OutputParent
@@ -3028,6 +3080,7 @@ function Write-RunRecord {
     if ($null -ne $Run.CaseIndicators) { Write-RunLogField 'Case indicators' ('{0} values read' -f $Run.CaseIndicators.Count) }
     foreach ($field in $Run.FieldsBeforeRunLog) { Write-RunLogField $field.Label $field.Value }
     Write-RunLogField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
+    Write-ConsoleHeader -Run $Run -OperatingSystem $operatingSystem -Account $account -Mode $mode
 }
 
 function Format-RunArgument {
@@ -3630,7 +3683,6 @@ function Invoke-IntakeCheck {
     $Run.IntakeCheck = Get-IntakeCheck -Intake $Run.Intake -Skip $skip
     Write-IntakeCheckRecord -IntakeCheck $Run.IntakeCheck -Intake $Run.Intake
     if ($Run.IntakeCheck.Result -ceq 'mismatch') {
-        $Run.CheckStatuses += 'FAIL'
         $Run.LaterStepsNotRunCause = 'the input failed the intake check'
     }
 }
@@ -6691,14 +6743,24 @@ function Add-EventLogOutputOutcome {
 
 function Format-FileOutcome {
     # The run log's lines on one file: its status and path, then what it
-    # rests on, the first -ProblemsShown of its problems. Pure.
+    # rests on, the first -ProblemsShown of its problems and, past them, the
+    # first of each kind not named yet: the Warnings group the files by kind
+    # and leave the other files' names to run.log (Group-FileReason). Pure.
     param([hashtable]$Outcome, [int]$ProblemsShown)
     '{0}  {1}' -f $Outcome.Status, $Outcome.File.InputPath
     if ($Outcome.Status -eq 'PASS' -and $Outcome.File.Role -eq 'hive') { 'RECmd reported no damage' }
     elseif ($Outcome.Status -eq 'PASS') { 'records held: {0}, each written out' -f (Format-Count $Outcome.RecordsHeld) }
     elseif ($null -ne $Outcome.RecordsHeld) { 'records found in it: {0}' -f (Format-Count $Outcome.RecordsHeld) }
-    $Outcome.Problems | Select-Object -First $ProblemsShown | ForEach-Object { 'problem: {0}' -f $_ }
-    if ($Outcome.Problems.Count -gt $ProblemsShown) { 'and {0} more' -f (Format-Count ($Outcome.Problems.Count - $ProblemsShown)) }
+    $kinds = @{}
+    $named = 0
+    foreach ($problem in $Outcome.Problems) {
+        $kind = Get-ReasonKind -Reason $problem
+        if ($named -ge $ProblemsShown -and $kinds.ContainsKey($kind)) { continue }
+        $kinds[$kind] = $true
+        $named++
+        'problem: {0}' -f $problem
+    }
+    if ($Outcome.Problems.Count -gt $named) { 'and {0} more' -f (Format-Count ($Outcome.Problems.Count - $named)) }
     foreach ($part in $Outcome.PartsRead) { 'part read: {0}' -f $part }
     foreach ($note in $Outcome.Notes) { 'note: {0}' -f $note }
 }
@@ -7346,79 +7408,557 @@ function Write-HostFactRecord {
 #endregion FUNCTIONS: HostFacts
 
 #region FUNCTIONS: Verdict
-# Change 1-verdict: the checks, the frame and the result block.
+# Change 1-verdict. First "The grading": the run's two checks, each with a
+# status of its own (ADR 0003), and the one list of Warnings. Then "The
+# frame": the console's opening, the Warnings section and the result block,
+# which ends run.log too. All that the end of a run calls is written to run
+# in any language mode, for a run stopped by it.
+
+# The grading.
+
+function New-CheckGrade {
+    # What a check came to. Status: PASS, WARN, FAIL or NOT RUN. Covers: its
+    # words on the verdict line. Detail: its row in the result block. Judged:
+    # $false where a FAIL is that of a check with no result.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Status, [string]$Covers, [string]$Detail, [bool]$Judged = $true)
+    return @{ Status = $Status; Covers = $Covers; Detail = $Detail; Judged = $Judged }
+}
+
+function Get-IntakeGrade {
+    # Intake's grade from its check (Get-IntakeCheck): only 'verified' is a
+    # PASS, and no result, or one not known, a FAIL. The zip's hash covers
+    # the zip alone: with loose files read from beside it (-LooseFilesRead)
+    # the input as read is not verified, a WARN (ADR 0002, 0003). Pure.
+    param([hashtable]$IntakeCheck, [int]$ZipParts = 1, [int]$LooseFilesRead = 0)
+    [string]$result = ''   # as text: a list that holds 'verified' is no result known
+    $reason = ''
+    if ($null -ne $IntakeCheck) {
+        $result = $IntakeCheck['Result']
+        $reason = ConvertTo-UnbrokenText $IntakeCheck['Reason']
+    }
+    if ($result -ceq 'verified') {
+        $status = 'PASS'
+        $covers = 'zip verified'
+        if ($ZipParts -gt 1) { $covers = 'split zip verified' }
+        if ($LooseFilesRead -gt 0) {
+            $status = 'WARN'
+            $covers += ', loose files beside it not'
+            $reason += '; loose files read from beside it, not verified: {0}' -f (Format-Count $LooseFilesRead)
+        }
+        return (New-CheckGrade -Status $status -Covers $covers -Detail $reason)
+    }
+    if ($result -ceq 'no reference hash') { return (New-CheckGrade -Status 'WARN' -Covers 'input not verified' -Detail $reason) }
+    if ($result -ceq 'not checked') {
+        return (New-CheckGrade -Status 'WARN' -Covers 'intake not checked, at the analyst''s request' -Detail $reason)
+    }
+    if ($result -ceq 'mismatch') {
+        return (New-CheckGrade -Status 'FAIL' -Covers 'the input does not match its reference hash, nothing analysed' `
+            -Detail ($reason + '; both hashes are in Warnings'))
+    }
+    return (New-CheckGrade -Status 'FAIL' -Covers 'intake not judged' -Detail 'not judged: the intake check gave no result known' -Judged $false)
+}
+
+function Get-ProcessingGrade {
+    # Processing's grade from what Invoke-ProcessingCheck found, no file
+    # judged again: at least WARN where the run went on without a tool the
+    # input needed, and FAIL with no result. A PASS says what this build
+    # checked and no more: nothing of rows, nor of what the input lacks.
+    # -NotRunCause: why it was not run, where it was not. Pure.
+    param([string]$ProcessingStatus, [object[]]$FileOutcomes = @(), [int]$ProblemsOfNoFile = 0, [string[]]$ToolsGoneWithout = @(), [string]$NotRunCause = '')
+    if ($NotRunCause -ne '') { return (New-CheckGrade -Status 'NOT RUN' -Covers 'processing not run' -Detail $NotRunCause) }
+    # A PASS that no file supports is no result either.
+    if ($ProcessingStatus -cnotin @('PASS', 'WARN', 'FAIL') -or ($ProcessingStatus -ceq 'PASS' -and $FileOutcomes.Count -eq 0)) {
+        return (New-CheckGrade -Status 'FAIL' -Covers 'processing not judged' -Detail 'not judged: the files read have no result' -Judged $false)
+    }
+    $status = $ProcessingStatus
+    if ($status -ceq 'PASS' -and $ToolsGoneWithout.Count -gt 0) { $status = 'WARN' }
+    if ($status -ceq 'PASS') {
+        $details = @(foreach ($kind in @(@('event log', 'event logs: {0}, each record they hold written out'), @('hive', 'hives: {0}, RECmd reported no damage'))) {
+            $ofKind = @($FileOutcomes | Where-Object { $_.File.Role -eq $kind[0] }).Count
+            if ($ofKind -gt 0) { $kind[1] -f (Format-Count $ofKind) }
+        })
+        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $FileOutcomes.Count)) -Detail ($details -join '; '))
+    }
+    $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
+    foreach ($outcome in $FileOutcomes) { $counts[$outcome.Status]++ }
+    $total = Format-Count $FileOutcomes.Count
+    $detail = 'files: {0}, of them PASS: {1}, WARN: {2}, FAIL: {3}' -f $total, (Format-Count $counts['PASS']), (Format-Count $counts['WARN']), (Format-Count $counts['FAIL'])
+    if ($ProblemsOfNoFile -gt 0) { $detail += '; problems put to no one file: {0}' -f (Format-Count $ProblemsOfNoFile) }
+    if ($ToolsGoneWithout.Count -gt 0) { $detail += '; gone on without {0}, at the analyst''s request' -f ($ToolsGoneWithout -join ', ') }
+    if ($status -ceq 'WARN') {
+        $covers = '{0} of {1} files read in part or not at all' -f (Format-Count $counts['WARN']), $total
+        if ($counts['WARN'] -eq 0) { $covers = 'gone on without {0}' -f ($ToolsGoneWithout -join ', ') }
+    } else {
+        $covers = 'processing failed on {0} of {1} files' -f (Format-Count $counts['FAIL']), $total
+        if ($counts['FAIL'] -eq 0) { $covers = 'processing failed' }
+    }
+    return (New-CheckGrade -Status $status -Covers $covers -Detail ($detail + '; see Warnings'))
+}
+
+function Invoke-CheckGrading {
+    # The step 'grading the checks', before the outputs that give the grades:
+    # both checks graded into $Run.IntakeGrade and $Run.ProcessingGrade, and
+    # stage 1's entries put first in $Run.Warnings. The run's end calls it
+    # too (Complete-Run): where the step did not run, and where the run
+    # stopped after it. In a stopped run Processing is not run, whatever was
+    # judged by then, since it covers the run to its end; Intake keeps its
+    # own result where it has one. It writes nothing, so that a full disk
+    # cannot fail it, and sets the grades last, so that an interruption
+    # leaves none without its Warnings.
+    param([hashtable]$Run)
+    $stopped = $null -ne $Run.StopCause
+    $notRunCause = "$($Run.LaterStepsNotRunCause)"
+    if ($stopped) { $notRunCause = 'the run stopped before its end' }
+    if ($stopped -and $null -eq $Run.IntakeCheck) {
+        $detail = 'the run stopped before it'
+        if ($Run.StopStep -ceq 'checking the input') { $detail = 'not finished: the run stopped during it' }
+        $intakeGrade = New-CheckGrade -Status 'NOT RUN' -Covers 'intake not run' -Detail $detail
+    } else {
+        $zipParts = 0
+        if ($null -ne $Run.Intake) { $zipParts = @($Run.Intake.ZipParts).Count }
+        $looseFilesRead = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead)
+        $intakeGrade = Get-IntakeGrade -IntakeCheck $Run.IntakeCheck -ZipParts $zipParts -LooseFilesRead $looseFilesRead.Count
+    }
+    $processingGrade = Get-ProcessingGrade -ProcessingStatus $Run.ProcessingStatus -FileOutcomes $Run.FileOutcomes `
+        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $notRunCause
+    if ($null -eq $Run.IntakeGrade) {
+        # Not twice, where an interruption came after this and before the grades.
+        $entries = @(Get-StageWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade)
+        $held = @($entries | ForEach-Object { '{0}|{1}' -f $_.Item, $_.Value })
+        $Run.Warnings = $entries + @($Run.Warnings | Where-Object { $held -cnotcontains ('{0}|{1}' -f $_.Item, $_.Value) })
+    }
+    $Run.ProcessingGrade = $processingGrade
+    $Run.IntakeGrade = $intakeGrade
+}
+
+function ConvertTo-WarningEntry {
+    # An entry of $Run.Warnings. Item: what it is on, starting 'FAIL: ' or
+    # 'WARN: ' where it says why a check has that status, which is how the
+    # result block counts the failures. Value: what there is to say, on one
+    # line, inert. Count: the files, or whatever it counts; $null for none.
+    # RestsOn: where the run's records hold it. Whole: the paths in Value,
+    # which the console keeps unbroken; an entry may have none. An entry
+    # changes no grade. Pure.
+    param([string]$Item, [string]$Value, $Count = $null, [string]$RestsOn = 'run.log', [string[]]$Whole = @())
+    return @{ Item = $Item; Value = (ConvertTo-OneLineText $Value); Count = $Count; RestsOn = $RestsOn; Whole = $Whole }
+}
+
+function Get-ReasonKind {
+    # A reason without what differs from file to file: its paths, its numbers
+    # and a line it quotes last. A path that can hold spaces is found by the
+    # script's own words before it, or by the quotes Windows puts round it.
+    # Pure.
+    param([string]$Reason)
+    $kind = $Reason -replace '(?s)[,;] the first: .*$' -replace '(?s)(may be in it|does not know): .*$', '$1: *' -replace '^its log .*?: ', 'its log *: '
+    return $kind -replace "'(?:[A-Za-z]:|\\\\)[^']*'", '*' -replace '\S*[\\/]\S*', '*' -replace '[0-9][0-9,]*', '#'
+}
+
+function Group-FileReason {
+    # Entries of $Run.Warnings from -Rows, @{ Item; File; Path; Reason } each,
+    # a file's together: one entry an Item and kind of reason, however many
+    # files, with their number and the first one's own reason. File: the
+    # file's record, so that one with two such reasons counts once; $null
+    # counts each row. -NamedIn: the record that names the others. Pure.
+    param([object[]]$Rows, [string]$NamedIn)
+    $groups = [ordered]@{}
+    foreach ($row in $Rows) {
+        $key = '{0}|{1}' -f $row.Item, (Get-ReasonKind -Reason $row.Reason)
+        if (-not $groups.Contains($key)) { $groups[$key] = @{ First = $row; LastFile = $row.File; Count = 1 }; continue }
+        if ($null -eq $row.File -or -not [object]::ReferenceEquals($row.File, $groups[$key].LastFile)) { $groups[$key].Count++ }
+        $groups[$key].LastFile = $row.File
+    }
+    foreach ($group in $groups.Values) {
+        $value = $group.First.Reason
+        if ("$($group.First.Path)" -ne '') { $value = '{0}: {1}' -f $group.First.Path, $value }
+        if ($group.Count -gt 1) { $value += '; and {0} more of this kind, in {1}' -f (Format-Count ($group.Count - 1)), $NamedIn }
+        ConvertTo-WarningEntry -Item $group.First.Item -Value $value -Count $group.Count -RestsOn $NamedIn -Whole $group.First.Path
+    }
+}
+
+function Get-LooseFileRead {
+    # The loose files read from beside a collection: their records. Pure.
+    param([object[]]$FilesToRead)
+    $FilesToRead | Where-Object { $_.Beside -and $null -ne $_.ReadPath }
+}
+
+function Get-ProcessingFailureRow {
+    # What fails Processing, as Group-FileReason takes it. One cause is one
+    # failure: what only follows from it is left out here, and is in run.log.
+    # EvtxECmd not started: its event logs have that cause, a row each, and
+    # not that nothing was written out or counted. A hive not staged: not
+    # that its logs were not either. A text not known here is kept. Pure.
+    param([hashtable]$Run)
+    $follows = '^(?:not read past line 0: |the output file is missing$|0 console lines give the number of event logs |' +
+        'EvtxECmd''s console does not give its counts |[0-9,]+ of the [0-9,]+ records it holds were not written out)'
+    $notStarted = @(foreach ($output in $Run.EventLogOutputs) {
+        if ($null -eq $output['ToolRun'] -or $output.ToolRun.Outcome -ne 'not started') { continue }
+        @{ Files = @($output.FileOutputs | ForEach-Object { $_.File }); Prefix = '{0}: ' -f $output.OutputFile; Cause = Get-EvtxECmdRunProblem -ToolRun $output.ToolRun }
+    })
+    foreach ($problem in $Run.ProcessingProblems) {
+        $told = @($notStarted | Where-Object {
+            $problem.StartsWith($_.Prefix, [StringComparison]::Ordinal) -and ($problem -ceq ($_.Prefix + $_.Cause) -or $problem.Substring($_.Prefix.Length) -cmatch $follows)
+        })
+        if ($told.Count -eq 0) { @{ Item = 'FAIL: processing'; File = $null; Path = ''; Reason = $problem } }
+    }
+    foreach ($outcome in $Run.FileOutcomes) {
+        $causes = @($notStarted | Where-Object { $_.Files -contains $outcome.File } | ForEach-Object { $_.Cause })
+        $left = @($outcome.Problems | Where-Object {
+            -not ($causes.Count -gt 0 -and ($causes -ccontains $_ -or $_ -cmatch $follows)) -and
+            -not ($null -eq $outcome.File.ReadPath -and $_ -clike 'its log *: not read: its hive was not staged')
+        })
+        foreach ($reason in ($causes + $left)) { @{ Item = 'FAIL: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $reason } }
+    }
+}
+
+function Get-StageWarning {
+    # Stage 1's entries of $Run.Warnings, from what the steps kept in $Run,
+    # as far as the run got (ADR 0002, 0003, 0009): why each check is no PASS,
+    # Intake first; what was read with something to know of it; what was not
+    # in the input or not read; then the run's own surroundings.
+    param([hashtable]$Run, [hashtable]$IntakeGrade, [hashtable]$ProcessingGrade)
+    $check = $Run.IntakeCheck
+    [string]$result = ''
+    if ($null -ne $check) { $result = $check['Result'] }
+    if ($IntakeGrade.Status -in @('WARN', 'FAIL') -and $result -cne 'verified') {
+        $value = $IntakeGrade.Detail
+        $paths = @()
+        if ($null -ne $check) { $paths = @(Get-PathLine $check['Reason']) + $check['ReferencePath'] }
+        if ($result -ceq 'mismatch') {
+            $value = '{0}; the log''s: {1} ({2}); the zip''s: {3}' -f (ConvertTo-UnbrokenText $check['Reason']), $check['Expected'], $check['ReferencePath'], $check['Actual']
+        }
+        ConvertTo-WarningEntry -Item ('{0}: intake' -f $IntakeGrade.Status) -Value $value -Whole $paths
+    }
+    if ($IntakeGrade.Status -ceq 'WARN' -and $result -ceq 'verified') {
+        Group-FileReason -NamedIn 'run.log' -Rows @(Get-LooseFileRead -FilesToRead $Run.FilesToRead | ForEach-Object {
+            @{ Item = 'WARN: intake'; File = $_; Path = $_.InputPath; Reason = 'read from beside the zip, whose reference hash does not cover it' }
+        })
+    }
+    if (-not $ProcessingGrade.Judged) { ConvertTo-WarningEntry -Item 'FAIL: processing' -Value $ProcessingGrade.Detail }
+    Group-FileReason -NamedIn 'run.log' -Rows @(Get-ProcessingFailureRow -Run $Run)
+    foreach ($toolName in $Run.ToolsGoneWithout) {
+        $kind = @($ToolTable | Where-Object { $_['Name'] -eq $toolName })[0]['Reads']
+        # A hive's logs are not counted, as in the result block.
+        $files = @($Run.FilesToRead | Where-Object { $_.Kind -eq $kind -and $_.Role -ne 'hive log' })
+        $value = 'not found: its files are not read, at the analyst''s request'
+        if ($files.Count -gt 0) { $value += ': {0}' -f $files[0].InputPath }
+        if ($files.Count -gt 1) { $value += '; and {0} more, in {1}' -f (Format-Count ($files.Count - 1)), $NotReadFileName }
+        ConvertTo-WarningEntry -Item ('WARN: {0}' -f $toolName) -Value $value -Count $files.Count -RestsOn $NotReadFileName -Whole @($files | Select-Object -First 1 | ForEach-Object { $_.InputPath })
+    }
+    Group-FileReason -NamedIn 'run.log' -Rows @(
+        foreach ($outcome in $Run.FileOutcomes) {
+            if ($outcome.File.How -eq 'not needed') { continue }   # its tool's entry names it
+            foreach ($part in $outcome.PartsRead) { @{ Item = 'WARN: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $part } }
+        }
+        foreach ($outcome in $Run.FileOutcomes) {
+            foreach ($note in $outcome.Notes) { @{ Item = 'note, {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $note } }
+        }
+        foreach ($file in $Run.FilesToRead) {
+            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or $file.Decision.Cut) { continue }
+            @{ Item = 'read, {0}' -f $file.Role; File = $file; Path = $file.InputPath; Reason = $file.Reason }
+        }
+    )
+    if ($Run.CollectorRecordProblems.Count -gt 0) {
+        $value = $Run.CollectorRecordProblems[0]
+        if ($Run.CollectorRecordProblems.Count -gt 1) {
+            $value += '; and {0} more, in run.log' -f (Format-Count ($Run.CollectorRecordProblems.Count - 1))
+            # Write-StagingRecord writes no more than these.
+            if ($Run.CollectorRecordProblems.Count -gt $CollectorRecordProblemsShown) { $value += ', which gives only the first {0} of all' -f $CollectorRecordProblemsShown }
+        }
+        ConvertTo-WarningEntry -Item 'the collector''s records' -Value $value -Count $Run.CollectorRecordProblems.Count
+    }
+    if ($null -ne $Run.ProcessingStatus) {
+        foreach ($tool in $ToolTable) {
+            if ($Run.KindsInInput -notcontains $tool['Reads']) { ConvertTo-WarningEntry -Item 'not in the input' -Value $tool['Reads'] }
+        }
+    }
+    if ($null -ne $Run.Intake) {
+        if ($Run.Intake.RootMembersAbsent.Count -gt 0) {
+            ConvertTo-WarningEntry -Item 'no collection recognised' -Value ('it holds part of a Velociraptor collection''s root; not there: {0}' -f ($Run.Intake.RootMembersAbsent -join '; '))
+        }
+        # A folder that could not be listed is among Processing's problems.
+        Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.Intake.NotRead | Where-Object { $Run.Intake.Unlisted -cnotcontains $_.Path } | ForEach-Object {
+            @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
+        })
+    }
+    if ($null -ne $Run['HostFacts']) { foreach ($text in $Run['HostFacts']['Warnings']) { ConvertTo-WarningEntry -Item 'host' -Value $text } }
+    foreach ($text in $Run.ToolWarnings) { ConvertTo-WarningEntry -Item 'tool signature' -Value $text -Whole @($Run.Tools.Values | ForEach-Object { $_.Files } | ForEach-Object { $_['Path'] }) }
+    # The path is in the first line.
+    foreach ($text in $Run.OutputParentsSkipped) { ConvertTo-WarningEntry -Item 'output parent skipped' -Value (ConvertTo-UnbrokenText $text) -Whole ($text -split "`n")[0] }
+    foreach ($text in $Run.FreeSpaceWarnings) { ConvertTo-WarningEntry -Item 'free space' -Value $text }
+}
+
+function Get-EventLogWithNoEvent {
+    # The event logs read, their InputPath each, that gave no record of an
+    # event noctuary reads, inside the date window or out of it. Only one
+    # judged a PASS or a WARN: what a log that failed holds is not known, nor
+    # what one not judged does, in a run that stopped before. Pure.
+    param([object[]]$Outputs, [object[]]$FileOutcomes)
+    $judged = @($FileOutcomes | Where-Object { $_.Status -eq 'PASS' -or $_.Status -eq 'WARN' } | ForEach-Object { $_.File })
+    foreach ($output in $Outputs) {
+        foreach ($fileOutput in $output.FileOutputs) {
+            if ($fileOutput.Kept + $fileOutput.LeftOutByWindow -eq 0 -and $judged -contains $fileOutput.File) { $fileOutput.File.InputPath }
+        }
+    }
+}
+
+function Add-EndingWarning {
+    # What only the run's end can tell, added to $Run.Warnings once, however
+    # often the run is ended.
+    param([hashtable]$Run, [string]$Item, [string]$Value)
+    $entry = ConvertTo-WarningEntry -Item $Item -Value $Value
+    if (@($Run.Warnings | Where-Object { $_.Item -ceq $entry.Item -and $_.Value -ceq $entry.Value }).Count -eq 0) { $Run.Warnings += $entry }
+}
+
+# The frame.
+
+function Split-ConsoleText {
+    # -Text in lines of at most 79 columns, broken at a space: -First starts
+    # the first one, -Next each further one. A word too long for a line (a
+    # path, a hash) runs past 79, on a line of its own. -Last: words kept
+    # together at the end. -Whole: texts in -Text (paths) never broken at
+    # their own spaces. Pure.
+    param([string]$First, [string]$Next, [string]$Text, [string]$Last = '', [string[]]$Whole = @())
+    # Inert on a console that takes escape sequences: a host's name and an
+    # evidence path end up here.
+    $control = '[\t\x7f-\x9f]'
+    $inert = (ConvertTo-OneLineText $Text) -replace $control, '?'
+    $keptSpace = [string][char]1   # stands for a space not broken at: in no text by now
+    foreach ($value in $Whole) {
+        $value = (ConvertTo-OneLineText $value) -replace $control, '?'
+        if ($value.Contains(' ')) { $inert = $inert.Replace($value, $value.Replace(' ', $keptSpace)) }
+    }
+    $words = @($inert -split ' ')
+    if ($Last -ne '') { $words += $Last }
+    $line = $First + $words[0]
+    foreach ($word in ($words | Select-Object -Skip 1)) {
+        if ($line.Length + 1 + $word.Length -gt 79) {
+            $line.Replace($keptSpace, ' ')
+            $line = $Next + $word
+        } else {
+            $line += ' ' + $word
+        }
+    }
+    $line.Replace($keptSpace, ' ')
+}
+
+function Get-PathLine {
+    # The lines of a text of this script's own that are a path, which the
+    # console keeps unbroken. Pure.
+    param([string]$Text)
+    return @(($Text -split "`n") -match '^(?:[A-Za-z]:|\\\\)')
+}
+
+function Get-ConsoleWarningLine {
+    # The Warnings section's lines: 'none', or each entry's item, count and
+    # value. Pure.
+    param([object[]]$Warnings)
+    if ($null -eq $Warnings -or $Warnings.Count -eq 0) { return '  none' }
+    foreach ($entry in $Warnings) {
+        $count = ''
+        if ($null -ne $entry.Count) { $count = ' ({0})' -f (Format-Count $entry.Count) }
+        Split-ConsoleText -First '  ' -Next '    ' -Text ('{0}{1}: {2}' -f $entry.Item, $count, $entry.Value) -Whole $entry['Whole']
+    }
+}
+
+function Get-ResultBlockLine {
+    # The result block's lines: the verdict and what it covers, a row a check,
+    # the host, the number of entries in the Warnings and the finish. Pure.
+    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
+    $stopped = $null -ne $Run.StopCause
+    $hostFacts = $Run['HostFacts']
+    $hostName = 'host not determined'
+    if ($null -ne $hostFacts -and $null -ne $hostFacts['Name']) { $hostName = $hostFacts['Name'] }
+    if (-not $stopped) {
+        $covers = '{0}: {1}, {2}' -f $hostName, $Run.IntakeGrade.Covers, $Run.ProcessingGrade.Covers
+        if ($null -ne $Run.DateWindow) { $covers += ', date window {0}' -f ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] }
+    } elseif ($null -eq $Run.Folder -and $Run.StopCause.StartsWith($RefusalPrefix)) {
+        $covers = 'refused before any analysis, no run folder made'
+    } else {
+        $covers = 'stopped while {0}' -f $Run.StopStep
+        if ($null -eq $Run.Folder) { $covers += ', no run folder made' } else { $covers += ', the run folder is not a whole run''s' }
+    }
+    $paths = @()
+    if ($null -ne $Run.IntakeCheck) { $paths = @(Get-PathLine $Run.IntakeCheck['Reason']) }
+    $rows = @(
+        @{ Name = 'Intake'; Status = $Run.IntakeGrade.Status; Detail = $Run.IntakeGrade.Detail }
+        @{ Name = 'Processing'; Status = $Run.ProcessingGrade.Status; Detail = $Run.ProcessingGrade.Detail }
+    )
+    if (-not $stopped) {
+        if ($null -eq $hostFacts) { $detail = 'not determined: no host facts were read' }
+        elseif ($null -eq $hostFacts['Name']) { $detail = 'not determined: {0}' -f $hostFacts['NameReason'] }
+        else { $detail = '{0}, from {1}' -f $hostName, $hostFacts['Basis'] }
+        if ($null -ne $Run.Intake -and -not $Run.Intake.Recognised) { $detail += '; one host assumed, not checked (the loose fallback)' }
+        $rows += @{ Name = 'Host'; Status = 'INFO'; Detail = $detail }
+    }
+    $failures = @($Run.Warnings | Where-Object { $_.Item -clike 'FAIL: *' }).Count
+    $entries = @(foreach ($number in @((@($Run.Warnings).Count - $failures), $failures)) { if ($number -eq 0) { 'none' } else { Format-Count $number } })
+    $duration = ''
+    if ($null -ne $Run.StartUtc) {
+        $elapsed = $Finished - $Run.StartUtc
+        $duration = ', after {0}:{1:00}:{2:00}' -f ($elapsed.Days * 24 + $elapsed.Hours), $elapsed.Minutes, $elapsed.Seconds
+    }
+
+    '=' * 79
+    Split-ConsoleText -First '  ' -Next '    ' -Text ('RESULT: {0} - {1}' -f $Outcome.Outcome, $covers) -Last ('(exit code {0})' -f $Outcome.ExitCode)
+    foreach ($row in $rows) {
+        Split-ConsoleText -First ('    |-{0} : ' -f $row.Name.PadRight(10)) -Next ('    |' + ' ' * 16) -Text ('{0}: {1}' -f $row.Status, $row.Detail) -Whole $paths
+    }
+    '  Warnings: {0}, Failures: {1}' -f $entries[0], $entries[1]
+    '  Finished: {0}{1}' -f (Format-UtcTime $Finished), $duration
+    '=' * 79
+}
+
+function Write-ConsoleOpening {
+    # The frame's opening: what runs, between two rules.
+    Write-ConsoleLine ('=' * 79)
+    Write-ConsoleLine ('noctuary {0}: read one host''s triage collection with the EZ tools' -f $NoctuaryVersion)
+    Write-ConsoleLine ('=' * 79)
+}
+
+function Write-ConsoleHeader {
+    # The header's fields, once run.log is open: the run, as run.log records
+    # it, and each choice of the analyst's that the verdict will carry.
+    param([hashtable]$Run, [string]$OperatingSystem, [string]$Account, [string]$Mode)
+    $fields = [ordered]@{
+        'Started'     = Format-UtcTime $Run.StartUtc
+        'Host'        = [System.Environment]::MachineName   # the analysis machine (GLOSSARY.md, "Flagged ambiguities")
+        'OS'          = $OperatingSystem
+        'Account'     = $Account
+        'Mode'        = $Mode
+        'Script'      = $Run.ScriptPath
+        'SHA-256'     = $Run.ScriptSha256
+        'Log'         = $script:RunLogPath
+        'Input'       = $Run.InputFullPath
+        'Date window' = Format-DateWindow -DateWindow $Run.DateWindow
+    }
+    if ($Run.Arguments.ContainsKey('SkipIntakeCheck')) { $fields['Intake'] = "not checked, at the analyst's request: not verified" }
+    if ($Run.ToolsNamedToGoWithout.Count -gt 0) { $fields['Without'] = "{0}: gone without where not found,`nat the analyst's request" -f ($Run.ToolsNamedToGoWithout -join ', ') }
+    $fields['Warnings'] = 'at the end of the run, before its result'
+    # The longest label's width: a wider one takes the SHA-256 past 79 columns.
+    foreach ($label in $fields.Keys) { Write-ConsoleField $label $fields[$label] -LabelWidth 11 }
+}
+
+function Get-RunAccount {
+    # The account the run runs as, and whether it is elevated.
+    $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object System.Security.Principal.WindowsPrincipal -ArgumentList $identity
+    if ($principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)) { return '{0} (elevated)' -f $identity.Name }
+    return $identity.Name
+}
 #endregion FUNCTIONS: Verdict
 
 #region FUNCTIONS: Exit
 
 function Get-RunOutcome {
     # The run's outcome and exit code, derived from its result alone:
-    # STOPPED where the run stopped; otherwise the worst of its checks'
-    # statuses. With no check result, FAIL: a verdict nothing supports is
-    # never a PASS (fail closed), and this build runs no check.
-    param([bool]$Stopped, [string[]]$CheckStatuses = @())
-    if ($Stopped) {
-        $outcome = 'STOPPED'
-    } elseif ($null -eq $CheckStatuses -or $CheckStatuses.Count -eq 0) {
-        $outcome = 'FAIL'
-    } else {
-        $outcome = 'PASS'
-        foreach ($status in $CheckStatuses) {
-            if ($status -cnotin @('PASS', 'WARN', 'FAIL')) { throw ('not a check status: ''{0}''' -f $status) }
-            if ($ExitCodes[$status] -gt $ExitCodes[$outcome]) { $outcome = $status }
-        }
+    # STOPPED where the run stopped; otherwise the worse of its two checks.
+    # Each is asked for by name, and any status but PASS and WARN counts as
+    # FAIL, one that is missing or NOT RUN included: a verdict nothing
+    # supports is never a PASS (fail closed). Pure.
+    param([bool]$Stopped, [string]$IntakeStatus, [string]$ProcessingStatus)
+    $outcome = 'PASS'
+    foreach ($status in @($IntakeStatus, $ProcessingStatus)) {
+        $counted = 'FAIL'
+        if ($status -cin @('PASS', 'WARN')) { $counted = $status }
+        if ($ExitCodes[$counted] -gt $ExitCodes[$outcome]) { $outcome = $counted }
     }
+    if ($Stopped) { $outcome = 'STOPPED' }
     return @{ Outcome = $outcome; ExitCode = $ExitCodes[$outcome] }
 }
 
 function Write-RunLogEnd {
-    param([hashtable]$Run, [hashtable]$Outcome)
-    Write-RunLogField 'Finished' (Format-UtcTime ([DateTime]::UtcNow))
-    if ($Run.CheckStatuses.Count -eq 0) { $checks = 'none' } else { $checks = $Run.CheckStatuses -join ', ' }
-    Write-RunLogField 'Checks' $checks
+    # The end of run.log: where a stopped run stopped, the names of the loose
+    # files that the Warnings only count, those of the event logs with no
+    # event noctuary reads (no Warnings entry: nearly every log of a host is
+    # one), then the console's own Warnings and result block.
+    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
     if ($null -ne $Run.StopCause) {
         $stoppedAt = $Run.StopStep
         if ($Run.StopLine -gt 0) { $stoppedAt += ' (script line {0})' -f $Run.StopLine }
         Write-RunLogField 'Stopped at' $stoppedAt
         Write-RunLogField 'Cause' $Run.StopCause
     }
-    Write-RunLogField 'Outcome' ('{0} (exit code {1})' -f $Outcome.Outcome, $Outcome.ExitCode)
+    $names = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead | ForEach-Object { $_.InputPath })
+    if ($names.Count -gt 0) { Write-RunLogField 'Read beside' ((@('from beside the collection, not part of it:') + $names) -join "`n") }
+    $names = @(Get-EventLogWithNoEvent -Outputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes)
+    if ($names.Count -gt 0) { Write-RunLogField 'No event read' ((@('no record of an event noctuary reads:') + $names) -join "`n") }
+    $lines = @('', 'Warnings') + @(Get-ConsoleWarningLine -Warnings $Run.Warnings) + '' +
+        @(Get-ResultBlockLine -Run $Run -Outcome $Outcome -Finished $Finished)
+    Write-RunLogLine ($lines -join "`r`n")
 }
 
 function Write-ConsoleEnd {
-    # Written to run in any language mode, for a run stopped by it.
-    param([hashtable]$Run, [hashtable]$Outcome)
+    # The console's end: where a stopped run stopped, the Warnings, the
+    # result block and the run folder. Written to run in any language mode,
+    # for a run stopped by it, as all it calls is.
+    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
     if ($null -ne $Run.StopCause) {
+        Write-ConsoleSection -Title 'Stopped'
         Write-ConsoleField 'Stopped at' $Run.StopStep
-        Write-ConsoleField 'Cause' $Run.StopCause
+        $first = 'Cause'.PadRight($FieldLabelWidth) + ' : '
+        foreach ($causeLine in ($Run.StopCause -split "`n")) {
+            foreach ($line in (Split-ConsoleText -First $first -Next (' ' * ($FieldLabelWidth + 4)) -Text $causeLine -Whole (Get-PathLine $causeLine))) { Write-ConsoleLine $line }
+            $first = ' ' * ($FieldLabelWidth + 4)
+        }
     }
-    if ($null -ne $Run.Folder) { Write-ConsoleField 'Run folder' $Run.Folder }
-    Write-ConsoleField 'Outcome' ('{0} (exit code {1})' -f $Outcome.Outcome, $Outcome.ExitCode)
+    Write-ConsoleSection -Title 'Warnings'
+    foreach ($line in (Get-ConsoleWarningLine -Warnings $Run.Warnings)) { Write-ConsoleStatusLine $line }
+    # The run's counts come here, just before the result block, from the
+    # stage that makes rows, where the run did not stop (ADR 0003).
+    Write-ConsoleLine
+    foreach ($line in (Get-ResultBlockLine -Run $Run -Outcome $Outcome -Finished $Finished)) { Write-ConsoleStatusLine $line }
+    if ($null -ne $Run.Folder) { Write-ConsoleLine ('Run folder: {0}' -f $Run.Folder) }
 }
 
 function Complete-Run {
     # The one exit path: removes the working folder, restores the console's
-    # QuickEdit, derives the outcome, ends the run log once it is open, ends
-    # the console, and returns the exit code for MAIN's exit. A run log that
+    # QuickEdit, grades the checks where no step has, or the run has stopped,
+    # derives the outcome, ends the run log once it is open, ends the
+    # console, and returns the exit code for MAIN's exit. A run log that
     # cannot be ended stops the run (a failed write).
     param([hashtable]$Run)
     Remove-WorkingFolder -Run $Run
     Restore-QuickEdit -Run $Run
-    $outcome = Get-RunOutcome -Stopped ($null -ne $Run.StopCause) -CheckStatuses $Run.CheckStatuses
+    $finished = [DateTime]::UtcNow
+    $outcome = Get-GradedOutcome -Run $Run
+    if ($null -ne $Run.WorkingFolderNotRemoved) { Add-EndingWarning -Run $Run -Item 'working folder' -Value $Run.WorkingFolderNotRemoved }
     if ($null -ne $script:RunLogPath) {
         try {
-            Write-RunLogEnd -Run $Run -Outcome $outcome
+            Write-RunLogEnd -Run $Run -Outcome $outcome -Finished $finished
         } catch {
-            Write-ConsoleField 'Run log' ("could not be ended:`n{0}" -f (Get-ErrorMessage $_.Exception))
+            Add-EndingWarning -Run $Run -Item 'run.log' -Value ('could not be ended: {0}' -f (Get-ErrorMessage $_.Exception))
             if ($null -eq $Run.StopCause) {
                 $Run.Step = 'ending the run log'
                 Set-RunStopped -Run $Run -Cause (Get-ErrorMessage $_.Exception) -ScriptLine $_.InvocationInfo.ScriptLineNumber
-                $outcome = Get-RunOutcome -Stopped $true -CheckStatuses $Run.CheckStatuses
+                $outcome = Get-GradedOutcome -Run $Run
             }
         }
     }
-    Write-ConsoleEnd -Run $Run -Outcome $outcome
+    Write-ConsoleEnd -Run $Run -Outcome $outcome -Finished $finished
     return $outcome.ExitCode
+}
+
+function Get-GradedOutcome {
+    # The outcome of the run as it stands at its end, its checks graded where
+    # they are not, or where the run has stopped since. In a stopped run a
+    # grading that fails must not hide why the run stopped: it is an entry
+    # of the Warnings.
+    param([hashtable]$Run)
+    $stopped = $null -ne $Run.StopCause
+    if ($stopped -or $null -eq $Run.IntakeGrade -or $null -eq $Run.ProcessingGrade) {
+        try {
+            Invoke-CheckGrading -Run $Run
+        } catch {
+            if (-not $stopped) { throw }
+            $notGraded = New-CheckGrade -Status 'NOT RUN' -Covers 'not graded' -Detail 'not graded: see Warnings'
+            $Run.IntakeGrade = $notGraded
+            $Run.ProcessingGrade = $notGraded
+            Add-EndingWarning -Run $Run -Item 'Warnings' -Value ('not whole, the checks could not be graded: {0}' -f (Get-ErrorMessage $_.Exception))
+        }
+    }
+    return (Get-RunOutcome -Stopped $stopped -IntakeStatus $Run.IntakeGrade.Status -ProcessingStatus $Run.ProcessingGrade.Status)
 }
 
 function Complete-UnendedRun {
@@ -7434,7 +7974,7 @@ function Complete-UnendedRun {
         $null = Complete-Run -Run $Run
     } catch {
         Write-ConsoleField 'Ending' ("the run could not be ended:`n{0}" -f (Get-ErrorMessage $_.Exception))
-        Write-ConsoleField 'Outcome' ('STOPPED (exit code {0})' -f $ExitCodes['STOPPED'])
+        Write-ConsoleStatusLine ('  RESULT: STOPPED - the run could not be ended (exit code {0})' -f $ExitCodes['STOPPED'])
     }
     return $ExitCodes['STOPPED']
 }
@@ -7530,8 +8070,8 @@ try {
         Write-NotReadFile -Path $Run.NotReadPath -Rows $Run.Intake.NotRead
         Write-IntakeRecord -Intake $Run.Intake -IndexLimit $Run.IndexLimit
     }
-    # On a mismatch no step below runs but the last (Invoke-RunStep), and the
-    # run ends FAIL.
+    # On a mismatch no step below runs but the grading and the last
+    # (Invoke-RunStep), and the run ends FAIL.
     Invoke-RunStep 'checking the input' { Invoke-IntakeCheck -Run $Run }
     # Before the tools: a missing one stops the run before anything is
     # extracted, and only the kinds the input holds need theirs.
@@ -7545,6 +8085,10 @@ try {
         $Run.HostFacts = Get-HostFactSet -Readings $Run.HiveReadings -Records $Run.HiveRecords
         Write-HostFactRecord -HostFacts $Run.HostFacts
     }
+    # After every step above that a Warnings entry comes from, 'stating the
+    # host facts' among them, since it reads them once;
+    # before any output that gives the grades. It runs after a mismatch too.
+    Invoke-RunStep 'grading the checks' -EndsRun { Invoke-CheckGrading -Run $Run }
     Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.
