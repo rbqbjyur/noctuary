@@ -259,7 +259,7 @@ $ShellStartArguments = @{
 #   Fields - each field the table or each row must hold, and its type:
 #            'string', 'string-or-null', 'integer', 'boolean',
 #            'string-list' (an array of strings, @() too), 'clauses' (what
-#            a record's values must be: Get-ClauseRowProblem), or
+#            a record's values must be: Get-TableRowProblem), or
 #            'one of: <word>, <word>', a closed list of words, matched with
 #            their case: any other word is refused here, at load, so no
 #            function that reads one tests for it. No other field is
@@ -2496,10 +2496,6 @@ $FieldLabels = @(
     @{ Label = 'Source host'; Field = 'Workstation'; RecordKinds = @('Security 4776') }
     @{ Label = 'Workstation in the record'; Field = 'WorkstationName'; RecordKinds = @('Security 4624', 'Security 4625', 'Security 4649') }
 )
-
-# Stage 3: 3-evaluator/start
-# A table of more rows than this is checked in one loop (Get-TableShapeProblem).
-$LargeTableRows = 500
 
 # Stage 3: 3-evaluator/forms
 # A row's criticality, as the cell holds it, the highest first: the number
@@ -9794,7 +9790,7 @@ $RulesFileTables = @('Indicators', 'IndicatorTests', 'ProgramNames', 'DetectionR
 # Clauses, here, in $ProgramFields (Where), $TechniqueTies and $NoiseRules, say
 # what a record's values must be: every clause holds, and a clause holds where
 # one of its tests does; @() holds for every record. A test: Field; Test, one
-# of the words of Get-ClauseRowProblem, each also with not- before it; Values;
+# of the words of Get-TableRowProblem, each also with not- before it; Values;
 # and, only where $true, Exact (letter case counts), Dashes (every kind of
 # dash, and the slash, read as one) and Escaped (\uXXXX in Values stands for
 # that character). One clause of one test is written @(, @(@{ ... })).
@@ -12682,9 +12678,7 @@ function Get-KnowledgeRegionTableName {
 function Get-TableShapeProblem {
     # The problems found in -Tables (name to value) against -Shapes (name to
     # @{ Form; Fields }, as $TableShapes), one line each naming the table,
-    # the row and the field; nothing where every table has its shape. A table
-    # with conditions, and one of more than $LargeTableRows rows, is checked in
-    # one loop (Get-ClauseRowProblem), whose problems read the same.
+    # the row and the field; nothing where every table has its shape.
     param([hashtable]$Tables, [hashtable]$Shapes)
     foreach ($tableName in ($Tables.Keys | Sort-Object)) {
         $table = $Tables[$tableName]
@@ -12697,23 +12691,8 @@ function Get-TableShapeProblem {
             } else {
                 'table {0}: a hashtable expected, found {1}' -f $tableName, (Get-TypeNameOfValue $table)
             }
-        } elseif ($shape['Form'] -eq 'clause rows' -or ($shape['Form'] -eq 'rows' -and $table -is [array] -and $table.Count -gt $LargeTableRows)) {
-            Get-ClauseRowProblem -TableName $tableName -Table $table -Fields $shape['Fields']
-        } elseif ($shape['Form'] -eq 'rows') {
-            if ($table -is [array]) {
-                $rowNumber = 0
-                foreach ($row in $table) {
-                    $rowNumber++
-                    $where = 'table {0} row {1}' -f $tableName, $rowNumber
-                    if ($row -is [hashtable]) {
-                        Get-RowShapeProblem -Where $where -Row $row -Fields $shape['Fields']
-                    } else {
-                        '{0}: a hashtable expected, found {1}' -f $where, (Get-TypeNameOfValue $row)
-                    }
-                }
-            } else {
-                'table {0}: an array of rows expected, found {1}' -f $tableName, (Get-TypeNameOfValue $table)
-            }
+        } elseif ($shape['Form'] -eq 'rows' -or $shape['Form'] -eq 'clause rows') {
+            Get-TableRowProblem -TableName $tableName -Table $table -Fields $shape['Fields'] -StatesConditions ($shape['Form'] -eq 'clause rows')
         } elseif ($shape['Form'] -eq 'strings') {
             if (-not (Test-StringList -Value $table)) { 'table {0}: an array of strings expected' -f $tableName }
         } else {
@@ -12728,7 +12707,7 @@ function Get-TableShapeProblem {
 }
 
 function Get-RowShapeProblem {
-    # The problems in one row (or one hashtable table) against its fields.
+    # The problems in a table that is one hashtable, against its fields.
     param([string]$Where, [hashtable]$Row, [hashtable]$Fields)
     foreach ($field in ($Fields.Keys | Sort-Object)) {
         if (-not $Row.ContainsKey($field)) {
@@ -12746,11 +12725,11 @@ function Get-RowShapeProblem {
     }
 }
 
-function Get-ClauseRowProblem {
-    # What Get-RowShapeProblem finds, and in its words, for a whole table of
-    # rows in one loop: a function call a value is what a start on the large
-    # tables cost. It alone knows the field type 'clauses', what the values of
-    # a record must be, the one form every table that states conditions uses:
+function Get-TableRowProblem {
+    # The problems in a table of rows against its fields, in one loop: a
+    # function call a value is what a start's check cost. -StatesConditions:
+    # whether the table may have a field of the type 'clauses', what the values
+    # of a record must be, the one form every table that states conditions uses:
     #   Clauses   a list of clauses, each of which must hold; @() holds for
     #             every record
     #   a clause  a list of tests, one of which must hold. One clause of one
@@ -12758,7 +12737,7 @@ function Get-ClauseRowProblem {
     #             PowerShell takes the test itself for a clause, a problem here
     #   a test    @{ Field; Test; Values }, and Exact, Dashes or Escaped, each
     #             $true, where the test needs it
-    param([string]$TableName, $Table, [hashtable]$Fields)
+    param([string]$TableName, $Table, [hashtable]$Fields, [bool]$StatesConditions)
     if ($Table -isnot [array]) {
         'table {0}: an array of rows expected, found {1}' -f $TableName, (Get-TypeNameOfValue $Table)
         return
@@ -12775,7 +12754,8 @@ function Get-ClauseRowProblem {
     $names = @($Fields.Keys | Sort-Object)
     $types = @(foreach ($name in $names) {
         if ($Fields[$name] -like 'one of: *') { 'one of' }
-        elseif ('string', 'string-or-null', 'integer', 'boolean', 'string-list', 'clauses' -ccontains $Fields[$name]) { $Fields[$name] }
+        elseif ('string', 'string-or-null', 'integer', 'boolean', 'string-list' -ccontains $Fields[$name]) { $Fields[$name] }
+        elseif ($StatesConditions -and $Fields[$name] -ceq 'clauses') { 'clauses' }
         else { throw ('$TableShapes names a field type it does not define: ''{0}''' -f $Fields[$name]) }
     })
     $words = @(for ($i = 0; $i -lt $names.Count; $i++) {
@@ -12857,8 +12837,9 @@ function Get-ClauseRowProblem {
                 }
             }
         }
-        # As many fields as are known to be there are all the row has.
-        if ($held -ne $row.Count) {
+        # As many fields as are known to be there are all the row has. Never
+        # .Count: a field of that name would answer for it.
+        if ($held -ne $row.get_Count()) {
             foreach ($key in ($row.Keys | Sort-Object)) {
                 if (-not $Fields.ContainsKey($key)) { 'table {0} row {1} field {2}: not in the table''s shape' -f $TableName, $rowNumber, $key }
             }
