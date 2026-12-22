@@ -37,9 +37,10 @@
     not-read.csv name it. A file the collection holds only a part of is
     read, and named.
 
-    Not in this build: running any tool, any output but run.log and
-    not-read.csv, the verdict's grading. Nothing is graded PASS yet, so a
-    run that completes ends FAIL: a verdict nothing supports is never a
+    The tools are run, what they write is kept in the run folder, and
+    run.log judges each file by it. Not in this build: a timeline or any
+    other output, the verdict's grading. No run is graded PASS yet: one
+    that completes ends FAIL, since a verdict nothing supports is never a
     PASS.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
@@ -318,6 +319,11 @@ $TableShapes = @{
     EventsToRead = @{
         Form   = 'rows'
         Fields = @{ EventId = 'integer'; WindowOnTimeCreated = 'boolean' }
+    }
+    # Change 1-processing
+    EventLogConsoleLines = @{
+        Form   = 'rows'
+        Fields = @{ Shows = 'string'; Pattern = 'string' }
     }
 }
 
@@ -706,6 +712,34 @@ $EventsToRead = @(
 $EventFilterBy = 'noctuary'
 # How many problems of one tool output run.log names before "and <n> more".
 $EventLogProblemsShown = 5
+
+# Change 1-processing.
+# What EvtxECmd's console lines show, by the pattern each matches: the ones
+# noctuary counts by, and under 'no loss' those that say nothing of a record
+# lost. A line of no row fails its log, or the run where it names none:
+# EvtxECmd's own error lines are left out so that each does. The knowledge
+# base at c2d47083, EvtxECmd 2026.11.0: the lines run, but the ones on a
+# hidden record, an unknown property name and the maps, inferred from its
+# code. 'Records included' is each log's own; 'Events dropped' runs on from
+# log to log under -d (run).
+$EventLogConsoleLines = @(
+    @{ Shows = 'no loss'; Pattern = '^[0-9]+\t\t[0-9,]+$' }
+    @{ Shows = 'a log'; Pattern = '^Processing (?<path>.+)\.\.\.$' }
+    @{ Shows = 'counts'; Pattern = '^Records included: (?<included>[0-9,]+) Errors: (?<errors>[0-9,]+) Events dropped: (?<dropped>[0-9,]+)$' }
+    @{ Shows = 'files'; Pattern = '^Processed (?<files>[0-9,]+) files? in ' }
+    @{ Shows = 'no loss'; Pattern = '^(EvtxECmd version |Author: |https://|Command line: |json output will be saved to |Maps loaded: |Looking for event log files in )' }
+    @{ Shows = 'no loss'; Pattern = '^(Event log details$|Flags: |Chunk count: |Stored/Calculated CRC: |Earliest timestamp: |Latest timestamp: |Total event log records found: )' }
+    @{ Shows = 'no loss'; Pattern = '^(Recovered records \(--rr\): |Metrics \(including dropped events\)$|Event ID\tCount$)' }
+    @{ Shows = 'no loss'; Pattern = '^Record #: [0-9]+ \(timestamp: .*\): Warning! (Time just went backwards!|A hidden record was found!)' }
+    @{ Shows = 'no loss'; Pattern = '^Record # [0-9]+ \(Event Record Id: .*\): In map for event .+ not found! Replacing with empty string' }
+    @{ Shows = 'no loss'; Pattern = '^Unknown property name .+! Dropping mapping value of ' }
+    @{ Shows = 'no loss'; Pattern = '^Warning: Administrator privileges not found!' }
+    @{ Shows = 'no loss'; Pattern = '^Maps directory .+ does not exist!' }
+    @{ Shows = 'no loss'; Pattern = '^A map for event id .+ already exists\. Map .+ will be skipped' }
+    @{ Shows = 'no loss'; Pattern = '^Files with errors$' }   # each is named by a line of its own, which fails it
+)
+# How many of one file's problems run.log names before "and <n> more".
+$ProcessingProblemsShown = 5
 
 #endregion CONFIG
 
@@ -1300,6 +1334,11 @@ function New-RunState {
         # Change 1-evtx-run
         EventRecords  = @()         # the event records kept (New-ToolRecord)
         EventLogOutputs = @()       # EvtxECmd's output files, one record a process (New-EventLogOutput)
+        # Change 1-processing
+        FileOutcomes  = @()         # each file a tool is run for, judged (New-FileOutcome)
+        ProcessingProblems = @()    # what fails Processing and is put to no one file, a line each
+        ProcessingStatus = $null    # Processing's PASS, WARN or FAIL; not in CheckStatuses, where a run whose
+                                    # intake is WARN would then end PASS (change 1-verdict joins the two)
     }
 }
 
@@ -5583,6 +5622,7 @@ function New-HiveReading {
         Output      = $null            # what was read of the output: its record in $Run.ToolOutputs, its Reading 'clean', 'replayed', 'unreplayed' or 'not determined'
         LogsApplied = $null            # the names of the logs RECmd says it applied
         Caveat      = $null            # what rests on this reading says so, and Processing is WARN; $null for none
+        DataAfter   = $false           # whether RECmd found data after the length the hive's header gives
         Problems    = @('not read')    # what is wrong with it, as far as RECmd shows it: any fails Processing
         Records     = @()              # its records, until the hive's readings are made one
     }
@@ -5673,6 +5713,7 @@ function Complete-HiveReading {
     $state = Get-HiveState -Console $console -ShownRead $shownRead -Patterns $HiveConsoleLines
     $Reading.Output.Reading = $state.Reading
     $Reading.LogsApplied = $console.LogsApplied
+    $Reading.DataAfter = $console.Shown['data after the hive'] -gt 0
     if (-not $Reading.Alone) { $Reading.Caveat = $state.Caveat }
     $Reading.Problems = @(Get-HiveReadingProblem -Reading $Reading -Console $console -ShownRead $shownRead)
 }
@@ -5924,6 +5965,10 @@ function New-EventLogOutput {
     $fileOutputs = @(foreach ($file in $Files) {
         $fileOutput = New-ToolOutput -File $file -Reading 'event log' -OutputFile $OutputFile -ToolRun $null
         $fileOutput.Problems = New-Object 'System.Collections.Generic.List[string]'
+        # For Processing: its lines that are neither recovered nor of a hidden
+        # record, and the RecordNumber of each.
+        $fileOutput['LiveLines'] = [long]0
+        $fileOutput['LiveNumbers'] = New-Object 'System.Collections.Generic.HashSet[long]'
         $fileOutput
     })
     return @{
@@ -6072,7 +6117,11 @@ function Read-EventLogOutput {
     $valuePattern = New-Object regex -ArgumentList (':(?:(")(?>(?:[^"\\\x00-\x1f]+|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*)"|' +
         '-?(?:0|[1-9][0-9]{0,17})|(true|false))(?=[,}])'), 'Compiled'
     $mark = [char]1   # in no line of JSON as it stands: a control character is escaped there
-    $shapes = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    # Each shape, and whether its lines are live: the Recovered key and
+    # HiddenRecord's true are part of it.
+    $shapes = New-Object 'System.Collections.Generic.Dictionary[string,bool]' -ArgumentList ([System.StringComparer]::Ordinal)
+    $numberPattern = New-Object regex -ArgumentList '"RecordNumber":([0-9]{1,18})[,}]', 'Compiled'
+    $isLive = $false
     # By SourceFile, as the text has it: the file a line parsed was put to.
     $outputBySource = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
     $reader = New-Object System.IO.StreamReader -ArgumentList $extendedPath, ([System.Text.Encoding]::UTF8)
@@ -6085,9 +6134,13 @@ function Read-EventLogOutput {
                 $shape = $valuePattern.Replace($line, (':{0}$1$2' -f $mark))
                 $source = $sourcePattern.Match($line).Value
                 $fileOutput = $null
-                if ($shapes.Contains($shape) -and $outputBySource.TryGetValue($source, [ref]$fileOutput)) {
+                if ($shapes.TryGetValue($shape, [ref]$isLive) -and $outputBySource.TryGetValue($source, [ref]$fileOutput)) {
                     $fileOutput.Lines++
                     $fileOutput.LeftOutByEvent++
+                    if ($isLive) {
+                        $fileOutput.LiveLines++
+                        $null = $fileOutput.LiveNumbers.Add([long]$numberPattern.Match($line).Groups[1].Value)
+                    }
                     $Output.NotParsed++
                     continue
                 }
@@ -6106,11 +6159,16 @@ function Read-EventLogOutput {
                 $fileOutput.Problems.Add(('{0}: {1}' -f $Output.Lines, $read.Problem))
                 continue
             }
+            $isLive = -not $read.Values.ContainsKey('Recovered') -and -not $read.Values['HiddenRecord']
+            if ($isLive) {
+                $fileOutput.LiveLines++
+                $null = $fileOutput.LiveNumbers.Add([long]$read.Values['RecordNumber'])
+            }
             $eventId = [long]$read.Values['EventId']
             if (-not $EventsById.ContainsKey($eventId)) {
                 $fileOutput.LeftOutByEvent++
                 if ($null -ne $shape -and ($shape.Split($mark).Count - 1) -eq $read.Values.Count) {
-                    $null = $shapes.Add($shape)
+                    $shapes[$shape] = $isLive
                     $outputBySource[$source] = $fileOutput
                 }
                 continue
@@ -6206,7 +6264,464 @@ function Format-EventLogOutput {
 #endregion FUNCTIONS: EventLogs
 
 #region FUNCTIONS: Processing
-# Change 1-processing: running the tools and judging their output per file.
+# Change 1-processing: each file a tool is run for judged by the records the
+# tool wrote out (ADR 0009). An event log's records are counted here, from
+# its chunks; a hive's are not, so a hive passes on RECmd's word alone. What
+# is said of the event log format is the knowledge base's at c2d47083,
+# research unless marked: some 850 logs up to Windows 11 26H1 and Windows
+# Server 2025.
+
+function New-FileOutcome {
+    # A record of $Run.FileOutcomes: one input file, whatever the number of
+    # its readings.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$File)
+    return @{
+        File        = $File   # its record in $Run.FilesToRead
+        Status      = $null   # PASS, WARN or FAIL (Get-ProcessingStatus)
+        RecordsHeld = $null   # an event log's records, by the walk of its chunks; $null where not counted
+        Problems    = New-Object 'System.Collections.Generic.List[string]' # any is a FAIL
+        PartsRead   = New-Object 'System.Collections.Generic.List[string]' # why it is read in part, or not at all, where that is a WARN
+        Notes       = New-Object 'System.Collections.Generic.List[string]' # shown, never graded
+    }
+}
+
+function Get-ProcessingStatus {
+    # Pure.
+    param([int]$Problems, [int]$PartsRead)
+    if ($Problems -gt 0) { return 'FAIL' }
+    if ($PartsRead -gt 0) { return 'WARN' }
+    return 'PASS'
+}
+
+function Get-UsedLength {
+    # The bytes of a block up to its last one that is not zero. Pure.
+    param([byte[]]$Block)
+    return [System.Text.Encoding]::GetEncoding(28591).GetString($Block).TrimEnd([char]0).Length
+}
+
+function Measure-ChunkRecord {
+    # Walks one chunk's records: @{ Count; First; End; DataEnds }, First the
+    # first one's identifier, End where the walk stopped, DataEnds whether
+    # the chunk's data runs out there, inside a record. A record starts with
+    # 2A 2A 00 00, its size (4 bytes) and its identifier (8), and ends with
+    # its size again; the next one starts there, up to the free-space offset
+    # (inferred). No size or offset read leads outside the block. Pure.
+    param([byte[]]$Block)
+    $end = [Math]::Min([long]$Block.Length, [long][BitConverter]::ToUInt32($Block, 48))
+    $position = 512
+    $count = 0
+    $first = $null
+    $next = $null
+    $size = [long]8   # what a record cut inside its signature or size can hold
+    while ($position + 28 -le $end) {
+        $size = [long]8
+        if ([BitConverter]::ToUInt32($Block, $position) -ne 0x2A2A) { break }
+        $size = [Math]::Max([long]8, [long][BitConverter]::ToUInt32($Block, $position + 4))
+        if ($size -lt 28 -or $position + $size -gt $end) { break }
+        if ([BitConverter]::ToUInt32($Block, $position + $size - 4) -ne $size) { break }
+        $identifier = [BitConverter]::ToInt64($Block, $position + 8)
+        if ($null -eq $first) { $first = $identifier; $next = $identifier }
+        if ($identifier -ne $next) { $size = [long]0; break }   # a whole record, out of turn: no end of the data
+        $next++
+        $count++
+        $position += [int]$size
+        $size = [long]8
+    }
+    $dataEnds = $position -lt $end -and $size -gt 0 -and (Get-UsedLength -Block $Block) -le $position + $size
+    return @{ Count = $count; First = $first; End = $position; DataEnds = $dataEnds }
+}
+
+function Measure-EventLogRecord {
+    # The records an event log holds, by its chunks: @{ Records; Runs;
+    # CutInRecord; Problems; CutSigns }. Runs: the identifiers walked, @{
+    # Block; First; Last; Count } a chunk, in order. CutInRecord: whether
+    # the last chunk of a cut file ends inside a record. Problems: why the
+    # count cannot be relied on. CutSigns: what a cut leaves (inferred, lab,
+    # Windows 11 25H2). A file is taken as cut where staging marked it
+    # (-Cut) or it shows a sign (ADR 0002). The count is never taken from
+    # the file's header. One function, so that a compiled helper could
+    # replace it.
+    param([System.IO.Stream]$Stream, [bool]$Cut)
+    $blockLength = 65536
+    $problems = New-Object 'System.Collections.Generic.List[string]'
+    $runs = New-Object 'System.Collections.Generic.List[object]'
+    $count = @{ Records = [long]0; Runs = @(); CutInRecord = $false; Problems = $problems; CutSigns = @() }
+
+    $header = New-Object byte[] 4096
+    $null = Read-LogBlock -Stream $Stream -Offset 0 -Block $header
+    if ([System.Text.Encoding]::ASCII.GetString($header, 0, 7) -cne 'ElfFile') {
+        $problems.Add('it is no event log: it does not start as one')
+        return $count
+    }
+    # The signs first, since how the last block is judged rests on them.
+    $signedChunks = 0
+    $signature = New-Object byte[] 8
+    for ($offset = [long]4096; $offset -lt $Stream.Length; $offset += $blockLength) {
+        Read-LogBlock -Stream $Stream -Offset $offset -Block $signature
+        if (Test-ChunkSignature -Block $signature) { $signedChunks++ }
+    }
+    $count.CutSigns = @(Get-CutSign -CountedByHeader ([BitConverter]::ToUInt16($header, 42)) -SignedChunks $signedChunks -Length $Stream.Length)
+    $takenAsCut = $Cut -or $count.CutSigns.Count -gt 0
+
+    $cutInRecord = $false
+    $cutBlockProblem = $null   # what is wrong with the block a cut file ends in; a problem after all where another one follows
+    $block = New-Object byte[] $blockLength
+    for ($number = 0; 4096 + [long]$number * $blockLength -lt $Stream.Length; $number++) {
+        Read-LogBlock -Stream $Stream -Offset (4096 + [long]$number * $blockLength) -Block $block
+        $signed = Test-ChunkSignature -Block $block
+        if (-not $signed) {
+            $usedLength = Get-UsedLength -Block $block
+            if ($usedLength -eq 0) { continue }
+        }
+        if ($null -ne $cutBlockProblem) { $problems.Add($cutBlockProblem); $cutBlockProblem = $null }
+        if (-not $signed) {
+            $problem = 'the block at offset {0} is not empty and has no chunk signature' -f (Format-Count (4096 + [long]$number * $blockLength))
+            if ($takenAsCut -and $usedLength -lt 8) { $cutBlockProblem = $problem } else { $problems.Add($problem) }
+            continue
+        }
+        # Its first and last record, as numbers and as identifiers; an empty
+        # chunk has all bits set in both identifiers.
+        $firstIdentifier = [BitConverter]::ToInt64($block, 24)
+        $lastIdentifier = [BitConverter]::ToInt64($block, 32)
+        $byNumber = [BitConverter]::ToInt64($block, 16) - [BitConverter]::ToInt64($block, 8) + 1
+        $byIdentifier = $lastIdentifier - $firstIdentifier + 1
+        if ($firstIdentifier -eq -1 -and $lastIdentifier -eq -1 -and [BitConverter]::ToUInt32($block, 48) -eq 512) { $byNumber = 0; $byIdentifier = 0 }
+        $walk = Measure-ChunkRecord -Block $block
+        if ($walk.Count -gt 0) {
+            $count.Records += $walk.Count
+            $runs.Add(@{ Block = $number; First = $walk.First; Last = $walk.First + $walk.Count - 1; Count = $walk.Count })
+        }
+        $sameStart = $walk.Count -eq 0 -or $walk.First -eq $firstIdentifier
+        # A walk ends at the free-space offset, bar in a chunk damaged or cut
+        # (47,803 chunks read): short of it, records can lie past its end that
+        # the header's ranges do not give, and EvtxECmd stops at those.
+        $recordsEnd = [BitConverter]::ToUInt32($block, 48)
+        $sameCount = $byNumber -eq $byIdentifier -and $walk.Count -eq $byIdentifier
+        if ($sameCount -and $sameStart -and $walk.End -eq $recordsEnd) { continue }
+        $chunkOffset = Format-Count (4096 + [long]$number * $blockLength)
+        if ($sameCount -and $sameStart) {
+            $problem = 'the chunk at offset {0} gives {1} as the end of its records, a walk of them ends at {2}' -f
+                $chunkOffset, (Format-Count $recordsEnd), (Format-Count $walk.End)
+        } else {
+            $problem = 'the chunk at offset {0} holds {1} records by its record numbers, {2} by its identifiers and {3} by a walk of them' -f
+                $chunkOffset, $byNumber, $byIdentifier, $walk.Count
+        }
+        if (-not $sameStart) { $problem += ', which starts at another identifier than its header gives' }
+        $endsInHeader = $takenAsCut -and $walk.Count -eq 0 -and (Get-UsedLength -Block $block) -le 512
+        $endsInRecord = $takenAsCut -and $walk.DataEnds -and $sameStart -and $byNumber -eq $byIdentifier -and $walk.Count -lt $byIdentifier
+        if ($endsInHeader -or $endsInRecord) { $cutBlockProblem = $problem } else { $problems.Add($problem) }
+        $cutInRecord = $endsInRecord
+    }
+    $count.CutInRecord = $cutInRecord -and $null -ne $cutBlockProblem
+    # Not excused by a sign: nothing of it was read, and a log wiped behind
+    # its header shows the same one.
+    if ($signedChunks -eq 0 -and -not $Cut) { $problems.Add('it holds no chunk of records') }
+
+    # In order of identifier, not of place: a log that wrapped steps back
+    # once in the file, and can start past 1 (inferred). A cut of one leaves
+    # a gap between the last chunk held and the chunk in the first block
+    # (inferred, lab, Windows 11 25H2, cuts between chunks); no other gap is
+    # known to be normal, a resized log's included (not held).
+    $lastBlock = -1
+    if ($runs.Count -gt 0) { $lastBlock = $runs[$runs.Count - 1].Block }
+    $count.Runs = @($runs | Sort-Object -Property { $_.First })
+    for ($i = 1; $i -lt $count.Runs.Count; $i++) {
+        $before = $count.Runs[$i - 1]
+        $after = $count.Runs[$i]
+        if ($after.First -eq $before.Last + 1) { continue }
+        if ($takenAsCut -and $before.Block -eq $lastBlock -and $after.Block -eq 0 -and $after.First -gt $before.Last) { continue }
+        $problems.Add(('its records'' identifiers do not run on: {0} comes after {1}' -f $after.First, $before.Last))
+    }
+    return $count
+}
+
+function Test-ChunkSignature {
+    # Whether a block starts as a chunk. Pure.
+    param([byte[]]$Block)
+    return [System.Text.Encoding]::ASCII.GetString($Block, 0, 8) -ceq "ElfChnk`0"
+}
+
+function Get-CutSign {
+    # What of an event log shows that it may be cut, a line each (ADR 0002).
+    # The lengths a whole log was seen with are an observation, not a rule of
+    # the format (inferred, lab, Windows 11 25H2). Pure.
+    param([int]$CountedByHeader, [int]$SignedChunks, [long]$Length)
+    if ($CountedByHeader -gt $SignedChunks) {
+        'its header counts {0} chunks, {1} are held with their signature' -f $CountedByHeader, $SignedChunks
+    }
+    $lengthOver = ($Length - 4096) % (16 * 65536)
+    if ($lengthOver -ne 0 -and $lengthOver -ne 65536) { 'its length, {0} bytes, is not one seen of a whole log' -f (Format-Count $Length) }
+}
+
+function Read-LogBlock {
+    # Fills a block from a stream at -Offset, zeros after the stream's end.
+    param([System.IO.Stream]$Stream, [long]$Offset, [byte[]]$Block)
+    [Array]::Clear($Block, 0, $Block.Length)
+    $Stream.Position = $Offset
+    $filled = 0
+    while ($filled -lt $Block.Length -and ($bytesRead = $Stream.Read($Block, $filled, $Block.Length - $filled)) -gt 0) { $filled += $bytesRead }
+}
+
+function Find-ConsolePath {
+    # The path a console line names, of those with characters outside ASCII
+    # (-Patterns: a pattern by path); $null where none fits, or more than one.
+    # A tool writes in the code page of its console, and gives a character
+    # that one lacks as '?' or another (run, code page 437), so what stands
+    # for them is not compared, only that it ends no folder. Pure.
+    param([string]$Line, [hashtable]$Patterns, [string]$Before = '', [string]$After = '')
+    $found = @(foreach ($path in $Patterns.Keys) { if ($Line -cmatch ($Before + $Patterns[$path] + $After)) { $path } })
+    if ($found.Count -eq 1) { return $found[0] }
+    return $null
+}
+
+function ConvertFrom-EventLogConsole {
+    # What one EvtxECmd process's console shows: @{ Logs; Problems }. Logs:
+    # by each path given (-Paths), its number of 'counts' lines, its records
+    # included, its errors, the events dropped at it, and its lines not
+    # known, by their number and the first. Problems: the lines not known
+    # that name no log, and a count of files that is not the number given.
+    # A line belongs to the log it names (by its path as given, else by
+    # Find-ConsolePath), else to the one in hand. Pure.
+    param([string[]]$Lines, [string[]]$Paths, [object[]]$Patterns)
+    $unsurePaths = New-Object hashtable -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($path in $Paths) {
+        if ($path -cmatch '[^\x00-\x7f]') { $unsurePaths[$path] = [regex]::Replace([regex]::Escape($path), '[^\x00-\x7f]+', '[^\\/:*"<>|\x00-\x1f]+') }
+    }
+    $console = @{
+        Logs     = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+        Problems = New-Object 'System.Collections.Generic.List[string]'
+    }
+    foreach ($path in $Paths) { $console.Logs.Add($path, @{ Counts = 0; Included = [long]0; Errors = [long]0; Dropped = [long]0; NotKnown = 0; FirstNotKnown = $null }) }
+    $log = $null
+    $droppedBefore = [long]0
+    $filesLines = 0
+    foreach ($line in $Lines) {
+        if ($line -eq '') { continue }
+        $shows = $null
+        foreach ($pattern in $Patterns) { if ($line -cmatch $pattern['Pattern']) { $shows = $pattern['Shows']; break } }
+        if ($shows -eq 'no loss') { continue }
+        if ($shows -eq 'a log') {
+            $log = $null
+            $path = $Matches['path']
+            if (-not $console.Logs.ContainsKey($path)) { $path = Find-ConsolePath -Line $path -Patterns $unsurePaths -Before '^' -After '$' }
+            if ($null -ne $path) { $log = $console.Logs[$path]; continue }
+        } elseif ($shows -eq 'counts' -and $null -ne $log) {
+            $log.Counts++
+            $log.Included = [long]$Matches['included'].Replace(',', '')
+            $log.Errors = [long]$Matches['errors'].Replace(',', '')
+            $dropped = [long]$Matches['dropped'].Replace(',', '')
+            $log.Dropped = $dropped - $droppedBefore
+            $droppedBefore = $dropped
+            continue
+        } elseif ($shows -eq 'files') {
+            $log = $null
+            $filesLines++
+            $files = [long]$Matches['files'].Replace(',', '')
+            if ($files -ne $Paths.Count) { $console.Problems.Add(('{0} event logs were given, EvtxECmd counts {1}' -f $Paths.Count, $files)) }
+            continue
+        }
+        $named = $log
+        $namedLength = 0
+        if ($line.Contains('\\?\')) {
+            foreach ($path in $Paths) {
+                if ($path.Length -gt $namedLength -and $line.Contains($path)) { $named = $console.Logs[$path]; $namedLength = $path.Length }
+            }
+            if ($namedLength -eq 0) {
+                $path = Find-ConsolePath -Line $line -Patterns $unsurePaths
+                if ($null -ne $path) { $named = $console.Logs[$path] }
+            }
+        }
+        # Quoted as inert text, and cut: the console is not kept.
+        $quoted = $line -replace '[\x00-\x1f\x7f-\x9f]', '?'
+        if ($quoted.Length -gt 200) { $quoted = $quoted.Substring(0, 200) + '...' }
+        if ($null -eq $named) { $console.Problems.Add(('a console line of EvtxECmd''s that noctuary does not know: {0}' -f $quoted)); continue }
+        $named.NotKnown++
+        if ($null -eq $named.FirstNotKnown) { $named.FirstNotKnown = $quoted }
+    }
+    if ($filesLines -ne 1) { $console.Problems.Add(('{0} console lines give the number of event logs EvtxECmd read, 1 expected' -f $filesLines)) }
+    return $console
+}
+
+function Add-EventLogOutcome {
+    # Judges one event log's records: those it holds (-Count) against the
+    # lines written out for it (-FileOutput), record by record, so that a
+    # line too many never makes up for one too few; then EvtxECmd's own
+    # figures for it (-ConsoleLog, $null where there are none) against the
+    # same lines. Recovered and hidden records are no part of the first.
+    # RecordNumber is the identifier the walk reads (inferred).
+    param([hashtable]$Outcome, [hashtable]$Count, [hashtable]$FileOutput, $ConsoleLog)
+    $Outcome.RecordsHeld = $Count.Records
+    if (-not $Outcome.File.Decision.Cut) { foreach ($sign in $Count.CutSigns) { $Outcome.PartsRead.Add(('it may be cut: {0}' -f $sign)) } }
+    foreach ($problem in $Count.Problems) { $Outcome.Problems.Add($problem) }
+    foreach ($problem in $FileOutput.Problems) { $Outcome.Problems.Add(('line {0}' -f $problem)) }
+    $missing = [long]0
+    $firstMissing = $null
+    foreach ($run in $Count.Runs) {
+        for ($i = 0; $i -lt $run.Count; $i++) {
+            if ($FileOutput.LiveNumbers.Contains($run.First + $i)) { continue }
+            $missing++
+            if ($null -eq $firstMissing) { $firstMissing = $run.First + $i }
+        }
+    }
+    if ($missing -gt 0) {
+        $Outcome.Problems.Add(('{0} of the {1} records it holds were not written out, the first with identifier {2}' -f
+            (Format-Count $missing), (Format-Count $Count.Records), $firstMissing))
+    }
+    $extra = $FileOutput.LiveLines - ($Count.Records - $missing)
+    if ($extra -eq 1 -and $Count.CutInRecord) {
+        # EvtxECmd reads the bytes missing from a record as zeros and writes
+        # it out with no error (run for a cut inside a record).
+        $Outcome.Notes.Add('one line is of the record the file is cut in: its values are not all the record''s own')
+    } elseif ($extra -gt 0) {
+        $Outcome.Problems.Add(('{0} lines are of no record its chunks show' -f (Format-Count $extra)))
+    }
+    if ($null -eq $ConsoleLog -or $ConsoleLog.Counts -ne 1) {
+        $Outcome.Problems.Add('EvtxECmd''s console does not give its counts for it once')
+    } else {
+        if ($ConsoleLog.Included -ne $FileOutput.Lines) {
+            $Outcome.Problems.Add(('EvtxECmd counts {0} records included, its output holds {1} lines of it' -f
+                (Format-Count $ConsoleLog.Included), (Format-Count $FileOutput.Lines)))
+        }
+        if ($ConsoleLog.Errors -ne 0) { $Outcome.Problems.Add(('EvtxECmd counts {0} errors' -f (Format-Count $ConsoleLog.Errors))) }
+        # noctuary leaves records out itself, after EvtxECmd ($EventFilterBy).
+        if ($ConsoleLog.Dropped -ne 0) { $Outcome.Problems.Add(('EvtxECmd counts {0} events it dropped itself' -f (Format-Count $ConsoleLog.Dropped))) }
+    }
+    if ($null -ne $ConsoleLog -and $ConsoleLog.NotKnown -gt 0) {
+        $Outcome.Problems.Add(('{0} console lines of EvtxECmd''s that noctuary does not know, the first: {1}' -f
+            (Format-Count $ConsoleLog.NotKnown), $ConsoleLog.FirstNotKnown))
+    }
+}
+
+function Add-HiveOutcome {
+    # Judges a hive by its reading, or a dirty one's two, as one: what RECmd
+    # shows of each (Get-HiveReadingProblem). The number of values a hive
+    # holds is not counted. Pure but for -Outcome.
+    param([hashtable]$Outcome, [object[]]$Readings)
+    if ($Readings.Count -eq 0) { $Outcome.Problems.Add('RECmd was not run on it') }
+    foreach ($reading in $Readings) {
+        foreach ($problem in $reading.Problems) { $Outcome.Problems.Add($problem) }
+        if ($null -ne $reading.Caveat) { $Outcome.PartsRead.Add($reading.Caveat) }
+    }
+    # Of a hive with a problem the same lines can be of damage inside it.
+    if ($Outcome.Problems.Count -eq 0 -and @($Readings | Where-Object { $_.DataAfter }).Count -gt 0) {
+        $Outcome.Notes.Add('RECmd found data after the length the hive''s header gives, and did not read it')
+    }
+}
+
+function Add-StagingOutcome {
+    # What staging left of a file: not staged is a problem, cut or not needed
+    # a part read. A hive log's goes to its hive's outcome, -Prefix naming it.
+    param([hashtable]$Outcome, [hashtable]$File, [string]$Prefix = '')
+    if ($File.How -eq 'not needed') {
+        $Outcome.PartsRead.Add(('{0}not read: {1}' -f $Prefix, $File.Reason))
+    } elseif ($null -eq $File.ReadPath) {
+        $Outcome.Problems.Add(('{0}not read: {1}' -f $Prefix, $File.Reason))
+    } elseif ($File.Decision.Cut) {
+        $Outcome.PartsRead.Add(('{0}{1}' -f $Prefix, $File.Reason))
+    }
+}
+
+function Add-EventLogOutputOutcome {
+    # Judges the event logs one EvtxECmd process read. What is wrong with
+    # the process or its output goes to the log it was given, or, of several,
+    # to -RunProblems. -OutcomeByPath: the outcomes by ReadPath.
+    param([hashtable]$Output, $OutcomeByPath, [System.Collections.Generic.List[string]]$RunProblems)
+    $shared = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($problem in $Output.Problems) { $shared.Add($problem) }
+    if ($Output.Unplaced.Count -gt 0) { $shared.Add(('{0} lines put to no event log, the first: line {1}' -f (Format-Count $Output.Unplaced.Count), $Output.Unplaced[0])) }
+    if ($Output.TimesNotRead -gt 0) { $shared.Add(('{0} records kept, their time not in the form tested' -f (Format-Count $Output.TimesNotRead))) }
+    $paths = @($Output.FileOutputs | ForEach-Object { $_.File.ReadPath })
+    $lines = @()
+    if ($Output.ToolRun.Outcome -ne 'not started') {
+        if ($Output.ToolRun.ConsoleComplete -ne $true) { $shared.Add('EvtxECmd''s console was not copied whole') }
+        try {
+            # The code page of noctuary's own console, which the tool's hidden
+            # one has too unless a user changed the first (Find-ConsolePath).
+            $lines = @(foreach ($path in @($Output.ToolRun.StandardOutputPath, $Output.ToolRun.StandardErrorPath)) { [System.IO.File]::ReadAllLines($path, [Console]::OutputEncoding) })
+        } catch {
+            $shared.Add(('EvtxECmd''s console could not be read: {0}' -f (Get-ErrorMessage $_.Exception)))
+        }
+    }
+    $console = ConvertFrom-EventLogConsole -Lines $lines -Paths $paths -Patterns $EventLogConsoleLines
+    foreach ($problem in $console.Problems) { $shared.Add($problem) }
+    foreach ($fileOutput in $Output.FileOutputs) {
+        $outcome = $OutcomeByPath[$fileOutput.File.ReadPath]
+        try {
+            $stream = [System.IO.File]::Open($fileOutput.File.ReadPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+            try { $count = Measure-EventLogRecord -Stream $stream -Cut $fileOutput.File.Decision.Cut } finally { $stream.Dispose() }
+            Add-EventLogOutcome -Outcome $outcome -Count $count -FileOutput $fileOutput -ConsoleLog $console.Logs[$fileOutput.File.ReadPath]
+        } catch {
+            $outcome.Problems.Add(('its records could not be counted: {0}' -f (Get-ErrorMessage $_.Exception)))
+        }
+        $fileOutput.LiveNumbers = $null   # read for the last time: up to one number a record
+        if ($paths.Count -eq 1) { foreach ($problem in $shared) { $outcome.Problems.Add($problem) } }
+    }
+    if ($paths.Count -ne 1) { foreach ($problem in $shared) { $RunProblems.Add(('{0}: {1}' -f $Output.OutputFile, $problem)) } }
+}
+
+function Format-FileOutcome {
+    # The run log's lines on one file: its status and path, then what it
+    # rests on, the first -ProblemsShown of its problems. Pure.
+    param([hashtable]$Outcome, [int]$ProblemsShown)
+    '{0}  {1}' -f $Outcome.Status, $Outcome.File.InputPath
+    if ($Outcome.Status -eq 'PASS' -and $Outcome.File.Role -eq 'hive') { 'RECmd reported no damage' }
+    elseif ($Outcome.Status -eq 'PASS') { 'records held: {0}, each written out' -f (Format-Count $Outcome.RecordsHeld) }
+    elseif ($null -ne $Outcome.RecordsHeld) { 'records found in it: {0}' -f (Format-Count $Outcome.RecordsHeld) }
+    $Outcome.Problems | Select-Object -First $ProblemsShown | ForEach-Object { 'problem: {0}' -f $_ }
+    if ($Outcome.Problems.Count -gt $ProblemsShown) { 'and {0} more' -f (Format-Count ($Outcome.Problems.Count - $ProblemsShown)) }
+    foreach ($part in $Outcome.PartsRead) { 'part read: {0}' -f $part }
+    foreach ($note in $Outcome.Notes) { 'note: {0}' -f $note }
+}
+
+function Invoke-ProcessingCheck {
+    # The step 'judging the processing': each file a tool is run for gets one
+    # outcome, and Processing's status is the worst of them, FAIL too where
+    # something failed that is put to no one file. An input with no file to
+    # read is a FAIL: nothing was read that a pass could rest on.
+    param([hashtable]$Run)
+    $runProblems = New-Object 'System.Collections.Generic.List[string]'
+    $outcomes = New-Object 'System.Collections.Generic.List[object]'
+    $outcomeByFile = New-Object 'System.Collections.Generic.Dictionary[object,object]'   # by the record itself: two files can share an InputPath
+    $logOutcomeByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in @($Run.FilesToRead | Where-Object { $_.Role -ne 'hive log' })) {
+        $outcome = New-FileOutcome -File $file
+        $outcomes.Add($outcome)
+        $outcomeByFile.Add($file, $outcome)
+        Add-StagingOutcome -Outcome $outcome -File $file
+        if ($null -eq $file.ReadPath) { continue }
+        if ($file.Role -eq 'event log') { $logOutcomeByPath.Add($file.ReadPath, $outcome) }
+        else { Add-HiveOutcome -Outcome $outcome -Readings @($Run.HiveReadings | Where-Object { [object]::ReferenceEquals($_.File, $file) }) }
+    }
+    foreach ($file in @($Run.FilesToRead | Where-Object { $_.Role -eq 'hive log' })) {
+        Add-StagingOutcome -Outcome $outcomeByFile[$file.Hive] -File $file -Prefix ('its log {0}: ' -f $file.InputPath)
+    }
+    $elapsed = [System.Diagnostics.Stopwatch]::StartNew()
+    foreach ($output in $Run.EventLogOutputs) { Add-EventLogOutputOutcome -Output $output -OutcomeByPath $logOutcomeByPath -RunProblems $runProblems }
+    $elapsed.Stop()
+    foreach ($outcome in $logOutcomeByPath.Values) {
+        if ($null -eq $outcome.RecordsHeld -and $outcome.Problems.Count -eq 0) { $outcome.Problems.Add('EvtxECmd was not run on it') }
+    }
+    foreach ($folder in $Run.Intake.Unlisted) { $runProblems.Add(('a folder that could not be listed, so a file to read may be in it: {0}' -f $folder)) }
+    if ($outcomes.Count -eq 0) { $runProblems.Add('the input holds no file that a tool is run for') }
+
+    $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
+    foreach ($outcome in $outcomes) {
+        $outcome.Status = Get-ProcessingStatus -Problems $outcome.Problems.Count -PartsRead $outcome.PartsRead.Count
+        $counts[$outcome.Status]++
+        Write-RunLogField 'File' (@(Format-FileOutcome -Outcome $outcome -ProblemsShown $ProcessingProblemsShown) -join "`n")
+    }
+    $status = Get-ProcessingStatus -Problems ($counts['FAIL'] + $runProblems.Count) -PartsRead $counts['WARN']
+    $lines = @($status, ('files: {0}' -f (Format-Count $outcomes.Count)))
+    foreach ($name in @('PASS', 'WARN', 'FAIL')) { $lines += '{0}: {1}' -f $name, (Format-Count $counts[$name]) }
+    foreach ($problem in $runProblems) { $lines += 'problem: {0}' -f $problem }
+    $lines += 'event logs counted and judged in {0} s' -f $elapsed.Elapsed.TotalSeconds.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
+    Write-RunLogField 'Processing' ($lines -join "`n")
+    $Run.FileOutcomes = $outcomes
+    $Run.ProcessingProblems = $runProblems
+    $Run.ProcessingStatus = $status
+}
 #endregion FUNCTIONS: Processing
 
 #region FUNCTIONS: HostFacts
@@ -6408,6 +6923,7 @@ try {
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }
+    Invoke-RunStep 'judging the processing' { Invoke-ProcessingCheck -Run $Run }
     Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
     # Every way out of the steps, an unexpected error included, stops the run.
