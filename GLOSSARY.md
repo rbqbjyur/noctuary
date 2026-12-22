@@ -165,7 +165,9 @@ _Avoid_: compiled values (compiled is said of the C# helpers)
 
 **Row**:
 On its own, always a timeline row. It stands for one action, whether
-one record shows it or several, from one artefact or more.
+one record shows it or several, from one artefact or more. Refused
+logons that follow one another, alike in what ADR 0011 names, are one
+action there: so many attempts over a period.
 
 **Source** (the column):
 The timeline's last column: a quick reference to the artefacts an
@@ -304,7 +306,8 @@ _Avoid_: IoC, detection, alert, rule (for this)
 **Indicator match** *(knowledge base)*:
 A row's match on an indicator, or on a case indicator: matched, not
 matched, or unknown where a test reads a value the row's record does
-not hold. It applies only to a row holding a record of a kind the
+not hold, or cannot be told for another reason. It applies only to a row
+holding a record of a kind the
 indicator tests. Never a verdict that an action was malicious.
 _Avoid_: known-bad, hit, detection, alert, finding
 
@@ -355,7 +358,8 @@ takes its knowledge from; at first mention in public text, "a curated
 artefact knowledge base, not public".
 
 **Unreviewed test**:
-A test the analyser's project ran on another party's tool and sent to
+A test the analyser's project ran, on another party's tool or over the
+records of real hosts, and sent to
 the knowledge base, with its input, output and process, on which the
 knowledge base has not yet decided.
 _Avoid_: finding
@@ -556,6 +560,12 @@ item the knowledge base does not hold. It stays with the project; the
 release's code carries what it relies on.
 _Avoid_: knowledge cache, export, knowledge table
 
+**Rules file**:
+The one data file beside the script, `noctuary-rules.json`: the
+indicators, and the detection rules most of them were converted from. It
+is read as data and never run; the script holds its SHA-256.
+_Avoid_: signatures, rule pack
+
 **Point in time**:
 The revision of the knowledge base a knowledge snapshot was taken at.
 A run names it.
@@ -570,17 +580,19 @@ a test of the analyser's own not yet reviewed, a descriptor resting on
 knowledge whose certainty is not settled, a file whose collector's
 outcome is incomplete or size changed, records that may repeat another
 file's, a join that is not settled, another side's address that the
-examined host itself held at some time, or a field the row's record
+examined host itself held at some time, a field the row's record
 left out that indicators read, one caveat for the field however many
-indicators it left untested.
+indicators it left untested, or another reason an indicator could not be
+told.
 _Avoid_: warning, note, marker
 
 **Not determined**:
 What the analyser writes where it cannot establish a value, always
 with its reason: the knowledge it needs is not held, what would show
 it was found but not read or was unreadable, or the input does not
-show it. It is never a guess and never left empty. A descriptor whose
-knowledge is not held is shown by its stand-in instead. A side of an
+show it. It is never a guess and never left empty. A descriptor for
+which the knowledge base has no phrase yet has one of the analyser's
+own instead. A side of an
 action that crosses hosts is shown as `?` instead, its reason in the
 row's caveats.
 
@@ -639,8 +651,11 @@ The events, each by its channel, provider and ID, whose records a
 release can make rows from.
 
 **Noise rule**:
-The analyser's rule, written from a condition the knowledge base
-holds, that keeps noise off the timeline.
+The analyser's rule that keeps one known ordinary form of an action off
+the timeline, told by its record's values and, where these do not settle
+it, by its context: a record beside it, a value most such records share,
+or a dropped logon it belongs to. Written from a condition the knowledge
+base holds or from an unreviewed test, never on an account alone.
 
 **Drop**:
 What a noise rule keeps off the timeline.
@@ -707,7 +722,7 @@ account the records name, not the person at the keyboard.
 **Attribution by active window**:
 Attribution where no record names the account of an action made on the
 examined host, so the row names every account with an active window
-containing its time, bar the active windows in the accounts noise file.
+containing its time.
 It says who could have acted, not who did. For a scheduled task's run
 the time taken is that of the task's creation or last change. A
 service's start or stop, a driver's load, and the other kinds of action
@@ -850,7 +865,9 @@ The analyser's output that sums up one run for the analyst: the host
 facts, its rows counted, those with an indicator match and those at
 each criticality level, the case indicators matched and not matched,
 the detection rules matched, each with its author, the indicators that
-could not be tested, the DFIQ part, what the run
+could not be tested, the actions rated high by their own level, the
+other hosts, the accounts, the DFIQ part from the release that brings
+it, what the run
 read, verified, could not read and does not know, and what its noise
 rules dropped.
 _Avoid_: summary, report
@@ -871,8 +888,8 @@ default.
 **Accounts noise file**:
 The analyser's output of the active windows of logon sessions whose
 logon row a noise rule dropped, in the accounts output's columns, with
-one more, `Noise rule`, just before Source, naming the rule. Those
-active windows give no row attribution by active window.
+one more, `Noise rule`, just before Source, naming the rule. An active
+window that a row's Attribution names is in the accounts output instead.
 
 **Run log**:
 The analyser's own plain-text log of one run, kept with its outputs.

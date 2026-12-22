@@ -37,14 +37,19 @@ C#.
 ## Decision Outcome
 
 Chosen option: one script, `noctuary.ps1`, whose tables are PowerShell
-literals; C# compiled at run time with Add-Type from source kept in
+literals, bar the indicators and the detection rules, read as data from
+one file beside it (amended 2026-12-22: every table was in the script);
+C# compiled at run time with Add-Type from source kept in
 the script, only where a measurement shows PowerShell falls short;
 every helper built at the start of a run unless the same source is
 already loaded, a failure stopping the run, with no PowerShell
 fallback. Because one file is one thing to hash, publish and read,
 with the knowledge beside the code that uses it, where data files
 would each need checking against a list only the script could hold;
-because literals hold the tables' types and nesting (a noise rule's
+because the rules, as literals, keep a script from loading
+(Consequences), so that they alone are apart, checked against a hash the
+script holds (added 2026-12-22); because literals hold the tables' types
+and nesting (a noise rule's
 several conditions, a join's several records) without a parser of the
 analyser's own; because a CRC-32 in PowerShell was far too slow for a
 collection's zip, and a PowerShell class could not be made to serve as
@@ -66,8 +71,15 @@ Windows 11 with Windows PowerShell 5.1:
 | Compiled stream over a 4.25 GiB split zip | 15.952 s, its compile included; nothing written to disk |
 | Compiled JSON reader that parses every line, against PowerShell's | 12.6 % faster (9.8 % with its compile) |
 
-- The script is the only file a run reads of its own. Its README,
-  licence and third-party notices ship beside it and are never read.
+- A run reads two files of its own: the script, and beside it
+  `noctuary-rules.json`, the indicators, their tests and the detection
+  rules most were converted from, as plain JSON, a row a line (amended
+  2026-12-22: the script was the only one). The script holds that file's
+  SHA-256 and compares it before anything of the file is used; a file
+  that is missing, or is another, stops the run before any input is
+  read. The file is read as data and nothing in it is ever run. The
+  README, licence and third-party notices ship beside them and are never
+  read.
   The tools, and what they ship (maps, batch files), come from the
   analysis machine or a tools folder.
 - Each filter a run uses is defined in the script: given on the tool's
@@ -77,7 +89,8 @@ Windows 11 with Windows PowerShell 5.1:
   covers what a run needs with little more. Which filters a tool may
   apply is unchanged: a tool's own date filter only where it keeps
   every record the date window would keep (ADR 0004).
-- Each table is checked at load: its required fields present, no
+- Each table, those of the data file among them, is checked at load: its
+  required fields present, no
   unknown fields, each value of its type. A table that fails stops the
   run before any input is read.
 - Compiled helpers are C# 5, the language the compiler in the .NET
@@ -98,15 +111,24 @@ Windows 11 with Windows PowerShell 5.1:
   2026-12-12): the time a step takes is weighed against what a first
   responder would spend doing the same work by hand, and a helper is
   worth it where it cuts the responder's wait, not where it saves
-  time nobody would notice. Reading the tools' JSON output stays in
+  time nobody would notice. The tests of conditions are one: in
+  PowerShell, on Windows 11 with Windows PowerShell 5.1, a process start
+  unlike any before it took about 20 ms, and making the indicators'
+  tests ready 11 s to 12 s; the helper's own time there is not measured
+  yet (added 2026-12-22). The text of the JSON Lines form is another: it
+  took about a third of the time a row took to write, measured in
+  PowerShell 7 alone (added 2026-12-22). Reading the tools' JSON output
+  stays in
   PowerShell: a compiled reader that parses every line was 12.6 %
   faster (table above); one that filters lines before parsing them
   has not been measured.
 - A run whose helpers can't be compiled, or whose PowerShell language
   mode is not FullLanguage, stops with the cause named.
 - Each run records the script's own SHA-256 beside its version. With
-  the helpers' source in the script and their type names tied to it,
-  that hash identifies the code and the knowledge a run used.
+  the helpers' source in the script, their type names tied to it, and
+  the data file's SHA-256 held in it, that hash identifies the code and
+  the knowledge a run used. The run log names the data file with its
+  SHA-256 too (amended 2026-12-22).
 
 ### Consequences
 
@@ -114,6 +136,20 @@ Windows 11 with Windows PowerShell 5.1:
   is a compiled library, built from source in the repository. It is
   optional and no part of a run: the script never loads it, and the
   reasons above are about the run. (Added 2026-12-07.)
+- The indicators are apart from the script because of what they are:
+  many are converted from public detection rules, and name the commands,
+  tools and strings those rules look for. As PowerShell literals,
+  Microsoft Defender refused to load the file that held them; read as
+  data, the same rules raised no detection. Tried on one test machine,
+  Windows 11 25H2 with Windows PowerShell 5.1 and Defender at its
+  defaults; the few rules not published elsewhere, a later Defender and
+  other security products were not tried. An exclusion on every analysis
+  machine was the other way, and was not chosen. Nothing in the file is
+  encoded, split or reordered to pass a security product: a character
+  outside printable ASCII in a value that is compared, such as a wide
+  space, is written `\uXXXX`, and marked so, for a reader to see it. The
+  script and its data file are released, and replaced, together. (Added
+  2026-12-22.)
 - An analysis machine whose security product blocks the compiler, or
   that enforces a constrained language mode, stops every run until the
   examiner allows it; the analyser does not run in a reduced form.

@@ -83,7 +83,11 @@ tool whose times are all of unknown zone.
   the row's own record names the account that acted (added 2026-12-21,
   ADR 0012), and those that show the clock being changed and the host
   starting and stopping, which order the other records and give a row
-  no value (added 2026-12-21). A row inside the date window whose
+  no value (added 2026-12-21), and those that show whether a row is
+  noise by its context (ADR 0005), which give a row no value either
+  (added 2026-12-22), and the refused logons counted on the row of a
+  logon that got in directly after them (ADR 0011), which says so (added
+  2026-12-22). A row inside the date window whose
   account rests on a record outside it says so.
 
 ### Consequences

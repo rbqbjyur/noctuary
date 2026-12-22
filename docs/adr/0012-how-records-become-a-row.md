@@ -103,7 +103,11 @@ repeat on most rows and give the analyst nothing to act on.
   take their final form from the knowledge base's answers. Where the
   knowledge base does not state how an action's records relate, the
   release names the knowledge gap (ADR 0003); the analyser has no rule
-  of its own in its place. The run log and the overview count the rows
+  of its own in its place, with one exception, refused logons: which of
+  them make one row, and which of them a logon came directly after, are
+  its own choices (ADR 0011), and claim nothing of how their records
+  relate (added 2026-12-22). The run log
+  and the overview count the rows
   each rule made, and the overview gives each rule's certainty once; a
   row gives none (added 2026-12-21). No parameter turns joining off or
   adds a rule.
@@ -162,10 +166,15 @@ repeat on most rows and give the analyst nothing to act on.
   active windows it is placed just before the action it was recorded at
   (added 2026-12-21).
 - **A cross-reference** brings values from a record of another action
-  onto a row, each marked as coming through it ("via logon session"),
-  and they are tested by indicators and noise rules like any other row
-  value (amended 2026-12-16: "link", now the knowledge base's word
-  cross-reference). The cross-referenced artefact is named in Source after the row's own, and its
+  onto a row, each marked as coming through it ("via logon session")
+  (amended 2026-12-16: "link", now the knowledge base's word
+  cross-reference). They are tested against case indicators alone: the
+  other indicators, the techniques' ties and the noise rules read the
+  row values its own records gave, since the record a value comes from has its own
+  row, and one logon would else mark every row that takes a value from
+  it (amended 2026-12-22: indicators and noise rules tested them like
+  any other row value). The cross-referenced artefact is named in Source
+  after the row's own, and its
   record in the JSON Lines form's `Records`, marked as cross-referenced.
   That record keeps its own row. Which records are cross-referenced,
   and on what, is
@@ -180,12 +189,17 @@ repeat on most rows and give the analyst nothing to act on.
   gives that field's role only under a condition such a record tests
   (added 2026-12-21), and so are the records that show the clock being
   changed and the host starting and stopping, which give a row no
-  value, so that the row says nothing of them (added 2026-12-21).
+  value, so that the row says nothing of them (added 2026-12-21), and
+  those that show whether a row is noise by its context (ADR 0005),
+  which give a row no value either (added 2026-12-22), and the refused
+  logons counted on the row of a logon that got in directly after them
+  (ADR 0011), the row saying so (added 2026-12-22).
 - **A condition over several actions** is tested after each row's own
   indicator test and before any noise rule. Every row of a group that
   meets it has an indicator match: its descriptor expanded, Indicator
   match naming the condition, its techniques and criticality from
-  it. The overview
+  it. A row of several refused logons (ADR 0011) counts as each of its
+  attempts, and is marked once (added 2026-12-22). The overview
   counts each group once. How such a condition is stated is the
   knowledge base's.
 - **A row says nothing of records it lacks.** The overview and the
@@ -202,7 +216,9 @@ repeat on most rows and give the analyst nothing to act on.
   times is the same split as row values and row time. Sigma's correlation rules
   group records by shared fields within a time span; the analyser
   takes no rule format from them (ADR 0008), and a correlation's alert
-  row, standing for many records, is not one action.
+  row, a pattern beside the rows it is made of, is not one action
+  (amended 2026-12-22: "standing for many records", which a row of
+  several refused logons does too).
 
 ### Consequences
 

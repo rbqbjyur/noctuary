@@ -100,7 +100,8 @@ name on every row would not help an analyst read it (added
   among them; others are, for instance, a system process run from a
   folder other than its own. Every kind of indicator the knowledge base
   holds is used, those it converts from detection rules included
-  (amended 2026-12-16). An indicator is tested on the row values, taken
+  (amended 2026-12-16), bar the few left out below (amended 2026-12-22).
+  An indicator is tested on the row values, taken
   once from the records of its action when they are joined into its
   row, so a process start carries its parent's values where its records
   give them, and before any noise rule drops a row (ADR 0005). The
@@ -111,16 +112,46 @@ name on every row would not help an analyst read it (added
   (amended 2026-12-12: it read "Noise rules keep their forms"; amended
   2026-12-15: it read "one closed list of literal forms" and "no
   pattern language is used").
+- Some converted rules are left out until the knowledge base says how
+  they are to be read: those that only name an action and say nothing
+  against it, whose match would repeat the descriptor and keep known
+  noise on the timeline; one that ordinary services meet by the way
+  their path is written; the first steps of rules that count over
+  several records; and one with a test value that cannot be read. The
+  run log names each with its reason, and the overview counts them by
+  reason (added 2026-12-22).
+- A converted rule that the knowledge base has not weighed itself raises
+  a row's criticality as any other match does, for as long as the
+  knowledge base is replacing such rules with statements of its own
+  (added 2026-12-22).
 - A match is matched, not matched or unknown, as the knowledge base
   reads an indicator on a row (added 2026-12-16). An indicator applies
   only to a row holding a record of a kind it tests: a row of another
   kind gets nothing from it. A test that reads a field the row's record
-  left out is unknown, never a no-match. The row then carries one
+  left out is unknown, never a no-match; until the knowledge base says
+  what they mean, an empty command line and an empty parent name in a
+  Security 4688 record are read as left out. The exception is a
+  converted rule's test that excludes a value: it holds on such a field,
+  as the rule's own format reads it (added 2026-12-22). The row then
+  carries one
   caveat for each such field, naming the field and how many indicators
-  it left untested (`parent name not held: 4 indicators not tested`),
-  never one for each indicator; which indicators, in the JSON Lines
-  form, and the overview counts, for each indicator, the rows it could
-  not be tested on.
+  it left untested (`parent name not recorded: indicators not tested
+  (4)`), never one for each indicator. In the JSON Lines form the row
+  names the set of indicators each such field left untested; the
+  Warnings section has a line for each kind of record, field and reason,
+  with its rows
+  and its number of indicators, and the overview's JSON Lines form one
+  for each set, with the titles; the run log
+  gives, for each field, the number of indicators and of rows (amended
+  2026-12-22: the overview counted, for each indicator, the rows it
+  could not be tested on).
+- An indicator is unknown, with a caveat that says why, in four more
+  cases: its test needs the examined host's Windows folder, which is not
+  known; the value it tests for cannot be read; a pattern was not tested
+  to its end within the time limit; or the name of a program made for
+  attack stands inside a text, such as a command line, or in a field not
+  known to name the program that acted: there it can be an argument or a
+  folder, not what ran (added 2026-12-22).
 - A program is matched by its name, never by a file hash: it is as
   noteworthy in every artefact that names it as in one that records its
   hash.
@@ -130,12 +161,17 @@ name on every row would not help an analyst read it (added
   technique is shown, the strongest tie first, as the knowledge base
   rates it; none is cut to keep a top few. A tie whose strength the
   knowledge base has not judged comes after the judged ones, shown as
-  "strength not stated", never as the weakest (added 2026-12-20). Two
+  "strength not stated", never as the weakest (added 2026-12-20). The
+  order among techniques of one strength is an arrangement, not a claim
+  (added 2026-12-22). Two
   kinds of tie put no technique on a row: one the knowledge base holds
   as support only, showing a step before the technique or what it
   leaves, never the technique itself; and one with a restriction held
   in words, even where every condition that can be tested holds, since
   the row cannot show that the restriction is met (added 2026-12-20).
+  Nor does a tie whose test reads a field the record left out; a
+  technique not told because a pattern was not tested to its end is
+  named in the Warnings section (added 2026-12-22).
 - Every row has a criticality, one of the knowledge base's five levels
   (Sigma's: informational, low, medium, high, critical), rating how far
   the row, its action with its values, calls for an analyst's review:
@@ -151,7 +187,12 @@ name on every row would not help an analyst read it (added
   set of ordered categories agreed with the knowledge base, which a
   row's action could also earn). Where an action's level differs by host
   role and the examined host's role is not known, its own level is not
-  stated: no role is assumed (added 2026-12-20).
+  stated: no role is assumed (added 2026-12-20). Where the host may
+  still be one of several roles, what holds for every one of them is
+  used, a level or a technique's tie alike (added 2026-12-22). A row
+  that shows two actions has the higher of their levels, and none stated
+  where one of them has none; its matches count either way (added
+  2026-12-22).
 - A row of which nothing is stated has the criticality "not stated".
   It is never shown as low or as informational: only known noise is
   kept off the timeline, never the unknown. Each criticality value
@@ -163,7 +204,10 @@ name on every row would not help an analyst read it (added
   a file name, an address or an account (no file hashes), with blank
   lines and lines starting `#` skipped, compared without regard to case.
   A case indicator matches a row's value when equal to it whole, or to a
-  path's last part. A row matching one has an indicator match, is never
+  path's last part; one that is an IPv4 address also matches that
+  address with a port, in a field known to hold the two (added
+  2026-12-22). A row matching
+  one has an indicator match, is never
   dropped by a noise rule, and is critical. A file that cannot be read,
   or a line holding a control character, is refused before the run
   starts.
@@ -174,6 +218,9 @@ name on every row would not help an analyst read it (added
   never as proof that it happened; its criticality; and which indicator
   or case indicator it matched, an indicator converted from a detection
   rule by the rule's title, never with its author (added 2026-12-20).
+  Of several matches the descriptor names one, a case indicator first,
+  else the one of the highest criticality, with the number of the
+  others; `Indicator match` names them all (added 2026-12-22).
   The descriptor is what an analyst reads first on a row, so the match
   shows there and not only in a column of
   its own. It is not repeated in the Warnings section: a match is a lead
@@ -182,7 +229,10 @@ name on every row would not help an analyst read it (added
   rows with an indicator match (added 2026-12-12: the console's counts
   are taken from these, ADR 0003), the number of rows at each
   criticality level, "not stated" among them, each case indicator
-  matched, with its number of rows, and each not matched, each detection
+  matched, with its count (ADR 0011; amended 2026-12-22: with its number
+  of rows), and the number of those not matched (amended 2026-12-22: it
+  read "each not matched"; a file can hold tens of thousands, and its
+  copy in the run folder has them), each detection
   rule matched, once, with its author as the rule gives it (added
   2026-12-20), and what was searched: what the run made rows of, within
   the date window (ADR 0004), not the whole collection. It lists no

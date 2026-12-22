@@ -134,7 +134,9 @@ cannot be filled says so. The rule itself is unchanged.
     quoted, where a manifest row exists for the file; in-scope
     artefacts the release does not read are listed as "not read by this
     release";
-  - the knowledge gaps met, the caveats and the host facts;
+  - the knowledge gaps met, the caveats and the host facts; the
+    knowledge gaps the run did not meet are counted in the overview and
+    named in the run log (added 2026-12-22);
   - free space below the rough threshold the release sets, on the
     working folder's or the run folder's volume: a Warnings line; a
     prompted run also shows the free space and asks whether to go on
@@ -142,23 +144,26 @@ cannot be filled says so. The rule itself is unchanged.
 
   A cell that cannot be filled says "not determined" with its reason
   (knowledge not held, not read, not in the input: the first that holds
-  is given); a descriptor whose knowledge is not held shows a stand-in
-  instead, only in a release shipped with that knowledge gap named; a
-  side of an action that crosses hosts shows `?` instead, its reason in
-  the row's caveats (amended 2026-12-08, ADR 0011). The
+  is given); where the knowledge base has no phrase yet for a kind of
+  action, the descriptor has one of the analyser's own, and with it its
+  own order of the values in Details, and the overview says so once, among the knowledge gaps met (amended 2026-12-22: a
+  stand-in, listed in the Warnings section with its rows); a side of an
+  action that crosses hosts shows `?` instead, its reason in the row's
+  caveats (amended 2026-12-08, ADR 0011). The
   result block gives the graded lines first, then information lines
   for the host with its host basis, the knowledge gaps and the caveats.
   The Warnings section lists each caveat with its row count, host bases
-  that differ, each descriptor stand-in in use (its row count also on the
-  knowledge-gaps information line), and the other entries decided for
-  intake; the overview lists the rest. An event log with no record of the
-  analyser's events is named in the run log, not in Warnings: most event
+  that differ, and the other entries decided for intake; the overview
+  lists the rest. An event log with no record of the analyser's events
+  is named in the run log, not in Warnings: most event
   logs of a host hold none (amended 2026-12-22). A Warnings entry never
   changes the verdict.
   Just before the result block, in every mode, the console gives the
   run's counts as the overview counts them: the timeline's rows, the
-  rows with an indicator match and the rows at each criticality level; they are
-  shown, never graded (amended 2026-12-12).
+  rows with an indicator match, the rows at each criticality level and
+  the noise file's rows (the last added 2026-12-22); they are shown,
+  never graded (amended 2026-12-12); a run that stopped, or whose input
+  did not match its reference hash, gives none (added 2026-12-22).
 
 ### Consequences
 
