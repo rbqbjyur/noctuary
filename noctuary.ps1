@@ -5010,6 +5010,7 @@ function Invoke-ToolProcess {
     $errorFile = $null
     $copies = @()
     $stopCause = 'the run stopping'
+    $closed = $false
     try {
         # The console files opened inside the block whose finally closes
         # them: one left open keeps the working folder from being removed.
@@ -5043,46 +5044,70 @@ function Invoke-ToolProcess {
         $record.Error = Get-ErrorMessage $_.Exception
         throw
     } finally {
+        # A finally entered by a stop of the run is run whole, but one already
+        # running when the stop lands is cut short, at its next command or
+        # loop turn at the latest (run: a console file left open, and the
+        # working folder with it). So all of the closing is done again, in a
+        # finally that the stop then enters.
+        try {
+            Close-ToolRun -Record $record -Process $process -Copies $copies -StopCause $stopCause -ConsoleFiles @($outputFile, $errorFile)
+            $closed = $true
+        } finally {
+            if (-not $closed) {
+                Close-ToolRun -Record $record -Process $process -Copies $copies -StopCause $stopCause -ConsoleFiles @($outputFile, $errorFile)
+            }
+        }
+    }
+    return $record
+}
+
+function Close-ToolRun {
+    # Ends what Invoke-ToolProcess started: stops the tool where it still
+    # runs, records its outcome, closes its console files and its Process
+    # object, whichever there are, and writes its "Tool ended" line. Run
+    # again after being cut short at any point, it does what was left.
+    param([hashtable]$Record, [System.Diagnostics.Process]$Process, [object[]]$Copies, [string]$StopCause, [object[]]$ConsoleFiles)
+    if ($Record.Outcome -in @('not started', 'running')) {
         # .NET calls first, so that the outcome is kept however the step ends.
         # Whether a process was started is asked of the Process object, never
         # of a flag set after Start(), which a stop of the run could land
         # before. get_Id() throws where none was; the property Id would not:
         # PowerShell 5.1 gives $null for a property whose getter throws.
         $started = $true
-        try { $null = $process.get_Id() } catch { $started = $false }
-        $stopped = $false
-        if ($started -and -not $process.HasExited) {
-            $record.StopCause = $stopCause
+        try { $null = $Process.get_Id() } catch { $started = $false }
+        $stopped = $null -ne $Record.StopCause   # by a closing cut short
+        if ($started -and -not $Process.HasExited) {
+            $Record.StopCause = $StopCause
             try {
-                $process.Kill()
+                $Process.Kill()
                 $stopped = $true
             } catch [System.InvalidOperationException] {
                 # it exited between the test and the kill: confirmed below
             } catch {
-                $record.Error = (@($record.Error, (Get-ErrorMessage $_.Exception)) | Where-Object { $_ }) -join '; '
+                $Record.Error = (@($Record.Error, (Get-ErrorMessage $_.Exception)) | Where-Object { $_ }) -join '; '
             }
-            $null = $process.WaitForExit($ToolStopConfirmMilliseconds)
+            $null = $Process.WaitForExit($ToolStopConfirmMilliseconds)
         }
-        if ($started -and -not $process.HasExited) {
-            $record.Outcome = 'stop not confirmed'
+        if ($started -and -not $Process.HasExited) {
+            $Record.Outcome = 'stop not confirmed'
         } elseif ($started) {
-            $record.ExitCode = $process.ExitCode
-            $record.EndedUtc = $process.ExitTime.ToUniversalTime()
-            if ($stopped) { $record.Outcome = 'stopped' } else { $record.Outcome = 'exited'; $record.StopCause = $null }
-            $record.ConsoleComplete = $false
-            if ($copies.Count -eq 2) {
-                try { $record.ConsoleComplete = [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]$copies, $ToolStopConfirmMilliseconds) } catch [System.AggregateException] { }
+            $Record.ExitCode = $Process.ExitCode
+            $Record.EndedUtc = $Process.ExitTime.ToUniversalTime()
+            $Record.ConsoleComplete = $false
+            if ($Copies.Count -eq 2) {
+                try { $Record.ConsoleComplete = [System.Threading.Tasks.Task]::WaitAll([System.Threading.Tasks.Task[]]$Copies, $ToolStopConfirmMilliseconds) } catch [System.AggregateException] { }
             }
-        }
-        foreach ($stream in @($outputFile, $errorFile, $process)) { try { $stream.Dispose() } catch { } }
-        if ($started) {
-            Write-RunLogField 'Tool ended' (Format-ToolRunOutcome -Record $record)
-        } else {
-            if ($null -eq $record.Error) { $record.Error = $stopCause }
-            Write-RunLogField 'Tool ended' ('{0}: not started: {1}' -f $ToolName, $record.Error)
+            # The outcome last: with it set, none of this is done again.
+            if ($stopped) { $Record.Outcome = 'stopped' } else { $Record.StopCause = $null; $Record.Outcome = 'exited' }
+        } elseif ($null -eq $Record.Error) {
+            $Record.Error = $StopCause
         }
     }
-    return $record
+    foreach ($resource in @($ConsoleFiles) + $Process) { try { $resource.Dispose() } catch { } }
+    if ($Record.Outcome -eq 'not started') { $ending = '{0}: not started: {1}' -f $Record.Tool, $Record.Error } else { $ending = Format-ToolRunOutcome -Record $Record }
+    # Written in one go, and not where a closing cut short had just written it.
+    $ending = @(Format-FieldLine -Label 'Tool ended' -Value $ending) -join "`r`n"
+    if (-not [System.IO.File]::ReadAllText($script:RunLogPath).EndsWith($ending + "`r`n", [StringComparison]::Ordinal)) { Write-RunLogLine $ending }
 }
 
 function Format-ToolRunOutcome {
