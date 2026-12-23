@@ -1584,6 +1584,7 @@ $WindowsOwnSids = @(
 # $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
 $LaterKnowledge = @(
     @{ Commit = '2856a644'; Of = 'what tells a computer''s account' } # Get-ComputerAccountSid
+    @{ Commit = '36379644'; Of = 'what shows that an event log was not cut at its end' } # Test-HeaderShowsWholeLog
 )
 
 # Stage 2: 2-correlator
@@ -18984,7 +18985,7 @@ function Measure-EventLogRecord {
         Read-LogBlock -Stream $Stream -Offset $offset -Block $signature
         if (Test-ChunkSignature -Block $signature) { $signedChunks++ }
     }
-    $count.CutSigns = @(Get-CutSign -CountedByHeader ([BitConverter]::ToUInt16($header, 42)) -SignedChunks $signedChunks -Length $Stream.Length)
+    $count.CutSigns = @(Get-CutSign -Header $header -SignedChunks $signedChunks -Length $Stream.Length)
     $takenAsCut = $Cut -or $count.CutSigns.Count -gt 0
 
     $cutInRecord = $false
@@ -19067,14 +19068,34 @@ function Test-ChunkSignature {
 
 function Get-CutSign {
     # What of an event log shows that it may be cut, a line each (ADR 0002).
-    # The lengths a whole log was seen with are an observation, not a rule of
-    # the format (inferred, lab, Windows 11 25H2). Pure.
-    param([int]$CountedByHeader, [int]$SignedChunks, [long]$Length)
-    if ($CountedByHeader -gt $SignedChunks) {
-        'its header counts {0} chunks, {1} are held with their signature' -f $CountedByHeader, $SignedChunks
+    # Below its maximum size a whole log has a multiple of 16 blocks, or one
+    # more; at it, whatever number the maximum gives, so another length is a
+    # sign only where the header does not show the log whole (the knowledge
+    # base at 36379644, inferred). -Header: the file's first 4,096 bytes. Pure.
+    param([byte[]]$Header, [int]$SignedChunks, [long]$Length)
+    $countedByHeader = [BitConverter]::ToUInt16($Header, 42)
+    if ($countedByHeader -gt $SignedChunks) {
+        'its header counts {0} chunks, {1} are held with their signature' -f $countedByHeader, $SignedChunks
     }
+    if (Test-HeaderShowsWholeLog -Header $Header -SignedChunks $SignedChunks -Length $Length) { return }
     $lengthOver = ($Length - 4096) % (16 * 65536)
-    if ($lengthOver -ne 0 -and $lengthOver -ne 65536) { 'its length, {0} bytes, is not one seen of a whole log' -f (Format-Count $Length) }
+    if ($lengthOver -ne 0 -and $lengthOver -ne 65536) { 'neither its length, {0} bytes, nor its header shows it whole' -f (Format-Count $Length) }
+}
+
+function Test-HeaderShowsWholeLog {
+    # Whether an event log's header shows that no chunk was cut from its end.
+    # It must count every block of the file, each a chunk with its signature,
+    # and either not be marked in use or be that of a log that had wrapped, its
+    # first chunk's number above its last's. Inferred (the knowledge base at
+    # 36379644); not tested: a header written anew after a cut, and a maximum
+    # size raised after the wrap. $false does not show a cut: a log can wrap
+    # after its header was written. Pure.
+    param([byte[]]$Header, [int]$SignedChunks, [long]$Length)
+    $blocks = ($Length - 4096) / 65536
+    if ($SignedChunks -ne $blocks -or [BitConverter]::ToUInt16($Header, 42) -ne $blocks) { return $false }
+    $inUse = ([BitConverter]::ToUInt32($Header, 120) -band 1) -ne 0
+    $wrapped = [BitConverter]::ToUInt64($Header, 8) -gt [BitConverter]::ToUInt64($Header, 16)
+    return $wrapped -or -not $inUse
 }
 
 function Read-LogBlock {
