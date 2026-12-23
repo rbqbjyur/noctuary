@@ -16,16 +16,7 @@ This release reads event logs, and the registry hives that identify the host.
 Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
 `EvtxAnalyser.bat`, last released as 1.0.6.
 
-<table>
-  <tr>
-    <td><img src="docs/images/prompts.webp" alt="Console: noctuary 2.0.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window"></td>
-    <td><img src="docs/images/end-of-run.webp" alt="Console: the end of the run: five Warnings; 97 timeline rows, 50 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/images/timeline.webp" alt="Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured"></td>
-    <td><img src="docs/images/overview.webp" alt="Timeline Explorer with the overview open, the columns Section, Item, Value and Count in view: the run's Warnings, the number of timeline rows by criticality, then the indicators that matched, the highest level first, each with its first and last time and its number of rows"></td>
-  </tr>
-</table>
+![Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured](docs/images/timeline.webp)
 
 ## Table of contents
 
@@ -118,12 +109,20 @@ or is another version, so replace the two together.
 `Get-Help .\noctuary.ps1 -Full` has the details. A run given any parameter other
 than `-JsonLines` and `-NoCsv` never prompts, so it can be scripted.
 
+A prompted run, its questions answered:
+
+![Console: noctuary 2.0.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window](docs/images/prompts.webp)
+
 | Exit code | Result | Meaning |
 |---|---|---|
 | 0 | PASS | The input matched its collector's hash, and no file the run read was found short or damaged. |
 | 1 | WARN | The input could not be verified, a file was read in part, or a tool was gone without. |
 | 2 | FAIL | The zip does not match its collector's hash (nothing is analysed), a tool failed or reported an error, or a file's records were not all read. |
 | 3 | STOPPED | The run was refused or did not finish. The reason is on the console, and in `run.log` once the run folder exists. |
+
+The end of a run:
+
+![Console: the end of the run: five Warnings; 97 timeline rows, 50 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder](docs/images/end-of-run.webp)
 
 One run each on a Windows 11 virtual machine, to give an idea of the time:
 
@@ -178,6 +177,10 @@ A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
 | `case-indicators.txt` | A copy of the case indicators, where given |
 | `native\` | The tools' own output, as they wrote it |
 | `filters\` | The batch file RECmd was given |
+
+The overview, opened in Timeline Explorer:
+
+![Timeline Explorer with the overview open, the columns Section, Item, Value and Count in view: the run's Warnings, the number of timeline rows by criticality, then the indicators that matched, the highest level first, each with its first and last time and its number of rows](docs/images/overview.webp)
 
 The timeline's columns:
 
