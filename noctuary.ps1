@@ -1640,6 +1640,10 @@ $DescriptorValueLength = 300
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account.
 # And the acting account's logon ID, which ties the row to a session.
+# And the sensitive privileges a logon was given, the mark of an administrator's
+# session: the knowledge base ranks them for logon alone. A narrower kind it
+# ranks nothing for (system logon) takes logon's fields, and has no row here:
+# one would stand in their place (Get-DetailRank).
 $OwnDetailFields = @(
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
@@ -1662,6 +1666,16 @@ $OwnDetailFields = @(
     @{ Action = 'security group deleted'; RecordKind = 'Security 4758'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'user local group membership enumerated'; RecordKind = 'Security 4798'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'local group membership enumerated'; RecordKind = 'Security 4799'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'batch logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'cached interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'cached remote interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'logon from another host'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'network cleartext logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'network logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'new credentials logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'remote interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'service logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
 )
 # The values that one unnamed text of a record (Data) holds, by our own choice:
 # the knowledge base does not settle how EvtxECmd separates them, so a text is
@@ -28302,10 +28316,10 @@ function Get-RowDetail {
     # as the record gives it, which Field always is.
     #   1. of each of the row's actions in turn, its ranked fields or its
     #      nearest broader action's (Get-DetailRank), or with none those of its
-    #      phrase; where none of them gives a value, those ranked from 90 on (Binary
-    #      and a header's, by our own choice) aside, every field of the row's
-    #      records, in the records' order; then a value of its phrase that the
-    #      Descriptor cuts;
+    #      phrase; after every action's, those ranked from 90 on (our own
+    #      choice: Binary, a header's, a logon's privileges); where none but
+    #      those last gives a value, every field of the row's records, in the
+    #      records' order; then a value of its phrase that the Descriptor cuts;
     #   2. the account that requested the action ($AttributionFields), of the
     #      action or a broader one;
     #   3. the row's other times, and each TimeCreated that cannot be read;
@@ -28350,6 +28364,7 @@ function Get-RowDetail {
     # 1. The fields to give, each @{ Group; Record; Field; Value }: a group is
     # one rank or one piece of the phrase, whose fields carry one value.
     $leading = [System.Collections.Generic.List[object]]::new()
+    $rankedLast = [System.Collections.Generic.List[object]]::new() # those ranked from 90 on, after every action's others
     $given = $false # one of them gives a value
     $group = 0
     foreach ($action in $Row['Actions']) {
@@ -28374,14 +28389,17 @@ function Get-RowDetail {
                 if ($null -eq $seen) { $seen = [System.Collections.Generic.HashSet[string]]::new() }
                 foreach ($value in $record['Fields'][$name]) {
                     if (-not $seen.Add($value)) { continue }
-                    $leading.Add(@{ Group = $group; Record = $record; Field = $name; Value = $value })
-                    if ($given -or $entry.Key -ge 900000) { continue }
+                    $lead = @{ Group = $group; Record = $record; Field = $name; Value = $value }
+                    if ($entry.Key -ge 900000) { $rankedLast.Add($lead); continue }
+                    $leading.Add($lead)
+                    if ($given) { continue }
                     $given = $value -cne ''
                     foreach ($special in $nothingIn[$record['Id']]) { if ($special['Field'] -ceq $name -and $special['Value'] -ceq $value) { $given = $false } }
                 }
             }
         }
     }
+    $leading.AddRange($rankedLast)
     if (-not $given) {
         $leading.Clear()
         foreach ($record in $Row['Records']) {
