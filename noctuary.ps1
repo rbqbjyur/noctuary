@@ -859,9 +859,8 @@ $CaseIndicatorProblemsShown = 5
 # Change 1-date-window. The margin a time not known to be UTC is kept on
 # (ADR 0004): such a time is kept where, read in some zone whose offset from
 # UTC lies between these two, it would fall inside the date window, so from
-# the start plus the earliest offset to the end plus the latest. Provisional:
-# ADR 0004's UTC-12:00 to UTC+14:00. Whether any time 2.0.0 reads is of
-# unknown zone, and so the margin's size, waits for stage 1P's answer.
+# the start plus the earliest offset to the end plus the latest: UTC-12:00 to
+# UTC+14:00. This release reads such times: some events' own time fields.
 $DateWindowMarginEarliestOffsetHours = -12
 $DateWindowMarginLatestOffsetHours = 14
 
@@ -1132,13 +1131,13 @@ $HiveProblemsShown = 5
 # Change 1-evtx-run.
 # The events a run reads, one row an event ID: each event of $RecordKinds
 # (Test-TableReference). The tables' script writes the rows.
-#   EventId             - the event ID alone: EvtxECmd's filter knows no
-#                         provider or channel, so a record's provider is
-#                         stage 2's to test
-#   WindowOnTimeCreated - whether the date window may leave the record out
-#                         by its TimeCreated; $false where a record outside
-#                         it can still be needed (ADR 0004: one that bounds
-#                         an active window), which is then kept and marked
+#   EventId             - the event ID alone: a record's provider is tested
+#                         with $RecordKinds
+#   WindowOnTimeCreated - whether the date window may leave the record out as
+#                         it is read, by its TimeCreated; $false where a
+#                         record outside it can still be needed (ADR 0004: one
+#                         that bounds an active window), which is then kept
+#                         and marked
 $EventsToRead = @(
     @{ EventId = 1; WindowOnTimeCreated = $false }
     @{ EventId = 2; WindowOnTimeCreated = $false }
@@ -1400,13 +1399,6 @@ $EventsToRead = @(
     @{ EventId = 40962; WindowOnTimeCreated = $false }
     @{ EventId = 53504; WindowOnTimeCreated = $false }
 )
-# Who first leaves out the records of other events: 'EvtxECmd', by its own
-# filter, or 'noctuary', after an unfiltered run. Provisional: stage 1P
-# measures both and one goes. The records kept are the same either way, since
-# noctuary applies the events and the date window itself after every run. The
-# overview's time span of the event logs is of the records the tool wrote out:
-# with 'EvtxECmd' it is no longer the logs' whole reach, and must say so.
-$EventFilterBy = 'noctuary'
 # How many problems of one tool output run.log names before "and <n> more".
 $EventLogProblemsShown = 5
 
@@ -18500,8 +18492,8 @@ function Invoke-EventLogReading {
         Write-RunLogField 'Working folder' $Run.WorkingFolder
     }
     $batches = @(Split-EventLogByFolder -Files $files)
-    Write-RunLogField 'Event logs' ("files: {0}, EvtxECmd processes: {1}`nevents read: {2}, filtered by {3}" -f
-        (Format-Count $files.Count), (Format-Count $batches.Count), (Format-EventIdList -EventsById $eventsById), $EventFilterBy)
+    Write-RunLogField 'Event logs' ("files: {0}, EvtxECmd processes: {1}`nevents read: {2}, filtered by noctuary" -f
+        (Format-Count $files.Count), (Format-Count $batches.Count), (Format-EventIdList -EventsById $eventsById))
     Write-RunLogField 'EvtxECmd maps' (Get-MapFolderDescription -MapsFolder $mapsFolder)
 
     # The console's files: a name of this run's own, so that none is there yet.
@@ -18514,8 +18506,7 @@ function Invoke-EventLogReading {
         $output = New-EventLogOutput -Files $batch.Files -OutputFile (Get-PathInRunFolder -RunFolder $Run.Folder -Path $outputPath)
         $Run.EventLogOutputs += $output
         $Run.ToolOutputs += $output.FileOutputs
-        $arguments = Get-EvtxECmdArgument -Batch $batch -OutputFolder $outputFolder -OutputName $outputName -MapsFolder $mapsFolder `
-            -FilterBy $EventFilterBy -EventsById $eventsById -DateWindow $Run.DateWindow -ClrHeader $Run.Tools['EvtxECmd']['Build']['ClrHeader']
+        $arguments = Get-EvtxECmdArgument -Batch $batch -OutputFolder $outputFolder -OutputName $outputName -MapsFolder $mapsFolder
         $consolePath = [System.IO.Path]::Combine($Run.WorkingFolder, ('{0}-{1}' -f $consoleName, $number))
         $toolRun = Invoke-ToolProcess -Run $Run -ToolName 'EvtxECmd' -ProgramPath $programPath -Arguments $arguments `
             -WorkingFolder $Run.WorkingFolder -StandardOutputPath ($consolePath + '-output.txt') -StandardErrorPath ($consolePath + '-error.txt')
@@ -18579,8 +18570,7 @@ function Get-EventToReadById {
 }
 
 function Format-EventIdList {
-    # The event IDs in ascending order, joined by commas: EvtxECmd's --inc
-    # takes them so (run). Pure.
+    # The event IDs in ascending order, joined by commas. Pure.
     param([hashtable]$EventsById)
     return (@($EventsById.Keys | Sort-Object) -join ',')
 }
@@ -18627,31 +18617,13 @@ function Get-EvtxECmdArgument {
     # - --rr: the records it recovers too (ADR 0010); --co false: no console
     #   log file (ADR 0009).
     # - --maps: the folder whose digest run.log holds, not a default.
-    # - --inc, and --ed for the date window's end, only where EvtxECmd
-    #   filters. It has one window for every event, so --ed is given only
-    #   where the window may leave out each of them. The text is the form
-    #   run, read as UTC, the bound itself kept (run). It is read in the
-    #   account's culture unless the invariant mode is on: under th-TH every
-    #   record was then dropped, exit code 0 (run). That mode is .NET's, so
-    #   --ed is given only to the .NET 10 build, told by its program file
-    #   having no CLR header (-ClrHeader, Get-ToolProgramBuild's): a library
-    #   file beside it can be left by another build's zip.
-    # - Never --sd: it also drops, unseen, each record whose TimeCreated
-    #   could not be read (run), which the date window keeps (ADR 0004: a
-    #   tool's filter only where it keeps all that the window keeps). --ed
-    #   never drops one (inferred).
-    param(
-        [hashtable]$Batch, [string]$OutputFolder, [string]$OutputName, [string]$MapsFolder,
-        [string]$FilterBy, [hashtable]$EventsById, [hashtable]$DateWindow, [string]$ClrHeader
-    )
-    if ($FilterBy -cnotin @('EvtxECmd', 'noctuary')) { throw ('$EventFilterBy is neither EvtxECmd nor noctuary: ''{0}''' -f $FilterBy) }
+    # - No filter of EvtxECmd's, by event or by time: noctuary leaves out what
+    #   is not read, which costs no more (ADR 0004), and every record written
+    #   out is what a log's records are counted against (ADR 0009) and what
+    #   the time span the overview gives it rests on.
+    param([hashtable]$Batch, [string]$OutputFolder, [string]$OutputName, [string]$MapsFolder)
     if ($null -ne $Batch.Folder) { @('-d', $Batch.Folder, '--dedupe', 'false') } else { @('-f', $Batch.Files[0].ReadPath) }
     @('--json', $OutputFolder, '--jsonf', $OutputName, '--rr', '--co', 'false', '--maps', $MapsFolder)
-    if ($FilterBy -ceq 'noctuary') { return }
-    @('--inc', (Format-EventIdList -EventsById $EventsById))
-    if ($ClrHeader -ceq 'none' -and $null -ne $DateWindow -and $null -ne $DateWindow.End -and $EventsById.Values -notcontains $false) {
-        @('--ed', $DateWindow.End.ToString('yyyy-MM-dd HH:mm:ss.fffffff', [Globalization.CultureInfo]::InvariantCulture))
-    }
 }
 
 function Get-EvtxECmdRunProblem {
@@ -19192,7 +19164,7 @@ function Add-EventLogOutcome {
                 (Format-Count $ConsoleLog.Included), (Format-Count $FileOutput.Lines)))
         }
         if ($ConsoleLog.Errors -ne 0) { $Outcome.Problems.Add(('errors EvtxECmd counts: {0}' -f (Format-Count $ConsoleLog.Errors))) }
-        # noctuary leaves records out itself, after EvtxECmd ($EventFilterBy).
+        # EvtxECmd is given no filter (Get-EvtxECmdArgument), so it drops none.
         if ($ConsoleLog.Dropped -ne 0) { $Outcome.Problems.Add(('events EvtxECmd counts as dropped by itself: {0}' -f (Format-Count $ConsoleLog.Dropped))) }
     }
     if ($null -ne $ConsoleLog -and $ConsoleLog.NotKnown -gt 0) {
