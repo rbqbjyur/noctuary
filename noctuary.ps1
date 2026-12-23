@@ -12401,6 +12401,7 @@ function New-RunState {
         TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]
         UtcFields     = $null       # '<kind>|<field>' of each time held in UTC on this host's release (Get-UtcField)
         HeldTraces    = @()         # the rows of $ActionTraces that stand on this host's release (Get-HeldTrace)
+        LooseSystemLog = $null      # the loose file taken as the host's own System log, its record in FilesToRead (Find-LooseSystemLog)
 
         # Stage 2: 2-joins/clock
         HostClock     = $null       # the host's clock (New-EmptyHostClock's form)
@@ -18569,6 +18570,13 @@ function New-EventLogOutput {
         # as written; $null where none has one of the form tested.
         $fileOutput['FirstTimeText'] = $null
         $fileOutput['LastTimeText'] = $null
+        # Of a loose log, one with no path on the host in an input with no
+        # collection, what those lines tell Find-LooseSystemLog: whether one
+        # names another channel than System, and the highest EventRecordID of
+        # those that name System, $null where none does.
+        $fileOutput['IsLoose'] = $null -eq $file['HostPath'] -and -not $file['Beside']
+        $fileOutput['HoldsOtherChannel'] = $false
+        $fileOutput['HighestSystemRecordId'] = $null
         $fileOutput
     })
     return @{
@@ -18705,6 +18713,8 @@ function Read-EventLogOutput {
     # The form ConvertFrom-ToolTimeText takes: of one length, so its texts stand
     # in the order of their times.
     $timePattern = New-Object regex -ArgumentList '"TimeCreated":"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{7}Z)"', 'Compiled'
+    $channelPattern = New-Object regex -ArgumentList '"Channel":"((?:[^"\\]|\\.)*)"', 'Compiled'
+    $recordIdPattern = New-Object regex -ArgumentList '"EventRecordId":"([0-9]{1,18})"', 'Compiled'
     $isLive = $false
     # By SourceFile, as the text has it: the file a line parsed was put to.
     $outputBySource = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
@@ -18728,6 +18738,9 @@ function Read-EventLogOutput {
                         if ($time -cne '') {
                             if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) { $fileOutput.FirstTimeText = $time }
                             if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
+                        }
+                        if ($fileOutput.IsLoose) {
+                            Add-LooseLogRecord -FileOutput $fileOutput -Channel $channelPattern.Match($line).Groups[1].Value -EventRecordId $recordIdPattern.Match($line).Groups[1].Value
                         }
                     }
                     $Output.NotParsed++
@@ -18757,6 +18770,7 @@ function Read-EventLogOutput {
                     if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) { $fileOutput.FirstTimeText = $time }
                     if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
                 }
+                if ($fileOutput.IsLoose) { Add-LooseLogRecord -FileOutput $fileOutput -Channel $read.Values['Channel'] -EventRecordId $read.Values['EventRecordId'] }
             }
             $eventId = [long]$read.Values['EventId']
             if (-not $EventsById.ContainsKey($eventId)) {
@@ -18784,6 +18798,19 @@ function Read-EventLogOutput {
     } finally {
         $reader.Dispose()
     }
+}
+
+function Add-LooseLogRecord {
+    # Keeps in a loose log's -FileOutput what one of its records tells
+    # Find-LooseSystemLog (New-EventLogOutput), whether noctuary reads its
+    # event or not and whatever the date window. A record that names no
+    # channel tells nothing.
+    param([hashtable]$FileOutput, [string]$Channel, [string]$EventRecordId)
+    if ($Channel -eq '') { return }
+    if ($Channel -ne 'System') { $FileOutput.HoldsOtherChannel = $true; return }
+    $number = [long]0   # what a text that is no number leaves it
+    $null = [long]::TryParse($EventRecordId, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)
+    if ($null -eq $FileOutput.HighestSystemRecordId -or $number -gt $FileOutput.HighestSystemRecordId) { $FileOutput.HighestSystemRecordId = $number }
 }
 
 function Get-LineSourceFile {
@@ -21638,6 +21665,36 @@ function Get-RecordPlacement {
     return Get-DateWindowPlacement -Time $time['Time'] -TimeKnownUtc $time['KnownUtc'] -DateWindow $DateWindow
 }
 
+function Find-LooseSystemLog {
+    # The host's own System log in an input with no collection, whose files
+    # are all taken as one host's (ADR 0002): its record in
+    # $Run.FilesToRead, or $null. With no path on the host to tell it by, a
+    # System log is a file whose records all name that channel, whatever the
+    # file's name; not one archived, by its name (inferred), as in
+    # Get-SystemLogFile. Of several, the one whose records reach the highest
+    # EventRecordID; of those that reach the same, the one that holds more
+    # records, then the first read. Not RecordNumber, which starts from 1
+    # again in an exported log (seen in one export of Security and System
+    # logs; whether every export does so is not held).
+    # -EventLogOutputs: $Run's, whose files' outputs rest on every record
+    # (Add-LooseLogRecord), not only on those kept for the timeline. Pure.
+    param($EventLogOutputs)
+    $found = $null
+    foreach ($output in $EventLogOutputs) {
+        foreach ($fileOutput in $output['FileOutputs']) {
+            if ($null -eq $fileOutput['HighestSystemRecordId'] -or $fileOutput['HoldsOtherChannel']) { continue }
+            if ((Get-SourceFileName -File $fileOutput['File']) -like 'Archive-*') { continue }
+            if ($null -ne $found) {
+                if ($fileOutput['HighestSystemRecordId'] -lt $found['HighestSystemRecordId']) { continue }
+                if ($fileOutput['HighestSystemRecordId'] -eq $found['HighestSystemRecordId'] -and $fileOutput['LiveLines'] -le $found['LiveLines']) { continue }
+            }
+            $found = $fileOutput
+        }
+    }
+    if ($null -eq $found) { return $null }
+    return $found['File']
+}
+
 function Invoke-RecordKind {
     # The step 'giving the records their kinds': each record the reader handed
     # on becomes an event record (New-EventRecord) with its payload's fields,
@@ -21670,6 +21727,7 @@ function Invoke-RecordKind {
     $noKindFirst = [long]-1
     $noKindLast = [long]-1
     $handedOn = $Run.EventRecords.Count
+    $Run.LooseSystemLog = Find-LooseSystemLog -EventLogOutputs $Run['EventLogOutputs']
     for ($i = 0; $i -lt $handedOn; $i++) {
         $read = $Run.EventRecords[$i]
         $Run.EventRecords[$i] = $null
@@ -22150,12 +22208,14 @@ function New-HostClock {
     # a tie. -RecordsByKind as in $Run; -Traces the held rows of
     # $ActionTraces; -Rules $JoinRules; -WrittenAt $WrittenAt; -UtcFields
     # Get-UtcField's; -MostSetBackHours: how far before the System log's first
-    # record a later one's time can place that log's beginning. Pure: the
-    # records' own OrderTicks are neither read nor written.
+    # record a later one's time can place that log's beginning;
+    # -LooseSystemLog: $Run's, $null in a collection. Pure: the records' own
+    # OrderTicks are neither read nor written.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]$RecordsByKind,
-        $Traces, [object[]]$Rules, [object[]]$WrittenAt, [System.Collections.Generic.HashSet[string]]$UtcFields, [int]$MostSetBackHours)
+        $Traces, [object[]]$Rules, [object[]]$WrittenAt, [System.Collections.Generic.HashSet[string]]$UtcFields, [int]$MostSetBackHours,
+        [hashtable]$LooseSystemLog = $null)
     $clock = New-EmptyHostClock
     $clock['UtcFields'] = $UtcFields
     $clock['WrittenKnownUtc'] = $UtcFields.Contains('|TimeCreated')
@@ -22163,7 +22223,7 @@ function New-HostClock {
     # The host's own System log is one file. With one on each of two drives
     # nothing here says which is the examined host's, so neither is read.
     $systemLogs = Get-SystemLogFile -RecordsByKind $RecordsByKind
-    $systemLog = $null
+    $systemLog = $LooseSystemLog
     if ($systemLogs.Count -eq 1) { $systemLog = $systemLogs[0] }
 
     # The System log's first record, by number: its times need not be in that
@@ -22186,8 +22246,8 @@ function New-HostClock {
     if ($systemLogs.Count -gt 1) {
         $clock['Statement'] = 'no clock step taken out: a System log on more than one drive'
     } elseif ($null -eq $firstRecord) {
-        # One may be in the input: a loose file, whose place on the host is
-        # not known, or one whose records noctuary did not read or date.
+        # One may be in the input: a loose file beside a collection, an
+        # archived one, or one whose records noctuary did not read or date.
         $clock['Statement'] = 'no clock step taken out: no first record of the host''s own System log was found'
     } elseif (-not ($clock['WrittenKnownUtc'] -and $UtcFields.Contains('Kernel-General 1|OldTime') -and $UtcFields.Contains('Kernel-General 1|NewTime'))) {
         $clock['Statement'] = 'no clock step taken out: the zone of its times is not known on this release'
@@ -22322,7 +22382,7 @@ function Invoke-HostClock {
     # The most a wrong time zone can be out: from the one end of the offsets to the other.
     $mostSetBackHours = $DateWindowMarginLatestOffsetHours - $DateWindowMarginEarliestOffsetHours
     $clock = New-HostClock -RecordsByKind $byKind -Traces $Run['HeldTraces'] -Rules $JoinRules -WrittenAt $WrittenAt -UtcFields $utcFields `
-        -MostSetBackHours $mostSetBackHours
+        -MostSetBackHours $mostSetBackHours -LooseSystemLog $Run['LooseSystemLog']
     $Run['HostClock'] = $clock
 
     Write-RunLogField 'Host clock' $clock['Statement']
@@ -25705,8 +25765,9 @@ function Get-WindowAttribution {
     # bounds are walked once together. Pure.
     # A row whose time has no place on the clock (of unknown zone) is placed by
     # when its first record was written, where -WrittenKnownUtc (TimeCreated
-    # is held in UTC), with a caveat; not one of a record written at a later
-    # start, which would name who was active after a crash.
+    # is held in UTC), with a caveat where that puts an account forward; not
+    # one of a record written at a later start, which would name who was active
+    # after a crash.
     # A scheduled task's run whose task's creation or last change is shown
     # (Find-TaskChange), by a record that names nobody, is placed there: it is
     # put down to who was active then, never at the run, with a caveat; to
@@ -25732,7 +25793,7 @@ function Get-WindowAttribution {
     if ($LogonRecordsFrom -lt 0) { $noLogonRecord['Note'] = 'no dated Security 4624, 4634 or 4647 read' }
     $noBoot = $noPlace.Clone()
     $noBoot['Note'] = 'its boot is not established: it lies before the first record of the host''s System log'
-    if ($HostClock['LogStart'] -lt 0) { $noBoot['Note'] = 'its boot is not established: no System log of the host was read' }
+    if ($HostClock['LogStart'] -lt 0) { $noBoot['Note'] = 'its boot is not established: no dated record of the host''s own System log was found' }
     $placedByRecordTime = [System.Collections.Generic.HashSet[int]]::new()
     $placedByTaskChange = [System.Collections.Generic.Dictionary[int, object]]::new() # a row's position to the change's record
     $severalPlaces = [System.Collections.Generic.Dictionary[int, long[]]]::new() # a row's position to its places
@@ -25866,7 +25927,7 @@ function Get-WindowAttribution {
             if ($LogonRecordsFrom -lt 0 -or $places[$k] -lt $LogonRecordsFrom) { $rowAnswer = $noLogonRecord }
             elseif ((Get-BootSpan -HostClock $HostClock -OrderTicks $places[$k]) -lt 0) { $rowAnswer = $noBoot }
         }
-        if ($placedByRecordTime.Contains($positions[$k])) {
+        if ($placedByRecordTime.Contains($positions[$k]) -and $rowAnswer['Accounts'].Count -gt 0) {
             $rowAnswer = $rowAnswer.Clone()
             $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + 'time: active windows taken by when the record was written')
         }

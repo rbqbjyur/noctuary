@@ -62,6 +62,10 @@ The host:
   checked", whether or not anything disagrees.
 - Let only a hive inside the collection set the host, a hive placed
   beside it counting as a cross-check alone.
+- For a System log among loose files, whose place on the host is not
+  known (added 2026-12-23): take none as the host's own, so that no boot
+  and no active window is established; or take it as the files' one
+  host's, and of several one.
 
 ## Decision Outcome
 
@@ -216,6 +220,13 @@ inside it, as the analyst's own retrieval.
   refused. With no host basis, the host is "not determined". A run
   through the loose fallback says that one host is assumed, not
   checked.
+- In an input with no collection, a System log is that one host's own,
+  as every loose file is, and the host's clock, boots and active windows
+  are read from it. It is told by the channel its records name, whatever
+  the file is called; an archived one, told by its name, is not taken.
+  Of several, the one whose records reach the highest EventRecordID is
+  taken: the number in a record's header can start from 1 again in an
+  exported log (added 2026-12-23).
 
 ### Consequences
 
@@ -238,7 +249,9 @@ inside it, as the analyst's own retrieval.
   loose files carry one, shows it.
 - Two hosts' files in one folder read without a collection are taken
   as from one host. Where their host names differ, the
-  difference is shown in Warnings; the rows are not split.
+  difference is shown in Warnings; the rows are not split. An account
+  active on one can then be put forward on the other's rows (added
+  2026-12-23).
 - An extracted collection with no reference hash, or loose files, can
   never be reported as verified: nothing vouches for them. A file
   changed in an extracted collection after collection is not found by
