@@ -7,7 +7,7 @@ uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
 
-## 2.0.0 - Unreleased
+## 2.0.0 - 2026-12-23
 
 A rewrite. noctuary takes one Windows host's triage collection, runs EvtxECmd
 and RECmd over it and writes a timeline of actions, where 1.0.6 wrote one CSV
@@ -30,6 +30,9 @@ per event log.
   In the accounts output it can give one boot a second running period, or end an
   active window some seconds early.
 - One Windows Error Reporting report makes a row for each of its records.
+- The install of a service whose display name differs from its name makes two
+  rows, one from System 7045 and one from Security 4697, where the host audits
+  service installs.
 - A scheduled task's run whose order with the task's changes cannot be told
   gives the reason "the input does not show when the task was created or last
   changed", though the input holds the change. Its attribution, `not
@@ -42,6 +45,9 @@ per event log.
   given as the input, it is read.
 - Two event logs whose paths differ only in characters the console's code page
   lacks both fail processing.
+- A long PowerShell script block stands whole in Details. It can pass what Excel
+  holds in one cell (32,767 characters) and what Python's `csv` module reads by
+  default (131,072).
 
 ### Added
 - Input: a Velociraptor `Windows.Triage.Targets` collection (SANS_Triage),
