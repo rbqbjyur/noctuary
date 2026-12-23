@@ -126,7 +126,8 @@ cannot be filled says so. The rule itself is unchanged.
   prints its block on the console alone, as nothing has been written;
   one declined for what the input holds (two collections, nothing
   readable, a split zip not complete or not in order) writes a run
-  folder holding only its run log, ending in the same block.
+  folder holding only its run log, and `not-read.csv` where the input
+  could be listed first, ending in the same block.
 - Not graded, always shown:
   - the collection's contents: the artefacts the release reads that
     are not in the input are listed as "not in the input", never
