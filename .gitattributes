@@ -1,2 +1,3 @@
 *.bat -text
 noctuary-rules.json -text
+noctuary-knowledge.ps1 -text

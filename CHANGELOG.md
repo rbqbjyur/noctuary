@@ -7,6 +7,16 @@ uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
 
+## Unreleased
+
+### Changed
+- The knowledge tables are in a file of their own, `noctuary-knowledge.ps1`,
+  which must stand beside `noctuary.ps1` as `noctuary-rules.json` does. A run
+  stops if it is missing or is not the one made for the script, and `run.log`
+  names it with its SHA-256.
+- The shape of the knowledge tables is checked by the project's tests and no
+  longer at the start of a run.
+
 ## 2.0.0 - 2026-12-23
 
 A rewrite. noctuary takes one Windows host's triage collection, runs EvtxECmd

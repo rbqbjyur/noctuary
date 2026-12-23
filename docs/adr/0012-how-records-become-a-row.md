@@ -98,10 +98,10 @@ margin too; because a row stands for one action, and a pattern is made
 of the rows that show it; and because a list of what a row lacks would
 repeat on most rows and give the analyst nothing to act on.
 
-- **Join rules** are data, one table in the script beside the noise
-  rules, each with a name of the analyser's own and the knowledge it
-  was written from, with its certainty and the knowledge base's point
-  in time. What a rule states is the knowledge base's; the analyser
+- **Join rules** are data, one table in the knowledge file beside the
+  noise rules (ADR 0007; amended 2026-12-23: in the script), each with a
+  name of the analyser's own and the knowledge it was written from, with
+  its certainty and the knowledge base's point in time. What a rule states is the knowledge base's; the analyser
   decides only how rules are written down and applied, and its rules
   take their final form from the knowledge base's answers. Where the
   knowledge base does not state how an action's records relate, the

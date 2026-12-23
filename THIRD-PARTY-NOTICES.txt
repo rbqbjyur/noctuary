@@ -3,7 +3,7 @@ noctuary: third-party notices
 noctuary is Copyright (C) 2026 by outis, under the 0BSD licence (LICENSE).
 It carries content of others, which keeps its own licence:
 
-1. MITRE ATT&CK: names and IDs of techniques and tactics, in noctuary.ps1
+1. MITRE ATT&CK: names and IDs of techniques and tactics, in noctuary-knowledge.ps1
 2. TLEFilePlugins: code in the optional Timeline Explorer plugin
 3. SigmaHQ's and Hayabusa's detection rules, changed, in noctuary-rules.json
 
