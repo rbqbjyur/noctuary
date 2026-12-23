@@ -326,9 +326,10 @@ Questions and bug reports go in [GitHub
 issues](https://github.com/rbqbjyur/noctuary/issues); pull requests are welcome.
 Please leave case data out of both.
 
-- `noctuary.ps1` is laid out as CONFIG, KNOWLEDGE, FUNCTIONS and MAIN. Events,
-  joins, descriptors and noise rules are tables, each with its fields described
-  above it.
+- `noctuary.ps1` is laid out as CONFIG, FUNCTIONS and MAIN. Events, joins,
+  descriptors and noise rules are tables in `noctuary-knowledge.ps1`, each with
+  its fields described above it. The script holds that file's SHA-256, so a
+  change to a table needs the new one in `$KnowledgeFile`.
 - The reasons behind the design are in [docs/adr](docs/adr), and the terms in
   [GLOSSARY.md](GLOSSARY.md).
 - The Timeline Explorer plugin is built by `timeline-explorer/build.sh`.

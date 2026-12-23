@@ -568,10 +568,17 @@ with the knowledge base's answer on it and that answer's certainty, or
 with the analyser's own unreviewed test it rests on, and each needed
 item the knowledge base does not hold. It stays with the project; the
 release's code carries what it relies on.
-_Avoid_: knowledge cache, export, knowledge table
+_Avoid_: knowledge cache, export
+
+**Knowledge file**:
+The file beside the script, `noctuary-knowledge.ps1`, that holds its
+knowledge tables: what events mean, and how they are joined, named, rated
+and dropped as noise. It holds literals and comments alone; the script
+holds its SHA-256.
+_Avoid_: data file, knowledge module
 
 **Rules file**:
-The one data file beside the script, `noctuary-rules.json`: the
+The file of data beside the script, `noctuary-rules.json`: the
 indicators, and the detection rules most of them were converted from. It
 is read as data and never run; the script holds its SHA-256.
 _Avoid_: signatures, rule pack

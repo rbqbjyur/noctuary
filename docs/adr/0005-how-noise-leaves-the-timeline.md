@@ -58,7 +58,8 @@ reach.
   action and after the date window (ADR 0004). A match drops the whole
   row, and each of its records counts as dropped by that rule, unless
   it also sits in a row that is kept, where it counts as in a row.
-- Rules are data, one table in the script, and a second for the contexts
+- Rules are data, one table in the knowledge file (ADR 0007; amended
+  2026-12-23: in the script), and a second for the contexts
   they ask for (below; added 2026-12-22). Each has a name of the
   analyser's own, the records whose rows it tests, named by what
   identifies them (a Windows event by its channel, provider and ID),
