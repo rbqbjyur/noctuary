@@ -1592,10 +1592,8 @@ $WindowsOwnSids = @(
 
 # What rests on the knowledge base at a later commit than
 # $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
-$LaterKnowledge = @(
-    @{ Commit = '2856a644'; Of = 'what tells a computer''s account' } # Get-ComputerAccountSid
-    @{ Commit = '36379644'; Of = 'what shows that an event log was not cut at its end' } # Test-HeaderShowsWholeLog
-)
+# Commit; Of: what rests on it. None now.
+$LaterKnowledge = @()
 
 # Stage 2: 2-correlator
 # Conditions over several actions (ADR 0012), each a count: AtLeast rows of
@@ -1658,7 +1656,10 @@ $DescriptorValueLength = 300
 # session: the knowledge base ranks them for logon alone. A narrower kind it
 # ranks nothing for (system logon) takes logon's fields, and has no row here:
 # one would stand in their place (Get-DetailRank).
+# And, among the ranked fields, a driver service's display name, which only its
+# 7045 has: the knowledge base ranks 4697's fields alone for that action.
 $OwnDetailFields = @(
+    @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
@@ -2272,7 +2273,8 @@ $FieldLabels = @(
     @{ Label = 'Service binary path'; Field = 'ServiceFileName'; RecordKinds = @('Security 4697') }
     @{ Label = 'Kerberos service'; Field = 'ServiceName'; RecordKinds = @('Security 4771') }
     @{ Label = 'Kerberos service account'; Field = 'ServiceName'; RecordKinds = @('Security 4769', 'Security 4770') }
-    @{ Label = 'Service name'; Field = 'ServiceName'; RecordKinds = @('Security 4697', 'System 7045') }
+    @{ Label = 'Service display name'; Field = 'ServiceName'; RecordKinds = @('System 7045') }
+    @{ Label = 'Service name'; Field = 'ServiceName'; RecordKinds = @('Security 4697') }
     @{ Label = 'Service principal names'; Field = 'ServicePrincipalNames'; RecordKinds = @('Security 4741') }
     @{ Label = 'Kerberos service account SID'; Field = 'ServiceSid'; RecordKinds = @('Security 4768', 'Security 4769', 'Security 4770') }
     @{ Label = 'Service start type'; Field = 'ServiceStartType'; RecordKinds = @('Security 4697') }
@@ -2586,90 +2588,19 @@ $FieldWords = @(
 )
 # The indicators not tested, and why: named in run.log, counted in the
 # overview, never a caveat on a row. Written by the indicators' table script.
-# One sample row.
 $IndicatorsLeftOut = @(
     @{ Indicator = 'PwShClassic_400_Info_PwShEngineStarted'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'PwSh_4104_Info_ScriptblockLog'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-0-System'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-10-RemoteInteractive'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-11-CachedInteractive'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-12-CachedRemoteInteractive'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-13-CachedUnlock'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-2-Interactive'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-2-Interactive_Noisy'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-3-Network'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-3-Network_Noisy'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-5-Service'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-5-Service_Noisy'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-7-Unlock'
        Why = 'it names the action and says nothing against it' }
     @{ Indicator = 'Sec_4624_Info_Logon-Type-8-NetworkCleartext'
        Why = 'it names the action and says nothing against it' }
     @{ Indicator = 'Sec_4624_Info_Logon-Type-9-NewInteractive'
        Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4625_Med_LogonFail_UserGuessing_Correlation'
-       Why = 'it is the first step of a rule that counts over several records' }
-    @{ Indicator = 'Sec_4625_Med_LogonFail_WrongPW_PW-Guessing_Correlation'
-       Why = 'it is the first step of a rule that counts over several records' }
-    @{ Indicator = 'Sec_4634_Info_Logoff'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4634_Info_Logoff_Noisy'
-       Why = 'it names the action and says nothing against it' }
     @{ Indicator = 'Sec_4648_Info_ExplicitLogon'
        Why = 'it names the action and says nothing against it' }
     @{ Indicator = 'Sec_4648_Info_ExplicitLogon_Noisy'
        Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4648_Med_ExplicitLogon_PW-Spray_Correlation'
-       Why = 'it is the first step of a rule that counts over several records' }
-    @{ Indicator = 'Sec_4672_Info_AdminLogon'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_5145_Info_NetShareFileAccess'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sys_12_Info_ComputerStartup'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sys_20001_Info_NewNonUSB-PnP-Device_Noisy'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sys_20001_Info_NewUSB-PnP-Device'
-       Why = 'it names the action and says nothing against it' }
     @{ Indicator = 'Sys_7045_High_ServiceInstalled_SuspiciousServicePath'
        Why = 'it is met by ordinary services whose path is written with %SystemRoot%' }
-    @{ Indicator = 'Sysmon_11_Info_FileCreated'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_13_Info_RegKeyValueSet_Noisy'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_15_Info_ADS-Created'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_17_Info_PipeCreated'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_18_Info_PipeConnected'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_1_Info_ProcExec'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_22_Info_DNS-Query'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_23_Info_DeletedFileArchived'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_26_Info_FileDeleted'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_3_Info_NetConn'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_6_Info_DrvLoaded_Signed'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sysmon_7_Info_ImgLoaded_Noisy'
-       Why = 'it names the action and says nothing against it' }
     @{ Indicator = 'proc_creation_win_wmiprvse_spawning_process'
        Why = 'it tests LogonId not-equals an empty value, which a field compared as a number cannot be tested against' }
 )
@@ -2783,10 +2714,11 @@ $GapConditionValues = @(
 )
 # What a knowledge gap means to a responder, in one sentence. Items: of
 # $KnowledgeGaps, each in one row; @() where the script stands in for the
-# knowledge base and no item says so. Met: what a run must hold for the overview
-# to show it, any one enough: a kind of record in a row, a kind of action on a
-# row, or a word of $GapConditionWords. @(): never shown, since it concerns the
-# build alone, or since no test tells it and no row is read wrongly without it.
+# knowledge base, or does not use what it holds, and no item says so. Met: what
+# a run must hold for the overview to show it, any one enough: a kind of record
+# in a row, a kind of action on a row, or a word of $GapConditionWords. @():
+# never shown, since it concerns the build alone, or since no test tells it and
+# no row is read wrongly without it.
 # Two sample rows until 5-overview/gaps writes them all.
 $GapStatements = @(
     # Remote access and other hosts
@@ -2824,8 +2756,10 @@ $GapStatements = @(
        Statement = 'No row says whether a person or Windows itself caused an action, and SYSTEM as the account does not rule a person out.' }
     @{ Items = @('rv-log-cleared-fields'); Met = @('Security 1102', 'System 104')
        Statement = 'On Windows 11 24H2 and Windows Server 2025, a cleared log''s 1102 or 104 can be in a newer form that has not been seen: its row may not name the account that cleared the log.' }
-    @{ Items = @('acc-machine-sid-place'); Met = @('Security 4624', 'Security 4625')
+    @{ Items = @(); Met = @('Security 4624', 'Security 4625')
        Statement = 'Whether an account is the host''s own or the domain''s is not told from its SID: of two accounts ending in -500, read the domain before the name.' }
+    @{ Items = @('sid-virtual-service'); Met = @('service logon of the OpenSSH server''s own account')
+       Statement = 'The account VIRTUAL USERS\sshd_<number> is the OpenSSH server''s own, one for each connection, and in ordinary use no person acts through it: a row put down to it as active at the time is not shown to be its doing. Where a process of that account is another program than the server''s own, someone may have acted through it.' }
     @{ Items = @('sid-all-services', 'sid-others-not-held', 'acc-sids-not-held'); Met = @('an account shown as its SID')
        Statement = 'Some well-known SIDs are not recognised: where the record gives no name, the row shows the SID alone.' }
     @{ Items = @('ses-fast-startup-logon-id', 'logon-id-across-fast-startup'); Met = @('host shut down for fast startup', 'host started from fast startup')
@@ -2890,7 +2824,7 @@ $GapStatements = @(
     @{ Items = @('task-registration-writes-140'); Met = @('scheduled task created')
        Statement = 'Creating a scheduled task can also write a record of an update (140): an update within moments of the creation may be no second change.' }
     @{ Items = @('service-ties-without-partner'); Met = @('Security 4697', 'System 7045')
-       Statement = 'A service install with a 4697 and no 7045, or the other way round, is not known to be suspicious.' }
+       Statement = 'A 7045 without a 4697 is what an install leaves where the host does not audit service installs; where it does, an instance of a per-user service has a 4697 and no 7045: neither is a sign that a record was removed, as seen on Windows 11 25H2 and Windows Server 2022. Of other releases, and of other installs with only one of the two, it is not known.' }
 
     # The host
     @{ Items = @('host-ipv6-addresses', 'host-adapter-removed-other-cases'); Met = @('another host')
@@ -2921,7 +2855,7 @@ $GapStatements = @(
        Statement = 'Events 39 and 40 of the MBAM/Operational log give no rows: look for them in EvtxECmd''s output in the run folder.' }
     @{ Items = @('evtxrun-faulted-outputs'); Met = @('processing not passed')
        Statement = 'Where Processing fails for an event log, which of its records were not written out is not known: treat its rows as incomplete.' }
-    @{ Items = @('vr-cut-file-sign', 'vr-cut-file-staging', 'evtxrun-truncated-record'); Met = @('a cut file')
+    @{ Items = @('vr-cut-file-sign', 'vr-cut-file-staging'); Met = @('a cut file')
        Statement = 'A cut file is read as far as it goes: the last record of a cut event log can hold values that are not its own, and a cut hive can lack values. A cut is told only from the sizes the collector recorded.' }
     @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('processing not passed')
        Statement = 'A hive or event log of which the collector could not read a range is not read and fails Processing, though part of it may be sound: the collection still holds it.' }
@@ -2980,7 +2914,7 @@ $GapStatements = @(
     @{ Items = @('dsc-no-value-not-researched'); Met = @()
        Statement = 'The value is shown as the record writes it.' }
     @{ Items = @('rv-time-sysmon-meaning'); Met = @()
-       Statement = 'The two times it could mean were milliseconds apart in every sample seen.' }
+       Statement = 'The time Sysmon gives of a process start or exit is taken as when it happened: inferred, from records of Windows 11 25H2, where a start was within 0.01 s of the Security log''s.' }
     @{ Items = @('crt-combine'); Met = @()
        Statement = 'A row simply has the highest of its action''s own level and those of its matches.' }
     @{ Items = @('eva-system-root-value'); Met = @()
@@ -3042,7 +2976,7 @@ $AttackNotice = [string][char]0xA9 + ' 2026 The MITRE Corporation. This work is 
 # that a run uses the tables made for this script and no others
 # (Read-KnowledgeFile). $KnowledgeTables: its statements, once read; MAIN runs
 # them in its own scope, so that each table is the script's.
-$KnowledgeFile = @{ Name = 'noctuary-knowledge.ps1'; Sha256 = '1a07b7f7d206b493c2f4471c1fdd7d8aee538df0f11b3b5cc6568a8250bd8c6d' }
+$KnowledgeFile = @{ Name = 'noctuary-knowledge.ps1'; Sha256 = '739d30b52acea14454503591877b533f144cf056804b6bb02fdca441a6ff7356' }
 $KnowledgeTables = $null
 #endregion KNOWLEDGE FILE
 
@@ -3060,7 +2994,7 @@ $KnowledgeTables = $null
 # $RulesFile: the file's name, in the script's own folder; its SHA-256, so that
 # a run uses the rules made for this script and no others; and its format's
 # number (Read-RulesFile). $RulesFileTables: the tables in it.
-$RulesFile = @{ Name = 'noctuary-rules.json'; Sha256 = '36e5aa9b06f71d4bd9afa0ed366e2f1b8bbc357ee3773557d10e12a81d8638ce'; Format = 1 }
+$RulesFile = @{ Name = 'noctuary-rules.json'; Sha256 = '0561a5cce93b26dc2129494a9194e30a90349dfeefc3b7052974305759409d58'; Format = 1 }
 $RulesFileTables = @('Indicators', 'IndicatorTests', 'ProgramNames', 'DetectionRules', 'RuleSets')
 
 # Clauses, here, in $ProgramFields (Where), $TechniqueTies and $NoiseRules, say
@@ -9989,7 +9923,7 @@ function Get-CutSign {
     # Below its maximum size a whole log has a multiple of 16 blocks, or one
     # more; at it, whatever number the maximum gives, so another length is a
     # sign only where the header does not show the log whole (the knowledge
-    # base at 36379644, inferred). -Header: the file's first 4,096 bytes. Pure.
+    # base, inferred). -Header: the file's first 4,096 bytes. Pure.
     param([byte[]]$Header, [int]$SignedChunks, [long]$Length)
     $countedByHeader = [BitConverter]::ToUInt16($Header, 42)
     if ($countedByHeader -gt $SignedChunks) {
@@ -10004,10 +9938,10 @@ function Test-HeaderShowsWholeLog {
     # Whether an event log's header shows that no chunk was cut from its end.
     # It must count every block of the file, each a chunk with its signature,
     # and either not be marked in use or be that of a log that had wrapped, its
-    # first chunk's number above its last's. Inferred (the knowledge base at
-    # 36379644); not tested: a header written anew after a cut, and a maximum
-    # size raised after the wrap. $false does not show a cut: a log can wrap
-    # after its header was written. Pure.
+    # first chunk's number above its last's. Inferred (the knowledge base); not
+    # tested: a header written anew after a cut, and a maximum size raised after
+    # the wrap. $false does not show a cut: a log can wrap after its header was
+    # written. Pure.
     param([byte[]]$Header, [int]$SignedChunks, [long]$Length)
     $blocks = ($Length - 4096) / 65536
     if ($SignedChunks -ne $blocks -or [BitConverter]::ToUInt16($Header, 42) -ne $blocks) { return $false }
@@ -10142,10 +10076,10 @@ function Add-EventLogOutcome {
         $numbersOfNoRecord = @($left)
     }
     if ($numbersOfNoRecord.Count -eq 1) {
-        # EvtxECmd reads the bytes missing from a record as zeros. In one run
-        # it wrote such a record out with no error: this case. In another, cut
-        # nearer the record's start, it gave an error and no line for it, which
-        # fails the file below (our own finding, not reviewed by the Librarian).
+        # EvtxECmd reads the bytes missing from a record as zeros. Cut in most
+        # places, such a record is written out with no error: this case. Cut
+        # where what gives its layout is missing, it gives an error and no line,
+        # which fails the file below (the knowledge base, inferred).
         $Outcome.CutRecordNumber = $numbersOfNoRecord[0]
         $Outcome.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
     } elseif ($extra -gt 0) {
@@ -16276,7 +16210,7 @@ function Get-RunningPeriod {
 function Get-ComputerAccountSid {
     # The SIDs of the accounts that are a computer's, another host's above all,
     # and no person's: HashSet[string]. Never by the name alone: a user can be
-    # made with one that ends in $. What tells one (knowledge base, 2856a644):
+    # made with one that ends in $. What tells one (knowledge base):
     # a record of the account made or changed as a computer's (4741, 4742); or a
     # sign, not proof: its own domain's Domain Computers, Domain Controllers or
     # Read-only Domain Controllers among the groups of its logon (4627), or a

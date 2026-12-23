@@ -44,7 +44,7 @@ Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
   reason. The active windows behind this are an output of their own.
 - **Known bad raised.** Rows are tested against 2,249 detection rules from
   SigmaHQ and Hayabusa and 53 further indicators, and against a list of your
-  own for the case. Another 42 rules are shipped and not used: `run.log` names
+  own for the case. Another 7 rules are shipped and not used: `run.log` names
   each with the reason.
 - **Known normal set aside.** Rows that fit a noise rule go to a noise file,
   counted per rule. Nothing is deleted.
