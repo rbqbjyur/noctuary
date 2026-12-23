@@ -579,7 +579,9 @@ searching, not reading, so it takes no time on row heights or colour
   was not determined, no host part and no `_` before the name
   (`timeline.csv`) (added 2026-12-21: any script, and the `_`). The run
   folder also holds `native\<tool>\` (RECmd's two readings of a hive in
-  `replayed\` and `unreplayed\` under it), `filters\`, the copy of the
+  `replayed\` and `unreplayed\` under it), `filters\` where a tool was
+  given a filter (RECmd's batch file; a run that gave RECmd no hive
+  has none; amended 2026-12-23), the copy of the
   case indicator file (`case-indicators.txt`, added 2026-12-22),
   `run.log` and `not-read.csv`, listing what was
   found and not read (its path in the input, its source path, its
