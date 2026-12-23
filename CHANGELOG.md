@@ -4,7 +4,142 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) and the project
 uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 
-Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`.
+Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
+2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
+
+## 2.0.0 - 2026-12-23
+
+A rewrite. noctuary takes one Windows host's triage collection, runs EvtxECmd
+and RECmd over it and writes a timeline of actions, where 1.0.6 wrote one CSV
+per event log.
+
+### Known issues
+- On a host running the OpenSSH server, a row whose records name no account can
+  be put down to `VIRTUAL USERS\sshd_<number>`, the server's own account and not
+  a person's.
+- Processing PASS for a registry hive means that RECmd reported no damage. A
+  hive damaged in part can lose values without RECmd printing a line.
+- A process start (Security 4688) that names a target account can be put down to
+  its creator account as `definitive` on every release of Windows. That reading
+  is held only for Windows 10 21H2 and later and for Windows Server 2019 and
+  2022.
+- A process start stands at the time its record was written, which just after a
+  restart can be some 10 s after the start. Where the host also ran Sysmon and
+  the Sysmon 1 was written before the 4688, the one start makes two rows.
+- A record that two event logs' files hold makes two rows, each with a caveat.
+  In the accounts output it can give one boot a second running period, or end an
+  active window some seconds early.
+- One Windows Error Reporting report makes a row for each of its records.
+- The install of a service whose display name differs from its name makes two
+  rows, one from System 7045 and one from Security 4697, where the host audits
+  service installs.
+- A scheduled task's run whose order with the task's changes cannot be told
+  gives the reason "the input does not show when the task was created or last
+  changed", though the input holds the change. Its attribution, `not
+  determined`, is right.
+- A logon session whose end could not be tied to one record says that its end is
+  not recorded. Such undecided ties are counted for joins, not for session ends
+  or for records looked up from another row.
+- The loose fallback skips a subfolder that holds a file named as one at a
+  collection's root, such as `log.json`. `not-read.csv` names the subfolder;
+  given as the input, it is read.
+- Two event logs whose paths differ only in characters the console's code page
+  lacks both fail processing.
+- A long PowerShell script block stands whole in Details. It can pass what Excel
+  holds in one cell (32,767 characters) and what Python's `csv` module reads by
+  default (131,072).
+
+### Added
+- Input: a Velociraptor `Windows.Triage.Targets` collection (SANS_Triage),
+  zipped, split over zip parts or extracted; any other folder or file by the
+  loose fallback, which chooses files by name. One host a run.
+- Intake check: a zip, or a split zip read as one, against the SHA-256 in its
+  collector's log. A mismatch is FAIL and nothing is analysed; an input with no
+  such hash makes intake WARN. Where no hash vouches for a zip, each entry the
+  run reads is checked against its CRC-32, the others are not.
+  `-SkipIntakeCheck` skips the check against the log; intake is then WARN.
+- Timeline: one row an action, its records joined, with criticality, account,
+  attribution, ATT&CK tactics and techniques, indicator match, caveats and
+  source. Times are in UTC, marked `Z`, and in the host's local time where its
+  zone is known; a time of unknown zone is not converted and has no `Z`.
+- Attribution: the account the records name, else the accounts with an active
+  window at the action's time, else `not determined` with the reason. For a
+  scheduled task's run it is the account a record names as having created or
+  last changed the task, else the accounts active at that time, never those
+  active at the run. Where no record names who acted, an action that came from
+  another host, or that the system may have carried out by itself (a task's
+  update among them), is `not determined`.
+- Accounts output: each account's active windows and the host's running periods.
+- Indicators of bad behaviour, most converted from Sigma and Hayabusa rules and
+  read from `noctuary-rules.json`, which must stand beside the script.
+  `-IndicatorPath` adds case indicators: file names, addresses, accounts.
+- Noise rules: rows known to be ordinary go to a noise file, with the rule that
+  dropped them. A row with an indicator match is never dropped.
+- Refused logons that follow one another from one place, for one account, logon
+  type and reason are one row, with their number, first and last. A logon that
+  got in directly after refused ones says so.
+- Host facts from the SYSTEM, SOFTWARE and SECURITY hives: name, release, time
+  zone, role, domain, Entra ID join and IPv4 addresses. A hive with pending
+  transaction logs is read with and without them.
+- Overview: warnings, counts, indicator matches, other hosts, what was searched,
+  what each noise rule dropped, and the gaps in the knowledge the run rests on.
+- Verdict on two checks, intake and processing. Processing fails for an event
+  log where EvtxECmd wrote out fewer records than the log holds or gave an error
+  for it. Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 STOPPED (a refusal among its
+  causes).
+- `run.log`: the script's version and SHA-256, when, by whom, where and on what
+  it ran; each tool's path, version, SHA-256 and signature; each file's outcome.
+  `not-read.csv` lists what was found and not read, with the reason.
+- Command line: `-InputPath`, `-OutputPath`, `-StartUtc`, `-EndUtc`,
+  `-ToolsFolder`, `-WithoutTool`, `-IndexLimit`, `-IndicatorPath`, `-JsonLines`,
+  `-NoCsv`, `-SkipIntakeCheck`. Without parameters it prompts, as 1.0.6 did.
+- JSON Lines output (`-JsonLines`), with each record's place in the tool output.
+- Optional Timeline Explorer plugin with default layouts.
+- `THIRD-PARTY-NOTICES.txt`: the licences of ATT&CK, the detection rules and the
+  plugin's third-party code.
+
+### Changed
+- Needs Windows PowerShell 5.1 in FullLanguage mode, and RECmd as well as
+  EvtxECmd where the input holds a registry hive.
+- Every `.evtx` file in the collection's event log folder is read, and that of
+  `Windows.old`, where 1.0.6 read 14 logs by name. Events read go from 92 to
+  285, among them Sysmon, Defender, process creation, share access and directory
+  changes.
+- Records that only add to an action another record shows make no row of their
+  own: Security 4608 and 4672 (but SYSTEM's own), System 9009, RdpCoreTS 98 and
+  131 over UDP, RDPClient 1102, RemoteConnectionManager 1149,
+  LocalSessionManager 21 to 25 and 41. Without the Security log, a Remote
+  Desktop logon that only these show is not on the timeline. `run.log` counts
+  such records.
+- EvtxECmd runs without an event or date filter, and its whole output is kept in
+  the run folder with RECmd's. 1.0.6 kept filtered CSVs and deleted those of 306
+  bytes or less.
+- The date window is applied after the tools have run. It takes seconds and
+  fractions of a second, `T`, `Z` and `+00:00`, and keeps a time not known to be
+  UTC where it could fall inside the window in some zone.
+- Tools are looked for in `-ToolsFolder`, else on `PATH`; a prompted run then
+  asks. The script's own folder is no longer looked in.
+- The run folder is `noctuary_<yyyyMMddTHHmmss>Z`, by default in the current
+  directory, else beside the script, else in `%TEMP%`. One that would put it
+  inside the input or the Windows folder is passed over.
+- The window is held open at the end only where it would close with the run.
+
+### Fixed
+- Events are matched by provider and event ID. 1.0.6 matched the ID alone, so
+  another provider's event of the same ID in that log came out too.
+- An error from EvtxECmd, or a log it did not read in full, no longer passes
+  without a word.
+
+### Removed
+- Live-host analysis: a blank answer no longer reads the analysis machine's own
+  event logs, and an input inside its Windows folder is refused. Collect the
+  host first.
+- Map sync before a run. noctuary makes no network connection of its own; keep
+  EvtxECmd's maps current yourself.
+- Events no longer read: Application 1042; Security 507, 1101 and 4609; Winlogon
+  811 and 812; WinRM 8, 15, 16, 33 and 168. EvtxECmd's output in the run folder
+  still holds them.
+- `EvtxAnalyser.bat`.
 
 ## 1.0.6 - 2026-10-13
 

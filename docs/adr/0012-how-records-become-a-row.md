@@ -7,11 +7,14 @@ date: 2026-12-07
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. One row of the timeline stands for one action, such as a
-program running or an account logging on. The Eric Zimmerman tools
-write records, and one action can leave records in several artefacts,
-while one record can show more than one action. The analyser joins the
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+One row of the timeline stands for one action, such as a program
+running or an account logging on. The Eric Zimmerman tools write
+records, and one action can leave records in several artefacts, while
+one record can show more than one action. The analyser joins the
 records of each action into one row, takes the row's values from them
 once, and tests indicators, techniques, criticality and noise on those
 values (ADRs 0005, 0008).
@@ -107,8 +110,9 @@ repeat on most rows and give the analyst nothing to act on.
   them make one row, and which of them a logon came directly after, are
   its own choices (ADR 0011), and claim nothing of how their records
   relate (added 2026-12-22). The run log
-  and the overview count the rows
-  each rule made, and the overview gives each rule's certainty once; a
+  and the overview count the ties each rule made, one for each record it
+  joined to an action's others (amended 2026-12-23: it read "the rows
+  each rule made"), and the overview gives each rule's certainty once; a
   row gives none (added 2026-12-21). No parameter turns joining off or
   adds a rule.
 - **Order and distance** (added 2026-12-21). Where a join asks for the
@@ -123,7 +127,11 @@ repeat on most rows and give the analyst nothing to act on.
   and the run counts them. A time of unknown zone is ordered
   against, and measured from, no time but one of the same field. A
   logon ID ties records only within one boot, and nothing is tied by
-  one where the input does not show the boot.
+  one where the input does not show the boot, bar two joins that ask for
+  the two records within 2 seconds of each other instead: a session's
+  lock with the switch away from the console, or with the dismissal of
+  the screen saver, just before it (amended 2026-12-23: it gave no
+  exception).
 - **A join that is not settled** (added 2026-12-21). A row carries a
   caveat where a join rests on an identifier not known to be unique,
   where the knowledge base holds a join as not shown on the examined

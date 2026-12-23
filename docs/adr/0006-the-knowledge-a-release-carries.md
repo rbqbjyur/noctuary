@@ -7,16 +7,19 @@ date: 2026-12-02
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. The analyser takes its artefact knowledge (which events
-it reads, what they show, their ATT&CK techniques, their noise rules,
-the words on its rows) from a curated artefact knowledge base that is
-not public. It makes no network connection, so that knowledge travels
-inside each release. An examiner will ask what knowledge a release
-relied on, how certain it was, and when it was taken; a contributor
-will ask how the knowledge in the code is kept true to its source, how
-text in other scripts than Latin is handled, and what the analyser's
-own licence covers when its knowledge came from other people's work.
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The analyser takes its artefact knowledge (which events it reads, what
+they show, their ATT&CK techniques, their noise rules, the words on its
+rows) from a curated artefact knowledge base that is not public. It
+makes no network connection, so that knowledge travels inside each
+release. An examiner will ask what knowledge a release relied on, how
+certain it was, and when it was taken; a contributor will ask how the
+knowledge in the code is kept true to its source, how text in other
+scripts than Latin is handled, and what the analyser's own licence
+covers when its knowledge came from other people's work.
 
 ## Considered Options
 
@@ -35,14 +38,18 @@ own licence covers when its knowledge came from other people's work.
 
 Chosen option: a private snapshot, the release's code carrying each
 kept item with what it rests on; knowledge text written in its own
-characters in a UTF-8 script with a byte order mark; and the
+characters, bar those outside printable ASCII in a value that is
+compared, which are written as escapes (amended 2026-12-23: it read "in
+its own characters in a UTF-8 script with a byte order mark"); and the
 analyser's code and data under 0BSD, with only content copied word for
 word from another work keeping that work's licence. Because a
 published snapshot would show more of a private knowledge base than
 any release uses, while the code already carries everything a release
 relies on; because transliteration would change values that must match
 the records exactly, and escapes hide the text from the person reading
-a change; and because the project holds that facts about Windows and
+a change, bar in a compared value, where an escape shows a character
+that is easily missed, such as a wide space (ADR 0007) (added
+2026-12-23); and because the project holds that facts about Windows and
 its artefacts carry no one's licence, whichever source they were
 learned from, while what is copied from a work keeps that work's.
 
@@ -78,7 +85,12 @@ learned from, while what is copied from a work keeps that work's.
   the analyser, not text for its code. A value the analyser must match
   exactly, an identifier copied from another work, content copied word
   for word under its licence, and any character outside ASCII are
-  written as they are, never transliterated or escaped. (Amended
+  written as they are, never transliterated, and escaped in two cases
+  only: a character outside printable ASCII in a value that is compared
+  is written `\uXXXX` and marked so (ADR 0007), and the script, to stay
+  ASCII, gives the few others it needs, such as the copyright sign in
+  ATT&CK's notice, by their code points (amended 2026-12-23: it read
+  "never transliterated or escaped"). (Amended
   2026-12-02: it read "knowledge text is kept as the knowledge base
   gives it, in any script".) The
   project's static check names every invisible or confusable character

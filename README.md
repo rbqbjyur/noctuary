@@ -1,114 +1,353 @@
-# TriageAnalyser
+# noctuary
 
-Fast, targeted parsing of Windows triage collections: run artefact (artifact)
-parsers against a triage collection or a live system and pull out the
-high-value records straight away, without waiting for a full timeline
-(plaso / log2timeline) or a kitchen-sink forensic suite.
+noctuary is a PowerShell script for the first hour of a live incident. It
+takes one Windows host's triage collection, runs Eric Zimmerman's (EZ)
+command-line tools over it, and writes a UTC timeline of what happened on the
+host: a row for an action, not for each record, with the account behind it,
+matches against detection rules, and MITRE ATT&CK techniques.
 
-**Status: work in progress.** The released tool, `EvtxAnalyser.bat` (1.0.6),
-covers Windows event logs (EVTX) only. Broadening it into a general triage
-analyser (a PowerShell rewrite, then more parsers) is under way and not yet
-released.
+It does the repetitive part of reading Windows event logs (EVTX) in incident
+response: joining the records that belong to one action, working out who was
+logged on at the time, setting ordinary noise aside, and sorting what is left
+by how much it calls for review. The timeline opens in Timeline Explorer or a
+spreadsheet, and can also be written as JSON Lines for scripts and AI agents.
 
-The current release runs [EvtxECmd](https://github.com/EricZimmerman/evtx)
-against a set of logs, each with an event ID filter aimed at logons, RDP,
-remote execution, services, scheduled tasks, PowerShell, account changes and
-log clearing, and writes one CSV per log.
+This release reads event logs, and the registry hives that identify the host.
+Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
+`EvtxAnalyser.bat`, last released as 1.0.6.
+
+<table>
+  <tr>
+    <td><img src="docs/images/prompts.webp" alt="Console: noctuary 2.0.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window"></td>
+    <td><img src="docs/images/end-of-run.webp" alt="Console: the end of the run: five Warnings; 97 timeline rows, 50 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/timeline.webp" alt="Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured"></td>
+    <td><img src="docs/images/overview.webp" alt="Timeline Explorer with the overview open, the columns Section, Item, Value and Count in view: the run's Warnings, the number of timeline rows by criticality, then the indicators that matched, the highest level first, each with its first and last time and its number of rows"></td>
+  </tr>
+</table>
+
+## Table of contents
+
+- [What it does](#what-it-does)
+- [Install](#install)
+- [Usage](#usage)
+- [What it reads](#what-it-reads)
+- [What a run writes](#what-a-run-writes)
+- [Who a row is put down to](#who-a-row-is-put-down-to)
+- [Indicators, criticality and noise](#indicators-criticality-and-noise)
+- [Opening the output](#opening-the-output)
+- [What the output shows](#what-the-output-shows)
+- [What it does not do](#what-it-does-not-do)
+- [Contributing](#contributing)
+- [Licence](#licence)
 
 ## What it does
 
-- Prompts for the EVTX directory (blank = the live system's
-  `%SystemRoot%\System32\winevt\Logs`), then an optional start and end date/time
-  (UTC; date-only input means 00:00 for the start and 23:59 for the end).
-- Runs EvtxECmd once per log in the table below with `--inc` set to that log's
-  event IDs, and `--sd` / `--ed` when a range is given.
-- Writes `<name>.csv` per log to `EvtxAnalyser_yyyy-MM-dd_HH-mm-ssZ\` (UTC)
-  next to the script. CSVs containing only the header row are deleted, with a
-  console message.
-- Syncs EvtxECmd's maps first (`--sync`) if 1.1.1.1 answers a ping.
+- **Records joined into actions.** A start of Windows seen in System 12, System
+  6005 and Security 4608 is one row. Each row names the logs and event IDs it
+  rests on. Where no tie between two records is known, one action can stand as
+  two rows: the overview names those kinds.
+- **An account for each row, and why.** The account the records name; else the
+  accounts active on the host at the time; else `not determined`, with the
+  reason. The active windows behind this are an output of their own.
+- **Known bad raised.** Rows are tested against 2,249 detection rules from
+  SigmaHQ and Hayabusa and 53 further indicators, and against a list of your
+  own for the case. Another 42 rules are shipped and not used: `run.log` names
+  each with the reason.
+- **Known normal set aside.** Rows that fit a noise rule go to a noise file,
+  counted per rule. Nothing is deleted.
+- **A repeatable run.** Where the collector logged a SHA-256 for its zip, the
+  zip is checked against it, once. `run.log` records the versions and SHA-256
+  of the script and the tools, each tool's command line, and the outcome for
+  each file read.
+- **A verdict on the run, never on the host.** PASS, WARN or FAIL says whether
+  the input was verified and the files in it were read without loss.
 
-| Log | Event IDs | CSV |
-|-----|-----------|-----|
-| Application | 1022, 1033, 1034, 1042, 11707 | `application.csv` |
-| Security | 507, 1100, 1101, 1102, 1104, 4608, 4609, 4624, 4625, 4634, 4647, 4648, 4672, 4697, 4698, 4699, 4700, 4701, 4702, 4720, 4722, 4723, 4724, 4725, 4726, 4768, 4769, 4778, 4779, 4781, 4800, 4801, 4802, 4803, 5140 | `security.csv` |
-| System | 1, 41, 42, 1074, 6005, 6006, 6008, 7035, 7036, 7040, 7045, 9009 | `system.csv` |
-| Microsoft-Windows-PowerShell/Operational | 4103, 4104, 8193, 8194, 8197, 40961, 40962, 53504 | `powershell_operational.csv` |
-| Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational | 98, 131 | `rdp_core_ts_operational.csv` |
-| Microsoft-Windows-SmbClient/Security | 31001 | `smb_client_security.csv` |
-| Microsoft-Windows-TaskScheduler/Operational | 106, 140, 141, 200, 201 | `task_scheduler_operational.csv` |
-| Microsoft-Windows-TerminalServices-LocalSessionManager/Operational | 21, 22, 23, 24, 25, 41 | `local_session_manager_operational.csv` |
-| Microsoft-Windows-TerminalServices-RDPClient/Operational | 1024, 1102 | `rdp_client_operational.csv` |
-| Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational | 1149 | `remote_connection_manager_operational.csv` |
-| Microsoft-Windows-Winlogon/Operational | 811, 812 | `winlogon_operational.csv` |
-| Microsoft-Windows-WinRM/Operational | 6, 8, 15, 16, 33, 91, 168 | `winrm_operational.csv` |
-| Microsoft-Windows-WMI-Activity/Operational | 5857, 5860, 5861 | `wmi_activity_operational.csv` |
-| Windows PowerShell | 400, 403, 800 | `powershell.csv` |
+## Install
 
-## Requirements
+Download `noctuary.ps1` and `noctuary-rules.json` from the [latest
+release](https://github.com/rbqbjyur/noctuary/releases/latest) into one folder,
+and compare the script's SHA-256 with the one in the release notes:
 
-- Windows (batch script).
-- `EvtxECmd.exe` (and its `Maps` folder). Looked for next to the script,
-  otherwise its directory is prompted for.
+```powershell
+Get-FileHash .\noctuary.ps1 -Algorithm SHA256
+```
+
+The script holds the SHA-256 of its rules file and stops if the file is missing
+or is another version, so replace the two together.
+
+### Requirements
+
+- Windows with Windows PowerShell 5.1, in FullLanguage mode. Tested on
+  Windows 11. No administrator rights and no modules needed.
+- [EvtxECmd and RECmd](https://ericzimmerman.github.io/), the .NET builds, on
+  `PATH` or in a folder given with `-ToolsFolder`. Tested with EvtxECmd
+  2026.11.0 and 2026.12.0, and RECmd 2026.11.0.
+- Free space in `%TEMP%` for the event logs and hives extracted from a zip, and
+  in the output folder for the tools' output. Below 5 GiB free on either
+  volume, a run warns.
 
 ## Usage
 
-Run `EvtxAnalyser.bat` and answer the prompts. Point it at the directory that
-holds the `.evtx` files, e.g. the `...\Windows\System32\winevt\Logs` folder of
-a KAPE or other triage collection.
+```powershell
+# Prompted: asks for the input and an optional date window
+.\noctuary.ps1
 
-## Example
+# A collection, results in a new folder under E:\out
+.\noctuary.ps1 D:\cases\WKS-07.zip -OutputPath E:\out
 
-Live system, no date range (EvtxECmd's own output trimmed):
-
-```
-Script: EvtxAnalyser
-Version: 1.0.6
-Author: outis
-Requires EvtxECmd.exe
-
-What is the EVTX Directory?
-Blank for current OS default
->
-What is the start date [UTC 0]? Format: (yyyy-MM-dd HH:mm)
-Leave blank for no start date
->
-What is the end date [UTC 0]? Format: (yyyy-MM-dd HH:mm)
-Leave blank for no end date
->
-EvtxECmd version 2026.5.0
-...
-Processing C:\windows\System32\winevt\Logs\Application.evtx...
-...
-Records included: 305 Errors: 0 Events dropped: 18,987
-...
-Deleted 306 byte "C:\Tools\EvtxECmd\EvtxAnalyser_2026-10-13_15-53-04Z\rdp_core_ts_operational.csv"
-...
-Press any key to continue . . .
+# One week, with case indicators, and JSON Lines beside the CSVs
+.\noctuary.ps1 D:\cases\WKS-07.zip -StartUtc 2026-10-01 -EndUtc 2026-10-07 `
+    -IndicatorPath D:\cases\iocs.txt -JsonLines
 ```
 
-```
-C:\Tools\EvtxECmd\EvtxAnalyser_2026-10-13_15-53-04Z\
-  application.csv                               144,116
-  security.csv                                4,671,040
-  system.csv                                  1,523,783
-  powershell_operational.csv                 11,278,331
-  local_session_manager_operational.csv         118,070
-  rdp_client_operational.csv                     41,361
-  winlogon_operational.csv                    1,295,904
-  wmi_activity_operational.csv                  304,751
-  powershell.csv                              2,258,584
-```
+| Parameter | Meaning |
+|---|---|
+| `-InputPath` | The collection or files to read (see [What it reads](#what-it-reads)). The only one that can be given by position. |
+| `-OutputPath` | Where the run folder is created. Default: the current directory, then the script's folder, then `%TEMP%`, passing over one that is inside the input or the Windows folder. |
+| `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. |
+| `-ToolsFolder` | A folder holding EvtxECmd and RECmd, used instead of `PATH`. |
+| `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account; no hashes). `#` starts a comment line. |
+| `-JsonLines` | Also write each output as JSON Lines. |
+| `-NoCsv` | Write the outputs as JSON Lines alone; needs `-JsonLines`. `not-read.csv` is still written. |
+| `-WithoutTool` | Go on without a missing tool, by name (`'RECmd'`). Its files are not read, and the run is WARN at best. |
+| `-SkipIntakeCheck` | Do not hash the collection. The run is labelled not verified, and is WARN at best. |
+| `-IndexLimit` | The most files and folders indexed in an input that is no collection. Default: 100,000. |
 
-## Limitations
+`Get-Help .\noctuary.ps1 -Full` has the details. A run given any parameter other
+than `-JsonLines` and `-NoCsv` never prompts, so it can be scripted.
 
-- Interactive only; no command-line parameters.
-- Looks for the exact log filenames above in one directory: no recursion into
-  a collection's folder structure and no handling of collector-specific
-  filename encoding.
-- No run log or summary; console output only.
-- Map sync changes EvtxECmd's maps in place and is not recorded; tool versions
-  are not recorded.
+| Exit code | Result | Meaning |
+|---|---|---|
+| 0 | PASS | The input matched its collector's hash, and no file the run read was found short or damaged. |
+| 1 | WARN | The input could not be verified, a file was read in part, or a tool was gone without. |
+| 2 | FAIL | The zip does not match its collector's hash (nothing is analysed), a tool failed or reported an error, or a file's records were not all read. |
+| 3 | STOPPED | The run was refused or did not finish. The reason is on the console, and in `run.log` once the run folder exists. |
+
+One run each on a Windows 11 virtual machine, to give an idea of the time:
+
+| Collection | Zip | Event records | Timeline rows | Time |
+|---|---|---|---|---|
+| Workstation, 320 event logs | 374 MiB | 158,154 | 9,465 | 5 min 29 s |
+| Server | 378 MiB | 948,805 | 78,267 | 39 min 41 s |
+
+## What it reads
+
+One host per run, in one of these forms:
+
+- **A Velociraptor offline collection** made with `Windows.Triage.Targets` (the
+  `_SANS_Triage` target): the zip, the folder of a split zip's parts, or the
+  extracted folder (WARN at best). Keep the collector's `.log` beside the zip,
+  under the same name: it holds the SHA-256 the zip is checked against.
+- **Anything else**, as loose files: a folder, a zip or a single file. Event
+  logs and hives are recognised by file name, with no collector's record behind
+  them, and are taken as one host's. Such a run is WARN at best.
+
+From these it reads:
+
+- event logs (`.evtx`), for 285 events: logons and logoffs, Remote Desktop,
+  Kerberos, account and group changes, processes, services, scheduled tasks,
+  PowerShell, WMI, WinRM, SMB shares, Windows Filtering Platform connections,
+  Defender, AppLocker, Sysmon, software installation, starts, stops and sleep,
+  clock changes, and cleared logs, among others. In a collection, these are the
+  logs in `Windows\System32\winevt\Logs`, and in the same folder under
+  `Windows.old`; among loose files, any `.evtx`;
+- records EvtxECmd recovers from an event log's unused space, marked as
+  recovered;
+- the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
+  host's name, domain, release, role, time zone and last recorded addresses.
+
+`not-read.csv` lists files that were to be read and were not, and what could not
+be listed, with the reason. Every other file not read is only counted, in the
+overview, an event log from any other folder of a collection among them.
+
+## What a run writes
+
+A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
+
+| File | Content |
+|---|---|
+| `<host>_timeline.csv` | The timeline, sorted by UTC time |
+| `<host>_noise.csv` | The rows a noise rule dropped, with the rule |
+| `<host>_accounts.csv` | When each account was active, and when the host was running |
+| `<host>_accounts-noise.csv` | The active windows set aside as noise |
+| `<host>_overview.csv` | Warnings, counts, matched rules and their authors, other hosts seen, host facts, what was searched, knowledge gaps |
+| `run.log` | What ran, on what, and the outcome for each file |
+| `not-read.csv` | Files that were to be read and were not, and why |
+| `case-indicators.txt` | A copy of the case indicators, where given |
+| `native\` | The tools' own output, as they wrote it |
+| `filters\` | The batch file RECmd was given |
+
+The timeline's columns:
+
+| Column | Holds |
+|---|---|
+| Time (UTC) | The row's time. One not known to be UTC has no `Z`, and a caveat. |
+| Time (host local) | The same time in the host's time zone |
+| Criticality | `1 critical` to `5 informational`, or `6 not stated` |
+| Host | The host; for an action between hosts, `source > destination` |
+| Account | The account the action is put down to |
+| Attribution | `definitive`, `active window (W12)` or `not determined (reason)` |
+| Tactics | ATT&CK tactics |
+| Descriptor | What happened, in one phrase |
+| Details | The values that matter, one per line |
+| Techniques | ATT&CK techniques, strongest first |
+| Indicator match | The rules, indicators or case indicators that matched |
+| Caveats | What to bear in mind when reading this row |
+| Time label | The tool and column the time was read from |
+| Source | The artefacts the row rests on, such as `Security.evtx [4624]` |
+
+With `-JsonLines`, each row also gives the place of every record behind it: the
+file under `native\` and the line in it.
+
+## Who a row is put down to
+
+The aim is the account a responder would hold responsible, in this order:
+
+1. The account the action's own records name as acting, including one on
+   another host. Attribution reads `definitive`.
+2. Otherwise, every account with an active window at that time. A window opens
+   at a logon, unlock, reconnect or resume, and closes at a lock, disconnect,
+   sleep, logoff or shutdown. Attribution names the windows, which are rows in
+   the accounts output.
+3. Otherwise `not determined`, with the reason.
+
+- A scheduled task's run is put down to whoever created or last changed the
+  task, where the logs hold that change, never to the account it ran as. A
+  service's start is `not determined` in this release: its records do not say
+  who set the service up. A process that a task or a service starts has the
+  account its own record names, often the computer's.
+- An action from another host whose records name no account is `not determined`,
+  not put down to whoever was logged on locally.
+- What Windows may have done by itself, such as an antimalware scan, is
+  `not determined`.
+- Windows' own accounts (SYSTEM, the service accounts) are named only where a
+  record names them.
+
+An active window is what the logs show of an account being logged on and
+unlocked. It does not show that the account's owner acted. Its start or end may
+not be recorded, and it can run through a lock where locks were not audited: the
+row's caveats and the overview say so.
+
+Refused logons that follow one another are one row, with their number, first and
+last, as long as the address, account, logon type and reason stay the same. A
+pause of an hour, a successful logon from that address, or a stop or start of
+the host begins a new row. A password spray is therefore many rows. A logon that
+succeeds directly after refused ones from its address says so on its own row.
+
+## Indicators, criticality and noise
+
+- An indicator match marks a row and can raise its criticality. It is a lead,
+  not proof. The overview names each matched rule with its author.
+- Criticality rates how far a row calls for review: the action's own level or
+  that of its strongest match, whichever is higher.
+- A row that matches a case indicator is critical, and is never dropped as
+  noise.
+- Where a record leaves out a field that rules need, such as the command line
+  in Security 4688, the row says that they could not be tested.
+- Noise rules drop known ordinary forms of an action, such as SYSTEM's service
+  logons, never an account as a whole. Some rest on knowledge that is not yet
+  confirmed: a run's Warnings say how many rows that concerns.
+
+What noctuary knows of events (what they mean, how they join, what is normal)
+is fixed for each release. `run.log` names its version, and the overview lists
+the gaps a run met.
+
+## Opening the output
+
+**Timeline Explorer.** The release has an optional plugin that types the times
+and colours the Tactics and Criticality cells. Put `TLEFileNoctuary.dll` in
+Timeline Explorer's `Plugins` folder and the `.layout` files in
+`Layouts\Default`. The date format `yyyy-MM-dd HH:mm:ss.fffffff K` shows a
+time's full fraction and its `Z`. A time that is `not determined` shows as an
+empty cell. Without the plugin the CSVs open as generic ones. Timeline Explorer
+does not open a CSV that holds only its header, which is what an output with no
+rows is.
+
+**A spreadsheet.** Import the CSV as UTF-8 with every column as text: a cell
+that starts with `=` would otherwise be evaluated as a formula.
+
+**A script or an agent.** Use the JSON Lines form, which holds every value
+exactly. The CSV writes control characters as visible symbols (U+2400 to U+241F)
+and line breaks in Details as CR LF.
+
+### Colours
+
+The plugin's layouts fill two cells of a row, for the timeline and the noise
+file. The Tactics colour is that of the first tactic in the cell.
+
+| Criticality | RGB | Criticality | RGB |
+|---|---|---|---|
+| 1 critical | 255, 102, 102 | 4 low | 255, 217, 217 |
+| 2 high | 255, 140, 140 | 5 informational | 255, 255, 255 |
+| 3 medium | 255, 178, 178 | 6 not stated | 196, 196, 196 |
+
+| Tactic | RGB | Tactic | RGB |
+|---|---|---|---|
+| Reconnaissance | 119, 170, 221 | Discovery | 68, 187, 153 |
+| Resource Development | 163, 197, 232 | Collection | 147, 216, 196 |
+| Initial Access | 198, 219, 241 | Lateral Movement | 190, 186, 218 |
+| Execution | 238, 136, 102 | Command and Control | 222, 220, 236 |
+| Persistence | 242, 162, 136 | Exfiltration | 255, 170, 187 |
+| Privilege Escalation | 245, 186, 166 | Impact | 255, 208, 218 |
+| Stealth | 248, 207, 194 | Not stated | 221, 221, 221 |
+| Defense Impairment | 251, 226, 218 | Credential Access | 238, 221, 136 |
+
+## What the output shows
+
+- **A verified run** read the zip its collector's log describes. The check is
+  as good as that log, and says nothing of how the collection was made. An
+  extracted collection or loose files are never reported as verified.
+- **Event logs that pass** had every record they hold written out by EvtxECmd:
+  noctuary counts the records in each file itself and compares.
+- **Hives that pass** are ones RECmd reported no damage in. A hive has no
+  checksum over its keys and values, so damage RECmd does not notice is not
+  seen.
+- **A log cut short** by the collector is reported where the collector recorded
+  the file's size or the log itself shows it. Where neither does, a cut can go
+  unseen.
+- **No match does not mean clean.** noctuary gives the host no verdict. Logs
+  that were not enabled, had rolled over or were not collected leave no rows.
+  The overview gives one time span for each folder of logs, and names those that
+  start or end more than a day inside it; logs that gave no row, failed or have
+  no readable first or last time are not in it. It also names the kinds of
+  record that many rules need and the input held none of.
+- **Not hashed:** noctuary's own output, and an input that no collector's log
+  vouches for. Hash them as you would any evidence you hand on.
+
+## What it does not do
+
+- Collect, or read a live system. Collect first, then run it on the result.
+- Read artefacts other than event logs and the host's identity: no Prefetch,
+  Amcache, MFT, browser or user hives in this release.
+- Build a super-timeline. It holds the actions it knows, not every record: a
+  Remote Desktop logon that only the Remote Desktop logs show has no row.
+- Correct a wrong clock on the host.
+- Read more than one host in a run. Loose files from several hosts would be
+  taken as one host's; a difference between the host names it finds is a
+  warning.
+- Update the tools or EvtxECmd's maps, or open network connections of its own.
+  It starts the tools with their error reporting turned off.
+
+## Contributing
+
+Questions and bug reports go in [GitHub
+issues](https://github.com/rbqbjyur/noctuary/issues); pull requests are welcome.
+Please leave case data out of both.
+
+- `noctuary.ps1` is laid out as CONFIG, KNOWLEDGE, FUNCTIONS and MAIN. Events,
+  joins, descriptors and noise rules are tables, each with its fields described
+  above it.
+- The reasons behind the design are in [docs/adr](docs/adr), and the terms in
+  [GLOSSARY.md](GLOSSARY.md).
+- The Timeline Explorer plugin is built by `timeline-explorer/build.sh`.
 
 ## Licence
 
-[0BSD](LICENSE).
+[0BSD](LICENSE) (Zero-Clause BSD). Copyright (C) 2024-2026 by outis.
+Use it for anything, with no attribution required; provided as is,
+with no warranty.
+
+The detection rules, the ATT&CK names and the plugin's third-party code keep
+their own licences: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

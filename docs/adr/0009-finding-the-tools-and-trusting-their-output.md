@@ -7,11 +7,14 @@ date: 2026-12-07
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. The analyser runs the Eric Zimmerman command-line tools
-that are installed on the analysis machine, and reads what they write.
-It is used in the first hour of a live incident, to get an examiner to
-the key artefacts quickly; it is triage, not a forensic examination for
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The analyser runs the Eric Zimmerman command-line tools that are
+installed on the analysis machine, and reads what they write. It is
+used in the first hour of a live incident, to get an examiner to the
+key artefacts quickly; it is triage, not a forensic examination for
 court, which can take weeks. So it records what is quick to record and
 needed to cite and repeat its analysis, and spends no run time on
 provenance alone.
@@ -127,23 +130,31 @@ time on provenance alone.
   hash, the run works out which tools that input needs and finds them
   all: an input with only event logs never needs the tool for the file
   system's records. A missing tool stops the run there, naming each one
-  and where the run looked. A prompted run then offers three choices:
-  give a folder, stop (exit 3), or go on without it. An unprompted run
-  stops (exit 3) unless the analyst names every missing tool to go
-  without on the command line; a missing tool not named still stops
-  it, so the option cannot be given by accident or hide another missing
-  tool, and a named tool that is found runs as usual, with a line
-  saying so. Going on without a tool, either way, makes processing
-  WARN (exit 1): the files it would have read are named in the Warnings
-  section and on the console, "not read at the analyst's request",
-  with their count.
+  and where the run looked. A prompted run then offers three
+  choices: give a folder, stop (exit 3), or go on without it. An
+  unprompted run stops (exit 3) unless the analyst names every missing
+  tool to go without on the command line; a missing tool not named still
+  stops it, so the option cannot be given by accident or hide another
+  missing tool, and a named tool that is found runs as usual, with a
+  line saying so. Going on without a tool, either way, makes processing
+  WARN (exit 1): the Warnings section, on the console too, names the
+  tool, says "its files are not read, at the analyst's request", and
+  gives their count and the first one's path; `not-read.csv` lists them
+  all (amended 2026-12-23: it said that the Warnings section and the
+  console name every file). 2.0.0 finds the tools, and stops for a
+  missing one, after the intake check and before anything is extracted,
+  so where the check hashes a zip, a missing tool shows only after that;
+  finding them before the hash is for a later release (added
+  2026-12-23).
 - **The output's form.** Each tool output's form is checked against the
   form tested: a CSV's header exactly, a JSON record's keys each one of
-  those tested (some tools leave out an empty key). An output of
-  another form is not read, is kept, and fails processing, naming the
-  output. The version is not a gate, and a version other than the one
-  tested is not shown: keeping the tools and the analyser current, or
-  reporting a changed form, is the analyst's.
+  those tested (some tools leave out an empty key). JSON is judged line
+  by line: a line of another form is not read and fails processing, the
+  run log naming the output; the output's other lines are still read,
+  and the output is kept (amended 2026-12-23: it said that an output of
+  another form is not read at all). The version is not a gate, and a
+  version other than the one tested is not shown: keeping the tools and
+  the analyser current, or reporting a changed form, is the analyst's.
 - **Each tool recorded.** The run log records each tool's path, the
   version from its file, the SHA-256 of the program files the run
   starts, those of the plugin libraries RECmd loads included (amended
@@ -175,28 +186,37 @@ time on provenance alone.
   record twice, as record numbers and as identifiers, which can differ
   in a log not closed cleanly (the knowledge base, research, at
   `c2d47083`): a chunk whose two give a different number of records, or
-  whose walk finds another number, fails the file. The chunks are taken
-  in order of identifier, not of their place in the file: a log that
-  wraps steps back once in file order, and a log's identifiers can begin
-  past 1, and neither is a gap in them (the knowledge base, inferred, at
+  whose walk finds another number, fails the file, bar what a cut leaves
+  in the last block of a file taken as cut (below; amended 2026-12-23:
+  it said that every such chunk does). The chunks are taken in order of
+  identifier, not of their place in the file: a log that wraps steps
+  back once in file order, and a log's identifiers can begin past 1, and
+  neither is a gap in them (the knowledge base, inferred, at
   `c2d47083`). A block that is not empty and has no chunk signature may
   hold records, and a gap in the identifiers shows records that no
   signed chunk holds: either fails the file, since the count cannot
-  account for them. The one exception is a cut file's gap between the
-  chunk in the last block it holds and the chunk in its first block,
-  which is what a cut of a wrapped log leaves: that file is read as ADR
-  0002 says (the knowledge base, inferred, at `c2d47083`; amended
-  2026-12-20: what shows the records was still to be asked of the
-  knowledge base; amended 2026-12-21: the order the chunks are taken in,
-  the two header numbers and a cut's gap were not stated). What shows
-  the records a hive holds is the knowledge base's to state.
+  account for them. The exceptions are for a file taken as cut alone.
+  One is what a cut leaves in the last block that is not empty: too few
+  bytes for a chunk signature, a chunk cut inside its header, or a chunk
+  cut inside a record, where its header's two give the same number of
+  records. The other is a gap between the last chunk in the file that
+  holds records and the chunk in its first block, which is what a cut of
+  a wrapped log leaves: that file is read as ADR 0002 says (the
+  knowledge base, inferred, at `c2d47083`; amended 2026-12-20: what
+  shows the records was still to be asked of the knowledge base;
+  amended 2026-12-21: the order the chunks are taken in, the two header
+  numbers and a cut's gap were not stated; amended 2026-12-23: it gave
+  the gap as the one exception). What shows the records a hive holds is
+  the knowledge base's to state.
   A hive's records are not counted, so a hive that passes is one RECmd
   reported no damage in, and no more: nothing in a hive file checks the
   part that holds its keys and values (the knowledge base, research, at
   `c2d47083`), so records lost there with no line from RECmd are not
   seen (added 2026-12-22).
   Outputs a tool wrote are read even where it exits 1, the failure put
-  to its file. The outcome for each file goes into the analyser's
+  to its file, or, where one process read several event logs, to the
+  run, naming the output (amended 2026-12-23: it said to its file in
+  every case). The outcome for each file goes into the analyser's
   records and is summed up in the overview. The console itself is not
   kept, and a tool's own console-log file is turned off where the tool
   has an option for it, otherwise left as the tool wrote it.
@@ -253,9 +273,13 @@ time on provenance alone.
   `Exceptionless__Enabled=false` in its own environment, never in the
   machine's, to turn off its error reporting, since an error report
   can carry evidence paths; the run log records it. No command-line
-  option for it is known. Whether the setting stops every tool's
-  network attempts is checked for each tool, and the build's tests
-  check that it changes none of a tool's outputs.
+  option for it is known. That the setting stops the network attempts is
+  inferred from the code of EvtxECmd and RECmd, and a run of EvtxECmd
+  with it showed none, all at version 2026.11.0, EvtxECmd's extrapolated
+  to 2026.12.0 (the knowledge base, at `1c513dcc`); it is not shown for
+  their .NET Framework 4.7.2 builds, and whether it changes a tool's
+  outputs is an open question (amended 2026-12-23: it said that both are
+  checked).
 - **The culture.** Each tool process is also started with
   `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` in its own environment,
   .NET's invariant globalisation mode, so that what a tool writes does
@@ -274,9 +298,10 @@ time on provenance alone.
   from a zip with no reference hash are checked against their CRC-32
   as they are written (ADR 0002).
   The analyser's outputs are not hashed, and the run folder holds no
-  list of hashes: the filters, the batch file and the case indicator
-  copy are still written there, so a run can be repeated, and the
-  script's own SHA-256 and each tool's are recorded.
+  list of hashes: the batch file and the case indicator copy are still
+  written there, so a run can be repeated, and the script's own SHA-256
+  and each tool's are recorded (amended 2026-12-23: it named filters
+  beside the batch file, the only one written).
 - **Skipping the intake check.** An analyst short of time, for
   containment, may skip the intake check with a parameter: the run then
   says "intake not checked, at the analyst's request: not verified" in

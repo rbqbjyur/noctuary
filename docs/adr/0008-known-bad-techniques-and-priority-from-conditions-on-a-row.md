@@ -12,12 +12,15 @@ match" and "criticality" replace the analyser's placeholders
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. The analyser is an aid for the first hour of an
-incident: it keeps noise off the timeline it makes of one host's
-records and brings forward what an analyst should look at first. It
-does not do the analysis or write the report. Three things decide what
-is brought forward:
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The analyser is an aid for the first hour of an incident: it keeps
+noise off the timeline it makes of one host's records and brings
+forward what an analyst should look at first. It does not do the
+analysis or write the report. Three things decide what is brought
+forward:
 
 - indicator matches: what in the input matches an indicator, a
   condition the knowledge base holds as a sign of bad behaviour, or a
@@ -212,7 +215,8 @@ name on every row would not help an analyst read it (added
   or a line holding a control character, is refused before the run
   starts.
 - A match shows on its row: its techniques; its descriptor, the
-  action's own expanded, by a prefix, an addition or a change, with what
+  action's own expanded, by an addition in brackets at its end (amended
+  2026-12-23: it read "by a prefix, an addition or a change"), with what
   it matched, such as the indicator's behaviour or the name matched, for
   an indicator and a case indicator alike, as a sign of that behaviour,
   never as proof that it happened; its criticality; and which indicator

@@ -7,15 +7,19 @@ date: 2026-11-30
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. The timeline holds analyst-level actions only: every
-record a tool's run keeps (of the event logs, those of the event set)
-is read, and noise is then kept off the timeline by noise rules. What counts as noise, and
-under which conditions, comes from the artefact knowledge base; how a
-rule is written and applied, and what a run says about what it
-dropped, is the analyser's. An examiner will ask why records that the
-tools wrote are not on the timeline, on what grounds, and how to see
-them. Several things make that harder than a list of things to skip:
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The timeline holds analyst-level actions only: every record a tool's
+run keeps (of the event logs, those of the event set) is read, and
+noise is then kept off the timeline by noise rules. What counts as
+noise, and under which conditions, comes from the artefact knowledge
+base; how a rule is written and applied, and what a run says about what
+it dropped, is the analyser's. An examiner will ask why records that
+the tools wrote are not on the timeline, on what grounds, and how to
+see them. Several things make that harder than a list of things to
+skip:
 
 - a record that is routine on its own can matter in number, such as
   many failed logons from one source;

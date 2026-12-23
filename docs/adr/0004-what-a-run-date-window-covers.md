@@ -7,18 +7,21 @@ date: 2026-11-26
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. An analyst may give a run a date window, an optional
-start and end in UTC, to limit the run to what falls between them.
-Each Eric Zimmerman tool is run only for what the timeline needs,
-filtered for it by the tool itself or by the analyser after an
-unfiltered run, whichever is faster end to end, as measured on a
-preview build that can run either way (amended 2026-12-12: it read
-"filtered by the tool itself where it can"); what a tool writes for its
-run is kept and never trimmed (not hashed: amended 2026-12-07, ADR
-0009). This decision has the analyser apply the date window after
-every run, whether or not the tool filtered. Several things make a
-date window harder than a comparison of two times:
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+An analyst may give a run a date window, an optional start and end in
+UTC, to limit the run to what falls between them. Each Eric Zimmerman
+tool is run only for what the timeline needs, filtered for it by the
+tool itself or by the analyser after an unfiltered run, whichever is
+faster end to end, as measured on a preview build that can run either
+way (amended 2026-12-12: it read "filtered by the tool itself where it
+can"); what a tool writes for its run is kept and never trimmed (not
+hashed: amended 2026-12-07, ADR 0009). This decision has the analyser
+apply the date window after every run, whether or not the tool
+filtered. Several things make a date window harder than a comparison of
+two times:
 
 - a tool's own date filter may compare a different time from the one
   the analyser would compare, and its zone and bounds may not be known;
@@ -102,13 +105,17 @@ tool whose times are all of unknown zone.
 
 - A date window given is stated, to the tick, in the console header,
   the run log, the overview and the verdict line, for example "PASS -
-  WKS-07: zip verified, every file read processed, date window
+  WKS-07: zip verified, each file the run read (143) went through its
+  tool, none found short or damaged, date window
   2026-10-01T00:00:00.0000000Z to 2026-10-31T23:59:59.9999999Z (exit
-  code 0)".
-- The Warnings section counts the records kept on the margin, with the
-  rows they make, each row carrying its caveat; the overview states,
-  for each tool output, whether the date window was applied, applied
-  with the margin, or not applied.
+  code 0)" (amended 2026-12-23: the example read "every file read
+  processed").
+- The Warnings section counts the rows kept on the margin, each row
+  carrying its caveat, and the overview's results also count the
+  records kept on it, in a row or not (amended 2026-12-23: it said that
+  the Warnings count the records too); the overview states, for each
+  tool output, whether the date window was applied, applied with the
+  margin, or not applied.
 - Where a tool's times are of unknown zone, the date window narrows its
   rows only to the date window widened by 12 hours before its start and 14
   hours after its end, not exactly.
