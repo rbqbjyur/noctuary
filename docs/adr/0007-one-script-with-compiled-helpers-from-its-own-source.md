@@ -89,10 +89,17 @@ Windows 11 with Windows PowerShell 5.1:
   covers what a run needs with little more. Which filters a tool may
   apply is unchanged: a tool's own date filter only where it keeps
   every record the date window would keep (ADR 0004).
-- Each table, those of the data file among them, is checked at load: its
-  required fields present, no
-  unknown fields, each value of its type. A table that fails stops the
-  run before any input is read.
+- Each table the script holds is checked at load: its required fields
+  present, no unknown fields, each value of its type. A table that fails
+  stops the run before any input is read. The data file's tables are not
+  checked for this at a run (amended 2026-12-23: they were, about 2 s of
+  the 10 before a run's first question, estimated): the file is used only
+  with the SHA-256 the script holds, so its rows are those the project's
+  tests checked. That test runs on Windows PowerShell 5.1 on every build
+  whose script or data file changed, the release's among them, since the
+  hash does not show a change on the script's side. Every run still
+  checks each line of the file, its tables' names and numbers of rows,
+  and what its rows refer to in other tables.
 - Compiled helpers are C# 5, the language the compiler in the .NET
   Framework that Windows ships takes, and use only assemblies Windows
   ships; nothing is installed for them (shown on Windows 11; other

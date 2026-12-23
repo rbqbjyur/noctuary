@@ -12575,8 +12575,8 @@ function ConvertFrom-RulesText {
     # number; Commit, the knowledge base's; Rows, each table's name to its
     # number of rows. Each later line is one row under its table's name:
     # {"Indicators": {...}}. A line, a table or a key of the first line that is
-    # not known throws; a row's keys are the shape check's (Assert-TableShape).
-    # Pure.
+    # not known throws; a row's keys are for the project's tests
+    # to check (Assert-TableShape). Pure.
     param([string]$Text, [int]$Format, [string]$Commit, [string[]]$TableNames)
     $serializer = New-PayloadSerializer
     $rowsOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
@@ -12671,9 +12671,18 @@ function ConvertTo-TableRow {
 }
 
 function Assert-TableShape {
-    # Throws, naming every problem, unless each table has its shape.
+    # Throws, naming every problem, unless each table has its shape. A table
+    # -LeftOut names must be defined; its shape is not checked. A run leaves out
+    # the rules file's: the file is used only with the SHA-256 the script holds
+    # (Read-RulesFile), so the project's tests, which leave out none, have
+    # checked those very rows (ADR 0007).
+    param([string[]]$LeftOut = @())
     $tables = Get-ShapeCheckedTable -Shapes $TableShapes
-    $problems = @(Get-TableShapeProblem -Tables $tables -Shapes $TableShapes)
+    $shapes = $TableShapes.Clone()
+    foreach ($tableName in $LeftOut) {
+        if ($tables.ContainsKey($tableName)) { $tables.Remove($tableName); $shapes.Remove($tableName) }
+    }
+    $problems = @(Get-TableShapeProblem -Tables $tables -Shapes $shapes)
     if ($problems.Count -gt 0) {
         # A row of the rules file is one of its lines, not one of the script's.
         $fromFile = @($RulesFileTables | Where-Object { @($problems -cmatch ('^table ' + $_ + '[ :]')).Count -gt 0 } | Sort-Object)
@@ -21261,7 +21270,7 @@ function Test-TableReference {
 function Assert-TableReference {
     # Throws, naming every problem, unless the tables of stages 2 and 3 hold
     # together (Test-TableReference). Called once their shapes have been
-    # checked.
+    # checked, the rules file's by the project's tests (Assert-TableShape).
     $problems = Test-TableReference -Tables @{
         EventsToRead = $EventsToRead; ReadableReleases = $ReadableReleases
         RecordKinds = $RecordKinds; RecordKindTests = $RecordKindTests; TimeFields = $TimeFields
@@ -31182,7 +31191,7 @@ try {
     Invoke-RunStep 'hashing the script' { $Run.ScriptSha256 = Get-FileSha256 -Path $Run.ScriptPath }
     Invoke-RunStep 'reading the rules file' { Invoke-RulesFileReading -Run $Run }
     Invoke-RunStep 'checking the tables' {
-        Assert-TableShape
+        Assert-TableShape -LeftOut $RulesFileTables
         Assert-TableReference
     }
     Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
