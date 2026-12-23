@@ -7,10 +7,13 @@ date: 2026-11-21
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. It reads one host's triage collection a run: a
-collector's zip or the zip parts of its split zip with the collector's log,
-an extracted collection, a Velociraptor or KAPE collection, a mounted
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The analyser reads one host's triage collection a run: a collector's
+zip or the zip parts of its split zip with the collector's log, an
+extracted collection, a Velociraptor or KAPE collection, a mounted
 image, or loose files. It runs Eric Zimmerman's tools over the files
 they need: those on disk where they are, a zip's entries extracted into
 a working folder of its own (amended 2026-12-12).
@@ -94,35 +97,49 @@ missing (added 2026-12-20); lay out an upload stored by ranges from
 its index before any tool reads it, because the stored bytes alone are
 not the file (added 2026-12-21); and take the input as one host unless
 something shows otherwise, because
-the pipeline reads one collection a run, attribution needs a single
+the analyser reads one collection a run, attribution needs a single
 host, and the people who run it do not mix hosts' artefacts in one
 input, with every disagreement shown rather than refused or
 reconciled, and a hive placed beside the collection second, after one
 inside it, as the analyst's own retrieval.
 
-- The zip, or each zip part, is checked against the collector's
-  log. A mismatch stops the run before analysis, naming both hashes.
+- The zip is checked against the collector's log: in a latro
+  collection, each zip part against its own hash; in a Velociraptor
+  one, the zip parts, read in order as one zip, against the log's one
+  hash (amended 2026-12-23: it read "the zip, or each zip part", for
+  every collection). A mismatch stops the run before analysis, naming
+  both hashes.
   A split zip must be complete and in order, every zip part but the last
-  of the collector's fixed size, and, where the log is given, exactly
-  the zip parts the log lists; otherwise it is refused before analysis,
-  naming the zip part.
-- The analyst may skip the hash checks, the zip's or each zip part's
+  of the collector's fixed size, and, where a latro collection's log is
+  given, exactly the zip parts the log lists; otherwise it is refused
+  before analysis, naming the zip part. 2.0.0 holds no collector's fixed
+  size, so the first zip part's length stands for it, and takes no list
+  of zip parts from a log: a missing last zip part is not named as
+  missing (amended 2026-12-23: the list was said to be checked for every
+  collection).
+- The analyst may skip the hash checks, the zip's or its zip parts'
   against the log, by a parameter, for
   results before the input is verified; a split zip is still refused
   when it is not complete or not in order. The run is then labelled
-  not verified and gives WARN (amended 2026-12-07, ADR 0009).
+  not verified and gives WARN (amended 2026-12-07, ADR 0009; amended
+  2026-12-23: it read "the zip's or each zip part's").
 - A verified zip is taken as written. Each entry the run reads takes
-  its source path from its manifest row (the collector's
-  `collection.csv`); an entry it reads with no manifest row, or a
-  manifest row it needs whose entry is not in the zip, is named in the
-  Warnings section when met. A manifest row that records a file the
-  collector could not write is an uncollected file, reported as one with
-  the collector's outcome.
+  its source path from its manifest row in a latro collection (the
+  collector's `collection.csv`), from its stored name in a Velociraptor
+  one; an entry it reads with no manifest row is named in the Warnings
+  section when met. In a latro collection, so is a manifest row it needs
+  whose entry is not in the zip. There, a manifest row that records a
+  file the collector could not write is an uncollected file, reported as
+  one with the collector's outcome. 2.0.0 does not go through a
+  Velociraptor collection's manifest (`uploads.json`) for either
+  (amended 2026-12-23: all of this was said of every collection, the
+  source path always from the manifest row).
 - With no reference hash (no log, a log that names no hash, a hash the
   collector could not calculate), the zip is read as it is, not hashed,
   and reported as unverified, "no reference hash"; the run log names it
-  by path, size and times. Zip parts that do carry a hash are still
-  checked against it. A log that names no hash for the zip is not tied
+  by path, size and times. A latro collection's zip parts that do carry
+  a hash are still checked against it (amended 2026-12-23: it was said
+  of any zip parts). A log that names no hash for the zip is not tied
   to it: nothing from it is used for the host or the version, and it is
   named in Warnings. Each entry the run extracts from such a zip is
   checked against the CRC-32 the zip stores for it, on the bytes as
@@ -154,8 +171,10 @@ inside it, as the analyst's own retrieval.
   are left to the analyst and the imager's own tools (amended
   2026-12-12).
 - Loose files are not hashed and are unverified, "no reference hash". A
-  loose file that shares a name with a file in the collection is hashed
-  against that file's manifest hash, to find a duplicate.
+  loose file that shares a name with a file in a latro collection is
+  hashed against that file's manifest hash, to find a duplicate; beside
+  a Velociraptor collection, 2.0.0 reads it without looking for one
+  (amended 2026-12-23: it was said of every collection).
 - Each file the run reads, in a zip or an extracted collection, has its
   stored length set against the size the collector recorded for it as
   its copy began, where it recorded one; nothing is read or hashed for
@@ -196,8 +215,8 @@ inside it, as the analyst's own retrieval.
   such a record out with no error (the knowledge base, run, at
   `1c513dcc`), so a value of it may not be the record's own; the run log
   names it by its record number. In another, cut nearer the record's
-  start, it gave an error and wrote no line for it (noctuary's own
-  finding, not yet reviewed by the knowledge base); that error fails
+  start, it gave an error and wrote no line for it (the knowledge
+  base, run, at `19c4b3b3`); that error fails
   processing for the file, as any error does (ADR 0009) (added
   2026-12-22; amended 2026-12-23: such a record was said to be always
   written out with no error).
@@ -227,8 +246,14 @@ inside it, as the analyst's own retrieval.
   log tied to the zip or its zip parts by hash; the zip's or folder's
   name. Every other host basis present is shown with its value. A host
   basis that differs goes in Warnings, naming each value and where it
-  came from, and is never reconciled. Two collections in one input are
-  refused. With no host basis, the host is "not determined". A run
+  came from, and is never reconciled. 2.0.0 takes a SYSTEM hive alone
+  as a host basis, and shows another one only where the host name it
+  gives differs; the rest is for a later release. In a Velociraptor
+  collection the collector's record and, by default, the zip's name give
+  the machine the collector ran on, which is the examined host only in a
+  live collection, so neither is a host basis there (the knowledge base,
+  inferred, at `944b91d6`) (added 2026-12-23). Two collections in one
+  input are refused. With no host basis, the host is "not determined". A run
   through the loose fallback says that one host is assumed, not
   checked.
 - In an input with no collection, a System log is that one host's own,
@@ -249,7 +274,8 @@ inside it, as the analyst's own retrieval.
   change after intake, to the zip or to an extracted entry, is not
   looked for.
 - An input no reference hash vouches for is hashed only to find a loose
-  file that duplicates a collection's file; a zip of that kind is
+  file that duplicates a latro collection's file (amended 2026-12-23: it
+  read "a collection's file"); a zip of that kind is
   checked entry by entry against its own CRC-32, which shows damage,
   not a change made with care, and the run's record
   names it by path, size and times, so it cannot later show which
