@@ -335,8 +335,9 @@ searching, not reading, so it takes no time on row heights or colour
   logon the account that logged on, until a tie shows who set up the
   task or service behind it (added 2026-12-22). A row whose time is of
   unknown zone is placed among the active windows by its record-written
-  time, where that is UTC, with a caveat; a row that cannot be placed
-  among them is `not determined (...)`. Where the host's clock was set
+  time, where that is UTC, with a caveat where an account is put forward
+  (amended 2026-12-23); a row that cannot be placed among them is
+  `not determined (...)`. Where the host's clock was set
   back over a row's time and its log does not say which of two times it
   was, the accounts active at either are named, with a caveat where
   they differ (added 2026-12-22). Attribution by active window comes
