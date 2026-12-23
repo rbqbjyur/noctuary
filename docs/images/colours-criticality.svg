@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="541" height="85" viewBox="0 0 541 85" role="img">
+  <title>Criticality cell colours</title>
+  <g stroke="#8c8c8c" stroke-width="1">
+    <rect x="0.5" y="0.5" width="270" height="28" fill="#ff6666"/>
+    <rect x="0.5" y="28.5" width="270" height="28" fill="#ff8c8c"/>
+    <rect x="0.5" y="56.5" width="270" height="28" fill="#ffb2b2"/>
+    <rect x="270.5" y="0.5" width="270" height="28" fill="#ffd9d9"/>
+    <rect x="270.5" y="28.5" width="270" height="28" fill="#ffffff"/>
+    <rect x="270.5" y="56.5" width="270" height="28" fill="#c4c4c4"/>
+  </g>
+  <g fill="#000" font-family="Consolas, Menlo, 'Liberation Mono', monospace" font-size="15">
+    <text x="10" y="19">1 critical</text>
+    <text x="10" y="47">2 high</text>
+    <text x="10" y="75">3 medium</text>
+    <text x="280" y="19">4 low</text>
+    <text x="280" y="47">5 informational</text>
+    <text x="280" y="75">6 not stated</text>
+  </g>
+</svg>

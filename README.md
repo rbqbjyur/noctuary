@@ -280,22 +280,9 @@ and line breaks in Details as CR LF.
 The plugin's layouts fill two cells of a row, for the timeline and the noise
 file. The Tactics colour is that of the first tactic in the cell.
 
-| Criticality | RGB | Criticality | RGB |
-|---|---|---|---|
-| 1 critical | 255, 102, 102 | 4 low | 255, 217, 217 |
-| 2 high | 255, 140, 140 | 5 informational | 255, 255, 255 |
-| 3 medium | 255, 178, 178 | 6 not stated | 196, 196, 196 |
+![Criticality cells: 1 critical, 2 high, 3 medium and 4 low from a strong to a very pale red, 5 informational white, 6 not stated grey](docs/images/colours-criticality.svg)
 
-| Tactic | RGB | Tactic | RGB |
-|---|---|---|---|
-| Reconnaissance | 119, 170, 221 | Discovery | 68, 187, 153 |
-| Resource Development | 163, 197, 232 | Collection | 147, 216, 196 |
-| Initial Access | 198, 219, 241 | Lateral Movement | 190, 186, 218 |
-| Execution | 238, 136, 102 | Command and Control | 222, 220, 236 |
-| Persistence | 242, 162, 136 | Exfiltration | 255, 170, 187 |
-| Privilege Escalation | 245, 186, 166 | Impact | 255, 208, 218 |
-| Stealth | 248, 207, 194 | Not stated | 221, 221, 221 |
-| Defense Impairment | 251, 226, 218 | Credential Access | 238, 221, 136 |
+![Tactics cells: Reconnaissance, Resource Development and Initial Access in blues; Execution, Persistence, Privilege Escalation, Stealth and Defense Impairment in oranges, each paler than the last; Credential Access yellow; Discovery and Collection in greens; Lateral Movement and Command and Control in purples; Exfiltration and Impact in pinks; not stated grey](docs/images/colours-tactics.svg)
 
 ## What the output shows
 
