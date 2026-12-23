@@ -4,24 +4,25 @@
 
 <#
 .SYNOPSIS
-    noctuary 2.0.0-dev: runs the EZ tools over one Windows host's triage
+    noctuary 2.0.0: runs the EZ tools over one Windows host's triage
     collection and writes a timeline of actions with attribution, indicator
     matches and ATT&CK techniques, an accounts output and an overview.
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode, reads its rules
-    file, checks that each of its tables has its shape, reads its command
-    line and the date window or asks for them, compiles its helpers, checks
-    where the input and the output parent lead, creates the run folder
-    noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes run.log there
-    (what ran, the knowledge it carries, when, by whom, where and on what),
-    lists the input, recognising a Velociraptor Windows.Triage.Targets
-    collection (zipped, split over zip parts, or extracted) or else reading
-    it by the loose fallback, writes not-read.csv, checks a zip, or a split
-    zip's parts read in order as one, against the SHA-256 in its
-    collector's log (the zip's name with .log for .zip, in its folder),
-    chooses the files it reads (event logs; the SYSTEM, SOFTWARE and
-    SECURITY hives with their transaction logs), finds the tools those need
-    and records them, stages the files, and ends with an exit code.
+    file, checks that each of the script's own tables has its shape, reads
+    its command line and the date window or asks for them, compiles its
+    helpers, checks where the input and the output parent lead, creates the
+    run folder noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes
+    run.log there (what ran, the knowledge it carries, when, by whom, where
+    and on what), lists the input, recognising a Velociraptor
+    Windows.Triage.Targets collection (zipped, split over zip parts, or
+    extracted) or else reading it by the loose fallback, writes
+    not-read.csv, checks a zip, or a split zip's parts read in order as one,
+    against the SHA-256 in its collector's log (the zip's name with .log for
+    .zip, in its folder), chooses the files it reads (event logs; the
+    SYSTEM, SOFTWARE and SECURITY hives with their transaction logs), finds
+    the tools those need and records them, stages the files, and ends with
+    an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -228,7 +229,7 @@ param(
 )
 
 #region CONFIG
-$NoctuaryVersion = '2.0.0-dev'
+$NoctuaryVersion = '2.0.0'
 
 # The run's outcomes and their exit codes. The codes also rank the checks'
 # statuses, PASS < WARN < FAIL: the worst status is the one with the
@@ -1096,17 +1097,18 @@ $HiveBatchEntries = @(
 # damage: it passes over a page whose bin size is 0 with no line, and checks
 # no checksum of what the bins hold (inferred, its code), and a value whose
 # data was zeroed came out empty with no line (inferred, a run).
-# Data after the hive (one of ten collections had it, run): where the bytes
-# RECmd counted are not the length the hive's header gives, it says so too
-# (Hive length ..., run on a cut hive), which is not here. The two lines
-# without that one show that the lengths agree, not that every bin was read
-# (inferred). It checks that only with --recover true (Get-HiveArgument).
+# Data after the length in the header (one of ten collections had it, run),
+# which can itself be wrong: where the bytes RECmd counted are not that
+# length, it says so too (Hive length ..., run on a cut hive), which is not
+# here. The two lines without that one show that the lengths agree, not that
+# every bin was read (inferred). It checks that only with --recover true
+# (Get-HiveArgument).
 $HiveConsoleLines = @(
     @{ Shows = 'processing'; Pattern = '^Processing hive '; Reading = $null; Caveat = $null }
     @{ Shows = 'counts'; Pattern = '^Found (?<rows>[0-9,]+) key/value pairs? across (?<hives>[0-9,]+) files?$'; Reading = $null; Caveat = $null }
     @{ Shows = 'nothing on the hive'; Pattern = '^(RECmd version |Author: |https://|Note: |Command line: |Found key |Total search time: |Saving batch mode JSON file to )'; Reading = $null; Caveat = $null }
     @{ Shows = 'one log'; Pattern = '^[A-Za-z]+\.(?i:log)[12]?: (applied [0-9,]+ |no log entries to apply$|its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
-    @{ Shows = 'data after the hive'; Pattern = '^(hbin header incorrect at absolute offset |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
     @{ Shows = 'not processed'; Pattern = '^[0-9,]+ hive\(s\) could not be processed'; Reading = $null; Caveat = $null }
     @{ Shows = 'an error'; Pattern = '^There was an error processing |^Could not access '; Reading = $null; Caveat = $null }
     @{ Shows = 'in use'; Pattern = ' is in use\. Rerouting'; Reading = $null; Caveat = $null }
@@ -18322,7 +18324,7 @@ function Complete-HiveReading {
     $state = Get-HiveState -Console $console -ShownRead $shownRead -Patterns $HiveConsoleLines
     $Reading.Output.Reading = $state.Reading
     $Reading.LogsApplied = $console.LogsApplied
-    $Reading.DataAfter = $console.Shown['data after the hive'] -gt 0
+    $Reading.DataAfter = $console.Shown['data after the length in the header'] -gt 0
     if (-not $Reading.Alone) { $Reading.Caveat = $state.Caveat }
     $Reading.Problems = @(Get-HiveReadingProblem -Reading $Reading -Console $console -ShownRead $shownRead)
 }
@@ -30810,7 +30812,7 @@ function Get-NoticeLine {
     # Notices: each licence that rule sets (-RuleSets) are under, once, and
     # ATT&CK's notice. The licences' texts are in the notices file.
     param($RuleSets, [string]$AttackNotice)
-    $restsOn = 'THIRD-PARTY-NOTICES.md, released with the script'
+    $restsOn = 'THIRD-PARTY-NOTICES.txt, released with the script'
     $lines = [System.Collections.Generic.List[object]]::new()
     $wordsOfLicence = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     foreach ($set in $RuleSets) { $wordsOfLicence[$set['Licence']] = @($wordsOfLicence[$set['Licence']] | Where-Object { $null -ne $_ }) + ($set['Words'] + 's') }
