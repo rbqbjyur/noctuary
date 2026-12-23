@@ -292,6 +292,15 @@ searching, not reading, so it takes no time on row heights or colour
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names
   one as acting, it is the attribution as any other (added 2026-12-22).
+  Nor is a computer's account, such as another host's, for the same
+  reason. One is told by a record of the account made or changed as a
+  computer's (Security 4741, 4742), or by a sign that is no proof: its
+  domain's computer groups in a 4627, or a service ticket issued for it
+  (4769) under a name that ends in `$`, bar a user-to-user one; never
+  by the name alone, and never where a record shows a user's account
+  (4720, 4738). One that nothing tells is put forward as any other, and
+  the overview says so. A person can act through such an account: its
+  logons keep their rows (added 2026-12-22).
   The host's sleep and hibernation are attributed by active window too,
   those that a lock written with them ended counted as open: the lock
   shows whose session it was, not who sent the host to sleep (added
@@ -668,8 +677,9 @@ searching, not reading, so it takes no time on row heights or colour
   is not recorded. A crash is recorded at the next start, and its row's
   caveat on its time says that it came before then. Every logon session
   opens active windows, bar those of Windows' own accounts, told by
-  their SID, whose logon sessions the overview counts (amended
-  2026-12-22). A network logon session that its logoff alone shows
+  their SID, and of computers' accounts, told as under Attribution; the
+  overview counts the logon sessions of each (amended 2026-12-22). A
+  network logon session that its logoff alone shows
   (logon type 3, no logon record read) opens none before the input's
   first Security record, since no record shows it on the host before
   then (added 2026-12-22). A logon session whose boot is not
