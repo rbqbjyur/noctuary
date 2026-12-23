@@ -1,0 +1,1008 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Functions of noctuary, read by noctuary.ps1; not a script to run.
+
+# Stage 2: 2-joins/pairing
+# Which records a rule ties. A clock set back can give a time several places
+# (New-EmptyHostClock), and every comparison is made at each: a pair the rule
+# holds for at some of them alone is undetermined, never tied.
+
+function ConvertTo-ComparedValue {
+    # A field's value as a rule compares it ($JoinRules' Compare), so that two
+    # tie where the texts are the same, case and all. $null: it ties nothing,
+    # as '' never does, nor, as a number, what is none. Pure.
+    param([string]$Value, [string]$Compare)
+    $compared = ''
+    switch -CaseSensitive ($Compare) {
+        'equal' { $compared = $Value }
+        'account name' { $compared = $Value.Substring($Value.LastIndexOf('\') + 1).ToUpperInvariant() }
+        'number' {
+            # One that begins 0x is hexadecimal, any other decimal.
+            $digits = $Value
+            $style = [Globalization.NumberStyles]::None
+            if ($Value.StartsWith('0x', [StringComparison]::OrdinalIgnoreCase)) {
+                $digits = $Value.Substring(2)
+                $style = [Globalization.NumberStyles]::AllowHexSpecifier
+            }
+            $number = [uint64]0
+            if ([uint64]::TryParse($digits, $style, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)) {
+                $compared = $number.ToString([Globalization.CultureInfo]::InvariantCulture)
+            }
+        }
+    }
+    if ($compared -ceq '') { return $null }
+    return $compared
+}
+
+function Get-PairingKey {
+    # What each record is looked up by: object[], a string for each of
+    # -Records, equal for two the rule's values and boot allow to tie; $null
+    # for one that ties nothing: a field left out, empty or repeated, a value
+    # that names nothing or recurs (-NothingValues, as written and as numbers),
+    # or, where the rule asks for one boot, no boot span. Pure.
+    param([System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$Rule, [System.Collections.Generic.HashSet[string]]$NothingValues)
+    $keys = [object[]]::new($Records.Count)
+    $compare = $Rule['Compare']
+    $sameBoot = $Rule['SameBoot']
+    # Each value is converted once: a logon ID stands on many records.
+    $comparedValues = [System.Collections.Generic.Dictionary[string, object]]::new()
+    for ($i = 0; $i -lt $Records.Count; $i++) {
+        $record = $Records[$i]
+        if ($sameBoot -and $record['BootSpan'] -eq -1) { continue }
+        $compared = ''
+        if ($compare -cne 'none') {
+            $value = $null
+            if (-not $record['Fields'].TryGetValue($Field, [ref]$value) -or $value -isnot [string]) { continue }
+            if (-not $comparedValues.TryGetValue($value, [ref]$compared)) {
+                $compared = ConvertTo-ComparedValue -Value $value -Compare $compare
+                if ($NothingValues.Count -gt 0) {
+                    $number = ConvertTo-ComparedValue -Value $value -Compare 'number'
+                    if ($NothingValues.Contains($value) -or ($null -ne $number -and $NothingValues.Contains($number))) { $compared = $null }
+                }
+                $comparedValues[$value] = $compared
+            }
+            if ($null -eq $compared) { continue }
+        }
+        if ($sameBoot) { $keys[$i] = '{0}|{1}' -f $record['BootSpan'], $compared } else { $keys[$i] = $compared }
+    }
+    return ,$keys
+}
+
+function Get-PairingPlace {
+    # The places of one time of each of -Records: object[] of long[], $null
+    # for a time with no place, which nothing is ordered against. Pure.
+    param([System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$HostClock)
+    $placesOfEach = [object[]]::new($Records.Count)
+    $several = $HostClock['Several']
+    for ($i = 0; $i -lt $Records.Count; $i++) {
+        $record = $Records[$i]
+        if ($Field -cne 'TimeCreated') {
+            $places = Get-RecordPlace -Record $record -RecordKind $record['Kinds'][0] -Field $Field -HostClock $HostClock
+            if ($null -ne $places) { $places = [long[]]$places }
+            if ($null -ne $places -and $places.Count -gt 0) { $placesOfEach[$i] = $places }
+        } elseif ($several.ContainsKey($record['Id'])) {
+            $placesOfEach[$i] = $several[$record['Id']]
+        } elseif ($record['OrderTicks'] -ge 0) {
+            $placesOfEach[$i] = [long[]]@($record['OrderTicks'])
+        }
+    }
+    return ,$placesOfEach
+}
+
+function Select-PairedRecord {
+    # The partners of one seed, of the candidates its rule holds for at one
+    # place or more. -Found: a List of @{ Candidate; SeedPlace; Distance; Ways;
+    # WaysNeeded } for each place of a candidate and each of the seed's
+    # (SeedPlace, from 0) the rule holds at: Ways, how many places of its
+    # BeforeLeftField it holds by, 1 with none; WaysNeeded, the ways there are
+    # in all, which its pairs' Ways add up to where the candidate ties.
+    # @{ Partners; Distance; Undetermined }, a List or $null, long, bool. Pure.
+    param([System.Collections.Generic.List[object]]$Found, [hashtable]$Seed, [System.Collections.Generic.List[object]]$Candidates, [int]$SeedPlaceCount, [string]$Choice)
+    $byCandidate = [ordered]@{}
+    foreach ($pair in $Found) {
+        $key = [string]$pair['Candidate']
+        $distance = $pair['Distance']
+        $at = $pair['SeedPlace']
+        if (-not $byCandidate.Contains($key)) {
+            $record = $Candidates[$pair['Candidate']]
+            # How far off in the seed's own log, where the numbers tell.
+            $numbersApart = [long]-1
+            if ([object]::ReferenceEquals($record['File'], $Seed['File']) -and $record['RecordNumber'] -ge 0 -and $Seed['RecordNumber'] -ge 0) {
+                $numbersApart = [Math]::Abs($record['RecordNumber'] - $Seed['RecordNumber'])
+            }
+            $byCandidate[$key] = @{
+                Record = $record; Id = $record['Id']; Ways = 0; WaysNeeded = $pair['WaysNeeded']; NumbersApart = $numbersApart
+                Smallest = [long]::MaxValue; Nearest = @{}; Farthest = @{} # the last two by SeedPlace
+            }
+        }
+        $candidate = $byCandidate[$key]
+        $candidate['Ways'] += $pair['Ways']
+        $candidate['Smallest'] = [Math]::Min($candidate['Smallest'], $distance)
+        if (-not $candidate['Nearest'].ContainsKey($at)) { $candidate['Nearest'][$at] = $distance; $candidate['Farthest'][$at] = $distance }
+        $candidate['Nearest'][$at] = [Math]::Min($candidate['Nearest'][$at], $distance)
+        $candidate['Farthest'][$at] = [Math]::Max($candidate['Farthest'][$at], $distance)
+    }
+    $tied = @($byCandidate.Values | Where-Object { $_['Ways'] -eq $_['WaysNeeded'] } |
+        Sort-Object -Property { $_['Smallest'] }, { $_['NumbersApart'] }, { $_['Id'] })
+    $partners = [System.Collections.Generic.List[object]]::new()
+    if ($Choice -ceq 'every') {
+        foreach ($candidate in $tied) { $partners.Add($candidate['Record']) }
+        $undetermined = $tied.Count -lt $byCandidate.Count
+    } else {
+        # The nearest is nearer than every other from each place of the seed,
+        # or as near and nearer by record number.
+        $undetermined = $tied.Count -eq 0
+        for ($at = 0; $at -lt $SeedPlaceCount -and -not $undetermined; $at++) {
+            $farthest = $tied[0]['Farthest'][$at]
+            foreach ($other in $byCandidate.Values) {
+                if ([object]::ReferenceEquals($other, $tied[0]) -or -not $other['Nearest'].ContainsKey($at) -or $farthest -lt $other['Nearest'][$at]) { continue }
+                $nearerByNumber = $tied[0]['NumbersApart'] -ge 0 -and $tied[0]['NumbersApart'] -lt $other['NumbersApart']
+                if ($farthest -gt $other['Nearest'][$at] -or -not $nearerByNumber) { $undetermined = $true; break }
+            }
+        }
+        if (-not $undetermined) { $partners.Add($tied[0]['Record']) }
+    }
+    if ($partners.Count -eq 0) { return @{ Partners = $null; Distance = [long]-1; Undetermined = $undetermined } }
+    return @{ Partners = $partners; Distance = $tied[0]['Smallest']; Undetermined = $undetermined }
+}
+
+function Find-PairedRecord {
+    # The candidates one rule ties to each seed. -Rule: a row of $JoinRules or
+    # $CrossReferences; -SeedSide: which side of it the seeds are, 'left' or
+    # 'right'. -IdentifierValues: $IdentifierValues by Identifier.
+    # @{ Partners; Distances; Undetermined }, an entry a seed: object[] of a
+    # List of records (Choice 'nearest' one, 'every' all, nearest first) or
+    # $null; long[], ticks to the nearest partner (of several, the smallest),
+    # -1 with none; bool[], whether an order or a distance that cannot be told
+    # kept a candidate out. BothWays, Candidate and ShownOn are not applied
+    # here. Pure.
+    #
+    # Candidates are looked up by compared value (Get-PairingKey), then by
+    # place, and taken outwards from the seed's: never every one for each seed.
+    param(
+        [System.Collections.Generic.List[object]]$Seeds, [System.Collections.Generic.List[object]]$Candidates, [hashtable]$Rule,
+        [ValidateSet('left', 'right')][string]$SeedSide, [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]$IdentifierValues,
+        [hashtable]$HostClock
+    )
+    $partners = [object[]]::new($Seeds.Count)
+    $distances = [long[]]::new($Seeds.Count)
+    $undetermined = [bool[]]::new($Seeds.Count)
+    $seedsLeft = $SeedSide -ceq 'left'
+    $candidateSide = 'Right'
+    if (-not $seedsLeft) { $candidateSide = 'Left' }
+
+    # Whether a partner comes after the seed, before it, or either way.
+    $partnerComes = 'either'
+    if ($Rule['Order'] -cne 'any') {
+        $partnerComes = 'before'
+        if ($seedsLeft -eq ($Rule['Order'] -ceq 'left first')) { $partnerComes = 'after' }
+    }
+    $window = [long]$Rule['WindowSeconds'] * 10000000 # below 0: no limit
+    $splits = [long[]]@()
+    if ($Rule['NotAcross'] -cne '') {
+        if (-not $HostClock['Splits'].ContainsKey($Rule['NotAcross'])) {
+            throw ('rule ''{0}'': no times held of ''{1}''' -f $Rule['Name'], $Rule['NotAcross'])
+        }
+        $splits = $HostClock['Splits'][$Rule['NotAcross']]
+    }
+    $nothingValues = [System.Collections.Generic.HashSet[string]]::new()
+    if ($IdentifierValues.ContainsKey($Rule['Identifier'])) {
+        foreach ($row in $IdentifierValues[$Rule['Identifier']]) {
+            $null = $nothingValues.Add($row['Value'])
+            $number = ConvertTo-ComparedValue -Value $row['Value'] -Compare 'number'
+            if ($null -ne $number) { $null = $nothingValues.Add($number) }
+        }
+    }
+
+    $seedKeys = Get-PairingKey -Records $Seeds -Field $Rule[$SeedSide + 'Field'] -Rule $Rule -NothingValues $nothingValues
+    $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock
+    $candidateKeys = Get-PairingKey -Records $Candidates -Field $Rule[$candidateSide + 'Field'] -Rule $Rule -NothingValues $nothingValues
+    $candidatePlaces = Get-PairingPlace -Records $Candidates -Field $Rule[$candidateSide + 'Time'] -HostClock $HostClock
+    # The left record's field that the right one's time must be before.
+    $limits = $null
+    if ($Rule['BeforeLeftField'] -cne '') {
+        $leftRecords = $Candidates
+        if ($seedsLeft) { $leftRecords = $Seeds }
+        $limits = Get-PairingPlace -Records $leftRecords -Field $Rule['BeforeLeftField'] -HostClock $HostClock
+    }
+
+    # Every place of every candidate, sorted once, then shared out by key, so
+    # that each key's are in order: its places, and beside each the candidate.
+    $allPlaces = [System.Collections.Generic.List[long]]::new()
+    $allOwners = [System.Collections.Generic.List[int]]::new()
+    for ($j = 0; $j -lt $Candidates.Count; $j++) {
+        if ($null -eq $candidateKeys[$j] -or $null -eq $candidatePlaces[$j]) { continue }
+        foreach ($place in $candidatePlaces[$j]) { $allPlaces.Add($place); $allOwners.Add($j) }
+    }
+    $sortedPlaces = $allPlaces.ToArray()
+    $sortedOwners = $allOwners.ToArray()
+    [Array]::Sort($sortedPlaces, $sortedOwners)
+    $placesByKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[long]]]::new()
+    $ownersByKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[int]]]::new()
+    for ($n = 0; $n -lt $sortedPlaces.Length; $n++) {
+        $key = $candidateKeys[$sortedOwners[$n]]
+        if (-not $placesByKey.ContainsKey($key)) {
+            $placesByKey[$key] = [System.Collections.Generic.List[long]]::new()
+            $ownersByKey[$key] = [System.Collections.Generic.List[int]]::new()
+        }
+        $placesByKey[$key].Add($sortedPlaces[$n])
+        $ownersByKey[$key].Add($sortedOwners[$n])
+    }
+
+    for ($i = 0; $i -lt $Seeds.Count; $i++) {
+        $distances[$i] = -1
+        if ($null -eq $seedKeys[$i] -or $null -eq $seedPlaces[$i] -or -not $placesByKey.ContainsKey($seedKeys[$i])) { continue }
+        $seed = $Seeds[$i]
+        $places = $placesByKey[$seedKeys[$i]]
+        $owners = $ownersByKey[$seedKeys[$i]]
+        $found = [System.Collections.Generic.List[object]]::new()
+        $seedPlaceCount = $seedPlaces[$i].Length
+        for ($at = 0; $at -lt $seedPlaceCount; $at++) {
+            $seedPlace = $seedPlaces[$i][$at]
+            # Where a partner may be, both ends in.
+            $from = [long]::MinValue
+            $to = [long]::MaxValue
+            if ($window -ge 0) { $from = $seedPlace - $window; $to = $seedPlace + $window }
+            if ($partnerComes -ceq 'after') { $from = $seedPlace }
+            if ($partnerComes -ceq 'before') { $to = $seedPlace }
+            if ($splits.Length -gt 0) {
+                # Not past the nearest split on either side; one at the seed's own place splits nothing.
+                $next = [Array]::BinarySearch($splits, $seedPlace)
+                if ($next -lt 0) { $next = -bnot $next }
+                $last = $next - 1
+                while ($last -ge 0 -and $splits[$last] -eq $seedPlace) { $last-- }
+                while ($next -lt $splits.Length -and $splits[$next] -eq $seedPlace) { $next++ }
+                if ($last -ge 0 -and $splits[$last] -gt $from) { $from = $splits[$last] }
+                if ($next -lt $splits.Length -and $splits[$next] -lt $to) { $to = $splits[$next] }
+            }
+            # Outwards from the seed's place, the nearer side first.
+            $after = $places.BinarySearch($seedPlace)
+            if ($after -lt 0) { $after = -bnot $after }
+            while ($after -gt 0 -and $places[$after - 1] -eq $seedPlace) { $after-- }
+            $before = $after - 1
+            $farEnough = [long]::MaxValue
+            while ($true) {
+                $canGoOn = $after -lt $places.Count -and $places[$after] -le $to
+                $canGoBack = $before -ge 0 -and $places[$before] -ge $from
+                if (-not $canGoOn -and -not $canGoBack) { break }
+                if ($canGoOn -and (-not $canGoBack -or $places[$after] - $seedPlace -le $seedPlace - $places[$before])) {
+                    $place = $places[$after]
+                    $owner = $owners[$after]
+                    $distance = $place - $seedPlace
+                    $after++
+                } else {
+                    $place = $places[$before]
+                    $owner = $owners[$before]
+                    $distance = $seedPlace - $place
+                    $before--
+                }
+                if ($distance -gt $farEnough) { break }
+                $candidate = $Candidates[$owner]
+                if ($candidate['Id'] -eq $seed['Id']) { continue }
+                if ($distance -eq 0 -and $partnerComes -cne 'either') {
+                    # At one place only one log's record numbers tell the order.
+                    if (-not [object]::ReferenceEquals($candidate['File'], $seed['File']) -or $candidate['RecordNumber'] -lt 0 -or $seed['RecordNumber'] -lt 0) { continue }
+                    if ($partnerComes -ceq 'after' -and $candidate['RecordNumber'] -le $seed['RecordNumber']) { continue }
+                    if ($partnerComes -ceq 'before' -and $candidate['RecordNumber'] -ge $seed['RecordNumber']) { continue }
+                }
+                $ways = 1
+                $waysNeeded = $seedPlaceCount * $candidatePlaces[$owner].Length
+                if ($null -ne $limits) {
+                    $rightPlace = $seedPlace
+                    $limitPlaces = $limits[$owner]
+                    if ($seedsLeft) { $rightPlace = $place; $limitPlaces = $limits[$i] }
+                    if ($null -eq $limitPlaces) { continue }
+                    $ways = 0
+                    foreach ($limit in $limitPlaces) { if ($rightPlace -lt $limit) { $ways++ } }
+                    if ($ways -eq 0) { continue }
+                    $waysNeeded *= $limitPlaces.Length
+                }
+                $found.Add(@{ Candidate = $owner; SeedPlace = $at; Distance = $distance; Ways = $ways; WaysNeeded = $waysNeeded })
+                # The nearest is found where it can be read one way alone; what is as near is still looked at.
+                if ($waysNeeded -eq 1 -and $Rule['Choice'] -ceq 'nearest') { $farEnough = $distance }
+            }
+        }
+        if ($found.Count -eq 0) { continue }
+        if ($found.Count -eq 1 -and $found[0]['Ways'] -eq $found[0]['WaysNeeded']) {
+            $partners[$i] = [System.Collections.Generic.List[object]]::new()
+            $partners[$i].Add($Candidates[$found[0]['Candidate']])
+            $distances[$i] = $found[0]['Distance']
+            continue
+        }
+        $selected = Select-PairedRecord -Found $found -Seed $seed -Candidates $Candidates -SeedPlaceCount $seedPlaceCount -Choice $Rule['Choice']
+        $partners[$i] = $selected['Partners']
+        $distances[$i] = $selected['Distance']
+        $undetermined[$i] = $selected['Undetermined']
+    }
+    return @{ Partners = $partners; Distances = $distances; Undetermined = $undetermined }
+}
+
+# Stage 2: 2-joins/engine
+# From event records to occurrences (ADR 0012): the records one action
+# wrote, tied by $JoinRules alone. Where a tie is in doubt none is made, and
+# the record left apart is listed. Which two records a rule ties is
+# Find-PairedRecord's; whose a record is, where several would take it, is
+# decided here.
+function Group-ActionRecord {
+    # The occurrences of one kind of action, by OrderTicks, with what tied
+    # them: @{ Occurrences; RuleCounts; Undetermined; Ambiguous }. The kinds
+    # of record seed in the action's seed order. For each:
+    #   1. Each of its records not yet in an occurrence starts one; two that
+    #      an identifier ties are one, the earlier its seed.
+    #   2. A rule by time or shared values ties to the seed alone, one record
+    #      of each kind at most.
+    #   3. A rule by an identifier ties to any member, until none adds more.
+    # A record several would take goes to the nearest (Select-NearestClaim).
+    # RuleCounts has each rule of the action, 0 where it tied nothing. A
+    # record outside the date window is taken only with -IncludeOutside. Pure.
+    param(
+        [string]$Action, $RecordsByKind, $Traces, $Rules, $IdentifierValues, $WrittenAt,
+        $LaterOccurrences, [string]$Release, [hashtable]$HostClock, [switch]$IncludeOutside
+    )
+    # What the functions below share of this one call.
+    $joining = @{
+        RecordsOfKind    = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+        TraceOf          = [System.Collections.Generic.Dictionary[int, object]]::new()  # a record's Id to its row of $ActionTraces
+        OccurrenceOf     = [System.Collections.Generic.Dictionary[int, object]]::new()  # a record's Id to the occurrence it is in
+        KindsToSeed      = [System.Collections.Generic.HashSet[string]]::new()          # whose records may still be free
+        LeftApart        = [System.Collections.Generic.HashSet[int]]::new()             # the Ids of records in doubt: tied to none
+        RuleCounts       = [System.Collections.Generic.Dictionary[string, int]]::new()
+        Undetermined     = [System.Collections.Generic.List[object]]::new()
+        Ambiguous        = [System.Collections.Generic.List[object]]::new()
+        IdentifierValues = $IdentifierValues; HostClock = $HostClock; Release = $Release
+    }
+    $occurrences = [System.Collections.Generic.List[object]]::new()
+    $identifierRules = [System.Collections.Generic.List[object]]::new()
+    $seedRules = [System.Collections.Generic.List[object]]::new()
+    if ($Rules.ContainsKey($Action)) {
+        foreach ($rule in $Rules[$Action]) {
+            $joining['RuleCounts'][$rule['Name']] = 0
+            if ($rule['Basis'] -ceq 'identifier') { $identifierRules.Add($rule) } else { $seedRules.Add($rule) }
+        }
+    }
+    # A kind of record with no place in the seed order (0) seeds last; of one
+    # event's kinds the narrower first, whose trace says more of the record.
+    $seedOrder = @()
+    if ($Traces.ContainsKey($Action)) {
+        $seedOrder = @($Traces[$Action] | Sort-Object -Property { $_['SeedPlace'] -eq 0 }, { $_['SeedPlace'] },
+                { $_['RecordKind'] -creplace '(?<= \d+) .*\z', '' }, { -$_['RecordKind'].Length }, { $_['RecordKind'] })
+    }
+    foreach ($trace in $seedOrder) {
+        $ofKind = [System.Collections.Generic.List[object]]::new()
+        if ($RecordsByKind.ContainsKey($trace['RecordKind'])) {
+            foreach ($record in $RecordsByKind[$trace['RecordKind']]) {
+                if (-not $IncludeOutside -and $record['Placement'] -ceq 'Outside') { continue }
+                $ofKind.Add($record)
+                if (-not $joining['TraceOf'].ContainsKey($record['Id'])) { $joining['TraceOf'][$record['Id']] = $trace }
+            }
+        }
+        $joining['RecordsOfKind'][$trace['RecordKind']] = $ofKind
+        $null = $joining['KindsToSeed'].Add($trace['RecordKind'])
+    }
+
+    foreach ($trace in $seedOrder) {
+        $null = $joining['KindsToSeed'].Remove($trace['RecordKind'])
+        $members = [System.Collections.Generic.List[object]]::new()
+        foreach ($record in $joining['RecordsOfKind'][$trace['RecordKind']]) {
+            if (-not $joining['OccurrenceOf'].ContainsKey($record['Id'])) { $members.Add($record) }
+        }
+        if ($members.Count -eq 0) { continue }
+        $pairs = Find-SeedPair -Seeds $members -RecordKind $trace['RecordKind'] -Rules $identifierRules -Joining $joining
+        $seeds = [System.Collections.Generic.List[object]]::new()
+        foreach ($record in $members) {
+            if ($joining['OccurrenceOf'].ContainsKey($record['Id'])) { continue }
+            $occurrence = New-Occurrence -Action $Action -Records @($record) -Traces @($trace)
+            $joining['OccurrenceOf'][$record['Id']] = $occurrence
+            $occurrences.Add($occurrence)
+            $seeds.Add($record)
+            if ($pairs.ContainsKey($record['Id'])) {
+                $pair = $pairs[$record['Id']]
+                Add-OccurrenceRecord -Occurrence $occurrence -Record $pair['Record'] -Rule $pair['Rule'] -Joining $joining
+            }
+        }
+        $claims = Find-JoinClaim -Members $seeds -Rules $seedRules -Joining $joining
+        $claims = Select-NearestClaim -Claims $claims -Key 'SeedAndKind' -Joining $joining
+        $members.AddRange((Add-ClaimedRecord -Claims $claims -Joining $joining))
+        while ($members.Count -gt 0) {
+            $claims = Find-JoinClaim -Members $members -Rules $identifierRules -Joining $joining
+            $members = Add-ClaimedRecord -Claims $claims -Joining $joining
+        }
+    }
+
+    Complete-Occurrence -Occurrences $occurrences
+    if ($WrittenAt.ContainsKey($Action)) {
+        foreach ($row in $WrittenAt[$Action]) {
+            Set-PlaceBeforeLaterAction -Occurrences $occurrences -WrittenAtRow $row -LaterOccurrences $LaterOccurrences -Joining $joining
+        }
+    }
+    return @{
+        Occurrences  = Get-OccurrenceInOrder -Occurrences $occurrences
+        RuleCounts   = $joining['RuleCounts']
+        Undetermined = $joining['Undetermined']
+        Ambiguous    = $joining['Ambiguous']
+    }
+}
+
+function Find-SeedPair {
+    # The records of one kind that an identifier ties to each other, such as
+    # a linked pair of logons: a Dictionary[int, object], a record's Id to
+    # @{ Record; Rule }, there for both. A tie only where each is the other's
+    # nearest, so that it is the same whichever seeds.
+    param($Seeds, [string]$RecordKind, $Rules, [hashtable]$Joining)
+    $pairs = [System.Collections.Generic.Dictionary[int, object]]::new()
+    foreach ($rule in $Rules) {
+        if ($rule['LeftKind'] -cne $RecordKind -or $rule['RightKind'] -cne $RecordKind) { continue }
+        $partners = Find-NearestPartner -Askers $Seeds -Candidates $Seeds -Rule $rule -AskerSide 'left' -Joining $Joining
+        $partnerOf = [System.Collections.Generic.Dictionary[int, object]]::new()
+        for ($i = 0; $i -lt $Seeds.Count; $i++) {
+            if ($null -ne $partners[$i]) { $partnerOf[$Seeds[$i]['Id']] = $partners[$i]['Record'] }
+        }
+        foreach ($id in $partnerOf.Keys) {
+            $partner = $partnerOf[$id]
+            if ($partnerOf.ContainsKey($partner['Id']) -and $partnerOf[$partner['Id']]['Id'] -eq $id) {
+                $pairs[$id] = @{ Record = $partner; Rule = $rule }
+            }
+        }
+    }
+    return $pairs
+}
+
+function Find-JoinClaim {
+    # What the rules would add to the occurrences -Members are in: a
+    # List[object] of @{ Occurrence; Record; RecordId; SeedAndKind; Distance;
+    # Open; Rule }, only of records in no occurrence and not left apart. Open:
+    # a time the rule compares, of either record, has more than one place, so
+    # that the distance is open, and Distance is the least it can be.
+    # A rule with Choice 'every' is asked the other way round, each free
+    # record for its nearest member, which finds the same records and the
+    # distance of each.
+    param($Members, $Rules, [hashtable]$Joining)
+    $claims = [System.Collections.Generic.List[object]]::new()
+    # A clock never set gives every time one place.
+    $clockWasSet = $Joining['HostClock']['Map'].Count -gt 1
+    foreach ($rule in $Rules) {
+        foreach ($memberSide in @('left', 'right')) {
+            # One that holds both ways is asked on both sides at once.
+            if ($rule['BothWays'] -and $memberSide -ceq 'right') { continue }
+            $memberKind = $rule['LeftKind']; $otherKind = $rule['RightKind']; $otherSide = 'right'
+            if ($memberSide -ceq 'right') { $memberKind = $rule['RightKind']; $otherKind = $rule['LeftKind']; $otherSide = 'left' }
+            # A kind not to seed any more has every record in an occurrence.
+            if (-not $Joining['KindsToSeed'].Contains($otherKind)) { continue }
+            $askers = [System.Collections.Generic.List[object]]::new()
+            foreach ($member in $Members) { if ($member['Kinds'] -ccontains $memberKind) { $askers.Add($member) } }
+            if ($askers.Count -eq 0) { continue }
+            $others = $Joining['RecordsOfKind'][$otherKind]
+            $membersAsk = $rule['Choice'] -ceq 'nearest'
+            if ($membersAsk) {
+                $partners = Find-NearestPartner -Askers $askers -Candidates $others -Rule $rule -AskerSide $memberSide -Joining $Joining
+            } else {
+                $asked = $askers
+                $askers = [System.Collections.Generic.List[object]]::new()
+                foreach ($record in $others) {
+                    if (-not $Joining['OccurrenceOf'].ContainsKey($record['Id']) -and -not $Joining['LeftApart'].Contains($record['Id'])) { $askers.Add($record) }
+                }
+                $partners = Find-NearestPartner -Askers $askers -Candidates $asked -Rule $rule -AskerSide $otherSide -Joining $Joining
+            }
+            for ($i = 0; $i -lt $askers.Count; $i++) {
+                if ($null -eq $partners[$i]) { continue }
+                $member = $askers[$i]; $record = $partners[$i]['Record']
+                if (-not $membersAsk) { $member = $record; $record = $askers[$i] }
+                if ($Joining['OccurrenceOf'].ContainsKey($record['Id']) -or $Joining['LeftApart'].Contains($record['Id'])) { continue }
+                $occurrence = $Joining['OccurrenceOf'][$member['Id']]
+                $open = $clockWasSet -and
+                    ((Test-SeveralPlace -Record $member -Field $rule[$memberSide + 'Time'] -HostClock $Joining['HostClock']) -or
+                        (Test-SeveralPlace -Record $record -Field $rule[$otherSide + 'Time'] -HostClock $Joining['HostClock']))
+                $claims.Add(@{
+                    Open = $open
+                    Occurrence = $occurrence; Record = $record; RecordId = $record['Id']; Distance = $partners[$i]['Distance']; Rule = $rule
+                    SeedAndKind = [string]$occurrence['Records'][0]['Id'] + '|' + $otherKind
+                })
+            }
+        }
+    }
+    return ,$claims
+}
+
+function Test-SeveralPlace {
+    # Whether one time of a record has more than one place on the host's
+    # clock, which was set back over it. Pure.
+    param([hashtable]$Record, [string]$Field, [hashtable]$HostClock)
+    return (Get-RecordPlace -Record $Record -RecordKind $Record['Kinds'][0] -Field $Field -HostClock $HostClock).Length -gt 1
+}
+
+function Find-NearestPartner {
+    # For each of -Askers, on -AskerSide of the rule, the nearest of
+    # -Candidates it ties: object[], @{ Record; Distance } or $null. An asker
+    # whose partner is in doubt has none, and is left apart: ambiguous where
+    # two records are equally near, else undetermined.
+    param($Askers, $Candidates, [hashtable]$Rule, [string]$AskerSide, [hashtable]$Joining)
+    $given = @{ IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock'] }
+    $nearestRule = $Rule.Clone()
+    $nearestRule['Choice'] = 'nearest'
+    if ($Rule['BothWays']) {
+        $answer = Find-PartnerBothWays -Askers $Askers -Candidates $Candidates -NearestRule $nearestRule -Given $given
+    } else {
+        $answer = Find-PairedRecord -Seeds $Askers -Candidates $Candidates -Rule $nearestRule -SeedSide $AskerSide @given
+    }
+    $partners = [object[]]::new($Askers.Count)
+    $inDoubt = [System.Collections.Generic.List[object]]::new()
+    for ($i = 0; $i -lt $Askers.Count; $i++) {
+        if ($answer['Undetermined'][$i]) {
+            $inDoubt.Add($Askers[$i])
+        } elseif ($null -ne $answer['Partners'][$i]) {
+            $partners[$i] = @{ Record = $answer['Partners'][$i][0]; Distance = $answer['Distances'][$i] }
+        }
+    }
+    if ($inDoubt.Count -gt 0) {
+        # Asked for every partner, only what cannot be told is undetermined.
+        $everyRule = $Rule.Clone()
+        $everyRule['Choice'] = 'every'
+        $answer = Find-PairedRecord -Seeds $inDoubt -Candidates $Candidates -Rule $everyRule -SeedSide $AskerSide @given
+        for ($i = 0; $i -lt $inDoubt.Count; $i++) {
+            $list = 'Ambiguous'
+            if ($answer['Undetermined'][$i]) { $list = 'Undetermined' }
+            Add-RecordLeftApart -Record $inDoubt[$i] -Rule $Rule -List $list -Joining $Joining
+        }
+    }
+    return ,$partners
+}
+
+function Find-PartnerBothWays {
+    # The nearest of -Candidates each asker is tied to on both sides of a
+    # rule with BothWays, in Find-PairedRecord's form. One nearer that is
+    # tied on one side alone is no partner, and hides none. -Given: what
+    # every call of Find-PairedRecord is given.
+    param($Askers, $Candidates, [hashtable]$NearestRule, [hashtable]$Given)
+    $everyRule = $NearestRule.Clone()
+    $everyRule['Choice'] = 'every'
+    $onLeft = Find-PairedRecord -Seeds $Askers -Candidates $Candidates -Rule $everyRule -SeedSide 'left' @Given
+    $onRight = Find-PairedRecord -Seeds $Askers -Candidates $Candidates -Rule $everyRule -SeedSide 'right' @Given
+    $answer = @{ Partners = [object[]]::new($Askers.Count); Distances = [long[]]::new($Askers.Count); Undetermined = [bool[]]::new($Askers.Count) }
+    for ($i = 0; $i -lt $Askers.Count; $i++) {
+        $answer['Distances'][$i] = -1
+        $lefts = $onLeft['Partners'][$i]
+        $rights = $onRight['Partners'][$i]
+        if (($null -eq $lefts -and -not $onLeft['Undetermined'][$i]) -or ($null -eq $rights -and -not $onRight['Undetermined'][$i])) { continue }
+        if ($onLeft['Undetermined'][$i] -or $onRight['Undetermined'][$i]) { $answer['Undetermined'][$i] = $true; continue }
+        $onBoth = [System.Collections.Generic.List[object]]::new()
+        foreach ($record in $lefts) { if ($rights.Contains($record)) { $onBoth.Add($record) } }
+        if ($onBoth.Count -eq 0) { continue }
+        if ($lefts.Count -eq 1) {
+            $answer['Partners'][$i] = $onBoth
+            $answer['Distances'][$i] = $onLeft['Distances'][$i]
+            continue
+        }
+        # IDs used again within a boot, so seldom enough to ask one by one.
+        $asker = [System.Collections.Generic.List[object]]::new()
+        $asker.Add($Askers[$i])
+        $nearest = Find-PairedRecord -Seeds $asker -Candidates $onBoth -Rule $NearestRule -SeedSide 'left' @Given
+        foreach ($field in @('Partners', 'Distances', 'Undetermined')) { $answer[$field][$i] = $nearest[$field][0] }
+    }
+    return $answer
+}
+
+function Add-RecordLeftApart {
+    # Lists a record in doubt, once a rule, and keeps it from any later tie.
+    param([hashtable]$Record, [hashtable]$Rule, [ValidateSet('Ambiguous', 'Undetermined')][string]$List, [hashtable]$Joining)
+    $why = 'two records equally near'
+    if ($List -ceq 'Undetermined') { $why = 'its order or distance cannot be told' }
+    $null = $Joining['LeftApart'].Add($Record['Id'])
+    $Joining[$List].Add(@{ Record = $Record; Rule = $Rule['Name']; Why = $why })
+}
+
+function Select-NearestClaim {
+    # Of the claims alike in -Key, the nearest: by 'SeedAndKind' the one
+    # record of a kind a seed ties, by 'RecordId' the one occurrence a record
+    # goes to. Where two are equally near, none: the seed, or the record, is
+    # ambiguous. Nor where the nearest is Open and has a rival: that one may
+    # be the nearer, so it is undetermined. Returns a List[object]; the claim
+    # that lost gets nothing else in its place.
+    param($Claims, [ValidateSet('SeedAndKind', 'RecordId')][string]$Key, [hashtable]$Joining)
+    $nearest = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $equal = [System.Collections.Generic.HashSet[string]]::new()
+    $withRival = [System.Collections.Generic.HashSet[string]]::new()
+    $keys = [System.Collections.Generic.List[string]]::new()
+    foreach ($claim in $Claims) {
+        $of = [string]$claim[$Key]
+        if (-not $nearest.ContainsKey($of)) {
+            $keys.Add($of)
+            $nearest[$of] = $claim
+            continue
+        }
+        $other = $nearest[$of]
+        # Two rules, or two members, can claim one record for one occurrence.
+        $same = $claim['RecordId'] -eq $other['RecordId'] -and [object]::ReferenceEquals($claim['Occurrence'], $other['Occurrence'])
+        if (-not $same) { $null = $withRival.Add($of) }
+        if ($claim['Distance'] -gt $other['Distance']) { continue }
+        if ($claim['Distance'] -lt $other['Distance']) {
+            $nearest[$of] = $claim
+            $null = $equal.Remove($of)
+        } elseif (-not $same) {
+            $null = $equal.Add($of)
+        }
+    }
+    $selected = [System.Collections.Generic.List[object]]::new()
+    foreach ($of in $keys) {
+        $claim = $nearest[$of]
+        $open = $claim['Open'] -and $withRival.Contains($of)
+        if (-not $equal.Contains($of) -and -not $open) { $selected.Add($claim); continue }
+        $record = $claim['Record']
+        if ($Key -ceq 'SeedAndKind') { $record = $claim['Occurrence']['Records'][0] }
+        $list = 'Ambiguous'
+        if ($open) { $list = 'Undetermined' }
+        Add-RecordLeftApart -Record $record -Rule $claim['Rule'] -List $list -Joining $Joining
+    }
+    return ,$selected
+}
+
+function Add-ClaimedRecord {
+    # Puts each claimed record in the occurrence nearest to it; returns the
+    # records added, a List[object].
+    param($Claims, [hashtable]$Joining)
+    $added = [System.Collections.Generic.List[object]]::new()
+    foreach ($claim in (Select-NearestClaim -Claims $Claims -Key 'RecordId' -Joining $Joining)) {
+        Add-OccurrenceRecord -Occurrence $claim['Occurrence'] -Record $claim['Record'] -Rule $claim['Rule'] -Joining $Joining
+        $added.Add($claim['Record'])
+    }
+    return ,$added
+}
+
+function Add-OccurrenceRecord {
+    # Puts one record in an occurrence by one rule, with the caveats that
+    # rule brings, once a rule.
+    param([hashtable]$Occurrence, [hashtable]$Record, [hashtable]$Rule, [hashtable]$Joining)
+    $Occurrence['Records'] += $Record
+    $Occurrence['Traces'] += $Joining['TraceOf'][$Record['Id']]
+    $Joining['OccurrenceOf'][$Record['Id']] = $Occurrence
+    $name = $Rule['Name']
+    $Joining['RuleCounts'][$name]++
+    if ($Occurrence['JoinRules'] -ccontains $name) { return }
+    $Occurrence['JoinRules'] = [string[]]($Occurrence['JoinRules'] + $name)
+    if ($Rule['Candidate']) {
+        $Occurrence['Caveats'] = [string[]]($Occurrence['Caveats'] + ('join: rests on an identifier not known to be unique ({0})' -f $name))
+    }
+    if ($Rule['ShownOn'].Count -gt 0 -and $Rule['ShownOn'] -cnotcontains $Joining['Release']) {
+        $Occurrence['Caveats'] = [string[]]($Occurrence['Caveats'] + ('join: not shown on this release ({0})' -f $name))
+    }
+}
+
+function Complete-Occurrence {
+    # Once the occurrences have all their records: puts those after the seed
+    # in order, the foundational first, each part by OrderTicks, then Id, and
+    # says whether each is shown and where it is placed.
+    param($Occurrences)
+    foreach ($occurrence in $Occurrences) {
+        $records = $occurrence['Records']
+        if ($records.Count -gt 2) {
+            $rest = @(for ($i = 1; $i -lt $records.Count; $i++) { @{ Record = $records[$i]; Trace = $occurrence['Traces'][$i] } }) |
+                Sort-Object -Property { $_['Trace']['Part'] -cne 'foundational' }, { $_['Record']['OrderTicks'] }, { $_['Record']['Id'] }
+            $occurrence['Records'] = [object[]](@($records[0]) + @(foreach ($one in $rest) { $one['Record'] }))
+            $occurrence['Traces'] = [object[]](@($occurrence['Traces'][0]) + @(foreach ($one in $rest) { $one['Trace'] }))
+        }
+        foreach ($trace in $occurrence['Traces']) { if ($trace['Part'] -ceq 'foundational') { $occurrence['Shown'] = $true } }
+        foreach ($record in $records) {
+            $ticks = $record['OrderTicks']
+            if ($ticks -ne -1 -and ($occurrence['OrderTicks'] -eq -1 -or $ticks -lt $occurrence['OrderTicks'])) { $occurrence['OrderTicks'] = $ticks }
+        }
+    }
+}
+
+function Set-PlaceBeforeLaterAction {
+    # Places each occurrence whose seed is written only at a later action (a
+    # row of $WrittenAt) just before the one it was written at, the nearest
+    # before its earliest record within the window; -1 where there is none,
+    # or the clock's steps leave open which.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of occurrences in memory; changes nothing outside them.')]
+    param($Occurrences, [hashtable]$WrittenAtRow, $LaterOccurrences, [hashtable]$Joining)
+    $placed = [System.Collections.Generic.List[object]]::new()
+    $written = [System.Collections.Generic.List[object]]::new()
+    foreach ($occurrence in $Occurrences) {
+        if ($occurrence['Traces'][0]['RecordKind'] -cne $WrittenAtRow['RecordKind']) { continue }
+        $placed.Add($occurrence)
+        $written.Add((Get-EarliestRecord -Occurrence $occurrence))
+        $occurrence['WrittenLater'] = $true
+        $occurrence['OrderTicks'] = [long]-1
+    }
+    if ($placed.Count -eq 0 -or -not $LaterOccurrences.ContainsKey($WrittenAtRow['LaterAction'])) { return }
+    $placeOf = [System.Collections.Generic.Dictionary[int, long]]::new()
+    $candidates = [System.Collections.Generic.List[object]]::new()
+    foreach ($later in $LaterOccurrences[$WrittenAtRow['LaterAction']]) {
+        $record = Get-EarliestRecord -Occurrence $later
+        $candidates.Add($record)
+        $placeOf[$record['Id']] = Get-EarliestPlace -Occurrence $later -HostClock $Joining['HostClock']
+    }
+    # A tie by time alone, in $JoinRules' form.
+    $rule = @{
+        Name = 'written at a later action'; LeftKind = $WrittenAtRow['RecordKind']; LeftField = ''; LeftTime = 'TimeCreated'
+        RightKind = ''; RightField = ''; RightTime = 'TimeCreated'; Basis = 'time'; Identifier = ''; Compare = 'none'
+        Order = 'right first'; Choice = 'nearest'; BeforeLeftField = ''; NotAcross = ''
+        WindowSeconds = $WrittenAtRow['WindowSeconds']; SameBoot = $false
+    }
+    $answer = Find-PairedRecord -Seeds $written -Candidates $candidates -Rule $rule -SeedSide 'left' `
+        -IdentifierValues $Joining['IdentifierValues'] -HostClock $Joining['HostClock']
+    for ($i = 0; $i -lt $placed.Count; $i++) {
+        $found = $answer['Partners'][$i]
+        if ($null -ne $found) { $placed[$i]['OrderTicks'] = $placeOf[$found[0]['Id']] - 1 }
+    }
+}
+
+function Get-EarliestRecord {
+    # The record an occurrence was first written by: the first of its records
+    # with the smallest OrderTicks; one with no time only where all are.
+    param([hashtable]$Occurrence)
+    $earliest = $null
+    foreach ($record in $Occurrence['Records']) {
+        if ($null -eq $earliest -or ($record['OrderTicks'] -ne -1 -and
+                ($earliest['OrderTicks'] -eq -1 -or $record['OrderTicks'] -lt $earliest['OrderTicks']))) { $earliest = $record }
+    }
+    return $earliest
+}
+
+function Get-EarliestPlace {
+    # The first place an action's records give it: by when one was written, or
+    # by the field that dates one, such as a start's own time, which lies
+    # before its record was written. Pure.
+    param([hashtable]$Occurrence, [hashtable]$HostClock)
+    $earliest = $Occurrence['OrderTicks']
+    for ($i = 0; $i -lt $Occurrence['Records'].Count; $i++) {
+        $field = $Occurrence['Traces'][$i]['TimeField']
+        if ($field -ceq '' -or $field -ceq 'TimeCreated') { continue }
+        $record = $Occurrence['Records'][$i]
+        foreach ($place in (Get-RecordPlace -Record $record -RecordKind $record['Kinds'][0] -Field $field -HostClock $HostClock)) {
+            if ($place -lt $earliest) { $earliest = $place }
+        }
+    }
+    return $earliest
+}
+
+function Get-OccurrenceInOrder {
+    # The occurrences by OrderTicks, then their seeds' Id: a List[object].
+    # One kind of record alone comes in order, so it is sorted only where not.
+    param($Occurrences)
+    $inOrder = $true
+    for ($i = 1; $i -lt $Occurrences.Count; $i++) {
+        if ($Occurrences[$i]['OrderTicks'] -lt $Occurrences[$i - 1]['OrderTicks']) { $inOrder = $false; break }
+    }
+    if ($inOrder) { return ,$Occurrences }
+    $sorted = [System.Collections.Generic.List[object]]::new($Occurrences.Count)
+    foreach ($occurrence in ($Occurrences | Sort-Object -Property { $_['OrderTicks'] }, { $_['Records'][0]['Id'] })) { $sorted.Add($occurrence) }
+    return ,$sorted
+}
+
+function Get-SpanAction {
+    # The kinds of action joined over all records, not those in the date
+    # window alone. What a logon session, a running period or an active window
+    # rests on: those $WindowEdges names, a logon with every narrower kind, and
+    # the three whose own logons open no logon session. And what a task's run
+    # is put down by: its creation, change and deletion (Find-TaskChange). Pure.
+    param([object[]]$Edges, [object[]]$BroaderActions)
+    $actions = [System.Collections.Generic.HashSet[string]]::new()
+    $null = $actions.Add('logon')
+    do {
+        $added = $false
+        foreach ($pair in $BroaderActions) {
+            if ($actions.Contains($pair['Broader']) -and $actions.Add($pair['Narrower'])) { $added = $true }
+        }
+    } while ($added)
+    foreach ($edge in $Edges) { $null = $actions.Add($edge['Action']) }
+    foreach ($name in @('session unlocked', 'remote desktop session reconnected', 'console session switched back to')) { $null = $actions.Add($name) }
+    foreach ($name in @('scheduled task created', 'scheduled task updated', 'scheduled task deleted')) { $null = $actions.Add($name) }
+    return ,$actions
+}
+
+function Format-NumberRun {
+    # Whole numbers, ascending, each once, as '1, 3-5'. Pure.
+    param([int[]]$Numbers)
+    $runs = [System.Collections.Generic.List[string]]::new()
+    for ($i = 0; $i -lt $Numbers.Count; $i++) {
+        $from = $Numbers[$i]
+        while ($i + 1 -lt $Numbers.Count -and $Numbers[$i + 1] -eq $Numbers[$i] + 1) { $i++ }
+        if ($Numbers[$i] -eq $from) { $runs.Add([string]$from) } else { $runs.Add([string]$from + '-' + $Numbers[$i]) }
+    }
+    return $runs -join ', '
+}
+
+function Join-RecordPart {
+    # Makes one record of each event written in parts ($RecordParts), before
+    # anything reads the records' values: the lowest-numbered part there
+    # stands for the event and alone stays in -RecordsByKind. Its Joined
+    # field then holds the parts' texts put together, a value made here: no
+    # one record has it, and each part's own stays in the tool's output, at
+    # its OutputFile and Line. The other parts keep neither that field nor,
+    # like the first, their number, and fall against the date window as the
+    # first does. The parts of one event are of one file and one process
+    # (Header/ProcessId), so a log and its copy are two events. Of a number
+    # met twice the first record gives the text. A record without the
+    # fields, or whose event has no total over 1, is left as it is. Returns a
+    # Dictionary[int, object], the first part's Id to @{ Others; Caveat }:
+    # the other parts' records, object[], for Add-RecordPart, and '' where
+    # each part is there once.
+    param($RecordsByKind, [object[]]$RecordParts)
+    $joined = [System.Collections.Generic.Dictionary[int, object]]::new()
+    $laterParts = [System.Collections.Generic.HashSet[int]]::new()
+    $kinds = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $RecordParts) {
+        if (-not $RecordsByKind.ContainsKey($row['RecordKind'])) { continue }
+        # Each event's parts: their numbers, ascending, to their records.
+        $partsOf = [System.Collections.Generic.Dictionary[string, object]]::new()
+        foreach ($record in $RecordsByKind[$row['RecordKind']]) {
+            $fields = $record['Fields']
+            $values = @(foreach ($name in @($row['WholeBy'], $row['Number'], $row['Total'], $row['Joined'])) {
+                if ($fields.ContainsKey($name) -and $fields[$name] -is [string]) { $fields[$name] }
+            })
+            if ($values.Count -ne 4 -or $values[0] -ceq '') { continue }
+            if ($values[1] -cnotmatch '^[0-9]{1,9}\z' -or $values[2] -cnotmatch '^[0-9]{1,9}\z') { continue }
+            $process = ''
+            if ($fields.ContainsKey('Header/ProcessId')) { $process = $fields['Header/ProcessId'] }
+            $key = @($record['File']['InputPath'], $process, $values[0]) -join "`n"
+            if (-not $partsOf.ContainsKey($key)) {
+                $partsOf[$key] = @{
+                    ByNumber = [System.Collections.Generic.SortedDictionary[int, System.Collections.Generic.List[object]]]::new()
+                    Totals   = [System.Collections.Generic.SortedSet[int]]::new()
+                }
+            }
+            $byNumber = $partsOf[$key]['ByNumber']
+            $number = [int]$values[1]
+            if (-not $byNumber.ContainsKey($number)) { $byNumber[$number] = [System.Collections.Generic.List[object]]::new() }
+            $byNumber[$number].Add($record)
+            $null = $partsOf[$key]['Totals'].Add([int]$values[2])
+        }
+
+        foreach ($one in $partsOf.Values) {
+            # Every total 1: whole events, one record each.
+            if ($one['Totals'].Max -lt 2) { continue }
+            $records = [System.Collections.Generic.List[object]]::new()
+            $texts = [System.Collections.Generic.List[string]]::new()
+            $repeated = [System.Collections.Generic.List[int]]::new()
+            foreach ($entry in $one['ByNumber'].GetEnumerator()) {
+                $records.AddRange($entry.Value)
+                $texts.Add($entry.Value[0]['Fields'][$row['Joined']])
+                if ($entry.Value.Count -gt 1) { $repeated.Add($entry.Key) }
+            }
+            $numbers = [int[]]@($one['ByNumber'].Keys)
+            $totals = [int[]]@($one['Totals'])
+            $caveat = ''
+            if ($totals.Count -ne 1 -or $repeated.Count -gt 0 -or $numbers.Count -ne $totals[0] -or
+                $numbers[0] -ne 1 -or $numbers[$numbers.Count - 1] -ne $totals[0]) {
+                $there = (Format-NumberRun -Numbers $numbers) + ' of ' + ($totals -join ' or ')
+                if ($repeated.Count -gt 0) { $there += '; ' + (Format-NumberRun -Numbers $repeated.ToArray()) + ' more than once' }
+                $caveat = 'record: joined from the parts that are there (' + $row['Joined'] + ': ' + $there + ')'
+            }
+
+            $first = $records[0]
+            $records.RemoveAt(0)
+            $first['Fields'][$row['Joined']] = $texts -join ''
+            $null = $first['Fields'].Remove($row['Number'])
+            foreach ($part in $records) {
+                $null = $part['Fields'].Remove($row['Joined'])
+                $null = $part['Fields'].Remove($row['Number'])
+                $part['Placement'] = $first['Placement']
+                $part['PartOf'] = $first['Id']
+                $null = $laterParts.Add($part['Id'])
+                foreach ($kind in $part['Kinds']) { $null = $kinds.Add($kind) }
+            }
+            $joined[$first['Id']] = @{ Others = $records.ToArray(); Caveat = $caveat }
+        }
+    }
+    foreach ($kind in $kinds) {
+        $kept = [System.Collections.Generic.List[object]]::new()
+        foreach ($record in $RecordsByKind[$kind]) { if (-not $laterParts.Contains($record['Id'])) { $kept.Add($record) } }
+        $RecordsByKind[$kind] = $kept
+    }
+    return $joined
+}
+
+function Add-RecordPart {
+    # Puts the other parts of an event (-Parts, Join-RecordPart's) in every
+    # occurrence that has its first part: directly after it, by the same row
+    # of $ActionTraces, with their caveat.
+    param($Occurrences, $Parts)
+    foreach ($occurrence in $Occurrences) {
+        # From the last on, so that a place still to come stays the same.
+        for ($i = $occurrence['Records'].Count - 1; $i -ge 0; $i--) {
+            $id = $occurrence['Records'][$i]['Id']
+            if (-not $Parts.ContainsKey($id)) { continue }
+            $records = [System.Collections.Generic.List[object]]::new([object[]]$occurrence['Records'])
+            $traces = [System.Collections.Generic.List[object]]::new([object[]]$occurrence['Traces'])
+            foreach ($part in $Parts[$id]['Others']) { $traces.Insert($i + 1, $occurrence['Traces'][$i]) }
+            $records.InsertRange($i + 1, [object[]]$Parts[$id]['Others'])
+            $occurrence['Records'] = $records.ToArray()
+            $occurrence['Traces'] = $traces.ToArray()
+            if ($Parts[$id]['Caveat'] -cne '') { $occurrence['Caveats'] = [string[]]($occurrence['Caveats'] + $Parts[$id]['Caveat']) }
+        }
+    }
+}
+
+function Invoke-RecordJoin {
+    # The step 'joining the records': each kind of action's occurrences in the
+    # date window, those of Get-SpanAction over all records, and what each
+    # join rule tied and left apart. The actions others are written at go
+    # first, over all records, since a start outside the window places a
+    # crash inside it.
+    param([hashtable]$Run)
+    # Nothing to join while no step has read the records.
+    if ($null -eq $Run.RecordsByKind -or $null -eq $Run.HostClock) { return }
+    # After the host's clock, which fills RecordsByKind anew from every record.
+    $parts = Join-RecordPart -RecordsByKind $Run.RecordsByKind -RecordParts $RecordParts
+    $given = @{
+        RecordsByKind    = $Run.RecordsByKind
+        Traces           = Group-TableRow -Rows $Run.HeldTraces -Field 'Action'
+        Rules            = Group-TableRow -Rows $JoinRules -Field 'Action'
+        IdentifierValues = Group-TableRow -Rows $IdentifierValues -Field 'Identifier'
+        WrittenAt        = Group-TableRow -Rows $WrittenAt -Field 'Action'
+        LaterOccurrences = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+        Release          = $Run.HostFacts['Release']
+        HostClock        = $Run.HostClock
+    }
+    $overAllRecords = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($row in $WrittenAt) {
+        $name = $row['LaterAction']
+        if ($overAllRecords.ContainsKey($name)) { continue }
+        $overAllRecords[$name] = Group-ActionRecord -Action $name @given -IncludeOutside
+        $given['LaterOccurrences'][$name] = Get-ShownOccurrence -Occurrences $overAllRecords[$name]['Occurrences']
+    }
+    $spanActions = Get-SpanAction -Edges $WindowEdges -BroaderActions $BroaderActions
+    $Run.Occurrences = [System.Collections.Generic.List[object]]::new()
+    $Run.SpanOccurrences = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    $Run.JoinRuleCounts = [System.Collections.Generic.Dictionary[string, int]]::new()
+    $Run.PairsLeftApart = [System.Collections.Generic.List[object]]::new()
+    foreach ($kindOfAction in ($ActionKinds | Sort-Object -Property { $_['Place'] })) {
+        $name = $kindOfAction['Name']
+        # With no date window no record is outside it, and one call serves both.
+        if ($null -eq $Run.DateWindow -and $overAllRecords.ContainsKey($name)) {
+            $found = $overAllRecords[$name]
+        } else {
+            $found = Group-ActionRecord -Action $name @given
+        }
+        $Run.Occurrences.AddRange($found['Occurrences'])
+        foreach ($rule in $found['RuleCounts'].Keys) { $Run.JoinRuleCounts[$rule] = $found['RuleCounts'][$rule] }
+        $Run.PairsLeftApart.AddRange($found['Undetermined'])
+        $Run.PairsLeftApart.AddRange($found['Ambiguous'])
+        if (-not $spanActions.Contains($name)) { continue }
+        if ($null -ne $Run.DateWindow) {
+            if (-not $overAllRecords.ContainsKey($name)) { $overAllRecords[$name] = Group-ActionRecord -Action $name @given -IncludeOutside }
+            $found = $overAllRecords[$name]
+        }
+        $shown = Get-ShownOccurrence -Occurrences $found['Occurrences']
+        if ($shown.Count -gt 0) { $Run.SpanOccurrences[$name] = $shown }
+    }
+    Write-JoinRecord -RuleCounts $Run.JoinRuleCounts -PairsLeftApart $Run.PairsLeftApart
+    if ($parts.Count -eq 0) { return }
+    Add-RecordPart -Occurrences $Run.Occurrences -Parts $parts
+    $partRecords = $parts.Count
+    $notWhole = 0
+    foreach ($one in $parts.Values) {
+        $partRecords += $one['Others'].Count
+        if ($one['Caveat'] -cne '') { $notWhole++ }
+    }
+    Write-RunLogField 'Parts joined' ('{0} records to {1} events; {2} not of each part once' -f (Format-Count $partRecords), (Format-Count $parts.Count), (Format-Count $notWhole))
+}
+
+function Get-ShownOccurrence {
+    # The occurrences that show their action, in the order given: a
+    # List[object].
+    param($Occurrences)
+    $shown = [System.Collections.Generic.List[object]]::new()
+    foreach ($occurrence in $Occurrences) { if ($occurrence['Shown']) { $shown.Add($occurrence) } }
+    return ,$shown
+}
+
+function Write-JoinRecord {
+    # The run log's lines on the joins: each rule's ties, then the records
+    # left apart, by reason and rule.
+    param($RuleCounts, $PairsLeftApart)
+    $ties = 0
+    $lines = @(foreach ($rule in $RuleCounts.Keys) {
+        $ties += $RuleCounts[$rule]
+        if ($RuleCounts[$rule] -gt 0) { '{0}: {1}' -f $rule, (Format-Count $RuleCounts[$rule]) }
+    })
+    Write-RunLogField 'Joins' ((@('{0} ties, by {1} of {2} join rules' -f (Format-Count $ties), $lines.Count, $RuleCounts.Count) + $lines) -join "`n")
+    if ($PairsLeftApart.Count -eq 0) { return }
+    $lines = @(foreach ($reason in ($PairsLeftApart | Group-Object -Property { $_['Why'] })) {
+        '{0}: {1}' -f $reason.Name, (Format-Count $reason.Count)
+        foreach ($rule in ($reason.Group | Group-Object -Property { $_['Rule'] })) { '  {0}: {1}' -f $rule.Name, (Format-Count $rule.Count) }
+    })
+    Write-RunLogField 'Left apart' ($lines -join "`n")
+}

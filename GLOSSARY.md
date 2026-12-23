@@ -573,15 +573,21 @@ _Avoid_: knowledge cache, export
 **Knowledge file**:
 The file beside the script, `noctuary-knowledge.ps1`, that holds its
 knowledge tables: what events mean, and how they are joined, named, rated
-and dropped as noise. It holds literals and comments alone; the script
-holds its SHA-256.
+and dropped as noise. It holds literals and comments alone.
 _Avoid_: data file, knowledge module
 
 **Rules file**:
 The file of data beside the script, `noctuary-rules.json`: the
 indicators, and the detection rules most of them were converted from. It
-is read as data and never run; the script holds its SHA-256.
+is read as data and never run.
 _Avoid_: signatures, rule pack
+
+**File list**:
+The file beside the script, `noctuary-files.sha256`, that names each file
+a run reads of its own, the script among them, with its SHA-256. It is
+made when the files are put together, and a run stops where a file it
+names is missing or is another.
+_Avoid_: manifest, checksum file
 
 **Point in time**:
 The revision of the knowledge base a knowledge snapshot was taken at.

@@ -1,0 +1,394 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Functions of noctuary, read by noctuary.ps1; not a script to run.
+
+# Change 1-recmd: the hives read with RECmd, one process a hive, by
+# noctuary's own batch file. A hive whose logs were applied is read again as
+# the hive file alone, and the two readings are made one.
+
+function ConvertTo-HiveBatchText {
+    # The batch file RECmd reads, from $HiveBatchEntries: YAML, each text in
+    # single quotes, so that * and { are text. Every entry has its plugins
+    # off, so that a key's values come out as themselves, and binary values
+    # as their bytes (upper-case hexadecimal pairs joined by hyphens: the
+    # knowledge base at 1c513dcc, inferred). Pure.
+    param([object[]]$Entries)
+    $lines = @('Description: ''The registry values of the host facts''', 'Author: ''outis''', 'Version: ''1''',
+        'Id: ''5f0c1f0e-6d0b-4c39-9b53-0d2f3b8f4a61''', 'Keys:')
+    foreach ($entry in $Entries) {
+        $fields = [ordered]@{ Description = $entry['Fact']; HiveType = $entry['HiveType']; Category = $entry['Fact']; KeyPath = $entry['KeyPath'] }
+        if ($null -ne $entry['ValueName']) { $fields['ValueName'] = $entry['ValueName'] }
+        $lines += '    -'
+        foreach ($name in $fields.Keys) { $lines += '        {0}: ''{1}''' -f $name, $fields[$name].Replace('''', '''''') }
+        $lines += @('        Recursive: false', '        DisablePlugin: true', '        IncludeBinary: true')
+    }
+    return ($lines -join "`r`n") + "`r`n"
+}
+
+function Get-HiveArgument {
+    # RECmd's arguments for one hive. --nl true: a dirty hive with no log
+    # beside it is read as it is, where RECmd would refuse it; one with its
+    # logs beside it is replayed all the same (the knowledge base at
+    # 1c513dcc, inferred). --recover true: deleted keys and values too. Pure.
+    param([string]$HivePath, [string]$BatchPath, [string]$OutputPath)
+    $split = $OutputPath.LastIndexOf('\')
+    return @('-f', $HivePath, '--bn', $BatchPath, '--json', $OutputPath.Substring(0, $split), '--jsonf', $OutputPath.Substring($split + 1),
+        '--nl', 'true', '--recover', 'true', '--co', 'false')
+}
+
+function ConvertFrom-HiveConsole {
+    # What RECmd's console lines show of the one hive it was given: how many
+    # lines show each thing ($HiveConsoleLines), the counts and the log names
+    # they hold, and the lines not known. Pure.
+    param($Lines, [object[]]$Patterns)
+    $console = @{ Shown = @{}; Rows = $null; Hives = $null; LogsApplied = $null; NotKnown = @() }
+    foreach ($pattern in $Patterns) { $console.Shown[$pattern['Shows']] = 0 }
+    $console.NotKnown = @(foreach ($line in $Lines) {
+        $known = $line -eq ''
+        foreach ($pattern in $Patterns) {
+            if ($line -cmatch $pattern['Pattern']) {
+                $known = $true
+                $console.Shown[$pattern['Shows']]++
+                if ($Matches.ContainsKey('rows')) {
+                    $console.Rows = [long]($Matches['rows'].Replace(',', ''))
+                    $console.Hives = [long]($Matches['hives'].Replace(',', ''))
+                }
+                if ($Matches.ContainsKey('logs')) { $console.LogsApplied = $Matches['logs'] }
+            }
+        }
+        if (-not $known) { $line }
+    })
+    return $console
+}
+
+function Get-HiveState {
+    # How a hive was read, as @{ Reading; Caveat }: 'replayed', 'unreplayed',
+    # 'clean' or 'not determined'. -ShownRead: whether a line of the output
+    # shows the hive was read. No line on a hive's state means not dirty only
+    # then, and where every line is known: a hive RECmd passed over prints
+    # none either. Pure.
+    param([hashtable]$Console, [bool]$ShownRead, [object[]]$Patterns)
+    $notDetermined = @{ Reading = 'not determined'; Caveat = $null }
+    $shown = $Console.Shown
+    if (-not $ShownRead -or $shown['processing'] -ne 1) { return $notDetermined }
+    if ($shown['an error'] -gt 0 -or $shown['not processed'] -gt 0 -or $shown['in use'] -gt 0) { return $notDetermined }
+    $states = @($Patterns | Where-Object { $null -ne $_['Reading'] -and $shown[$_['Shows']] -gt 0 })
+    if ($states.Count -gt 1) { return $notDetermined }
+    if ($shown['sequence numbers differ'] -gt 0 -and ($states.Count -eq 0 -or $states[0]['Reading'] -eq 'replayed')) { return $notDetermined }
+    if ($states.Count -eq 0 -and $Console.NotKnown.Count -gt 0) { return $notDetermined }
+    if ($states.Count -eq 0) { return @{ Reading = 'clean'; Caveat = $null } }
+    return @{ Reading = $states[0]['Reading']; Caveat = $states[0]['Caveat'] }
+}
+
+function Get-HiveReadingProblem {
+    # What is wrong with a reading of a hive, as far as RECmd shows it, a
+    # line each; none only where RECmd's end, its counts, its output and the
+    # hive given all agree, and a line of the output shows the hive was read:
+    # that RECmd reported nothing wrong, not that the hive is whole. Pure.
+    param([hashtable]$Reading, [hashtable]$Console, [bool]$ShownRead)
+    $toolRun = $Reading.ToolRun
+    if ($toolRun.Outcome -ne 'exited') { 'RECmd: {0}' -f $toolRun.Outcome }
+    elseif ($toolRun.ExitCode -ne 0) { 'RECmd exited with code {0}' -f $toolRun.ExitCode }
+    if ($toolRun.Outcome -eq 'not started') { return }
+    if ($toolRun.ConsoleComplete -ne $true) { 'RECmd''s console was not copied whole' }
+    foreach ($shows in @('processing', 'counts')) {
+        if ($Console.Shown[$shows] -ne 1) { 'console lines that show ''{0}'': {1}, 1 expected' -f $shows, $Console.Shown[$shows] }
+    }
+    foreach ($shows in @('not processed', 'an error', 'in use')) {
+        if ($Console.Shown[$shows] -gt 0) { 'RECmd''s console shows ''{0}'' for the hive' -f $shows }
+    }
+    if ($Console.NotKnown.Count -gt 0) {
+        'RECmd''s console holds lines not known: {0}, so part of the hive may not be read; the first: {1}' -f $Console.NotKnown.Count, $Console.NotKnown[0]
+    }
+    if ($null -ne $Console.Hives -and $Console.Hives -ne 1) { '1 hive was given, RECmd counts {0}' -f $Console.Hives }
+    if ($null -ne $Console.Rows -and $Console.Rows -ne $Reading.Output.Lines) {
+        'rows RECmd counts: {0}, lines in its output: {1}' -f $Console.Rows, $Reading.Output.Lines
+    }
+    if ($Reading.Output.Problems.Count -gt 0) { 'lines of its output not read: {0}' -f $Reading.Output.Problems.Count }
+    if (-not $ShownRead) { 'no line of the output shows the hive was read: RECmd passed it over, or takes it for another kind of hive by its header' }
+    elseif ($Reading.Output.Reading -eq 'not determined') { 'RECmd''s lines do not show whether the hive was not dirty, replayed or read as it is' }
+    elseif ($Reading.Alone -and $Reading.Output.Reading -ne 'unreplayed') { 'read alone, the hive is not shown to be dirty, but its logs were applied before' }
+}
+
+function New-HiveReading {
+    # A record of $Run.HiveReadings: one hive to be read by one process. Its
+    # problem until that reading is judged is that it was not made.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$File, [string]$Name, [bool]$Alone)
+    return @{
+        File        = $File            # the hive: its record in $Run.FilesToRead
+        Name        = $Name            # the reading's name, in its output's and console files' names
+        Alone       = $Alone           # whether it is the second reading: the hive file without its logs
+        HivePath    = $File.ReadPath   # the path RECmd is given; a second reading's is a copy in the working folder
+        OutputPath  = $null            # the JSON file RECmd is to write
+        ToolRun     = $null            # the process: its record in $Run.ToolRuns; $null where none was tried
+        Output      = $null            # what was read of the output: its record in $Run.ToolOutputs, its Reading 'clean', 'replayed', 'unreplayed' or 'not determined'
+        LogsApplied = $null            # the names of the logs RECmd says it applied
+        Caveat      = $null            # what rests on this reading says so, and Processing is WARN; $null for none
+        DataAfter   = $false           # whether RECmd found data after the length the hive's header gives
+        Problems    = @('not read')    # what is wrong with it, as far as RECmd shows it: any fails Processing
+        Records     = @()              # its records, until the hive's readings are made one
+    }
+}
+
+function Copy-HiveAlone {
+    # Copies a hive file, without its logs, into a folder of its own and
+    # returns the copy's path. Its attributes are cleared, so that a
+    # read-only one goes with the working folder.
+    param([string]$HivePath, [string]$Folder)
+    $null = [System.IO.Directory]::CreateDirectory($Folder)
+    $target = $Folder + $HivePath.Substring($HivePath.LastIndexOf('\'))
+    [System.IO.File]::Copy($HivePath, $target)
+    [System.IO.File]::SetAttributes($target, [System.IO.FileAttributes]::Normal)
+    return $target
+}
+
+function Invoke-WaitingHiveReading {
+    # Runs RECmd for each reading in the queue, side by side: while
+    # Invoke-ToolProcess waits for one, its -BetweenWaits comes back here
+    # and starts the next, so each call sits inside the one before and all
+    # have ended when the first returns. A stop of the run stops them all,
+    # through the finally of each. The script block is no closure (a closure
+    # would not find this script's functions): it finds $Waiting,
+    # $BatchPath and $ConsoleFolder in this function's scope, above
+    # Invoke-ToolProcess's, which has none of those names.
+    param([hashtable]$Run, [System.Collections.Queue]$Waiting, [string]$BatchPath, [string]$ConsoleFolder)
+    while ($Waiting.Count -gt 0) {
+        $reading = $Waiting.Dequeue()
+        $reading.ToolRun = Invoke-ToolProcess -Run $Run -ToolName 'RECmd' -ProgramPath $Run.Tools['RECmd'].Path `
+            -Arguments (Get-HiveArgument -HivePath $reading.HivePath -BatchPath $BatchPath -OutputPath $reading.OutputPath) `
+            -WorkingFolder $Run.WorkingFolder `
+            -StandardOutputPath ('{0}\{1}.out' -f $ConsoleFolder, $reading.Name) -StandardErrorPath ('{0}\{1}.err' -f $ConsoleFolder, $reading.Name) `
+            -BetweenWaits { Invoke-WaitingHiveReading -Run $Run -Waiting $Waiting -BatchPath $BatchPath -ConsoleFolder $ConsoleFolder }
+    }
+}
+
+function Read-HiveOutput {
+    # Reads one reading's JSON line by line into its records and its Output.
+    # A line that names another hive than the one given, or a last write
+    # time not of the form tested, is a problem, never a record.
+    param([hashtable]$Run, [hashtable]$Reading)
+    $output = $Reading.Output
+    if (-not [System.IO.File]::Exists($Reading.OutputPath)) { return }
+    $form = Get-ToolOutputForm -Tool 'RECmd' -Keys $ToolOutputKeys
+    $reader = New-Object System.IO.StreamReader -ArgumentList $Reading.OutputPath, ([System.Text.Encoding]::UTF8)
+    try {
+        $Reading.Records = @(while ($null -ne ($line = $reader.ReadLine())) {
+            $output.Lines++
+            $read = ConvertFrom-ToolOutputLine -Line $line -Form $form
+            $problem = $read.Problem
+            if ($null -eq $problem -and $read.Values['HivePath'] -cne $Reading.HivePath) { $problem = 'its HivePath is not the hive given' }
+            if ($null -eq $problem) {
+                $record = New-ToolRecord -Tool 'RECmd' -File $Reading.File -OutputFile $output.OutputFile -Line $output.Lines `
+                    -Values $read.Values -TimeKey 'LastWriteTimestamp'
+                if ($null -ne $record.TimeText -and $null -eq $record.TimeUtc) { $problem = 'its LastWriteTimestamp is not of the form tested' }
+            }
+            if ($null -ne $problem) {
+                $output.Problems += '{0}: {1}' -f $output.Lines, $problem
+                continue
+            }
+            if ($null -ne $Run.DateWindow) {
+                if ($null -eq $record.TimeUtc) { $record.WindowPlacement = 'NoTime' }
+                else { $record.WindowPlacement = Get-DateWindowPlacement -Time $record.TimeUtc -TimeKnownUtc $true -DateWindow $Run.DateWindow }
+            }
+            $output.Kept++
+            $record
+        })
+    } finally {
+        $reader.Dispose()
+    }
+}
+
+function Complete-HiveReading {
+    # Reads what one RECmd process wrote and judges the reading by it. The
+    # root key's row shows the hive was read only where RECmd takes the hive
+    # for the kind its file name says.
+    param([hashtable]$Run, [hashtable]$Reading)
+    $Reading.Output = New-ToolOutput -File $Reading.File -Reading 'not determined' -ToolRun $Reading.ToolRun `
+        -OutputFile (Get-PathInRunFolder -RunFolder $Run.Folder -Path $Reading.OutputPath)
+    $Run.ToolOutputs += $Reading.Output
+    Read-HiveOutput -Run $Run -Reading $Reading
+    $consoleLines = @()
+    if ($Reading.ToolRun.Outcome -ne 'not started') {
+        $consoleLines = @(foreach ($path in @($Reading.ToolRun.StandardOutputPath, $Reading.ToolRun.StandardErrorPath)) { [System.IO.File]::ReadAllLines($path) })
+    }
+    $console = ConvertFrom-HiveConsole -Lines $consoleLines -Patterns $HiveConsoleLines
+    $kind = $Reading.HivePath.Substring($Reading.HivePath.LastIndexOf('\') + 1)
+    $shownRead = @($Reading.Records | Where-Object { $_.Values['Category'] -ceq $HiveReadFact -and $_.Values['HiveType'] -eq $kind }).Count -gt 0
+    $state = Get-HiveState -Console $console -ShownRead $shownRead -Patterns $HiveConsoleLines
+    $Reading.Output.Reading = $state.Reading
+    $Reading.LogsApplied = $console.LogsApplied
+    $Reading.DataAfter = $console.Shown['data after the length in the header'] -gt 0
+    if (-not $Reading.Alone) { $Reading.Caveat = $state.Caveat }
+    $Reading.Problems = @(Get-HiveReadingProblem -Reading $Reading -Console $console -ShownRead $shownRead)
+}
+
+function Invoke-HiveReadingSet {
+    # Runs a set of readings side by side, then judges each. A reading whose
+    # hive could not be copied has no path to read, and keeps its problem.
+    param([hashtable]$Run, [hashtable[]]$Readings, [string]$BatchPath, [string]$ConsoleFolder)
+    $toRun = @($Readings | Where-Object { $null -ne $_.HivePath })
+    $waiting = New-Object System.Collections.Queue
+    foreach ($reading in $toRun) {
+        $reading.OutputPath = '{0}\native\RECmd\{1}.json' -f $Run.Folder, $reading.Name
+        $waiting.Enqueue($reading)
+    }
+    Invoke-WaitingHiveReading -Run $Run -Waiting $waiting -BatchPath $BatchPath -ConsoleFolder $ConsoleFolder
+    foreach ($reading in $toRun) { Complete-HiveReading -Run $Run -Reading $reading }
+}
+
+function Get-HiveValueKey {
+    # What makes a value the same in both readings of its hive: its key
+    # path, name, type, data and whether it was deleted, each text with its
+    # length before it, so that no two values share one. The key's last
+    # write time is not part of it: another value's change moves it. Pure.
+    param([hashtable]$Values)
+    $parts = foreach ($name in @('KeyPath', 'ValueName', 'ValueType', 'ValueData')) { '{0}:{1}' -f ([string]$Values[$name]).Length, $Values[$name] }
+    return (@($parts) + [string]$Values['Deleted']) -join ' '
+}
+
+function Join-HiveReading {
+    # A replayed hive's two readings made one: a value the same in both is
+    # the replayed reading's record, AlsoAt its place in the other; one in a
+    # single reading is kept with where it came from. Where a reading has a
+    # problem (-NoProblem $false), a value missing from it shows nothing, and
+    # where such a value came from is not determined. Pure.
+    param([object[]]$Replayed, [object[]]$Alone, [bool]$NoProblem, [hashtable]$Sources)
+    $onlyReplayed = $Sources['NotDetermined']
+    $onlyAlone = $Sources['NotDetermined']
+    if ($NoProblem) { $onlyReplayed = $Sources['Logs']; $onlyAlone = $Sources['BeforeLogs'] }
+    $unmatched = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($record in $Alone) {
+        $record.ValueSource = $onlyAlone
+        $key = Get-HiveValueKey -Values $record.Values
+        if (-not $unmatched.ContainsKey($key)) { $unmatched[$key] = New-Object System.Collections.Queue }
+        $unmatched[$key].Enqueue($record)
+    }
+    foreach ($record in $Replayed) {
+        $record.ValueSource = $onlyReplayed
+        $key = Get-HiveValueKey -Values $record.Values
+        if ($unmatched.ContainsKey($key) -and $unmatched[$key].Count -gt 0) {
+            $same = $unmatched[$key].Dequeue()
+            $same.ValueSource = $null
+            $record.ValueSource = $Sources['HiveFile']
+            $record.AlsoAt = @{ OutputFile = $same.OutputFile; Line = $same.Line }
+        }
+        $record
+    }
+    $Alone | Where-Object { $null -ne $_ -and $null -ne $_.ValueSource }
+}
+
+function Get-HiveRecord {
+    # One hive's records from its reading, and its second one where it has
+    # one, each with its ValueSource. Pure.
+    param([hashtable]$Reading, [hashtable]$SecondReading, [hashtable]$Sources)
+    if ($null -ne $SecondReading) {
+        $noProblem = $Reading.Problems.Count -eq 0 -and $SecondReading.Problems.Count -eq 0
+        return (Join-HiveReading -Replayed $Reading.Records -Alone $SecondReading.Records -NoProblem $noProblem -Sources $Sources)
+    }
+    $source = $Sources['NotDetermined']
+    if ($Reading.Problems.Count -eq 0) {
+        if ($Reading.Output.Reading -eq 'clean') { $source = $Sources['HiveFile'] }
+        elseif ($Reading.Output.Reading -eq 'unreplayed') { $source = $Sources['WithoutLogs'] }
+    }
+    foreach ($record in $Reading.Records) { $record.ValueSource = $source; $record }
+}
+
+function Write-PluginLibraryRecord {
+    # Records each plugin library RECmd loads, by name and SHA-256 (ADR
+    # 0009): a batch run opens every one whatever its entries say (the
+    # knowledge base at 1c513dcc, run, 2026.11.0).
+    param([string]$ProgramPath)
+    $folder = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($ProgramPath), 'Plugins')
+    $files = @()
+    if ([System.IO.Directory]::Exists($folder)) {
+        $files = [System.IO.Directory]::GetFiles($folder, 'RegistryPlugin.*.dll', [System.IO.SearchOption]::AllDirectories)
+        [Array]::Sort($files, [System.StringComparer]::OrdinalIgnoreCase)
+    }
+    $lines = @('{0} in {1}' -f (Format-Count $files.Count), $folder)
+    foreach ($file in $files) { $lines += '{0}: SHA-256 {1}' -f $file.Substring($folder.Length + 1), (Get-FileSha256 -Path $file) }
+    Write-RunLogField 'RECmd plugins' ($lines -join "`n")
+}
+
+function Write-HiveReadingRecord {
+    # The run log's lines for one reading of a hive: how it was read, the
+    # counts, and the first of its problems.
+    param([hashtable]$Reading)
+    $lines = @($Reading.File.InputPath)
+    if ($Reading.Alone) { $lines[0] += ' (the hive file alone)' }
+    if ($null -ne $Reading.Output) {
+        $lines += '{0}: {1} lines, {2} kept, {3} not read' -f $Reading.Output.OutputFile, (Format-Count $Reading.Output.Lines),
+            (Format-Count $Reading.Output.Kept), (Format-Count $Reading.Output.Problems.Count)
+        $how = 'read: {0}' -f $Reading.Output.Reading
+        if ($Reading.Output.Reading -eq 'clean') { $how = 'read: not dirty' }
+        if ($null -ne $Reading.LogsApplied) { $how += '; logs RECmd says it applied: {0}' -f $Reading.LogsApplied }
+        $lines += $how
+    }
+    if ($null -ne $Reading.Caveat) { $lines += 'caveat: {0}' -f $Reading.Caveat }
+    $problems = @($Reading.Problems)
+    if ($null -ne $Reading.Output) { $problems += @($Reading.Output.Problems | ForEach-Object { 'line {0}' -f $_ }) }
+    $lines += @($problems | Select-Object -First $HiveProblemsShown | ForEach-Object { 'problem: {0}' -f $_ })
+    if ($problems.Count -gt $HiveProblemsShown) { $lines += 'and {0} more' -f (Format-Count ($problems.Count - $HiveProblemsShown)) }
+    Write-RunLogField 'Hive' ($lines -join "`n")
+}
+
+function Invoke-HiveReading {
+    # The step 'reading the hives': each hive to read, whatever its name's
+    # count, through RECmd into $Run.HiveRecords. A hive RECmd replayed is
+    # then read again as the hive file alone, from a copy without its logs.
+    # Whether a hive is dirty is RECmd's to say, never noctuary's.
+    param([hashtable]$Run)
+    if (-not $Run.Tools.ContainsKey('RECmd')) { return }
+    $hives = @($Run.FilesToRead | Where-Object { $_.Role -eq 'hive' -and $null -ne $_.ReadPath })
+    if ($hives.Count -eq 0) { return }
+    if ($null -eq $Run.WorkingFolder) {
+        $Run.WorkingFolder = New-WorkingFolder -TempFolder ([System.IO.Path]::GetTempPath()) -StartUtc $Run.StartUtc -InputPath $Run.Intake.InputPath
+        Write-RunLogField 'Working folder' $Run.WorkingFolder
+    }
+    $consoleFolder = '{0}\RECmd-console' -f $Run.WorkingFolder
+    $filterFolder = '{0}\filters' -f $Run.Folder
+    foreach ($folder in @($consoleFolder, $filterFolder, ('{0}\native\RECmd' -f $Run.Folder))) { $null = [System.IO.Directory]::CreateDirectory($folder) }
+    $batchPath = '{0}\RECmd-host-facts.reb' -f $filterFolder
+    [System.IO.File]::WriteAllText($batchPath, (ConvertTo-HiveBatchText -Entries $HiveBatchEntries), (New-Object System.Text.UTF8Encoding -ArgumentList $false))
+    Write-PluginLibraryRecord -ProgramPath $Run.Tools['RECmd'].Path
+
+    $number = 0
+    $firstReadings = @(foreach ($hive in $hives) {
+        $number++
+        New-HiveReading -File $hive -Name ('{0}-{1}' -f $number, $hive.ReadPath.Substring($hive.ReadPath.LastIndexOf('\') + 1)) -Alone $false
+    })
+    $Run.HiveReadings = $firstReadings
+    Invoke-HiveReadingSet -Run $Run -Readings $firstReadings -BatchPath $batchPath -ConsoleFolder $consoleFolder
+
+    $secondReadings = @{}
+    foreach ($reading in $firstReadings) {
+        if ($reading.Output.Reading -ne 'replayed') { continue }
+        $second = New-HiveReading -File $reading.File -Name ($reading.Name + '-alone') -Alone $true
+        $second.HivePath = $null
+        $secondReadings[$reading.Name] = $second
+        $Run.HiveReadings += $second
+        try {
+            $second.HivePath = Copy-HiveAlone -HivePath $reading.HivePath -Folder ('{0}\{1}' -f (ConvertTo-ExtendedLengthPath $Run.WorkingFolder), $second.Name)
+        } catch {
+            if (Test-DiskFull -Exception $_.Exception) {
+                throw ("no space left in the working folder`n{0}`nfor {1}:`n{2}" -f $Run.WorkingFolder, $reading.File.InputPath, (Get-ErrorMessage $_.Exception))
+            }
+            $second.Problems = @('the hive file could not be copied: {0}' -f (Get-ErrorMessage $_.Exception))
+        }
+    }
+    if ($secondReadings.Count -gt 0) {
+        Invoke-HiveReadingSet -Run $Run -Readings @($secondReadings.Values) -BatchPath $batchPath -ConsoleFolder $consoleFolder
+    }
+
+    foreach ($reading in $firstReadings) {
+        $Run.HiveRecords += @(Get-HiveRecord -Reading $reading -SecondReading $secondReadings[$reading.Name] -Sources $HiveValueSources)
+    }
+    foreach ($reading in $Run.HiveReadings) {
+        Write-HiveReadingRecord -Reading $reading
+        $reading.Records = @()
+    }
+    $counts = @($Run.HiveRecords | Group-Object { $_.ValueSource } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
+    Write-RunLogField 'Registry values' ((@('{0} records' -f (Format-Count $Run.HiveRecords.Count)) + $counts) -join "`n")
+}

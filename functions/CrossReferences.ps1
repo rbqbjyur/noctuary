@@ -1,0 +1,323 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Functions of noctuary, read by noctuary.ps1; not a script to run.
+
+# Stage 2: 2-cross-references
+function Get-CrossReference {
+    # One cross-reference's entry for each row, $null where it has none: the
+    # record of another action, -Reference's RightKind, that the row's first
+    # record of its LeftKind leads to. The record stays no record of the row;
+    # the row takes the fields Brings names, and cites it. Paired by
+    # Find-PairedRecord, in one call for all rows: what ties nothing there,
+    # and a pair whose order cannot be told, give no entry. Records outside
+    # the date window count. Pure.
+    param($Rows, [hashtable]$Reference, $RecordsByKind, $IdentifierValues, [hashtable]$HostClock)
+    $entries = [System.Collections.Generic.List[object]]::new()
+    $seeds = [System.Collections.Generic.List[object]]::new()
+    $seedRows = [System.Collections.Generic.List[int]]::new()
+    foreach ($row in $Rows) {
+        foreach ($record in $row['Records']) {
+            if ($record['Kinds'] -ccontains $Reference['LeftKind']) {
+                $seeds.Add($record)
+                $seedRows.Add($entries.Count)
+                break
+            }
+        }
+        $entries.Add($null)
+    }
+    if ($seeds.Count -eq 0) { return ,$entries }
+
+    $candidates = [System.Collections.Generic.List[object]]::new()
+    if ($RecordsByKind.ContainsKey($Reference['RightKind'])) { $candidates = $RecordsByKind[$Reference['RightKind']] }
+    $paired = Find-PairedRecord -Seeds $seeds -Candidates $candidates -Rule $Reference -SeedSide 'left' `
+        -IdentifierValues $IdentifierValues -HostClock $HostClock
+    for ($i = 0; $i -lt $seeds.Count; $i++) {
+        $partners = $paired['Partners'][$i]
+        if ($null -eq $partners) { continue }
+        # The nearest first, where the pairing gives more than one.
+        $entries[$seedRows[$i]] = @{
+            Record = $partners[0]; RecordKind = $Reference['RightKind']
+            Via = $Reference['Via']; Brings = [string[]]$Reference['Brings']
+        }
+    }
+    return ,$entries
+}
+
+function Test-RecordEarlier {
+    # Whether one record is before another: every place the first's time can
+    # have is at or before every place of the second's, and where one place is
+    # both, the two are of one log and the record numbers say so. -One and
+    # -Other: @{ Record; First; Last }, the record and its first and last
+    # place. Pure.
+    param([hashtable]$One, [hashtable]$Other)
+    if ($One['Last'] -lt $Other['First']) { return $true }
+    if ($One['Last'] -gt $Other['First']) { return $false }
+    return [object]::ReferenceEquals($One['Record']['File'], $Other['Record']['File']) -and
+        $One['Record']['RecordNumber'] -ge 0 -and $One['Record']['RecordNumber'] -lt $Other['Record']['RecordNumber']
+}
+
+function New-PlacedRecord {
+    # A record with its first and last place on the host's clock, as
+    # Test-RecordEarlier takes it. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$Record, [hashtable]$HostClock)
+    $placed = @{ Record = $Record; First = [long]$Record['OrderTicks']; Last = [long]$Record['OrderTicks'] }
+    if ($HostClock['Several'].ContainsKey($Record['Id'])) {
+        $places = $HostClock['Several'][$Record['Id']]
+        $placed['First'] = $places[0]
+        $placed['Last'] = $places[$places.Length - 1]
+    }
+    return $placed
+}
+
+function Find-LatestBefore {
+    # Of -Candidates the latest before -Placed, all as New-PlacedRecord gives
+    # them; $null where there is none, and where it cannot be told which it
+    # is, or whether one of them is before it. Pure.
+    param($Candidates, [hashtable]$Placed)
+    $latest = $null
+    $unsure = [System.Collections.Generic.List[object]]::new()
+    foreach ($candidate in $Candidates) {
+        if ([object]::ReferenceEquals($candidate, $Placed)) { continue }
+        # What the places alone settle is settled here: a task changed and run
+        # a thousand times is a million pairs.
+        if ($candidate['First'] -gt $Placed['Last']) { continue }
+        if ($candidate['Last'] -ge $Placed['First'] -and -not (Test-RecordEarlier -One $candidate -Other $Placed)) {
+            if (Test-RecordEarlier -One $Placed -Other $candidate) { continue }
+            return $null
+        }
+        if ($null -eq $latest -or $latest['Last'] -lt $candidate['First']) { $latest = $candidate; continue }
+        if ($candidate['Last'] -lt $latest['First']) { continue }
+        if (Test-RecordEarlier -One $latest -Other $candidate) { $latest = $candidate }
+        elseif (-not (Test-RecordEarlier -One $candidate -Other $latest)) { $unsure.Add($candidate) }
+    }
+    foreach ($candidate in $unsure) {
+        if (-not (Test-RecordEarlier -One $candidate -Other $latest)) { return $null }
+    }
+    return $latest
+}
+
+function Find-CreatorStart {
+    # For each process start (a 4688), its creator's own start record: the
+    # nearest earlier 4688 of its boot span whose NewProcessId is the start's
+    # ProcessId, where its NewProcessName is the start's ParentProcessName,
+    # both as written. $null where there is none, where that one names another
+    # image (a process ID is one process's at a time, so an older one had
+    # ended) or no one image, and where it cannot be told which is the nearest
+    # earlier one. A field left out, empty or repeated (a string[]) is no
+    # value: a start's finds no creator, and a record whose NewProcessId is
+    # none is nobody's creator. The knowledge base holds this record only in
+    # words, as a condition of the role of a 4688's Subject, never as a tie
+    # (inferred: two lab runs on Windows 11 25H2). A record with no time is
+    # neither a start to look for nor a creator. A List[object], an entry for
+    # each of -Starts in their order. Pure.
+    param($Starts, [hashtable]$HostClock)
+
+    # Each record with its places, and under its span and process ID the
+    # records of a process that can be some start's creator.
+    $placed = [System.Collections.Generic.List[object]]::new()
+    $startsByProcess = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    foreach ($record in $Starts) {
+        $entry = New-PlacedRecord -Record $record -HostClock $HostClock
+        $placed.Add($entry)
+        $fields = $record['Fields']
+        if ($record['BootSpan'] -lt 0 -or $entry['First'] -lt 0) { continue }
+        if ($fields['NewProcessId'] -isnot [string] -or $fields['NewProcessId'] -ceq '') { continue }
+        $key = $record['BootSpan'], $fields['NewProcessId'] -join "`n"
+        if (-not $startsByProcess.ContainsKey($key)) { $startsByProcess[$key] = [System.Collections.Generic.List[object]]::new() }
+        $startsByProcess[$key].Add($entry)
+    }
+
+    $creators = [System.Collections.Generic.List[object]]::new()
+    foreach ($start in $placed) {
+        $creator = $null
+        $record = $start['Record']
+        $fields = $record['Fields']
+        $key = $record['BootSpan'], $fields['ProcessId'] -join "`n"
+        $creatorImage = $fields['ParentProcessName']
+        if ($fields['ProcessId'] -is [string] -and $creatorImage -is [string] -and $creatorImage -cne '' -and
+            $start['First'] -ge 0 -and $startsByProcess.ContainsKey($key)) {
+            $nearest = Find-LatestBefore -Candidates $startsByProcess[$key] -Placed $start
+            if ($null -ne $nearest) {
+                $image = $nearest['Record']['Fields']['NewProcessName']
+                if ($image -is [string] -and $image -ceq $creatorImage) { $creator = $nearest['Record'] }
+            }
+        }
+        $creators.Add($creator)
+    }
+    return ,$creators
+}
+
+function Find-TaskChange {
+    # For each row of a task's run, the entry of CrossReferences that says
+    # whose the version that ran is (ADR 0011): of the task's creation or last
+    # change before the run began, the record that names who made it, bringing
+    # its Subject, else the record that dates it, bringing nothing. The task
+    # is the one of the same TaskName, as written, with no deletion of that
+    # name since (inferred, the knowledge base; who acted is a 4698's or 4702's
+    # Subject, never the account a 106 or 140 names). A change that only a 106
+    # or 140 shows takes the 4698 or 4702 of its task at most -BesideSeconds
+    # away, before the run and with no deletion between: one registration can
+    # write a 106 and a 140, or a record too far for its join rule. $null for
+    # a run with no TaskScheduler 100, for one with no such change, and where
+    # the order cannot be told, as where one of the task's changes or
+    # deletions has no time that can be read. ChangedBy, on the entry: the
+    # record that dates the change, its first, where Record says who made it.
+    # UpdateAlone: whether the change is an update, with no creation of the task
+    # at most -BesideSeconds before it that no deletion followed.
+    # -Occurrences: over all records, by action. A List[object], an entry a
+    # row. Pure.
+    param($Rows, $Occurrences, [int]$BesideSeconds, [hashtable]$HostClock)
+    $byTask = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    $notPlaced = [System.Collections.Generic.HashSet[string]]::new() # the tasks with a change of no known time
+    foreach ($action in 'scheduled task created', 'scheduled task updated', 'scheduled task deleted') {
+        if (-not $Occurrences.ContainsKey($action)) { continue }
+        foreach ($occurrence in $Occurrences[$action]) {
+            # The act came by the first of its records to be written.
+            $first = $null
+            $naming = $null
+            foreach ($record in $occurrence['Records']) {
+                if ($record['OrderTicks'] -ge 0 -and ($null -eq $first -or $record['OrderTicks'] -lt $first['OrderTicks'])) { $first = $record }
+                if ($null -eq $naming -and ($record['Kinds'] -ccontains 'Security 4698' -or $record['Kinds'] -ccontains 'Security 4702')) { $naming = $record }
+            }
+            $dated = $null -ne $first
+            if (-not $dated) { $first = $occurrence['Records'][0] }
+            $task = $first['Fields']['TaskName']
+            if ($task -isnot [string] -or $task -ceq '') { continue }
+            if (-not $dated) { $null = $notPlaced.Add($task); continue }
+            $entry = New-PlacedRecord -Record $first -HostClock $HostClock
+            $entry['Naming'] = $naming
+            $entry['Deleted'] = $action -ceq 'scheduled task deleted'
+            $entry['Created'] = $action -ceq 'scheduled task created'
+            $entry['Updated'] = $action -ceq 'scheduled task updated'
+            if (-not $byTask.ContainsKey($task)) { $byTask[$task] = [System.Collections.Generic.List[object]]::new() }
+            $byTask[$task].Add($entry)
+        }
+    }
+
+    $entries = [System.Collections.Generic.List[object]]::new()
+    foreach ($row in $Rows) {
+        $entries.Add($null)
+        if ($byTask.Count -eq 0) { continue }
+        $start = $null
+        foreach ($record in $row['Records']) { if ($null -eq $start -and $record['Kinds'] -ccontains 'TaskScheduler 100') { $start = $record } }
+        if ($null -eq $start -or $start['OrderTicks'] -lt 0) { continue }
+        $task = $start['Fields']['TaskName']
+        if ($task -isnot [string] -or -not $byTask.ContainsKey($task) -or $notPlaced.Contains($task)) { continue }
+        $began = New-PlacedRecord -Record $start -HostClock $HostClock
+        $change = Find-LatestBefore -Candidates $byTask[$task] -Placed $began
+        if ($null -eq $change -or $change['Deleted']) { continue }
+
+        $naming = $change['Naming']
+        if ($null -eq $naming) {
+            $nearest = $BesideSeconds * [TimeSpan]::TicksPerSecond + 1
+            foreach ($other in $byTask[$task]) {
+                $apart = [Math]::Abs($other['First'] - $change['First'])
+                if ($null -eq $other['Naming'] -or $apart -ge $nearest -or -not (Test-RecordEarlier -One $other -Other $began)) { continue }
+                $from = [Math]::Min($other['First'], $change['First'])
+                $deletedBetween = $false
+                foreach ($gone in $byTask[$task]) {
+                    if ($gone['Deleted'] -and $gone['First'] -ge $from -and $gone['First'] -le $from + $apart) { $deletedBetween = $true }
+                }
+                if ($deletedBetween) { continue }
+                $nearest = $apart
+                $naming = $other['Naming']
+            }
+        }
+        $updateAlone = $change['Updated']
+        if ($updateAlone) {
+            $created = [long]-1
+            $deleted = [long]-1
+            foreach ($other in $byTask[$task]) {
+                if ($other['First'] -gt $change['First']) { continue }
+                if ($other['Created']) { $created = [Math]::Max($created, $other['First']) }
+                if ($other['Deleted']) { $deleted = [Math]::Max($deleted, $other['First']) }
+            }
+            $updateAlone = $created -lt 0 -or $deleted -ge $created -or $change['First'] - $created -gt $BesideSeconds * [TimeSpan]::TicksPerSecond
+        }
+        $entry = @{
+            Record = $change['Record']; RecordKind = $change['Record']['Kinds'][0]; Via = $TaskChangeVia; Brings = $NoStrings
+            ChangedBy = $change['Record']; UpdateAlone = $updateAlone
+        }
+        if ($null -ne $naming) {
+            $entry['Record'] = $naming
+            $entry['RecordKind'] = $naming['Kinds'][0]
+            $entry['Brings'] = [string[]]@('SubjectUserSid', 'SubjectUserName', 'SubjectDomainName', 'SubjectLogonId')
+        }
+        $entries[$entries.Count - 1] = $entry
+    }
+    return ,$entries
+}
+
+function Add-RowCrossReference {
+    # Puts one entry of CrossReferences on a row, with its caveat where the
+    # record it cites is outside the date window.
+    param([hashtable]$Row, [hashtable]$Entry)
+    $Row['CrossReferences'] = [object[]]($Row['CrossReferences'] + $Entry)
+    if ($Entry['Record']['Placement'] -ceq 'Outside') {
+        Add-RowCaveat -Row $Row -Caveat 'record: outside the date window, used for {}'.Replace('{}', $Entry['Via'])
+    }
+}
+
+function Invoke-CrossReference {
+    # The step 'taking values from other actions': on each row the entries of
+    # $CrossReferences, on a task's run then the task's creation or last
+    # change, and for each 4688 a row holds the creator's own start record,
+    # which brings no value: it is there to be tested and cited.
+    param([hashtable]$Run)
+    $rows = $Run['Rows']
+    if ($rows.Count -eq 0) { return }
+    $identifierRows = Group-TableRow -Rows $IdentifierValues -Field 'Identifier'
+    $logLines = [System.Collections.Generic.List[string]]::new()
+    foreach ($reference in $CrossReferences) {
+        $entries = Get-CrossReference -Rows $rows -Reference $reference -RecordsByKind $Run['RecordsByKind'] `
+            -IdentifierValues $identifierRows -HostClock $Run['HostClock']
+        $rowCount = 0
+        for ($i = 0; $i -lt $rows.Count; $i++) {
+            if ($null -eq $entries[$i]) { continue }
+            Add-RowCrossReference -Row $rows[$i] -Entry $entries[$i]
+            $rowCount++
+        }
+        $logLines.Add(('{0}, rows: {1}' -f $reference['Name'], $rowCount))
+    }
+
+    # As far apart as one act's own records are tied.
+    $besideSeconds = 0
+    foreach ($rule in $JoinRules) {
+        if ($rule['Action'] -cin 'scheduled task created', 'scheduled task updated') { $besideSeconds = [Math]::Max($besideSeconds, $rule['WindowSeconds']) }
+    }
+    $rowCount = 0
+    if ($null -ne $Run['SpanOccurrences']) {
+        $entries = Find-TaskChange -Rows $rows -Occurrences $Run['SpanOccurrences'] -BesideSeconds $besideSeconds -HostClock $Run['HostClock']
+        for ($i = 0; $i -lt $rows.Count; $i++) {
+            if ($null -eq $entries[$i]) { continue }
+            Add-RowCrossReference -Row $rows[$i] -Entry $entries[$i]
+            $rowCount++
+        }
+    }
+    $logLines.Add(('task''s creation or last change, rows: {0}' -f $rowCount))
+
+    $starts = [System.Collections.Generic.List[object]]::new()
+    if ($Run['RecordsByKind'].ContainsKey('Security 4688')) { $starts = $Run['RecordsByKind']['Security 4688'] }
+    $creators = Find-CreatorStart -Starts $starts -HostClock $Run['HostClock']
+    $creatorById = [System.Collections.Generic.Dictionary[int, object]]::new()
+    for ($i = 0; $i -lt $starts.Count; $i++) {
+        if ($null -ne $creators[$i]) { $creatorById[$starts[$i]['Id']] = $creators[$i] }
+    }
+    $rowCount = 0
+    foreach ($row in $rows) {
+        $cited = $false
+        foreach ($record in $row['Records']) {
+            if (-not $creatorById.ContainsKey($record['Id'])) { continue }
+            Add-RowCrossReference -Row $row -Entry @{
+                Record = $creatorById[$record['Id']]; RecordKind = 'Security 4688'; Via = 'creator'; Brings = $NoStrings
+            }
+            $cited = $true
+        }
+        if ($cited) { $rowCount++ }
+    }
+    $logLines.Add(('creator''s start record, rows: {0}' -f $rowCount))
+    Write-RunLogField 'Cross-refs' ($logLines -join "`n")
+}

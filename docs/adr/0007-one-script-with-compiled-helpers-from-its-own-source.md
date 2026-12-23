@@ -3,7 +3,7 @@ status: accepted
 date: 2026-12-02
 ---
 
-# One script, with compiled helpers from its own source
+# One script to start, with compiled helpers from its own source
 
 ## Context and Problem Statement
 
@@ -26,7 +26,12 @@ compiles C#.
 ## Considered Options
 
 - Where the code and tables live: one script; a script with data
-  files beside it; a script with a module beside it.
+  files beside it; a script with a module beside it; a script with its
+  functions and its data in files beside it, which it reads and parses
+  itself (added 2026-12-23).
+- How those files are held to account (added 2026-12-23): the script
+  holds the SHA-256 of each; a list of them kept in the source; a list
+  made when the files are put together.
 - The form of the tables in the script: PowerShell literals; CSV text
   read at load.
 - Work PowerShell falls short on: PowerShell only; C# compiled at run
@@ -38,21 +43,28 @@ compiles C#.
 
 ## Decision Outcome
 
-Chosen option: one script, `noctuary.ps1`, with two files beside it: its
-knowledge tables, as PowerShell literals, and the indicators and the
-detection rules, read as data (amended 2026-12-23: the knowledge tables
-were in the script; amended 2026-12-22: every table was);
+Chosen option: one script to start, `noctuary.ps1`, with files beside it:
+most of its functions, a file for each part of the work; its knowledge
+tables, as PowerShell literals; the indicators and the detection rules,
+read as data; and a file list that names each of these and the script
+with its SHA-256, made when the files are put together (amended
+2026-12-23: the functions and the knowledge tables were in the script,
+which held the SHA-256 of the rules file; amended 2026-12-22: every table
+was in the script);
 C# compiled at run time with Add-Type from source kept in
-the script, only where a measurement shows PowerShell falls short;
+those files, only where a measurement shows PowerShell falls short;
 every helper built at the start of a run unless the same source is
 already loaded, a failure stopping the run, with no PowerShell
-fallback. Because the script holds the SHA-256 of the two files, so that
-it stays the one thing to hash and to start, while the knowledge, which
-changes without the code and the code without it, is read and reviewed
-apart (amended 2026-12-23: it read "because one file is one thing to
-hash, publish and read, with the knowledge beside the code that uses it,
-where data files would each need checking against a list only the script
-could hold"); because the rules, as literals, keep a script from loading
+fallback. Because an examiner still starts one script, and one hash, the
+file list's, still stands for everything a run was made of, while each
+part of the work, and the knowledge, is read, changed and reviewed in a
+file of its own (amended 2026-12-23: it read "because one file is one
+thing to hash, publish and read, with the knowledge beside the code that
+uses it, where data files would each need checking against a list only the
+script could hold"); because hashes held in the source, in the script or
+in a list, would have to change with every change to any file, and two
+changes made side by side would collide there (added 2026-12-23);
+because the rules, as literals, keep a script from loading
 (Consequences), so that they are a file of data (added 2026-12-22);
 because literals hold the tables' types
 and nesting (a noise rule's
@@ -61,7 +73,7 @@ analyser's own; because a CRC-32 in PowerShell was far too slow for a
 collection's zip, and a PowerShell class could not be made to serve as
 a stream over a split zip's zip parts in the form tried, where a
 compiled one read them with nothing written to disk; because source in
-the script is read in the same diff as the rest of the code, where a
+those files is read in the same diff as the rest of the code, where a
 library would be a binary no diff shows; and because a failure found
 at the start costs the examiner nothing, while two code paths would
 each need testing.
@@ -77,13 +89,31 @@ Windows 11 with Windows PowerShell 5.1:
 | Compiled stream over a 4.25 GiB split zip | 15.952 s, its compile included; nothing written to disk |
 | Compiled JSON reader that parses every line, against PowerShell's | 12.6 % faster (9.8 % with its compile) |
 
-- A run reads three files of its own: the script, and beside it the
-  knowledge file and the rules file (amended 2026-12-23: the knowledge
-  file is new; amended 2026-12-22: the script was the only one). The
-  script holds the SHA-256 of each and compares it before anything of the
-  file is used; a file that is missing, or is another, stops the run
-  before any input is read. The README, licence and third-party notices
-  ship beside them and are never read.
+- A run reads its own files and no others of noctuary's: the script, the
+  file list, the files of functions, the knowledge file and the rules
+  file (amended 2026-12-23: the script and the rules file; amended
+  2026-12-22: the script alone). The script's own SHA-256 is compared
+  with the file list's as the run starts; each other file is read once,
+  and compared before anything of it is used. A list or a file that is
+  missing, or a file that is another, stops the run before any input is
+  read. The README, licence and third-party notices ship beside them and
+  are never read.
+- The file list, `noctuary-files.sha256`, is in the form sha256sum writes
+  and checks. A release ships with its list; in a clone,
+  `build/Write-FileList.ps1` makes one. The list shows that the files are
+  those it was made from, not who made it: someone who can change a file
+  can make the list again. What settles that is the list's own SHA-256,
+  which `run.log` records, against the one published with the release.
+  (Added 2026-12-23.)
+- The files of functions, `functions/<part>.ps1`, hold function
+  definitions, the few values only those functions use, and the helpers'
+  source. The files loaded are the ones the list names, in its order: one
+  in the folder that the list does not name is not read. What a run needs
+  before its files are read, and to end, stays in the script, so that a run
+  with a file missing still ends STOPPED with the reason. (Added
+  2026-12-23.)
+- In the other decision records, "the script" means these files together,
+  except where one is named. (Added 2026-12-23.)
 - The rules file, `noctuary-rules.json`, holds the indicators, their
   tests and the detection rules most were converted from, as plain JSON,
   a row a line. It is read as data and nothing in it is ever run.
@@ -91,9 +121,10 @@ Windows 11 with Windows PowerShell 5.1:
   events mean and how they are joined, named, rated and dropped as noise:
   assignments of literals, and the comments that say what each field is
   and what each row rests on, which JSON would lose. The project's tests
-  refuse anything else in it. The script reads the file once, hashes those
-  bytes, and has PowerShell parse and run those same bytes; it never
-  starts the file by its path. (Added 2026-12-23.)
+  refuse anything else in it. (Added 2026-12-23.)
+- The script reads each `.ps1` file beside it once, hashes those bytes, and
+  has PowerShell parse and run those same bytes; it never starts one by its
+  path. (Added 2026-12-23.)
 - The tools, and what they ship (maps, batch files), come from the
   analysis machine or a tools folder.
 - Each filter a run uses is defined in the script: given on the tool's
@@ -109,7 +140,7 @@ Windows 11 with Windows PowerShell 5.1:
   beside it are not checked for this at a run (amended 2026-12-23: they
   were, about 2 s of the 10 before a run's first question for the rules
   file's, estimated): each file is used only
-  with the SHA-256 the script holds, so its rows are those the project's
+  with the SHA-256 the file list gives, so its rows are those the project's
   tests checked. That test runs on Windows PowerShell 5.1 on every build
   whose script, knowledge file or rules file changed, the release's among
   them, since the hash does not show a change on the script's side. Every
@@ -147,12 +178,12 @@ Windows 11 with Windows PowerShell 5.1:
   has not been measured.
 - A run whose helpers can't be compiled, or whose PowerShell language
   mode is not FullLanguage, stops with the cause named.
-- Each run records the script's own SHA-256 beside its version. With
-  the helpers' source in the script, their type names tied to it, and
-  the SHA-256 of the two files held in it, that hash identifies the code
-  and the knowledge a run used. The run log names each of the two with its
-  SHA-256 too (amended 2026-12-23: the knowledge file is new; amended
-  2026-12-22).
+- Each run records the script's own SHA-256 beside its version, and the
+  file list's. The list names every file of code and knowledge the run
+  read, and the helpers' type names are tied to their source, so the list's
+  hash identifies the code and the knowledge a run used (amended
+  2026-12-23: the script's did, holding the rules file's). The run log
+  names the knowledge file and the rules file with their SHA-256 too.
 
 ### Consequences
 
@@ -172,20 +203,20 @@ Windows 11 with Windows PowerShell 5.1:
   encoded, split or reordered to pass a security product: a character
   outside printable ASCII in a value that is compared, such as a wide
   space, is written `\uXXXX`, and marked so, for a reader to see it. The
-  script and the rules file are released, and replaced, together, and so
-  is the knowledge file since it is apart. (Added 2026-12-22; amended
+  files are released, and replaced, together. (Added 2026-12-22; amended
   2026-12-23.)
-- The knowledge file is parsed from the bytes that were hashed, never
-  started by its path, because of what an examiner would meet. Windows
-  marks files unpacked from a downloaded archive as from the internet.
-  With the script unblocked, PowerShell's RemoteSigned policy still
-  refused a second script started by its path, and Unrestricted asked
-  about each one again; parsed by the script, the file is neither refused
-  nor asked about. On the same kind of machine as above, with Defender on,
-  a run got to its command line no later than with every table in the
-  script (a median of 5.0 s against 5.8 s, three starts each, part of the
-  difference the check of the tables' shape), and there was no detection.
-  As JSON it was no faster. (Added 2026-12-23.)
+- The files of functions and the knowledge file are parsed from the bytes
+  that were hashed, never started by their paths, because of what an
+  examiner would meet. Windows marks files unpacked from a downloaded
+  archive as from the internet. With the script unblocked, PowerShell's
+  RemoteSigned policy still refused a second script started by its path,
+  and Unrestricted asked about each one again; parsed by the script, a file
+  is neither refused nor asked about. On the same kind of machine as above,
+  with Defender on, this layout got to its command line no later than the
+  one script with its rules file (a median of 5.7 s against 6.9 s, six
+  starts each, part of the difference the check of the tables' shape), and
+  there was no detection. The knowledge as JSON was no faster.
+  (Added 2026-12-23.)
 - An analysis machine whose security product blocks the compiler, or
   that enforces a constrained language mode, stops every run until the
   examiner allows it; the analyser does not run in a reduced form.
@@ -193,7 +224,7 @@ Windows 11 with Windows PowerShell 5.1:
   Microsoft Defender on, 2.0.0's helpers compiled in 0.8 s with no
   detection (amended 2026-12-23: both were still to be measured); a
   block or a slow compile elsewhere reopens this decision.
-- The script is long, and its tables, the knowledge file's among them,
+- The code is long, and its tables, the knowledge file's among them,
   are read in PowerShell's syntax;
   the project's own checks read that syntax rather than the analyser
   being shaped around them.

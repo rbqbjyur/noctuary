@@ -326,10 +326,14 @@ Questions and bug reports go in [GitHub
 issues](https://github.com/rbqbjyur/noctuary/issues); pull requests are welcome.
 Please leave case data out of both.
 
-- `noctuary.ps1` is laid out as CONFIG, FUNCTIONS and MAIN. Events, joins,
-  descriptors and noise rules are tables in `noctuary-knowledge.ps1`, each with
-  its fields described above it. The script holds that file's SHA-256, so a
-  change to a table needs the new one in `$KnowledgeFile`.
+- `noctuary.ps1` holds CONFIG, MAIN and what a run needs to start and to end.
+  The other functions are in `functions\`, a file for each part of the work.
+  Events, joins, descriptors and noise rules are tables in
+  `noctuary-knowledge.ps1`, each with its fields described above it.
+- A run checks these files against `noctuary-files.sha256`, which a clone does
+  not have. `build\Write-FileList.ps1` makes it: run it once, and again after
+  each change to one of the files. A file added to `functions\` is loaded once
+  it is in the list.
 - The reasons behind the design are in [docs/adr](docs/adr), and the terms in
   [GLOSSARY.md](GLOSSARY.md).
 - The Timeline Explorer plugin is built by `timeline-explorer/build.sh`.

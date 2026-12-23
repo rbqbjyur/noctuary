@@ -76,10 +76,11 @@ learned from, while what is copied from a work keeps that work's.
   knowledge base. The snapshot is taken again whenever the knowledge
   base announces a change to a subject it holds, and before each
   release.
-- The script and the knowledge file are each saved as ASCII with no byte
-  order mark as long as they hold no other character; else the script as
-  UTF-8 with one, the knowledge file as UTF-8 without, since the script
-  reads it as that (amended 2026-12-23: the script alone; amended
+- The script, its files of functions and the knowledge file are each saved
+  as ASCII with no byte order mark as long as they hold no other
+  character; else the script as UTF-8 with one, the others as UTF-8
+  without, since the script reads them as that (amended 2026-12-23: the
+  script alone; amended
   2026-12-22: it read "as UTF-8 with a byte order mark"). The knowledge
   they keep is in the analyser's own form and words wherever that
   serves the analyser better, carrying the knowledge base's meaning

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#Requires -Version 5.1
+
+<#
+.SYNOPSIS
+    Makes noctuary's file list, noctuary-files.sha256, beside noctuary.ps1.
+.DESCRIPTION
+    The list names every file a run reads with its SHA-256, in the form
+    sha256sum writes: noctuary.ps1, noctuary-knowledge.ps1,
+    noctuary-rules.json and each .ps1 file in functions\. noctuary.ps1 reads
+    it at each start and stops where a file is missing or another.
+
+    A release holds its list. A clone does not: run this once, and again
+    after any change to one of the files. A list already there is replaced.
+.PARAMETER Folder
+    The folder noctuary.ps1 stands in. Default: the one above this script's.
+.EXAMPLE
+    powershell.exe -File .\build\Write-FileList.ps1
+#>
+[CmdletBinding()]
+param([string]$Folder = (Split-Path -Parent $PSScriptRoot))
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 2.0
+
+# In an order no machine's language changes, so that the same files give the
+# same list everywhere.
+$names = [string[]]@(Get-ChildItem -LiteralPath (Join-Path $Folder 'functions') -Filter '*.ps1' -File | ForEach-Object { 'functions/' + $_.Name })
+[Array]::Sort($names, [StringComparer]::Ordinal)
+$names += 'noctuary-knowledge.ps1', 'noctuary-rules.json', 'noctuary.ps1'
+
+$lines = foreach ($name in $names) {
+    (Get-FileHash -LiteralPath (Join-Path $Folder $name) -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name
+}
+$path = Join-Path (Resolve-Path -LiteralPath $Folder).ProviderPath 'noctuary-files.sha256'
+[System.IO.File]::WriteAllText($path, ($lines -join "`n") + "`n")
+'{0}: {1} files' -f $path, $names.Count
