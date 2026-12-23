@@ -178,8 +178,14 @@ inside it, as the analyst's own retrieval.
 - An event log is held to the same sign, compared first, and to two of
   its own: a header counting more chunks than it holds with their
   signature, and a length other than 4,096 bytes plus n chunks of 64 KiB,
-  n a multiple of 16 or one more than such a multiple. A log copied
-  while it was
+  n a multiple of 16 or one more than such a multiple. The length is no
+  sign where the header shows the log whole: it counts every block of the
+  file, each a chunk with its signature, and is not marked in use, or its
+  first chunk's number is above its last's, so that the log had wrapped at
+  its maximum size, which can be any number of chunks (the knowledge base,
+  inferred, at `36379644`; amended 2026-12-23: a whole log that had
+  wrapped was said to be perhaps cut, in four collections of ten). A log
+  copied while it was
   written to can show neither, so where the collection records no size
   such a cut can go unseen (the knowledge base, inferred, at
   `c2d47083`). The gap a cut can leave in a log's record identifiers is
