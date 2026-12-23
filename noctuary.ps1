@@ -1844,6 +1844,8 @@ $FieldLabels = @(
     @{ Label = 'Authentication package'; Field = 'AuthenticationPackageName'; RecordKinds = @('Security 4624', 'Security 4625') }
     @{ Label = 'Authentication failure message'; Field = 'authFailureMessage'; RecordKinds = @('WinRM 161') }
     @{ Label = 'Host last known running'; Field = 'Binary'; RecordKinds = @('EventLog 6008') }
+    @{ Label = 'Two GUIDs, as bytes'; Field = 'Binary'; RecordKinds = @('MsiInstaller 1022') }
+    @{ Label = 'Boot type'; Field = 'BootType'; RecordKinds = @('Kernel-Boot 27') }
     @{ Label = 'Host last known running, the host''s local time'; Field = 'Data'; RecordKinds = @('EventLog 6008') }
     @{ Label = 'Boot mode'; Field = 'BootMode'; RecordKinds = @('Kernel-General 12') }
     @{ Label = 'Wireless network type'; Field = 'BSSType'; RecordKinds = @(
@@ -1917,6 +1919,9 @@ $FieldLabels = @(
     ) }
     @{ Label = 'Domain connected to'; Field = 'DomainName'; RecordKinds = @('RDPClient 1027') }
     @{ Label = 'Active Directory domain'; Field = 'DSName'; RecordKinds = @('Security 5141') }
+    @{ Label = 'PowerShell engine version'; Field = 'EngineVersion'; RecordKinds = @(
+        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
     @{ Label = 'Error code'; Field = 'Error Code'; RecordKinds = @(
         'Defender 1005', 'Defender 1008', 'Defender 1010', 'Defender 1118', 'Defender 1119', 'Defender 2001', 'Defender 2003', 'Defender 2004'
         'Defender 3002'
@@ -1966,7 +1971,13 @@ $FieldLabels = @(
     @{ Label = 'Host application'; Field = 'HostApplication'; RecordKinds = @(
         'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
+    @{ Label = 'PowerShell host ID'; Field = 'HostId'; RecordKinds = @(
+        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
     @{ Label = 'PowerShell host'; Field = 'HostName'; RecordKinds = @(
+        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
+    @{ Label = 'PowerShell host version'; Field = 'HostVersion'; RecordKinds = @(
         'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'New process path'; Field = 'Image'; RecordKinds = @('Sysmon 1') }
@@ -2016,6 +2027,7 @@ $FieldLabels = @(
     @{ Label = 'Logon type'; Field = 'LogonType'; RecordKinds = @('Security 4624', 'Security 4625', 'Security 4634') }
     @{ Label = 'Major version'; Field = 'MajorVersion'; RecordKinds = @('Kernel-General 12') }
     @{ Label = 'Integrity level SID'; Field = 'MandatoryLabel'; RecordKinds = @('Security 4688') }
+    @{ Label = 'Manufacturer'; Field = 'Manufacturer'; RecordKinds = @('MsiInstaller 1033') }
     @{ Label = 'Master key ID'; Field = 'MasterKeyId'; RecordKinds = @('Security 4692', 'Security 4693', 'Security 4694', 'Security 4695') }
     @{ Label = 'Max runspaces given'; Field = 'MaxRunspaces'; RecordKinds = @('PowerShell 8194') }
     @{ Label = 'Added member'; Field = 'MemberName'; RecordKinds = @(
@@ -2033,6 +2045,7 @@ $FieldLabels = @(
     @{ Label = 'Removed member SID'; Field = 'MemberSid'; RecordKinds = @(
         'Security 4729', 'Security 4733', 'Security 4747', 'Security 4752', 'Security 4757', 'Security 4762'
     ) }
+    @{ Label = 'Installer message'; Field = 'Message'; RecordKinds = @('MsiInstaller 11707') }
     @{ Label = 'Script block part number'; Field = 'MessageNumber'; RecordKinds = @('PowerShell 4104') }
     @{ Label = 'Script block part count'; Field = 'MessageTotal'; RecordKinds = @('PowerShell 4104') }
     @{ Label = 'Minor version'; Field = 'MinorVersion'; RecordKinds = @('Kernel-General 12') }
@@ -2041,10 +2054,12 @@ $FieldLabels = @(
     @{ Label = 'New configuration value'; Field = 'New Value'; RecordKinds = @('Defender 5007') }
     @{ Label = 'New time zone bias'; Field = 'NewBias'; RecordKinds = @('Kernel-General 22') }
     @{ Label = 'New date'; Field = 'NewDate'; RecordKinds = @('Security 4616') }
+    @{ Label = 'New engine state'; Field = 'NewEngineState'; RecordKinds = @('Windows PowerShell 400', 'Windows PowerShell 403') }
     @{ Label = 'New user limit'; Field = 'NewMaxUsers'; RecordKinds = @('Security 5143') }
     @{ Label = 'New registry path'; Field = 'NewName'; RecordKinds = @('Sysmon 14') }
     @{ Label = 'New object DN'; Field = 'NewObjectDN'; RecordKinds = @('Security 5138', 'Security 5139') }
     @{ Label = 'New process path'; Field = 'NewProcessName'; RecordKinds = @('Security 4688') }
+    @{ Label = 'New provider state'; Field = 'NewProviderState'; RecordKinds = @('Windows PowerShell 600') }
     @{ Label = 'New share comment'; Field = 'NewRemark'; RecordKinds = @('Security 5143') }
     @{ Label = 'New security descriptor'; Field = 'NewSd'; RecordKinds = @('Security 4670') }
     @{ Label = 'New security descriptor'; Field = 'NewSD'; RecordKinds = @('Security 5143') }
@@ -2127,12 +2142,16 @@ $FieldLabels = @(
     @{ Label = 'Threat location'; Field = 'Path Found'; RecordKinds = @('Defender 1006', 'Defender 1008', 'Defender 1015') }
     @{ Label = 'Command invocations'; Field = 'Payload'; RecordKinds = @('PowerShell 4103') }
     @{ Label = 'Radio type'; Field = 'PHYType'; RecordKinds = @('WLAN-AutoConfig 8001') }
+    @{ Label = 'Pipeline ID'; Field = 'PipelineId'; RecordKinds = @(
+        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
     @{ Label = 'Pipe name'; Field = 'PipeName'; RecordKinds = @('Sysmon 17', 'Sysmon 18') }
     @{ Label = 'Power button timestamp'; Field = 'PowerButtonTimestamp'; RecordKinds = @('Kernel-Power 41') }
     @{ Label = 'Pre-authentication type'; Field = 'PreAuthType'; RecordKinds = @('Security 4771') }
     @{ Label = 'Old engine version'; Field = 'Previous Engine Version'; RecordKinds = @('Defender 2003') }
     @{ Label = 'Old creation time'; Field = 'PreviousCreationUtcTime'; RecordKinds = @('Sysmon 2') }
     @{ Label = 'Old date'; Field = 'PreviousDate'; RecordKinds = @('Security 4616') }
+    @{ Label = 'Previous engine state'; Field = 'PreviousEngineState'; RecordKinds = @('Windows PowerShell 400', 'Windows PowerShell 403') }
     @{ Label = 'Clock before the change'; Field = 'PreviousTime'; RecordKinds = @('Security 4616') }
     @{ Label = 'Primary group RID'; Field = 'PrimaryGroupId'; RecordKinds = @('Security 4720', 'Security 4741') }
     @{ Label = 'Privileges requested'; Field = 'PrivilegeList'; RecordKinds = @('Security 4673', 'Security 4674') }
@@ -2151,6 +2170,7 @@ $FieldLabels = @(
         'Kernel-General 1', 'Security 4616', 'Security 4624', 'Security 4648', 'Security 4656', 'Security 4657', 'Security 4658', 'Security 4660'
         'Security 4663', 'Security 4670', 'Security 4673', 'Security 4674', 'Security 4689'
     ) }
+    @{ Label = 'Product'; Field = 'Product'; RecordKinds = @('MsiInstaller 1022', 'MsiInstaller 1033', 'MsiInstaller 11707') }
     @{ Label = 'Product name'; Field = 'Product Name'; RecordKinds = @('Defender 5001', 'Defender 5010', 'Defender 5012') }
     @{ Label = 'Product version'; Field = 'Product Version'; RecordKinds = @(
         'Defender 5001', 'Defender 5007', 'Defender 5010', 'Defender 5012', 'Defender 5013'
@@ -2167,12 +2187,14 @@ $FieldLabels = @(
     @{ Label = 'Protocol number'; Field = 'Protocol'; RecordKinds = @(
         'Security 5152', 'Security 5154', 'Security 5155', 'Security 5156', 'Security 5157', 'Security 5158', 'Security 5159'
     ) }
+    @{ Label = 'PowerShell provider'; Field = 'ProviderName'; RecordKinds = @('Windows PowerShell 600') }
     @{ Label = 'Users with per-user policy'; Field = 'PuaCount'; RecordKinds = @('Security 4902') }
     @{ Label = 'Per-user audit policy ID'; Field = 'PuaPolicyId'; RecordKinds = @('Security 4902') }
     @{ Label = 'QFE version'; Field = 'QfeVersion'; RecordKinds = @('Kernel-General 12') }
     @{ Label = 'DNS query name'; Field = 'QueryName'; RecordKinds = @('Sysmon 22') }
     @{ Label = 'DNS query results'; Field = 'QueryResults'; RecordKinds = @('Sysmon 22') }
     @{ Label = 'DNS query status'; Field = 'QueryStatus'; RecordKinds = @('Sysmon 22') }
+    @{ Label = 'Hardware clock in UTC'; Field = 'RealTimeIsUniversal'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Change reason code'; Field = 'Reason'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Disconnect reason'; Field = 'Reason'; RecordKinds = @('WLAN-AutoConfig 8003') }
     @{ Label = 'Reason given'; Field = 'Reason'; RecordKinds = @('Defender 3002') }
@@ -2191,7 +2213,9 @@ $FieldLabels = @(
     @{ Label = 'Response ticket hash'; Field = 'ResponseTicketHash'; RecordKinds = @('Security 4770') }
     @{ Label = 'Action return code'; Field = 'ResultCode'; RecordKinds = @('TaskScheduler 201') }
     @{ Label = 'Signal strength'; Field = 'RSSI'; RecordKinds = @('WLAN-AutoConfig 8002') }
-    @{ Label = 'Runspace ID'; Field = 'RunspaceId'; RecordKinds = @('PowerShell 4105', 'PowerShell 4106') }
+    @{ Label = 'Runspace ID'; Field = 'RunspaceId'; RecordKinds = @(
+        'PowerShell 4105', 'PowerShell 4106', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
     @{ Label = 'Group SAM name'; Field = 'SamAccountName'; RecordKinds = @(
         'Security 4727', 'Security 4731', 'Security 4744', 'Security 4749', 'Security 4754', 'Security 4759'
     ) }
@@ -2211,6 +2235,9 @@ $FieldLabels = @(
     @{ Label = 'Script block text'; Field = 'ScriptBlockText'; RecordKinds = @('PowerShell 4104') }
     @{ Label = 'Script'; Field = 'ScriptName'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Security intelligence attempted'; Field = 'Security intelligence Attempted'; RecordKinds = @('Defender 2004') }
+    @{ Label = 'Sequence number'; Field = 'SequenceNumber'; RecordKinds = @(
+        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+    ) }
     @{ Label = 'Server name'; Field = 'ServerName'; RecordKinds = @('SMBClient 31001') }
     @{ Label = 'Privileged service'; Field = 'Service'; RecordKinds = @('Security 4673') }
     @{ Label = 'Runs as'; Field = 'ServiceAccount'; RecordKinds = @('Security 4697') }
@@ -2396,6 +2423,7 @@ $FieldLabels = @(
         'Security 4723', 'Security 4724', 'Security 4738', 'Security 4742', 'Security 4768', 'Security 4771', 'Security 4798'
     ) }
     @{ Label = 'Unlocked account SID'; Field = 'TargetSid'; RecordKinds = @('Security 4767') }
+    @{ Label = 'Power state before the wake'; Field = 'TargetState'; RecordKinds = @('Kernel-Power 107') }
     @{ Label = 'Target account'; Field = 'TargetUser'; RecordKinds = @('Sysmon 8', 'Sysmon 10') }
     @{ Label = 'Acting account'; Field = 'TargetUserName'; RecordKinds = @(
         'Security 4647', 'Security 4769', 'Security 4770', 'Security 4800', 'Security 4801', 'Security 4802', 'Security 4803'
@@ -2444,6 +2472,7 @@ $FieldLabels = @(
     @{ Label = 'New time zone'; Field = 'Time Zone'; RecordKinds = @('TZUtil 20001') }
     @{ Label = 'Time delta in milliseconds'; Field = 'TimeDeltaInMs'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Timestamp given'; Field = 'Timestamp'; RecordKinds = @('Defender 1013') }
+    @{ Label = 'Time zone bias in minutes'; Field = 'TimeZoneBias'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Token elevation type'; Field = 'TokenElevationType'; RecordKinds = @('Security 4688') }
     @{ Label = 'Server supports SSL'; Field = 'TraceMessage'; RecordKinds = @('RDPClient 1028') }
     @{ Label = 'User name hash'; Field = 'TraceMessage'; RecordKinds = @('RDPClient 1029') }
@@ -2452,6 +2481,7 @@ $FieldLabels = @(
     @{ Label = 'Subtree delete'; Field = 'TreeDelete'; RecordKinds = @('Security 5141') }
     @{ Label = 'Device ID'; Field = 'UMDFDeviceInstallBegin/DeviceId'; RecordKinds = @('DriverFrameworks-UserMode 10000') }
     @{ Label = 'Driver framework version'; Field = 'UMDFDeviceInstallBegin/FrameworkVersion'; RecordKinds = @('DriverFrameworks-UserMode 10000') }
+    @{ Label = 'Update'; Field = 'Update'; RecordKinds = @('MsiInstaller 1022') }
     @{ Label = 'Update source'; Field = 'Update Source'; RecordKinds = @('Defender 2001') }
     @{ Label = 'Update state'; Field = 'Update State'; RecordKinds = @('Defender 2001') }
     @{ Label = 'Acting account'; Field = 'User'; RecordKinds = @(
@@ -2481,6 +2511,7 @@ $FieldLabels = @(
     @{ Label = 'Setting concerned'; Field = 'Value'; RecordKinds = @('Defender 5013') }
     @{ Label = 'Hardware IDs'; Field = 'VendorIds'; RecordKinds = @('Security 6416') }
     @{ Label = 'Sysmon version'; Field = 'Version'; RecordKinds = @('Sysmon 4') }
+    @{ Label = 'Product version'; Field = 'Version'; RecordKinds = @('MsiInstaller 1033') }
     @{ Label = 'Disk number'; Field = 'VhdDiskNumber'; RecordKinds = @('VHDMP 1', 'VHDMP 2') }
     @{ Label = 'Virtual disk file'; Field = 'VhdFileName'; RecordKinds = @('VHDMP 1', 'VHDMP 2') }
     @{ Label = 'Wake source detail'; Field = 'WakeSourceText'; RecordKinds = @('Power-Troubleshooter 1') }
@@ -2688,6 +2719,8 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #   'a level not stated for the role'  HostFacts.Roles holds more than one
 #                            role, and a row's Criticality is '6 not stated'
 #   'attribution by active window'  a row whose AttributionBasis is 'active window'
+#   'a name ending in $ by active window'  a row whose AttributionBasis is
+#                            'active window', with one of Accounts ending in $
 #   'an account not determined'     a row whose AttributionBasis is 'not determined'
 #   'an account shown as its SID'   a row with one of Accounts beginning 'S-1-'
 #   'a time of unknown zone'  a row whose Time, or one of OtherTimes, is not
@@ -2708,7 +2741,8 @@ $GapConditionWords = @(
     'always', 'role not determined', 'a server', 'loose input', 'a collection', 'extracted input', 'a zip name outside ASCII'
     'a file under uploads/ntfs_vss', 'a network logon from a public address', 'a level not stated for the role'
     'a cut file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'processing not passed', 'another host'
-    'attribution by active window', 'an account not determined', 'an account shown as its SID', 'a time of unknown zone'
+    'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
+    'a time of unknown zone'
     'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record on several rows'
     'rows in the noise file', 'a phrase of our own'
 )
@@ -2740,6 +2774,8 @@ $GapStatements = @(
     # Whose action it is
     @{ Items = @('win-lock-audit-off', 'win-lock-other-releases'); Met = @('attribution by active window')
        Statement = 'An account can be named by active window while its screen was locked: a lock is seen only in a 4800, which needs Audit Other Logon/Logoff Events, and which records a lock writes is known from Windows 11 25H2 alone.' }
+    @{ Items = @(); Met = @('a name ending in $ by active window')
+       Statement = 'An account put forward by active window whose name ends in $ may be another host''s computer account, not a person''s: which of the two is not told, so weigh any other account beside it first.' }
     @{ Items = @('parent-fields-assigned-parent', 'ses-parent-assigned-unseen'); Met = @('Security 4688', 'Sysmon 1')
        Statement = 'The parent on a process start is the one the record names. It can have been assigned (parent spoofing), and neither a 4688 nor a Sysmon 1 shows that.' }
     @{ Items = @('creator-start-record-tie', 'ses-creator-tie-not-held', 'sec-4688-target-subject-role', 'ses-role-4688-subject-unknown'); Met = @('Security 4688')
@@ -30527,7 +30563,10 @@ function Get-MetCondition {
         }
         if ($row['OtherSide'] -cne '') { $null = $met.Add('another host') }
         if ($roleNotDetermined -and $row['Criticality'] -ceq '6 not stated') { $null = $met.Add('a level not stated for the role') }
-        if ($row['AttributionBasis'] -ceq 'active window') { $null = $met.Add('attribution by active window') }
+        if ($row['AttributionBasis'] -ceq 'active window') {
+            $null = $met.Add('attribution by active window')
+            foreach ($account in $row['Accounts']) { if ($account.EndsWith('$', [StringComparison]::Ordinal)) { $null = $met.Add('a name ending in $ by active window') } }
+        }
         if ($row['AttributionBasis'] -ceq 'not determined') { $null = $met.Add('an account not determined') }
         foreach ($account in $row['Accounts']) { if ($account.StartsWith('S-1-', [StringComparison]::Ordinal)) { $null = $met.Add('an account shown as its SID') } }
         if ($null -ne $row['Time'] -and -not $row['TimeKnownUtc']) { $null = $met.Add('a time of unknown zone') }
