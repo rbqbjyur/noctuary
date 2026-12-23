@@ -14977,6 +14977,19 @@ function Read-CaseIndicatorFile {
     try {
         $bytes = [System.IO.File]::ReadAllBytes($Path)
         $text = $strictUtf8.GetString($bytes)
+    } catch [System.Text.DecoderFallbackException] {
+        # Each line decoded alone, up to the first that fails: in UTF-8 the byte
+        # 0A is never part of another character, and ISO 8859-1 has a character
+        # a byte. Not by the exception's Index, which .NET Framework gives as
+        # the bytes' place less their number.
+        $byteAsCharacter = [System.Text.Encoding]::GetEncoding(28591)
+        $lineNumber = 0
+        foreach ($line in $byteAsCharacter.GetString($bytes).Split([char]10)) {
+            $lineNumber++
+            try { $null = $strictUtf8.GetString($byteAsCharacter.GetBytes($line)) } catch { $notUtf8 = $_.Exception.GetBaseException(); break }
+        }
+        throw ("{0}-IndicatorPath {1}`ncannot be read as UTF-8:`nline {2} holds the bytes {3}" -f
+            $RefusalPrefix, $Path, $lineNumber, [BitConverter]::ToString($notUtf8.BytesUnknown).Replace('-', ' '))
     } catch {
         throw ("{0}-IndicatorPath {1}`ncannot be read as UTF-8:`n{2}" -f $RefusalPrefix, $Path, (Get-ErrorMessage $_.Exception))
     }
