@@ -1,0 +1,731 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Functions of noctuary, read by noctuary.ps1; not a script to run.
+
+# Change 1-host-facts: the examined host's facts, from the registry values
+# RECmd gave ($Run.HiveRecords), and a time converted by the host's zone.
+# What each value holds: the knowledge base at 1c513dcc, inferred bar where a
+# function says otherwise, mostly from Windows 10 and 11 and Windows Server
+# 2022. A fact is a hashtable: Text, what the outputs show; Data, what later
+# steps read, $null where it is not determined, bar the host role's, which
+# holds the roles it may still be ($null only where two hives differ: the set's
+# Roles and RoleRestsOn are what to read); Notes, what goes with it;
+# AlsoCompared, what else two hives must give alike for the fact to be one.
+
+function Get-HostFactSet {
+    # The examined host's facts from every hive read. The SYSTEM hives of the
+    # first host basis present give them (ADR 0002); where several stand
+    # equal, only what all of them give is stated. Pure.
+    param([object[]]$Readings, [object[]]$Records)
+    $hives = @(foreach ($reading in $Readings) {
+        if (-not $reading.Alone) { Get-HostHive -Reading $reading -Records $Records }
+    })
+    $systems = @($hives | Where-Object { $_.Kind -eq 'SYSTEM' })
+    $rank = $systems | ForEach-Object { $_.Rank } | Sort-Object | Select-Object -First 1
+    $chosen = @($systems | Where-Object { $_.Rank -eq $rank })
+    $basis = 'not determined (no SYSTEM hive was read)'
+    if ($chosen.Count -gt 0) { $basis = 'a SYSTEM hive {0}' -f @('in the collection', 'beside the collection', 'among the loose files')[$rank] }
+
+    $sets = @(foreach ($system in $chosen) { Get-HostFactOfHive -System $system -Hives $hives })
+    if ($sets.Count -eq 0) { $sets = @(Get-HostFactOfHive -System $null -Hives $hives) }
+    $facts = $sets[0].Facts
+    if ($sets.Count -gt 1) {
+        $facts = [ordered]@{}
+        foreach ($label in $HostFactLabels) { $facts[$label] = Join-HostFact -Facts @($sets | ForEach-Object { $_.Facts[$label] }) }
+    }
+
+    $role = Get-HostRoleSet -Facts @($sets | ForEach-Object { $_.Facts['Host role'] })
+    # Hives that differ may still leave a server's roles alone: its note stays.
+    if ($role.Roles -cnotcontains 'workstation') {
+        $facts['Host role'].Notes = @($sets | ForEach-Object { $_.Facts['Host role'].Notes } | Select-Object -Unique)
+    }
+    $systemRoot = $sets[0].SystemRoot
+    foreach ($set in $sets) { if ($set.SystemRoot -ne $systemRoot) { $systemRoot = $null } }
+
+    $name = $facts['Host name'].Data
+    $given = 'no name'
+    if ($null -ne $name) { $given = $name }
+    $warnings = @(foreach ($system in $systems) {
+        $itsName = (Get-HostNameFact -System $system).Data
+        if ($null -ne $itsName -and $itsName -ne $name) {
+            'the SYSTEM hive {0} names the host {1}; the host facts give {2}' -f $system.InputPath, $itsName, $given
+        }
+    })
+    $usedHives = @($hives | Where-Object { $path = $_.InputPath; @($sets | Where-Object { $_.HivePaths -ccontains $path }).Count -gt 0 })
+    return @{
+        Name       = $name                               # string, or $null where not determined
+        NameReason = $facts['Host name'].Reason          # why Name is $null, else ''
+        Basis      = $basis                              # the host basis
+        Zone       = $facts['Host zone'].Data            # for ConvertTo- and ConvertFrom-HostLocalTime, or $null
+        ZoneReason = $facts['Host zone'].Reason          # why Zone is $null, else ''
+        Roles      = $role.Roles                         # string[], each of $HostRoleWords the host may still be, never empty
+        RoleText   = $facts['Host role'].Text            # the role as an output shows it
+        RoleRestsOn = $role.RestsOn                      # string[], the statements of $HostRoleTests that held
+        SystemRoot = $systemRoot                         # its Windows folder, or $null where not read or not alike
+        Domain     = $facts['Host domain'].Data          # @{ Joined; DnsName; ShortName; Sid }, or $null
+        Addresses  = [string[]]@($facts['Host addresses'].Data | Where-Object { $null -ne $_ }) # IPv4, each held at some time
+        Facts      = $facts                              # each fact whole, by its label in $HostFactLabels
+        Hives      = $usedHives                          # the hives they rest on (Get-HostHive), their caveats and problems in Notes
+        Warnings   = $warnings                           # lines for the Warnings section: a hive that names another host
+    }
+}
+
+function Get-HostHive {
+    # One hive's values by key path and name, from its replayed reading where
+    # it has one, else its only one; BeforeLogs, those only the hive file
+    # alone holds. A deleted value is no fact's. Rank: the host basis the
+    # hive is (0 in the collection, 1 beside it, 2 loose). Pure.
+    param([hashtable]$Reading, [object[]]$Records)
+    $file = $Reading.File
+    $rank = 2
+    if ($null -ne $file.HostPath) { $rank = 0 } elseif ($file.Beside) { $rank = 1 }
+    $notes = @()
+    if ($null -ne $Reading.Caveat) { $notes += $Reading.Caveat }
+    $notes += @($Reading.Problems | ForEach-Object { 'problem: {0}' -f $_ })
+    $hive = @{
+        Kind       = $file.StoredName.Substring($file.StoredName.LastIndexOf('/') + 1).ToUpperInvariant()
+        Folder     = $file.StoredName.Substring(0, $file.StoredName.LastIndexOf('/') + 1)
+        InputPath  = $file.InputPath
+        Rank       = $rank
+        Notes      = $notes
+        ControlSet = $null # a SYSTEM hive's current one: its name, or $null where not known
+        Values     = (New-Object 'System.Collections.Specialized.OrderedDictionary' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase))
+        BeforeLogs = (New-Object 'System.Collections.Specialized.OrderedDictionary' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase))
+    }
+    foreach ($record in $Records) {
+        if (-not [object]::ReferenceEquals($record.File, $file) -or $record.Values['Deleted']) { continue }
+        $values = $hive.BeforeLogs
+        if ($null -ne $Reading.Output -and $record.OutputFile -eq $Reading.Output.OutputFile) { $values = $hive.Values }
+        # The root key's own name comes first: ROOT\Select.
+        $keyPath = $record.Values['KeyPath']
+        $values[('{0}|{1}' -f $keyPath.Substring($keyPath.IndexOf('\') + 1), $record.Values['ValueName'])] =
+            ConvertTo-OneLineText -Text $record.Values['ValueData']
+    }
+    if ($hive.Kind -eq 'SYSTEM') {
+        $current = Get-CurrentControlSet -System $hive
+        $hive.ControlSet = $current.Name
+        $hive.Notes += $current.Notes
+    }
+    return $hive
+}
+
+function Get-CurrentControlSet {
+    # The control set a SYSTEM hive's facts are read from, as @{ Name; Notes }:
+    # the one Select's Current names. Whether that was the one in use is in
+    # conflict (one run set Current by hand), and which one was where it names
+    # none there is not held: then the only one there, said so, or none. Pure.
+    param([hashtable]$System)
+    $sets = @($System.Values.Keys | ForEach-Object { ($_ -split '[\\|]')[0] } | Where-Object { $_ -match '^ControlSet\d{3}$' } | Sort-Object -Unique)
+    $current = Get-ValueText -Hive $System -Place 'Select|Current'
+    if ($current -match '^\d{1,3}$' -and $sets -contains ('ControlSet{0:D3}' -f [int]$current)) {
+        return @{ Name = 'ControlSet{0:D3}' -f [int]$current; Notes = @() }
+    }
+    if ($current -match '^\d+$') { $current += ', a control set not there' }
+    if ($sets.Count -eq 1) { return @{ Name = $sets[0]; Notes = @('Select\Current: {0}; read: {1}, the only one there' -f $current, $sets[0]) } }
+    $there = 'none'
+    if ($sets.Count -gt 1) { $there = $sets -join ', ' }
+    return @{ Name = $null; Notes = @('Select\Current: {0}; control sets there: {1}' -f $current, $there) }
+}
+
+function Get-ValueText {
+    # A value as a line shows it: its data, 'empty' or 'not there'. An empty
+    # one is never said to be none: data zeroed by damage reads so too, with
+    # no line from RECmd (the project's round 0.4.3). Pure.
+    param([hashtable]$Hive, [string]$Place)
+    if ($null -eq $Hive -or -not $Hive.Values.Contains($Place)) { return 'not there' }
+    if ($Hive.Values[$Place] -eq '') { return 'empty' }
+    return $Hive.Values[$Place]
+}
+
+function Get-ValueData {
+    # A value's data, or $null where it is empty or not there. Pure.
+    param([hashtable]$Hive, [string]$Place)
+    if ($null -eq $Hive -or -not $Hive.Values.Contains($Place) -or $Hive.Values[$Place] -eq '') { return $null }
+    return $Hive.Values[$Place]
+}
+
+function New-HostFact {
+    # A host fact. Text: the fact as a line shows it; without it the fact is
+    # not determined, for the Reason. Reason: why Data is $null, or tells no
+    # role (Get-HostRole), else ''.
+    # AlsoCompared: what else must agree between hives of equal standing. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Text = '', $Data, [string[]]$Notes = @(), [string]$AlsoCompared = '', [string]$Reason = '')
+    if ($Text -eq '') { $Text = 'not determined ({0})' -f $Reason }
+    return @{ Text = $Text; Data = $Data; Reason = $Reason; Notes = @($Notes | Where-Object { "$_" -ne '' }); AlsoCompared = $AlsoCompared }
+}
+
+function Join-HostFact {
+    # One fact of several hives of equal standing: the first's where all give
+    # the same, letter case aside, with the notes of each; else not
+    # determined. Pure.
+    param([object[]]$Facts)
+    $given = @($Facts | ForEach-Object { '{0}|{1}' -f $_.Text, $_.AlsoCompared } | Sort-Object -Unique)
+    if ($given.Count -eq 1) {
+        $fact = $Facts[0].Clone()
+        $fact.Notes = @($Facts | ForEach-Object { $_.Notes } | Select-Object -Unique)
+        return $fact
+    }
+    return (New-HostFact -Reason ('{0} SYSTEM hives of equal standing differ' -f $Facts.Count))
+}
+
+function Get-HostFactOfHive {
+    # The facts one SYSTEM hive gives, with the SOFTWARE and SECURITY hives
+    # that go with it: those in its folder, else the only one of the input.
+    # Returns @{ Facts; HivePaths; SystemRoot }. With no SYSTEM hive, or none
+    # of its control sets known to be the current one, what rests on one is
+    # not determined. Pure.
+    param([hashtable]$System, [object[]]$Hives)
+    $companions = @{}
+    foreach ($kind in @('SOFTWARE', 'SECURITY')) {
+        $ofKind = @($Hives | Where-Object { $_.Kind -eq $kind })
+        $inFolder = @($ofKind | Where-Object { $null -ne $System -and $_.Folder -eq $System.Folder })
+        $companions[$kind] = $null
+        if ($inFolder.Count -gt 0) { $companions[$kind] = $inFolder[0] } elseif ($ofKind.Count -eq 1) { $companions[$kind] = $ofKind[0] }
+    }
+    $facts = [ordered]@{}
+    $why = $null
+    if ($null -eq $System) { $why = 'no SYSTEM hive was read' } elseif ($null -eq $System.ControlSet) { $why = 'which control set was current is not known' }
+    foreach ($label in $HostFactLabels) { $facts[$label] = New-HostFact -Reason $why }
+    $facts['Host release'] = Get-HostReleaseFact -Software $companions['SOFTWARE']
+    $facts['Host role'] = Get-HostRole -System $System -Security $companions['SECURITY'] -Tests $HostRoleTests `
+        -Release (Get-ReadableReleaseName -Release $facts['Host release'].Data)
+    if ($null -eq $why) {
+        $facts['Host name'] = Get-HostNameFact -System $System
+        $facts['Host zone'] = Get-HostZoneFact -System $System -Software $companions['SOFTWARE']
+        $facts['Host domain'] = Get-HostDomainFact -System $System -Security $companions['SECURITY']
+        $facts['Host Entra ID'] = Get-EntraJoinFact -System $System
+        $facts['Host addresses'] = Get-HostAddressFact -System $System
+    }
+    $used = @(@($System, $companions['SOFTWARE'], $companions['SECURITY']) | Where-Object { $null -ne $_ } | ForEach-Object { $_.InputPath })
+    return @{ Facts = $facts; HivePaths = $used; SystemRoot = (Get-HostSystemRoot -Software $companions['SOFTWARE']) }
+}
+
+function Get-HostNameFact {
+    # The name: Tcpip's Hostname, whole, in its own letter case, and until a
+    # restart the name before a rename; where that is empty or not there,
+    # ComputerName, in upper case and cut to 15 characters. Each of the
+    # others that gives another name is a note: NV Hostname and ComputerName
+    # hold a new name before the restart. Pure.
+    param([hashtable]$System)
+    if ($null -eq $System.ControlSet) { return (New-HostFact -Reason 'which control set was current is not known') }
+    $places = [ordered]@{
+        'Hostname'     = '{0}\Services\Tcpip\Parameters|Hostname' -f $System.ControlSet
+        'NV Hostname'  = '{0}\Services\Tcpip\Parameters|NV Hostname' -f $System.ControlSet
+        'ComputerName' = '{0}\Control\ComputerName\ComputerName|ComputerName' -f $System.ControlSet
+    }
+    $notes = @()
+    $name = Get-ValueData -Hive $System -Place $places['Hostname']
+    if ($null -eq $name) {
+        $hostnameText = Get-ValueText -Hive $System -Place $places['Hostname']
+        $name = Get-ValueData -Hive $System -Place $places['ComputerName']
+        if ($null -eq $name) {
+            return (New-HostFact -Reason ('Hostname: {0}; ComputerName: {1}' -f $hostnameText, (Get-ValueText -Hive $System -Place $places['ComputerName'])))
+        }
+        $notes += 'from ComputerName (at most 15 characters, upper case); Hostname: {0}' -f $hostnameText
+    }
+    $shortName = $name.Substring(0, [Math]::Min(15, $name.Length))
+    foreach ($label in @('NV Hostname', 'ComputerName')) {
+        $other = Get-ValueText -Hive $System -Place $places[$label]
+        if ($other -cne $name -and -not ($label -eq 'ComputerName' -and $other -eq $shortName)) { $notes += '{0}: {1}' -f $label, $other }
+    }
+    foreach ($label in $places.Keys) {
+        if ($System.BeforeLogs.Contains($places[$label])) {
+            $notes += '{0} in the hive without its logs: {1}' -f $label, $System.BeforeLogs[$places[$label]]
+        }
+    }
+    return (New-HostFact -Text $name -Data $name -Notes $notes)
+}
+
+function Get-HostReleaseFact {
+    # Product, release and build. The release is DisplayVersion's, or where
+    # that is not there (before Windows 10 20H2) ReleaseId's. Pure.
+    param([hashtable]$Software)
+    $key = 'Microsoft\Windows NT\CurrentVersion|'
+    $product = Get-ValueData -Hive $Software -Place ($key + 'ProductName')
+    $build = Get-ValueData -Hive $Software -Place ($key + 'CurrentBuild')
+    if ($null -eq $product -or $build -notmatch '^\d{1,9}$') {
+        return (New-HostFact -Reason ('ProductName: {0}; CurrentBuild: {1}' -f
+            (Get-ValueText -Hive $Software -Place ($key + 'ProductName')), (Get-ValueText -Hive $Software -Place ($key + 'CurrentBuild'))))
+    }
+    if ([int]$build -ge $FirstWindows11Build) { $product = $product.Replace('Windows 10', 'Windows 11') }
+    $release = Get-ValueData -Hive $Software -Place ($key + 'DisplayVersion')
+    if ($null -eq $release) { $release = Get-ValueData -Hive $Software -Place ($key + 'ReleaseId') }
+    $revision = Get-ValueData -Hive $Software -Place ($key + 'UBR')
+    $text = 'Microsoft {0}' -f $product
+    if ($null -ne $release) { $text += ' {0}' -f $release }
+    $buildText = $build
+    if ($null -ne $revision) { $buildText += '.{0}' -f $revision }
+    $data = @{ Product = $product; Release = $release; Build = [int]$build; Revision = $revision
+        Edition = (Get-ValueData -Hive $Software -Place ($key + 'EditionID')) }
+    return (New-HostFact -Text ('{0} (build {1})' -f $text, $buildText) -Data $data -AlsoCompared $data.Edition)
+}
+
+function Get-HostDomainFact {
+    # The Active Directory domain, from SECURITY's Policy: PolPrDmS holds its
+    # SID, and nothing in no domain; PolPrDmN its short name, or the
+    # workgroup's; PolDnDDN its DNS name. No domain is never joined to
+    # nothing: Entra ID is a fact of its own. SYSTEM's DNS domain is shown
+    # where it is not that name: it can be a suffix set by hand, or a domain
+    # just left. Pure.
+    param([hashtable]$System, [hashtable]$Security)
+    $sidPlace = 'Policy\PolPrDmS|(default)'
+    $shortName = ConvertFrom-PolicyName -Bytes (ConvertFrom-HexText (Get-ValueData -Hive $Security -Place 'Policy\PolPrDmN|(default)'))
+    $dnsName = ConvertFrom-PolicyName -Bytes (ConvertFrom-HexText (Get-ValueData -Hive $Security -Place 'Policy\PolDnDDN|(default)'))
+    $systemDomain = Get-ValueData -Hive $System -Place ('{0}\Services\Tcpip\Parameters|Domain' -f $System.ControlSet)
+    $systemNote = $null
+    if ($null -ne $systemDomain -and $systemDomain -ne $dnsName) { $systemNote = 'DNS domain in SYSTEM: {0}' -f $systemDomain }
+    if ($null -eq $Security -or -not $Security.Values.Contains($sidPlace)) {
+        return (New-HostFact -Reason 'PolPrDmS: not there' -Notes $systemNote)
+    }
+    if ($Security.Values[$sidPlace] -eq '') {
+        $workgroup = 'not read'
+        if ($null -ne $shortName) { $workgroup = $shortName }
+        return (New-HostFact -Text 'in no Active Directory domain' -Data @{ Joined = $false; DnsName = $null; ShortName = $null; Sid = $null } `
+            -Notes ('workgroup: {0}' -f $workgroup), $systemNote)
+    }
+    try {
+        $sid = (New-Object System.Security.Principal.SecurityIdentifier -ArgumentList (ConvertFrom-HexText $Security.Values[$sidPlace]), 0).Value
+    } catch {
+        return (New-HostFact -Reason 'PolPrDmS holds no SID that can be read' -Notes $systemNote)
+    }
+    $names = @('DNS name not read', 'not read')
+    if ($null -ne $dnsName) { $names[0] = $dnsName }
+    if ($null -ne $shortName) { $names[1] = $shortName }
+    return (New-HostFact -Text ('{0} (short name {1})' -f $names) -Data @{ Joined = $true; DnsName = $dnsName; ShortName = $shortName; Sid = $sid } `
+        -Notes $systemNote -AlsoCompared $sid)
+}
+
+function Get-EntraJoinFact {
+    # A Microsoft Entra ID join, as far as it is held: a subkey of JoinInfo
+    # shows one, the keys above it do not; what a join leaves elsewhere, and
+    # whether the subkey goes with it, is not held. So never 'not joined'. Pure.
+    param([hashtable]$System)
+    $prefix = '{0}\Control\CloudDomainJoin\JoinInfo\' -f $System.ControlSet
+    $places = @($System.Values.Keys | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) })
+    if ($places.Count -gt 0) { return (New-HostFact -Text 'joined (a JoinInfo subkey)' -Data $true) }
+    return (New-HostFact -Reason 'no JoinInfo subkey; what a join not shown there leaves is not known')
+}
+
+function Get-HostAddressFact {
+    # The IPv4 addresses last recorded for the host's own interfaces, a
+    # removed or disabled one's included: IPAddress (set by hand, several in
+    # one value, a space between them as RECmd writes them), DhcpIPAddress (a
+    # lease) and bytes 136 to 139 of a Nsi value, 169.254 only (self-assigned).
+    # DhcpServer is another host's and never read as one. Pure.
+    param([hashtable]$System)
+    $interfaces = '{0}\Services\Tcpip\Parameters\Interfaces\' -f $System.ControlSet
+    $selfAssigned = '{0}\Control\Nsi\{{eb004a00-9b1a-11d4-9123-0050047759bc}}\7|' -f $System.ControlSet
+    $found = @()
+    $notes = @()
+    foreach ($place in $System.Values.Keys) {
+        $data = $System.Values[$place]
+        if ($place.StartsWith($selfAssigned, [StringComparison]::OrdinalIgnoreCase)) {
+            $bytes = ConvertFrom-HexText $data
+            if ($null -ne $bytes -and $bytes.Count -ge 140 -and $bytes[136] -eq 169 -and $bytes[137] -eq 254) {
+                $found += @{ Address = $bytes[136..139] -join '.'; How = 'self-assigned' }
+            }
+            continue
+        }
+        if (-not $place.StartsWith($interfaces, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $interface, $valueName = $place.Substring($interfaces.Length) -split '\|'
+        if ($valueName -notin @('IPAddress', 'DhcpIPAddress')) { continue }
+        $how = 'set by hand'
+        if ($valueName -eq 'DhcpIPAddress') {
+            $how = Get-LeaseText -LeaseObtainedTime (Get-ValueData -Hive $System -Place ('{0}{1}|LeaseObtainedTime' -f $interfaces, $interface))
+            if ($data -eq '') { $notes += 'DhcpIPAddress of {0}: empty' -f $interface }
+        }
+        foreach ($address in @($data -split ' ' | Where-Object { $_ -ne '' -and $_ -ne '0.0.0.0' })) {
+            if (Test-IPv4Text -Text $address) { $found += @{ Address = $address; How = $how } }
+            else { $notes += '{0} of {1}: {2}, not an IPv4 address' -f $valueName, $interface, $address }
+        }
+    }
+    $text = 'no address in the values read'
+    if ($found.Count -gt 0) {
+        $text = @($found | ForEach-Object { '{0} ({1})' -f $_.Address, $_.How } | Select-Object -Unique) -join "`n"
+        $notes += 'each held at some time, not shown to be held at collection'
+    }
+    $notes += 'IPv4 only: IPv6, VPN and tunnel addresses are not read'
+    return (New-HostFact -Text $text -Data @($found | ForEach-Object { $_.Address } | Select-Object -Unique) -Notes $notes)
+}
+
+function Get-LeaseText {
+    # How a leased address was got, its last lease or renewal in UTC:
+    # LeaseObtainedTime counts seconds from 1970, and on Windows 10 1709 to
+    # 1809 reads as a time in 1970, which is no date. Pure.
+    param([string]$LeaseObtainedTime)
+    if ($LeaseObtainedTime -notmatch '^\d{1,10}$') { return 'leased' }
+    $time = (New-Object DateTime -ArgumentList 1970, 1, 1, 0, 0, 0, ([DateTimeKind]::Utc)).AddSeconds([long]$LeaseObtainedTime)
+    if ($time.Year -eq 1970) { return 'leased; its lease time reads 1970, no date' }
+    return ('leased; last lease or renewal {0}' -f (Format-UtcTime $time))
+}
+
+function Test-IPv4Text {
+    # Whether a text is an IPv4 address in dotted decimal. Pure.
+    param([string]$Text)
+    if ($Text -notmatch '^\d{1,3}(\.\d{1,3}){3}$') { return $false }
+    return @($Text -split '\.' | Where-Object { [int]$_ -gt 255 }).Count -eq 0
+}
+
+function ConvertFrom-HexText {
+    # The bytes RECmd writes as upper-case pairs joined by hyphens, or $null
+    # for no such text. Pure.
+    param([string]$Text)
+    if ($Text -notmatch '^[0-9A-F]{2}(-[0-9A-F]{2})*$') { return $null }
+    return ,[byte[]]@($Text -split '-' | ForEach-Object { [Convert]::ToByte($_, 16) })
+}
+
+function ConvertFrom-PolicyName {
+    # The name a Policy key's unnamed value holds: its length and maximum
+    # length in bytes (16-bit numbers), four bytes, then the name in UTF-16LE.
+    # $null where the bytes are not so: the layout was read on one host for
+    # PolPrDmN, and PolDnDDN's is taken as the same only where it fits. Pure.
+    param([byte[]]$Bytes)
+    if ($null -eq $Bytes -or $Bytes.Count -lt 8) { return $null }
+    $length = [BitConverter]::ToUInt16($Bytes, 0)
+    if ($length -eq 0 -or $length % 2 -ne 0 -or [BitConverter]::ToUInt16($Bytes, 2) -lt $length -or 8 + $length -gt $Bytes.Count) { return $null }
+    return (ConvertTo-OneLineText -Text ([System.Text.Encoding]::Unicode.GetString($Bytes, 8, $length)))
+}
+
+function Get-HostZoneFact {
+    # The zone SYSTEM names, with its rules from SOFTWARE's Time Zones. A
+    # time is converted by these rules alone: ActiveTimeBias need not be the
+    # bias in force, and the key's last write does not date a change of zone
+    # (both in conflict). DynamicDaylightTimeDisabled is 0 on a fresh install (run)
+    # and 1 with the adjustment off: with neither, no time is converted. Pure.
+    param([hashtable]$System, [hashtable]$Software)
+    $zoneKey = '{0}\Control\TimeZoneInformation|' -f $System.ControlSet
+    $keyName = Get-ValueData -Hive $System -Place ($zoneKey + 'TimeZoneKeyName')
+    if ($null -eq $keyName) {
+        return (New-HostFact -Reason ('TimeZoneKeyName: {0}' -f (Get-ValueText -Hive $System -Place ($zoneKey + 'TimeZoneKeyName'))))
+    }
+    $notes = @()
+    $daylightSetting = Get-ValueText -Hive $System -Place ($zoneKey + 'DynamicDaylightTimeDisabled')
+    $daylightOff = $daylightSetting -eq '1'
+    if ($daylightOff) { $notes += 'automatic daylight adjustment off: standard time all year, for every time' }
+    $rules = 'Microsoft\Windows NT\CurrentVersion\Time Zones\{0}' -f $keyName
+    $yearPrefix = $rules + '\Dynamic DST|'
+    $years = @{}
+    if ($null -ne $Software) {
+        foreach ($place in $Software.Values.Keys) {
+            if ($place.StartsWith($yearPrefix, [StringComparison]::OrdinalIgnoreCase) -and $place.Substring($yearPrefix.Length) -match '^\d{4}$') {
+                $years[[int]$place.Substring($yearPrefix.Length)] = $Software.Values[$place]
+            }
+        }
+    }
+    $tzi = Get-ValueData -Hive $Software -Place ($rules + '|TZI')
+    $firstEntry = Get-ValueData -Hive $Software -Place ($yearPrefix + 'FirstEntry')
+    $lastEntry = Get-ValueData -Hive $Software -Place ($yearPrefix + 'LastEntry')
+    $reason = ''
+    $zone = New-HostZone -KeyName $keyName -Tzi $tzi -Years $years -FirstEntry $firstEntry -LastEntry $lastEntry -DaylightOff $daylightOff
+    if ($null -eq $zone) {
+        $notes += 'its rules were not read: no time is given in host local time'
+        $reason = 'the rules of the zone {0} were not read' -f $keyName
+    } elseif ($daylightSetting -notin @('0', '1')) {
+        $zone = $null
+        $reason = 'whether the host adjusted for daylight time is not known, DynamicDaylightTimeDisabled: {0}' -f $daylightSetting
+        $notes += '{0}: no time is given in host local time' -f $reason
+    }
+    $given = @($daylightSetting, $tzi, $firstEntry, $lastEntry) + @($years.Keys | Sort-Object | ForEach-Object { '{0} {1}' -f $_, $years[$_] })
+    return (New-HostFact -Text $keyName -Data $zone -Notes $notes -AlsoCompared ($given -join '|') -Reason $reason)
+}
+
+function New-HostZone {
+    # A zone for ConvertTo- and ConvertFrom-HostLocalTime, or $null where its
+    # rules cannot be read. -Tzi, and each of -Years (a year to its text): 44
+    # bytes as RECmd writes them. -DaylightOff: the host had the automatic
+    # adjustment off, which kept its clock on the standard bias over the one
+    # change run; since when is not shown, so every time is taken so. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$KeyName, [string]$Tzi, [hashtable]$Years, $FirstEntry, $LastEntry, [bool]$DaylightOff)
+    $rule = ConvertFrom-ZoneRule -Bytes (ConvertFrom-HexText $Tzi)
+    if ($null -eq $rule) { return $null }
+    $yearRules = @{}
+    foreach ($year in $Years.Keys) { $yearRules[$year] = ConvertFrom-ZoneRule -Bytes (ConvertFrom-HexText $Years[$year]) }
+    $hasYears = $FirstEntry -match '^\d{4}$' -and $LastEntry -match '^\d{4}$'
+    if ($Years.Count -gt 0 -and -not $hasYears) { return $null }
+    return @{
+        KeyName     = $KeyName
+        Rule        = $rule                                         # for a zone with no Dynamic DST subkey
+        YearRules   = $yearRules                                    # the subkey's, by year; $null for one not read
+        FirstYear   = $(if ($hasYears) { [int]$FirstEntry })        # $null with no subkey
+        LastYear    = $(if ($hasYears) { [int]$LastEntry })
+        DaylightOff = $DaylightOff
+    }
+}
+
+function ConvertFrom-ZoneRule {
+    # One rule: the biases in minutes, and the two changes, $null where the
+    # zone has no daylight time; $null for bytes not of the form read. A
+    # change on a fixed date (its year not 0) is of no form read: none of the
+    # 699 rules of the one hive read had one. Pure.
+    param([byte[]]$Bytes)
+    if ($null -eq $Bytes -or $Bytes.Count -ne 44) { return $null }
+    $bias = [long][BitConverter]::ToInt32($Bytes, 0)
+    $rule = @{ StandardBias = $bias + [BitConverter]::ToInt32($Bytes, 4); DaylightBias = $bias + [BitConverter]::ToInt32($Bytes, 8); ToStandard = $null; ToDaylight = $null
+        ChangesOfYear = @{} } # filled by Test-DaylightTime
+    $changes = @(foreach ($offset in @(12, 28)) {
+        $field = @(0, 2, 4, 6, 8, 10, 12, 14 | ForEach-Object { [BitConverter]::ToUInt16($Bytes, $offset + $_) })
+        if ($field[0] -ne 0 -or $field[1] -gt 12 -or $field[2] -gt 6 -or $field[4] -gt 23 -or $field[5] -gt 59 -or $field[6] -gt 59 -or $field[7] -gt 999) { return $null }
+        if ($field[1] -ne 0 -and $field[3] -notin 1..5) { return $null }
+        @{ Month = $field[1]; DayOfWeek = $field[2]; Occurrence = $field[3]; TimeOfDay = (New-Object TimeSpan -ArgumentList 0, $field[4], $field[5], $field[6], $field[7]) }
+    })
+    if ($changes[0].Month -ne 0 -and $changes[1].Month -ne 0) {
+        $rule.ToStandard = $changes[0]
+        $rule.ToDaylight = $changes[1]
+    }
+    # An offset from UTC beyond 14 hours is no zone's, and none .NET takes. The
+    # daylight one counts only where daylight time comes: Line Islands Standard
+    # Time (UTC+14) has none, and a daylight bias that would make it 15 hours.
+    if ([Math]::Abs($rule.StandardBias) -gt 840) { return $null }
+    if ($null -ne $rule.ToDaylight -and [Math]::Abs($rule.DaylightBias) -gt 840) { return $null }
+    return $rule
+}
+
+function Get-ZoneRuleOfYear {
+    # The rule for a year: the year's own, the first entry's before it and
+    # the last entry's after it, or the zone's one rule where it has no
+    # entries; $null where that year's was not read. Pure.
+    param([hashtable]$Zone, [int]$Year)
+    if ($null -eq $Zone.FirstYear) { return $Zone.Rule }
+    return $Zone.YearRules[[Math]::Max($Zone.FirstYear, [Math]::Min($Zone.LastYear, $Year))]
+}
+
+function Get-ZoneChangeUtc {
+    # When a year's change comes, in UTC: its day of the week's first to
+    # fourth, or last (5), of the month, at its time by the clock before it,
+    # whose bias is given. Pure.
+    param([int]$Year, [hashtable]$Change, [long]$BiasBefore)
+    $firstOfMonth = New-Object DateTime -ArgumentList $Year, $Change.Month, 1, 0, 0, 0, ([DateTimeKind]::Utc)
+    $day = 1 + (($Change.DayOfWeek - [int]$firstOfMonth.DayOfWeek + 7) % 7) + 7 * ($Change.Occurrence - 1)
+    while ($day -gt [DateTime]::DaysInMonth($Year, $Change.Month)) { $day -= 7 }
+    return $firstOfMonth.AddDays($day - 1).Add($Change.TimeOfDay).AddMinutes($BiasBefore)
+}
+
+function Test-YearStart {
+    # Whether a change is no change but the state a year begins in: Windows
+    # takes January's first given day of the week at 00:00 so, whatever day
+    # that is (run: Windows 11 25H2, the project's round 0.9). Pure.
+    param([hashtable]$Change)
+    return ($Change.Month -eq 1 -and $Change.Occurrence -eq 1 -and $Change.TimeOfDay -eq [TimeSpan]::Zero)
+}
+
+function Test-DaylightTime {
+    # Whether a zone's rule for a year has daylight time in force at a UTC
+    # time: from one change to the other, or outside them where daylight time
+    # spans the new year; a change that is the year's start holds from before
+    # it, where the clock comes to the year. A year's two changes are worked
+    # out once and kept in the rule's ChangesOfYear: every row's time is asked.
+    param([hashtable]$Zone, [hashtable]$Rule, [int]$Year, [DateTime]$Utc)
+    if ($Zone.DaylightOff -or $null -eq $Rule.ToDaylight) { return $false }
+    $changes = $Rule.ChangesOfYear[$Year]
+    if ($null -eq $changes) {
+        $changes = @{
+            ToDaylight    = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToDaylight -BiasBefore $Rule.StandardBias
+            ToStandard    = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToStandard -BiasBefore $Rule.DaylightBias
+            DaylightFirst = Test-YearStart -Change $Rule.ToDaylight
+            StandardFirst = Test-YearStart -Change $Rule.ToStandard
+        }
+        $Rule.ChangesOfYear[$Year] = $changes
+    }
+    $toDaylight = $changes.ToDaylight
+    $toStandard = $changes.ToStandard
+    if ($changes.DaylightFirst) { return ($Utc -lt $toStandard) }
+    if ($changes.StandardFirst) { return ($Utc -ge $toDaylight) }
+    if ($toDaylight -lt $toStandard) { return ($Utc -ge $toDaylight -and $Utc -lt $toStandard) }
+    return ($Utc -ge $toDaylight -or $Utc -lt $toStandard)
+}
+
+function ConvertTo-HostLocalTime {
+    # A UTC time in host local time, with its offset (a DateTimeOffset), by
+    # the rule of the year the host's clock was in: the old year's until that
+    # clock comes to the new one, as Windows does (round 0.9.1). $null where the
+    # zone is $null or that rule was not read, or for a year at the calendar's
+    # ends. The rules are those the hive held when it was written: an earlier
+    # change of the host's zone is not in them. Pure, bar the year's changes
+    # Test-DaylightTime keeps in the zone.
+    param([DateTime]$Utc, [hashtable]$Zone)
+    if ($null -eq $Zone -or $Utc.Year -lt 2 -or $Utc.Year -gt 9998) { return $null }
+    # No bias is over 14 hours: the first year the clock can have been in.
+    $year = $Utc.AddHours(-14).Year
+    while ($true) {
+        $rule = Get-ZoneRuleOfYear -Zone $Zone -Year $year
+        if ($null -eq $rule) { return $null }
+        $bias = $rule.StandardBias
+        if (Test-DaylightTime -Zone $Zone -Rule $rule -Year $year -Utc $Utc) { $bias = $rule.DaylightBias }
+        $local = [DateTime]::SpecifyKind($Utc.AddMinutes(-$bias), [DateTimeKind]::Unspecified)
+        if ($local.Year -le $year) { return [DateTimeOffset]::new($local, [TimeSpan]::FromMinutes(-$bias)) }
+        $year++
+    }
+}
+
+function ConvertFrom-HostLocalTime {
+    # A host local time in UTC, as @{ Utc; OtherUtc; Case }: the UTC times
+    # that ConvertTo-HostLocalTime gives it for; $null as there. Case: 'once';
+    # 'repeated', a time the clock showed twice as it went back, Utc the first
+    # and OtherUtc the second; 'skipped', one it never showed as it went
+    # forward, Utc by the bias before that. Utc is what Windows'
+    # TzSpecificLocalTimeToSystemTimeEx gives (round 0.9.1: 144 zones, 2000 to
+    # 2027), but in the first hour of 2020 in Volgograd, skipped, for which
+    # Windows takes the bias after. A row's caveat says which case. Pure, bar
+    # the year's changes Test-DaylightTime keeps in the zone.
+    param([DateTime]$Local, [hashtable]$Zone)
+    if ($null -eq $Zone -or $Local.Year -lt 2 -or $Local.Year -gt 9998) { return $null }
+    $biases = @(foreach ($year in $Local.AddHours(-14).Year..$Local.AddHours(14).Year) {
+        $rule = Get-ZoneRuleOfYear -Zone $Zone -Year $year
+        if ($null -eq $rule) { return $null }
+        $rule.StandardBias
+        if ($null -ne $rule.ToDaylight) { $rule.DaylightBias }
+    })
+    $wallClock = [DateTime]::SpecifyKind($Local, [DateTimeKind]::Utc)
+    $possible = @($biases | Sort-Object -Unique | ForEach-Object { $wallClock.AddMinutes($_) })
+    $shown = @($possible | Where-Object { (ConvertTo-HostLocalTime -Utc $_ -Zone $Zone).DateTime -eq $Local })
+    if ($shown.Count -eq 0) {
+        # The earliest possible time is before the clock went forward.
+        $before = (ConvertTo-HostLocalTime -Utc $possible[0] -Zone $Zone).Offset
+        return @{ Utc = $wallClock.Subtract($before); OtherUtc = $null; Case = 'skipped' }
+    }
+    if ($shown.Count -eq 1) { return @{ Utc = $shown[0]; OtherUtc = $null; Case = 'once' } }
+    return @{ Utc = $shown[0]; OtherUtc = $shown[-1]; Case = 'repeated' }
+}
+
+function Format-HostFactLine {
+    # A fact as run.log gives it: its text, then a line a note. Pure.
+    param([hashtable]$Fact)
+    return (@($Fact.Text) + @($Fact.Notes | ForEach-Object { 'note: {0}' -f $_ })) -join "`n"
+}
+
+function Write-HostFactRecord {
+    # The run log's lines on the host: its basis and the hives the facts rest
+    # on, each with its caveats once, then each fact.
+    param([hashtable]$HostFacts)
+    $lines = @($HostFacts.Basis)
+    foreach ($hive in $HostFacts.Hives) {
+        $lines += $hive.InputPath
+        $lines += @($hive.Notes | Select-Object -First $HiveProblemsShown | ForEach-Object { '  {0}' -f $_ })
+        if ($hive.Notes.Count -gt $HiveProblemsShown) { $lines += '  and {0} more' -f (Format-Count ($hive.Notes.Count - $HiveProblemsShown)) }
+    }
+    Write-RunLogField 'Host basis' ($lines -join "`n")
+    foreach ($label in $HostFactLabels) { Write-RunLogField $label (Format-HostFactLine -Fact $HostFacts.Facts[$label]) }
+    foreach ($warning in $HostFacts.Warnings) { Write-RunLogField 'Host warning' $warning }
+}
+
+
+# Stage 3: 3-evaluator/forms
+
+function Test-RoleApplies {
+    # Whether what a table states for -Roles holds on the examined host:
+    # every role it may still be (-HostRoles, $Run.HostFacts.Roles) is among
+    # them, so that nothing is taken as true for a role not told. @() is
+    # every role. Pure.
+    param([string[]]$Roles, [string[]]$HostRoles)
+    if ($null -eq $Roles -or $Roles.Count -eq 0) { return $true }
+    if ($null -eq $HostRoles -or $HostRoles.Count -eq 0) { return $false }
+    foreach ($role in $HostRoles) { if ($Roles -cnotcontains $role) { return $false } }
+    return $true
+}
+
+# Stage 3: 3-host-role
+
+function Test-HostRoleRow {
+    # Whether one row of $HostRoleTests holds: on the host's release, its key
+    # below the current control set, or below SECURITY's root. equals: letter
+    # case aside; present: the key, by any value or by the row RECmd gives one
+    # with none; empty, not-empty: a value that is there. What was not read
+    # holds nothing. Pure.
+    param([hashtable]$Test, [hashtable]$System, [hashtable]$Security, [string]$Release)
+    if ($Test['Releases'].Count -gt 0 -and $Test['Releases'] -cnotcontains $Release) { return $false }
+    $hive = $Security
+    $key = $Test['KeyPath'] + '|'
+    if ($Test['HiveType'] -ceq 'System') {
+        $hive = $System
+        $key = $System.ControlSet + '\' + $key
+    }
+    if ($null -eq $hive) { return $false }
+    if ($Test['Test'] -ceq 'present') {
+        return (@($hive.Values.Keys | Where-Object { $_.StartsWith($key, [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0)
+    }
+    $place = $key + $Test['ValueName']
+    if (-not $hive.Values.Contains($place)) { return $false }
+    if ($Test['Test'] -ceq 'equals') { return [string]::Equals($hive.Values[$place], $Test['Value'], [StringComparison]::OrdinalIgnoreCase) }
+    return (($hive.Values[$place] -eq '') -eq ($Test['Test'] -ceq 'empty'))
+}
+
+function Get-CommonHostRole {
+    # The roles every one of -Given (each with Roles) allows, in the order of
+    # $HostRoleWords: all of them where none is given, none where they have
+    # none in common. Pure.
+    param([object[]]$Given)
+    foreach ($role in $HostRoleWords) {
+        if (@($Given | Where-Object { $_['Roles'] -cnotcontains $role }).Count -eq 0) { $role }
+    }
+}
+
+function Get-HostRole {
+    # The host role, as a host fact, from the statements of -Tests that hold on
+    # the host's release (-Release, Get-ReadableReleaseName's; '' where not
+    # known). Data is never $null: @{ Roles, every role the host may still be,
+    # all where none is told; RestsOn, the statements that held }; Reason says
+    # why no role is told. A test that does not hold states nothing.
+    # Between a promotion or a demotion and its restart the hive reads as after
+    # the restart (the knowledge base at daee857a, inferred: Windows Server
+    # 2022), and nothing read tells that state: a server's note. Pure.
+    param([hashtable]$System, [hashtable]$Security, [object[]]$Tests, [string]$Release)
+    $held = @()
+    $reason = ''
+    if ($null -eq $System) {
+        $reason = 'no SYSTEM hive was read'
+    } elseif ($null -eq $System.ControlSet) {
+        $reason = 'which control set was current is not known'
+    } else {
+        foreach ($statement in @($Tests | ForEach-Object { $_['Statement'] } | Select-Object -Unique)) {
+            $rows = @($Tests | Where-Object { $_['Statement'] -ceq $statement })
+            $failed = @($rows | Where-Object { -not (Test-HostRoleRow -Test $_ -System $System -Security $Security -Release $Release) })
+            if ($failed.Count -eq 0) { $held += $rows }
+        }
+        if ($held.Count -eq 0) {
+            # The one value that the tests compare.
+            $compared = @($Tests | Where-Object { $_['Test'] -ceq 'equals' })[0]
+            $place = '{0}\{1}|{2}' -f $System.ControlSet, $compared['KeyPath'], $compared['ValueName']
+            $reason = 'its SYSTEM hive has no {0}' -f $compared['ValueName']
+            if ($System.Values.Contains($place)) {
+                $reason = '{0} is {1}, which no rule here reads' -f $compared['ValueName'], (Get-ValueText -Hive $System -Place $place)
+            }
+        }
+    }
+    $roles = @(Get-CommonHostRole -Given $held)
+    if ($roles.Count -eq 0) {
+        $reason = 'its registry values are at odds'
+        $roles = $HostRoleWords
+    }
+    $text = ''
+    $notes = @()
+    if ($reason -eq '') {
+        $text = $roles -join ' or '
+        if ($roles -cnotcontains 'workstation') { $notes += 'a promotion or demotion not yet followed by its restart reads as if it were' }
+    }
+    $data = @{ Roles = [string[]]$roles; RestsOn = [string[]]@($held | ForEach-Object { $_['Statement'] } | Select-Object -Unique) }
+    return (New-HostFact -Text $text -Data $data -Notes $notes -AlsoCompared ($roles -join '|') -Reason $reason)
+}
+
+function Get-HostRoleSet {
+    # The roles the host may be by the SYSTEM hives of equal standing, from each
+    # one's fact (Get-HostRole): what they have in common, else all; and every
+    # statement that held in one. Pure.
+    param([object[]]$Facts)
+    $given = @($Facts | ForEach-Object { $_.Data })
+    $roles = @(Get-CommonHostRole -Given $given)
+    if ($roles.Count -eq 0) { $roles = $HostRoleWords }
+    return @{ Roles = [string[]]$roles; RestsOn = [string[]]@($given | ForEach-Object { $_['RestsOn'] } | Select-Object -Unique) }
+}
+
+function Get-HostSystemRoot {
+    # The host's Windows folder as its registry holds it, or $null (the
+    # knowledge base at daee857a, catalogued; the form it takes is not held).
+    # Pure.
+    param([hashtable]$Software)
+    return (Get-ValueData -Hive $Software -Place 'Microsoft\Windows NT\CurrentVersion|SystemRoot')
+}

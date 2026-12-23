@@ -10,10 +10,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Changed
-- The knowledge tables are in a file of their own, `noctuary-knowledge.ps1`,
-  which must stand beside `noctuary.ps1` as `noctuary-rules.json` does. A run
-  stops if it is missing or is not the one made for the script, and `run.log`
-  names it with its SHA-256.
+- noctuary is several files in one folder. `noctuary.ps1` is still the one to
+  start; most of its functions are in `functions\`, the knowledge tables in
+  `noctuary-knowledge.ps1`, and the indicators, as before, in
+  `noctuary-rules.json`.
+- A file list, `noctuary-files.sha256`, names each of these with its SHA-256, in
+  place of the hash the script held of its rules file. A run stops if the list or
+  a file it names is missing, or a file is another, and `run.log` names the list
+  with its own SHA-256. In a clone, `build\Write-FileList.ps1` makes the list.
+- Where a run stopped on an error in one of the files in `functions\`, the
+  place given is the line in that file.
 - The shape of the knowledge tables is checked by the project's tests and no
   longer at the start of a run.
 - The knowledge tables are taken from a later state of the knowledge base, which
