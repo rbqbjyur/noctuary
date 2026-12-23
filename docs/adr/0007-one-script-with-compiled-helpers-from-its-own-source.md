@@ -7,19 +7,21 @@ date: 2026-12-02
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. The analyser is a Windows PowerShell 5.1 script run on
-an examiner's analysis machine, where the Eric Zimmerman tools it runs
-are already installed. It carries its code and the tables that hold
-its knowledge. Some of its work PowerShell alone does too slowly or
-could not be made to do: checking the CRC-32 of each entry extracted
-from a zip with no reference hash (ADR 0002; amended 2026-12-12: it
-read "of every entry in a collection's zip"), and reading a zip split
-into zip parts without first joining them into one file on disk. An
-examiner will ask what code a run executed and whether it can be
-read; a contributor will ask why
-the tables are not in data files, and why a PowerShell tool compiles
-C#.
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The analyser is a Windows PowerShell 5.1 script run on an examiner's
+analysis machine, where the Eric Zimmerman tools it runs are already
+installed. It carries its code and the tables that hold its knowledge.
+Some of its work PowerShell alone does too slowly or could not be made
+to do: checking the CRC-32 of each entry extracted from a zip with no
+reference hash (ADR 0002; amended 2026-12-12: it read "of every entry
+in a collection's zip"), and reading a zip split into zip parts without
+first joining them into one file on disk. An examiner will ask what
+code a run executed and whether it can be read; a contributor will ask
+why the tables are not in data files, and why a PowerShell tool
+compiles C#.
 
 ## Considered Options
 
@@ -160,10 +162,10 @@ Windows 11 with Windows PowerShell 5.1:
 - An analysis machine whose security product blocks the compiler, or
   that enforces a constrained language mode, stops every run until the
   examiner allows it; the analyser does not run in a reduced form.
-  How long a cold compile takes is measured before the pipeline is
-  built, and how Microsoft Defender at its defaults treats the compile
-  on a test machine with Defender, once there is one; a block or a
-  slow compile reopens this decision.
+  On one test machine, Windows 11 25H2 with Windows PowerShell 5.1 and
+  Microsoft Defender on, 2.0.0's helpers compiled in 0.8 s with no
+  detection (amended 2026-12-23: both were still to be measured); a
+  block or a slow compile elsewhere reopens this decision.
 - The script is long, and its tables are read in PowerShell's syntax;
   the project's own checks read that syntax rather than the analyser
   being shaped around them.

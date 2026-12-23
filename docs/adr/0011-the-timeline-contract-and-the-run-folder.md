@@ -7,12 +7,15 @@ date: 2026-12-07
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. The analyser writes three outputs of its own for one
-examined host: the timeline, the accounts output and the overview,
-with two noise files beside them holding what its noise rules dropped.
-Their columns, formats and file names are what an analyst, and any
-program reading them, relies on from one release to the next.
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The analyser writes three outputs of its own for one examined host: the
+timeline, the accounts output and the overview, with two noise files
+beside them holding what its noise rules dropped. Their columns,
+formats and file names are what an analyst, and any program reading
+them, relies on from one release to the next.
 
 Two kinds of reader open them. Experienced incident responders come
 first, in this order: Timeline Explorer with a plugin and layout made
@@ -578,14 +581,21 @@ searching, not reading, so it takes no time on row heights or colour
   decimal digits (of any script) and `-` written `_`; where the host
   was not determined, no host part and no `_` before the name
   (`timeline.csv`) (added 2026-12-21: any script, and the `_`). The run
-  folder also holds `native\<tool>\` (RECmd's two readings of a hive in
-  `replayed\` and `unreplayed\` under it), `filters\` where a tool was
+  folder also holds `native\<tool>\` (for RECmd, a file for
+  each reading of a hive; the second reading of a replayed hive, made
+  without its logs, has `-alone` at the end of its name; amended
+  2026-12-23: it put the two readings in `replayed\` and `unreplayed\`
+  under it), `filters\` where a tool was
   given a filter (RECmd's batch file; a run that gave RECmd no hive
   has none; amended 2026-12-23), the copy of the
   case indicator file (`case-indicators.txt`, added 2026-12-22),
-  `run.log` and `not-read.csv`, listing what was
-  found and not read (its path in the input, its source path, its
-  artefact and the reason).
+  `run.log` and `not-read.csv`, listing the files the run was to read
+  that were given to no tool, the hive logs with no hive beside them,
+  and what in the input it could not list, could not match by name or
+  did not look into (its path in the input, its source path, its
+  artefact and the reason); any other file the release does not read
+  is only counted, in the overview (amended 2026-12-23: it said that
+  the file lists whatever was found and not read).
 - **A run that stops** once its run folder exists writes its run log,
   naming where it stopped, and leaves the tool output written so far;
   the analyser's own outputs are kept only by a run that reaches its
@@ -789,8 +799,7 @@ searching, not reading, so it takes no time on row heights or colour
   a sort or filter covers one at a time (amended 2026-12-12).
 - Calc's import, with the character set left at Automatic, misread the
   CSV's UTF-8 in the project's test, so UTF-8 is to be chosen in its
-  import dialog, and cells imported as text; the README is to say so
-  when the pipeline is released.
+  import dialog, and cells imported as text; the README says so.
 - Each artefact's usual place, the host's zone setting and its clock
   changes, what opens and closes an active window, and which values
   lead Details for each kind of action, and which actions cross hosts,

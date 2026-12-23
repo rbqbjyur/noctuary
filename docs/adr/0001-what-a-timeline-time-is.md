@@ -7,19 +7,22 @@ date: 2026-11-20
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released, which runs Eric Zimmerman's command-line tools over a
-collection and builds its timeline from their output. Every time on
-that timeline comes from a column in a tool's output, such as
-EvtxECmd's `TimeCreated`. Two things about such
-a time are often not established: what it marks (when the record was
-written, or when the action it reports took place), and its time zone.
-A bare timestamp in a CSV does not say whether it is UTC, the analysis
-machine's local time, or the examined host's local time passed through
-from the artefact. The pipeline takes artefact and tool facts from a
-curated artefact knowledge base, not public, which states an output's
-time zone and what a time column marks where they have been
-established, and leaves them unstated where they have not.
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+The analyser runs Eric Zimmerman's command-line tools over a collection
+and builds its timeline from their output. Every time on that timeline
+comes from a column in a tool's output, such as EvtxECmd's
+`TimeCreated`. Two things about such a time are often not established:
+what it marks (when the record was written, or when the action it
+reports took place), and its time zone. A bare timestamp in a CSV does
+not say whether it is UTC, the analysis machine's local time, or the
+examined host's local time passed through from the artefact. The
+analyser takes artefact and tool facts from a curated artefact
+knowledge base, not public, which states an output's time zone and what
+a time column marks where they have been established, and leaves them
+unstated where they have not.
 
 ## Considered Options
 
@@ -81,8 +84,10 @@ column as if it were known.
   gave it, in the timeline's one form: amended 2026-12-12, ADR 0011),
   and marked on its row as of unknown zone, naming the output. The
   Warnings section lists each such output with its row count, and the
-  overview counts these
-  rows apart.
+  overview counts these rows apart. (Added 2026-12-23: in 2.0.0 the
+  Warnings, on the console and in the overview, hold one line for all
+  timeline rows of unknown zone, with their number, and name no output;
+  the count for each output is for a later release.)
 - A time the knowledge base states is in the examined host's local
   time, or in the analysis machine's, has that zone as its basis. It
   is converted to UTC and marked on its row with that zone and with
@@ -92,7 +97,10 @@ column as if it were known.
   time label. The Warnings section lists each such output with its row
   count, and the overview counts these rows apart. (Added 2026-11-26;
   amended 2026-12-07, ADR 0011: converted, where it had left placing
-  it unconverted, without a trailing `Z`, open.)
+  it unconverted, without a trailing `Z`, open. Added 2026-12-23: 2.0.0
+  converts no local time to UTC, and a row whose time is not
+  established as UTC is one of unknown zone; the rest is for a later
+  release.)
 
 ### Consequences
 

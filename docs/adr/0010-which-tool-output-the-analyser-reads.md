@@ -7,16 +7,18 @@ date: 2026-12-07
 
 ## Context and Problem Statement
 
-This decision is for the analyser's planned pipeline, in work and not
-yet released. Most of the Eric Zimmerman command-line tools the
-analyser runs can write CSV, JSON or both, and some write other forms
-as well. The analyser reads one form from each tool and builds its own
-outputs from it: the timeline, the accounts output and the overview,
-which are what the analyst opens. A time it reads must be placed on a
-UTC timeline; a value it reads must be the one the tool found; and
-each row must cite the file and record it came from (amended
-2026-12-07, ADR 0011: the timeline names the artefact, and the JSON
-Lines form gives the record).
+This decision is for noctuary, the analyser, in its 2.x releases. Each
+release brings a part of the design: the README says what the current
+one reads and writes.
+
+Most of the Eric Zimmerman command-line tools the analyser runs can
+write CSV, JSON or both, and some write other forms as well. The
+analyser reads one form from each tool and builds its own outputs from
+it: the timeline, the accounts output and the overview, which are what
+the analyst opens. A time it reads must be placed on a UTC timeline; a
+value it reads must be the one the tool found; and each row must cite
+the file and record it came from (amended 2026-12-07, ADR 0011: the
+timeline names the artefact, and the JSON Lines form gives the record).
 
 An examiner will ask:
 
@@ -90,7 +92,12 @@ see.
   second file of the same name was written over the first. The tests
   compared the two forms in part (some columns, or the first rows of
   a file); that each JSON form carries every value the analyser needs
-  is still to be shown for each tool before it is relied on. A `Z`
+  has not been shown in full. 2.0.0 relies on EvtxECmd's and RECmd's
+  all the same, and a line of either with a key not tested, or without
+  one that is always there, fails processing; for each tool a later
+  release brings, it is still to be shown before its form is relied on
+  (amended 2026-12-23: it read "is still to be shown for each tool
+  before it is relied on"). A `Z`
   marks what the tool writes, not a basis: whether a time counts as
   UTC is still ADR 0001's, as for any tool's time. A time RECmd writes
   as a registry value's data is read only in a form whose order of

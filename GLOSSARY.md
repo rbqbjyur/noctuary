@@ -1,10 +1,11 @@
 # The analyser
 
-The language of the analyser's planned pipeline, in work and not yet
-released: one Windows host's triage collection in, the Eric Zimmerman
-command-line tools run over it, and a timeline of what happened on the
-host out. A definition says what a term is; what the analyser does with
-it is in `docs/adr/`.
+The language of noctuary, the analyser, in its 2.x releases: one
+Windows host's triage collection in, the Eric Zimmerman command-line
+tools run over it, and a timeline of what happened on the host out.
+Each release brings a part of it: the README says what the current one
+reads and writes. A definition says what a term is; what the analyser
+does with it is in `docs/adr/`.
 
 Terms marked *(knowledge base)* belong to the domain of the curated
 artefact knowledge base the analyser takes its knowledge from (not
@@ -144,9 +145,9 @@ action, the same whichever foundational set shows an occurrence, naming
 no value a record gives. The analyser's Descriptor, the timeline
 column, is the short phrase that says what one action was, written for
 its kind of action and filled from the row values; an indicator match
-expands it, by a prefix, an addition or a change, with what it matched,
-such as the indicator's behaviour or the name matched, as a sign of
-that behaviour, never as proof; it never replaces it.
+expands it, by an addition in brackets at its end, with what it
+matched, such as the indicator's behaviour or the name matched, as a
+sign of that behaviour, never as proof; it never replaces it.
 _Avoid_: Map/Tag, tag, label (for the analyser's), description, event
 name
 
@@ -391,7 +392,9 @@ _Avoid_: kind, type, input form
 
 **Loose fallback**:
 How the analyser reads an input in which it recognises no collection:
-each file by its file type alone, with no collector's record behind it.
+each file by its name alone (an event log by its `.evtx` ending, a hive
+and its transaction logs by the names Windows gives them), with no
+collector's record behind it. A renamed hive is not read.
 _Avoid_: fallback (alone), folder mode
 
 **Loose file**:
@@ -469,33 +472,37 @@ own records, before anything from it is analysed.
 
 **Reference hash**:
 A SHA-256 the collector recorded outside the files it describes, such
-as its log's line for a zip or for each zip part. A manifest's per-file
-hashes are not reference hashes.
+as its log's line for a zip or, in latro's log, for each zip part. A
+Velociraptor collector's log gives one for the whole zip, split or not.
+A manifest's per-file hashes are not reference hashes.
 _Avoid_: source hash, expected hash, known-good hash
 
 **Verified**:
 Said of a collection that matches its reference hash at intake: a zip,
 or a collection whose collector's own records hold a reference hash
-for it. A split zip is verified only when every zip part is.
+for it. A split zip of latro's is verified only when every zip part is;
+one of Velociraptor's when its zip parts, read in order as one zip,
+match the one reference hash its log gives.
 
 **Unverified**:
 Said of a collection or loose file that no reference hash vouches for
 at intake, always with its reason: no reference hash (a zip without
-one, loose files, a split zip with a zip part lacking one, an extracted
-collection, whatever per-file hashes it holds inside it), not verified
-by the analyser (a mounted image), the collector's records not held
-(where what a collector's own records hold is a knowledge gap), or
-intake not checked (skipped at the analyst's request).
+one, loose files, a split zip of latro's with a zip part lacking one,
+an extracted collection, whatever per-file hashes it holds inside it),
+not verified by the analyser (a mounted image), the collector's records
+not held (where what a collector's own records hold is a knowledge gap),
+or intake not checked (skipped at the analyst's request).
 
 **Check**:
 One named thing a run establishes, with a status of its own.
 _Avoid_: test
 
 **Fails the check**:
-Said of what disagrees with the record it is compared against: a zip
-or zip part against its reference hash, a split zip against the zip
-parts its log lists, an entry of a zip with no reference hash against
-its CRC-32.
+Said of what disagrees with the record it is compared against: a zip, a
+split zip of Velociraptor's taken as one zip, or a zip part of latro's
+against its reference hash, a split zip of latro's against the zip
+parts its log lists (Velociraptor's log lists none), an entry of a zip
+with no reference hash against its CRC-32.
 
 **Not passed**:
 Said of a check that could not establish what it checks, whatever the
@@ -504,13 +511,16 @@ reason. It is never a pass.
 **Processing**:
 The second of the two checks a run's verdict rests on, after intake:
 that everything the run read went through its tool and into the
-outputs without error, the records each file holds written out by its
-tool, each tool's output read, every record accounted for, and the
-outputs written. It says nothing of what the collection holds.
+outputs without error, the records each event log holds written out by
+its tool, no damage reported in a hive, each tool's output read, every
+event record accounted for, and the outputs written. It says nothing of
+what the collection holds.
 
 **Tied**:
-Said of the collector's log, which belongs to the zip or zip parts its
-hash lines name. A log that names no hash is not tied.
+Said of the collector's log: latro's belongs to the zip or zip parts its
+hash lines name; Velociraptor's, whose hash line names no file, to the
+zip or split zip of its own name in its folder (`.log` for `.zip`), so
+that renaming either unties them. A log that names no hash is not tied.
 
 ### Times
 
@@ -583,7 +593,8 @@ file's, a join that is not settled, another side's address that the
 examined host itself held at some time, a field the row's record
 left out that indicators read, one caveat for the field however many
 indicators it left untested, or another reason an indicator could not be
-told.
+told. 2.0.0 puts none on a row for its descriptor's knowledge or for the
+collector's outcome; those two are for a later release.
 _Avoid_: warning, note, marker
 
 **Not determined**:
@@ -771,7 +782,8 @@ What the examined host's name rests on: a SYSTEM hive inside the
 collection, one beside it, one among loose files in an input with no
 collection, the collector's log tied by hash, or the zip's or folder's
 name; for other loose files, the analyst's placement; otherwise not
-determined.
+determined. 2.0.0 takes it from a SYSTEM hive alone, and with none read
+it is not determined; the others are for a later release.
 _Avoid_: host source
 
 **Host role** *(provisional)*:
@@ -908,8 +920,11 @@ Making an evidence file ready for a tool, with its source path recorded
 against it where one is known: giving the tool the file where it is
 (the usual case), extracting a zip's entry into the working folder
 under its path and name in the zip, or, only where a tool cannot read
-the file as stored, copying it there (a hive to be read without its
-transaction logs, a name the tool does not accept).
+the file as stored, writing it there (a file the collector stored by
+ranges, laid out with each range at its place, and, where it is a hive
+or a transaction log, its hive and that hive's other logs with it; a
+hive to be read without its transaction logs, or, with its other logs,
+without one that could not be staged).
 
 ## Relationships
 
@@ -947,11 +962,12 @@ transaction logs, a name the tool does not accept).
   the analyst gives, and the records an action rests on are the
   action's records.
 - A check that fails has one of three consequences: nothing is
-  analysed and the verdict is FAIL (a zip's or zip part's hash), the
-  input is refused and the verdict is STOPPED (a split zip not
-  complete and in order; likewise two collections in one input), or
-  one file is left unread and processing fails (an entry of a zip
-  with no reference hash failing its CRC-32).
+  analysed and the verdict is FAIL (the hash of a zip, of a
+  split zip of Velociraptor's or of a zip part of latro's), the input
+  is refused and the verdict is STOPPED (a split zip not complete and
+  in order; likewise two collections in one input), or one file is
+  left unread and processing fails (an entry of a zip with no
+  reference hash failing its CRC-32).
 - STOPPED covers a run refused before it began as well as one cut off
   before its work was done; a hash mismatch is FAIL, never STOPPED.
 - "Verified" and "unverified" are said only of what is given at intake,
