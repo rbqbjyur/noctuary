@@ -122,7 +122,9 @@ name on every row would not help an analyst read it (added
   their path is written; the first steps of rules that count over
   several records; and one with a test value that cannot be read. The
   run log names each with its reason, and the overview counts them by
-  reason (added 2026-12-22).
+  reason (added 2026-12-22). The knowledge base has since set aside most
+  of those that only name an action, and all of the first steps: they
+  are no longer shipped, and no longer named (amended 2026-12-23).
 - A converted rule that the knowledge base has not weighed itself raises
   a row's criticality as any other match does, for as long as the
   knowledge base is replacing such rules with statements of its own

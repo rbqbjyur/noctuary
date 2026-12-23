@@ -26,7 +26,7 @@
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = '944b91d6'; Build = 'build.py 0.30.0'; Grading = 'grading.py 0.15.0' }
+$KnowledgePointInTime = @{ Commit = '5b9f5a5b'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
 
 $KnowledgeGaps = @(
     @{
@@ -118,18 +118,10 @@ $KnowledgeGaps = @(
         Gap     = 'default: for the stage session'
     }
     @{
-        Item    = 'evtxrun-truncated-record'
-        State   = 'unknown'
-        Grade   = $null
-        Scope   = 'EvtxECmd asked at 2026.12.0, the store''s current build; statement at 2026.11.0, extrapolated to 2026.12.0'
-        RestsOn = 'knowledge base'
-        Gap     = 'default: for the stage session'
-    }
-    @{
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 944b91d6'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -425,7 +417,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-audit-off'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 944b91d6; lab, Windows 11 25H2'
+        Scope   = 'The knowledge base''s open question at 5b9f5a5b; lab, Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'A lock or unlock where Audit Other Logon/Logoff Events is off; default: for the stage session'
     }
@@ -433,7 +425,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-other-releases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open questions at 944b91d6'
+        Scope   = 'The knowledge base''s open questions at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Lock and unlock records in every case but the run cases (other ways of locking and unlocking, other releases and accounts); default: for the stage session'
     }
@@ -441,7 +433,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-fast-startup-logon-id'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 944b91d6'
+        Scope   = 'The knowledge base''s open question at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Logon ID uniqueness across a fast-startup stop; default: for the stage session'
     }
@@ -507,23 +499,23 @@ $KnowledgeGaps = @(
         Grade   = 'inferred'
         Scope   = 'The property''s definition and the statements at this point in time (eight either, each inferred, the releases of each in noise-initiator-held; the others unknown)'
         RestsOn = 'knowledge base'
-        Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and fifteen are unknown; default: for the stage session'
+        Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and sixteen are unknown; default: for the stage session'
     }
     @{
         Item    = 'xref-other-activities'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'A search for the property at this point in time'
+        Scope   = 'A search for the property at this point in time; the task-run tie: client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'No cross-reference is held for any other activity (a process start''s creator among them); default: for the stage session'
     }
     @{
         Item    = 'process-start-identifier-fields'
         State   = 'holds'
-        Grade   = 'documented'
-        Scope   = '4688: reach client Windows 10 20H2 and Server 2019; Sysmon 1''s four fields: not researched'
+        Grade   = 'catalogued'
+        Scope   = '4688 (documented): reach client Windows 10 20H2 and Server 2019; Sysmon 1 ProcessGuid (documented): reach client Windows 11 26H2 and Server 2025, on every release back to Windows 7 and Server 2008 R2; ParentProcessGuid (catalogued): reach client Windows 11 24H2 and Server 2025; Sysmon 1''s ProcessId and ParentProcessId: not researched'
         RestsOn = 'knowledge base'
-        Gap     = 'What Sysmon''s IDs and GUIDs identify is not held; default: for the stage session'
+        Gap     = 'What Sysmon 1''s ProcessId and ParentProcessId identify is not held; default: for the stage session'
     }
     @{
         Item    = 'creator-start-record-tie'
@@ -553,15 +545,15 @@ $KnowledgeGaps = @(
         Item    = 'dsc-values-differ'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, at 944b91d6'
+        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, and its notes on a process''s start, at 5b9f5a5b. The notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2)'
         RestsOn = 'knowledge base'
-        Gap     = 'Which record wins when records of one row differ on a value that is neither a descriptor piece''s nor the action''s own time; default: for the stage session'
+        Gap     = 'Which record wins when records of one row differ on a value that is neither a descriptor piece''s nor the action''s own time, outside the process-start ties named; default: for the stage session'
     }
     @{
         Item    = 'dsc-no-value-not-researched'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s special values at 944b91d6'
+        Scope   = 'The knowledge base''s special values at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Special values of those fields; default: the value shown as the record writes it (the knowledge base''s value rule)'
     }
@@ -593,7 +585,7 @@ $KnowledgeGaps = @(
         Item    = 'host-own-name-values'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s special values at 944b91d6. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022'
+        Scope   = 'The knowledge base''s special values at 5b9f5a5b. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'No value is held that marks a host''s own non-loopback address, its own name, or the Address of LocalSessionManager; default: for the stage session'
     }
@@ -601,7 +593,7 @@ $KnowledgeGaps = @(
         Item    = 'host-equal-under'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 944b91d6. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
+        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 5b9f5a5b. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -609,7 +601,7 @@ $KnowledgeGaps = @(
         Item    = 'host-intermediary'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 944b91d6; the side is in the vocabulary'
+        Scope   = 'Searched at 5b9f5a5b; the side is in the vocabulary'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -761,7 +753,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-xref-account-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s cross-reference statements at 944b91d6'
+        Scope   = 'The knowledge base''s cross-reference statements at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'No account comes to a row through its logon ID''s logon; default: for the stage session'
     }
@@ -777,7 +769,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-creator-tie-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s process start activity and field roles at 944b91d6'
+        Scope   = 'The knowledge base''s process start activity and field roles at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The tie from a process start to its creator''s own start record; default: the condition tested where that record is found, else no definitive attribution from that field'
     }
@@ -785,7 +777,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-sysmon5-user'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 944b91d6'
+        Scope   = 'The knowledge base''s field role at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The role of a process end''s User; default: for the stage session'
     }
@@ -793,7 +785,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-terminal-session'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 944b91d6'
+        Scope   = 'The knowledge base''s field role at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The session of TerminalSessionId; default: for the stage session'
     }
@@ -823,17 +815,17 @@ $KnowledgeGaps = @(
     }
     @{
         Item    = 'rv-time-sysmon-meaning'
-        State   = 'unknown'
-        Grade   = $null
-        Scope   = 'Sysmon 1'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Sysmon 1; reach client Windows 11 25H2 (Sysmon 15.30); no server reach stated'
         RestsOn = 'knowledge base'
-        Gap     = 'default: for the stage session'
+        Gap     = 'What UtcTime marks on releases other than Windows 11 25H2, for Sysmon 5 as for Sysmon 1; default: taken as the time of the start or the exit on every release'
     }
     @{
         Item    = 'rv-zone-defender-detection-time'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Release verdicts of the knowledge base at 944b91d6; extrapolated is an expectation, not evidence'
+        Scope   = 'Release verdicts of the knowledge base at 5b9f5a5b; extrapolated is an expectation, not evidence'
         RestsOn = 'knowledge base'
         Gap     = 'The zone on the releases before the evidence is not held; default: for the stage session'
     }
@@ -849,7 +841,7 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-not-settled'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 944b91d6; the counts from ten collections and its own runs, inferred'
+        Scope   = 'The knowledge base''s open question at 5b9f5a5b; the counts from ten collections and its own runs, inferred'
         RestsOn = 'knowledge base'
         Gap     = 'The header''s account is shown in Details, labelled as the record header''s account, and never attributed'
     }
@@ -857,7 +849,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-combine'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 944b91d6'
+        Scope   = 'The knowledge base''s own schema and README at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'How several levels on one row combine; default: for the stage session'
     }
@@ -865,7 +857,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-role-unknown'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every simple action held at 944b91d6'
+        Scope   = 'Every simple action held at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The level of these 15 actions where the role is unknown; default: for the stage session'
     }
@@ -873,7 +865,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every composite action held at 944b91d6'
+        Scope   = 'Every composite action held at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The level of a composite action, which has only its steps''; default: for the stage session'
     }
@@ -881,7 +873,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-case-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked at 944b91d6; not researched'
+        Scope   = 'Asked at 5b9f5a5b; not researched'
         RestsOn = 'knowledge base'
         Gap     = 'No level for a remote desktop session as a whole; default: for the stage session'
     }
@@ -889,7 +881,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-missing-field-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 944b91d6'
+        Scope   = 'The rules for reading a test at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a negative test in a technique tie on an event holds, fails or is unknown on a record without the field; default: for the stage session'
     }
@@ -897,7 +889,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-hex-odd-operands'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 944b91d6'
+        Scope   = 'The rules for reading a test at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The reading of such a test value, and of a zero read in part; default: for the stage session'
     }
@@ -969,7 +961,7 @@ $KnowledgeGaps = @(
         Item    = 'ind-name-missing'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 944b91d6'
+        Scope   = 'At 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'An image name for evil-winrm, jlaive and responder, and for the other four an indicator or why there is none; default: for the stage session'
     }
@@ -1001,17 +993,17 @@ $KnowledgeGaps = @(
         Item    = 'ind-norm-other-parents'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'Posters and books read; the norm on explorer.exe''s parent is applied to every start, past what the sources state'
+        Scope   = 'Posters, books and SigmaHQ''s rules read; the norm on explorer.exe''s parent is applied to every start, past what is stated'
         RestsOn = 'knowledge base'
-        Gap     = 'These exceptions as conditions; default: for the stage session'
+        Gap     = 'The starts still open as conditions; default: for the stage session'
     }
     @{
         Item    = 'noise-initiator-held'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Each of the eight inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read. Counted over the 267 simple actions at 944b91d6'
+        Scope   = 'Each of the eight inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read. Counted over the 270 simple actions at 5b9f5a5b'
         RestsOn = 'knowledge base'
-        Gap     = 'No action is held as started by a person alone or by the system alone: on eight both happen and the action''s records do not say which, on fifteen it is unknown; default: for the stage session'
+        Gap     = 'No action is held as started by a person alone or by the system alone: on eight both happen and the action''s records do not say which, on sixteen it is unknown; default: for the stage session'
     }
     @{
         Item    = 'noise-initiator-open'
@@ -1049,7 +1041,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-case-dollar-name-logon'
         State   = 'holds'
         Grade   = 'opinion'
-        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host; whether one from the host itself writes it the knowledge base does not state on the action. Reach Windows 11 26H2 and 26H1, and Server 2025. The 4627: inferred, where Audit Group Membership is on, Windows 11 25H2 and Server 2025'
+        Scope   = 'How normal it is: an opinion of the knowledge base''s, reasoned (reach client Windows 11 24H2, Server 2025); the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host; whether one from the host itself writes it the knowledge base does not state on the action. Reach Windows 11 26H2 and 26H1, and Server 2025. The 4627: inferred, where Audit Group Membership is on, Windows 11 26H1 and Server 2025. The NTLM and 4769 signs: inferred, Windows 11 26H2 and 26H1, and Server 2025. Which hosts another host''s computer account logs on to: inferred, Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'Who starts it is unknown; whether a record selected is a computer account''s is not shown by the record''s name or SID, and a 4627 beside it is a sign, not proof; default: for the stage session'
     }
@@ -1081,7 +1073,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-ordinary-counts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README and every alert threshold held at 944b91d6'
+        Scope   = 'The knowledge base''s README and every alert threshold held at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
     }
@@ -1105,9 +1097,17 @@ $KnowledgeGaps = @(
         Item    = 'noise-normal-on-events'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted at 944b91d6; the README says so of the property'
+        Scope   = 'Counted at 5b9f5a5b; the README says so of the property'
         RestsOn = 'knowledge base'
         Gap     = 'How normal is read from the action, not the event; default: for the stage session'
+    }
+    @{
+        Item    = 'sid-virtual-service'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The kind and the pattern documented by Microsoft, reach Windows 11 24H2 and Server 2025; how the SID is generated research, reach Windows 10 21H2, Windows 11 21H2 and Server 2022. The OpenSSH account: its kind and name documented, its SID, tests and the leave-out inferred, client Windows 11 26H2 and 26H1, and Server 2025; its 4624 inferred, where Audit Logon (success) is on, Windows 11 25H2 and Server 2022'
+        RestsOn = 'knowledge base'
+        Gap     = 'The OpenSSH server''s per-connection account is not among the Windows-own SIDs the release leaves out; default: for the stage session'
     }
     @{
         Item    = 'sid-all-services'
@@ -1129,7 +1129,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-words-restriction'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 944b91d6'
+        Scope   = 'The knowledge base''s own schema and README at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'No test is held for a restriction held in words; default: for the stage session'
     }
@@ -1137,7 +1137,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-no-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted over every event, action and indicator held at 944b91d6'
+        Scope   = 'Counted over every event, action and indicator held at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Which technique these events, actions and indicators show is not held; default: for the stage session'
     }
@@ -1145,15 +1145,15 @@ $KnowledgeGaps = @(
         Item    = 'tec-strength-ties-order'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 944b91d6: its strength vocabulary and README'
+        Scope   = 'The knowledge base''s own schema and README at 5b9f5a5b: its strength vocabulary and its rules of inheritance'
         RestsOn = 'knowledge base'
-        Gap     = 'Order within a rank, the place of a tie with no strength, and duplicate ties to one technique; default: for the stage session'
+        Gap     = 'Order within a rank, the place of a tie with no strength, and two ties to one technique outside that one case; default: for the stage session'
     }
     @{
         Item    = 'tec-tactic-statements'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every event (325), action (276) and indicator (2,414) held at 944b91d6 asked'
+        Scope   = 'Every event (325), action (280) and indicator (2,414) held at 5b9f5a5b asked'
         RestsOn = 'knowledge base'
         Gap     = 'The tactic served for every technique with several tactics; default: for the stage session'
     }
@@ -1201,23 +1201,15 @@ $KnowledgeGaps = @(
         Item    = 'acc-service-logon-names-open'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 944b91d6'
+        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'How often the type 5 logons of the three system accounts occur on a host of each role; default: for the stage session'
-    }
-    @{
-        Item    = 'acc-machine-sid-place'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'The knowledge base''s open question at 944b91d6'
-        RestsOn = 'knowledge base'
-        Gap     = 'Where the machine SID is, to tell a local account from a domain one by SID; default: for the stage session'
     }
     @{
         Item    = 'acc-first-user-rid'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 944b91d6. The two statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
+        Scope   = 'The knowledge base''s open question at 5b9f5a5b. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
         RestsOn = 'knowledge base'
         Gap     = 'The RID of the first account made on a Windows 11 host; default: for the stage session'
     }
@@ -1225,23 +1217,23 @@ $KnowledgeGaps = @(
         Item    = 'acc-sids-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 944b91d6'
+        Scope   = 'Searched at 5b9f5a5b'
         RestsOn = 'knowledge base'
-        Gap     = 'A well-known SID outside the 43 has no name or kind; default: for the stage session'
+        Gap     = 'A well-known SID outside the 44 has no name or kind; default: for the stage session'
     }
     @{
         Item    = 'acc-name-compare'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 944b91d6'
+        Scope   = 'At 5b9f5a5b. The five joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the no-account values are each held on their own fields'
         RestsOn = 'knowledge base'
-        Gap     = 'The rule for comparing account names and SIDs; default: for the stage session'
+        Gap     = 'The general rule for comparing account names and SIDs; default: for the stage session'
     }
     @{
         Item    = 'acc-names-localised'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 944b91d6'
+        Scope   = 'Searched at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Names of system accounts and groups on a Windows of another language; default (the owner''s rule for the logon rows): told by the SID'
     }
@@ -1249,7 +1241,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-id-differ-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 944b91d6'
+        Scope   = 'The knowledge base''s open question at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The rule for when the two differ, by how the log was taken; default: for the stage session'
     }
@@ -1257,7 +1249,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-pair-one-process'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 944b91d6'
+        Scope   = 'The knowledge base''s open question at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Whether the CSV and the JSON of one process hold the same records in the same order; default: for the stage session'
     }
@@ -1265,7 +1257,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-recmd-equal-rows'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 944b91d6'
+        Scope   = 'At 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a row of the batch CSV can be told by its values alone; default: for the stage session'
     }
@@ -1281,7 +1273,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-match'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 944b91d6, its reading of the DRL 1.1'
+        Scope   = 'The knowledge base''s README on licences at 5b9f5a5b, its reading of the DRL 1.1'
         RestsOn = 'knowledge base'
         Gap     = 'Whether naming each matched rule''s author once, away from the row, meets the condition is left open by the licence''s text; default: for the stage session'
     }
@@ -1289,7 +1281,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 944b91d6'
+        Scope   = 'The knowledge base''s README on licences at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'Both questions are open in law; default: for the stage session'
     }
@@ -1297,7 +1289,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-licence-texts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s records of the three sources at 944b91d6'
+        Scope   = 'The knowledge base''s records of the three sources at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The texts have to be taken from the named files and checked against the hashes; default: for the stage session'
     }
@@ -1313,7 +1305,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-logs-default-install'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The open question, as held at 944b91d6; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
+        Scope   = 'The open question, as held at 5b9f5a5b; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a log that a collection does not hold would be there on that release, so whether its absence is normal; default: for the stage session'
     }
@@ -1321,7 +1313,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-log-file-names-open'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked of the 26 channels held at 944b91d6'
+        Scope   = 'Asked of the 26 channels held at 5b9f5a5b'
         RestsOn = 'knowledge base'
         Gap     = 'The log file of these three channels; default: for the stage session'
     }
@@ -1530,6 +1522,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4624 type 4'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 5'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
@@ -1848,6 +1841,8 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4624 type 5'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'TargetUserSid'; Test = 'in'; Values = @('S-1-5-18', 'S-1-5-19', 'S-1-5-20'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-83-1-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); Grade = 'none'; RestsOn = 'a case of the event' }
@@ -2000,30 +1995,30 @@ $TimeFields = @(
     @{ RecordKind = 'Security 4751'; Field = 'MembershipExpirationTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     @{ RecordKind = 'Security 4756'; Field = 'MembershipExpirationTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     @{ RecordKind = 'Security 4761'; Field = 'MembershipExpirationTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
-    @{ RecordKind = 'Sysmon 1'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 1'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Sysmon 2'; Field = 'CreationUtcTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     @{ RecordKind = 'Sysmon 2'; Field = 'PreviousCreationUtcTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
-    @{ RecordKind = 'Sysmon 2'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 3'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 4'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 5'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 6'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 7'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 8'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 9'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 10'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 2'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 3'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 4'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 5'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 6'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 7'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 8'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 9'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 10'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Sysmon 11'; Field = 'CreationUtcTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
-    @{ RecordKind = 'Sysmon 11'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 13'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 14'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 11'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 13'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 14'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Sysmon 15'; Field = 'CreationUtcTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
-    @{ RecordKind = 'Sysmon 15'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 16'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 17'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 18'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 22'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 23'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Sysmon 26'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 11 26H1', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 15'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 16'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 17'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 18'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 22'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 23'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Sysmon 26'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
 )
 
 # $IdentifierValues: the values of an identifier that tie nothing, since they
@@ -2390,6 +2385,8 @@ $ActionTraces = @(
     @{ Action = 'network logon of SYSTEM to its own host'; RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (success).
     @{ Action = 'new credentials logon'; RecordKind = 'Security 4624 type 9'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # Needs: the audit policy subcategory Audit Logon (success).
+    @{ Action = 'service logon of the OpenSSH server''s own account'; RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (success); the logon came from another host.
     @{ Action = 'remote interactive logon'; RecordKind = 'Security 4624 type 10'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the logon came from another host; seen in test runs alone.
@@ -2573,15 +2570,15 @@ $ActionTraces = @(
     # failure (Microsoft lists the event as 5155(F)).
     @{ Action = 'process blocked from listening'; RecordKind = 'Security 5155'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Process Creation is enabled for Success.
-    @{ Action = 'process created'; RecordKind = 'Security 4688'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'process created'; RecordKind = 'Security 4688'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 1; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Sysmon is installed, and its configuration's ProcessCreate filter (its onmatch include or exclude
     # rules) passes the record.
-    @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Part = 'foundational'; Side = 'local'; TimeField = 'UtcTime'; SeedPlace = 2; OwnTimePlace = 2; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Process Termination is enabled for Success.
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Sysmon is installed, and its configuration's ProcessTerminate filter (its onmatch include or
     # exclude rules) passes the record.
-    @{ Action = 'process exited'; RecordKind = 'Sysmon 5'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'process exited'; RecordKind = 'Sysmon 5'; Part = 'foundational'; Side = 'local'; TimeField = 'UtcTime'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Sysmon is installed with a configuration that logs NetworkConnect (off by default), and its
     # NetworkConnect filter passes the record.
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
@@ -3294,16 +3291,16 @@ $JoinRules = @(
     # Usually, never always.
     @{ Name = 'process created, Security 4688 and Sysmon 1 by NewProcessId'; Action = 'process created'
        LeftKind = 'Security 4688'; LeftField = 'NewProcessId'; LeftTime = 'TimeCreated'
-       RightKind = 'Sysmon 1'; RightField = 'ProcessId'; RightTime = 'TimeCreated'
-       Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 30; SameBoot = $false
+       RightKind = 'Sysmon 1'; RightField = 'ProcessId'; RightTime = 'UtcTime'
+       Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'process exited, Security 4689 and Sysmon 5 by ProcessId'; Action = 'process exited'
        LeftKind = 'Security 4689'; LeftField = 'ProcessId'; LeftTime = 'TimeCreated'
-       RightKind = 'Sysmon 5'; RightField = 'ProcessId'; RightTime = 'TimeCreated'
+       RightKind = 'Sysmon 5'; RightField = 'ProcessId'; RightTime = 'UtcTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 30; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop accepted connection ended, RdpCoreTS 142 and RdpCoreTS 226 where StateTransition is RDP_TCP by time'; Action = 'remote desktop accepted connection ended'
@@ -3488,11 +3485,11 @@ $JoinRules = @(
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    @{ Name = 'service installed, Security 4697 and System 7045 by ServiceName'; Action = 'service installed'
-       LeftKind = 'Security 4697'; LeftField = 'ServiceName'; LeftTime = 'TimeCreated'
-       RightKind = 'System 7045'; RightField = 'ServiceName'; RightTime = 'TimeCreated'
+    @{ Name = 'service installed, Security 4697 and System 7045 by ServiceFileName'; Action = 'service installed'
+       LeftKind = 'Security 4697'; LeftField = 'ServiceFileName'; LeftTime = 'TimeCreated'
+       RightKind = 'System 7045'; RightField = 'ImagePath'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'session unlocked, Security 4801 and Security 4624 type 2 by TargetUserName'; Action = 'session unlocked'
@@ -3652,160 +3649,161 @@ $ActionKinds = @(
     @{ Name = 'anonymous network logon with no address'; Label = 'An anonymous network logon with no address'; Place = 107; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'network logon of SYSTEM to its own host'; Label = 'The host''s own SYSTEM account logged on to it over the network'; Place = 108; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'network logon of a name ending in $'; Label = 'A network logon by an account whose name ends in $'; Place = 109; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service logon of a built-in account'; Label = 'A built-in service account logged on as a service'; Place = 110; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual machine account logon'; Label = 'A virtual machine''s account logged on as a service'; Place = 111; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'window manager logon'; Label = 'A window manager account logged on (DWM-n)'; Place = 112; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware action failed'; Label = 'An action on detected malware or potentially unwanted software failed'; Place = 113; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware action taken'; Label = 'Action was taken on detected malware or potentially unwanted software'; Place = 114; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware detected'; Label = 'Malware or potentially unwanted software was detected'; Place = 115; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware history deleted'; Label = 'Malware detection history was deleted'; Place = 116; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware scanning disabled'; Label = 'Scanning for malware and other potentially unwanted software was disabled'; Place = 117; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'mark-of-the-web added'; Label = 'A mark-of-the-web stream was added to a file'; Place = 118; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'module loaded'; Label = 'A module was loaded into a process'; Place = 119; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named pipe connected'; Label = 'A named pipe was connected to'; Place = 120; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named pipe created'; Label = 'A named pipe was created'; Place = 121; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named stream created'; Label = 'A named file stream was created'; Place = 122; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network connection blocked'; Label = 'A network connection was blocked'; Place = 123; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network connection permitted'; Label = 'A network connection was permitted'; Place = 124; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network diagnostics ran'; Label = 'Windows Network Diagnostics ran'; Place = 125; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network packet blocked'; Label = 'A network packet was blocked'; Place = 126; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share accessed'; Label = 'Access to a network share was attempted'; Place = 127; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share accessed locally'; Label = 'Access to a network share was attempted from the same host'; Place = 128; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share created'; Label = 'A network share was created'; Place = 129; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share deleted'; Label = 'A network share was deleted'; Place = 130; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share file accessed'; Label = 'Access to a file or folder in a network share was checked'; Place = 131; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share modified'; Label = 'A network share was modified'; Place = 132; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object access requested'; Label = 'Access to an object was requested'; Place = 133; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object accessed'; Label = 'An object was accessed'; Place = 134; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object deleted'; Label = 'An object was deleted'; Place = 135; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object permissions changed'; Label = 'Permissions on an object were changed'; Place = 136; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Office alert shown'; Label = 'An alert was shown to the user by an Office application'; Place = 137; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system shut down'; Label = 'The operating system shut down or restarted cleanly'; Place = 138; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system started'; Label = 'The operating system started'; Place = 139; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system started in safe mode'; Label = 'The operating system started in Safe Mode'; Place = 140; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system stopped'; Label = 'The operating system stopped'; Place = 141; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system stopped uncleanly'; Label = 'The operating system stopped without a clean shutdown'; Place = 142; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection'; Label = 'An outbound network connection was made by a process'; Place = 143; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection blocked'; Label = 'An outbound network connection was blocked'; Place = 144; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection permitted'; Label = 'An outbound network connection was permitted'; Place = 145; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'per-user audit policy table created'; Label = 'The per-user audit policy table was created'; Place = 146; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'power off initiated'; Label = 'A power off of the system was initiated'; Place = 147; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell console started'; Label = 'A PowerShell console was started'; Place = 148; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell engine started'; Label = 'A PowerShell engine was started'; Place = 149; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell engine stopped'; Label = 'A PowerShell engine was stopped'; Place = 150; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell IPC listener started'; Label = 'A PowerShell named pipe IPC listener was started'; Place = 151; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell pipeline executed'; Label = 'A PowerShell pipeline was run'; Place = 152; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider was started or stopped'; Place = 153; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace created'; Label = 'A PowerShell runspace was created'; Place = 154; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace pool created'; Label = 'A PowerShell runspace pool was created'; Place = 155; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace state changed'; Label = 'A PowerShell runspace changed state'; Place = 156; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell script block run'; Label = 'A PowerShell script block was run'; Place = 157; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'privileged object operation attempted'; Label = 'A privileged operation was attempted on a protected subsystem object'; Place = 158; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'privileged service called'; Label = 'A call to a privileged service was attempted'; Place = 159; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process blocked from binding local port'; Label = 'A process was blocked from binding to a local network port'; Place = 160; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process blocked from listening'; Label = 'A process was blocked from listening on a network port'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process created'; Label = 'A process was created'; Place = 162; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process exited'; Label = 'A process exited'; Place = 163; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process network connection'; Label = 'A network connection was made or received by a process'; Place = 164; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process opened'; Label = 'A process was opened by another process'; Place = 165; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process permitted to bind local port'; Label = 'A process was permitted to bind to a local network port'; Place = 166; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process permitted to listen'; Label = 'A process was permitted to listen on a network port'; Place = 167; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 168; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop accepted connection ended'; Label = 'A remote desktop connection the host accepted ended'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection accepted'; Label = 'A remote desktop connection was accepted'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection ended'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was started'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service started'; Label = 'A service started'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became active'; Label = 'A session became active'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'Tamper protection reported a change to an antimalware setting'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service logon of the OpenSSH server''s own account'; Label = 'The OpenSSH server logged on its own account for a connection (sshd_n)'; Place = 110; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service logon of a built-in account'; Label = 'A built-in service account logged on as a service'; Place = 111; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual machine account logon'; Label = 'A virtual machine''s account logged on as a service'; Place = 112; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'window manager logon'; Label = 'A window manager account logged on (DWM-n)'; Place = 113; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware action failed'; Label = 'An action on detected malware or potentially unwanted software failed'; Place = 114; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware action taken'; Label = 'Action was taken on detected malware or potentially unwanted software'; Place = 115; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware detected'; Label = 'Malware or potentially unwanted software was detected'; Place = 116; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware history deleted'; Label = 'Malware detection history was deleted'; Place = 117; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware scanning disabled'; Label = 'Scanning for malware and other potentially unwanted software was disabled'; Place = 118; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'mark-of-the-web added'; Label = 'A mark-of-the-web stream was added to a file'; Place = 119; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'module loaded'; Label = 'A module was loaded into a process'; Place = 120; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named pipe connected'; Label = 'A named pipe was connected to'; Place = 121; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named pipe created'; Label = 'A named pipe was created'; Place = 122; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named stream created'; Label = 'A named file stream was created'; Place = 123; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network connection blocked'; Label = 'A network connection was blocked'; Place = 124; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network connection permitted'; Label = 'A network connection was permitted'; Place = 125; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network diagnostics ran'; Label = 'Windows Network Diagnostics ran'; Place = 126; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network packet blocked'; Label = 'A network packet was blocked'; Place = 127; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share accessed'; Label = 'Access to a network share was attempted'; Place = 128; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share accessed locally'; Label = 'Access to a network share was attempted from the same host'; Place = 129; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share created'; Label = 'A network share was created'; Place = 130; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share deleted'; Label = 'A network share was deleted'; Place = 131; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share file accessed'; Label = 'Access to a file or folder in a network share was checked'; Place = 132; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share modified'; Label = 'A network share was modified'; Place = 133; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object access requested'; Label = 'Access to an object was requested'; Place = 134; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object accessed'; Label = 'An object was accessed'; Place = 135; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object deleted'; Label = 'An object was deleted'; Place = 136; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object permissions changed'; Label = 'Permissions on an object were changed'; Place = 137; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Office alert shown'; Label = 'An alert was shown to the user by an Office application'; Place = 138; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system shut down'; Label = 'The operating system shut down or restarted cleanly'; Place = 139; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system started'; Label = 'The operating system started'; Place = 140; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system started in safe mode'; Label = 'The operating system started in Safe Mode'; Place = 141; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system stopped'; Label = 'The operating system stopped'; Place = 142; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system stopped uncleanly'; Label = 'The operating system stopped without a clean shutdown'; Place = 143; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection'; Label = 'An outbound network connection was made by a process'; Place = 144; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection blocked'; Label = 'An outbound network connection was blocked'; Place = 145; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection permitted'; Label = 'An outbound network connection was permitted'; Place = 146; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'per-user audit policy table created'; Label = 'The per-user audit policy table was created'; Place = 147; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'power off initiated'; Label = 'A power off of the system was initiated'; Place = 148; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell console started'; Label = 'A PowerShell console was started'; Place = 149; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell engine started'; Label = 'A PowerShell engine was started'; Place = 150; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell engine stopped'; Label = 'A PowerShell engine was stopped'; Place = 151; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell IPC listener started'; Label = 'A PowerShell named pipe IPC listener was started'; Place = 152; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell pipeline executed'; Label = 'A PowerShell pipeline was run'; Place = 153; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider was started or stopped'; Place = 154; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace created'; Label = 'A PowerShell runspace was created'; Place = 155; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace pool created'; Label = 'A PowerShell runspace pool was created'; Place = 156; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace state changed'; Label = 'A PowerShell runspace changed state'; Place = 157; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell script block run'; Label = 'A PowerShell script block was run'; Place = 158; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'privileged object operation attempted'; Label = 'A privileged operation was attempted on a protected subsystem object'; Place = 159; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'privileged service called'; Label = 'A call to a privileged service was attempted'; Place = 160; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process blocked from binding local port'; Label = 'A process was blocked from binding to a local network port'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process blocked from listening'; Label = 'A process was blocked from listening on a network port'; Place = 162; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process created'; Label = 'A process was created'; Place = 163; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process exited'; Label = 'A process exited'; Place = 164; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process network connection'; Label = 'A network connection was made or received by a process'; Place = 165; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process opened'; Label = 'A process was opened by another process'; Place = 166; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process permitted to bind local port'; Label = 'A process was permitted to bind to a local network port'; Place = 167; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process permitted to listen'; Label = 'A process was permitted to listen on a network port'; Place = 168; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop accepted connection ended'; Label = 'A remote desktop connection the host accepted ended'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection accepted'; Label = 'A remote desktop connection was accepted'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection ended'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was started'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service started'; Label = 'A service started'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became active'; Label = 'A session became active'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'Tamper protection reported a change to an antimalware setting'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
 )
 
 # $BroaderActions: each kind of action and the next broader ones it is a case
@@ -3853,6 +3851,7 @@ $BroaderActions = @(
     @{ Narrower = 'network logon of a name ending in $'; Broader = 'network logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'network logon of SYSTEM to its own host'; Broader = 'network logon'; Grade = 'inferred'; RestsOn = 'the tests of the two' } # inferred
     @{ Narrower = 'new credentials logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'service logon of the OpenSSH server''s own account'; Broader = 'service logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'remote interactive logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service logon'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service logon of a built-in account'; Broader = 'service logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
@@ -5034,6 +5033,7 @@ $DescriptorPieces = @(
     @{ Action = 'network logon of SYSTEM to its own host'; Piece = 1; InsteadOfLabel = $true; Text = 'SYSTEM logged on to its own host over the network (as {})'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'new credentials logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on with new credentials for outbound connections (logon type 9)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'new credentials logon'; Piece = 2; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'ProcessName'; NoValue = @('-'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'service logon of the OpenSSH server''s own account'; Piece = 1; InsteadOfLabel = $true; Text = 'OpenSSH server''s own account {} logged on for a connection'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote interactive logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on remotely by Remote Desktop (logon type 10)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote interactive logon'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'IpAddress'; NoValue = @('-', '0.0.0.0'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'service logon'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on as a service (logon type 5)'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6582,21 +6582,21 @@ $DetailFields = @(
     @{ Action = 'security log cleared'; RecordKind = 'Security 1102'; Field = 'LogFileCleared/SubjectLogonId'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service control sent'; RecordKind = 'System 7035'; Field = 'Header/UserId'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceFileName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'ImagePath'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceAccount'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceType'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'ServiceType'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceStartType'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'StartType'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectDomainName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserSid'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'Header/UserId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'Header/UserId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'ImagePath'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'AccountName'; Rank = 12; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceAccount'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'AccountName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceType'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'ServiceType'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'ServiceStartType'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'StartType'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectDomainName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserSid'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'SubjectLogonId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'Security 4697'; Field = 'Header/UserId'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service installed'; RecordKind = 'System 7045'; Field = 'Header/UserId'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'param1'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'param3'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'param2'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -8661,6 +8661,7 @@ $ActionLevels = @(
     @{ Action = 'anonymous network logon with no address'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'network logon of SYSTEM to its own host'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'network logon of a name ending in $'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'service logon of the OpenSSH server''s own account'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'service logon of a built-in account'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'virtual machine account logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'window manager logon'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion

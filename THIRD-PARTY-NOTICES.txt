@@ -50,7 +50,7 @@ TLEFileNoctuary-LICENSE.txt, given out with the plugin.
 SigmaHQ: 2191 rules
   https://github.com/SigmaHQ/sigma
   commit 05d1031f537e830b76da53bae2400c5814c89165
-Hayabusa: 100 rules
+Hayabusa: 65 rules
   https://github.com/Yamato-Security/hayabusa-rules
   commit 97b3fd90cb87ad7087ed4259151839b64eadb978
 
@@ -5358,8 +5358,6 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/PowerShell_Op/
   Zach Mathis
-    PwSh_4104_Info_ScriptblockLog.yml
-      PwSh Scriptblock
     PwSh_4104_Med_ScriptblockLog_PotentiallyMalicious.yml
       Potentially Malicious PwSh
 
@@ -5409,39 +5407,8 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
     Sec_4688_Med_ProcExec_RDP-Hijacking.yml
       Possible RDP Hijacking
 
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/LogonLogoff/Logoff/
-  Zach Mathis
-    Sec_4634_Info_Logoff.yml
-      Logoff
-    Sec_4634_Info_Logoff_Noisy.yml
-      Logoff (Noisy)
-
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/LogonLogoff/Logon/
   Zach Mathis
-    Sec_4624_Info_Logon-Type-0-System.yml
-      Logon (System) - Bootup
-    Sec_4624_Info_Logon-Type-10-RemoteInteractive.yml
-      Logon (RemoteInteractive (RDP)) *Creds in memory*
-    Sec_4624_Info_Logon-Type-11-CachedInteractive.yml
-      Logon (CachedInteractive) *Creds in memory*
-    Sec_4624_Info_Logon-Type-12-CachedRemoteInteractive.yml
-      Logon (CachedRemoteInteractive) *Creds in memory*
-    Sec_4624_Info_Logon-Type-13-CachedUnlock.yml
-      Logon (CachedUnlock) *Creds in memory*
-    Sec_4624_Info_Logon-Type-2-Interactive.yml
-      Logon (Interactive) *Creds in memory*
-    Sec_4624_Info_Logon-Type-2-Interactive_Noisy.yml
-      Logon (Interactive) (Noisy)
-    Sec_4624_Info_Logon-Type-3-Network.yml
-      Logon (Network)
-    Sec_4624_Info_Logon-Type-3-Network_Noisy.yml
-      Logon (Network) (Noisy)
-    Sec_4624_Info_Logon-Type-5-Service.yml
-      Logon (Service)
-    Sec_4624_Info_Logon-Type-5-Service_Noisy.yml
-      Logon (Service) (Noisy)
-    Sec_4624_Info_Logon-Type-7-Unlock.yml
-      Logon (Unlock)
     Sec_4624_Info_Logon-Type-8-NetworkCleartext.yml
       Logon (NetworkCleartext)
     Sec_4624_Info_Logon-Type-9-NewInteractive.yml
@@ -5454,28 +5421,12 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
       Logon Failure (Unknown Reason)
     Sec_4625_Low_LogonFail_WrongPW.yml
       Logon Failure (Wrong Password)
-    Sec_4625_Med_LogonFail_UserGuessing_Correlation.yml
-      Failed Logon - Non-Existent User
-    Sec_4625_Med_LogonFail_WrongPW_PW-Guessing_Correlation.yml
-      Failed Logon - Incorrect Password
     Sec_4648_Info_ExplicitLogon.yml
       Explicit Logon Attempt
     Sec_4648_Info_ExplicitLogon_Noisy.yml
       Explicit Logon Attempt (Noisy)
-    Sec_4648_Med_ExplicitLogon_PW-Spray_Correlation.yml
-      Failed Logon - Incorrect Password
     Sec_4648_Med_ExplicitLogon_SuspProc.yml
       Explicit Logon Attempt (Susp Proc) - Possible Mimikatz PrivEsc
-
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/LogonLogoff/SpecialLogon/
-  Zach Mathis
-    Sec_4672_Info_AdminLogon.yml
-      Admin Logon
-
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/ObjectAccess/DetailedFileShare/
-  Zach Mathis
-    Sec_5145_Info_NetShareFileAccess.yml
-      NetShare File Access
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/PrivilegeUse/
   Zach Mathis
@@ -5495,14 +5446,8 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
     Sys_104_Med_LogCleared.yml
       Log File Cleared
   Zach Mathis
-    Sys_12_Info_ComputerStartup.yml
-      Computer Startup
     Sys_12_Med_ComputerStartupInSafeMode.yml
       Computer Startup In Safe Mode
-    Sys_20001_Info_NewNonUSB-PnP-Device_Noisy.yml
-      New Non-USB PnP Device
-    Sys_20001_Info_NewUSB-PnP-Device.yml
-      New USB PnP Device
     Sys_7045_High_ServiceInstalled_SuspiciousServiceName.yml
       Suspicious Service Name
     Sys_7045_High_ServiceInstalled_SuspiciousServicePath.yml
@@ -5535,66 +5480,42 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
       Proc Access (Sysmon Alert)
     Sysmon_10_Low_ProcAccess.yml
       Proc Access
-    Sysmon_11_Info_FileCreated.yml
-      File Created
     Sysmon_11_Med_FileCreated_RuleAlert.yml
       File Created (Sysmon Alert)
-    Sysmon_13_Info_RegKeyValueSet_Noisy.yml
-      Reg Key Value Set (Noisy)
     Sysmon_13_RegKeyValueSet_RuleAlert.yml
       Reg Key Value Set (Sysmon Alert)
     Sysmon_15_ADS-Created_RuleAlert.yml
       ADS Created (Sysmon Alert)
-    Sysmon_15_Info_ADS-Created.yml
-      ADS Created
-    Sysmon_17_Info_PipeCreated.yml
-      Pipe Created
     Sysmon_17_PipeCreated_RuleAlert.yml
       Pipe Created (Sysmon Alert)
-    Sysmon_18_Info_PipeConnected.yml
-      Pipe Conn
     Sysmon_18_PipeConn_RuleAlert.yml
       Pipe Connected (Sysmon Alert)
     Sysmon_1_High_ProcExec_NonExeProcExec.yml
       Proc Exec (Non-Exe Filetype)
     Sysmon_1_High_ProcExec_RuleAlert.yml
       Proc Exec (Sysmon Alert)
-    Sysmon_1_Info_ProcExec.yml
-      Proc Exec
     Sysmon_1_Low_ExeFileRenamed.yml
       Renamed Exe File
     Sysmon_1_ProcExec_High_LOLBAS-Rename.yml
       LOLBAS Renamed
-    Sysmon_22_Info_DNS-Query.yml
-      DNS Query
     Sysmon_22_Med_DNS-Query_RuleAlert.yml
       DNS Query (Sysmon Alert)
-    Sysmon_23_Info_DeletedFileArchived.yml
-      Deleted File Archived
     Sysmon_23_Med_DeletedFileArchived_RuleAlert.yml
       Deleted File Archived (Sysmon Alert)
-    Sysmon_26_Info_FileDeleted.yml
-      File Deleted
     Sysmon_26_Med_FileDeleted_RuleAlert.yml
       File Deleted (Sysmon Alert)
-    Sysmon_3_Info_NetConn.yml
-      Net Conn
     Sysmon_3_Med_NetConn_RuleAlert.yml
       Net Conn (Sysmon Alert)
     Sysmon_6_DrvLoaded_SuspPath.yml
       Driver Loaded (Suspicious Path)
     Sysmon_6_High_DrvLoaded_InvalidSig.yml
       Driver Loaded (Invalid Signature)
-    Sysmon_6_Info_DrvLoaded_Signed.yml
-      Signed Driver Loaded
     Sysmon_6_Low_DrvLoaded_UnkwnSig_Noisy.yml
       Driver Loaded (Unknown Signature) (Noisy)
     Sysmon_6_Med_DrvLoaded_ExpiredOrRevoked.yml
       Driver Loaded (Expired/Revoked Cert)
     Sysmon_6_Med_DrvLoaded_Unsigned.yml
       Driver Loaded (Unsigned)
-    Sysmon_7_Info_ImgLoaded_Noisy.yml
-      DLL Loaded (Noisy)
     Sysmon_7_Low_ImgLoaded_RuleAlert.yml
       DLL Loaded (Sysmon Alert)
     Sysmon_8_High_ProcInj_RuleAlert.yml

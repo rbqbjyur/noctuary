@@ -16,6 +16,34 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   names it with its SHA-256.
 - The shape of the knowledge tables is checked by the project's tests and no
   longer at the start of a run.
+- The knowledge tables are taken from a later state of the knowledge base, which
+  `run.log` names.
+- A process start or exit that Sysmon alone recorded stands at the time Sysmon
+  gives for the action, not at the time the record was written.
+- A Sysmon record of a process start or exit is joined to the Security log's by
+  that time, within 2 s, where 2.0.0 took the times the two were written, within
+  30 s.
+- Sysmon's own time is given as UTC on every release of Windows noctuary reads.
+  2.0.0 did so on Windows 11 26H1 and Windows Server 2025 alone.
+- The two records of a service install (System 7045, Security 4697) are joined by
+  the service's path, within 1 s, where 2.0.0 took the name, within 10 s.
+- Details of a System 7045 begins with the service's path, and calls the name
+  that record gives `Service display name`, no longer `Service name`.
+- A logon of the OpenSSH server's own account, `sshd_<number>`, is described as
+  one and no longer as any service's logon. The overview says what such an
+  account is where one logged on.
+- The 11 indicators on a Windows process started by an unexpected parent no
+  longer match a Sysmon record whose `ParentImage` is empty.
+- 35 detection rules that only name an action, or are the first step of a rule
+  that counts over several records, are no longer shipped. 2.0.0 shipped them
+  and did not use them.
+
+### Fixed
+- Where the host audits service installs, the install of a service whose display
+  name differs from its name makes one row, with both names in Details. 2.0.0
+  made two.
+- A process start recorded by both Sysmon and the Security log makes one row
+  where Sysmon's record was written first. 2.0.0 made two.
 
 ## 2.0.0 - 2026-12-23
 
