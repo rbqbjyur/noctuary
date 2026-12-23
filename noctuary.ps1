@@ -3820,7 +3820,7 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-clients'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'PowerShell: only where no script impersonates in the process and it serves no JEA endpoint with a virtual or RunAs account; 4104, 40961 and 40962 only where the process is powershell.exe; no field of the records tells either. Observed: PowerShell on Windows 11 25H2, one workshop''s run (4103 on 21H2 too, against ContextInfo alone); RDPClient, that it is who started mstsc.exe, on Windows 11 25H2, and that it is a user''s SID on 22H2 and Server 2022 too'
+        Scope   = 'PowerShell: only where no script impersonates in the process and it serves no JEA endpoint with a virtual or RunAs account; 4104, 40961 and 40962 only where the process is powershell.exe; no field of the records tells either. Observed: PowerShell on Windows 11 25H2, one workshop''s run; RDPClient, that it is who started mstsc.exe, on Windows 11 25H2, and that it is a user''s SID on 22H2 and Server 2022 too'
         RestsOn = 'knowledge base'
         Gap     = 'Whose account the header holds where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or for 4104, 40961 and 40962 in another process than powershell.exe, is not held, and no field tells it; the row is put down to the header''s account all the same'
     }
@@ -19233,8 +19233,10 @@ function Add-EventLogOutcome {
         $numbersOfNoRecord = @($left)
     }
     if ($numbersOfNoRecord.Count -eq 1) {
-        # EvtxECmd reads the bytes missing from a record as zeros and writes
-        # it out with no error (run for a cut inside a record).
+        # EvtxECmd reads the bytes missing from a record as zeros. In one run
+        # it wrote such a record out with no error: this case. In another, cut
+        # nearer the record's start, it gave an error and no line for it, which
+        # fails the file below (our own finding, not reviewed by the Librarian).
         $Outcome.CutRecordNumber = $numbersOfNoRecord[0]
         $Outcome.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
     } elseif ($extra -gt 0) {
