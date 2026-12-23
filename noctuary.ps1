@@ -520,6 +520,8 @@ $TableShapes = @{
         Fields = @{ Test = 'one of: equals, begins with'; Sid = 'string'; Name = 'string'; Caveat = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
 
+    LaterKnowledge = @{ Form = 'rows'; Fields = @{ Commit = 'string'; Of = 'string' } }
+
     # Stage 2: 2-correlator
     GroupConditions = @{
         Form   = 'rows'
@@ -1581,6 +1583,12 @@ $WindowsOwnSids = @(
     @{ Test = 'begins with'; Sid = 'S-1-5-83-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # a virtual machine's
     @{ Test = 'begins with'; Sid = 'S-1-5-90-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # DWM-n, the window manager's
     @{ Test = 'begins with'; Sid = 'S-1-5-96-'; Name = ''; Caveat = 'the kind of SID of UMFD-n is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # UMFD-n, the font driver host's
+)
+
+# What rests on the knowledge base at a later commit than
+# $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
+$LaterKnowledge = @(
+    @{ Commit = '2856a644'; Of = 'what tells a computer''s account' } # Get-ComputerAccountSid
 )
 
 # Stage 2: 2-correlator
@@ -12413,6 +12421,7 @@ function New-RunState {
         # Stage 2: 2-active-windows/windows
         RunningPeriods = @()        # the host's running periods (New-HostSpan)
         ActiveWindows = @()         # the active windows (New-HostSpan), in their names' order
+        ComputerAccountSids = $null # HashSet[string]: the SIDs of computers' accounts (Get-ComputerAccountSid), once read
         LockStatement = ''          # the overview's line where no lock or no disconnect bounds an active window, else ''
 
         # Stage 2: 2-correlator
@@ -12463,7 +12472,7 @@ function New-RunState {
         # Stage 3: 5-jsonlines (none)
 
         # Stage 3: 4-accounts
-        AccountsCounts = $null      # @{ Windows; Periods; NoiseWindows; OwnSessions; NoBootLogons }, once written
+        AccountsCounts = $null      # @{ Windows; Periods; NoiseWindows; OwnSessions; ComputerSessions; ComputerAccounts; NoBootLogons }, once written
 
         # Stage 3: 5-overview
         # (none: $Run.Warnings is stage 1's, each entry added with +=)
@@ -15527,8 +15536,9 @@ function Write-RunRecord {
     Write-RunLogField 'Ran' ('noctuary {0} (SHA-256 {1})' -f $NoctuaryVersion, $Run.ScriptSha256)
     # The one it was read by: another stopped the run (Read-RulesFile).
     Write-RunLogField 'Rules file' ('{0} (SHA-256 {1}): {2} detection rules' -f $RulesFile['Name'], $RulesFile['Sha256'], (Format-Count $DetectionRules.Count))
-    Write-RunLogField 'Knowledge base' ('{0} ({1}, {2})' -f $KnowledgePointInTime['Commit'],
-        $KnowledgePointInTime['Build'], $KnowledgePointInTime['Grading'])
+    $pointsInTime = @('{0} ({1}, {2})' -f $KnowledgePointInTime['Commit'], $KnowledgePointInTime['Build'], $KnowledgePointInTime['Grading'])
+    foreach ($later in $LaterKnowledge) { $pointsInTime += $later['Commit'] + ': ' + $later['Of'] }
+    Write-RunLogField 'Knowledge base' ($pointsInTime -join "`n")
     Write-RunLogField 'Started' (Format-UtcTime $Run.StartUtc)
     $account = Get-RunAccount
     Write-RunLogField 'Account' $account
@@ -25252,6 +25262,55 @@ function Get-RunningPeriod {
     return ,$sorted
 }
 
+function Get-ComputerAccountSid {
+    # The SIDs of the accounts that are a computer's, another host's above all,
+    # and no person's: HashSet[string]. Never by the name alone: a user can be
+    # made with one that ends in $. What tells one (knowledge base, 2856a644):
+    # a record of the account made or changed as a computer's (4741, 4742); or a
+    # sign, not proof: its own domain's Domain Computers, Domain Controllers or
+    # Read-only Domain Controllers among the groups of its logon (4627), or a
+    # service ticket issued for it (4769) under a name that ends in $, bar a
+    # user-to-user one (0x8 in TicketOptions). A managed service account can
+    # give the last as well. One that a record shows as a user's (4720, 4738)
+    # is not taken for a computer's. Pure.
+    param($RecordsByKind)
+    $computers = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $none = [System.Collections.Generic.List[object]]::new()
+    $ofKind = @{}
+    foreach ($kind in 'Security 4741', 'Security 4742', 'Security 4627', 'Security 4769', 'Security 4720', 'Security 4738') {
+        $ofKind[$kind] = $none
+        if ($RecordsByKind.ContainsKey($kind)) { $ofKind[$kind] = $RecordsByKind[$kind] }
+    }
+    # A value the event repeats (a string[]) names no one account.
+    foreach ($kind in 'Security 4741', 'Security 4742') {
+        foreach ($record in $ofKind[$kind]) {
+            $sid = $record['Fields']['TargetSid']
+            if ($sid -is [string] -and $sid -clike 'S-1-5-21-*') { $null = $computers.Add($sid) }
+        }
+    }
+    foreach ($record in $ofKind['Security 4627']) {
+        $sid = $record['Fields']['TargetUserSid']
+        if ($sid -isnot [string] -or $sid -cnotlike 'S-1-5-21-*' -or $computers.Contains($sid)) { continue }
+        $domain = $sid.Substring(0, $sid.LastIndexOf('-') + 1)
+        if ([string]$record['Fields']['GroupMembership'] -cmatch ([regex]::Escape($domain) + '(515|516|521)(?![0-9])')) { $null = $computers.Add($sid) }
+    }
+    foreach ($record in $ofKind['Security 4769']) {
+        $fields = $record['Fields']
+        $sid = $fields['ServiceSid']
+        if ($sid -isnot [string] -or $sid -cnotlike 'S-1-5-21-*' -or $computers.Contains($sid)) { continue }
+        if ($fields['ServiceName'] -isnot [string] -or -not $fields['ServiceName'].EndsWith('$', [StringComparison]::Ordinal)) { continue }
+        # Issued, and the bit 0x8 not set: the last digit is one of 0 to 7.
+        if ($fields['Status'] -cne '0x0' -or $fields['TicketOptions'] -isnot [string] -or $fields['TicketOptions'] -cnotmatch '^0x[0-9A-Fa-f]*[0-7]$') { continue }
+        $null = $computers.Add($sid)
+    }
+    foreach ($kind in 'Security 4720', 'Security 4738') {
+        foreach ($record in $ofKind[$kind]) {
+            if ($record['Fields']['TargetSid'] -is [string]) { $null = $computers.Remove($record['Fields']['TargetSid']) }
+        }
+    }
+    return ,$computers
+}
+
 function Get-ActiveWindow {
     # The active windows of the logon sessions, in their names' order. What
     # ends one: the first mark after its start that closes it, its end
@@ -25265,8 +25324,10 @@ function Get-ActiveWindow {
     # network one (type 3) with no logon record has no window before
     # -SecurityFrom, the input's first Security record's place. A
     # session whose boot is not established has none: nothing shows where
-    # that boot ends. Nor has one whose SID is one of -WindowsOwnSids. Pure.
-    param([object[]]$Sessions, [object[]]$Edges, $Occurrences, [long]$FirstTicks, [long]$LastTicks, [object[]]$WindowsOwnSids = @(), [long]$SecurityFrom = -1)
+    # that boot ends. Nor has one whose SID is one of -WindowsOwnSids, or of
+    # -ComputerSids, a computer's account (Get-ComputerAccountSid). Pure.
+    param([object[]]$Sessions, [object[]]$Edges, $Occurrences, [long]$FirstTicks, [long]$LastTicks, [object[]]$WindowsOwnSids = @(), [long]$SecurityFrom = -1,
+        [System.Collections.Generic.HashSet[string]]$ComputerSids = [System.Collections.Generic.HashSet[string]]::new())
     $windows = [System.Collections.Generic.List[object]]::new()
 
     # Each logon session as the walk follows it. State: 'not begun',
@@ -25277,7 +25338,7 @@ function Get-ActiveWindow {
     $followedByKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($session in $Sessions) {
         if ($session['BootSpan'] -lt 0) { continue }
-        if ($null -ne (Test-WindowsOwnSid -Sid $session['Sid'] -OwnSids $WindowsOwnSids)) { continue }
+        if ($null -ne (Test-WindowsOwnSid -Sid $session['Sid'] -OwnSids $WindowsOwnSids) -or $ComputerSids.Contains($session['Sid'])) { continue }
         $key = Get-LogonKey -BootSpan $session['BootSpan'] -LogonId $session['LogonId']
         $twinKey = ''
         if ($null -ne $session['Twin']) { $twinKey = Get-LogonKey -BootSpan $session['Twin']['BootSpan'] -LogonId $session['Twin']['LogonId'] }
@@ -25523,8 +25584,9 @@ function Invoke-ActiveWindow {
             break
         }
     }
+    $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $recordsByKind
     $Run.ActiveWindows = Get-ActiveWindow -Sessions $Run.LogonSessions -Edges $WindowEdges -Occurrences $dated `
-        -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids -SecurityFrom $securityFrom
+        -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids -SecurityFrom $securityFrom -ComputerSids $Run.ComputerAccountSids
 
     # A logon and a logoff are dated without their zone, which is every
     # written time's on this host (Get-WrittenTime).
@@ -29410,7 +29472,9 @@ function Invoke-AccountsOutput {
     # and no row names it, to <host>_accounts-noise, in the run folder. Both
     # are named in the run log and counted in AccountsCounts: Windows, Periods
     # and NoiseWindows are the rows written; OwnSessions the logon sessions of
-    # Windows' own accounts, which open no active window; NoBootLogons the
+    # Windows' own accounts, which open no active window; ComputerSessions
+    # those of computers' accounts, which open none either, ComputerAccounts
+    # how many accounts those are; NoBootLogons the
     # logons of others whose boot is not established, whose sessions open none
     # either. Each record of such a boot is a session of its own
     # (Get-LogonSession), so those of a logon alone are counted.
@@ -29436,7 +29500,7 @@ function Invoke-AccountsOutput {
     }
     Write-RowOutput -Rows $rows -Files $files -ToParts $toParts
 
-    $counts = @{ Windows = 0; Periods = 0; NoiseWindows = 0; OwnSessions = 0; NoBootLogons = 0 }
+    $counts = @{ Windows = 0; Periods = 0; NoiseWindows = 0; OwnSessions = 0; ComputerSessions = 0; ComputerAccounts = 0; NoBootLogons = 0 }
     foreach ($row in $rows) {
         if ($row['Span']['Kind'] -ceq 'running period') { $counts.Periods++ }
         elseif ($row['DroppedBy'] -ceq '') { $counts.Windows++ }
@@ -29445,6 +29509,11 @@ function Invoke-AccountsOutput {
     $sessionsBySid = Group-TableRow -Rows $Run.LogonSessions -Field 'Sid'
     foreach ($sid in $sessionsBySid.Keys) {
         if ($null -ne (Test-WindowsOwnSid -Sid $sid -OwnSids $WindowsOwnSids)) { $counts.OwnSessions += $sessionsBySid[$sid].Count; continue }
+        if ($null -ne $Run.ComputerAccountSids -and $Run.ComputerAccountSids.Contains($sid)) {
+            $counts.ComputerSessions += $sessionsBySid[$sid].Count
+            $counts.ComputerAccounts++
+            continue
+        }
         foreach ($session in $sessionsBySid[$sid]) { if ($session['BootSpan'] -lt 0 -and $null -ne $session['Logon']) { $counts.NoBootLogons++ } }
     }
     $Run.AccountsCounts = $counts
@@ -30198,7 +30267,8 @@ function Get-HostLine {
 
 function Get-AccountsLine {
     # Accounts: the active windows, the running periods and the logon sessions
-    # of Windows' own accounts (-AccountsCounts: $Run's), the rows attributed
+    # of Windows' own and of computers' accounts (-AccountsCounts: $Run's), the
+    # rows attributed
     # by active window, what the lock statement says, and each SID that the
     # logon sessions give several names (-AccountNames: Get-AccountName's;
     # -KnownUtc: whether its times are known to be UTC).
@@ -30217,6 +30287,10 @@ function Get-AccountsLine {
         }
         & $add 'running periods' '' $AccountsCounts['Periods'] ''
         & $add 'logon sessions of Windows'' own accounts' 'they open no active window' $AccountsCounts['OwnSessions'] 'the kind of SID'
+        if ($AccountsCounts['ComputerSessions'] -gt 0) {
+            & $add 'logon sessions of computers'' accounts' ('they open no active window; accounts: ' + (Format-Count $AccountsCounts['ComputerAccounts']) + '. A person can act through one: see its logon rows') `
+                $AccountsCounts['ComputerSessions'] 'the account''s 4741 or 4742, else a sign, not proof: the groups in a 4627, or a 4769 issued for it'
+        }
         if ($AccountsCounts['NoBootLogons'] -gt 0) {
             & $add 'other accounts'' logons whose boot is not established' 'their sessions open no active window: the host''s System log read does not reach them' $AccountsCounts['NoBootLogons'] ''
         }
@@ -30607,10 +30681,12 @@ function Select-GapStatement {
 function Get-KnowledgeLine {
     # Knowledge: the point in time of the knowledge the script holds, then
     # what is not known and was met in this run, and how many more there are.
-    # -All: each of those too, as the JSON Lines form has them.
-    param($PointInTime, $Statements, $Met, [bool]$All)
+    # -All: each of those too, as the JSON Lines form has them. -Later:
+    # $LaterKnowledge.
+    param($PointInTime, $Statements, $Met, [bool]$All, $Later = @())
     $lines = [System.Collections.Generic.List[object]]::new()
     $lines.Add((New-OverviewLine -Section 'Knowledge' -Item 'point in time' -Value $PointInTime['Commit'] -RestsOn ($PointInTime['Build'] + ', ' + $PointInTime['Grading'])))
+    foreach ($row in $Later) { $lines.Add((New-OverviewLine -Section 'Knowledge' -Item 'taken at a later commit' -Value ($row['Commit'] + ': ' + $row['Of']))) }
     foreach ($row in (Select-GapStatement -Statements $Statements -Met $Met -IsMet $true)) {
         $lines.Add((New-OverviewLine -Section 'Knowledge' -Item 'knowledge gap, met' -Value $row['Statement']))
     }
@@ -30762,7 +30838,7 @@ function Invoke-OverviewOutput {
         'Joins'                 = Get-JoinLine -JoinRuleCounts $joinRuleCounts -JoinRules (Group-TableRow -Rows $JoinRules -Field 'Name') `
             -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated
         'Records'               = Get-RecordLine -RecordCounts $Run.RecordCounts
-        'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false
+        'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false -Later $LaterKnowledge
         'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice
         'Run'                   = Get-RunLine -Version $NoctuaryVersion -ScriptSha256 $Run.ScriptSha256 -Started $Run.StartUtc -IntakeGrade $Run['IntakeGrade'] `
             -ProcessingGrade $Run['ProcessingGrade'] -Outcome (Get-RunOutcome -Stopped $false @statuses) -Outputs $Run.Outputs -Own $files
@@ -30775,7 +30851,7 @@ function Invoke-OverviewOutput {
             $sections['Results'] = Get-ResultLine -Counts $counts -Levels $CriticalityLevels -ConditionCounts $Run.ConditionCounts
             $sections['Noise rules'] = Get-NoiseLine -NoiseRules $NoiseRules -NoiseCounts $Run.NoiseCounts
             $sections['Other hosts'] = Get-OtherHostLine @hostTables -Shown ([int]::MaxValue)
-            $sections['Knowledge'] = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $true
+            $sections['Knowledge'] = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $true -Later $LaterKnowledge
             $sections['Searched'] = Get-SearchedLine @searched -EachLog $true
             $sections['Indicators not tested'] = Get-UntestedLine @untestedTables -EachSet $true
         }

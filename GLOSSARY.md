@@ -697,7 +697,8 @@ act: inside a logon session, outside any lock, sleep or hibernation.
 The analyser builds its active windows from the knowledge base's
 activities that make a session active or inactive and that start and
 stop the host; the knowledge base holds no active window itself. The
-accounts of Windows itself, such as SYSTEM, have none.
+accounts of Windows itself, such as SYSTEM, and accounts known to be a
+computer's have none.
 _Avoid_: window (alone), session
 
 **Attribution**:

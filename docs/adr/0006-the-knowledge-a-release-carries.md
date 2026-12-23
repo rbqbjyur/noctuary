@@ -54,7 +54,10 @@ learned from, while what is copied from a work keeps that work's.
   not hold is an entry too, so the release's list of knowledge gaps is
   derived from the snapshot, never kept by hand.
 - The release's code carries each kept item, what it rests on and its
-  certainty; the run log and the overview name the point in time. The
+  certainty; the run log and the overview name the point in time. A
+  release may take a named rule from a later revision of the knowledge
+  base; its run log and overview then name that revision and the rule
+  too (added 2026-12-22). The
   indicators and the detection rules are in a data file beside the
   script (ADR 0007), which is part of that code here: it names its point
   in time, and a run stops where that is not the script's (added
