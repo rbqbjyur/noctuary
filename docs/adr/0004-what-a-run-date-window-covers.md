@@ -72,6 +72,14 @@ tool whose times are all of unknown zone.
   (the start less 12 hours, the end plus 14 hours); the analyser then
   applies the date window itself. Any other tool filter is not used:
   the tool runs without its date filter.
+- EvtxECmd is given no filter, by event or by date (added
+  2026-12-23). Measured on a preview build on Windows PowerShell 5.1,
+  one collection, two runs each: 206.5 s and 218.0 s with the
+  analyser's filter, 218.5 s and 191.5 s with EvtxECmd's own event
+  filter, the timeline the same, so neither is faster beyond the
+  runs' own spread. Every record written out is also what a log's
+  records are counted against (ADR 0009) and what the time span the
+  overview gives it rests on.
 - A record whose time's zone basis is not UTC (unknown zone, or host
   local time or the analysis machine's local time not converted) is
   kept where that time could fall inside the date window in some zone
