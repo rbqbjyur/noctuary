@@ -56,7 +56,10 @@ function Find-ProgramName {
     # match. Undecided: object[] of @{ Field; Indicator; Holds }, for a field
     # that names one and cannot show it, or whose Where cannot be told; those
     # of a text last, since another field says more. A field left out names
-    # nothing. -Programs: New-ProgramNameSet's. Pure.
+    # nothing. Of a path and host, the computer's name in brackets is taken off
+    # first; a program's name that is then not the file's, but has other text
+    # beside it, is one in a text, and shows no match. -Programs:
+    # New-ProgramNameSet's. Pure.
     param([string]$RecordKind, $Fields, $ProgramFields, [hashtable]$Programs, [hashtable]$Reading)
     $matched = $NoStrings
     $byField = $NoObjects
@@ -64,18 +67,31 @@ function Find-ProgramName {
     foreach ($row in $ProgramFields[$RecordKind]) {
         $field = $row['Field']
         if (-not $Fields.ContainsKey($field)) { continue }
-        $holds = $row['Holds']
-        $names = [System.Collections.Generic.List[string]]::new()
+        $named = [System.Collections.Generic.List[object]]::new()
         foreach ($value in $Fields[$field]) {
-            if ($holds -ceq 'text') {
-                if ($null -ne $Programs['Pattern']) { foreach ($found in $Programs['Pattern'].Matches($value)) { $names.Add($found.Value) } }
-                continue
+            $holds = $row['Holds']
+            $shows = $row['Shows']
+            $text = $value
+            if ($holds -ceq 'path and host') { $text = $value -creplace $HostAfterProgram, '' }
+            if ($holds -cne 'text') {
+                $name = $text
+                if ($holds -cne 'name') { $name = $text.Substring($text.LastIndexOf('\') + 1) }
+                if ($Programs['Keys'].ContainsKey($name)) { $named.Add(@{ Name = $name; Holds = $holds; Shows = $shows }); continue }
+                if ($holds -cne 'path and host') { continue }
+                $holds = 'text'
+                $shows = 'unknown'
             }
-            $name = $value
-            if ($holds -ceq 'path') { $name = $value.Substring($value.LastIndexOf('\') + 1) }
-            if ($Programs['Keys'].ContainsKey($name)) { $names.Add($name) }
+            if ($null -eq $Programs['Pattern']) { continue }
+            foreach ($found in $Programs['Pattern'].Matches($text)) {
+                if ($row['Holds'] -ceq 'path and host') {
+                    # A folder's name, or the end of a longer file name.
+                    $after = $text.Substring($found.Index + $found.Length)
+                    if ($after -cmatch '\A\\' -or ($after.Length -eq 0 -and $text.Substring(0, $found.Index) -cnotmatch $NotInFileName)) { continue }
+                }
+                $named.Add(@{ Name = $found.Value; Holds = $holds; Shows = $shows })
+            }
         }
-        if ($names.Count -eq 0) { continue }
+        if ($named.Count -eq 0) { continue }
 
         $result = 1
         if ($row['Where'].Count -gt 0) {
@@ -86,11 +102,11 @@ function Find-ProgramName {
             $result = (Get-ClauseResult -Clauses $clauses.ToArray() -Fields $Fields -LeftOut 'unknown')['Result']
         }
         if ($result -eq 0) { continue }
-        foreach ($name in $names) {
-            foreach ($key in $Programs['Keys'][$name]) {
-                if ($result -eq 1 -and $row['Shows'] -ceq 'match') { $matched += $key; continue }
-                $entry = @{ Field = $field; Indicator = $key; Holds = $holds }
-                if ($holds -ceq 'text') { $inText += $entry } else { $byField += $entry }
+        foreach ($found in $named) {
+            foreach ($key in $Programs['Keys'][$found['Name']]) {
+                if ($result -eq 1 -and $found['Shows'] -ceq 'match') { $matched += $key; continue }
+                $entry = @{ Field = $field; Indicator = $key; Holds = $found['Holds'] }
+                if ($found['Holds'] -ceq 'text') { $inText += $entry } else { $byField += $entry }
             }
         }
     }

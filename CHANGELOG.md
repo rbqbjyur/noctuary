@@ -42,6 +42,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   values of the start Windows makes itself, when Explorer is started elevated
   with no shell running, says so in a caveat. The match and its level stand: an
   intruder can make the same values.
+- The row of a Windows Error Reporting report names the crash (Application Error
+  1000) or the hang (Application Hang 1002) it is of, by the report's ID, and
+  gives its time in Details (`Application error`, `Application hang`). Not where
+  the values of the 1000 or the 1002 have no names, as on Windows 10 21H2.
 - `-Ods` writes the outputs as two workbooks for LibreOffice Calc,
   `<host>_noctuary.ods` (overview, timeline and accounts output) and
   `<host>_noise.ods` (both noise files), beside the CSVs or, with `-NoCsv`, in
@@ -79,6 +83,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   that record gives `Service display name`, no longer `Service name`.
 - A logon of the OpenSSH server's own account, `sshd_<number>`, is described as
   one and no longer as any service's logon.
+- The account a scheduled task runs as is also read from a TaskScheduler 106 that
+  gives it as a SID.
+- In a System 1074, the computer's name in brackets after the program's is taken
+  off before an indicator on a program's name is tested. 2.0.0 matched such a name
+  anywhere in the value, the computer's own included. Where other text stands
+  beside the name, the indicator is not tested, and a caveat says so.
 - The names that tell four kinds of record apart are compared in any letter case:
   `PSEXESVC.exe` in Security 4648, `rdpclip.exe` in Security 4688,
   `Zone.Identifier` in Sysmon 15, `BITS` and `TrustedInstaller` in System 7040.
@@ -91,7 +101,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Details no longer gives a `-` that stands for no value in Security 4688: the
   domain of the Subject account, the name and domain of the Target account. Nor
   does it give the port in a Security 4648 of a logon to `localhost` from a
-  loopback address.
+  loopback address, or from none the record holds.
 - Processing is WARN for a dirty SYSTEM, `NTUSER.DAT` or `UsrClass.dat` hive
   where a transaction log is missing or empty, gave no entry, or holds entries
   that were not applied. For SYSTEM 2.0.0 gave PASS where RECmd said that logs

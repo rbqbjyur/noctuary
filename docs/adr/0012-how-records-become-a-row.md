@@ -210,6 +210,11 @@ repeat on most rows and give the analyst nothing to act on.
   cites the exit's record and names its time in Details (`Exited`), the
   exit's row the start's (`Started`), and neither takes another value
   (added 2026-12-24).
+  Where the knowledge base has a cross-reference bring the time its
+  record was written, Details gives it under what that record is to the
+  row: a Windows Error Reporting report's row gives the time of the
+  crash (`Application error`) or the hang (`Application hang`) it is of
+  (added 2026-12-24).
 - **The date window** is taken exactly as given: a record outside it
   joins nothing. ADR 0004's exception stands: records that open, close
   or split an active window, or give a row its account through a

@@ -26,7 +26,7 @@
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = '16129dc3'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
+$KnowledgePointInTime = @{ Commit = 'e3cb202b'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
 
 $KnowledgeGaps = @(
     @{
@@ -129,7 +129,7 @@ $KnowledgeGaps = @(
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 16129dc3'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -433,7 +433,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-audit-off'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 16129dc3; lab, Windows 11 25H2'
+        Scope   = 'The knowledge base''s open question at e3cb202b; lab, Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'A lock or unlock where Audit Other Logon/Logoff Events is off; default: for the stage session'
     }
@@ -441,7 +441,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-other-releases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open questions at 16129dc3'
+        Scope   = 'The knowledge base''s open questions at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Lock and unlock records in every case but the run cases (other ways of locking and unlocking, other releases and accounts); default: for the stage session'
     }
@@ -449,7 +449,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-fast-startup-logon-id'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 16129dc3'
+        Scope   = 'The knowledge base''s open question at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Logon ID uniqueness across a fast-startup stop; default: for the stage session'
     }
@@ -513,7 +513,7 @@ $KnowledgeGaps = @(
         Item    = 'activity-initiated-by'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The property''s definition and the statements at 16129dc3: nine either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; the others unknown'
+        Scope   = 'The property''s definition and the statements at e3cb202b: nine either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; the others unknown'
         RestsOn = 'knowledge base'
         Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and seventeen are unknown; default: for the stage session'
     }
@@ -521,7 +521,7 @@ $KnowledgeGaps = @(
         Item    = 'xref-other-activities'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'A search for the property at this point in time; the task-run tie: client Windows 11 25H2 and Server 2022'
+        Scope   = 'A search for the property at this point in time; the task-run and error-report ties: client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'No cross-reference is held for any other activity (a process start''s creator among them); default: for the stage session'
     }
@@ -561,7 +561,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-values-differ'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, and its notes on a process''s start, at 16129dc3. The notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2)'
+        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, and its notes on a process''s start, at e3cb202b. The notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2)'
         RestsOn = 'knowledge base'
         Gap     = 'Which record wins when records of one row differ on a value that is neither a descriptor piece''s nor the action''s own time, outside the process-start ties named; default: for the stage session'
     }
@@ -569,7 +569,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-no-value-not-researched'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s special values at 16129dc3; the ParentProcessName value: inferred, reach client Windows 11 25H2 and Server 2022'
+        Scope   = 'The knowledge base''s special values at e3cb202b; the ParentProcessName value: inferred, reach client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'Special values of 4648 TargetServerName and SubjectUserName, 4688 SubjectUserSid, 4756 MemberName and 5145 RelativeTargetName; default: the value shown as the record writes it (the knowledge base''s value rule)'
     }
@@ -601,7 +601,7 @@ $KnowledgeGaps = @(
         Item    = 'host-own-name-values'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s special values at 16129dc3. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022. The empty Address of LocalSessionManager 21 and 24: inferred, reach client Windows 10 1809'
+        Scope   = 'The knowledge base''s special values at e3cb202b. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022. The empty Address of LocalSessionManager 21 and 24: inferred, reach client Windows 10 1809'
         RestsOn = 'knowledge base'
         Gap     = 'No value is held that marks a host''s own non-loopback address or its own name, or an Address of LocalSessionManager that names the recording host (for 21 and 24 only the empty value is held, as no value); default: for the stage session'
     }
@@ -609,7 +609,7 @@ $KnowledgeGaps = @(
         Item    = 'host-equal-under'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 16129dc3. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
+        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at e3cb202b. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -617,7 +617,7 @@ $KnowledgeGaps = @(
         Item    = 'host-intermediary'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 16129dc3; the side is in the vocabulary'
+        Scope   = 'Searched at e3cb202b; the side is in the vocabulary'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -769,7 +769,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-xref-account-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s cross-reference statements at 16129dc3'
+        Scope   = 'The knowledge base''s cross-reference statements at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'No account comes to a row through its logon ID''s logon; default: for the stage session'
     }
@@ -785,7 +785,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-creator-tie-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s process start activity and field roles at 16129dc3'
+        Scope   = 'The knowledge base''s process start activity and field roles at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The tie from a process start to its creator''s own start record; default: the condition tested where that record is found, else no definitive attribution from that field'
     }
@@ -793,7 +793,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-sysmon5-user'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 16129dc3'
+        Scope   = 'The knowledge base''s field role at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The role of a process end''s User; default: for the stage session'
     }
@@ -801,7 +801,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-terminal-session'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 16129dc3'
+        Scope   = 'The knowledge base''s field role at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The session of TerminalSessionId; default: for the stage session'
     }
@@ -849,7 +849,7 @@ $KnowledgeGaps = @(
         Item    = 'rv-zone-defender-detection-time'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Release verdicts of the knowledge base at 16129dc3; extrapolated is an expectation, not evidence'
+        Scope   = 'Release verdicts of the knowledge base at e3cb202b; extrapolated is an expectation, not evidence'
         RestsOn = 'knowledge base'
         Gap     = 'The zone on the releases before the evidence is not held; default: for the stage session'
     }
@@ -865,7 +865,7 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-not-settled'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 16129dc3; the counts from ten collections and its own runs, inferred'
+        Scope   = 'The knowledge base''s open question at e3cb202b; the counts from ten collections and its own runs, inferred'
         RestsOn = 'knowledge base'
         Gap     = 'The header''s account is shown in Details, labelled as the record header''s account, and never attributed'
     }
@@ -873,7 +873,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-combine'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 16129dc3'
+        Scope   = 'The knowledge base''s own schema and README at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'How several levels on one row combine; default: for the stage session'
     }
@@ -881,7 +881,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-role-unknown'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every simple action held at 16129dc3'
+        Scope   = 'Every simple action held at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The level of these 15 actions where the role is unknown; default: for the stage session'
     }
@@ -889,7 +889,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every composite action held at 16129dc3'
+        Scope   = 'Every composite action held at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The level of a composite action, which has only its steps''; default: for the stage session'
     }
@@ -897,7 +897,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-case-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked at 16129dc3; not researched'
+        Scope   = 'Asked at e3cb202b; not researched'
         RestsOn = 'knowledge base'
         Gap     = 'No level for a remote desktop session as a whole; default: for the stage session'
     }
@@ -905,7 +905,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-missing-field-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 16129dc3'
+        Scope   = 'The rules for reading a test at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a negative test in a technique tie on an event holds, fails or is unknown on a record without the field; default: for the stage session'
     }
@@ -913,7 +913,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-hex-odd-operands'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 16129dc3'
+        Scope   = 'The rules for reading a test at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The reading of such a test value, and of a zero read in part; default: for the stage session'
     }
@@ -993,7 +993,7 @@ $KnowledgeGaps = @(
         Item    = 'ind-name-missing'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 16129dc3'
+        Scope   = 'At e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'An image name for evil-winrm, jlaive and responder, and for the other four an indicator or why there is none; default: for the stage session'
     }
@@ -1025,7 +1025,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-initiator-held'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Each of the nine inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at. Counted over the 270 simple actions at 16129dc3'
+        Scope   = 'Each of the nine inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at. Counted over the 270 simple actions at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'No action is held as started by a person alone or by the system alone: on nine both happen and the action''s records do not say which, on seventeen it is unknown; default: for the stage session'
     }
@@ -1097,7 +1097,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-ordinary-counts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README and every alert threshold held at 16129dc3'
+        Scope   = 'The knowledge base''s README and every alert threshold held at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
     }
@@ -1121,7 +1121,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-normal-on-events'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted at 16129dc3; the README says so of the property'
+        Scope   = 'Counted at e3cb202b; the README says so of the property'
         RestsOn = 'knowledge base'
         Gap     = 'How normal is read from the action, not the event; default: for the stage session'
     }
@@ -1145,7 +1145,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-words-restriction'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 16129dc3'
+        Scope   = 'The knowledge base''s own schema and README at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'No test is held for a restriction held in words; default: for the stage session'
     }
@@ -1153,7 +1153,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-no-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted over every event, action and indicator held at 16129dc3'
+        Scope   = 'Counted over every event, action and indicator held at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Which technique these events, actions and indicators show is not held; default: for the stage session'
     }
@@ -1161,7 +1161,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-strength-ties-order'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 16129dc3: its strength vocabulary and its rules of inheritance'
+        Scope   = 'The knowledge base''s own schema and README at e3cb202b: its strength vocabulary and its rules of inheritance'
         RestsOn = 'knowledge base'
         Gap     = 'Order within a rank, the place of a tie with no strength, and two ties to one technique outside that one case; default: for the stage session'
     }
@@ -1169,7 +1169,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-tactic-statements'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every event (326), action (280) and indicator (2,414) held at 16129dc3 asked'
+        Scope   = 'Every event (326), action (280) and indicator (2,414) held at e3cb202b asked'
         RestsOn = 'knowledge base'
         Gap     = 'The tactic served for every technique with several tactics; default: for the stage session'
     }
@@ -1217,7 +1217,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-service-logon-names-open'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 16129dc3'
+        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'How often the type 5 logons of the three system accounts occur on a host of each role; default: for the stage session'
     }
@@ -1225,7 +1225,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-first-user-rid'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 16129dc3. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
+        Scope   = 'The knowledge base''s open question at e3cb202b. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
         RestsOn = 'knowledge base'
         Gap     = 'The RID of the first account made on a Windows 11 host; default: for the stage session'
     }
@@ -1233,7 +1233,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-sids-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 16129dc3'
+        Scope   = 'Searched at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'A well-known SID outside the 44 has no name or kind; default: for the stage session'
     }
@@ -1241,7 +1241,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-name-compare'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 16129dc3. The five joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the no-account values are each held on their own fields'
+        Scope   = 'At e3cb202b. The five joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the no-account values are each held on their own fields'
         RestsOn = 'knowledge base'
         Gap     = 'The general rule for comparing account names and SIDs; default: for the stage session'
     }
@@ -1249,7 +1249,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-names-localised'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 16129dc3'
+        Scope   = 'Searched at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Names of system accounts and groups on a Windows of another language; default (the owner''s rule for the logon rows): told by the SID'
     }
@@ -1257,7 +1257,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-id-differ-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 16129dc3'
+        Scope   = 'The knowledge base''s open question at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The rule for when the two differ, by how the log was taken; default: for the stage session'
     }
@@ -1265,7 +1265,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-pair-one-process'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 16129dc3'
+        Scope   = 'The knowledge base''s open question at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Whether the CSV and the JSON of one process hold the same records in the same order; default: for the stage session'
     }
@@ -1273,7 +1273,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-recmd-equal-rows'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 16129dc3'
+        Scope   = 'At e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a row of the batch CSV can be told by its values alone; default: for the stage session'
     }
@@ -1289,7 +1289,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-match'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 16129dc3, its reading of the DRL 1.1'
+        Scope   = 'The knowledge base''s README on licences at e3cb202b, its reading of the DRL 1.1'
         RestsOn = 'knowledge base'
         Gap     = 'Whether naming each matched rule''s author once, away from the row, meets the condition is left open by the licence''s text; default: for the stage session'
     }
@@ -1297,7 +1297,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 16129dc3'
+        Scope   = 'The knowledge base''s README on licences at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'Both questions are open in law; default: for the stage session'
     }
@@ -1305,7 +1305,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-licence-texts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s records of the three sources at 16129dc3'
+        Scope   = 'The knowledge base''s records of the three sources at e3cb202b'
         RestsOn = 'knowledge base'
         Gap     = 'The texts have to be taken from the named files and checked against the hashes; default: for the stage session'
     }
@@ -1321,7 +1321,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-logs-default-install'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The open question, as held at 16129dc3; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
+        Scope   = 'The open question, as held at e3cb202b; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a log that a collection does not hold would be there on that release, so whether its absence is normal; default: for the stage session'
     }
@@ -1329,7 +1329,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-log-file-names-open'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'MBAM/Operational and WMI-Activity/Trace: asked of the 26 channels held, at 16129dc3. Sysmon/Operational''s file: run, reach Server 2022'
+        Scope   = 'MBAM/Operational and WMI-Activity/Trace: asked of the 26 channels held, at e3cb202b. Sysmon/Operational''s file: run, reach Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'The log file of MBAM/Operational and WMI-Activity/Trace; default: for the stage session'
     }
@@ -1380,8 +1380,8 @@ $RecordKinds = @(
     @{ Name = 'AppID 4004'; Provider = 'Microsoft-Windows-AppID'; EventId = 4004; FieldsHeld = $false; Logs = @('Microsoft-Windows-AppID/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'AppLocker 8002'; Provider = 'Microsoft-Windows-AppLocker'; EventId = 8002; FieldsHeld = $false; Logs = @('Microsoft-Windows-AppLocker/EXE and DLL'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'AppLocker 8004'; Provider = 'Microsoft-Windows-AppLocker'; EventId = 8004; FieldsHeld = $false; Logs = @('Microsoft-Windows-AppLocker/EXE and DLL'); Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Application Error 1000'; Provider = 'Application Error'; EventId = 1000; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Application Hang 1002'; Provider = 'Application Hang'; EventId = 1002; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Application Error 1000'; Provider = 'Application Error'; EventId = 1000; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Application Hang 1002'; Provider = 'Application Hang'; EventId = 1002; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 1000'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1000; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 1001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1001; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 1002'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1002; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1570,7 +1570,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4647'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4647; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where IpAddress is not loopback and IpAddress is not -, 0.0.0.0 or empty and IpPort is not 0 or - and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1774,6 +1774,7 @@ $RecordKinds = @(
     @{ Name = 'TaskScheduler 106'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 106 where UserContext contains \'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 106 where UserContext is SYSTEM'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 106 where UserContext starts with S-1-'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 119'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 119; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 140'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 140 where UserName contains \'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1803,7 +1804,7 @@ $RecordKinds = @(
     @{ Name = 'WinRM 91'; Provider = 'Microsoft-Windows-WinRM'; EventId = 91; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WinRM 142'; Provider = 'Microsoft-Windows-WinRM'; EventId = 142; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WinRM 161'; Provider = 'Microsoft-Windows-WinRM'; EventId = 161; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Windows Error Reporting 1001'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows Error Reporting 1001'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 400'; Provider = 'PowerShell'; EventId = 400; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 403'; Provider = 'PowerShell'; EventId = 403; FieldsHeld = $false; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 600'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
@@ -1920,9 +1921,10 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4634 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Field = 'IpAddress'; Test = 'is-address'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Field = 'TargetServerName'; Test = 'not-in'; Values = @('localhost', ''); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpAddress is not -, 0.0.0.0 or empty and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpAddress is not -, 0.0.0.0 or empty and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', ''); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpAddress is not -, 0.0.0.0 or empty and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpAddress is not -, 0.0.0.0 or empty and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
@@ -1985,6 +1987,7 @@ $RecordKindTests = @(
     @{ RecordKind = 'System 7045 where ServiceType is kernel mode driver'; Field = 'ServiceType'; Test = 'equals'; Values = @('kernel mode driver'); AnyCase = $true; Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'TaskScheduler 106 where UserContext contains \'; Field = 'UserContext'; Test = 'contains'; Values = @('\'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 106 where UserContext starts with S-1-'; Field = 'UserContext'; Test = 'starts-with'; Values = @('S-1-'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'TaskScheduler 140 where UserName contains \'; Field = 'UserName'; Test = 'contains'; Values = @('\'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'TaskScheduler 140 where UserName is SYSTEM'; Field = 'UserName'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'TaskScheduler 140 where UserName starts with S-1-'; Field = 'UserName'; Test = 'starts-with'; Values = @('S-1-'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
@@ -2113,11 +2116,11 @@ $TimeFields = @(
     @{ RecordKind = 'Sysmon 22'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Sysmon 23'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Sysmon 26'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'BAM value'; Field = 'ValueData'; Verdict = 'shown'; Releases = @('Windows 10 21H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
-    @{ RecordKind = 'BAM value'; Field = 'ValueData'; Verdict = 'extrapolated'; Releases = @('Windows 10 22H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'BAM value'; Field = 'ValueData'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'BAM value'; Field = 'ValueData'; Verdict = 'extrapolated'; Releases = @('Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1809', 'Windows 10 1903', 'Windows 11 24H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'interpolated'; Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
-    @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
 )
 
 # $IdentifierValues: the values of an identifier that tie nothing, since they
@@ -3678,12 +3681,13 @@ $JoinRules = @(
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Always.
     @{ Name = 'Windows error report created, Windows Error Reporting 1001 and Windows Error Reporting 1001 by ReportId'; Action = 'Windows error report created'
        LeftKind = 'Windows Error Reporting 1001'; LeftField = 'ReportId'; LeftTime = 'TimeCreated'
        RightKind = 'Windows Error Reporting 1001'; RightField = 'ReportId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
-       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'a tie of noctuary''s own, not reviewed by the knowledge base' } # inferred
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
 )
 
 # $WrittenAt: a record of an action written only at a later one: the nearest
@@ -4110,6 +4114,20 @@ $CrossReferences = @(
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
        Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'Windows error report created, its application hang'
+       LeftKind = 'Windows Error Reporting 1001'; LeftField = 'ReportId'; LeftTime = 'TimeCreated'
+       RightKind = 'Application Hang 1002'; RightField = 'ReportId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       Via = 'application hang'; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'Windows error report created, its application error'
+       LeftKind = 'Windows Error Reporting 1001'; LeftField = 'ReportId'; LeftTime = 'TimeCreated'
+       RightKind = 'Application Error 1000'; RightField = 'IntegratorReportId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       Via = 'application error'; Brings = @('TimeCreated', 'Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
 )
 
 # $FieldRoles: the party a field's value names, in which form, on which side.
@@ -4205,7 +4223,7 @@ $FieldRoles = @(
     # Holds where: TargetServerName names a host other than the one that wrote the record.
     @{ RecordKind = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = 'TargetServerName'; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpAddress is not -, 0.0.0.0 or empty and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     # Holds where: TargetServerName names a host other than the one that wrote the record.
     @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'destination'; OtherHostIn = 'TargetServerName'; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4743,6 +4761,7 @@ $FieldRoles = @(
     @{ RecordKind = 'TaskScheduler 102'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 106 where UserContext contains \'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'TaskScheduler 106 where UserContext starts with S-1-'; Field = 'UserContext'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 119'; Field = 'UserName'; Party = 'account'; Form = 'qualified name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 140 where UserName contains \'; Field = 'UserName'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 140 where UserName is SYSTEM'; Field = 'UserName'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -6944,8 +6963,9 @@ $DetailFields = @(
 # How the tests of Clauses read a record's fields.
 
 # $ProgramFields: the fields that name a program. Holds: a path, whose last
-# part is the name; the name itself; or a text in which one can stand, a
-# command with its arguments among them. Shows 'unknown': the field names the
+# part is the name; the name itself; a text in which one can stand, a command
+# with its arguments among them; or a path and host, a path or a name with a
+# computer's name in brackets after it. Shows 'unknown': the field names the
 # program that acted in some cases only, so a name there leaves an indicator
 # undecided and never matches it. Where: the clauses under which it is read. A
 # program's name in a field with no row here is not looked for (run.log names
@@ -7183,7 +7203,7 @@ $ProgramFields = @(
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
     @{ RecordKind = 'TaskScheduler 201'; Field = 'ActionName'; Holds = 'text'; Shows = 'unknown'
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
-    @{ RecordKind = 'User32 1074'; Field = 'param1'; Holds = 'text'; Shows = 'match'
+    @{ RecordKind = 'User32 1074'; Field = 'param1'; Holds = 'path and host'; Shows = 'match'
        Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'UserPnp 20003'; Field = 'AddServiceID/DriverFileName'; Holds = 'text'; Shows = 'unknown'
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
