@@ -648,8 +648,9 @@ searching, not reading, so it takes no time on row heights or colour
   and what in the input it could not list, could not match by name or
   did not look into (its path in the input, its source path, its
   artefact and the reason); any other file the release does not read
-  is only counted, in the overview (amended 2026-12-23: it said that
-  the file lists whatever was found and not read).
+  is only counted, in the overview, by kind where a tool the release does
+  not run reads it (ADR 0003; amended 2026-12-24) (amended 2026-12-23: it
+  said that the file lists whatever was found and not read).
 - **A run that stops** once its run folder exists writes its run log,
   naming where it stopped, and leaves the tool output written so far;
   the analyser's own outputs are kept only by a run that reaches its

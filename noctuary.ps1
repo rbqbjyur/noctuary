@@ -39,9 +39,9 @@
     entries are extracted into that folder, each checked
     against its CRC-32 in the zip unless the zip matched its reference hash;
     an upload the collector stored by ranges is laid out there. A file that
-    fails a check, or that the collector padded, is not read: run.log and
-    not-read.csv name it. A file the collection holds only a part of is
-    read, and named.
+    fails a check, or a file stored by ranges that the collector padded, is
+    not read: run.log and not-read.csv name it. A file the collection holds
+    only a part of, or a padded one stored whole, is read, and named.
 
     The tools are run, what they write is kept in the run folder, and
     run.log judges each file by it. The records of one action are joined
@@ -357,6 +357,10 @@ $TableShapes = @{
     FilesToReadRules = @{
         Form   = 'rows'
         Fields = @{ Role = 'string'; Tools = 'string-list'; HostFolder = 'string'; NamePattern = 'string'; BelowWindowsOld = 'boolean' }
+    }
+    KindsNotRead = @{
+        Form   = 'rows'
+        Fields = @{ Kind = 'string'; Tool = 'string'; NamePattern = 'string'; HostPattern = 'string'; InHivesRead = 'boolean' }
     }
     # Change 1-prompts
     MissingToolChoices = @{
@@ -1123,6 +1127,34 @@ $FilesToReadRules = @(
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*'; NamePattern = '^NTUSER\.DAT\.LOG[12]?$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
+)
+# What the input holds that a Zimmerman tool reads and this release does not
+# run: the overview gives each kind found a line. A release that reads one
+# takes its row out. Of other files not read (an event log with no event read,
+# a hive not read, what none of these tools reads) there is only a count. The
+# first row that matches a file is its kind: a deleted shortcut's $I file is
+# the Recycle Bin's.
+#   Kind        - its words in the overview
+#   Tool        - the tool that reads it
+#   NamePattern - the file's name as stored, a regular expression, letter case
+#                 aside; a loose file is of the kind by it alone
+#   HostPattern - in a collection, the file's host path below its drive, and
+#                 below Windows.old; '' where its name is enough
+#   InHivesRead - whether it lies in hives read for other keys: the line then
+#                 counts those hives, since whether one holds any is not known
+# Which tool reads which files, and their places: the knowledge base at
+# e3cb202b, run, but documented for SQLECmd.
+$KindsNotRead = @(
+    @{ Kind = 'Recycle Bin $I files'; Tool = 'RBCmd'; NamePattern = '^\$I(?!30$)'; HostPattern = '^\$Recycle\.Bin\\([^\\]+\\)?[^\\]+$'; InHivesRead = $false }
+    @{ Kind = 'shortcut files (.lnk)'; Tool = 'LECmd'; NamePattern = '\.lnk$'; HostPattern = ''; InHivesRead = $false }
+    @{ Kind = 'Jump Lists'; Tool = 'JLECmd'; NamePattern = '\.(automatic|custom)Destinations-ms$'; HostPattern = ''; InHivesRead = $false }
+    @{ Kind = 'ShellBags, in user hives'; Tool = 'SBECmd'; NamePattern = '^(NTUSER|UsrClass)\.DAT$'; HostPattern = ''; InHivesRead = $true }
+    @{ Kind = 'NTFS files ($MFT, $J, $LogFile, $Boot, $Secure:$SDS)'; Tool = 'MFTECmd'; NamePattern = '(^\$(MFT|LogFile|Boot)|\$J|\$SDS)$'
+        HostPattern = '^(\$MFT|\$LogFile|\$Boot|\$Extend\\\$UsnJrnl:\$J|\$Secure:\$SDS)$'; InHivesRead = $false }
+    @{ Kind = 'browser history databases'; Tool = 'SQLECmd'; NamePattern = '^(History|places\.sqlite)$'
+        HostPattern = '\\(User Data[^\\]*\\[^\\]+|Opera Software\\Opera Stable(\\[^\\]+)?)\\History$|\\Mozilla\\Firefox\\Profiles\\[^\\]+\\places\.sqlite$'; InHivesRead = $false }
+    @{ Kind = 'Windows Timeline databases'; Tool = 'WxTCmd'; NamePattern = '^ActivitiesCache\.db$'; HostPattern = '\\AppData\\Local\\ConnectedDevicesPlatform\\'; InHivesRead = $false }
+    @{ Kind = 'User Access Logging databases'; Tool = 'SumECmd'; NamePattern = '^(Current|SystemIdentity|\{[0-9a-f-]{36}\})\.mdb$'; HostPattern = '^Windows\\System32\\LogFiles\\Sum\\'; InHivesRead = $false }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -2064,6 +2096,10 @@ $ClockChangedSeconds = 60
 # before the time the clock went on from: up to 0.014 seconds in ten
 # collections (as above).
 $StepStampSeconds = 1
+# How far apart, in seconds and as written, two records of one log file with one
+# logon ID can be and still be of one action where the boot of neither is known:
+# our own choice (ADR 0012, "Order and distance").
+$UnknownBootSeconds = 2
 
 # Stage 2: 2-joins/pairing
 
@@ -2314,7 +2350,10 @@ $OwnDetailFields = @(
 # after a word in the language of Windows, so any word is taken there. A 1001's
 # report ID is the GUID with a number each side of it that at most a hash or a
 # number and a cabinet's ID follow: none where the text does not end so. The
-# event's name is the value before the response, known by its English words.
+# event's name is the value before the response, known by its English words. A
+# 1000's and a 1002's is the one GUID that stands alone in the text, none where
+# two do (the knowledge base, inferred from every such record read); one all
+# zeros is not counted.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -2342,6 +2381,10 @@ $DataParts = @(
        Pattern = '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z' }
     @{ RecordKind = 'MsiInstaller 11707'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Pattern = '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z' }
+    @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
+       Pattern = '\A(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
+    @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
+       Pattern = '\A(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
     @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Pattern = '\A(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z' }
 )
@@ -2419,13 +2462,13 @@ $OwnDetailOrder = @(
     @{ Action = 'application error'; RecordKind = 'Application Error 1000'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'AppPath', 'AppName', 'AppVersion', 'ModulePath', 'ModuleName', 'ModuleVersion', 'ExceptionCode', 'FaultingOffset', 'ProcessId',
-           'ProcessCreationTime', 'AppTimeStamp', 'ModuleTimeStamp', 'PackageFullName', 'PackageRelativeAppId', 'IntegratorReportId',
-           'Header/ProcessId', 'Header/UserId'
+           'ProcessCreationTime', 'AppTimeStamp', 'ModuleTimeStamp', 'PackageFullName', 'PackageRelativeAppId', 'Data', 'Binary',
+           'IntegratorReportId', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'application hang'; RecordKind = 'Application Hang 1002'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'ExeFileName', 'AppName', 'AppVersion', 'HangType', 'ProcessId', 'StartTime', 'TerminationTime', 'PackageFullName',
-           'PackageRelativeAppId', 'ReportId', 'Header/ProcessId', 'Header/UserId'
+           'PackageRelativeAppId', 'Data', 'Binary', 'ReportId', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'Windows error report created'; RecordKind = 'Windows Error Reporting 1001'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
@@ -4063,6 +4106,7 @@ function New-RunState {
 
         # Stage 3: 5-overview
         # (none: $Run.Warnings is stage 1's, each entry added with +=)
+        KindsNotRead = @()          # what the input holds that a tool not run by this release reads (Get-KindNotRead)
         LogsWithNoHive = @()        # not-read.csv's rows of the side files, hive logs, with no main file beside them (Invoke-FileChoice)
     }
 }

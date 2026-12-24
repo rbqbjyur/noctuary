@@ -67,8 +67,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   intruder can make the same values.
 - The row of a Windows Error Reporting report names the crash (Application Error
   1000) or the hang (Application Hang 1002) it is of, by the report's ID, and
-  gives its time in Details (`Application error`, `Application hang`). Not where
-  the values of the 1000 or the 1002 have no names, as on Windows 10 21H2.
+  gives its time in Details (`Application error`, `Application hang`). Where the
+  values of the 1000 or the 1002 have no names, the ID is taken from their text
+  and stands in the Details of the crash's or the hang's row.
 - Where an indicator matches only by a pattern that may have read across lines,
   the row says so in one caveat, with the titles. EvtxECmd writes line breaks in
   a script or a command line as a comma and a space, so a pattern meant for one
@@ -150,6 +151,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The overview counts the Prefetch files, SRUM databases, Amcache hives and
   RecentFileCache files read, a line for each of these the input holds, as it does
   event logs and registry hives, with those that failed and those not read.
+- The overview names what the input holds that this release does not read and
+  another Eric Zimmerman tool does, a line for each kind with that tool and the
+  number of files: shortcut files, Jump Lists, ShellBags, Recycle Bin `$I` files,
+  NTFS files such as `$MFT` and `$J`, browser history, Windows Timeline and User
+  Access Logging databases. The line for ShellBags counts the user hives, whether
+  or not one holds any. These files are no longer among `other files in the input`.
 - `run.log` and the Processing check count records read, no longer event records
   alone: the run times of Prefetch files, the values of BAM and the launches of UserAssist
   and RecentApps are among them. The
@@ -229,6 +236,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   name it gives. 2.0.0 showed it only where that name differs.
 
 ### Fixed
+- Two records tied by a logon ID, such as a logon's (Security 4624) and that of
+  its special privileges (4672), or the two logons of a split token, are joined
+  where the System log does not show the boot of either, if they are in one log
+  file and were written within 2 s of each other. Where the clock had been set
+  back over them, or they were older than the System log, 2.0.0 left the
+  privileges out and gave the two logons a row each.
 - Where the input holds a change of a scheduled task whose order with the task's
   run cannot be told, the run's `not determined` says so. 2.0.0 said that the
   input does not show when the task was created or last changed.

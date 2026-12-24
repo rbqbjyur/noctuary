@@ -105,10 +105,11 @@ function Get-PairingKey {
     # or, where the rule asks for one boot, no boot span. A process ID or a
     # logon ID ends with its boot, so no upgrade carries it: where the rule asks
     # for no one boot, it ties two records from below Windows.old or two that
-    # are not. Pure.
+    # are not. -WithoutBoot: a record in no boot span has a key too, one no record
+    # of a span has. Pure.
     param(
         [System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$Rule, [System.Collections.Generic.HashSet[string]]$NothingValues,
-        [string]$WindowsFolder
+        [string]$WindowsFolder, [switch]$WithoutBoot
     )
     $keys = [object[]]::new($Records.Count)
     $compare = $Rule['Compare']
@@ -119,7 +120,7 @@ function Get-PairingKey {
     $comparedValues = [System.Collections.Generic.Dictionary[string, object]]::new()
     for ($i = 0; $i -lt $Records.Count; $i++) {
         $record = $Records[$i]
-        if ($sameBoot -and $record['BootSpan'] -eq -1) { continue }
+        if ($sameBoot -and $record['BootSpan'] -eq -1 -and -not $WithoutBoot) { continue }
         $compared = ''
         if ($compare -cne 'none') {
             $value = $null
@@ -158,8 +159,10 @@ function Get-NothingValue {
 
 function Get-PairingPlace {
     # The places of one time of each of -Records: object[] of long[], $null
-    # for a time with no place, which nothing is ordered against. Pure.
-    param([System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$HostClock)
+    # for a time with no place, which nothing is ordered against.
+    # -WrittenWithoutBoot: of a record in no boot span, its own time as it was
+    # written, in place of the places it can have. Pure.
+    param([System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$HostClock, [switch]$WrittenWithoutBoot)
     $placesOfEach = [object[]]::new($Records.Count)
     $several = $HostClock['Several']
     for ($i = 0; $i -lt $Records.Count; $i++) {
@@ -168,6 +171,8 @@ function Get-PairingPlace {
             $places = Get-RecordPlace -Record $record -RecordKind $record['Kinds'][0] -Field $Field -HostClock $HostClock
             if ($null -ne $places) { $places = [long[]]$places }
             if ($null -ne $places -and $places.Count -gt 0) { $placesOfEach[$i] = $places }
+        } elseif ($WrittenWithoutBoot -and $record['BootSpan'] -eq -1 -and $record['OrderTicks'] -ge 0) {
+            $placesOfEach[$i] = [long[]]@($record['Time'].Ticks)
         } elseif ($several.ContainsKey($record['Id'])) {
             $placesOfEach[$i] = $several[$record['Id']]
         } elseif ($record['OrderTicks'] -ge 0) {
@@ -243,14 +248,17 @@ function Find-PairedRecord {
     # $null; long[], ticks to the nearest partner (of several, the smallest),
     # -1 with none; bool[], whether an order or a distance that cannot be told
     # kept a candidate out. BothWays, Candidate and ShownOn are not applied
-    # here. -WindowsFolder: the host's, '' where not known. Pure.
+    # here. -WindowsFolder: the host's, '' where not known.
+    # -UnknownBootSeconds: a rule that compares logon IDs in one boot also ties
+    # two records of one file, in no boot span either, whose times as written
+    # are no further apart than that; below 0, none. Pure.
     #
     # Candidates are looked up by compared value (Get-PairingKey), then by
     # place, and taken outwards from the seed's: never every one for each seed.
     param(
         [System.Collections.Generic.List[object]]$Seeds, [System.Collections.Generic.List[object]]$Candidates, [hashtable]$Rule,
         [ValidateSet('left', 'right')][string]$SeedSide, [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]$IdentifierValues,
-        [hashtable]$HostClock, [string]$WindowsFolder
+        [hashtable]$HostClock, [string]$WindowsFolder, [int]$UnknownBootSeconds = -1
     )
     $partners = [object[]]::new($Seeds.Count)
     $distances = [long[]]::new($Seeds.Count)
@@ -269,6 +277,9 @@ function Find-PairedRecord {
     $candidateField = $Rule[$candidateSide + 'Field']
     $comparesPaths = $Rule['Compare'] -ceq 'program path'
     $window = [long]$Rule['WindowSeconds'] * 10000000 # below 0: no limit
+    $tiesWithoutBoot = $UnknownBootSeconds -ge 0 -and $Rule['SameBoot'] -and $Rule['Identifier'] -ceq 'logon ID'
+    $windowWithoutBoot = [long]$UnknownBootSeconds * 10000000
+    if ($window -ge 0 -and $window -lt $windowWithoutBoot) { $windowWithoutBoot = $window }
     $splits = [long[]]@()
     if ($Rule['NotAcross'] -cne '') {
         if (-not $HostClock['Splits'].ContainsKey($Rule['NotAcross'])) {
@@ -278,10 +289,10 @@ function Find-PairedRecord {
     }
     $nothingValues = Get-NothingValue -Identifier $Rule['Identifier'] -IdentifierValues $IdentifierValues
 
-    $seedKeys = Get-PairingKey -Records $Seeds -Field $seedField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder
-    $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock
-    $candidateKeys = Get-PairingKey -Records $Candidates -Field $candidateField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder
-    $candidatePlaces = Get-PairingPlace -Records $Candidates -Field $Rule[$candidateSide + 'Time'] -HostClock $HostClock
+    $seedKeys = Get-PairingKey -Records $Seeds -Field $seedField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder -WithoutBoot:$tiesWithoutBoot
+    $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock -WrittenWithoutBoot:$tiesWithoutBoot
+    $candidateKeys = Get-PairingKey -Records $Candidates -Field $candidateField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder -WithoutBoot:$tiesWithoutBoot
+    $candidatePlaces = Get-PairingPlace -Records $Candidates -Field $Rule[$candidateSide + 'Time'] -HostClock $HostClock -WrittenWithoutBoot:$tiesWithoutBoot
     # The left record's field that the right one's time must be before.
     $limits = $null
     if ($Rule['BeforeLeftField'] -cne '') {
@@ -321,12 +332,16 @@ function Find-PairedRecord {
         $owners = $ownersByKey[$seedKeys[$i]]
         $found = [System.Collections.Generic.List[object]]::new()
         $seedPlaceCount = $seedPlaces[$i].Length
+        # Its key ties it to records in no boot span alone.
+        $withoutBoot = $tiesWithoutBoot -and $seed['BootSpan'] -eq -1
+        $seedWindow = $window
+        if ($withoutBoot) { $seedWindow = $windowWithoutBoot }
         for ($at = 0; $at -lt $seedPlaceCount; $at++) {
             $seedPlace = $seedPlaces[$i][$at]
             # Where a partner may be, both ends in.
             $from = [long]::MinValue
             $to = [long]::MaxValue
-            if ($window -ge 0) { $from = $seedPlace - $window; $to = $seedPlace + $window }
+            if ($seedWindow -ge 0) { $from = $seedPlace - $seedWindow; $to = $seedPlace + $seedWindow }
             if ($partnerComes -ceq 'after') { $from = $seedPlace }
             if ($partnerComes -ceq 'before') { $to = $seedPlace }
             if ($splits.Length -gt 0) {
@@ -363,6 +378,7 @@ function Find-PairedRecord {
                 if ($distance -gt $farEnough) { break }
                 $candidate = $Candidates[$owner]
                 if ($candidate['Id'] -eq $seed['Id']) { continue }
+                if ($withoutBoot -and -not [object]::ReferenceEquals($candidate['File'], $seed['File'])) { continue }
                 if ($comparesPaths -and -not (Test-VolumeAgree -One $seed['Fields'][$seedField] -Other $candidate['Fields'][$candidateField] -WindowsFolder $WindowsFolder)) { continue }
                 if ($Rule['SameAccount']) {
                     $left = $candidate
@@ -421,7 +437,9 @@ function Group-ActionRecord {
     #   1. Each of its records not yet in an occurrence starts one; those that
     #      an identifier ties are one, the earliest its seed.
     #   2. A rule by time or shared values ties to the seed alone, one record
-    #      of each kind at most.
+    #      of each kind at most. So a Prefetch run near a start's Sysmon 1 but
+    #      too far from its 4688, the seed, has a row of its own: accepted, as
+    #      the two events are nearly always milliseconds apart.
     #   3. A rule by an identifier ties to any member, until none adds more.
     # A record several would take goes to the nearest (Select-NearestClaim).
     # RuleCounts has each rule of the action, 0 where it tied nothing. A
@@ -596,7 +614,8 @@ function Find-JoinClaim {
                 if (-not $membersAsk) { $member = $record; $record = $askers[$i] }
                 if ($Joining['OccurrenceOf'].ContainsKey($record['Id']) -or $Joining['LeftApart'].Contains($record['Id'])) { continue }
                 $occurrence = $Joining['OccurrenceOf'][$member['Id']]
-                $open = $clockWasSet -and
+                # A tie in no boot is by the times as written, so its distance is known.
+                $open = $clockWasSet -and -not ($rule['SameBoot'] -and $record['BootSpan'] -eq -1) -and
                     ((Test-SeveralPlace -Record $member -Field $rule[$memberSide + 'Time'] -HostClock $Joining['HostClock']) -or
                         (Test-SeveralPlace -Record $record -Field $rule[$otherSide + 'Time'] -HostClock $Joining['HostClock']))
                 $claims.Add(@{
@@ -623,7 +642,10 @@ function Find-NearestPartner {
     # whose partner is in doubt has none, and is left apart: ambiguous where
     # two records are equally near, else undetermined.
     param($Askers, $Candidates, [hashtable]$Rule, [string]$AskerSide, [hashtable]$Joining)
-    $given = @{ IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock']; WindowsFolder = $Joining['WindowsFolder'] }
+    $given = @{
+        IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock']; WindowsFolder = $Joining['WindowsFolder']
+        UnknownBootSeconds = $UnknownBootSeconds
+    }
     $nearestRule = $Rule.Clone()
     $nearestRule['Choice'] = 'nearest'
     if ($Rule['BothWays']) {
