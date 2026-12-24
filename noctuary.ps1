@@ -268,8 +268,8 @@ $ShellStartArguments = @{
 #            'clauses' may stand in) or 'strings' (an array of strings, with
 #            no Fields)
 #   Fields - each field the table or each row must hold, and its type:
-#            'string', 'string-or-null', 'integer', 'boolean',
-#            'string-list' (an array of strings, @() too), 'clauses' (what
+#            'string', 'string-or-null', 'integer', 'integer-or-null',
+#            'boolean', 'string-list' (an array of strings, @() too), 'clauses' (what
 #            a record's values must be: Get-TableRowProblem), or
 #            'one of: <word>, <word>', a closed list of words, matched with
 #            their case: any other word is refused here, at load, so no
@@ -302,7 +302,7 @@ $TableShapes = @{
     # Change 1-tools
     ToolTable = @{
         Form   = 'rows'
-        Fields = @{ Name = 'string'; ProgramFile = 'string'; LibraryFile = 'string'; Reads = 'string' }
+        Fields = @{ Name = 'string'; ProgramFile = 'string'; LibraryFile = 'string'; Reads = 'string'; LastBuild = 'integer-or-null' }
     }
     ToolEnvironment = @{
         Form   = 'hashtable'
@@ -328,9 +328,16 @@ $TableShapes = @{
         Fields = @{ Name = 'string'; Source = 'string' }
     }
     # Change 1-staging
+    FileRoles = @{
+        Form   = 'rows'
+        Fields = @{
+            Role = 'string'; Artefact = 'string'; Called = 'string'
+            Main = 'string-or-null'; BesideBy = 'string-or-null'; NoMain = 'string-or-null'
+        }
+    }
     FilesToReadRules = @{
         Form   = 'rows'
-        Fields = @{ Kind = 'string'; HostFolder = 'string'; NamePattern = 'string' }
+        Fields = @{ Role = 'string'; Tools = 'string-list'; HostFolder = 'string'; NamePattern = 'string'; BelowWindowsOld = 'boolean' }
     }
     # Change 1-prompts
     MissingToolChoices = @{
@@ -771,16 +778,19 @@ $TableShapes = @{
 #   ProgramFile - the file a run starts, looked for in each folder
 #   LibraryFile - the program library of the tool's .NET build beside it;
 #                 hashed and its signature read with the program file
-#   Reads       - the kind of input file it reads: an input holding none
-#                 does not need the tool
+#   Reads       - the files it reads, in the words the Warnings and the
+#                 overview show; which files those are is $FilesToReadRules'
+#   LastBuild   - the last Windows build that has such files: an input is said
+#                 to lack them only where its host is known to be of that
+#                 build or an earlier one. $null: any build has them
 # The file names: the knowledge base at 1c513dcc, the files of one install
 # of each tool's .NET 10 build (run: RECmd 2026.11.0; EvtxECmd 2026.11.0,
 # carried to 2026.12.0, extrapolated). The .NET Framework 4.7.2 builds are
 # one program file each, with no library (inferred, the vendor's zips of
 # EvtxECmd 2026.12.0 and RECmd 2026.11.0).
 $ToolTable = @(
-    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs' }
-    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives' }
+    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null }
+    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -919,22 +929,45 @@ $HashPieceBytes = 4194304
 $CopyPieceBytes = 1048576
 
 # Change 1-staging.
+# What a file to read is: a main file, or a side file, read only with the
+# main file it stands beside. One row a role, in the order the files are read
+# and counted:
+#   Role     - its name in run.log and in the Warnings
+#   Artefact - the words for it in not-read.csv
+#   Called   - the short word for it in a reason: 'its log ...'
+#   Main     - the role of its main file; $null for a main file, as are the
+#              two below
+#   BesideBy - how its main file is found: 'name', the side file's name
+#              without its last extension, in the same folder; or 'folder',
+#              any name in the same folder
+#   NoMain   - the reason in not-read.csv where there is no such main file
+$FileRoles = @(
+    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null }
+    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null }
+    @{ Role = 'hive log'; Artefact = 'a registry hive''s transaction log'; Called = 'log'; Main = 'hive'; BesideBy = 'name'
+        NoMain = 'no hive of its name beside it' }
+)
 # The files a run reads: the event logs, and the hives the host facts come
-# from with their transaction logs. One row a rule:
-#   Kind        - the kind of input file, as $ToolTable's Reads names it
+# from with their transaction logs. One row a role and place; the first that
+# matches a file is its rule:
+#   Role        - what the file is, as $FileRoles names it
+#   Tools       - the tools that read it, as $ToolTable names them; @() for a
+#                 side file, which its main file's tools read
 #   HostFolder  - in a collection, the folder the file's host path must be
-#                 in, below its drive letter, letter case aside; a loose
-#                 file is chosen by its name alone
-#   NamePattern - the file's name, a regular expression, letter case aside;
-#                 a hive's names itself 'hive', its log's ending 'log'
+#                 in, below its drive letter, letter case aside, * standing
+#                 for any one folder's name; a loose file is chosen by its
+#                 name alone
+#   NamePattern - the file's name, a regular expression, letter case aside
+#   BelowWindowsOld - whether it is also taken from that folder below
+#                 Windows.old, a previous installation's
 # The places (the knowledge base at 1c513dcc): the event logs', what the
 # collector's rules take, inferred from them; the hives', run, ten
 # collections of 0.77.3. EvtxECmd takes *.evtx only (inferred, its code);
 # RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
 $FilesToReadRules = @(
-    @{ Kind = 'event logs'; HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$' }
-    @{ Kind = 'event logs'; HostFolder = 'Windows.old\Windows\System32\winevt\Logs'; NamePattern = '\.evtx$' }
-    @{ Kind = 'registry hives'; HostFolder = 'Windows\System32\config'; NamePattern = '^(?<hive>SYSTEM|SOFTWARE|SECURITY)(?<log>\.LOG[12]?)?$' }
+    @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE|SECURITY)$'; BelowWindowsOld = $false }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE|SECURITY)\.LOG[12]?$'; BelowWindowsOld = $false }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -3251,7 +3284,6 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        KindsInInput  = @()         # their kinds, for the tools (Find-RunTool)
         CollectorRecords = @{ Uploads = $null; Log = $null } # the listing rows of the collector's uploads.json and log.json
         CollectorRecordProblems = @() # each line, or file, of those two that could not be read
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
@@ -3376,7 +3408,7 @@ function New-RunState {
 
         # Stage 3: 5-overview
         # (none: $Run.Warnings is stage 1's, each entry added with +=)
-        LogsWithNoHive = @()        # not-read.csv's rows of the hive logs with no hive of their name beside them (Invoke-FileChoice)
+        LogsWithNoHive = @()        # not-read.csv's rows of the side files, hive logs, with no main file beside them (Invoke-FileChoice)
     }
 }
 
@@ -4009,13 +4041,21 @@ function ConvertTo-WarningEntry {
     return @{ Item = $Item; Value = (ConvertTo-OneLineText $Value); Count = $Count; RestsOn = $RestsOn; Whole = $Whole }
 }
 
+function Get-CalledPattern {
+    # A regular expression's alternatives: the short word (Called) of each
+    # role of $FileRoles that is a side file's, or a main file's. Pure.
+    param([bool]$SideFiles)
+    return (@($FileRoles | Where-Object { ($null -ne $_['Main']) -eq $SideFiles } | ForEach-Object { [regex]::Escape($_['Called']) } | Select-Object -Unique) -join '|')
+}
+
 function Get-ReasonKind {
     # A reason without what differs from file to file: its paths, its numbers
     # and a line it quotes last. A path that can hold spaces is found by the
     # script's own words before it, or by the quotes Windows puts round it.
     # Pure.
     param([string]$Reason)
-    $kind = $Reason -replace '(?s)[,;] the first: .*$' -replace '(?s)(may be in it|does not know): .*$', '$1: *' -replace '^its log .*?: ', 'its log *: '
+    $sideFile = '^its ({0}) .*?: ' -f (Get-CalledPattern -SideFiles $true)
+    $kind = $Reason -replace '(?s)[,;] the first: .*$' -replace '(?s)(may be in it|does not know): .*$', '$1: *' -replace $sideFile, 'its $1 *: '
     return $kind -replace "'(?:[A-Za-z]:|\\\\)[^']*'", '*' -replace '\S*[\\/]\S*', '*' -replace '[0-9][0-9,]*', '#'
 }
 
@@ -4066,11 +4106,13 @@ function Get-ProcessingFailureRow {
     # What fails Processing, as Group-FileReason takes it. One cause is one
     # failure: what only follows from it is left out here, and is in run.log.
     # EvtxECmd not started: its event logs have that cause, a row each, and
-    # not that nothing was written out or counted. A hive not staged: not
-    # that its logs were not either. A text not known here is kept. Pure.
+    # not that nothing was written out or counted. A main file not staged:
+    # not that its side files were not either. A text not known here is kept.
+    # Pure.
     param([hashtable]$Run)
     $follows = '^(?:not read past line 0: |the output file is missing$|console lines that give the number of event logs EvtxECmd read: 0,|' +
         'EvtxECmd''s console does not give its counts |records it holds, not written out: )'
+    $followsMainFile = '(?s)\Aits (?:{0}) .*: not read: its (?:{1}) was not staged\z' -f (Get-CalledPattern -SideFiles $true), (Get-CalledPattern -SideFiles $false)
     $notStarted = @(foreach ($output in $Run.EventLogOutputs) {
         if ($null -eq $output['ToolRun'] -or $output.ToolRun.Outcome -ne 'not started') { continue }
         @{ Files = @($output.FileOutputs | ForEach-Object { $_.File }); Prefix = '{0}: ' -f $output.OutputFile; Cause = Get-EvtxECmdRunProblem -ToolRun $output.ToolRun }
@@ -4085,7 +4127,7 @@ function Get-ProcessingFailureRow {
         $causes = @($notStarted | Where-Object { $_.Files -contains $outcome.File } | ForEach-Object { $_.Cause })
         $left = @($outcome.Problems | Where-Object {
             -not ($causes.Count -gt 0 -and ($causes -ccontains $_ -or $_ -cmatch $follows)) -and
-            -not ($null -eq $outcome.File.ReadPath -and $_ -clike 'its log *: not read: its hive was not staged')
+            -not ($null -eq $outcome.File.ReadPath -and $_ -cmatch $followsMainFile)
         })
         foreach ($reason in ($causes + $left)) { @{ Item = 'FAIL: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $reason } }
     }
@@ -4117,13 +4159,25 @@ function Get-StageWarning {
     if (-not $ProcessingGrade.Judged) { ConvertTo-WarningEntry -Item 'FAIL: processing' -Value $ProcessingGrade.Detail }
     Group-FileReason -NamedIn 'run.log' -Rows @(Get-ProcessingFailureRow -Run $Run)
     foreach ($toolName in $Run.ToolsGoneWithout) {
-        $kind = @($ToolTable | Where-Object { $_['Name'] -eq $toolName })[0]['Reads']
-        # A hive's logs are not counted, as in the result block.
-        $files = @($Run.FilesToRead | Where-Object { $_.Kind -eq $kind -and $_.Role -ne 'hive log' })
-        $value = 'not found: its files are not read, at the analyst''s request'
-        if ($files.Count -gt 0) { $value += ': {0}' -f $files[0].InputPath }
-        if ($files.Count -gt 1) { $value += '; and {0} more, in {1}' -f (Format-Count ($files.Count - 1)), $NotReadFileName }
-        ConvertTo-WarningEntry -Item ('WARN: {0}' -f $toolName) -Value $value -Count $files.Count -RestsOn $NotReadFileName -Whole @($files | Select-Object -First 1 | ForEach-Object { $_.InputPath })
+        # A side file is not counted, as in the result block. The files no
+        # tool is left for are told by their tools, not by How, which is not
+        # set yet in a run that stopped before staging.
+        $files = @($Run.FilesToRead | Where-Object { $null -eq $_.Main -and $_.Tools -contains $toolName })
+        $notRead = @($files | Where-Object { @($_.Tools | Where-Object { $Run.ToolsGoneWithout -notcontains $_ }).Count -eq 0 })
+        $readByOthers = @($files | Where-Object { $null -ne $_.ReadPath -and $_.ToolsGoneWithout -contains $toolName })
+        if ($notRead.Count -gt 0 -or $readByOthers.Count -eq 0) {
+            $value = 'not found: its files are not read, at the analyst''s request'
+            if ($notRead.Count -gt 0) { $value += ': {0}' -f $notRead[0].InputPath }
+            if ($notRead.Count -gt 1) { $value += '; and {0} more, in {1}' -f (Format-Count ($notRead.Count - 1)), $NotReadFileName }
+            ConvertTo-WarningEntry -Item ('WARN: {0}' -f $toolName) -Value $value -Count $notRead.Count -RestsOn $NotReadFileName -Whole @($notRead | Select-Object -First 1 | ForEach-Object { $_.InputPath })
+        }
+        if ($readByOthers.Count -gt 0) {
+            $first = $readByOthers[0]
+            $toolsLeft = @($first.Tools | Where-Object { $first.ToolsGoneWithout -notcontains $_ })
+            $value = 'not found: not run, at the analyst''s request; read by {0} alone: {1}' -f ($toolsLeft -join ' and '), $first.InputPath
+            if ($readByOthers.Count -gt 1) { $value += '; and {0} more, in run.log' -f (Format-Count ($readByOthers.Count - 1)) }
+            ConvertTo-WarningEntry -Item ('WARN: {0}' -f $toolName) -Value $value -Count $readByOthers.Count -Whole $first.InputPath
+        }
     }
     Group-FileReason -NamedIn 'run.log' -Rows @(
         foreach ($outcome in $Run.FileOutcomes) {
@@ -4148,8 +4202,15 @@ function Get-StageWarning {
         ConvertTo-WarningEntry -Item 'the collector''s records' -Value $value -Count $Run.CollectorRecordProblems.Count
     }
     if ($null -ne $Run.ProcessingStatus) {
+        $toolsOfInput = @($Run.FilesToRead | ForEach-Object { $_.Tools })
         foreach ($tool in $ToolTable) {
-            if ($Run.KindsInInput -notcontains $tool['Reads']) { ConvertTo-WarningEntry -Item 'not in the input' -Value $tool['Reads'] }
+            if ($toolsOfInput -contains $tool['Name']) { continue }
+            if ($null -ne $tool['LastBuild']) {
+                $release = $null   # the examined host's, where known
+                if ($null -ne $Run['HostFacts']) { $release = $Run['HostFacts']['Facts']['Host release'].Data }
+                if ($null -eq $release -or $release.Build -gt $tool['LastBuild']) { continue }
+            }
+            ConvertTo-WarningEntry -Item 'not in the input' -Value $tool['Reads']
         }
     }
     if ($null -ne $Run.Intake) {
@@ -4673,9 +4734,9 @@ try {
     # (Invoke-RunStep), and the run ends FAIL.
     Invoke-RunStep 'checking the input' { Invoke-IntakeCheck -Run $Run }
     # Before the tools: a missing one stops the run before anything is
-    # extracted, and only the kinds the input holds need theirs.
+    # extracted, and only a tool that reads a file of the input is needed.
     Invoke-RunStep 'choosing the files to read' { Invoke-FileChoice -Run $Run }
-    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -KindsInInput $Run.KindsInInput }
+    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }

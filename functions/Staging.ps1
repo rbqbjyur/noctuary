@@ -312,30 +312,68 @@ function New-FileToRead {
     # A record of $Run.FilesToRead, before staging.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([hashtable]$File, [string]$StoredName, [string]$Kind, [string]$Role, $HostPath, [bool]$Beside)
+    param([hashtable]$File, [string]$StoredName, [string[]]$Tools, [string]$Role, $HostPath, [bool]$Beside, $Installation)
     return @{
         InputPath    = $File.Path       # its path in the input, as listed
         StoredName   = $StoredName      # the same from the collection's root, '/' between parts
-        Kind         = $Kind            # the kind of input file ($ToolTable, Reads)
-        Role         = $Role            # 'event log', 'hive' or 'hive log'
-        Hive         = $null            # a hive log's hive: its record
+        Tools        = $Tools           # the names of the tools that read it; a side file's, its main file's
+        Role         = $Role            # what it is, as $FileRoles names it
+        Main         = $null            # a side file's main file: its record; $null for a main file
         HostPath     = $HostPath        # its path on the examined host, or $null (loose files)
+        Installation = $Installation    # the one it is of, 'current' or 'previous' (Windows.old); $null, not known (loose files)
         Length       = $File.Length     # its length as the input stores it
         Beside       = $Beside          # whether it is a loose file beside a collection
         Index        = $null            # its index's listing row, where it is stored by ranges
-        SetCopied    = $false           # an event log, or a hive for its logs too: whether it is not read in place, one
-                                        # of them stored by ranges, or a log of the hive's not staged (Set-FileDecision)
+        SetCopied    = $false           # a main file, for its side files too: whether it is not read in place, one of
+                                        # them stored by ranges, or a side file not staged (Set-FileDecision)
         Decision     = $null            # what is done with it, and why (Get-UploadDecision's form, and its Ranges)
         # Set by staging:
+        ToolsGoneWithout = [string[]]@() # those of Tools the run goes on without, at the analyst's request
         How          = $null            # 'in place', 'extracted', 'laid out', 'copied', 'not staged' (Processing
-                                        # FAIL) or 'not needed' (its tool is not run, at the analyst's request)
+                                        # FAIL) or 'not needed' (none of its tools is run, at the analyst's request)
         ReadPath     = $null            # where a tool reads it (\\?\ form); $null where it is not read
         Reason       = $null            # why it was not staged, is cut, or what is not known of it
     }
 }
 
-$RoleArtefacts = @{
-    'event log' = 'an event log'; 'hive' = 'a registry hive'; 'hive log' = 'a registry hive''s transaction log'
+function Get-FileRole {
+    # The row of $FileRoles of this name. Pure.
+    param([string]$Name)
+    foreach ($role in $FileRoles) { if ($role['Role'] -ceq $Name) { return $role } }
+}
+
+function Get-RuleInstallation {
+    # Whose file a path on the examined host is by a rule of
+    # $FilesToReadRules: 'current' where its folder is the rule's, 'previous'
+    # where it is that below Windows.old and the rule takes it, else $null.
+    # The file's name is not looked at. -Comparison: how two folder names are
+    # compared; as -eq compares them where it is not given. Pure.
+    param([string]$HostPath, [hashtable]$Rule, [StringComparison]$Comparison = [StringComparison]::InvariantCultureIgnoreCase)
+    $folders = $HostPath.Substring(3).Split('\')   # below the drive, the file's name last
+    $places = @(@{ Installation = 'current'; Folders = $Rule['HostFolder'].Split('\') })
+    if ($Rule['BelowWindowsOld']) { $places += @{ Installation = 'previous'; Folders = @('Windows.old') + $Rule['HostFolder'].Split('\') } }
+    foreach ($place in $places) {
+        if ($folders.Count - 1 -ne $place.Folders.Count) { continue }
+        $same = $true
+        for ($i = 0; $i -lt $place.Folders.Count; $i++) {
+            if ($place.Folders[$i] -eq '*') { if ($folders[$i] -eq '') { $same = $false } }
+            elseif (-not [string]::Equals($folders[$i], $place.Folders[$i], $Comparison)) { $same = $false }
+        }
+        if ($same) { return $place.Installation }
+    }
+    return $null
+}
+
+function Get-MainFileKey {
+    # What a side file and its main file share, for a side role's BesideBy:
+    # the main file's stored name ('name') or its folder ('folder'), and
+    # whether both are beside a collection. -SideFile: whether -File is the
+    # side file. Pure.
+    param([hashtable]$File, [string]$BesideBy, [bool]$SideFile)
+    $shared = $File.StoredName
+    if ($BesideBy -ceq 'folder') { $shared = $shared.Substring(0, $shared.LastIndexOf('/') + 1) }
+    elseif ($SideFile) { $shared = $shared.Substring(0, $shared.LastIndexOf('.')) }
+    return ('{0}|{1}' -f $File.Beside, $shared)
 }
 
 function Get-SourcePathText {
@@ -360,15 +398,16 @@ function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
     # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
-    # Log }: records in the listing's order, each hive followed by its logs
-    # (the files beside it of its name with .LOG, .LOG1 or .LOG2); rows for
-    # not-read.csv for the logs with no hive beside them; the listing rows of
-    # the collector's uploads.json and log.json. -CollectionRoot: the folder
-    # of the input an extracted collection's root is, '' where it is the
-    # input itself; its stored names are taken from there. Pure.
-    param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [string]$CollectionRoot = '')
+    # Log }: the main files' records by role, in the order of -Roles
+    # ($FileRoles), then in the listing's, each followed by its side files,
+    # ordered the same; rows for not-read.csv for the side files with no main
+    # file beside them; the listing rows of the collector's uploads.json and
+    # log.json. -CollectionRoot: the folder of the input an extracted
+    # collection's root is, '' where it is the input itself; its stored names
+    # are taken from there. Pure.
+    param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [object[]]$Roles = $FileRoles, [string]$CollectionRoot = '')
     $byRole = @{}
-    foreach ($role in $RoleArtefacts.Keys) { $byRole[$role] = New-Object 'System.Collections.Generic.List[object]' }
+    foreach ($role in $Roles) { $byRole[$role['Role']] = New-Object 'System.Collections.Generic.List[object]' }
     $rootPrefix = "$CollectionRoot".Replace('\', '/').TrimEnd('/')
     if ($rootPrefix -ne '') { $rootPrefix += '/' }
     $indexes = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
@@ -386,43 +425,59 @@ function Select-FileToRead {
         $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
         foreach ($rule in $Rules) {
             if ($name -notmatch $rule['NamePattern']) { continue }
-            if ($Matches.ContainsKey('log')) { $role = 'hive log' } elseif ($Matches.ContainsKey('hive')) { $role = 'hive' } else { $role = 'event log' }
             $hostPath = $null
+            $installation = $null
             if ($inCollection) {
                 $hostPath = Get-StoredHostPath -StoredName $storedName
-                if ($null -eq $hostPath -or $hostPath.Substring(3, [Math]::Max(0, $hostPath.LastIndexOf('\') - 3)) -ne $rule['HostFolder']) { continue }
+                if ($null -ne $hostPath) { $installation = Get-RuleInstallation -HostPath $hostPath -Rule $rule }
+                if ($null -eq $installation) { continue }
             }
-            $byRole[$role].Add((New-FileToRead -File $file -StoredName $storedName -Kind $rule['Kind'] -Role $role -HostPath $hostPath `
-                -Beside ($Recognised -and -not $inCollection)))
+            $byRole[$rule['Role']].Add((New-FileToRead -File $file -StoredName $storedName -Tools $rule['Tools'] -Role $rule['Role'] -HostPath $hostPath `
+                -Beside ($Recognised -and -not $inCollection) -Installation $installation))
             break
         }
     }
-    $logsByHive = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($log in $byRole['hive log']) {
-        $key = '{0}|{1}' -f $log.Beside, $log.StoredName.Substring(0, $log.StoredName.LastIndexOf('.'))
-        if ($logsByHive.ContainsKey($key)) { $logsByHive[$key] = @($logsByHive[$key]) + $log } else { $logsByHive[$key] = @($log) }
+    $sideRoles = @($Roles | Where-Object { $null -ne $_['Main'] })
+    $sideFilesByKey = @{}   # a side role's name to its files by what they share with their main file
+    foreach ($role in $sideRoles) {
+        $byKey = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+        foreach ($sideFile in $byRole[$role['Role']]) {
+            $key = Get-MainFileKey -File $sideFile -BesideBy $role['BesideBy'] -SideFile $true
+            if (-not $byKey.ContainsKey($key)) { $byKey[$key] = New-Object 'System.Collections.Generic.List[object]' }
+            $byKey[$key].Add($sideFile)
+        }
+        $sideFilesByKey[$role['Role']] = $byKey
     }
     $chosen = New-Object 'System.Collections.Generic.List[object]'
-    foreach ($eventLog in $byRole['event log']) { $chosen.Add($eventLog) }
-    foreach ($hive in $byRole['hive']) {
-        $chosen.Add($hive)
-        $key = '{0}|{1}' -f $hive.Beside, $hive.StoredName
-        if (-not $logsByHive.ContainsKey($key)) { continue }
-        foreach ($log in @($logsByHive[$key] | Where-Object { $null -eq $_.Hive })) {
-            $log.Hive = $hive
-            $chosen.Add($log)
+    foreach ($mainRole in $Roles) {
+        if ($null -ne $mainRole['Main']) { continue }
+        foreach ($mainFile in $byRole[$mainRole['Role']]) {
+            $chosen.Add($mainFile)
+            foreach ($role in $sideRoles) {
+                if ($role['Main'] -cne $mainRole['Role']) { continue }
+                $key = Get-MainFileKey -File $mainFile -BesideBy $role['BesideBy'] -SideFile $false
+                if (-not $sideFilesByKey[$role['Role']].ContainsKey($key)) { continue }
+                foreach ($sideFile in $sideFilesByKey[$role['Role']][$key]) {
+                    # Two main files whose names differ by letter case alone:
+                    # the first has them.
+                    if ($null -ne $sideFile.Main) { continue }
+                    $sideFile.Main = $mainFile
+                    $sideFile.Tools = $mainFile.Tools
+                    $chosen.Add($sideFile)
+                }
+            }
         }
     }
     foreach ($file in $chosen) {
         $indexKey = '{0}|{1}{2}' -f ($Recognised -and -not $file.Beside), $file.StoredName, $RangeIndexSuffix
         if (-not $indexes.ContainsKey($indexKey)) { continue }
         $file.Index = $indexes[$indexKey]
-        if ($null -ne $file.Hive) { $file.Hive.SetCopied = $true } else { $file.SetCopied = $true }
+        if ($null -ne $file.Main) { $file.Main.SetCopied = $true } else { $file.SetCopied = $true }
     }
-    $notRead = @(foreach ($log in $byRole['hive log']) {
-        if ($null -eq $log.Hive) {
-            New-NotReadRow -Path $log.InputPath -SourcePath (Get-SourcePathText $log) `
-                -Artefact $RoleArtefacts['hive log'] -Reason 'no hive of its name beside it'
+    $notRead = @(foreach ($role in $sideRoles) {
+        foreach ($sideFile in $byRole[$role['Role']]) {
+            if ($null -ne $sideFile.Main) { continue }
+            New-NotReadRow -Path $sideFile.InputPath -SourcePath (Get-SourcePathText $sideFile) -Artefact $role['Artefact'] -Reason $role['NoMain']
         }
     })
     return @{
@@ -434,20 +489,19 @@ function Select-FileToRead {
 
 function Invoke-FileChoice {
     # The step 'choosing the files to read': keeps the files in
-    # $Run.FilesToRead and their kinds in $Run.KindsInInput, for the tools.
-    # Reads no file. Throws where there is none to read (ADR 0003).
+    # $Run.FilesToRead. Reads no file. Throws where there is none to read
+    # (ADR 0003).
     param([hashtable]$Run)
     # CollectionRoot may be absent from the intake: $null is then taken as ''.
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
         -CollectionRoot $Run.Intake['CollectionRoot']
     $Run.FilesToRead = $chosen.Files
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
-    $Run.KindsInInput = @($chosen.Files | ForEach-Object { $_.Kind } | Sort-Object -Unique)
     $Run.LogsWithNoHive = $chosen.NotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
-    $counts = @(foreach ($role in @('event log', 'hive', 'hive log')) {
-        $ofRole = @($chosen.Files | Where-Object { $_.Role -eq $role })
-        '{0}: {1}' -f $role, (Format-Count $ofRole.Count)
+    $counts = @(foreach ($role in $FileRoles) {
+        $ofRole = @($chosen.Files | Where-Object { $_.Role -ceq $role['Role'] })
+        '{0}: {1}' -f $role['Role'], (Format-Count $ofRole.Count)
     })
     Write-RunLogField 'Files to read' ($counts -join "`n")
     if ($Run.FilesToRead.Count -gt 0) { return }
@@ -692,22 +746,23 @@ function Get-FileDecision {
 
 function Set-FileDecision {
     # Decides what is done with each of $Run.FilesToRead: 'not needed' where
-    # the run goes on without the tool that reads it; not staged where names
+    # the run goes on without every tool that reads it; not staged where names
     # in the zip differ by letter case alone, or not at all, since the
-    # working folder holds one of them; else by Get-FileDecision. A hive one
-    # of whose logs is not staged is not read in place, where RECmd would
-    # find that log beside it: its set is copied without the log.
+    # working folder holds one of them; else by Get-FileDecision. A main file
+    # one of whose side files is not staged is not read in place, where a tool
+    # would find that one beside it (RECmd a hive's log): its set is copied
+    # without it.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
     param([hashtable]$Run, [hashtable]$Source, [hashtable]$UploadRecords)
-    $kindsNotNeeded = @($ToolTable | Where-Object { $Run.ToolsGoneWithout -contains $_['Name'] } | ForEach-Object { $_['Reads'] })
     $nameCounts = New-Object 'System.Collections.Generic.Dictionary[string,int]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($file in $Run.FilesToRead) {
         if (-not (Test-InZip -Intake $Run.Intake -Beside $file.Beside)) { continue }
         if ($nameCounts.ContainsKey($file.StoredName)) { $nameCounts[$file.StoredName] += 1 } else { $nameCounts[$file.StoredName] = 1 }
     }
     foreach ($file in $Run.FilesToRead) {
-        if ($kindsNotNeeded -contains $file.Kind) {
+        $file.ToolsGoneWithout = [string[]]@($file.Tools | Where-Object { $Run.ToolsGoneWithout -contains $_ })
+        if ($file.ToolsGoneWithout.Count -gt 0 -and $file.ToolsGoneWithout.Count -eq $file.Tools.Count) {
             $file.How = 'not needed'
             $file.Reason = 'its tool was not found and is not run, at the analyst''s request'
         } elseif ((Test-InZip -Intake $Run.Intake -Beside $file.Beside) -and $nameCounts[$file.StoredName] -gt 1) {
@@ -716,7 +771,7 @@ function Set-FileDecision {
         } else {
             $file.Decision = Get-FileDecision -Source $Source -File $file -UploadRecords $UploadRecords
         }
-        if ($null -ne $file.Hive -and $null -ne $file.Decision -and $file.Decision.Action -eq 'not staged') { $file.Hive.SetCopied = $true }
+        if ($null -ne $file.Main -and $null -ne $file.Decision -and $file.Decision.Action -eq 'not staged') { $file.Main.SetCopied = $true }
     }
 }
 
@@ -849,13 +904,13 @@ function Invoke-Staging {
         Set-FileDecision -Run $Run -Source $source -UploadRecords $uploadRecords
         foreach ($file in $Run.FilesToRead) {
             if ($file.How -eq 'not needed') { continue }
-            if ($null -ne $file.Hive) { $setCopied = $file.Hive.SetCopied } else { $setCopied = $file.SetCopied }
+            if ($null -ne $file.Main) { $setCopied = $file.Main.SetCopied } else { $setCopied = $file.SetCopied }
             $file.Reason = $file.Decision.Reason
             if ($file.Decision.Action -eq 'not staged') {
                 $file.How = 'not staged'
-            } elseif ($null -ne $file.Hive -and $file.Hive.How -eq 'not staged') {
+            } elseif ($null -ne $file.Main -and $file.Main.How -eq 'not staged') {
                 $file.How = 'not staged'
-                $file.Reason = 'its hive was not staged'
+                $file.Reason = 'its {0} was not staged' -f (Get-FileRole -Name $file.Main.Role)['Called']
             } elseif (-not $setCopied -and -not (Test-InZip -Intake $Run.Intake -Beside $file.Beside)) {
                 $file.How = 'in place'
                 $file.ReadPath = Get-InputFilePath -Intake $Run.Intake -InputPath $file.InputPath
@@ -910,7 +965,7 @@ function Write-StagingRecord {
     foreach ($file in $Run.FilesToRead) {
         if ($file.How -eq 'not staged' -or $file.How -eq 'not needed') {
             Add-NotReadRow -Path $Run.NotReadPath -Row (New-NotReadRow -Path $file.InputPath -SourcePath (Get-SourcePathText $file) `
-                -Artefact $RoleArtefacts[$file.Role] -Reason $file.Reason)
+                -Artefact (Get-FileRole -Name $file.Role)['Artefact'] -Reason $file.Reason)
             if ($file.How -eq 'not staged') { Write-RunLogField 'Not staged' ("{0}`n{1}" -f $file.InputPath, $file.Reason) }
         } elseif ($file.Decision.Cut) {
             Write-RunLogField 'Cut' ("{0}`n{1}" -f $file.InputPath, $file.Reason)
