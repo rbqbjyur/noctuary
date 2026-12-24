@@ -421,7 +421,9 @@ function Group-ActionRecord {
     #   1. Each of its records not yet in an occurrence starts one; those that
     #      an identifier ties are one, the earliest its seed.
     #   2. A rule by time or shared values ties to the seed alone, one record
-    #      of each kind at most.
+    #      of each kind at most. So a Prefetch run near a start's Sysmon 1 but
+    #      too far from its 4688, the seed, has a row of its own: accepted, as
+    #      the two events are nearly always milliseconds apart.
     #   3. A rule by an identifier ties to any member, until none adds more.
     # A record several would take goes to the nearest (Select-NearestClaim).
     # RuleCounts has each rule of the action, 0 where it tied nothing. A
