@@ -211,6 +211,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   name it gives. 2.0.0 showed it only where that name differs.
 
 ### Fixed
+- Two records tied by a logon ID, such as a logon's (Security 4624) and that of
+  its special privileges (4672), or the two logons of a split token, are joined
+  where the System log does not show the boot of either, if they are in one log
+  file and were written within 2 s of each other. Where the clock had been set
+  back over them, or they were older than the System log, 2.0.0 left the
+  privileges out and gave the two logons a row each.
 - Where the input holds a change of a scheduled task whose order with the task's
   run cannot be told, the run's `not determined` says so. 2.0.0 said that the
   input does not show when the task was created or last changed.
