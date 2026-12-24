@@ -118,6 +118,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.
+- A collection's event logs whose file name shows a log that no event noctuary
+  reads is written to are no longer read. 2.0.0 read every `.evtx` in the folder.
+  Archives and copies of the logs it reads, logs whose file name tells nothing
+  and loose logs are read as before. Where the input holds none it reads, the
+  overview and the Warnings say `event logs this release reads`, not `event logs`.
+- Where such logs are left out of an extracted collection, the others are copied
+  into the working folder and read there, which is faster. 2.0.0 read them where
+  they are.
 - A value of Details over 1,000 characters, such as a script block, goes to a
   text file of its own in the run folder's `values\`. In every form of the
   outputs the field gives its length and the file's name instead. Before, the

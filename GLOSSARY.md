@@ -951,7 +951,8 @@ the file as stored, writing it there (a file the collector stored by
 ranges, laid out with each range at its place, and, where it is a hive
 or a transaction log, its hive and that hive's other logs with it; a
 hive to be read without its transaction logs, or, with its other logs,
-without one that could not be staged).
+without one that could not be staged), or where that is faster (an
+extracted collection's event logs, where some are left out).
 
 ## Relationships
 

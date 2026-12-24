@@ -83,6 +83,23 @@ tool whose times are all of unknown zone.
   runs' own spread. Every record written out is also what a log's
   records are counted against (ADR 0009) and what the time span the
   overview gives it rests on.
+- Of a collection's event logs, those are read that an event of the
+  analyser's event table can be written to, by the knowledge base (added
+  2026-12-24). A log is left out only where its file's name shows that
+  it is another: it holds `%4`, which stands for the `/` in a log's
+  name, and the name of none of those logs that have a `/` in theirs.
+  So their archives and copies are read, as is a log whose file name
+  tells nothing. A log left
+  out is not given to EvtxECmd, nor extracted from a zip, and is counted
+  among the input's other files. Ten collections, replayed with and
+  without those logs, gave the same rows, with 80 % to 90 % of the logs
+  and 37 % to 89 % of the records left out.
+- Where a log of an extracted collection is left out, the others are
+  copied into the working folder and read there, a folder in one process
+  (added 2026-12-24): EvtxECmd takes a folder or one file, and a process for
+  each log takes longer than one for the whole folder. A run over one
+  collection of 146 logs, 19 of them read, took 95 s, against 130 s with
+  the folder read where it is; from its zip, 97 s against 132 s.
 - A record whose time's zone basis is not UTC (unknown zone, or host
   local time or the analysis machine's local time not converted) is
   kept where that time could fall inside the date window in some zone
