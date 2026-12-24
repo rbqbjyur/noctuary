@@ -260,6 +260,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Details gives the process ID of a permitted network connection (Security 5156)
   from Windows 11 25H2 too, whose records spell the field `ProcessId`. 2.0.0 left
   it out without a word.
+- A hive with empty pages after its last bin, and other data after them, no
+  longer makes Processing FAIL. RECmd counts such pages as read and says that the
+  bytes read are not the hive's length. That line is no failure where the hive is
+  not dirty, its bins follow one another up to the end its header gives, and
+  RECmd read each of them; anywhere else it still is, and the problem gives the
+  offsets.
 
 ## 2.0.0 - 2026-12-23
 
