@@ -269,7 +269,8 @@ $ShellStartArguments = @{
 #            no Fields)
 #   Fields - each field the table or each row must hold, and its type:
 #            'string', 'string-or-null', 'integer', 'integer-or-null',
-#            'boolean', 'string-list' (an array of strings, @() too), 'clauses' (what
+#            'boolean', 'string-list' (an array of strings, @() too), 'string-table'
+#            (a hashtable of strings to strings, @{} too), 'clauses' (what
 #            a record's values must be: Get-TableRowProblem), or
 #            'one of: <word>, <word>', a closed list of words, matched with
 #            their case: any other word is refused here, at load, so no
@@ -357,6 +358,18 @@ $TableShapes = @{
     ToolConsoleLines = @{
         Form   = 'rows'
         Fields = @{ Tool = 'string'; Shows = 'string'; Pattern = 'string'; Grade = 'one of: none, logged, note, part, problem'; Text = 'string-or-null' }
+    }
+    # Change t-csv
+    ToolCsvForms = @{
+        Form   = 'rows'
+        Fields = @{
+            Tool = 'string'; Table = 'string'; NamePattern = 'string'; Header = 'string-list'
+            Keep = 'string-list'; Times = 'string-table'; NoTime = 'string-list'; JoinBy = 'string-list'
+        }
+    }
+    RecordUses = @{
+        Form   = 'rows'
+        Fields = @{ Tool = 'string'; Table = 'string'; Columns = 'string-list'; UsedFor = 'string' }
     }
     # Change 1-recmd
     HiveBatchEntries = @{
@@ -1017,7 +1030,8 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 # file. One row a key:
 #   Tool   - the tool's name, as $ToolTable gives it
 #   Key    - the key, letter case included
-#   Type   - 'text', 'text-or-null', 'number' (whole) or 'true-or-false'
+#   Type   - 'text', 'text-or-null', 'number' (whole), 'true-or-false' or
+#            'list-of-text' (an array of texts, an empty one too)
 #   Always - whether every line holds it
 # EvtxECmd's plain JSON, with --rr (the knowledge base at 1c513dcc: read
 # from the code of 2026.11.0, inferred): a key whose value is null is left
@@ -1073,6 +1087,35 @@ $ToolOutputKeys = @(
     @{ Tool = 'RECmd'; Key = 'LastWriteTimestamp'; Type = 'text-or-null'; Always = $true }
     @{ Tool = 'RECmd'; Key = 'PluginDetailFile'; Type = 'text-or-null'; Always = $true }
 )
+
+# Change t-csv.
+# The CSV files the tools write, as tested: a file with another header is not
+# read, and a record that is not of its form is a problem, never a row
+# (Read-ToolCsv). One row a header; each tool's rows come with the change that
+# reads it:
+#   Tool        - the tool's name, as $ToolTable gives it
+#   Table       - noctuary's name for what the file holds; two headers of one
+#                 table share it
+#   NamePattern - the file's name after the 14 digits of its time stamp and _,
+#                 a regular expression, letter case aside
+#   Header      - every column, in order, letter case included
+#   Keep        - the columns read; any other is never looked at
+#   Times       - those of Keep that hold a time, each to its form
+#                 ($ToolTimeForms); @{} for none
+#   NoTime      - the texts that stand for no time, compared exactly
+#   JoinBy      - the columns the two readings of a dirty hive are joined by
+#                 (Join-HiveReading); @() where they are not
+$ToolCsvForms = @()
+
+# What noctuary does with what a tool wrote, so that no filter of its own
+# leaves out something it uses: a run stops at its start where one does
+# (Get-RecordUseGap). A step that uses a table or a column has its row here;
+# the host facts' registry values are not here, their own tests name them.
+#   Tool    - the tool's name
+#   Table   - a Table of $ToolCsvForms; for RECmd a Fact of $HiveBatchEntries
+#   Columns - the columns used; @() for RECmd, whose JSON is read whole
+#   UsedFor - what for, in words
+$RecordUses = @()
 
 # Change 1-recmd.
 # noctuary's own batch file for RECmd: the registry values the host facts
