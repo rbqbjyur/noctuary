@@ -382,7 +382,7 @@ $TableShapes = @{
     RecordKinds = @{
         Form   = 'rows'
         Fields = @{
-            Name = 'string'; Provider = 'string'; EventId = 'integer'; FieldsHeld = 'boolean'
+            Name = 'string'; Provider = 'string'; EventId = 'integer'; FieldsHeld = 'boolean'; Logs = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -391,9 +391,13 @@ $TableShapes = @{
         Fields = @{
             RecordKind = 'string'; Field = 'string'
             Test = 'one of: equals, in, not-in, starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
-            Values = 'string-list'
+            Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
+    }
+    EventLogs = @{
+        Form   = 'rows'
+        Fields = @{ Log = 'string'; File = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
     TimeFields = @{
         Form   = 'rows'
@@ -2856,6 +2860,9 @@ $GapStatements = @(
        Statement = 'Where Processing fails for an event log, which of its records were not written out is not known: treat its rows as incomplete.' }
     @{ Items = @('vr-cut-file-sign', 'vr-cut-file-staging'); Met = @('a cut file')
        Statement = 'A cut file is read as far as it goes: the last record of a cut event log can hold values that are not its own, and a cut hive can lack values. A cut is told only from the sizes the collector recorded.' }
+    # Not shown: whether it ever happens is open, and nothing in a collection tells it. Every rebuilt file compared on a volume at rest was whole.
+    @{ Items = @('idx-rebuild-rule', 'vr-sparse-which-files'); Met = @()
+       Statement = 'A file rebuilt from the collector''s index may lack data that the live host had not yet written to its volume.' }
     @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('processing not passed')
        Statement = 'A hive or event log of which the collector could not read a range is not read and fails Processing, though part of it may be sound: the collection still holds it.' }
     @{ Items = @('evtx-resized-log-gap'); Met = @('processing not passed')

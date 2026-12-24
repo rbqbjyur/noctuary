@@ -38,6 +38,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A logon of the OpenSSH server's own account, `sshd_<number>`, is described as
   one and no longer as any service's logon. The overview says what such an
   account is where one logged on.
+- The names that tell four kinds of record apart are compared in any letter case:
+  `PSEXESVC.exe` in Security 4648, `rdpclip.exe` in Security 4688,
+  `Zone.Identifier` in Sysmon 15, `BITS` and `TrustedInstaller` in System 7040.
+  2.0.0 took them only as written here.
 - The 11 indicators on a Windows process started by an unexpected parent no
   longer match a Sysmon record whose `ParentImage` is empty.
 - 35 detection rules that only name an action, or are the first step of a rule

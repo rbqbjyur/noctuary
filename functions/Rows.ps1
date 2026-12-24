@@ -303,7 +303,7 @@ function Test-TableReference {
 
     # No two rows of one table alike in these fields.
     $uniqueFields = @(
-        @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
+        @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('EventLogs', 'Log'), @('EventLogs', 'File'), @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
         @('BroaderActions', 'Narrower', 'Broader'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
         @('WrittenAt', 'Action', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
@@ -326,10 +326,11 @@ function Test-TableReference {
 
     # The names each table defines.
     $defined = @{}
-    foreach ($what in @('record kind', 'own record kind', 'kind of action', 'event ID', 'identifier', 'release', 'trace', 'time field')) {
+    foreach ($what in @('record kind', 'own record kind', 'event log', 'kind of action', 'event ID', 'identifier', 'release', 'trace', 'time field')) {
         $defined[$what] = New-Object 'System.Collections.Generic.HashSet[string]'
     }
     foreach ($row in $Tables['RecordKinds']) { $null = $defined['record kind'].Add($row['Name']) }
+    foreach ($row in $Tables['EventLogs']) { $null = $defined['event log'].Add($row['Log']) }
     foreach ($row in $Tables['ActionKinds']) { $null = $defined['kind of action'].Add($row['Name']) }
     foreach ($row in $Tables['EventsToRead']) { $null = $defined['event ID'].Add([string]$row['EventId']) }
     foreach ($row in $Tables['IdentifierValues']) { $null = $defined['identifier'].Add($row['Identifier']) }
@@ -368,7 +369,7 @@ function Test-TableReference {
 
     # Table, field, what the field names, and whether '' (no name) is allowed.
     $references = @(
-        @('RecordKinds', 'EventId', 'event ID', $false),
+        @('RecordKinds', 'EventId', 'event ID', $false), @('RecordKinds', 'Logs', 'event log', $false),
         @('RecordKindTests', 'RecordKind', 'record kind', $false),
         @('BroaderActions', 'Narrower', 'kind of action', $false), @('BroaderActions', 'Broader', 'kind of action', $false),
         @('ActionTraces', 'Action', 'kind of action', $false), @('ActionTraces', 'RecordKind', 'record kind', $false),
@@ -409,6 +410,19 @@ function Test-TableReference {
                 }
             }
         }
+    }
+
+    # Each event has a log it is written to, and each log an event: a log
+    # left out of $EventLogs would be a log not read, with nothing to say so.
+    $logsNamed = New-Object 'System.Collections.Generic.HashSet[string]'
+    $rowNumber = 0
+    foreach ($row in $Tables['RecordKinds']) {
+        $rowNumber++
+        if (-not $row['Logs']) { $problems.Add(('table RecordKinds row {0}: ''{1}'' has no log' -f $rowNumber, $row['Name'])) }
+        foreach ($log in $row['Logs']) { $null = $logsNamed.Add($log) }
+    }
+    foreach ($row in $Tables['EventLogs']) {
+        if (-not $logsNamed.Contains($row['Log'])) { $problems.Add(('table EventLogs: no event of ''{0}'' is read' -f $row['Log'])) }
     }
 
     # A time a table compares or dates by has its zone, or 'not held', in
@@ -666,7 +680,7 @@ function Assert-TableReference {
     # checked, the rules file's by the project's tests (Assert-TableShape).
     $problems = Test-TableReference -Tables @{
         EventsToRead = $EventsToRead; ReadableReleases = $ReadableReleases
-        RecordKinds = $RecordKinds; RecordKindTests = $RecordKindTests; TimeFields = $TimeFields
+        RecordKinds = $RecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
         RecordParts = $RecordParts
         ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences
@@ -892,24 +906,25 @@ function ConvertTo-IpAddress {
 function Test-FieldCondition {
     # Whether a record's field meets one test of $RecordKindTests. A field the
     # record left out fails every test; a repeated field's every text has to
-    # meet it. Texts compare exactly, by their characters. Pure.
-    param($Fields, [string]$Field, [string]$Test, [string[]]$Values)
+    # meet it. Texts compare by their characters: exactly, or with -AnyCase a
+    # capital and its small letter alike. Pure.
+    param($Fields, [string]$Field, [string]$Test, [string[]]$Values, [bool]$AnyCase)
+    $comparison = if ($AnyCase) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
     if (-not $Fields.ContainsKey($Field)) { return $false }
     foreach ($text in $Fields[$Field]) {
         if ($Test -clike 'is-*') {
             $address = ConvertTo-IpAddress -Text $text
-        } elseif ($Test -cin 'starts-with', 'ends-with', 'contains') {
+        } else {
             $found = $false
             foreach ($value in $Values) {
                 $found = $found -or $(switch ($Test) {
-                    'starts-with' { $text.StartsWith($value, [System.StringComparison]::Ordinal) }
-                    'ends-with' { $text.EndsWith($value, [System.StringComparison]::Ordinal) }
-                    'contains' { $text.Contains($value) } # ordinal too
+                    'starts-with' { $text.StartsWith($value, $comparison) }
+                    'ends-with' { $text.EndsWith($value, $comparison) }
+                    'contains' { $text.IndexOf($value, $comparison) -ge 0 }
+                    # equals, in, not-in. Not -eq, which passes over some characters.
+                    default { [string]::Equals($text, $value, $comparison) }
                 })
             }
-        } else {
-            # Not -ccontains, which passes over some characters.
-            $found = [Array]::IndexOf($Values, $text) -ge 0
         }
         $met = switch -CaseSensitive ($Test) {
             'is-address' { $null -ne $address }
@@ -940,14 +955,14 @@ function Get-RecordKind {
         $holds = $true
         foreach ($test in $kind['Tests']) {
             # No function call for a field left out, nor for the usual tests of
-            # one text: a record of an event with many kinds has many.
+            # one text, exact ones: a record of an event with many kinds has many.
             $text = $null
             if (-not $Fields.TryGetValue($test['Field'], [ref]$text)) { $holds = $false; break }
-            if ($text -is [string] -and $test['Test'] -cin 'equals', 'in', 'not-in') {
+            if ($text -is [string] -and -not $test['AnyCase'] -and $test['Test'] -cin 'equals', 'in', 'not-in') {
                 if (([Array]::IndexOf([string[]]$test['Values'], $text) -lt 0) -ne ($test['Test'] -ceq 'not-in')) { $holds = $false; break }
                 continue
             }
-            if (-not (Test-FieldCondition -Fields $Fields -Field $test['Field'] -Test $test['Test'] -Values $test['Values'])) {
+            if (-not (Test-FieldCondition -Fields $Fields -Field $test['Field'] -Test $test['Test'] -Values $test['Values'] -AnyCase $test['AnyCase'])) {
                 $holds = $false
                 break
             }
