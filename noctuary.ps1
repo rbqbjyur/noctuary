@@ -17,14 +17,14 @@
     and on what), lists the input, recognising a Velociraptor
     Windows.Triage.Targets collection (zipped, split over zip parts, or
     extracted) or else reading it by the loose fallback, writes
-    not-read.csv, checks a zip, or a split zip's parts read in order as one,
-    against the SHA-256 in its collector's log (the zip's name with .log for
-    .zip, in its folder), chooses the files it reads (event logs; the
-    SYSTEM, SOFTWARE and SECURITY hives and each user's NTUSER.DAT and
-    UsrClass.dat, with their transaction logs; Amcache.hve with its
-    transaction logs and databases; Prefetch files; RecentFileCache.bcf;
-    SRUDB.dat with the files beside it), finds the tools those need and
-    records them, stages the files, and ends with an exit code.
+    not-read.csv, chooses the files it reads (event logs; the SYSTEM,
+    SOFTWARE and SECURITY hives and each user's NTUSER.DAT and UsrClass.dat,
+    with their transaction logs; Amcache.hve with its transaction logs and
+    databases; Prefetch files; RecentFileCache.bcf; SRUDB.dat with the files
+    beside it), finds the tools those need and records them, checks a zip,
+    or a split zip's parts read in order as one, against the SHA-256 in its
+    collector's log (the zip's name with .log for .zip, in its folder),
+    stages the files, and ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -4811,7 +4811,10 @@ function Get-StageWarning {
     }
     if (-not $ProcessingGrade.Judged) { ConvertTo-WarningEntry -Item 'FAIL: processing' -Value $ProcessingGrade.Detail }
     Group-FileReason -NamedIn 'run.log' -Rows @(Get-ProcessingFailureRow -Run $Run)
-    foreach ($toolName in $Run.ToolsGoneWithout) {
+    # After a mismatch no file is read, whatever tools there are.
+    $toolsGoneWithout = @()
+    if ($null -eq $Run.LaterStepsNotRunCause) { $toolsGoneWithout = @($Run.ToolsGoneWithout) }
+    foreach ($toolName in $toolsGoneWithout) {
         # A side file is not counted, as in the result block. The files no
         # tool is left for are told by their tools, not by How, which is not
         # set yet in a run that stopped before staging.
@@ -5401,13 +5404,14 @@ try {
         Write-NotReadFile -Path $Run.NotReadPath -Rows $Run.Intake.NotRead
         Write-IntakeRecord -Intake $Run.Intake -IndexLimit $Run.IndexLimit
     }
+    # Before the tools: only a tool that reads a file of the input is needed.
+    Invoke-RunStep 'choosing the files to read' { Invoke-FileChoice -Run $Run }
+    # Before the input is checked: hashing a large zip takes minutes, and a
+    # missing tool stops the run, or is asked about, before them (ADR 0009).
+    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     # On a mismatch no step below runs but the grading and the last
     # (Invoke-RunStep), and the run ends FAIL.
     Invoke-RunStep 'checking the input' { Invoke-IntakeCheck -Run $Run }
-    # Before the tools: a missing one stops the run before anything is
-    # extracted, and only a tool that reads a file of the input is needed.
-    Invoke-RunStep 'choosing the files to read' { Invoke-FileChoice -Run $Run }
-    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
     # After the hives, whose reading gives the caches its rows are held against.
