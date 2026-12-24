@@ -221,7 +221,8 @@ function Get-ComputerAccountSid {
         if ($sid -isnot [string] -or $sid -cnotlike 'S-1-5-21-*' -or $computers.Contains($sid)) { continue }
         if ($fields['ServiceName'] -isnot [string] -or -not $fields['ServiceName'].EndsWith('$', [StringComparison]::Ordinal)) { continue }
         # Issued, and the bit 0x8 not set: the last digit is one of 0 to 7.
-        if ($fields['Status'] -cne '0x0' -or $fields['TicketOptions'] -isnot [string] -or $fields['TicketOptions'] -cnotmatch '^0x[0-9A-Fa-f]*[0-7]$') { continue }
+        if (-not [string]::Equals([string]$fields['Status'], '0x0', [StringComparison]::Ordinal)) { continue }
+        if ($fields['TicketOptions'] -isnot [string] -or $fields['TicketOptions'] -cnotmatch '^0x[0-9A-Fa-f]*[0-7]$') { continue }
         $null = $computers.Add($sid)
     }
     foreach ($kind in 'Security 4720', 'Security 4738') {
@@ -353,7 +354,7 @@ function Get-ActiveWindow {
                 $followed['State'] = 'inactive'
                 if ($mark['Edge'] -cne 'opens') {
                     $notBefore = [long]-1
-                    if ($null -eq $followed['Session']['Logon'] -and $followed['Session']['LogonType'] -ceq '3') { $notBefore = $SecurityFrom }
+                    if ($null -eq $followed['Session']['Logon'] -and [string]::Equals($followed['Session']['LogonType'], '3', [StringComparison]::Ordinal)) { $notBefore = $SecurityFrom }
                     foreach ($stretch in $unseen) {
                         if ($null -ne $stretch['To'] -and $stretch['To']['Place'] -lt $notBefore) { continue }
                         $from = $stretch['From']
@@ -554,9 +555,9 @@ function Get-OpenWindowAttribution {
         $sid = ''
         if ($null -ne $window['Session']) { $sid = $window['Session']['Sid'] }
         # Once each, in the order of the first active window that names it.
-        if ($window['Account'] -ceq '') {
+        if ($window['Account'].Length -eq 0) {
             $caveats.Add('active window ({}): its account is not recorded'.Replace('{}', $window['Name']))
-        } elseif (($sid -ceq '' -or $sidsSeen.Add($sid)) -and $accountsSeen.Add($window['Account'])) {
+        } elseif (($sid.Length -eq 0 -or $sidsSeen.Add($sid)) -and $accountsSeen.Add($window['Account'])) {
             $accounts.Add($window['Account'])
         }
         if ($LockedWith -contains $position) {
@@ -593,10 +594,10 @@ function Test-AccountDiffers {
         $accounts = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
         foreach ($position in $open) {
             $account = $Windows[$position]['Account']
-            if ($account -ceq '') { continue }
+            if ($account.Length -eq 0) { continue }
             $sid = ''
             if ($null -ne $Windows[$position]['Session']) { $sid = $Windows[$position]['Session']['Sid'] }
-            if ($sid -cne '') { if ($nameOfSid.ContainsKey($sid)) { $account = $nameOfSid[$sid] } else { $nameOfSid[$sid] = $account } }
+            if ($sid.Length -gt 0) { if ($nameOfSid.ContainsKey($sid)) { $account = $nameOfSid[$sid] } else { $nameOfSid[$sid] = $account } }
             $null = $accounts.Add($account)
         }
         $null = $different.Add($accounts -join "`n")

@@ -119,7 +119,7 @@ function Test-WindowsOwnSid {
     # Pure. The compiled helper asks the same for the test windows-own-sid.
     param([string]$Sid, [object[]]$OwnSids)
     foreach ($own in $OwnSids) {
-        if ($own['Test'] -ceq 'equals') { $isOwn = $Sid -ceq $own['Sid'] }
+        if ($own['Test'] -ceq 'equals') { $isOwn = [string]::Equals($Sid, $own['Sid'], [StringComparison]::Ordinal) }
         else { $isOwn = $Sid.StartsWith($own['Sid'], [System.StringComparison]::Ordinal) }
         if ($isOwn) { return $own }
     }

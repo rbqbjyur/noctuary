@@ -164,7 +164,7 @@ function Get-PrefetchJudgement {
     foreach ($line in $Lines) {
         if ($null -eq $line.Values) { $ofNoForm.Add($line) }
         elseif ($linesByPath.ContainsKey($line.Values['SourceFilename'])) { $linesByPath[$line.Values['SourceFilename']].Add($line) }
-        elseif ($NotChosen -cnotcontains $line.Values['SourceFilename']) { $ofNoFile.Add($line) }
+        elseif ([Array]::IndexOf($NotChosen, [string]$line.Values['SourceFilename']) -lt 0) { $ofNoFile.Add($line) }
     }
     if ($ofNoForm.Count -gt 0) {
         $runProblems.Add(('PECmd: lines of its output not of the form tested: {0}, the first: line {1}: {2}' -f
@@ -354,7 +354,7 @@ function Split-CandidatePath {
     param([string]$FullPath)
     $paths = [System.Collections.Generic.List[string]]::new()
     foreach ($path in ($FullPath -split ', (?=\\(?:VOLUME\{|DEVICE\\))')) {
-        if ($path -cne '' -and -not $paths.Contains($path)) { $paths.Add($path) }
+        if ($path.Length -gt 0 -and -not $paths.Contains($path)) { $paths.Add($path) }
     }
     return ,$paths.ToArray()
 }
@@ -381,7 +381,7 @@ function Get-PrefetchRun {
     foreach ($column in 'LastRun', 'PreviousRun0', 'PreviousRun1', 'PreviousRun2', 'PreviousRun3', 'PreviousRun4', 'PreviousRun5', 'PreviousRun6') {
         $text = [string]$Values[$column]
         # A stored 0 is no time: a file of Windows 7 and before that holds none.
-        if ($text -ceq '' -or $text -ceq '1601-01-01T00:00:00.0000000Z') { continue }
+        if ($text.Length -eq 0 -or [string]::Equals($text, '1601-01-01T00:00:00.0000000Z', [StringComparison]::Ordinal)) { continue }
         if ($runOfText.ContainsKey($text)) { $runOfText[$text]['Held']++; continue }
         $run = @{ Fields = $null; Time = (ConvertFrom-ToolTimeText -Text $text); TimeText = $text; TimeLabel = 'PECmd ' + $column; Caveat = ''; Held = 1 }
         $runOfText[$text] = $run

@@ -47,7 +47,7 @@ function Add-BamRecord {
     $Run.RepeatedBamValues = 0
     $kind = @($OtherRecordKinds | Where-Object { $_['Tool'] -ceq 'RECmd' -and $_['Table'] -ceq 'BAM' })[0]
     # A key with no value gives a line too, with no name.
-    $lines = @($Run.HiveRecords | Where-Object { $null -ne $_ -and $_['Values']['Category'] -ceq $kind['Table'] -and [string]$_['Values']['ValueName'] -cne '' })
+    $lines = @($Run.HiveRecords | Where-Object { $null -ne $_ -and $_['Values']['Category'] -ceq $kind['Table'] -and ([string]$_['Values']['ValueName']).Length -gt 0 })
     if ($lines.Count -eq 0) { return }
     $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     $kept = 0

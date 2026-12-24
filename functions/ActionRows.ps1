@@ -132,7 +132,7 @@ function Find-RepeatedRecord {
     $alikeByKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($occurrence in $Occurrences) {
         foreach ($record in $occurrence['Records']) {
-            if ($record['RecordNumber'] -lt 0 -or $record['TimeText'] -ceq '') { continue }
+            if ($record['RecordNumber'] -lt 0 -or $record['TimeText'].Length -eq 0) { continue }
             $key = $record['Kinds'][0] + "`n" + $record['RecordNumber'] + "`n" + $record['TimeText']
             $alike = $null
             if (-not $alikeByKey.TryGetValue($key, [ref]$alike)) {

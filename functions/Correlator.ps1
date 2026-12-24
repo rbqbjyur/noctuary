@@ -46,14 +46,14 @@ function Find-ConditionGroup {
         $key = $row['Records'][0]['Installation'] + '|'
         foreach ($field in $Condition['KeyFields']) {
             $values = Get-RowValue -Row $row -RecordKind $Condition['RecordKind'] -Field $field
-            $none = $values.Count -ne 1 -or $values[0]['Value'] -ceq ''
+            $none = $values.Count -ne 1 -or $values[0]['Value'].Length -eq 0
             if (-not $none) {
                 # A special value named on any kind the record is holds for it.
                 foreach ($kind in $values[0]['Record']['Kinds']) {
                     if (-not $SpecialValues.ContainsKey($kind)) { continue }
                     foreach ($special in $SpecialValues[$kind]) {
                         if ($special['Means'] -ceq 'no value' -and $special['Field'] -ceq $field -and
-                            $special['Value'] -ceq $values[0]['Value']) { $none = $true }
+                            [string]::Equals($special['Value'], $values[0]['Value'], [StringComparison]::Ordinal)) { $none = $true }
                     }
                 }
             }

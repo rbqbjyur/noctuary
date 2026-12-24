@@ -104,7 +104,7 @@ function Get-ToolSignatureWarning {
     foreach ($file in $Files) {
         if ($file['SignatureStatus'] -ne 'Valid') {
             'tool file {0}: its signature is {1}, not Valid' -f $file['Path'], $file['SignatureStatus']
-        } elseif ($file['Signer'] -cne $VendorSubject) {
+        } elseif (-not [string]::Equals([string]$file['Signer'], $VendorSubject, [StringComparison]::Ordinal)) {
             'tool file {0}: signed by {1}, not by its vendor ({2})' -f $file['Path'], $file['Signer'], $VendorSubject
         }
     }

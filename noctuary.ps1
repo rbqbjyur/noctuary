@@ -3267,10 +3267,12 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            its \ read as /, holds uploads/ntfs_vss/ at its
 #                            start or after a /, letter case apart
 #   'a cut file'             a file of FilesToRead whose Decision.Cut is $true
+#   'a padded file'          one whose Decision.Padded is $true
 #   'a hive read'            HiveReadings is not empty
 #   'a dirty hive'           a hive reading whose Output.Reading is not 'clean'
 #   'a .NET Framework tool'  a tool of Tools whose Build.ClrHeader is 'present'
-#   'processing not passed'  the processing check's status is not PASS
+#   'an event log not passed'  an outcome of FileOutcomes whose File is an event
+#                            log and whose Status is not PASS
 #   'another host'           a row whose OtherSide is not ''
 #   'a network logon from a public address'  a row with a record of Security
 #                            4624 type 3 where IpAddress is not -, 0.0.0.0,
@@ -3300,7 +3302,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 $GapConditionWords = @(
     'always', 'role not determined', 'a server', 'loose input', 'a collection', 'extracted input', 'a zip name outside ASCII'
     'a file under uploads/ntfs_vss', 'a network logon from a public address', 'a level not stated for the role'
-    'a cut file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'processing not passed', 'another host'
+    'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
     'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record on several rows'
@@ -3452,16 +3454,16 @@ $GapStatements = @(
     # Not shown: a test would put a log's name into a function, and the two events give no row to read wrongly.
     @{ Items = @('rv-event-providers'); Met = @()
        Statement = 'Events 39 and 40 of the MBAM/Operational log give no rows: look for them in EvtxECmd''s output in the run folder.' }
-    @{ Items = @('evtxrun-faulted-outputs'); Met = @('processing not passed')
+    @{ Items = @('evtxrun-faulted-outputs'); Met = @('an event log not passed')
        Statement = 'Where Processing fails for an event log, which of its records were not read is not known: treat its rows as incomplete.' }
     @{ Items = @('vr-cut-file-sign', 'vr-cut-file-staging'); Met = @('a cut file')
        Statement = 'A cut file is read as far as it goes: the last record of a cut event log can hold values that are not its own, and a cut hive can lack values. A cut is told only from the sizes the collector recorded.' }
     # Not shown: whether it ever happens is open, and nothing in a collection tells it. Every rebuilt file compared on a volume at rest was whole.
     @{ Items = @('idx-rebuild-rule', 'vr-sparse-which-files'); Met = @()
        Statement = 'A file rebuilt from the collector''s index may lack data that the live host had not yet written to its volume.' }
-    @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('processing not passed')
+    @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('a padded file')
        Statement = 'A file stored by ranges of which the collector could not read one is not read and fails Processing, though part of it may be sound: the collection still holds it. One stored whole is read, with zeros in that range.' }
-    @{ Items = @('evtx-resized-log-gap'); Met = @('processing not passed')
+    @{ Items = @('evtx-resized-log-gap'); Met = @('an event log not passed')
        Statement = 'An event log whose maximum size was changed after it filled may fail Processing with nothing lost.' }
     # Not shown: a run claims a clearing only from a record of it, and no step keeps where a log's numbers start.
     @{ Items = @('evtx-cleared-log-first-id'); Met = @()
@@ -4870,7 +4872,7 @@ function Get-StageWarning {
             ConvertTo-WarningEntry -Item 'no collection recognised' -Value ('it holds part of a Velociraptor collection''s root; not there: {0}' -f ($Run.Intake.RootMembersAbsent -join '; '))
         }
         # A folder that could not be listed is among Processing's problems.
-        Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.Intake.NotRead | Where-Object { $Run.Intake.Unlisted -cnotcontains $_.Path } | ForEach-Object {
+        Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.Intake.NotRead | Where-Object { [Array]::IndexOf([string[]]$Run.Intake.Unlisted, $_.Path) -lt 0 } | ForEach-Object {
             @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
         })
     }
@@ -4900,7 +4902,7 @@ function Add-EndingWarning {
     # often the run is ended.
     param([hashtable]$Run, [string]$Item, [string]$Value)
     $entry = ConvertTo-WarningEntry -Item $Item -Value $Value
-    if (@($Run.Warnings | Where-Object { $_.Item -ceq $entry.Item -and $_.Value -ceq $entry.Value }).Count -eq 0) { $Run.Warnings += $entry }
+    if (@($Run.Warnings | Where-Object { $_.Item -ceq $entry.Item -and [string]::Equals($_.Value, $entry.Value, [StringComparison]::Ordinal) }).Count -eq 0) { $Run.Warnings += $entry }
 }
 
 # The frame.

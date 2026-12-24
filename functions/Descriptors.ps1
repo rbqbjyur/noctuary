@@ -114,12 +114,12 @@ function Get-RowDescriptor {
             :own foreach ($record in $Row['Records']) {
                 if ($record['Kinds'] -cnotcontains $field['RecordKind'] -or -not $record['Fields'].ContainsKey($field['Field'])) { continue }
                 foreach ($text in $record['Fields'][$field['Field']]) {
-                    if ($text -cne '' -and $text -cnotmatch '\A%%\d+\z' -and $field['NoValue'] -cnotcontains $text) { $value = $text; break own }
+                    if ($text.Length -gt 0 -and $text -cnotmatch '\A%%\d+\z' -and [Array]::IndexOf([string[]]$field['NoValue'], $text) -lt 0) { $value = $text; break own }
                 }
             }
             if ($null -eq $value -and $Row['CrossReferences'].Count -gt 0) {
                 foreach ($held in (Get-RowValue -Row $Row -RecordKind $field['RecordKind'] -Field $field['Field'])) {
-                    if ($held['Value'] -cne '' -and $held['Value'] -cnotmatch '\A%%\d+\z' -and $field['NoValue'] -cnotcontains $held['Value']) { $value = $held['Value']; break }
+                    if ($held['Value'].Length -gt 0 -and $held['Value'] -cnotmatch '\A%%\d+\z' -and [Array]::IndexOf([string[]]$field['NoValue'], $held['Value']) -lt 0) { $value = $held['Value']; break }
                 }
             }
             if ($null -eq $value) { continue }
@@ -167,11 +167,11 @@ function Test-DetailValue {
     # $SpecialValues (by RecordKind) holds as no value for a kind its record
     # is of. Pure.
     param([hashtable]$Record, [string]$Field, [string]$Value, $SpecialValues)
-    if ($Value -ceq '') { return $false }
+    if ($Value.Length -eq 0) { return $false }
     foreach ($kind in $Record['Kinds']) {
         if (-not $SpecialValues.ContainsKey($kind)) { continue }
         foreach ($special in $SpecialValues[$kind]) {
-            if ($special['Means'] -ceq 'no value' -and $special['Field'] -ceq $Field -and $special['Value'] -ceq $Value) { return $false }
+            if ($special['Means'] -ceq 'no value' -and $special['Field'] -ceq $Field -and [string]::Equals($special['Value'], $Value, [StringComparison]::Ordinal)) { return $false }
         }
     }
     return $true
@@ -316,8 +316,10 @@ function Get-RowDetail {
                     if ($entry.Key -ge 900000) { $rankedLast.Add($lead); continue }
                     $leading.Add($lead)
                     if ($given) { continue }
-                    $given = $value -cne ''
-                    foreach ($special in $nothingIn[$record['Id']]) { if ($special['Field'] -ceq $name -and $special['Value'] -ceq $value) { $given = $false } }
+                    $given = $value.Length -gt 0
+                    foreach ($special in $nothingIn[$record['Id']]) {
+                        if ($special['Field'] -ceq $name -and [string]::Equals($special['Value'], $value, [StringComparison]::Ordinal)) { $given = $false }
+                    }
                 }
             }
         }
@@ -355,8 +357,10 @@ function Get-RowDetail {
     $noUtcFields = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($entry in $leading) {
         $name = $entry['Field']
-        $says = $entry['Value'] -cne ''
-        foreach ($special in $nothingIn[$entry['Record']['Id']]) { if ($special['Field'] -ceq $name -and $special['Value'] -ceq $entry['Value']) { $says = $false } }
+        $says = $entry['Value'].Length -gt 0
+        foreach ($special in $nothingIn[$entry['Record']['Id']]) {
+            if ($special['Field'] -ceq $name -and [string]::Equals($special['Value'], $entry['Value'], [StringComparison]::Ordinal)) { $says = $false }
+        }
         if (-not $says) { continue }
         if (-not $inGroup.Add([string]$entry['Group'] + "`n" + $entry['Value'])) {
             # Given by the group's other field: not left over for step 5.
@@ -409,7 +413,7 @@ function Get-RowDetail {
         Add-RowDetail -Details $details -Said $said -Name $time['Label'] -Value (ConvertTo-TimeText -Time $time['Time'] -KnownUtc $time['KnownUtc'])
     }
     foreach ($record in $Row['Records']) {
-        if ($null -eq $record['Time'] -and $record['TimeText'] -cne '') { Add-RowDetail -Details $details -Said $said -Name $record['TimeLabel'] -Value $record['TimeText'] }
+        if ($null -eq $record['Time'] -and $record['TimeText'].Length -gt 0) { Add-RowDetail -Details $details -Said $said -Name $record['TimeLabel'] -Value $record['TimeText'] }
     }
 
     # 4. Values of other actions' records.
@@ -444,8 +448,10 @@ function Get-RowDetail {
         $telling = [System.Collections.Generic.Dictionary[string, object]]::new()
         foreach ($name in $roles.Keys) {
             $telling[$name] = @(foreach ($value in $record['Fields'][$name]) {
-                $says = $value -cne ''
-                foreach ($special in $nothingIn[$record['Id']]) { if ($special['Field'] -ceq $name -and $special['Value'] -ceq $value) { $says = $false } }
+                $says = $value.Length -gt 0
+                foreach ($special in $nothingIn[$record['Id']]) {
+                    if ($special['Field'] -ceq $name -and [string]::Equals($special['Value'], $value, [StringComparison]::Ordinal)) { $says = $false }
+                }
                 if ($says) { $value }
             })
         }
@@ -502,7 +508,8 @@ function Get-RowDetail {
     foreach ($record in $Row['Records']) {
         if ($record['EventId'] -ge 0) { continue }
         foreach ($open in $OpenValueLabels) {
-            if ($record['Kinds'] -cnotcontains $open['RecordKind'] -or $record['Fields'][$open['WhereField']] -cne $open['WhereValue']) { continue }
+            if ($record['Kinds'] -cnotcontains $open['RecordKind']) { continue }
+            if (-not [string]::Equals([string]$record['Fields'][$open['WhereField']], $open['WhereValue'], [StringComparison]::Ordinal)) { continue }
             $beside = @(foreach ($other in $Row['Records']) { foreach ($kind in $other['Kinds']) { if ($open['NotBeside'] -ccontains $kind) { $kind } } })
             if ($beside.Count -eq 0) { $openLabelOf[$open['RecordKind'] + "`n" + $open['Field']] = $open['Label'] }
         }
@@ -539,7 +546,7 @@ function Get-RowDetail {
                 if ($shown.Contains($detail['Label'] + "`n" + $detail['Value'] + 'Z')) { continue }
             } elseif ($shown.Contains($detail['Label'] + "`n" + $detail['Value'].TrimEnd('Z'))) {
                 foreach ($first in $labelled) {
-                    if ($first['Label'] -ceq $detail['Label'] -and $first['Value'] + 'Z' -ceq $detail['Value']) { $first['Value'] = $detail['Value'] }
+                    if ($first['Label'] -ceq $detail['Label'] -and [string]::Equals($first['Value'] + 'Z', $detail['Value'], [StringComparison]::Ordinal)) { $first['Value'] = $detail['Value'] }
                 }
                 continue
             }

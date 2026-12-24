@@ -15,11 +15,11 @@ function Get-HostValueMeaning {
     # empty names nothing; any other value says something else only where
     # $SpecialValues does so for a kind the record is of, compared exactly.
     param([string[]]$Kinds, [string]$Field, [string]$Value, $SpecialValues)
-    if ($Value -ceq '') { return 'no value' }
+    if ($Value.Length -eq 0) { return 'no value' }
     foreach ($kind in $Kinds) {
         if (-not $SpecialValues.ContainsKey($kind)) { continue }
         foreach ($special in $SpecialValues[$kind]) {
-            if ($special['Field'] -ceq $Field -and $special['Value'] -ceq $Value) { return $special['Means'] }
+            if ($special['Field'] -ceq $Field -and [string]::Equals($special['Value'], $Value, [StringComparison]::Ordinal)) { return $special['Means'] }
         }
     }
     return ''
@@ -204,11 +204,11 @@ function Get-RowHost {
     if ($other['Names'].Count -gt 0) { $parts.Add($other['Names'] -join ', ') }
     if ($other['Addresses'].Count -gt 0) { $parts.Add('(' + ($other['Addresses'] -join ', ') + ')') }
     $otherSide = $parts -join ' '
-    if ($otherSide -ceq '') {
+    if ($otherSide.Length -eq 0) {
         $otherSide = '?'
         $caveats.Add('host: the {} is not named by the record'.Replace('{}', $otherSideName))
     }
-    if ($decidingAddress -cne '') {
+    if ($decidingAddress.Length -gt 0) {
         $caveats.Add('host: the examined host is taken to be the side of {}, which it held at some time'.Replace('{}', $decidingAddress))
     }
     # One caveat a row, naming the first such address.
