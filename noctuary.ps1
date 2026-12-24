@@ -60,10 +60,10 @@
     noctuary reads of a SRUM database, and a RecentFileCache file's checksum
     is right and each entry read, WARN where a file was read in part or a
     tool gone without, FAIL otherwise; a Prefetch file of zeros alone is
-    named in the Warnings and not graded. It says nothing of what the input
-    lacks: the Warnings, before the result, name that, with each file or
-    check that is no PASS. The console and run.log end with the same
-    Warnings and result.
+    named in the Warnings and not graded, and processing is FAIL where the
+    run read no other file. It says nothing of what the input lacks: the
+    Warnings, before the result, name that, with each file or check that is
+    no PASS. The console and run.log end with the same Warnings and result.
 
     A prompted run is one given no parameter bar -Ods, -JsonLines and
     -NoCsv. It asks for the input (a path, in double quotes or not) and the
@@ -3812,7 +3812,7 @@ function New-RunState {
         # Change 1-processing
         FileOutcomes  = @()         # each file a tool is run for, judged (New-FileOutcome)
         ProcessingProblems = @()    # what fails Processing and is put to no one file, a line each
-        ProcessingStatus = $null    # the files' PASS, WARN or FAIL, which Processing's grade rests on
+        ProcessingStatus = $null    # the files' PASS, WARN or FAIL, or 'not judged', which Processing's grade rests on
         # Change t-judging
         ToolJudgements = @()        # what each tool shows of a file, bar an event log's and a hive's: @{ File; Judgement }, File its record
                                     # in FilesToRead (New-ToolJudgement); Invoke-ProcessingCheck gives each to its file's outcome
@@ -4468,23 +4468,38 @@ function Get-IntakeGrade {
     return (New-CheckGrade -Status 'FAIL' -Covers 'intake not judged' -Detail 'not judged: the intake check gave no result known' -Judged $false)
 }
 
+function Test-FileJudged {
+    # Whether anything was found of a file's soundness: something against it,
+    # or a tool's words that a PASS rests on. A file with neither was not
+    # read: a Prefetch file of zeros alone, and no other, since a tool with
+    # nothing against a file has words for it. Pure.
+    param([hashtable]$Outcome)
+    if ($Outcome.Problems.Count + $Outcome.PartsRead.Count -gt 0) { return $true }
+    return (@($Outcome.Judgements | Where-Object { $null -ne $_.Pass }).Count -gt 0)
+}
+
 function Get-ProcessingGrade {
     # Processing's grade from what Invoke-ProcessingCheck found, no file
     # judged again: at least WARN where the run went on without a tool the
     # input needed, and FAIL with no result. A PASS says what this build
     # checked and no more, by tool ($ToolTable's PassCounted) for the files
     # whose PASS rests on that tool's words, and nothing of what the input
-    # lacks. A file with no such words, and nothing against it, was not read
-    # and is counted apart. -RecordsAccounted:
+    # lacks. A file not judged (Test-FileJudged) is counted apart, and with no
+    # other file there is no PASS. -RecordsAccounted:
     # the event records found in a row or left out for a known reason, -1
     # where they were not counted.
     # -NotRunCause: why it was not run, where it was not. Pure.
     param([string]$ProcessingStatus, [object[]]$FileOutcomes = @(), [int]$ProblemsOfNoFile = 0, [string[]]$ToolsGoneWithout = @(), [string]$NotRunCause = '',
         [int]$RecordsAccounted = -1)
     if ($NotRunCause -ne '') { return (New-CheckGrade -Status 'NOT RUN' -Covers 'processing not run' -Detail $NotRunCause) }
+    $judged = @($FileOutcomes | Where-Object { Test-FileJudged -Outcome $_ }).Count
+    $notRead = $FileOutcomes.Count - $judged
+    $notReadText = 'Prefetch files of zeros alone, not read: {0}' -f (Format-Count $notRead)
     # A PASS that no file supports is no result either.
-    if ($ProcessingStatus -cnotin @('PASS', 'WARN', 'FAIL') -or ($ProcessingStatus -ceq 'PASS' -and $FileOutcomes.Count -eq 0)) {
-        return (New-CheckGrade -Status 'FAIL' -Covers 'processing not judged' -Detail 'not judged: the files read have no result' -Judged $false)
+    if ($ProcessingStatus -cnotin @('PASS', 'WARN', 'FAIL') -or ($ProcessingStatus -ceq 'PASS' -and $judged -eq 0)) {
+        $detail = 'not judged: the files read have no result'
+        if ($judged -eq 0 -and $notRead -gt 0) { $detail = 'not judged: no file was read; ' + $notReadText }
+        return (New-CheckGrade -Status 'FAIL' -Covers 'processing not judged' -Detail $detail -Judged $false)
     }
     $status = $ProcessingStatus
     if ($status -ceq 'PASS' -and $ToolsGoneWithout.Count -gt 0) { $status = 'WARN' }
@@ -4494,13 +4509,9 @@ function Get-ProcessingGrade {
             $ofTool = @($judgementsPassed | Where-Object { $_.Tool -ceq $tool['Name'] }).Count
             if ($ofTool -gt 0) { $tool['PassCounted'] -f (Format-Count $ofTool) }
         })
-        $notRead = @($FileOutcomes | Where-Object {
-            $_.Problems.Count + $_.PartsRead.Count -eq 0 -and @($_.Judgements | Where-Object { $null -ne $_.Pass }).Count -eq 0
-        }).Count
         if ($RecordsAccounted -ge 0) { $details += 'event records read: {0}, each in a row or left out for a known reason' -f (Format-Count $RecordsAccounted) }
-        # No other file can be one: a tool with nothing against a file has words for it.
-        if ($notRead -gt 0) { $details += 'Prefetch files of zeros alone, not read: {0}' -f (Format-Count $notRead) }
-        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count ($FileOutcomes.Count - $notRead))) -Detail ($details -join '; '))
+        if ($notRead -gt 0) { $details += $notReadText }
+        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $judged)) -Detail ($details -join '; '))
     }
     $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
     foreach ($outcome in $FileOutcomes) { $counts[$outcome.Status]++ }
