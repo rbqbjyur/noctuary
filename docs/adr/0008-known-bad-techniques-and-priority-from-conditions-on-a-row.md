@@ -133,12 +133,13 @@ name on every row would not help an analyst read it (added
   reads an indicator on a row (added 2026-12-16). An indicator applies
   only to a row holding a record of a kind it tests: a row of another
   kind gets nothing from it. A test that reads a field the row's record
-  left out is unknown, never a no-match; until the knowledge base says
-  what they mean, an empty command line and an empty parent name in a
-  Security 4688 record are read as left out. The exception is a
-  converted rule's test that excludes a value: it holds on such a field,
-  as the rule's own format reads it (added 2026-12-22). The row then
-  carries one
+  left out is unknown, never a no-match. An empty command line in a
+  Security 4688 record is read as left out, since Windows writes it
+  empty unless a policy fills it. An empty parent name there is tested
+  as it stands, read as naming no parent, which is inferred (amended
+  2.1.0). The exception is a converted rule's test that excludes a
+  value: it holds on a field left out, as the rule's own format reads it
+  (added 2026-12-22). The row then carries one
   caveat for each such field, naming the field and how many indicators
   it left untested (`parent name not recorded: indicators not tested
   (4)`), never one for each indicator. In the JSON Lines form the row

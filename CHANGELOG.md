@@ -56,6 +56,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A row whose records name no account is no longer put down to the OpenSSH
   server's own account (`VIRTUAL USERS\sshd_<number>`) by active window: its
   logon sessions open none, told by their SID.
+- A process start (Security 4688) whose parent name is empty no longer carries
+  the caveat `parent name not recorded: indicators not tested`: the empty name is
+  read as naming no parent (inferred), and the indicators are tested on it. An
+  empty command line is still read as not recorded.
 
 ## 2.0.0 - 2026-12-23
 

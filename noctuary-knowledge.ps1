@@ -993,17 +993,17 @@ $KnowledgeGaps = @(
         Item    = 'ind-norm-early'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'No source read says; to be settled by a run'
+        Scope   = 'No source read says; to be settled by a run. That an empty parent name names no parent is held: inferred'
         RestsOn = 'knowledge base'
-        Gap     = 'What the records hold for these processes; default: for the stage session'
+        Gap     = 'What the records hold for these processes; default: the parent name tested as written, an empty one as no parent'
     }
     @{
         Item    = 'ind-norm-system-form'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'No source read says; to be settled by a run'
+        Scope   = 'No source read says; to be settled by a run. That an empty parent name names no parent is held: inferred'
         RestsOn = 'knowledge base'
-        Gap     = 'The value the parent field holds; default: for the stage session'
+        Gap     = 'The value the parent field holds for System; default: tested against System, an empty one as no parent'
     }
     @{
         Item    = 'ind-norm-other-parents'

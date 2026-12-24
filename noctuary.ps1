@@ -2572,12 +2572,12 @@ $HeaderFields = @(
 )
 
 # Stage 3: 3-evaluator/tests
-# The fields a record holds empty where Windows was not set to record them, or
-# knew no value: read as left out, never as an empty text. Both are asked of
-# the knowledge base; this is the default until it answers.
+# The fields a record holds empty where Windows was not set to record them:
+# read as left out, never as an empty text. A 4688's command line is empty
+# unless a policy fills it. Its parent name is not one of them: written empty,
+# it is tested as it stands, read as naming no parent (inferred).
 $EmptyMeansNotRecorded = @(
-    @{ RecordKind = 'Security 4688'; Field = 'CommandLine'; Grade = 'none'; RestsOn = 'not held' }
-    @{ RecordKind = 'Security 4688'; Field = 'ParentProcessName'; Grade = 'none'; RestsOn = 'not held' }
+    @{ RecordKind = 'Security 4688'; Field = 'CommandLine'; Grade = 'documented'; RestsOn = 'knowledge base' }
 )
 # How long one pattern may take on one value, in milliseconds, and how often in
 # a run it may take longer before it is tried no more. Well above the slowest
@@ -2781,7 +2781,7 @@ $GapStatements = @(
     @{ Items = @('ind-name-missing'); Met = @('Security 4688', 'Sysmon 1', 'Security 4697', 'System 7045')
        Statement = 'No indicator is made for the name of evil-winrm, gsecdump.exe, jlaive, responder, secretsdump.py, timestomp.exe or winzapper: search the timeline for them. A case indicator matches only a whole value or file name, extension included, and the file name of evil-winrm, jlaive and responder on Windows is not known.' }
     @{ Items = @('ind-norm-path-form', 'ind-norm-early', 'ind-norm-system-form', 'ind-norm-other-parents'); Met = @('Security 4688', 'Sysmon 1')
-       Statement = 'An indicator match on the path or parent of a Windows process can be an ordinary start, above all for explorer.exe, a child of lsass.exe and the first processes of a boot: check the path and parent on the row.' }
+       Statement = 'An indicator match on the path or parent of a Windows process can be an ordinary start, above all for explorer.exe and a child of lsass.exe: check the path and parent on the row.' }
     @{ Items = @('eva-parts-unsettled'); Met = @('PowerShell 4104')
        Statement = 'Whether a log holds every part of a long PowerShell script block is not known: where the row''s caveat says parts are not there, an indicator may have missed what they held.' }
     @{ Items = @('eva-hex-odd-operands'); Met = @('Security 4656', 'Security 4663', 'Sysmon 1')
