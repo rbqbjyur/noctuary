@@ -53,19 +53,46 @@ function Test-ToolOutputValue {
     if ($Type -eq 'text-or-null') { return ($null -eq $Value -or $Value -is [string]) }
     if ($Type -eq 'number') { return ($Value -is [int] -or $Value -is [long]) }
     if ($Type -eq 'true-or-false') { return ($Value -is [bool]) }
+    if ($Type -eq 'list-of-text') { return (Test-StringList -Value $Value) }
     throw ('$ToolOutputKeys names a type it does not define: ''{0}''' -f $Type)
 }
 
+# The forms in which the tools write a time, all UTC: a name to .NET's format.
+#   json     - in their JSON
+#   csv      - in their CSV, where --dt gives them this form
+#   srum-exe - SrumECmd's ExeTimestamp, whatever --dt says (the knowledge base
+#              at c8e0cc4f: run, 2026.11.0)
+$ToolTimeForms = @{
+    'json'     = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'"
+    'csv'      = "yyyy-MM-dd'T'HH:mm:ss.fffffff"
+    'srum-exe' = "MM/dd/yyyy HH:mm:ss '+00:00'"
+}
+
 function ConvertFrom-ToolTimeText {
-    # The time a tool's JSON gives as yyyy-MM-ddTHH:mm:ss.fffffffZ, to the
-    # tick and of kind Utc; $null for any other text, never a guess. Pure.
-    param([string]$Text)
+    # The time a tool wrote in a form of $ToolTimeForms, that of its JSON where
+    # none is named, to the tick and of kind Utc; $null for any other text,
+    # never a guess. Pure.
+    param([string]$Text, [string]$Form = 'json')
+    if (-not $ToolTimeForms.ContainsKey($Form)) { throw ("no form of a time is named '{0}'" -f $Form) }
     $time = [DateTime]::MinValue
     $styles = [System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal
-    if ([DateTime]::TryParseExact($Text, "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", [System.Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$time)) {
+    if ([DateTime]::TryParseExact($Text, $ToolTimeForms[$Form], [System.Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$time)) {
         return $time
     }
     return $null
+}
+
+function Get-ToolTime {
+    # A time as a tool wrote it, as @{ Utc; Problem }. Neither for an empty text
+    # and for one of -NoTime, the texts that stand for no time, compared
+    # exactly. A text of another form is a problem, and so is a year before
+    # 1601, where Windows' file times begin, that -NoTime does not name. By
+    # its length: a NUL alone equals '' for -ceq. Pure.
+    param([string]$Text, [string]$Form, [string[]]$NoTime)
+    if ($Text.Length -eq 0 -or [Array]::IndexOf($NoTime, $Text) -ge 0) { return @{ Utc = $null; Problem = $null } }
+    $utc = ConvertFrom-ToolTimeText -Text $Text -Form $Form
+    if ($null -eq $utc -or $utc.Year -lt 1601) { return @{ Utc = $null; Problem = 'not of the form tested' } }
+    return @{ Utc = $utc; Problem = $null }
 }
 
 function Get-PathInRunFolder {
@@ -83,8 +110,8 @@ function New-ToolOutput {
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([hashtable]$File, [string]$Reading, [string]$OutputFile, [hashtable]$ToolRun)
     return @{
-        File            = $File       # the file read: its record in $Run.FilesToRead
-        Reading         = $Reading    # 'event log', 'replayed', 'unreplayed' or 'clean'
+        File            = $File       # the file read: its record in $Run.FilesToRead; $null where the output is of a folder's
+        Reading         = $Reading    # 'event log'; of a hive, 'replayed', 'unreplayed' or 'clean'; of any other file, its role
         OutputFile      = $OutputFile # the tool's output file, from the run folder; several files can share one
         ToolRun         = $ToolRun    # the process that wrote it: its record in $Run.ToolRuns
         Lines           = 0           # this file's lines in it
@@ -96,11 +123,21 @@ function New-ToolOutput {
 }
 
 function New-ToolRecord {
-    # One record a tool wrote, as every later step reads it.
+    # One record a tool wrote, as every later step reads it. Its own time is
+    # in the form of the tools' JSON, or in -TimeForm, with -NoTime the texts
+    # that stand for none (Get-ToolTime); there an empty text is no time text.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$Tool, [hashtable]$File, [string]$OutputFile, [long]$Line, [hashtable]$Values, [string]$TimeKey)
+    param([string]$Tool, [hashtable]$File, [string]$OutputFile, [long]$Line, [hashtable]$Values, [string]$TimeKey,
+        [string]$TimeForm, [string[]]$NoTime = @())
     $timeText = $Values[$TimeKey]
+    $timeUtc = $null
+    if ($TimeForm -cne '') {
+        $timeUtc = (Get-ToolTime -Text $timeText -Form $TimeForm -NoTime $NoTime).Utc
+        if ([string]::IsNullOrEmpty($timeText)) { $timeText = $null }
+    } elseif ($null -ne $timeText) {
+        $timeUtc = ConvertFrom-ToolTimeText -Text $timeText
+    }
     return @{
         Tool            = $Tool       # the tool that wrote it
         File            = $File       # the file it is from: its record in $Run.FilesToRead
@@ -110,7 +147,7 @@ function New-ToolRecord {
         ValueSource     = $null       # a registry value's: which reading of its hive holds it (change 1-recmd); $null for an event record
         Values          = $Values     # the tool's keys to their values, as written; a key the tool left out is not in it
         TimeText        = $timeText   # the record's own time as the tool wrote it, or $null
-        TimeUtc         = $(if ($null -ne $timeText) { ConvertFrom-ToolTimeText -Text $timeText }) # the same as a DateTime; $null where none was written, or not in the form tested
-        WindowPlacement = $null       # 'Inside' or 'Outside' the date window by that time, 'NoTime' where it has none; $null with no date window
+        TimeUtc         = $timeUtc    # the same as a DateTime; $null where none was written, or not in the form tested
+        WindowPlacement = $null       # 'Inside' or 'Outside' the date window by that time, 'NoTime' where it has none; $null with no date window, and for PECmd's
     }
 }

@@ -751,7 +751,8 @@ function Set-FileDecision {
     # working folder holds one of them; else by Get-FileDecision. A main file
     # one of whose side files is not staged is not read in place, where a tool
     # would find that one beside it (RECmd a hive's log): its set is copied
-    # without it.
+    # without it. So it is with the files of a folder one process reads
+    # ($FileRoles, ReadByFolder), where one of them is not staged or is copied.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
     param([hashtable]$Run, [hashtable]$Source, [hashtable]$UploadRecords)
@@ -772,6 +773,19 @@ function Set-FileDecision {
             $file.Decision = Get-FileDecision -Source $Source -File $file -UploadRecords $UploadRecords
         }
         if ($null -ne $file.Main -and $null -ne $file.Decision -and $file.Decision.Action -eq 'not staged') { $file.Main.SetCopied = $true }
+    }
+    foreach ($role in $FileRoles) {
+        if (-not $role['ReadByFolder']) { continue }
+        $ofRole = @($Run.FilesToRead | Where-Object { $_.Role -ceq $role['Role'] })
+        $foldersCopied = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::Ordinal)
+        foreach ($file in $ofRole) {
+            if ($file.SetCopied -or ($null -ne $file.Decision -and $file.Decision.Action -eq 'not staged')) {
+                $null = $foldersCopied.Add($file.InputPath.Substring(0, $file.InputPath.LastIndexOfAny('/\'.ToCharArray()) + 1))
+            }
+        }
+        foreach ($file in $ofRole) {
+            if ($foldersCopied.Contains($file.InputPath.Substring(0, $file.InputPath.LastIndexOfAny('/\'.ToCharArray()) + 1))) { $file.SetCopied = $true }
+        }
     }
 }
 

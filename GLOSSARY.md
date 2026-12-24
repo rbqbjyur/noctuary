@@ -852,6 +852,13 @@ or the keys of a JSON record, as tested. An output in a form not
 tested is not read. It is never a collection's form.
 _Avoid_: output version, format (alone)
 
+**Tool judgement** *(provisional)*:
+What one tool shows of one file, or of a dirty hive's two readings
+together: what failed, what it read in part, what is worth a note, and
+the words a PASS of it rests on. A file's outcome is made of the
+judgements of all its tools.
+_Avoid_: tool result, tool verdict
+
 **Dirty hive** *(knowledge base)*:
 A registry hive whose transaction logs hold data not yet written into
 its primary file.

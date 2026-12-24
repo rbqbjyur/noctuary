@@ -68,6 +68,44 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   domain of the Subject account, the name and domain of the Target account. Nor
   does it give the port in a Security 4648 of a logon to `localhost` from a
   loopback address.
+- Processing is WARN for a dirty SYSTEM, `NTUSER.DAT` or `UsrClass.dat` hive
+  where a transaction log is missing or empty, gave no entry, or holds entries
+  that were not applied. For SYSTEM 2.0.0 gave PASS where RECmd said that logs
+  were applied.
+- The SYSTEM and SOFTWARE hives below `Windows.old` are read too. The host facts
+  still come from the current installation alone.
+- RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
+  Its batch file in `filters\` is now `RECmd-registry-values.reb`.
+- Prefetch files are read with PECmd, those below `Windows.old` too. No row
+  shows them yet. Processing is FAIL where PECmd does not read one, reads it only
+  in part, or reads one whose end is lost; one that is zeros throughout is a
+  Warning and not graded. A run whose input has Prefetch files needs PECmd, or
+  `-WithoutTool PECmd`.
+- A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
+  input with a SYSTEM hive needs. The entries it writes out are checked against
+  those noctuary counts in the ShimCache itself: Processing is FAIL where they
+  differ, WARN where noctuary cannot count them. No row shows them yet.
+- `Amcache.hve` is read with AmcacheParser, below `Windows.old` too, with its
+  transaction logs and the `.db` files beside it. No row shows an entry of it
+  yet. An input that holds one needs AmcacheParser, as one with event logs needs
+  EvtxECmd. The Warnings and the overview say where the input holds none, and
+  where `InventoryApplicationFile.db`, which holds the details of its files, is
+  missing or empty.
+- The `NTUSER.DAT` and `UsrClass.dat` of each folder of `Users`, below
+  `Windows.old` too, are read for UserAssist, RecentApps and MUICache, and the
+  SOFTWARE hive for the profile list and the folders of programs and shortcuts.
+  No row shows them yet. The hives of Windows' own accounts are not read.
+- No more RECmd processes run at once than the machine has logical processors.
+  2.0.0 started one for every hive at once.
+- `RecentFileCache.bcf` (Windows 7 and Server 2008 R2), below `Windows.old` too,
+  is read with RecentFileCacheParser, which an input holding one now needs. No
+  row shows its entries yet. Processing is FAIL where its checksum is not right
+  or the tool could not read it whole.
+- SRUM databases (`SRUDB.dat`) are read with SrumECmd, those below `Windows.old`
+  too. No row shows anything of them yet. An input that holds one needs
+  SrumECmd, unless `-WithoutTool` names it. Processing is FAIL where SrumECmd
+  lost rows of a table noctuary reads, and WARN where it read the database
+  without its transaction logs.
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.

@@ -213,6 +213,24 @@ time on provenance alone.
   part that holds its keys and values (the knowledge base, research, at
   `c2d47083`), so records lost there with no line from RECmd are not
   seen (added 2026-12-22).
+  A RecentFileCache file holds no number of its entries, but a checksum of
+  every other byte of it (the knowledge base, inferred, at `c8e0cc4f`), so
+  it passes only where RecentFileCacheParser wrote one record for it, found
+  the checksum right and reported no entry it could not read; the tool's
+  exit code 0 shows none of that (added 2026-12-24).
+  A SRUM database's rows are not counted either: the knowledge base
+  holds no number in it to check against. For one that passes, SrumECmd
+  reported no row lost of what the analyser reads, and no more is known.
+  The analyser reads the application timeline alone, so what SrumECmd
+  says it lost of another table is in the run log and grades nothing. A
+  row lost of the application timeline, or of the table that gives every
+  row its account and program (`SruDbIdMapTable`), fails the file, and
+  so does a console line on a loss that names no table known, a read
+  that did not finish, a missing CSV, or a CSV whose rows are not as
+  many as SrumECmd counts.
+  Its exit code is no sign: it is 0 also for a database read in part or
+  not opened (the knowledge base, inferred, at `c8e0cc4f`; added
+  2026-12-24).
   Outputs a tool wrote are read even where it exits 1, the failure put
   to its file, or, where one process read several event logs, to the
   run, naming the output (amended 2026-12-23: it said to its file in
@@ -246,11 +264,15 @@ time on provenance alone.
   claimed from them (amended 2026-12-16: the analyser read each hive's
   header first, to find such hives). Any other hive is read once. Such
   a hive whose logs are present is read a second time, as the hive file
-  alone (staged without its logs), the second readings in parallel.
+  alone (staged without its logs), the second readings in parallel, no
+  more RECmd processes at once than the machine has logical processors
+  (added 2026-12-24).
   Each value keeps where it came from, as far as the two readings show
   it: the hive file (the same in both readings), the transaction logs
   (only with the logs applied, or changed there), or the hive as it was
-  before its logs were applied (only in the hive file alone). Such a
+  before its logs were applied (only in the hive file alone). A value of
+  a database beside `Amcache.hve` is named as the database's (added
+  2026-12-24). Such a
   hive whose logs are not in the input is read as it is (RECmd given
   `--nl true`, without which it refuses the hive and exits 1: the
   knowledge base, run, at `2a97852`), with the caveat "read from a hive
@@ -258,6 +280,53 @@ time on provenance alone.
   2026-12-21: it said the logs were not in the input, which RECmd's line
   does not show, since it passes over a log of 0 bytes too),
   and processing WARN. The same applies to each tool that reads hives.
+  AppCompatCacheParser and AmcacheParser replay no log given `--nl true`,
+  so they are given it from the start only for a hive of which no log
+  that holds anything was staged. That is told from the input, since what
+  they print of such a hive without it differs between an elevated run
+  and one that is not; the part read is then "read from a dirty hive with
+  no transaction log to apply" (added 2026-12-24).
+- **SRUM databases and their transaction logs.** SrumECmd works on a
+  copy of the database and replays the logs beside it into the copy.
+  Where it says that they could not be replayed, or that it repaired the
+  copy without them (`esentutl /p`), the database is a part read,
+  processing WARN. It says nothing of a missing log where the database
+  opens without one, and neither does the analyser. It is given no
+  SOFTWARE hive, whose names no row needs (added 2026-12-24).
+- **What a replay leaves out.** RECmd says that logs were applied also
+  where one of the two is missing or gave no entry, and no line of its
+  says that one is missing (the knowledge base at `c8e0cc4f`,
+  inferred). So for a dirty hive that program runs come from (SYSTEM
+  and the users' hives, not SOFTWARE or SECURITY) the analyser looks at the
+  logs itself, and each of these is a part read, processing WARN: a
+  `.LOG1` or `.LOG2` that is not in the input or is empty; a log that
+  gave no entry to apply; logs that hold an entry above the sequence
+  number the replay ended at. In four dirty SYSTEM hives the logs held
+  7 to 21 of 41 to 65 last program runs, and no host fact (the project's
+  own measure). Logs with none of these signs are not shown whole, and
+  the analyser does not say so (added 2026-12-24).
+- **The ShimCache's entries.** AppCompatCacheParser does not say when it
+  stops short in a cache, so its rows are held against the entries the
+  analyser counts in the cache's own bytes, which RECmd gives, for each
+  control set and each of a dirty hive's two readings, and against the
+  tool's own counts; a difference fails the file. On Windows 8 and later
+  the entries are walked; Windows 10 and 11 also give a number, which can
+  be less than that of the entries, so it is not used. On Windows 7 the
+  cache's own number is taken. A form the analyser cannot count, and
+  bytes after the last entry that are neither zeros nor an entry, are a
+  part read, processing WARN. A cache cut or zeroed at the end of an
+  entry looks whole, and the PASS says so (the knowledge base at
+  `c8e0cc4f`, inferred; added 2026-12-24).
+- **Previous installations.** SYSTEM and SOFTWARE below `Windows.old`
+  are read too, for the timeline; the host facts come from the current
+  installation alone (added 2026-12-24). A SRUM database there is read
+  too, by a process of its own (added 2026-12-24).
+- **Users' hives.** `NTUSER.DAT` and `UsrClass.dat` of every folder of
+  `Users`, below `Windows.old` too, are read for the timeline; a hive
+  with none of the keys read is shown to have been read by its root
+  key's row. The hives of Windows' own accounts (DEFAULT, the system
+  profile's, LocalService's and NetworkService's) are not read: whether
+  one can hold a program's launch is not known (added 2026-12-24).
 - **The evidence.** No input is hashed again after a tool's run. No
   output path the run gives a tool may name a staged input or lie in a
   folder that holds one. No tool is started without its input option,

@@ -20,9 +20,11 @@
     not-read.csv, checks a zip, or a split zip's parts read in order as one,
     against the SHA-256 in its collector's log (the zip's name with .log for
     .zip, in its folder), chooses the files it reads (event logs; the
-    SYSTEM, SOFTWARE and SECURITY hives with their transaction logs), finds
-    the tools those need and records them, stages the files, and ends with
-    an exit code.
+    SYSTEM, SOFTWARE and SECURITY hives and each user's NTUSER.DAT and
+    UsrClass.dat, with their transaction logs; Amcache.hve with its
+    transaction logs and databases; Prefetch files; RecentFileCache.bcf;
+    SRUDB.dat with the files beside it), finds the tools those need and
+    records them, stages the files, and ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -51,12 +53,17 @@
     The verdict is the worse of two checks. Intake: PASS where a zip matches
     its reference hash, WARN where the input has none, the check was skipped
     or loose files were read from beside the zip, FAIL on a mismatch.
-    Processing: PASS where every record of each event log was written out and
-    RECmd reported no damage in a hive, WARN where a file was read in part or
-    a tool gone without, FAIL otherwise. It says nothing of what the input
+    Processing: PASS where every record of each event log and every entry
+    counted in a ShimCache was written out, RECmd reported no damage in a
+    hive, AmcacheParser none in an Amcache hive, PECmd no error in a
+    Prefetch file, whose end is there, and SrumECmd no row lost of the table
+    noctuary reads of a SRUM database, and a RecentFileCache file's checksum
+    is right and each entry read, WARN where a file was read in part or a
+    tool gone without, FAIL otherwise; a Prefetch file of zeros alone is
+    named in the Warnings and not graded. It says nothing of what the input
     lacks: the Warnings, before the result, name that, with each file or
-    check that is no PASS. The console and run.log end with the same Warnings
-    and result.
+    check that is no PASS. The console and run.log end with the same
+    Warnings and result.
 
     A prompted run is one given no parameter bar -Ods, -JsonLines and
     -NoCsv. It asks for the input (a path, in double quotes or not) and the
@@ -178,8 +185,10 @@
     The date window's end, inclusive, in the forms of -StartUtc; an end
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
-    A folder holding the tools (EvtxECmd, RECmd), each in the folder or
-    in a folder one or two levels down; used alone, in place of PATH.
+    A folder holding the tools (EvtxECmd, RECmd, PECmd,
+    RecentFileCacheParser, AppCompatCacheParser, SrumECmd, AmcacheParser),
+    each in the folder or in a folder one or two levels down; used alone, in
+    place of PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -275,7 +284,8 @@ $ShellStartArguments = @{
 #            no Fields)
 #   Fields - each field the table or each row must hold, and its type:
 #            'string', 'string-or-null', 'integer', 'integer-or-null',
-#            'boolean', 'string-list' (an array of strings, @() too), 'clauses' (what
+#            'boolean', 'string-list' (an array of strings, @() too), 'string-table'
+#            (a hashtable of strings to strings, @{} too), 'clauses' (what
 #            a record's values must be: Get-TableRowProblem), or
 #            'one of: <word>, <word>', a closed list of words, matched with
 #            their case: any other word is refused here, at load, so no
@@ -308,7 +318,7 @@ $TableShapes = @{
     # Change 1-tools
     ToolTable = @{
         Form   = 'rows'
-        Fields = @{ Name = 'string'; ProgramFile = 'string'; LibraryFile = 'string'; Reads = 'string'; LastBuild = 'integer-or-null' }
+        Fields = @{ Name = 'string'; ProgramFile = 'string'; LibraryFile = 'string'; Reads = 'string'; LastBuild = 'integer-or-null'; PassCounted = 'string' }
     }
     ToolEnvironment = @{
         Form   = 'hashtable'
@@ -339,6 +349,7 @@ $TableShapes = @{
         Fields = @{
             Role = 'string'; Artefact = 'string'; Called = 'string'
             Main = 'string-or-null'; BesideBy = 'string-or-null'; NoMain = 'string-or-null'
+            ReadByFolder = 'boolean'
         }
     }
     FilesToReadRules = @{
@@ -359,10 +370,41 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Tool = 'string'; Key = 'string'; Type = 'string'; Always = 'boolean' }
     }
+    # Change t-judging
+    ToolConsoleLines = @{
+        Form   = 'rows'
+        Fields = @{ Tool = 'string'; Shows = 'string'; Pattern = 'string'; Grade = 'one of: none, logged, note, part, problem'; Text = 'string-or-null' }
+    }
+    # Change t-shimcache, for t-amcache too
+    ParserHiveLines = @{
+        Form   = 'rows'
+        Fields = @{ Shows = 'string'; Pattern = 'string'; Reading = 'string-or-null' }
+    }
+    # Change t-csv
+    ToolCsvForms = @{
+        Form   = 'rows'
+        Fields = @{
+            Tool = 'string'; Table = 'string'; NamePattern = 'string'; Header = 'string-list'
+            Keep = 'string-list'; Times = 'string-table'; NoTime = 'string-list'; JoinBy = 'string-list'
+        }
+    }
+    RecordUses = @{
+        Form   = 'rows'
+        Fields = @{ Tool = 'string'; Table = 'string'; Columns = 'string-list'; UsedFor = 'string' }
+    }
+    # Change t-srum
+    SrumTables = @{
+        Form   = 'rows'
+        Fields = @{ Name = 'string'; Id = 'string'; CountLine = 'string-or-null'; Read = 'boolean' }
+    }
     # Change 1-recmd
+    HiveKinds = @{
+        Form   = 'rows'
+        Fields = @{ NamePattern = 'string'; HiveType = 'string'; HoldsRuns = 'boolean' }
+    }
     HiveBatchEntries = @{
         Form   = 'rows'
-        Fields = @{ HiveType = 'string'; Fact = 'string'; KeyPath = 'string'; ValueName = 'string-or-null' }
+        Fields = @{ HiveType = 'string'; Fact = 'string'; KeyPath = 'string'; ValueName = 'string-or-null'; Recursive = 'boolean' }
     }
     HiveConsoleLines = @{
         Form   = 'rows'
@@ -370,7 +412,7 @@ $TableShapes = @{
     }
     HiveValueSources = @{
         Form   = 'hashtable'
-        Fields = @{ HiveFile = 'string'; Logs = 'string'; BeforeLogs = 'string'; WithoutLogs = 'string'; NotDetermined = 'string' }
+        Fields = @{ HiveFile = 'string'; Logs = 'string'; BeforeLogs = 'string'; WithoutLogs = 'string'; NotDetermined = 'string'; Database = 'string' }
     }
     # Change 1-evtx-run
     EventsToRead = @{
@@ -819,14 +861,33 @@ $TableShapes = @{
 #   LastBuild   - the last Windows build that has such files: an input is said
 #                 to lack them only where its host is known to be of that
 #                 build or an earlier one. $null: any build has them
+#   PassCounted - what a PASS of the processing says of the files whose PASS
+#                 rests on this tool, {0} their number
 # The file names: the knowledge base at 1c513dcc, the files of one install
 # of each tool's .NET 10 build (run: RECmd 2026.11.0; EvtxECmd 2026.11.0,
 # carried to 2026.12.0, extrapolated). The .NET Framework 4.7.2 builds are
 # one program file each, with no library (inferred, the vendor's zips of
 # EvtxECmd 2026.12.0 and RECmd 2026.11.0).
+# RecentFileCacheParser 2026.11.0's two builds are the same way (the knowledge
+# base at c8e0cc4f, inferred). LastBuild 7601 is Windows 7 and Server 2008 R2:
+# a clean install of a later release has no RecentFileCache.bcf (there,
+# inferred; its sources disagree on whether later servers come to have one).
+# SrumECmd's: at c8e0cc4f, inferred.
 $ToolTable = @(
-    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null }
-    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null }
+    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null
+        PassCounted = 'event logs: {0}, each record they hold written out' }
+    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null
+        PassCounted = 'hives: {0}, RECmd reported no damage' }
+    @{ Name = 'PECmd'; ProgramFile = 'PECmd.exe'; LibraryFile = 'PECmd.dll'; Reads = 'Prefetch files'; LastBuild = $null
+        PassCounted = 'Prefetch files: {0}, PECmd reported no error in them, and their ends are there' }
+    @{ Name = 'RecentFileCacheParser'; ProgramFile = 'RecentFileCacheParser.exe'; LibraryFile = 'RecentFileCacheParser.dll'; Reads = 'RecentFileCache files'; LastBuild = 7601
+        PassCounted = 'RecentFileCache files: {0}, their checksum right' }
+    @{ Name = 'AppCompatCacheParser'; ProgramFile = 'AppCompatCacheParser.exe'; LibraryFile = 'AppCompatCacheParser.dll'; Reads = 'SYSTEM hives'; LastBuild = $null
+        PassCounted = 'hives with a ShimCache: {0}, each entry noctuary counts written out' }
+    @{ Name = 'SrumECmd'; ProgramFile = 'SrumECmd.exe'; LibraryFile = 'SrumECmd.dll'; Reads = 'SRUM databases'; LastBuild = $null
+        PassCounted = 'SRUM databases: {0}, SrumECmd reported no row lost of the table noctuary reads' }
+    @{ Name = 'AmcacheParser'; ProgramFile = 'AmcacheParser.exe'; LibraryFile = 'AmcacheParser.dll'; Reads = 'Amcache hives'; LastBuild = $null
+        PassCounted = 'Amcache hives: {0}, AmcacheParser reported no damage' }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -978,15 +1039,29 @@ $CopyPieceBytes = 1048576
 #              without its last extension, in the same folder; or 'folder',
 #              any name in the same folder
 #   NoMain   - the reason in not-read.csv where there is no such main file
+#   ReadByFolder - whether one process reads a folder of them: where one of a
+#              folder is not staged, or is copied, all of them are copied, so
+#              that the folder the tool is given holds those read and no other
 $FileRoles = @(
-    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null }
-    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null }
+    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
     @{ Role = 'hive log'; Artefact = 'a registry hive''s transaction log'; Called = 'log'; Main = 'hive'; BesideBy = 'name'
-        NoMain = 'no hive of its name beside it' }
+        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
+    @{ Role = 'Prefetch file'; Artefact = 'a Prefetch file'; Called = 'Prefetch file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true }
+    @{ Role = 'RecentFileCache file'; Artefact = 'a RecentFileCache file'; Called = 'RecentFileCache file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'SRUM database'; Artefact = 'a SRUM database'; Called = 'database'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'SRUM side file'; Artefact = 'a file beside a SRUM database'; Called = 'side file'; Main = 'SRUM database'; BesideBy = 'folder'
+        NoMain = 'no SRUDB.dat in its folder'; ReadByFolder = $false }
+    @{ Role = 'Amcache hive'; Artefact = 'an Amcache hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'Amcache hive log'; Artefact = 'an Amcache hive''s transaction log'; Called = 'log'; Main = 'Amcache hive'; BesideBy = 'name'
+        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
+    @{ Role = 'Amcache database'; Artefact = 'an Amcache database'; Called = 'database'; Main = 'Amcache hive'; BesideBy = 'folder'
+        NoMain = 'no Amcache.hve in its folder'; ReadByFolder = $false }
 )
-# The files a run reads: the event logs, and the hives the host facts come
-# from with their transaction logs. One row a role and place; the first that
-# matches a file is its rule:
+# The files a run reads: the event logs, the hives with their transaction
+# logs, the Amcache hives with theirs and their databases, the SRUM databases
+# with their logs, the Prefetch files and the other tools' files. One row a
+# role and place; the first that matches a file is its rule:
 #   Role        - what the file is, as $FileRoles names it
 #   Tools       - the tools that read it, as $ToolTable names them; @() for a
 #                 side file, which its main file's tools read
@@ -1001,10 +1076,37 @@ $FileRoles = @(
 # collector's rules take, inferred from them; the hives', run, ten
 # collections of 0.77.3. EvtxECmd takes *.evtx only (inferred, its code);
 # RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
+# SECURITY is read for the host facts alone, which a previous installation
+# gives none of. PECmd's -d takes *.pf (the knowledge base at c8e0cc4f,
+# inferred, its code). RecentFileCache.bcf's place, below Windows.old too:
+# the knowledge base at c8e0cc4f, inferred. SRUM's (there, inferred):
+# SrumECmd takes from the database's folder each SRU*.log, .chk and .jrs;
+# SRUDB.jfm it does not open, and it is kept beside the database it belongs
+# to. Amcache.hve and its databases (there, run and inferred): AmcacheParser
+# reads every .db file beside the hive once one is an Inventory*.db, each
+# with its -wal and -journal (inferred, its code). A user's two hives (the
+# knowledge base at c8e0cc4f): of every folder of Users, Default's too. The
+# hives of Windows' own accounts (DEFAULT, and those of systemprofile,
+# LocalService and NetworkService) are not read: whether one can hold a launch
+# is not known.
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE|SECURITY)$'; BelowWindowsOld = $false }
-    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE|SECURITY)\.LOG[12]?$'; BelowWindowsOld = $false }
+    @{ Role = 'hive'; Tools = @('RECmd', 'AppCompatCacheParser'); HostFolder = 'Windows\System32\config'; NamePattern = '^SYSTEM$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SOFTWARE$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY$'; BelowWindowsOld = $false }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
+    @{ Role = 'Prefetch file'; Tools = @('PECmd'); HostFolder = 'Windows\Prefetch'; NamePattern = '^.+\.pf$'; BelowWindowsOld = $true }
+    @{ Role = 'RecentFileCache file'; Tools = @('RecentFileCacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^RecentFileCache\.bcf$'; BelowWindowsOld = $true }
+    @{ Role = 'SRUM database'; Tools = @('SrumECmd'); HostFolder = 'Windows\System32\SRU'; NamePattern = '^SRUDB\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'SRUM side file'; Tools = @(); HostFolder = 'Windows\System32\SRU'; NamePattern = '^(SRU.*\.(log|chk|jrs)|SRUDB\.jfm)$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache hive'; Tools = @('AmcacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^Amcache\.hve$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache hive log'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^Amcache\.hve\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache database'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^.+\.db(-wal|-journal)?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*'; NamePattern = '^NTUSER\.DAT$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*'; NamePattern = '^NTUSER\.DAT\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -1041,7 +1143,8 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 # file. One row a key:
 #   Tool   - the tool's name, as $ToolTable gives it
 #   Key    - the key, letter case included
-#   Type   - 'text', 'text-or-null', 'number' (whole) or 'true-or-false'
+#   Type   - 'text', 'text-or-null', 'number' (whole), 'true-or-false' or
+#            'list-of-text' (an array of texts, an empty one too)
 #   Always - whether every line holds it
 # EvtxECmd's plain JSON, with --rr (the knowledge base at 1c513dcc: read
 # from the code of 2026.11.0, inferred): a key whose value is null is left
@@ -1051,6 +1154,11 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 # (inferred, a run of each; no damaged log compared). RECmd's
 # batch JSON (run, 2026.11.0): the same 15 keys in every line, a null written
 # as null; whether a line can hold another or lack one is an open question.
+# PECmd's JSON (the knowledge base at c8e0cc4f, 2026.11.0): 16 keys in every
+# line, the others left out where they have no value; Directories and
+# FilesLoaded are where it could not read all of a file.
+# RecentFileCacheParser's JSON (the knowledge base at c8e0cc4f, 2026.11.0,
+# inferred): one object a file, all ten keys in each, a damaged file's too.
 $ToolOutputKeys = @(
     @{ Tool = 'EvtxECmd'; Key = 'RecordNumber'; Type = 'number'; Always = $true }
     @{ Tool = 'EvtxECmd'; Key = 'EventRecordId'; Type = 'text'; Always = $false }
@@ -1096,18 +1204,204 @@ $ToolOutputKeys = @(
     @{ Tool = 'RECmd'; Key = 'Deleted'; Type = 'true-or-false'; Always = $true }
     @{ Tool = 'RECmd'; Key = 'LastWriteTimestamp'; Type = 'text-or-null'; Always = $true }
     @{ Tool = 'RECmd'; Key = 'PluginDetailFile'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceFilename'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceCreated'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceModified'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceAccessed'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'ExecutableName'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'FullPath'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'PathValidated'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Hash'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Size'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Version'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'RunCount'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'LastRun'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun0'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun1'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun2'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun3'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun4'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun5'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun6'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Volume0Name'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Volume0Serial'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Volume0Created'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Volume1Name'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Volume1Serial'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Volume1Created'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Directories'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'FilesLoaded'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'ParsingError'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Note'; Type = 'text'; Always = $false }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceCreated'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceModified'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceAccessed'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'Checksum'; Type = 'number'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'CalculatedChecksum'; Type = 'number'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'ChecksumValid'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'FileNames'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'ParseErrors'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'ParsingError'; Type = 'true-or-false'; Always = $true }
+)
+
+# Change t-csv.
+# The CSV files the tools write, as tested: a file with another header is not
+# read, and a record that is not of its form is a problem, never a row
+# (Read-ToolCsv). One row a header; each tool's rows come with the change that
+# reads it:
+#   Tool        - the tool's name, as $ToolTable gives it
+#   Table       - noctuary's name for what the file holds; two headers of one
+#                 table share it
+#   NamePattern - the file's name after the 14 digits of its time stamp and _,
+#                 a regular expression, letter case aside
+#   Header      - every column, in order, letter case included
+#   Keep        - the columns read; any other is never looked at
+#   Times       - those of Keep that hold a time, each to its form
+#                 ($ToolTimeForms); @{} for none
+#   NoTime      - the texts that stand for no time, compared exactly
+#   JoinBy      - the columns the two readings of a dirty hive are joined by
+#                 (Join-HiveReading); @() where they are not
+# AppCompatCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0. The place
+# of an entry in its cache moves when one is added, so nothing is joined by it.
+# SrumECmd's (the knowledge base at c8e0cc4f: run, 2026.11.0): 1601 is an
+# EndTime of 0, 0001 a time that is no valid one, 1970 the time of a program
+# that has none, such as System (inferred, its code).
+# AmcacheParser's file entries, 2026.11.0 (the knowledge base at c8e0cc4f: the
+# headers run, the names, the zone and year 1 inferred). A hive with the older
+# keys alone gives the newer names with the older headers, so the header
+# decides. The entry's key time is no key of JoinBy: it moves when Windows
+# writes the entries again. A database is read once. LinkDate, a program file's
+# own word, is kept as text.
+$ToolCsvForms = @(
+    @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; NamePattern = '_AppCompatCache\.csv$'
+        Header = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'Duplicate', 'SourceFile', 'FromSlack')
+        Keep = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack')
+        Times = @{ LastModifiedTimeUTC = 'csv' }; NoTime = @()
+        JoinBy = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack') }
+    @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; NamePattern = '^SrumECmd_AppTimelineProvider_Output\.csv$'
+        Header = @('Id', 'Timestamp', 'ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'SidType', 'Sid', 'UserName', 'UserId', 'AppId', 'EndTime', 'DurationMs'
+            'InFocusS', 'PsmForegroundS', 'UserInputS', 'KeyboardInputS', 'MouseInputS', 'DisplayRequiredS', 'AudioInS', 'AudioOutS')
+        Keep = @('ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'Sid', 'EndTime', 'DurationMs'); Times = @{ EndTime = 'csv'; ExeTimestamp = 'srum-exe' }
+        NoTime = @('0001-01-01T00:00:00.0000000', '1601-01-01T00:00:00.0000000', '01/01/1970 00:00:00 +00:00'); JoinBy = @() }
+    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; NamePattern = '^Amcache_UnassociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ApplicationName', 'ProgramId', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version', 'Description',
+            'OriginalFileName', 'Publisher', 'KeyName') }
+    @{ Tool = 'AmcacheParser'; Table = 'program files'; NamePattern = '^Amcache_AssociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ApplicationName', 'ProgramId', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version', 'Description',
+            'OriginalFileName', 'Publisher', 'KeyName') }
+    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; NamePattern = '^Amcache_(OldFormat_)?UnassociatedFileEntries\.csv$'
+        Header = @('ProgramName', 'ProgramID', 'VolumeID', 'VolumeIDLastWriteTimestamp', 'FileID', 'FileIDLastWriteTimestamp', 'SHA1', 'FullPath',
+            'FileExtension', 'MFTEntryNumber', 'MFTSequenceNumber', 'FileSize', 'FileVersionString', 'FileVersionNumber', 'FileDescription',
+            'SizeOfImage', 'PEHeaderHash', 'PEHeaderChecksum', 'BinProductVersion', 'BinFileVersion', 'LinkerVersion', 'BinaryType', 'IsLocal',
+            'GuessProgramID', 'Created', 'LastModified', 'LastModifiedStore', 'LinkDate', 'LanguageID', 'ProductName', 'CompanyName',
+            'SwitchBackContext')
+        Keep = @('ProgramName', 'ProgramID', 'FileID', 'FileIDLastWriteTimestamp', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription',
+            'ProductName', 'CompanyName', 'LinkDate')
+        Times = @{ FileIDLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ProgramName', 'ProgramID', 'FileID', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription', 'ProductName', 'CompanyName',
+            'LinkDate') }
+    @{ Tool = 'AmcacheParser'; Table = 'older program files'; NamePattern = '^Amcache_(OldFormat_)?AssociatedFileEntries\.csv$'
+        Header = @('ProgramName', 'ProgramID', 'ProductName', 'VolumeID', 'CompanyName', 'VolumeIDLastWriteTimestamp', 'FileID', 'FileIDLastWriteTimestamp',
+            'SHA1', 'FullPath', 'FileExtension', 'MFTEntryNumber', 'MFTSequenceNumber', 'FileSize', 'FileVersionString', 'FileVersionNumber',
+            'FileDescription', 'SwitchBackContext', 'SizeOfImage', 'PEHeaderHash', 'PEHeaderChecksum', 'BinProductVersion', 'BinFileVersion',
+            'LinkerVersion', 'BinaryType', 'IsLocal', 'GuessProgramID', 'Created', 'LastModified', 'LastModifiedStore', 'LinkDate', 'LanguageID')
+        Keep = @('ProgramName', 'ProgramID', 'FileID', 'FileIDLastWriteTimestamp', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription',
+            'ProductName', 'CompanyName', 'LinkDate')
+        Times = @{ FileIDLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ProgramName', 'ProgramID', 'FileID', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription', 'ProductName', 'CompanyName',
+            'LinkDate') }
+    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; NamePattern = '^Amcache_Databases_UnassociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @() }
+    @{ Tool = 'AmcacheParser'; Table = 'database program files'; NamePattern = '^Amcache_Databases_AssociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @() }
+)
+
+# What noctuary does with what a tool wrote, so that no filter of its own
+# leaves out something it uses: a run stops at its start where one does
+# (Get-RecordUseGap). A step that uses a table or a column has its row here;
+# the host facts' registry values are not here, their own tests name them.
+#   Tool    - the tool's name
+#   Table   - a Table of $ToolCsvForms; for RECmd a Fact of $HiveBatchEntries
+#   Columns - the columns used; @() for RECmd, whose JSON is read whole
+#   UsedFor - what for, in words
+$RecordUses = @(
+    @{ Tool = 'RECmd'; Table = 'BAM'; Columns = @(); UsedFor = 'a program that was running' }
+    @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
+    @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Columns = @('ExeInfo', 'Sid', 'EndTime', 'DurationMs'); UsedFor = 'the account a run ran as' }
+    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'older program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'database program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'RECmd'; Table = 'UserAssist'; Columns = @(); UsedFor = 'launches asked for in the shell' }
+    @{ Tool = 'RECmd'; Table = 'RecentApps'; Columns = @(); UsedFor = 'launches asked for in the shell' }
+    @{ Tool = 'RECmd'; Table = 'MUICache'; Columns = @(); UsedFor = 'the look-up by path' }
+    @{ Tool = 'RECmd'; Table = 'program folders'; Columns = @(); UsedFor = 'the path of a known folder' }
+    @{ Tool = 'RECmd'; Table = 'shortcut folders'; Columns = @(); UsedFor = 'the path of a known folder' }
+    @{ Tool = 'RECmd'; Table = 'profiles'; Columns = @(); UsedFor = 'whose profile a hive is' }
+)
+
+# Change t-recmd-system.
+# The kinds of hive RECmd is given, by file name; the first row that matches
+# is the hive's (Get-HiveKind):
+#   NamePattern - the file's whole name, a regular expression, letter case
+#                 aside
+#   HiveType    - the word RECmd's output has for the kind; its batch file's
+#                 can be another ($HiveBatchEntries)
+#   HoldsRuns   - whether a program's run, or a look-up of one, comes from
+#                 it: of a dirty one, what its transaction logs show that
+#                 RECmd did not apply is then a part read. The latest runs can
+#                 be in the logs alone: of four dirty SYSTEM hives read with
+#                 and without them, 7 to 21 of the 41 to 65 BAM values
+#                 differed, and no host fact (the project's own measure)
+$HiveKinds = @(
+    @{ NamePattern = '^SYSTEM$'; HiveType = 'System'; HoldsRuns = $true }
+    @{ NamePattern = '^SOFTWARE$'; HiveType = 'Software'; HoldsRuns = $false }
+    @{ NamePattern = '^SECURITY$'; HiveType = 'Security'; HoldsRuns = $false }
+    @{ NamePattern = '^NTUSER\.DAT$'; HiveType = 'NtUser'; HoldsRuns = $true }
+    @{ NamePattern = '^UsrClass\.dat$'; HiveType = 'UsrClass'; HoldsRuns = $true }
 )
 
 # Change 1-recmd.
-# noctuary's own batch file for RECmd: the registry values the host facts
-# need, one row an entry, written into the run folder.
-#   HiveType  - the hive it applies to; RECmd takes a hive's type from the
-#               file name the hive's own header holds, not from the file's
+# noctuary's own batch file for RECmd: the registry values noctuary reads, one
+# row an entry, written into the run folder.
+#   HiveType  - the hive it applies to, in the batch file's word, which for
+#               NTUSER.DAT is not the output's ($HiveKinds); RECmd takes a
+#               hive's type from the file name the hive's own header holds,
+#               not from the file's
 #   Fact      - what it is read for, in each row's Description and Category
 #   KeyPath   - the key below the hive's root; * stands for any characters
 #               within one key name, and alone for the root key itself
 #   ValueName - the value, letter case aside; $null for every value of the
 #               key, or one row for the key itself where it has none
+#   Recursive - whether the keys below it are read too
 # No two entries may select the same value: each would give its own row.
 # CurrentControlSet is not resolved in a hive file, so every control set is
 # read, and Select says which was current.
@@ -1116,43 +1410,62 @@ $ToolOutputKeys = @(
 # What an entry selects and gives: the knowledge base at 1c513dcc, inferred
 # from the code of 2026.11.0 and from runs of it; the keys and what they
 # hold: the same, run or inferred, mostly Windows 10 and 11 and Windows
-# Server 2022.
+# Server 2022. BAM's two keys, the older one of Windows 10 1709 and 1803, and
+# the ShimCache's value: the knowledge base at c8e0cc4f, inferred. The
+# users' keys, the folders and the profile list: the same (runs of RECmd on
+# Linux over the user hives of ten used hosts). RecentApps is read with what
+# lies below an entry, which for mstsc.exe holds where Remote Desktop went and
+# when. The folders and the profile list tell what a known folder's GUID in a
+# program's path stands for, and whose profile a user's hive is.
 $HiveReadFact = 'hive read'
 $HiveBatchEntries = @(
-    @{ HiveType = 'System'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null }
-    @{ HiveType = 'Software'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null }
-    @{ HiveType = 'Security'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null }
-    @{ HiveType = 'System'; Fact = 'control set'; KeyPath = 'Select'; ValueName = 'Current' }
-    @{ HiveType = 'System'; Fact = 'zone'; KeyPath = 'ControlSet00*\Control\TimeZoneInformation'; ValueName = $null }
-    @{ HiveType = 'Software'; Fact = 'zone'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\Time Zones\*'; ValueName = 'TZI' }
-    @{ HiveType = 'Software'; Fact = 'zone'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\Time Zones\*\Dynamic DST'; ValueName = $null }
-    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Control\ComputerName\ComputerName'; ValueName = 'ComputerName' }
-    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'Hostname' }
-    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'NV Hostname' }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'CurrentBuild' }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'UBR' }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'DisplayVersion' }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'ReleaseId' }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'EditionID' }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'ProductName' }
-    @{ HiveType = 'System'; Fact = 'release'; KeyPath = 'ControlSet00*\Control\ProductOptions'; ValueName = 'ProductType' }
-    @{ HiveType = 'Software'; Fact = 'Windows folder'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'SystemRoot' }
-    @{ HiveType = 'System'; Fact = 'role'; KeyPath = 'ControlSet00*\Services\NTDS\Parameters'; ValueName = $null }
-    @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'Domain' }
-    @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'NV Domain' }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolPrDmS'; ValueName = $null }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolPrDmN'; ValueName = $null }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolDnDDN'; ValueName = $null }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolDnTrN'; ValueName = $null }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'EnableDHCP' }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'IPAddress' }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'DhcpIPAddress' }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'DhcpServer' }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'LeaseObtainedTime' }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\7'; ValueName = $null }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\10'; ValueName = $null }
-    @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\JoinInfo\*'; ValueName = $null }
-    @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\TenantInfo\*'; ValueName = $null }
+    @{ HiveType = 'System'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Security'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'control set'; KeyPath = 'Select'; ValueName = 'Current'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'zone'; KeyPath = 'ControlSet00*\Control\TimeZoneInformation'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'zone'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\Time Zones\*'; ValueName = 'TZI'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'zone'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\Time Zones\*\Dynamic DST'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Control\ComputerName\ComputerName'; ValueName = 'ComputerName'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'Hostname'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'NV Hostname'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'CurrentBuild'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'UBR'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'DisplayVersion'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'ReleaseId'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'EditionID'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'ProductName'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'release'; KeyPath = 'ControlSet00*\Control\ProductOptions'; ValueName = 'ProductType'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'Windows folder'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'SystemRoot'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'role'; KeyPath = 'ControlSet00*\Services\NTDS\Parameters'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'Domain'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'NV Domain'; Recursive = $false }
+    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolPrDmS'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolPrDmN'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolDnDDN'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolDnTrN'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'EnableDHCP'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'IPAddress'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'DhcpIPAddress'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'DhcpServer'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'LeaseObtainedTime'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\7'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\10'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\JoinInfo\*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\TenantInfo\*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\State\UserSettings\*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\UserSettings\*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'ShimCache'; KeyPath = 'ControlSet00*\Control\Session Manager\AppCompatCache'; ValueName = 'AppCompatCache'; Recursive = $false }
+    @{ HiveType = 'NTUSER'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'UsrClass'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'NTUSER'; Fact = 'UserAssist'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\*\Count'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'NTUSER'; Fact = 'RecentApps'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Search\RecentApps'; ValueName = $null; Recursive = $true }
+    @{ HiveType = 'UsrClass'; Fact = 'MUICache'; KeyPath = 'Local Settings\Software\Microsoft\Windows\Shell\MuiCache'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'program folders'; KeyPath = 'Microsoft\Windows\CurrentVersion'; ValueName = 'ProgramFilesDir'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'program folders'; KeyPath = 'Microsoft\Windows\CurrentVersion'; ValueName = 'ProgramFilesDir (x86)'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'shortcut folders'; KeyPath = 'Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'; ValueName = 'Common Programs'; Recursive = $false }
+    @{ HiveType = 'NTUSER'; Fact = 'shortcut folders'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'; ValueName = 'Programs'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'profiles'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\ProfileList\*'; ValueName = 'ProfileImagePath'; Recursive = $false }
 )
 
 # RECmd's console lines a hive's reading is judged by (the knowledge base at
@@ -1180,29 +1493,36 @@ $HiveBatchEntries = @(
 # here. The two lines without that one show that the lengths agree, not that
 # every bin was read (inferred). It checks that only with --recover true
 # (Get-HiveArgument).
+# "Transaction logs applied" does not say that an entry was applied, and no
+# line says that a log is missing (the knowledge base at c8e0cc4f, inferred):
+# what the logs themselves show of that is Get-HiveLogPart's.
 $HiveConsoleLines = @(
     @{ Shows = 'processing'; Pattern = '^Processing hive '; Reading = $null; Caveat = $null }
     @{ Shows = 'counts'; Pattern = '^Found (?<rows>[0-9,]+) key/value pairs? across (?<hives>[0-9,]+) files?$'; Reading = $null; Caveat = $null }
     @{ Shows = 'nothing on the hive'; Pattern = '^(RECmd version |Author: |https://|Note: |Command line: |Found key |Total search time: |Saving batch mode JSON file to )'; Reading = $null; Caveat = $null }
-    @{ Shows = 'one log'; Pattern = '^[A-Za-z]+\.(?i:log)[12]?: (applied [0-9,]+ |no log entries to apply$|its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'one log'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: (applied [0-9,]+ |its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'log with no entries'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: no log entries to apply$'; Reading = $null; Caveat = $null }
+    @{ Shows = 'log not after the last'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: its entries are not after the last one applied$'; Reading = $null; Caveat = $null }
     @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
     @{ Shows = 'not processed'; Pattern = '^[0-9,]+ hive\(s\) could not be processed'; Reading = $null; Caveat = $null }
     @{ Shows = 'an error'; Pattern = '^There was an error processing |^Could not access '; Reading = $null; Caveat = $null }
     @{ Shows = 'in use'; Pattern = ' is in use\. Rerouting'; Reading = $null; Caveat = $null }
     @{ Shows = 'sequence numbers differ'; Pattern = '^Sequence numbers do not match! '; Reading = $null; Caveat = $null }
-    @{ Shows = 'logs applied'; Pattern = '^Transaction logs applied: (?<logs>.+?)\. Sequence numbers '; Reading = 'replayed'; Caveat = $null }
+    @{ Shows = 'logs applied'; Pattern = '^Transaction logs applied: (?<logs>.+?)\. Sequence numbers have been updated to 0x(?<sequence>[0-9A-F]+)\. '; Reading = 'replayed'; Caveat = $null }
     @{ Shows = 'no log applied'; Pattern = '^No transaction log could be applied\. '; Reading = 'unreplayed'; Caveat = 'read from a hive none of whose transaction logs could be applied' }
     @{ Shows = 'no logs'; Pattern = '^Registry hive is dirty and no transaction logs were found '; Reading = 'unreplayed'; Caveat = 'read from a hive RECmd found no transaction logs for' }
     @{ Shows = 'header checksum wrong'; Pattern = '^The hive''s header checksum is wrong and no transaction logs were found '; Reading = 'unreplayed'; Caveat = 'read from a hive whose header checksum is wrong, and RECmd found no transaction logs for it' }
 )
 
-# Where a registry value came from (ADR 0009), a record's ValueSource.
+# Where a registry value, or an entry a parser read out of a hive, came from
+# (ADR 0009), a record's ValueSource.
 $HiveValueSources = @{
     HiveFile      = 'hive file'                         # a hive not dirty, or the same in both readings of a dirty one
     Logs          = 'transaction logs'                  # only with the logs applied, or changed there
     BeforeLogs    = 'hive before its logs'              # only in the hive file alone
     WithoutLogs   = 'dirty hive read without its logs'  # the reading's caveat goes with it
     NotDetermined = 'not determined'                    # the hive's reading, or its second one, has a problem
+    Database      = 'Amcache database'                  # no hive: a database beside Amcache.hve
 }
 # How many of one reading's problems run.log names before "and <n> more".
 $HiveProblemsShown = 5
@@ -1509,6 +1829,152 @@ $EventLogConsoleLines = @(
 # How many of one file's problems run.log names before "and <n> more", bar
 # the first of each further kind, named too (Format-FileOutcome).
 $ProcessingProblemsShown = 5
+
+# Change t-shimcache, for t-amcache too.
+# What the console of AppCompatCacheParser and AmcacheParser shows of how
+# they read a hive; $ToolConsoleLines has each row for both. The library that
+# reads a hive for them is RECmd's, so the patterns are $HiveConsoleLines'
+# own, bar two: unlike RECmd they refuse a dirty hive with no log beside it
+# unless --nl is given, and with --nl they replay none (the knowledge base at
+# c8e0cc4f, run and inferred, 2026.11.0). A hive with no log is given --nl, so
+# 'no logs', the refusal, is of a hive that has one: nothing says how it was
+# read.
+#   Shows   - what the line shows, the row's name
+#   Pattern - the line, matched with regard to case
+#   Reading - what the reading then is (Get-ParserHiveState); $null for a line
+#             that alone does not say
+$HivePatternOf = @{}   # $HiveConsoleLines' patterns by their Shows
+foreach ($hiveLine in $HiveConsoleLines) { $HivePatternOf[$hiveLine['Shows']] = $hiveLine['Pattern'] }
+$ParserHiveLines = @(
+    @{ Shows = 'one log'; Pattern = $HivePatternOf['one log']; Reading = $null }
+    @{ Shows = 'log with no entries'; Pattern = $HivePatternOf['log with no entries']; Reading = $null }
+    @{ Shows = 'log not after the last'; Pattern = $HivePatternOf['log not after the last']; Reading = $null }
+    @{ Shows = 'sequence numbers differ'; Pattern = $HivePatternOf['sequence numbers differ']; Reading = $null }
+    @{ Shows = 'logs applied'; Pattern = $HivePatternOf['logs applied']; Reading = 'replayed' }
+    @{ Shows = 'no log applied'; Pattern = $HivePatternOf['no log applied']; Reading = 'unreplayed' }
+    @{ Shows = 'read without its logs'; Reading = 'unreplayed'
+        Pattern = '^Registry hive is dirty(, but --nl was provided| and transaction logs were found in the same directory, but --nl was provided| and no transaction logs were found in the same directory\. )' }
+    @{ Shows = 'no logs'; Pattern = '^Registry hive is dirty and no transaction logs were found in the same directory! '; Reading = 'not determined' }
+)
+
+# What a parser's second reading of a replayed hive is where it does not show a
+# dirty hive. The text names the reading itself.
+$ReadAloneNotDirty = 'read alone, the hive is not shown to be dirty, but its logs were applied before'
+
+# Change t-judging.
+# The console lines a file is judged by, of each tool but RECmd
+# ($HiveConsoleLines) and EvtxECmd ($EventLogConsoleLines). One row a kind of
+# line; a line counts for every row it matches:
+#   Tool    - the tool's name, as $ToolTable gives it
+#   Shows   - what the line shows, the row's name: once a tool
+#   Pattern - the line, matched with regard to case
+#   Grade   - what it is to the file: 'none', nothing by itself; 'logged',
+#             for run.log alone; 'note', for the Warnings too; 'part', a part
+#             read; 'problem', a FAIL
+#   Text    - the words for it, however many its lines; $null: its first line
+# PECmd's three are graded nothing by themselves: a file it did not read has no
+# line in its JSON, and is judged by that; the first gives the reason.
+# RecentFileCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0, inferred;
+# the line of a file of zeros run.
+# SrumECmd's (the knowledge base at c8e0cc4f: its code, 2026.11.0, inferred;
+# most of them seen in runs): the lines that 'complete', 'count', 'loss',
+# 'number of problems', 'error' and 'export error' show are judged by
+# Get-SrumJudgement. That it has no administrator rights is no sign of a failed
+# read, nor of a whole one.
+$ToolConsoleLines = @(
+    @{ Tool = 'PECmd'; Shows = 'a file not read'; Pattern = '^  (?<path>.+) ==> \((?<reason>.*)\)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'PECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) Prefetch files$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'PECmd'; Shows = 'processed'; Pattern = '^Processed (?<read>[0-9,]+) out of (?<of>[0-9,]+) files in '; Grade = 'none'; Text = $null }
+    @{ Tool = 'RecentFileCacheParser'; Shows = 'a file not read'; Pattern = '^Error processing file (?<path>.+?): (?<reason>[^\\]+)$'; Grade = 'none'; Text = $null }
+    foreach ($parserName in @('AppCompatCacheParser', 'AmcacheParser')) {
+        foreach ($hiveLine in $ParserHiveLines) {
+            @{ Tool = $parserName; Shows = $hiveLine['Shows']; Pattern = $hiveLine['Pattern']; Grade = 'none'; Text = $null }
+        }
+    }
+    # AppCompatCacheParser's others: the knowledge base at c8e0cc4f, 2026.11.0,
+    # of runs or read from its code.
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'nothing on the hive'; Pattern = '^(AppCompatCache Parser version |Author: |https://|Command line: |Console log: |\*\*\*The following ControlSet00x keys will be exported: )'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'processing'; Pattern = '^Processing hive '''; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'entries found'; Pattern = '^Found (?<entries>[0-9,]+) cache entries for (?<form>\S+) in ControlSet(?<set>[0-9]+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'entries from slack'; Pattern = '^Recovered (?<entries>[0-9,]+) entries that are no longer in the cache from its value''s slack in ControlSet(?<set>[0-9]+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'no caches'; Pattern = '^No caches were found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'cache not known'; Pattern = '^Unable to determine operating system! '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'output written'; Pattern = '^Results saved to '''; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'cut hive'; Pattern = '^The hive is truncated: '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'entry not parsed'; Pattern = 'Error parsing cache entry'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'past the end'; Pattern = 'past the end of the data'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'no value'; Pattern = '^''AppCompatCache'' value not found for '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'an error'; Pattern = '^There was an error: '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'complete'; Pattern = '^Processing complete!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'count'; Pattern = '^(?<label>[A-Za-z ]+ count): +(?<rows>[0-9,]+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'loss'; Pattern = '^\t?(?<line>(?<table>SruDbIdMapTable|\{[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}(LT)?)[: ].*)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'number of problems'; Pattern = '^(?<problems>[0-9,]+) problem\(s\) found while reading the database '; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'error'; Pattern = '^Error processing file! Message:'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'export error'; Pattern = '^Error exporting ''(?<name>[^'']+)'' data!'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'not in the map'; Pattern = 'are not in SruDbIdMapTable'; Grade = 'logged'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'not replayed'; Pattern = 'could not be replayed'; Grade = 'part'; Text = 'read without its transaction logs' }
+    @{ Tool = 'SrumECmd'; Shows = 'id in use'; Pattern = '^Id [0-9,]+ in use from LT table\. Incrementing by [0-9,]+$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'repaired'; Pattern = 'a copy was repaired with esentutl /p'; Grade = 'part'; Text = 'read from a copy SrumECmd repaired without its logs' }
+    @{ Tool = 'SrumECmd'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'not there'; Pattern = '^File ''.*'' not found\. Exiting$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'nothing on the database'; Grade = 'none'; Text = $null
+        Pattern = '^(SrumECmd version |Author: |https://|Command line: |Console log: |Processing ''.*''\.\.\.$|CSV output will be saved to |Processing completed in )' }
+    # AmcacheParser's, 2026.11.0 (the knowledge base at c8e0cc4f, run or
+    # inferred from its code; 'is in old format', a hive with the older keys
+    # alone, from the consoles of runs). What it says of a device, a driver or
+    # a program is for run.log: no file entry is lost by it.
+    @{ Tool = 'AmcacheParser'; Shows = 'nothing on the hive'; Pattern = '^(AmcacheParser version |Author: |https://|Command line: |Console log: |Results saved to: |Total parsing time: |Total [A-Za-z ]+ found: [0-9,]+$)| (is in new format \(registry hive, Root\\Inventory\* keys\)|is in old format \(registry hive, Root\\File and Root\\Programs keys\)|also has old format entries \(Root\\File and Root\\Programs keys\), as hives upgraded from Windows 8 can)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'data found'; Pattern = '^Amcache data found: '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'files counted'; Pattern = '^Found (?<unassociated>[0-9,]+) unassociated file entry and (?<program>[0-9,]+) program file entries \(across '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'older files counted'; Pattern = '^Found (?<unassociated>[0-9,]+) unassociated file entries and (?<program>[0-9,]+) program file entries \(across '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'databases begin'; Pattern = '^Processing the Amcache databases in '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'on the databases'; Pattern = '^\S+: [0-9,]+ rows$| has the new format SQLite databases \(Inventory\*\.db\)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'rest of an error'; Pattern = '^(System\.\S+: |   at |Please send the following text to |Key data: |Row data: )'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'unknown value name'; Pattern = '^Unknown value name (in InventoryApplication|when processing \S+) at path '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'dates left empty'; Pattern = '^Dates that are not valid were left empty: '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'other kind not parsed'; Pattern = '^Error parsing (?!FileEntry )\S+ at '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'other rows not parsed'; Pattern = '^[0-9,]+ (?!FileEntry )\S+ rows could not be parsed '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'no programs'; Pattern = '^Hive does not contain a Root\\InventoryApplication key'; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'no files'; Pattern = '^Hive does not contain a Root\\InventoryApplicationFile key'; Grade = 'note'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'file entry not parsed'; Pattern = '^Error parsing FileEntry at '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'file rows not parsed'; Pattern = '^[0-9,]+ FileEntry rows could not be parsed '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'value not read'; Pattern = '^Error getting ValueData for '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'not read'; Pattern = 'could not be read'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'damaged'; Pattern = 'is damaged \('; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'stopped'; Pattern = ' stopped after '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'cut hive'; Pattern = '^The hive is truncated: '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'an error'; Pattern = 'There was an error'; Grade = 'problem'; Text = $null }
+)
+
+# Change t-srum.
+# The tables of a SRUM database SrumECmd writes, and the one all of them have
+# their accounts and programs from (the knowledge base at c8e0cc4f, inferred,
+# its code; run, 2026.11.0). One row a table:
+#   Name      - as in its CSV's name; a Table of $ToolCsvForms where it is read
+#   Id        - how a console line on a row or a table lost begins for it
+#   CountLine - the words before the colon of its row count's line; $null for
+#               the map, which has none
+#   Read      - whether noctuary reads its CSV: only where $RecordUses has a use
+#               for it. SrumECmd has no option to leave the others out
+# Of a program's account the application timeline alone tells, application
+# resource use least of all.
+$SrumTables = @(
+    @{ Name = 'AppTimelineProvider'; Id = '{5C8CF1C7-7257-4F13-B223-970EF5939312}'; CountLine = 'AppTimelineProvider count'; Read = $true }
+    @{ Name = 'AppResourceUseInfo'; Id = '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}'; CountLine = 'App Resource Usage count'; Read = $false }
+    # Its second table's lines, {...}LT, are taken by it too.
+    @{ Name = 'EnergyUsage'; Id = '{FEE4E14F-02A9-4550-B5CE-5FA2DA202E37}'; CountLine = 'Energy Usage count'; Read = $false }
+    @{ Name = 'vfuprov'; Id = '{7ACBBAA3-D029-4BE4-9A7A-0885927F1D8F}'; CountLine = 'vfuprov count'; Read = $false }
+    @{ Name = 'NetworkConnections'; Id = '{DD6636C4-8929-4683-974E-22C046A43763}'; CountLine = 'Network Connection count'; Read = $false }
+    @{ Name = 'NetworkUsages'; Id = '{973F5D5C-1D90-4944-BE8E-24B94231A174}'; CountLine = 'Network Usage count'; Read = $false }
+    @{ Name = 'PushNotifications'; Id = '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA86}'; CountLine = 'Push Notification count'; Read = $false }
+    @{ Name = 'ProcessorTime'; Id = '{DC3D3B50-BB90-5066-FA4E-A5F90DD8B677}'; CountLine = 'ProcessorTime count'; Read = $false }
+    @{ Name = 'SizeInBytes'; Id = '{841A7317-3805-518B-C2EA-AD224CB4AF84}'; CountLine = 'SizeInBytes count'; Read = $false }
+    @{ Name = 'TotalUsed'; Id = '{17F4D97B-F26A-5E79-3A82-90040A47D13D}'; CountLine = 'TotalUsed count'; Read = $false }
+    @{ Name = 'NetworkBytes'; Id = '{EEE2F477-0659-5C47-EF03-6D6BEFD441B3}'; CountLine = 'NetworkBytes count'; Read = $false }
+    @{ Name = 'SruDbIdMapTable'; Id = 'SruDbIdMapTable'; CountLine = $null; Read = $false }
+)
 
 # Change 1-host-facts.
 # The first build of Windows 11, whose ProductName says Windows 10 (the
@@ -3336,6 +3802,7 @@ function New-RunState {
         FieldsBeforeRunLog = @()    # run-log fields from before run.log is open, @{ Label; Value }, for Write-RunRecord
         # Change 1-tool-output
         ToolOutputs   = @()         # what was read of each file, one record a file and reading (New-ToolOutput)
+        ToolRecords   = @{}         # the records kept of each tool but EvtxECmd and RECmd: the tool's name to an array (New-ToolRecord)
         # Change 1-recmd
         HiveReadings  = @()         # each reading of a hive, one RECmd process each (New-HiveReading); any with Problems fails Processing
         HiveRecords   = @()         # the registry values read (New-ToolRecord), a dirty hive's two readings made one
@@ -3346,6 +3813,10 @@ function New-RunState {
         FileOutcomes  = @()         # each file a tool is run for, judged (New-FileOutcome)
         ProcessingProblems = @()    # what fails Processing and is put to no one file, a line each
         ProcessingStatus = $null    # the files' PASS, WARN or FAIL, which Processing's grade rests on
+        # Change t-judging
+        ToolJudgements = @()        # what each tool shows of a file, bar an event log's and a hive's: @{ File; Judgement }, File its record
+                                    # in FilesToRead (New-ToolJudgement); Invoke-ProcessingCheck gives each to its file's outcome
+        ToolProblems   = @()        # what is wrong with a tool process and is put to no one file, a line each: any fails Processing
         # Change 1-host-facts
         HostFacts     = $null       # the examined host's facts (Get-HostFactSet), once stated
         # Change 1-verdict
@@ -4001,7 +4472,10 @@ function Get-ProcessingGrade {
     # Processing's grade from what Invoke-ProcessingCheck found, no file
     # judged again: at least WARN where the run went on without a tool the
     # input needed, and FAIL with no result. A PASS says what this build
-    # checked and no more: nothing of what the input lacks. -RecordsAccounted:
+    # checked and no more, by tool ($ToolTable's PassCounted) for the files
+    # whose PASS rests on that tool's words, and nothing of what the input
+    # lacks. A file with no such words, and nothing against it, was not read
+    # and is counted apart. -RecordsAccounted:
     # the event records found in a row or left out for a known reason, -1
     # where they were not counted.
     # -NotRunCause: why it was not run, where it was not. Pure.
@@ -4015,12 +4489,18 @@ function Get-ProcessingGrade {
     $status = $ProcessingStatus
     if ($status -ceq 'PASS' -and $ToolsGoneWithout.Count -gt 0) { $status = 'WARN' }
     if ($status -ceq 'PASS') {
-        $details = @(foreach ($kind in @(@('event log', 'event logs: {0}, each record they hold written out'), @('hive', 'hives: {0}, RECmd reported no damage'))) {
-            $ofKind = @($FileOutcomes | Where-Object { $_.File.Role -eq $kind[0] }).Count
-            if ($ofKind -gt 0) { $kind[1] -f (Format-Count $ofKind) }
+        $judgementsPassed = @($FileOutcomes | ForEach-Object { $_.Judgements } | Where-Object { $null -ne $_.Pass })
+        $details = @(foreach ($tool in $ToolTable) {
+            $ofTool = @($judgementsPassed | Where-Object { $_.Tool -ceq $tool['Name'] }).Count
+            if ($ofTool -gt 0) { $tool['PassCounted'] -f (Format-Count $ofTool) }
         })
+        $notRead = @($FileOutcomes | Where-Object {
+            $_.Problems.Count + $_.PartsRead.Count -eq 0 -and @($_.Judgements | Where-Object { $null -ne $_.Pass }).Count -eq 0
+        }).Count
         if ($RecordsAccounted -ge 0) { $details += 'event records read: {0}, each in a row or left out for a known reason' -f (Format-Count $RecordsAccounted) }
-        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $FileOutcomes.Count)) -Detail ($details -join '; '))
+        # No other file can be one: a tool with nothing against a file has words for it.
+        if ($notRead -gt 0) { $details += 'Prefetch files of zeros alone, not read: {0}' -f (Format-Count $notRead) }
+        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count ($FileOutcomes.Count - $notRead))) -Detail ($details -join '; '))
     }
     $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
     foreach ($outcome in $FileOutcomes) { $counts[$outcome.Status]++ }
@@ -4149,6 +4629,14 @@ function Get-LooseFileRead {
     $FilesToRead | Where-Object { $_.Beside -and $null -ne $_.ReadPath }
 }
 
+function Get-GoneWithoutText {
+    # The part read of a file whose other tools read it: that this one is not
+    # run. The Warnings leave it out by these very words, since the tool's own
+    # entry names the file. Pure.
+    param([string]$Tool)
+    return ('{0} was not found and is not run, at the analyst''s request' -f $Tool)
+}
+
 function Get-ProcessingFailureRow {
     # What fails Processing, as Group-FileReason takes it. One cause is one
     # failure: what only follows from it is left out here, and is in run.log.
@@ -4229,7 +4717,8 @@ function Get-StageWarning {
     Group-FileReason -NamedIn 'run.log' -Rows @(
         foreach ($outcome in $Run.FileOutcomes) {
             if ($outcome.File.How -eq 'not needed') { continue }   # its tool's entry names it
-            foreach ($part in $outcome.PartsRead) { @{ Item = 'WARN: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $part } }
+            $toldByTool = @($outcome.File.ToolsGoneWithout | ForEach-Object { Get-GoneWithoutText -Tool $_ })
+            foreach ($part in @($outcome.PartsRead | Where-Object { $toldByTool -cnotcontains $_ })) { @{ Item = 'WARN: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $part } }
         }
         foreach ($outcome in $Run.FileOutcomes) {
             foreach ($note in $outcome.Notes) { @{ Item = 'note, {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $note } }
@@ -4790,6 +5279,12 @@ try {
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
+    # After the hives, whose reading gives the caches its rows are held against.
+    Invoke-RunStep 'reading the ShimCaches' { Invoke-ShimCacheReading -Run $Run }
+    Invoke-RunStep 'reading the Amcache hives' { Invoke-AmcacheReading -Run $Run }
+    Invoke-RunStep 'reading the Prefetch files' { Invoke-PrefetchReading -Run $Run }
+    Invoke-RunStep 'reading the RecentFileCache files' { Invoke-RecentFileCacheReading -Run $Run }
+    Invoke-RunStep 'reading the SRUM databases' { Invoke-SrumReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }
     Invoke-RunStep 'judging the processing' { Invoke-ProcessingCheck -Run $Run }
     Invoke-RunStep 'stating the host facts' {

@@ -297,7 +297,8 @@ function Test-TableReference {
     # only answer by silently tying or dating nothing. -Tables: each table's
     # name to its value, all in their shapes (Assert-TableShape). A
     # List[object] of problems, each naming the table, the row and the name,
-    # of stage 3's tables the table and the name; empty where all hold. Names
+    # of stage 3's tables the table and the name, of what a filter leaves out
+    # the tool and its table (Get-RecordUseGap); empty where all hold. Names
     # compare with their case. Pure.
     param([hashtable]$Tables)
     $problems = New-Object 'System.Collections.Generic.List[object]'
@@ -673,7 +674,38 @@ function Test-TableReference {
             $problems.Add(('table GapStatements: no statement for the knowledge gap ''{0}''' -f $row['Item']))
         }
     }
+    # What is done with what the tools wrote, against the filters that let it
+    # through.
+    foreach ($gap in (Get-RecordUseGap -Uses $Tables['RecordUses'] -CsvForms $Tables['ToolCsvForms'] -BatchEntries $Tables['HiveBatchEntries'])) { $problems.Add($gap) }
     return ,$problems
+}
+
+function Get-RecordUseGap {
+    # What -Uses ($RecordUses) names and noctuary's own filters leave out: a
+    # table no row of -CsvForms ($ToolCsvForms) reads, or a fact no entry of
+    # -BatchEntries ($HiveBatchEntries) asks RECmd for; and a column that a
+    # form of its table does not keep. One text a gap, in the order of -Uses.
+    # Names compare with their case. Pure.
+    param([object[]]$Uses, [object[]]$CsvForms, [object[]]$BatchEntries)
+    foreach ($use in $Uses) {
+        $what = '{0} {1}' -f $use['Tool'], $use['Table']
+        if ($use['Tool'] -ceq 'RECmd') {
+            $filters = @($BatchEntries | Where-Object { $_['Fact'] -ceq $use['Table'] })
+            $columns = @()   # RECmd's JSON is read whole
+        } else {
+            $filters = @($CsvForms | Where-Object { $_['Tool'] -ceq $use['Tool'] -and $_['Table'] -ceq $use['Table'] })
+            $columns = $use['Columns']
+        }
+        if ($filters.Count -eq 0) {
+            '{0}: used for {1}, and no filter lets it through' -f $what, $use['UsedFor']
+            continue
+        }
+        foreach ($column in $columns) {
+            if (@($filters | Where-Object { $_['Keep'] -cnotcontains $column }).Count -gt 0) {
+                '{0}: column {1} used for {2}, and not kept' -f $what, $column, $use['UsedFor']
+            }
+        }
+    }
 }
 
 function Assert-TableReference {
@@ -701,6 +733,8 @@ function Assert-TableReference {
         TechniqueTies = $TechniqueTies; Techniques = $Techniques; Tactics = $Tactics; TieStrengths = $TieStrengths
         ActionLevels = $ActionLevels; HostRoleTests = $HostRoleTests; NoiseRules = $NoiseRules; NoiseContext = $NoiseContext; GapStatements = $GapStatements
         GapConditionWords = $GapConditionWords; GapConditionValues = $GapConditionValues
+        # Change t-csv
+        RecordUses = $RecordUses; ToolCsvForms = $ToolCsvForms; HiveBatchEntries = $HiveBatchEntries
     }
     if ($problems.Count -gt 0) {
         throw ("the tables do not hold together:`n" + ($problems.ToArray() -join "`n"))

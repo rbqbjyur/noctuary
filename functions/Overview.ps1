@@ -890,9 +890,11 @@ function Get-SearchedLine {
     # -KindsRead: kinds of record; -KnownUtc: whether the event records' times
     # are; -CaseIndicators: $Run.CaseIndicatorRows, $null with none given;
     # -FileOutcomes and -LogsWithNoHive: $Run's; -LogSpans: Get-EventLogSpan's,
-    # -EachLog as Get-LogSpanLine has it; -KindsWithNone: Get-KindWithNone's.
+    # -EachLog as Get-LogSpanLine has it; -KindsWithNone: Get-KindWithNone's;
+    # -HostRelease: the host release's Data ($Run.HostFacts), $null where not
+    # known.
     param($IntakeCheck, $Intake, $FilesToRead, $LogsWithNoHive, $CollectorFiles, $Rules, $CollectorOutcomes, $EventLogOutputs, $HiveReadings, $FileOutcomes,
-        [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone)
+        [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone, $HostRelease)
     $lines = [System.Collections.Generic.List[object]]::new()
     $add = {
         param([string]$Item, [string]$Value, $Count, [string]$RestsOn, $Keys)
@@ -957,12 +959,17 @@ function Get-SearchedLine {
         }
     }
 
+    $placesSeen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)   # two rules can share one
     foreach ($rule in $Rules) {
         if ($null -ne (Get-FileRole -Name $rule['Role'])['Main']) { continue }   # a side file is said with its main file
         $places = [ordered]@{ current = $rule['HostFolder'] }
         if ($rule['BelowWindowsOld']) { $places['previous'] = 'Windows.old\' + $rule['HostFolder'] }
-        $reads = @($ToolTable | Where-Object { $_['Name'] -ceq $rule['Tools'][0] })[0]['Reads']
+        $tool = @($ToolTable | Where-Object { $_['Name'] -ceq $rule['Tools'][0] })[0]
+        # As in the Warnings (Get-StageWarning): a file that later builds do not
+        # have is said to be missing only on a host known to be of one that has.
+        if ($null -ne $tool['LastBuild'] -and ($null -eq $HostRelease -or $HostRelease['Build'] -gt $tool['LastBuild'])) { continue }
         foreach ($installation in $places.Keys) {
+            if (-not $placesSeen.Add($rule['Role'] + '|' + $places[$installation])) { continue }
             $found = $false
             foreach ($file in $FilesToRead) {
                 if ($file['Role'] -cne $rule['Role']) { continue }
@@ -974,7 +981,7 @@ function Get-SearchedLine {
                 if ((Get-RuleInstallation -HostPath $file['HostPath'] -Rule $rule -Comparison OrdinalIgnoreCase) -ceq $installation) { $found = $true; break }
             }
             if ($found) { continue }
-            $place = $reads + ' in ' + $places[$installation]
+            $place = $tool['Reads'] + ' in ' + $places[$installation]
             $value = 'not in the input'
             if ($CollectorOutcomes.ContainsKey($place)) { $value += '; the collector''s record: "' + $CollectorOutcomes[$place] + '"' }
             & $add $place $value $null ''
@@ -1305,7 +1312,9 @@ function Invoke-OverviewOutput {
         CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)
         KindsWithNone = (Get-KindWithNone -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
                 -IndicatorTests $IndicatorTests -Least $MainKindIndicators)
+        HostRelease = $null
     }
+    if ($null -ne $Run.HostFacts) { $searched['HostRelease'] = $Run.HostFacts['Facts']['Host release']['Data'] }
     $untestedTables = @{
         Sets = $Run.UntestedSets; UntestedIndicators = $Run.UntestedIndicators; LeftOut = $IndicatorsLeftOut
         Indicators = $indicatorsByKey; FieldWords = $fieldWordsByField

@@ -88,7 +88,12 @@ cannot be filled says so. The rule itself is unchanged.
   output was read, the records each event log holds were reconciled
   against the records its tool wrote out (amended 2026-12-16, ADR 0009;
   amended 2026-12-23: it said so of every file; a hive's records are not
-  counted, and its PASS says only that RECmd reported no damage), every
+  counted, and its PASS says only that RECmd reported no damage; amended
+  2026-12-24: the entries of a SYSTEM hive's ShimCache are, ADR 0009; a
+  Prefetch file's records are not, and its PASS says that PECmd wrote it out
+  and reported no error in it, and that its end is there; nor are a SRUM
+  database's rows, and its PASS says only that SrumECmd reported no row lost
+  of what the analyser reads), every
   event record its tools wrote is accounted for (in a row,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own
@@ -101,17 +106,29 @@ cannot be filled says so. The rule itself is unchanged.
     files not read at the analyst's request (amended 2026-12-07, ADR
     0009); and where a hive RECmd's lines show dirty is read without its
     transaction logs, which are not in the input: a part read (amended
-    2026-12-12, ADR 0009); and where a cut file is read, since the
+    2026-12-12, ADR 0009); so is one that program runs come from, where
+    one of its logs is missing, empty or not applied in full (added
+    2026-12-24, ADR 0009); so is a SRUM database SrumECmd read without
+    its transaction logs, or from a copy it repaired without them (added
+    2026-12-24, ADR 0009); and where a cut file is read, since the
     collection holds only a part of it: a part read too, named in
-    Warnings (added 2026-12-20, ADR 0002). These two are the only things
-    a collection lacks that are graded, and a cut file whose records do
-    not reconcile fails as any other file does. (Amended 2026-12-16,
+    Warnings (added 2026-12-20, ADR 0002). Dirty hives,
+    such SRUM databases and cut files are the only things a collection
+    lacks that are graded, and a cut file whose records do not reconcile
+    fails as any other file does. (Amended 2026-12-16,
     ADR 0009: a file the tool reported damaged, and read in part or not
     at all, was WARN.)
   - FAIL on a processing error: a tool's run failed or its output
     could not be read; a file whose records the tool did not all write
     out, damage included, and a file a tool's error line names (amended
-    2026-12-16, ADR 0009); a file the analyser could not read, extract or
+    2026-12-16, ADR 0009); a Prefetch file PECmd does not read, or reads
+    only in part, and one whose end is lost, which PECmd reads with no
+    error: a file that ends in zeros where a whole one holds data, or a
+    line of PECmd's whose values from the lost part are empty or 0 (added
+    2026-12-24; one of zeros alone is not graded, below); a SRUM database of
+    which SrumECmd lost rows the analyser reads, a row lost of any other
+    table grading nothing (added 2026-12-24, ADR 0009); a file the
+    analyser could not read, extract or
     stage; a zip entry that fails its CRC-32 check, in a zip with no
     reference hash (it is not read, and the run goes on: amended
     2026-12-12, which drops the manifest check that stood here); a
@@ -148,6 +165,10 @@ cannot be filled says so. The rule itself is unchanged.
   folder holding only its run log, and `not-read.csv` where the input
   could be listed first, ending in the same block.
 - Not graded, always shown:
+  - a Prefetch file that is zeros throughout, as the analyser itself
+    reads it: a line in Warnings (added 2026-12-24). It holds nothing that
+    could be read, or lost in reading. Any other file PECmd refuses is a
+    FAIL, whatever its first bytes are;
   - the collection's contents: the artefacts the release reads that
     are not in the input are listed as "not in the input", never
     "missing", with no reason given bar the collector's own outcome,
@@ -165,7 +186,10 @@ cannot be filled says so. The rule itself is unchanged.
   - free space below the rough threshold the release sets, on the
     working folder's or the run folder's volume: a Warnings line; a
     prompted run also shows the free space and asks whether to go on
-    (amended 2026-12-12).
+    (amended 2026-12-12);
+  - `InventoryApplicationFile.db`, which holds the details of the files
+    Amcache names on Windows 11, missing or empty: a Warnings line
+    (added 2026-12-24).
 
   A cell that cannot be filled says "not determined" with its reason,
   such as "no active window contains its time" (amended 2026-12-23: it
