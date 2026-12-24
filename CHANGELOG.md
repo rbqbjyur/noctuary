@@ -72,6 +72,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Prefetch file that its hash does not prove, and one on a network share, take
   nothing. `run.log` counts the rows that took values and those that did not,
   by reason.
+- A file's SHA-1 can be given as a case indicator (`-IndicatorPath`). It matches
+  the rows that have it from Amcache as `File SHA-1`. A hash that is only a part
+  of a record's value is not compared.
 - A process start's row says in Details when the process exited (`Exited`),
   where the start's own log file holds the exit: a Sysmon 5 by ProcessGuid, a
   Security 4689 by process ID and only where the System log shows both records

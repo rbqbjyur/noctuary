@@ -225,12 +225,15 @@ name on every row would not help an analyst read it (added
   timeline is in order of row time until the analyst sorts it.
 - Case indicators are given in an optional UTF-8 text file on the
   command line, never prompted for: one literal value per line, such as
-  a file name, an address or an account (no file hashes), with blank
+  a file name, an address, an account or a file's SHA-1, with blank
   lines and lines starting `#` skipped, compared without regard to case.
   A case indicator matches a row's value when equal to it whole, or to a
   path's last part; one that is an IPv4 address also matches that
   address with a port, in a field known to hold the two (added
-  2026-12-22). A row matching
+  2026-12-22). A SHA-1 matches the one Amcache holds of the program's file,
+  which a row takes by the file's path (ADR 0012); a hash that is
+  only a part of a record's value is not compared (added 2.1.0: it read
+  "no file hashes"). A row matching
   one has an indicator match, is never
   dropped by a noise rule, and is critical. A file that cannot be read,
   or a line holding a control character, is refused before the run
