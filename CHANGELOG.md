@@ -148,6 +148,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `Windows.old` too, are read for UserAssist, RecentApps and MUICache, and the
   SOFTWARE hive for the profile list and the folders of programs and shortcuts.
   No row shows them yet. The hives of Windows' own accounts are not read.
+- The JSON of EvtxECmd, RECmd, PECmd and RecentFileCacheParser is read in less
+  time, and so are the knowledge tables.
 - No more RECmd processes run at once than the machine has logical processors.
   2.0.0 started one for every hive at once.
 - `RecentFileCache.bcf` (Windows 7 and Server 2008 R2), below `Windows.old` too,
