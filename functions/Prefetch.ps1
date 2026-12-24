@@ -387,8 +387,8 @@ function Add-PrefetchRecord {
     # ($Run.ToolRecords['PECmd']) to -Records and -RecordsByKind, whether or not
     # its file passed. The runs of a file that is no program's, by the tests of
     # the kind in $RecordKindTests, are counted in $Run.NoProgramRuns and left
-    # out. A time that cannot be read is counted in -TimesNotRead. What was read
-    # is in the run log. -TracesByKind: the held traces by RecordKind.
+    # out. What was read is in the run log. The other parameters:
+    # Add-OtherRecord's.
     param([hashtable]$Run, $Records, $RecordsByKind, $TimesNotRead, $TracesByKind)
     $Run.NoProgramRuns = 0
     $lines = @($Run.ToolRecords['PECmd'] | Where-Object { $null -ne $_ })
@@ -409,18 +409,9 @@ function Add-PrefetchRecord {
         foreach ($start in $runs) {
             $record = New-KeptRecord -Id $Records.Count -Kinds $kind -Fields $start['Fields'] -Time $start['Time'] -TimeText $start['TimeText'] `
                 -TimeField 'RunTime' -TimeLabel $start['TimeLabel'] -File $line['File'] -OutputFile $line['OutputFile'] -Line $line['Line'] -Caveat $start['Caveat']
-            if ($null -ne $Run.DateWindow) {
-                $record['Placement'] = Get-RecordPlacement -Record $record -Traces $TracesByKind -UtcFields $Run.UtcFields -DateWindow $Run.DateWindow
-            }
-            $Records.Add($record)
-            if (-not $RecordsByKind.ContainsKey($kind)) { $RecordsByKind[$kind] = [System.Collections.Generic.List[object]]::new() }
-            $RecordsByKind[$kind].Add($record)
+            Add-OtherRecord -Record $record -Run $Run -Records $Records -RecordsByKind $RecordsByKind -TimesNotRead $TimesNotRead -TracesByKind $TracesByKind
             $kept++
             if ($start['Held'] -gt 1) { $heldAgain++ }
-            if ($null -eq $start['Time']) {
-                $counted = $kind + ' RunTime'
-                if ($TimesNotRead.ContainsKey($counted)) { $TimesNotRead[$counted]++ } else { $TimesNotRead[$counted] = 1 }
-            }
         }
     }
     $said = @('{0}, of {1} files PECmd wrote out' -f (Format-Count $kept), (Format-Count $lines.Count))

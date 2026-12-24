@@ -24,7 +24,8 @@ function New-KeptRecord {
         [int]$Id, [string[]]$Kinds, [System.Collections.Generic.Dictionary[string, object]]$Fields,
         $Time = $null, [string]$TimeText = '', [string]$TimeField = 'TimeCreated', [string]$TimeLabel = 'EvtxECmd TimeCreated',
         [int]$EventId = -1, [long]$RecordNumber = -1,
-        [hashtable]$File, [string]$OutputFile = '', [long]$Line, [string]$Recovered = '', [string]$Placement = '', [string]$Caveat = ''
+        [hashtable]$File, [string]$SourceKey = '', [string]$OutputFile = '', [long]$Line, [string]$Recovered = '', [string]$Placement = '',
+        [string]$Caveat = ''
     )
     if ($null -eq $Fields) { $Fields = New-Object 'System.Collections.Generic.Dictionary[string, object]' }
     # A loose file is taken to be the examined host's own.
@@ -47,7 +48,7 @@ function New-KeptRecord {
         #   Header/ProcessId, Header/UserId   two values of the record's header;
         #   Header/Level, Header/Keywords     two more, on the kinds $HeaderFields names
         # A payload '', and one whose EventData is '', have no field.
-        # Of a Prefetch run: Get-PrefetchRun.
+        # Of a Prefetch run: Get-PrefetchRun. Of a BAM value: Get-BamValue.
         Fields       = $Fields
         Time         = $Time         # DateTime (Utc) or $null: the record's own time, of an event TimeCreated, when it was written
         TimeText     = $TimeText     # string: the same as the tool wrote it, '' where it wrote none
@@ -56,6 +57,7 @@ function New-KeptRecord {
         EventId      = $EventId      # int: -1 for a record that is no event
         RecordNumber = $RecordNumber # long: -1 where the tool gave none, and for a record that is no event
         File         = $File         # hashtable: the file it is from, its record in $Run.FilesToRead, never a copy
+        SourceKey    = $SourceKey    # string: of a registry value, the key Source names after the file; '' for any other record
         Installation = $installation # string: 'current' or 'previous' (Windows.old), its file's: no join or look-up leaves it
         OutputFile   = $OutputFile   # string: its place in the kept tool output, the file
         Line         = $Line         # long: and the line, from 1
@@ -321,7 +323,7 @@ function Test-TableReference {
         @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('OtherRecordKinds', 'Name'), @('EventLogs', 'Log'), @('EventLogs', 'File'),
         @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
         @('BroaderActions', 'Narrower', 'Broader'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
-        @('WrittenAt', 'Action', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
+        @('WrittenAt', 'Action', 'RecordKind'), @('EitherActionRecords', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
         @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
@@ -406,6 +408,8 @@ function Test-TableReference {
         @('JoinRules', 'LeftKind', 'record kind', $false), @('JoinRules', 'RightKind', 'record kind', $false),
         @('JoinRules', 'Identifier', 'identifier', $true), @('JoinRules', 'ShownOn', 'release', $false),
         @('WrittenAt', 'LaterAction', 'kind of action', $false),
+        @('EitherActionRecords', 'RecordKind', 'record kind', $false), @('EitherActionRecords', 'Actions', 'kind of action', $false),
+        @('EitherActionRecords', 'Otherwise', 'kind of action', $false),
         @('RecordParts', 'RecordKind', 'record kind', $false),
         @('CrossReferences', 'LeftKind', 'record kind', $false), @('CrossReferences', 'RightKind', 'record kind', $false),
         @('CrossReferences', 'Identifier', 'identifier', $true), @('CrossReferences', 'NotAcross', 'kind of action', $true),
@@ -751,7 +755,7 @@ function Assert-TableReference {
         EventsToRead = $EventsToRead; ReadableReleases = $ReadableReleases
         RecordKinds = $RecordKinds; OtherRecordKinds = $OtherRecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
-        RecordParts = $RecordParts
+        EitherActionRecords = $EitherActionRecords; RecordParts = $RecordParts
         ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences
         FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
@@ -1207,13 +1211,31 @@ function Find-LooseSystemLog {
     return $found['File']
 }
 
+function Add-OtherRecord {
+    # Puts a record that is no event's, just made, in -Records and under its
+    # kind in -RecordsByKind, with its placement in the date window. A time of
+    # it that cannot be read is counted in -TimesNotRead. -TracesByKind: the
+    # held traces by RecordKind.
+    param([hashtable]$Record, [hashtable]$Run, $Records, $RecordsByKind, $TimesNotRead, $TracesByKind)
+    if ($null -ne $Run.DateWindow) {
+        $Record['Placement'] = Get-RecordPlacement -Record $Record -Traces $TracesByKind -UtcFields $Run.UtcFields -DateWindow $Run.DateWindow
+    }
+    $Records.Add($Record)
+    $kind = $Record['Kinds'][0]
+    if (-not $RecordsByKind.ContainsKey($kind)) { $RecordsByKind[$kind] = [System.Collections.Generic.List[object]]::new() }
+    $RecordsByKind[$kind].Add($Record)
+    if ($null -ne $Record['Time']) { return }
+    $counted = $kind + ' ' + $Record['TimeField']
+    if ($TimesNotRead.ContainsKey($counted)) { $TimesNotRead[$counted]++ } else { $TimesNotRead[$counted] = 1 }
+}
+
 function Invoke-RecordKind {
     # The step 'giving the records their kinds': each record the reader handed
     # on becomes an event record (New-KeptRecord) with its payload's fields,
     # its kinds and its placement in the date window, and is let go. One of no
     # kind a run reads is counted, its TimeCreated kept for the input's first
     # and last. After them come the runs of the Prefetch files
-    # (Add-PrefetchRecord).
+    # (Add-PrefetchRecord), then BAM's values (Add-BamRecord).
     param([hashtable]$Run)
     $release = $Run.HostFacts['Release']
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
@@ -1296,7 +1318,9 @@ function Invoke-RecordKind {
             if ($timesNotRead.ContainsKey($counted)) { $timesNotRead[$counted]++ } else { $timesNotRead[$counted] = 1 }
         }
     }
-    Add-PrefetchRecord -Run $Run -Records $records -RecordsByKind $recordsByKind -TimesNotRead $timesNotRead -TracesByKind $tracesByKind
+    $given = @{ Run = $Run; Records = $records; RecordsByKind = $recordsByKind; TimesNotRead = $timesNotRead; TracesByKind = $tracesByKind }
+    Add-PrefetchRecord @given
+    Add-BamRecord @given
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
     $Run.NoKindRecords = $noKind
@@ -1330,9 +1354,9 @@ function Get-SourceFileName {
 }
 
 function Get-RowSource {
-    # The Source cell (ADR 0011): each file, with an event's ID, the row rests
-    # on, once, in the order of the row's records (foundational first), then of
-    # those it takes values from, joined by '; '. A file is given by its name
+    # The Source cell (ADR 0011): each file, with an event's ID or a registry
+    # value's key, the row rests on, once, in the order of the row's records
+    # (foundational first), then of those it takes values from, joined by '; '. A file is given by its name
     # where one file of the input has it (-FileNames, Get-FileNameCount's) and
     # it sits in its usual place, else by its path on the host; with no such
     # path by its name. Pure.
@@ -1351,16 +1375,18 @@ function Get-RowSource {
         # is in Windows\System32\winevt\logs (inferred; the list of usual places
         # is partial on Server 2016 and 2025 Standard and on Windows 11 Pro
         # 21H2, 22H2 and 24H2, and none is held for 23H2, 25H2 or later
-        # clients). A Prefetch file's is Windows\Prefetch. From index 1, the
-        # path's ':' on.
+        # clients). A Prefetch file's is Windows\Prefetch, a hive's of the system
+        # Windows\System32\config (run). From index 1, the path's ':' on.
         $usualFolder = ':\Windows\System32\winevt\logs\'
         if ($file['Role'] -ceq 'Prefetch file') { $usualFolder = ':\Windows\Prefetch\' }
+        elseif ($record['SourceKey']) { $usualFolder = ':\Windows\System32\config\' }
         if ($null -ne $path -and ($FileNames[$name] -ne 1 -or
                 -not [string]::Equals($path.Substring(1), $usualFolder + $name, [System.StringComparison]::OrdinalIgnoreCase))) {
             $name = $path
         }
         $entry = $name
         if ($record['EventId'] -ge 0) { $entry += ' [' + $record['EventId'] + ']' }
+        elseif ($record['SourceKey']) { $entry += ' [' + $record['SourceKey'] + ']' }
         if ($seen.Add($entry)) { $entries.Add($entry) }
     }
     return ($entries.ToArray() -join '; ')

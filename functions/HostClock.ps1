@@ -203,11 +203,24 @@ function Limit-WrittenPlace {
     return ,$limited
 }
 
+function Test-PlacedByOwnTime {
+    # Whether a record's own time has a place on the host's clock. An event's
+    # TimeCreated always has, whatever its zone: every event of one host is
+    # written in one. The time of a record that is no event's (a Prefetch run, a
+    # BAM value) has one only where it and TimeCreated are both held in UTC:
+    # else it can be hours from the events', and neither ties to one nor
+    # says who was active then. Pure.
+    param([hashtable]$Record, [hashtable]$HostClock)
+    if ($Record['TimeField'] -ceq 'TimeCreated') { return $true }
+    return $HostClock['WrittenKnownUtc'] -and $HostClock['UtcFields'].Contains($Record['Kinds'][0] + '|' + $Record['TimeField'])
+}
+
 function Get-WrittenPlaceOf {
     # Every place one record was written at, long[], ascending, empty where it
-    # has no time: those its log's order leaves (Limit-WrittenPlace). Pure.
+    # has no time or no place by it (Test-PlacedByOwnTime): those its log's
+    # order leaves (Limit-WrittenPlace). Pure.
     param([hashtable]$Record, [hashtable]$HostClock)
-    if ($null -eq $Record['Time']) { return ,[long[]]@() }
+    if ($null -eq $Record['Time'] -or -not (Test-PlacedByOwnTime -Record $Record -HostClock $HostClock)) { return ,[long[]]@() }
     if ($HostClock['Settled'].ContainsKey($Record['Id'])) { return ,[long[]]@($HostClock['Settled'][$Record['Id']]) }
     if ($HostClock['Several'].ContainsKey($Record['Id'])) { return ,$HostClock['Several'][$Record['Id']] }
     return ,(Get-OrderTicks -ClockMap $HostClock['Map'] -Ticks $Record['Time'].Ticks)
@@ -216,10 +229,9 @@ function Get-WrittenPlaceOf {
 function Get-RecordPlace {
     # Every place of one time of a record, long[], ascending, empty for none:
     # the one way any piece takes the place of a time. A record's own time has
-    # one whatever its zone, since every event of one host is written in one;
-    # another field only where it and TimeCreated are both held in UTC. Of
-    # several places of such a field, the one within
-    # $SameActSeconds of the record's writing is taken: both were
+    # one as Test-PlacedByOwnTime says; another field only where it and
+    # TimeCreated are both held in UTC. Of several places of such a field, the
+    # one within $SameActSeconds of the record's writing is taken: both were
     # read off the clock in one act (inferred). -RecordKind: the event's own
     # kind. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, [hashtable]$HostClock)
@@ -376,7 +388,7 @@ function New-HostClock {
         $seen = [System.Collections.Generic.HashSet[int]]::new()
         $all = [System.Collections.Generic.List[object]]::new()
         foreach ($records in $RecordsByKind.Values) {
-            foreach ($record in $records) { if ($seen.Add($record['Id'])) { $all.Add($record) } }
+            foreach ($record in $records) { if ($seen.Add($record['Id']) -and (Test-PlacedByOwnTime -Record $record -HostClock $clock)) { $all.Add($record) } }
         }
         $written = Get-WrittenPlace -ClockMap $clock['Map'] -Records $all
         # A step's own record is after the step, whatever its own time alone
@@ -495,6 +507,9 @@ function Invoke-HostClock {
     $places = (Get-WrittenPlace -ClockMap $clock['Map'] -Records $records)['Smallest']
     foreach ($several in $clock['Several'].GetEnumerator()) { $places[$several.Key] = $several.Value[0] }
     foreach ($settled in $clock['Settled'].GetEnumerator()) { $places[$settled.Key] = $settled.Value }
+    for ($i = 0; $i -lt $records.Count; $i++) {
+        if (-not (Test-PlacedByOwnTime -Record $records[$i] -HostClock $clock)) { $places[$i] = -1 }
+    }
     $fileNumbers = [System.Collections.Generic.Dictionary[object, int]]::new()
     $order = [System.Collections.Generic.List[Tuple[long, int, long, int]]]::new()
     for ($i = 0; $i -lt $records.Count; $i++) {

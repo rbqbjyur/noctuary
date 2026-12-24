@@ -644,6 +644,10 @@ $TableShapes = @{
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
+    EitherActionRecords = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Actions = 'string-list'; Otherwise = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
     OwnDetailOrder = @{
         Form   = 'rows'
         Fields = @{ Action = 'string'; RecordKind = 'string'; Fields = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
@@ -2038,6 +2042,15 @@ $StepStampSeconds = 1
 # Stage 2: 2-joins/pairing
 
 # Stage 2: 2-joins/engine
+# The kinds of record that are at one of several kinds of action and do not say
+# at which: each goes to the nearest of Actions its join rules tie it to, and to
+# neither of two equally near. One that goes to none shows the action Otherwise.
+#   A BAM value is at a program's start or at its exit (the knowledge base at
+#   16129dc3, inferred).
+$EitherActionRecords = @(
+    @{ RecordKind = 'BAM value'; Actions = @('process created', 'process exited'); Otherwise = 'program running'; Grade = 'inferred'
+       RestsOn = 'the record that shows the action' }
+)
 
 # Stage 2: 2-joins/rows
 
@@ -3526,7 +3539,7 @@ $CaveatMeanings = @(
     @{ Holds = 'join: not shown on this release'; Means = 'the row''s records are joined by a rule shown on other releases of Windows alone' }
     @{ Holds = 'join: may be the same action as another row'; Means = 'one action may stand on two rows' }
     @{ Holds = 'record: joined from the parts that are there'; Means = 'a part of the record''s text is not in the input, so not on the row' }
-    @{ Holds = 'record: recovered'; Means = 'the tool recovered a record of the row: it was not among its log''s live records' }
+    @{ Holds = 'record: recovered'; Means = 'the tool recovered a record of the row: it was not among the live records of its log or hive' }
     @{ Holds = 'record: may repeat a record of'; Means = 'one record held by two files may stand on two rows' }
     @{ Holds = 'record: its Prefetch file holds this run time'; Means = 'the program may have been started more than once at that time' }
     @{ Holds = 'record: outside the date window'; Means = 'a value on the row comes from a record outside the date window' }
@@ -3886,6 +3899,8 @@ function New-RunState {
         RecordsByKind = $null       # each kind's name to its records in clock order, Dictionary[string, List[object]]
         NoKindRecords = 0           # how many event records were of no kind, and are not in Records
         NoProgramRuns = 0           # how many run times are of a Prefetch file that is no program's, and are not in Records
+        NoProgramBamValues = 0      # how many values under BAM's keys are no program's, and are not in Records
+        RepeatedBamValues = 0       # how many repeat a BAM value that is in Records: the same program, SID and time
         NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
                                     # input's first and last record can be one of them, and bounds an active window
         TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]

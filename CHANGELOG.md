@@ -21,6 +21,18 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   row with a caveat. `NTOSBOOT` and the files of names beginning `Op-` are no
   program's and make no row. No indicator is tested on a run that only Prefetch
   shows.
+- Each program or app package BAM names in the SYSTEM hive, with the account it
+  ran as and a time, is on the timeline. BAM does not say whether the time is a
+  start's or an exit's. A value within 1 s of a start or an exit of the same
+  program path is part of that row, the nearer one's, and of neither where both
+  are as near; the account must be the same where a Security 4688 or 4689 names
+  the one the program ran as. A value beside neither has a row of its own,
+  `Program <path> was running as <account>`, put down to the accounts active at
+  the time and not to the one it ran as. The same program, account and time held
+  twice, as in two control sets, is one record. One RECmd recovered after its
+  deletion has a caveat.
+- A run time of a Prefetch file or a time of BAM's not known to be UTC on the
+  host's release is joined to nothing, and its row is `not determined`.
 - A process start's row says in Details when the process exited (`Exited`),
   where the start's own log file holds the exit: a Sysmon 5 by ProcessGuid, a
   Security 4689 by process ID and only where the System log shows both records
@@ -98,12 +110,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   RecentFileCache files read, a line for each of these the input holds, as it does
   event logs and registry hives, with those that failed and those not read.
 - `run.log` and the Processing check count records read, no longer event records
-  alone: the run times of Prefetch files are among them. The overview's kinds of
-  record with none read name those that are no event's too.
+  alone: the run times of Prefetch files and the values of BAM are among them. The
+  overview's kinds of record with none read name those that are no event's too.
 - The refusal of an input with nothing to read names every kind of file noctuary
   reads. 2.0.0's named event logs and registry hives.
-- RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
-  Its batch file in `filters\` is now `RECmd-registry-values.reb`.
+- RECmd also reads the values of BAM and the ShimCache. No row shows the
+  ShimCache's yet. Its batch file in `filters\` is now `RECmd-registry-values.reb`.
 - Prefetch files are read with PECmd, those below `Windows.old` too.
   Processing is FAIL where PECmd does not read one, reads it only
   in part, or reads one whose end is lost; one that is zeros throughout is a

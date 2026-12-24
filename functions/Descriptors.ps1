@@ -60,14 +60,17 @@ function Get-DescriptorValue {
 }
 
 function Get-LoneSidField {
-    # The fields that give the account acted on by its SID with no field for
-    # its name beside it, as a group's record does its member: a HashSet of
-    # "<kind of record>`n<field>". Pure.
-    param($FieldRoles)
+    # The fields that give an account by its SID with no field for its name
+    # beside it: the one acted on, as a group's record gives its member, and of
+    # a record that is no event's (-OtherRecordKinds) the one a program ran as.
+    # A HashSet of "<kind of record>`n<field>". Pure.
+    param($FieldRoles, $OtherRecordKinds = @())
     $lone = [System.Collections.Generic.HashSet[string]]::new()
     $named = [System.Collections.Generic.HashSet[string]]::new()
+    $notEvents = [string[]]@(foreach ($kind in $OtherRecordKinds) { $kind['Name'] })
     foreach ($role in $FieldRoles) {
-        if ($role['Party'] -cne 'account' -or $role['Side'] -cne 'acted-on') { continue }
+        if ($role['Party'] -cne 'account') { continue }
+        if ($role['Side'] -cne 'acted-on' -and -not ($role['Side'] -ceq 'runs-as' -and $notEvents -ccontains $role['RecordKind'])) { continue }
         if ($role['Form'] -ceq 'SID') { $null = $lone.Add($role['RecordKind'] + "`n" + $role['Field']) }
         elseif ($role['Form'] -cin @('name', 'qualified name')) { $null = $named.Add($role['RecordKind']) }
     }
