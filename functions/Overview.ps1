@@ -76,8 +76,7 @@ function Format-AttemptCount {
     # Pure.
     param([int]$Counted, [int]$Rows)
     if ($Counted -eq $Rows) { return '' }
-    if ($Rows -eq 1) { return 'attempts counted, on 1 row; ' }
-    return 'attempts counted, on ' + (Format-Count $Rows) + ' rows; '
+    return 'attempts counted, on ' + (Format-RowCount $Rows) + '; '
 }
 
 function Get-IndicatorOrigin {
@@ -588,7 +587,8 @@ function Get-NoiseLine {
 
 function Get-WarningEntry {
     # The entries of $Run.Warnings that the rows give, after stage 1's: a
-    # caveat with its rows, each text once (-Counts: $Run.RowCounts); a field
+    # caveat with its rows, each text once (-Counts: $Run.RowCounts), a time of
+    # unknown zone with each file it was read from; a field
     # not tested, with how many indicators, which the overview's CSV says here
     # alone; one for all the noise rules, with the rows dropped by what is
     # not settled, each row under one caveat;
@@ -613,6 +613,10 @@ function Get-WarningEntry {
         if ($ofFields.Contains($caveat)) { continue }
         $means = 'the rows with it say so in their Caveats'
         foreach ($row in $CaveatMeanings) { if ($caveat.Contains($row['Holds'])) { $means = $row['Means']; break } }
+        if ($caveat -ceq 'time: of unknown zone' -and $Counts['UnknownZoneByFile'].Count -gt 0) {
+            $byFile = foreach ($file in $Counts['UnknownZoneByFile'].GetEnumerator()) { '{0} in {1}' -f (Format-Count $file.Value), $file.Key }
+            $means += '; its rows: ' + ($byFile -join ', ')
+        }
         $entries.Add((ConvertTo-WarningEntry -Item $caveat -Value $means -Count $Counts['ByCaveat'][$caveat] -RestsOn ''))
     }
     $entries.AddRange($fieldEntries)
@@ -705,7 +709,8 @@ function Get-HostLine {
     # Host: a line a fact of the examined host, its value or why it is not
     # determined, with its notes, and what it was read from: for the role each
     # test of the statements it rests on (-RoleTests: $HostRoleTests by
-    # Statement), for the release its SOFTWARE hive, else the host basis; then
+    # Statement), for the release its SOFTWARE hive, else the host basis; the
+    # name each other host basis gives; then
     # the clock, in its own words.
     param($HostFacts, $HostClock, $RoleTests)
     $lines = [System.Collections.Generic.List[object]]::new()
@@ -732,6 +737,10 @@ function Get-HostLine {
             }
             $value = (@($value.Replace("`n", '; ')) + $stated['Notes']) -join '; '
             $lines.Add((New-OverviewLine -Section 'Host' -Item $item -Value $value -RestsOn $restsOn))
+            if ($label -cne 'Host name') { continue }
+            foreach ($other in $HostFacts['OtherBases']) {
+                $lines.Add((New-OverviewLine -Section 'Host' -Item 'name, by another host basis' -Value $other['Name'].Replace("`n", '; ') -RestsOn $other['RestsOn']))
+            }
         }
     }
     if ($null -ne $HostClock) { $lines.Add((New-OverviewLine -Section 'Host' -Item 'clock' -Value $HostClock['Statement'] -RestsOn 'the event logs')) }
@@ -961,7 +970,7 @@ function Get-SearchedLine {
         & $add 'date window' 'none given' $null ''
     } else {
         $bounds, $asGiven = (Format-DateWindow -DateWindow $DateWindow) -split "`n"
-        & $add 'date window' $bounds $null $asGiven
+        & $add 'date window' $bounds $null (@($asGiven | ForEach-Object { $_.Trim() }) -join ' ')
         $applied = 'applied'
         if (-not $KnownUtc) { $applied = 'applied with the margin: its times are not known to be UTC' }
         foreach ($output in $EventLogOutputs) {
@@ -1038,10 +1047,10 @@ function Get-JoinLine {
     # Joins: a line a join rule that made a tie (-JoinRuleCounts: $Run's;
     # -JoinRules by Name), the records left apart by reason, what could not be
     # settled outside the join rules (-NotSettled: an ordered dictionary, what
-    # to how many, $null where nothing counts it), and the rows of
+    # to how many; no line for a 0), and the rows of
     # $ActionTraces not used since the host's release is not determined, or
     # (-ReleaseStated) is none of $ReadableReleases.
-    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled = $null)
+    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled)
     $lines = [System.Collections.Generic.List[object]]::new()
     foreach ($name in $JoinRuleCounts.Keys) {
         if ($JoinRuleCounts[$name] -eq 0) { continue }
@@ -1052,12 +1061,9 @@ function Get-JoinLine {
     $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     foreach ($pair in $PairsLeftApart) { $reasons[$pair['Why']] = 1 + $reasons[$pair['Why']] }
     foreach ($why in $reasons.Keys) { $lines.Add((New-OverviewLine -Section 'Joins' -Item 'records left apart' -Value $why -Count $reasons[$why])) }
-    if ($null -eq $NotSettled) {
-        $lines.Add((New-OverviewLine -Section 'Joins' -Item 'not settled: values taken from other actions, ends of logon sessions' -Value 'not counted by this release'))
-    } else {
-        foreach ($what in $NotSettled.Keys) {
-            $lines.Add((New-OverviewLine -Section 'Joins' -Item ('not settled: ' + $what) -Value 'an order or a distance that cannot be told' -Count $NotSettled[$what]))
-        }
+    foreach ($what in $NotSettled.Keys) {
+        if ($NotSettled[$what] -eq 0) { continue }
+        $lines.Add((New-OverviewLine -Section 'Joins' -Item ('not settled: ' + $what) -Value 'an order or a distance that cannot be told' -Count $NotSettled[$what]))
     }
     if ($TracesNotUsed -gt 0) {
         $why = 'not used: the host''s release was not determined'
@@ -1355,7 +1361,7 @@ function Invoke-OverviewOutput {
         'Indicators not tested' = Get-UntestedLine @untestedTables
         'Noise rules'           = Get-NoiseLine -NoiseRules $NoiseRules -NoiseCounts $Run.NoiseCounts -Folded $true
         'Joins'                 = Get-JoinLine -JoinRuleCounts $joinRuleCounts -JoinRules (Group-TableRow -Rows $JoinRules -Field 'Name') `
-            -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated
+            -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated -NotSettled $Run.NotSettled
         'Records'               = Get-RecordLine -RecordCounts $Run.RecordCounts
         'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false -Later $LaterKnowledge
         'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice

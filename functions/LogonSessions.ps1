@@ -146,6 +146,7 @@ function Get-LogonSession {
             -IdentifierValues $IdentifierValues -HostClock $HostClock
         for ($i = 0; $i -lt $logons.Count; $i++) {
             if ($null -ne $paired['Partners'][$i]) { $logons[$i]['End'] = $paired['Partners'][$i][0] }
+            else { $logons[$i]['EndNotTold'] = $paired['Undetermined'][$i] }
         }
         # A 4647 ends both sessions of a linked pair, a 4634 the one it names.
         foreach ($session in $logons) {
@@ -170,6 +171,7 @@ function Get-LogonSession {
     $sessions.AddRange($logons)
     foreach ($session in $sessions) {
         if ($null -eq $session['End']) { continue }
+        $session['EndNotTold'] = $false
         $session['EndTicks'] = $session['End']['OrderTicks']
         $session['EndKnown'] = ($session['EndTicks'] -ge 0)
     }
@@ -179,7 +181,8 @@ function Get-LogonSession {
 function Invoke-LogonSession {
     # Keeps the logon sessions in $Run.LogonSessions. A logon outside the date
     # window has no row in the timeline: one is made of it and its hosts named,
-    # for its session alone, so it is never written or counted.
+    # for its session alone, so it is never written or counted. The sessions
+    # whose end cannot be told are counted in $Run.NotSettled and in run.log.
     param([hashtable]$Run)
     if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['SpanOccurrences']) { return }
     $outside = [System.Collections.Generic.List[object]]::new()
@@ -224,6 +227,10 @@ function Invoke-LogonSession {
     $Run.LogonSessions = Get-LogonSession -Records $Run['RecordsByKind'] -Occurrences $Run['SpanOccurrences'] `
         -LogonRows $logonRows -IdentifierValues (Group-TableRow -Rows $IdentifierValues -Field 'Identifier') `
         -HostClock $Run['HostClock']
+    $notToldCount = 0
+    foreach ($session in $Run.LogonSessions) { if ($session['EndNotTold']) { $notToldCount++ } }
+    $Run.NotSettled['ends of logon sessions'] = $notToldCount
+    if ($notToldCount -gt 0) { Write-RunLogField 'Logon ends' ('not settled: {0}' -f $notToldCount) }
 }
 
 # Stage 2: 2-logon-sessions/accounts
@@ -315,7 +322,8 @@ function Get-RowAccount {
     # another host. An account whose part in the action is not held names
     # nobody. A scheduled task's run is whose its creation or last change was
     # (Find-TaskChange), never an account of the run's own records; none,
-    # where the input shows no such change. None too, where every kind of
+    # where the input shows no such change or its order with the run cannot be
+    # told, each with its own note. None too, where every kind of
     # action of the row is in -NotDeterminedActions, by the nearest broader
     # one's note, and no record names who acted. Pure.
     param([hashtable]$Row, $AttributionFields, $BroaderActions, $NotDeterminedActions, $FieldRoles, $SpecialValues)
@@ -382,6 +390,7 @@ function Get-RowAccount {
     }
     if (-not $isLeftOpen) { return New-AccountAnswer -Basis 'not determined' -Note $notDetermined }
     if ($isTaskRun -and -not $taskChangeShown) {
+        if ($Row['TaskChangeNotTold']) { return New-AccountAnswer -Basis 'not determined' -Note 'the order of the run and the task''s changes cannot be told' }
         return New-AccountAnswer -Basis 'not determined' -Note 'the input does not show when the task was created or last changed'
     }
     if ($Row['ExaminedSide'] -ceq 'destination') {

@@ -72,6 +72,21 @@ function Get-PairingKey {
     return ,$keys
 }
 
+function Get-NothingValue {
+    # The values of an identifier that tie nothing, as written and as numbers:
+    # a HashSet[string], empty where none are held. Pure.
+    param([string]$Identifier, $IdentifierValues)
+    $values = [System.Collections.Generic.HashSet[string]]::new()
+    if ($IdentifierValues.ContainsKey($Identifier)) {
+        foreach ($row in $IdentifierValues[$Identifier]) {
+            $null = $values.Add($row['Value'])
+            $number = ConvertTo-ComparedValue -Value $row['Value'] -Compare 'number'
+            if ($null -ne $number) { $null = $values.Add($number) }
+        }
+    }
+    return ,$values
+}
+
 function Get-PairingPlace {
     # The places of one time of each of -Records: object[] of long[], $null
     # for a time with no place, which nothing is ordered against. Pure.
@@ -189,14 +204,7 @@ function Find-PairedRecord {
         }
         $splits = $HostClock['Splits'][$Rule['NotAcross']]
     }
-    $nothingValues = [System.Collections.Generic.HashSet[string]]::new()
-    if ($IdentifierValues.ContainsKey($Rule['Identifier'])) {
-        foreach ($row in $IdentifierValues[$Rule['Identifier']]) {
-            $null = $nothingValues.Add($row['Value'])
-            $number = ConvertTo-ComparedValue -Value $row['Value'] -Compare 'number'
-            if ($null -ne $number) { $null = $nothingValues.Add($number) }
-        }
-    }
+    $nothingValues = Get-NothingValue -Identifier $Rule['Identifier'] -IdentifierValues $IdentifierValues
 
     $seedKeys = Get-PairingKey -Records $Seeds -Field $Rule[$SeedSide + 'Field'] -Rule $Rule -NothingValues $nothingValues
     $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock
@@ -331,8 +339,8 @@ function Group-ActionRecord {
     # The occurrences of one kind of action, by OrderTicks, with what tied
     # them: @{ Occurrences; RuleCounts; Undetermined; Ambiguous }. The kinds
     # of record seed in the action's seed order. For each:
-    #   1. Each of its records not yet in an occurrence starts one; two that
-    #      an identifier ties are one, the earlier its seed.
+    #   1. Each of its records not yet in an occurrence starts one; those that
+    #      an identifier ties are one, the earliest its seed.
     #   2. A rule by time or shared values ties to the seed alone, one record
     #      of each kind at most.
     #   3. A rule by an identifier ties to any member, until none adds more.
@@ -391,7 +399,7 @@ function Group-ActionRecord {
             if (-not $joining['OccurrenceOf'].ContainsKey($record['Id'])) { $members.Add($record) }
         }
         if ($members.Count -eq 0) { continue }
-        $pairs = Find-SeedPair -Seeds $members -RecordKind $trace['RecordKind'] -Rules $identifierRules -Joining $joining
+        $ties = Find-SeedTie -Seeds $members -RecordKind $trace['RecordKind'] -Rules $identifierRules -Joining $joining
         $seeds = [System.Collections.Generic.List[object]]::new()
         foreach ($record in $members) {
             if ($joining['OccurrenceOf'].ContainsKey($record['Id'])) { continue }
@@ -399,9 +407,11 @@ function Group-ActionRecord {
             $joining['OccurrenceOf'][$record['Id']] = $occurrence
             $occurrences.Add($occurrence)
             $seeds.Add($record)
-            if ($pairs.ContainsKey($record['Id'])) {
-                $pair = $pairs[$record['Id']]
-                Add-OccurrenceRecord -Occurrence $occurrence -Record $pair['Record'] -Rule $pair['Rule'] -Joining $joining
+            if ($ties.ContainsKey($record['Id'])) {
+                $tie = $ties[$record['Id']]
+                foreach ($other in $tie['Records']) {
+                    if ($other['Id'] -ne $record['Id']) { Add-OccurrenceRecord -Occurrence $occurrence -Record $other -Rule $tie['Rule'] -Joining $joining }
+                }
             }
         }
         $claims = Find-JoinClaim -Members $seeds -Rules $seedRules -Joining $joining
@@ -427,15 +437,29 @@ function Group-ActionRecord {
     }
 }
 
-function Find-SeedPair {
-    # The records of one kind that an identifier ties to each other, such as
-    # a linked pair of logons: a Dictionary[int, object], a record's Id to
-    # @{ Record; Rule }, there for both. A tie only where each is the other's
-    # nearest, so that it is the same whichever seeds.
+function Find-SeedTie {
+    # The records of one kind that an identifier ties to each other: a
+    # Dictionary[int, object], a record's Id to @{ Records; Rule }, there for
+    # each of them. Two fields, such as a linked pair of logons: a tie only
+    # where each is the other's nearest, so that it is the same whichever
+    # seeds. One field compared with itself, at any distance and in any order,
+    # such as a report's ID: every record of the same value, in -Seeds' order.
     param($Seeds, [string]$RecordKind, $Rules, [hashtable]$Joining)
-    $pairs = [System.Collections.Generic.Dictionary[int, object]]::new()
+    $ties = [System.Collections.Generic.Dictionary[int, object]]::new()
     foreach ($rule in $Rules) {
         if ($rule['LeftKind'] -cne $RecordKind -or $rule['RightKind'] -cne $RecordKind) { continue }
+        if ($rule['LeftField'] -ceq $rule['RightField'] -and $rule['Choice'] -ceq 'every' -and $rule['Order'] -ceq 'any' -and $rule['WindowSeconds'] -eq -1) {
+            $nothingValues = Get-NothingValue -Identifier $rule['Identifier'] -IdentifierValues $Joining['IdentifierValues']
+            $keys = Get-PairingKey -Records $Seeds -Field $rule['LeftField'] -Rule $rule -NothingValues $nothingValues
+            $tieOf = [System.Collections.Generic.Dictionary[string, object]]::new()
+            for ($i = 0; $i -lt $Seeds.Count; $i++) {
+                if ($null -eq $keys[$i]) { continue }
+                if (-not $tieOf.ContainsKey($keys[$i])) { $tieOf[$keys[$i]] = @{ Records = [System.Collections.Generic.List[object]]::new(); Rule = $rule } }
+                $tieOf[$keys[$i]]['Records'].Add($Seeds[$i])
+                $ties[$Seeds[$i]['Id']] = $tieOf[$keys[$i]]
+            }
+            continue
+        }
         $partners = Find-NearestPartner -Askers $Seeds -Candidates $Seeds -Rule $rule -AskerSide 'left' -Joining $Joining
         $partnerOf = [System.Collections.Generic.Dictionary[int, object]]::new()
         for ($i = 0; $i -lt $Seeds.Count; $i++) {
@@ -444,11 +468,11 @@ function Find-SeedPair {
         foreach ($id in $partnerOf.Keys) {
             $partner = $partnerOf[$id]
             if ($partnerOf.ContainsKey($partner['Id']) -and $partnerOf[$partner['Id']]['Id'] -eq $id) {
-                $pairs[$id] = @{ Record = $partner; Rule = $rule }
+                $ties[$id] = @{ Records = @($partner); Rule = $rule }
             }
         }
     }
-    return $pairs
+    return $ties
 }
 
 function Find-JoinClaim {

@@ -118,6 +118,10 @@ cannot be filled says so. The rule itself is unchanged.
     fails as any other file does. (Amended 2026-12-16,
     ADR 0009: a file the tool reported damaged, and read in part or not
     at all, was WARN.)
+  - WARN too where the file of a long value (ADR 0011) could not be
+    written, or at the run's end is gone, cannot be read or has another
+    length: the value is still in the tool output, and Warnings and the
+    run log name the file (added 2026-12-23).
   - FAIL on a processing error: a tool's run failed or its output
     could not be read; a file whose records the tool did not all write
     out, damage included, and a file a tool's error line names (amended
@@ -149,7 +153,8 @@ cannot be filled says so. The rule itself is unchanged.
   is WARN, FAIL when either fails. Exit codes: 0 PASS, 1 WARN, 2 FAIL,
   3 STOPPED (a fatal error, a write that fails for lack of space among
   them, naming the tool: amended 2026-12-12; an output of the analyser's
-  that cannot be written, whatever the cause: added 2026-12-23; Ctrl+C
+  that cannot be written, whatever the cause: added 2026-12-23, bar the
+  file of a long value, a WARN: amended 2026-12-23; Ctrl+C
   where it can be caught, or the loose
   fallback's index reaching its limit, which stops the run before
   analysis; every later check not run; a tool the input needs not

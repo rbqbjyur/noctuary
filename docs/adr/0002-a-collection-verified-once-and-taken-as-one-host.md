@@ -250,7 +250,9 @@ inside it, as the analyst's own retrieval.
   basis that differs goes in Warnings, naming each value and where it
   came from, and is never reconciled. 2.0.0 takes a SYSTEM hive alone
   as a host basis, and shows another one only where the host name it
-  gives differs; the rest is for a later release. In a Velociraptor
+  gives differs; from 2.1.0 each other one is shown with the name it
+  gives, in the overview and the run log (amended 2026-12-24), and the
+  collector's record and the zip's name are for a later release. In a Velociraptor
   collection the collector's record and, by default, the zip's name give
   the machine the collector ran on, which is the examined host only in a
   live collection, so neither is a host basis there (the knowledge base,

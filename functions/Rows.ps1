@@ -114,6 +114,8 @@ function New-Row {
         CrossReferences  = $NoObjects   # object[] of @{ Record; RecordKind; Via; Brings }: the records of other actions it
                                         # takes values from; Via string, Brings string[]; of a process's exit or start Label
                                         # string and Time (Get-RecordTime's form) too
+        TaskChangeNotTold = $false      # bool: a change of the row's task may have come before it, which was the last not told; read
+                                        # of a task's run alone
         # By 2-host:
         ExaminedSide     = ''           # string: 'source' or 'destination'; '' where the action does not cross hosts
         OtherSide        = ''           # string: the other host as Host gives it, '?' where not named, '' where ExaminedSide is ''
@@ -207,6 +209,7 @@ function New-LogonSession {
         EndTicks   = [long]-1  # long: End's place; -1 where not EndKnown
         StartKnown = $false    # bool
         EndKnown   = $false    # bool
+        EndNotTold = $false    # bool: the input holds an end that may be its own, and which one or whether it came after the logon cannot be told
     }
 }
 
@@ -228,6 +231,7 @@ function New-HostSpan {
         EndBecause   = ''
         StartKnown   = $false    # bool: whether the end is recorded; where not, its row gets a caveat
         EndKnown     = $false
+        EndNotTold   = $false    # bool: whether its logon session may have ended before the host's stop, or the input's end, that closed it
         StartOutside = $false    # bool: whether StartRecord, or EndRecord, is outside the date window
         EndOutside   = $false
         StartRecord  = $null     # hashtable or $null: the event record behind Start, the one its time is of; $null where Start is
@@ -879,6 +883,7 @@ function Add-DataPart {
         } catch [System.Text.RegularExpressions.RegexMatchTimeoutException] { return }
         foreach ($name in [regex]::new($Parts['Pattern']).GetGroupNames()) {
             if ($name -ceq '0') { continue }
+            if (-not $match.Groups[$name].Success -and -not $other.Groups[$name].Success) { continue }
             if ($match.Groups[$name].Value -cne $other.Groups[$name].Value) { return }
             $found.Add(@($name, $match.Groups[$name].Value))
         }
