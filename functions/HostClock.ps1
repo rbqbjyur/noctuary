@@ -482,7 +482,9 @@ function Get-BootSpan {
 function Invoke-HostClock {
     # Reads the host's clock from the records, gives each its place and its
     # boot span, and puts each kind's records in the clock's order: by place,
-    # then file, in the order the files were read, then record number.
+    # then file, in the order the files were read, then record number. The boots
+    # are those of the current System log and none reaches back over an upgrade:
+    # a record below Windows.old is in no span, whatever its time.
     param([hashtable]$Run)
     $byKind = $Run['RecordsByKind']
     if ($null -eq $byKind) { $byKind = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]' }
@@ -532,6 +534,7 @@ function Invoke-HostClock {
         }
         $record['OrderTicks'] = $place
         $record['BootSpan'] = $span
+        if ($record['Installation'] -ceq 'previous') { $record['BootSpan'] = -1 }
         foreach ($kind in $record['Kinds']) { $byKind[$kind].Add($record) }
     }
     # A record with several places is in a span only where all are in it.
