@@ -58,6 +58,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   long value's file is a link to it.
 
 ### Changed
+- A missing tool is told, and in a prompted run asked about, before a zip is
+  hashed for the intake check, no longer after it. An input that holds no file
+  noctuary reads stops the run before the hash too, so that such a zip is
+  STOPPED (exit code 3) without being checked against its reference hash.
 - `-O` alone is no longer enough for `-OutputPath`, since `-Ods` begins with it
   too.
 - noctuary is several files in one folder. `noctuary.ps1` is still the one to
