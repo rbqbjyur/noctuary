@@ -192,10 +192,15 @@ cannot be filled says so. The rule itself is unchanged.
     (amended 2026-12-23: it said so of every collection's manifest;
     2.0.0 quotes no outcome from a Velociraptor collection's); in-scope
     artefacts the release does not read are listed as "not read by this
-    release" (added 2026-12-23: 2.0.0 gives one overview line so marked,
-    with the number of other files in the input, those not read for a
-    reason of their own listed apart, and names no artefact; the list is
-    for a later release). An input that holds nothing of `Windows.old` has
+    release", a line in the overview for each kind the input holds, with the
+    Eric Zimmerman tool that reads it and the number of its files (amended
+    2026-12-24: 2.0.0 only counted them, among the other files in the input).
+    The kinds are those of the tools the release does not run. ShellBags lie
+    in user hives the release reads for other keys: their line counts those
+    hives, and does not say that one holds any. The other files not read are
+    one count: an event log with none of the analyser's events, a hive it does
+    not read (SAM among them, though in scope), and what none of these tools
+    reads; those not read for a reason of their own are listed apart. An input that holds nothing of `Windows.old` has
     one line for that, not one for each kind of file (added 2026-12-24).
     Each kind of file the input does hold has a line in the overview with
     the number read, those that failed and those not read (added

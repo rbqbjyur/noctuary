@@ -918,9 +918,9 @@ function Get-SearchedLine {
     # -FileOutcomes and -LogsWithNoHive: $Run's; -LogSpans: Get-EventLogSpan's,
     # -EachLog as Get-LogSpanLine has it; -KindsWithNone: Get-KindWithNone's;
     # -HostRelease: the host release's Data ($Run.HostFacts), $null where not
-    # known.
+    # known; -KindsNotRead: Get-KindNotRead's.
     param($IntakeCheck, $Intake, $FilesToRead, $LogsWithNoHive, $CollectorFiles, $Rules, $CollectorOutcomes, $EventLogOutputs, $HiveReadings, $FileOutcomes,
-        [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone, $HostRelease)
+        [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone, $HostRelease, $KindsNotRead)
     $lines = [System.Collections.Generic.List[object]]::new()
     $add = {
         param([string]$Item, [string]$Value, $Count, [string]$RestsOn, $Keys)
@@ -1045,12 +1045,16 @@ function Get-SearchedLine {
     }
     if ($windowsOldPlaceMissing) { & $add 'Windows.old' 'not in the input' $null '' }
 
+    foreach ($kind in $KindsNotRead) { & $add $kind['Kind'] ('not read by this release; ' + $kind['Tool'] + ' reads them') $kind['Count'] '' }
+
     $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     if ($null -ne $Intake) {
         $others = $Intake['Files'].Count
         foreach ($file in $LogsWithNoHive) { $others-- }
         foreach ($file in $FilesToRead) { $others -= 1 + [int]($null -ne $file['Index']) }
         foreach ($file in $CollectorFiles) { if ($null -ne $file) { $others-- } }
+        # A user hive is a file read: its ShellBags are not a file of their own.
+        foreach ($kind in $KindsNotRead) { if (-not $kind['InHivesRead']) { $others -= $kind['Count'] + $kind['IndexCount'] } }
         if ($others -gt 0) { & $add 'other files in the input' 'not read by this release' $others '' }
         foreach ($file in $Intake['NotRead']) { $reasons[$file['Reason']] = 1 + $reasons[$file['Reason']] }
     }
@@ -1375,7 +1379,7 @@ function Invoke-OverviewOutput {
         CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)
         KindsWithNone = (Get-KindWithNone -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
                 -IndicatorTests $IndicatorTests -Least $MainKindIndicators -OtherRecordKinds $OtherRecordKinds)
-        HostRelease = $null
+        HostRelease = $null; KindsNotRead = $Run.KindsNotRead
     }
     if ($null -ne $Run.HostFacts) { $searched['HostRelease'] = $Run.HostFacts['Facts']['Host release']['Data'] }
     $untestedTables = @{

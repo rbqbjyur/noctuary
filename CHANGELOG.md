@@ -135,6 +135,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The overview counts the Prefetch files, SRUM databases, Amcache hives and
   RecentFileCache files read, a line for each of these the input holds, as it does
   event logs and registry hives, with those that failed and those not read.
+- The overview names what the input holds that this release does not read and
+  another Eric Zimmerman tool does, a line for each kind with that tool and the
+  number of files: shortcut files, Jump Lists, ShellBags, Recycle Bin `$I` files,
+  NTFS files such as `$MFT` and `$J`, browser history, Windows Timeline and User
+  Access Logging databases. The line for ShellBags counts the user hives, whether
+  or not one holds any. These files are no longer among `other files in the input`.
 - `run.log` and the Processing check count records read, no longer event records
   alone: the run times of Prefetch files and the values of BAM are among them. The
   overview's kinds of record with none read name those that are no event's too.
