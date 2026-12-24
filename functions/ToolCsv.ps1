@@ -55,7 +55,9 @@ function Read-ToolCsv {
     #              included; $null for none, and then no row is read
     # A record with another number of fields, or with a time of another form,
     # is left out and the rest read. A last record with no line end is left
-    # out: the file may be cut there.
+    # out: the file may be cut there. The file is held in memory whole, so
+    # that a record costs a few steps and not some for each character; and
+    # each text of a time column is held to its form once.
     param([string]$Path, [object[]]$Forms)
     $rows = New-Object 'System.Collections.Generic.List[object]'
     $problems = New-Object 'System.Collections.Generic.List[string]'
@@ -63,48 +65,95 @@ function Read-ToolCsv {
     # $false: a file is never taken for UTF-16 or UTF-32 by its first bytes.
     $reader = New-Object System.IO.StreamReader -ArgumentList (ConvertTo-ExtendedLengthPath $Path), ([System.Text.Encoding]::UTF8), $false
     try {
-        $header = Read-CsvRecord -Reader $reader -Line 1
-        if ($null -eq $header) {
-            $problems.Add('it is empty')
-        } elseif ($null -ne $header.Problem) {
-            $problems.Add($header.Problem)
-        } else {
-            foreach ($candidate in $Forms) {
-                if ([System.Linq.Enumerable]::SequenceEqual([string[]]$header.Fields, [string[]]$candidate['Header'])) { $form = $candidate; break }
-            }
-            if ($null -eq $form) { $problems.Add('its header is not the one tested') }
-            elseif (-not $header.Ended) { $problems.Add('its last line has no line end') }
-        }
-
-        if ($problems.Count -eq 0) {
-            $columns = $form['Keep']
-            $places = @(foreach ($column in $columns) { [Array]::IndexOf($form['Header'], $column) })
-            if ($places -contains -1) { throw ('$ToolCsvForms: a column of Keep is not in the Header of {0} {1}' -f $form['Tool'], $form['Table']) }
-            $timeColumns = @($columns | Where-Object { $form['Times'].ContainsKey($_) })
-            $record = Read-CsvRecord -Reader $reader -Line $header.NextLine
-            while ($null -ne $record) {
-                if ($null -ne $record.Problem) { $problems.Add($record.Problem); break }
-                if (-not $record.Ended) { $problems.Add('its last line has no line end'); break }
-                $problem = $null
-                if ($record.Fields.Count -ne $form['Header'].Count) {
-                    $problem = '{0} fields, not {1}' -f (Format-Count $record.Fields.Count), (Format-Count $form['Header'].Count)
-                } else {
-                    $values = @{}
-                    for ($i = 0; $i -lt $columns.Count; $i++) { $values[$columns[$i]] = $record.Fields[$places[$i]] }
-                    foreach ($column in $timeColumns) {
-                        $time = Get-ToolTime -Text $values[$column] -Form $form['Times'][$column] -NoTime $form['NoTime']
-                        if ($null -ne $time.Problem) { $problem = 'its {0} is {1}' -f $column, $time.Problem; break }
-                    }
-                }
-                if ($null -eq $problem) { $rows.Add(@{ Line = $record.Line; Values = $values }) }
-                else { $problems.Add(('line {0}: {1}' -f (Format-Count $record.Line), $problem)) }
-                $record = Read-CsvRecord -Reader $reader -Line $record.NextLine
-            }
-        }
+        $text = $reader.ReadToEnd()
     } finally {
         $reader.Dispose()
     }
+    $header = Read-CsvTextRecord -Text $text -Position 0 -Line 1
+    if ($null -eq $header) {
+        $problems.Add('it is empty')
+    } elseif ($null -ne $header.Problem) {
+        $problems.Add($header.Problem)
+    } else {
+        foreach ($candidate in $Forms) {
+            if ([System.Linq.Enumerable]::SequenceEqual([string[]]$header.Fields, [string[]]$candidate['Header'])) { $form = $candidate; break }
+        }
+        if ($null -eq $form) { $problems.Add('its header is not the one tested') }
+        elseif (-not $header.Ended) { $problems.Add('its last line has no line end') }
+    }
+
+    if ($problems.Count -eq 0) {
+        $columns = $form['Keep']
+        $places = @(foreach ($column in $columns) { [Array]::IndexOf($form['Header'], $column) })
+        if ($places -contains -1) { throw ('$ToolCsvForms: a column of Keep is not in the Header of {0} {1}' -f $form['Tool'], $form['Table']) }
+        $timeProblems = @{}   # each time column to its texts met so far, each to its problem, $null for none
+        foreach ($column in $columns) {
+            if ($form['Times'].ContainsKey($column)) { $timeProblems[$column] = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal) }
+        }
+        $timeColumns = @($columns | Where-Object { $timeProblems.ContainsKey($_) })
+        $fieldCount = $form['Header'].Count
+        $record = Read-CsvTextRecord -Text $text -Position $header.NextPosition -Line $header.NextLine
+        while ($null -ne $record) {
+            if ($null -ne $record.Problem) { $problems.Add($record.Problem); break }
+            if (-not $record.Ended) { $problems.Add('its last line has no line end'); break }
+            $problem = $null
+            $fields = $record.Fields
+            if ($fields.Count -ne $fieldCount) {
+                $problem = '{0} fields, not {1}' -f (Format-Count $fields.Count), (Format-Count $fieldCount)
+            } else {
+                $values = @{}
+                for ($i = 0; $i -lt $columns.Count; $i++) { $values[$columns[$i]] = $fields[$places[$i]] }
+                foreach ($column in $timeColumns) {
+                    $timeText = $values[$column]
+                    if (-not $timeProblems[$column].ContainsKey($timeText)) {
+                        $timeProblems[$column][$timeText] = (Get-ToolTime -Text $timeText -Form $form['Times'][$column] -NoTime $form['NoTime']).Problem
+                    }
+                    $timeProblem = $timeProblems[$column][$timeText]
+                    if ($null -ne $timeProblem) { $problem = 'its {0} is {1}' -f $column, $timeProblem; break }
+                }
+            }
+            if ($null -eq $problem) { $rows.Add(@{ Line = $record.Line; Values = $values }) }
+            else { $problems.Add(('line {0}: {1}' -f (Format-Count $record.Line), $problem)) }
+            $record = Read-CsvTextRecord -Text $text -Position $record.NextPosition -Line $record.NextLine
+        }
+    }
     return @{ Rows = $rows.ToArray(); Problems = $problems.ToArray(); Form = $form }
+}
+
+function Read-CsvTextRecord {
+    # Read-CsvRecord's result for the record of -Text that begins at -Position,
+    # with NextPosition, where the next one begins. A line with no quote is its
+    # fields and nothing else, so it is split at its commas, which takes a
+    # fraction of the time. Any other record goes to Read-CsvRecord, cut out
+    # at the first line end with an even number of quotes before it: it is
+    # inside quotes after an odd number, so it ends there or is no CSV sooner.
+    param([string]$Text, [int]$Position, [long]$Line)
+    if ($Position -ge $Text.Length) { return $null }
+    $lineFeed = [char]10; $carriageReturn = [char]13; $quote = [char]34
+    $end = $Text.IndexOf($lineFeed, $Position)
+    $ended = $end -ge 0
+    if (-not $ended) { $end = $Text.Length }
+    if ($Text.IndexOf($quote, $Position, $end - $Position) -lt 0) {
+        $length = $end - $Position
+        if ($ended -and $length -gt 0 -and $Text[$end - 1] -eq $carriageReturn) { $length-- }
+        $nextLine = $Line
+        if ($ended) { $nextLine++ }
+        return @{ Fields = $Text.Substring($Position, $length).Split(','); Line = $Line; NextLine = $nextLine; Ended = $ended; Problem = $null; NextPosition = $end + 1 }
+    }
+    $lineStart = $Position
+    $quotes = 0
+    while ($true) {
+        $partOfLine = $Text.Substring($lineStart, $end - $lineStart)
+        $quotes += $partOfLine.Length - $partOfLine.Replace('"', '').Length
+        if ($quotes % 2 -eq 0 -or $end -eq $Text.Length) { break }
+        $lineStart = $end + 1
+        $end = $Text.IndexOf($lineFeed, $lineStart)
+        if ($end -lt 0) { $end = $Text.Length }
+    }
+    $next = [Math]::Min($end + 1, $Text.Length)
+    $record = Read-CsvRecord -Reader (New-Object System.IO.StringReader -ArgumentList $Text.Substring($Position, $next - $Position)) -Line $Line
+    $record['NextPosition'] = $next
+    return $record
 }
 
 function Read-CsvRecord {

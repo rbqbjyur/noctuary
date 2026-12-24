@@ -91,7 +91,9 @@ cannot be filled says so. The rule itself is unchanged.
   counted, and its PASS says only that RECmd reported no damage; amended
   2026-12-24: the entries of a SYSTEM hive's ShimCache are, ADR 0009; a
   Prefetch file's records are not, and its PASS says that PECmd wrote it out
-  and reported no error in it, and that its end is there), every
+  and reported no error in it, and that its end is there; nor are a SRUM
+  database's rows, and its PASS says only that SrumECmd reported no row lost
+  of what the analyser reads), every
   event record its tools wrote is accounted for (in a row,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own
@@ -106,12 +108,14 @@ cannot be filled says so. The rule itself is unchanged.
     transaction logs, which are not in the input: a part read (amended
     2026-12-12, ADR 0009); so is one that program runs come from, where
     one of its logs is missing, empty or not applied in full (added
+    2026-12-24, ADR 0009); so is a SRUM database SrumECmd read without
+    its transaction logs, or from a copy it repaired without them (added
     2026-12-24, ADR 0009); and where a cut file is read, since the
     collection holds only a part of it: a part read too, named in
-    Warnings (added 2026-12-20, ADR 0002). Dirty hives and cut files are
-    the only things a collection lacks that are graded, and a cut file
-    whose records do not reconcile fails as any other file does. (Amended
-    2026-12-16,
+    Warnings (added 2026-12-20, ADR 0002). Dirty hives,
+    such SRUM databases and cut files are the only things a collection
+    lacks that are graded, and a cut file whose records do not reconcile
+    fails as any other file does. (Amended 2026-12-16,
     ADR 0009: a file the tool reported damaged, and read in part or not
     at all, was WARN.)
   - FAIL on a processing error: a tool's run failed or its output
@@ -121,7 +125,9 @@ cannot be filled says so. The rule itself is unchanged.
     only in part, and one whose end is lost, which PECmd reads with no
     error: a file that ends in zeros where a whole one holds data, or a
     line of PECmd's whose values from the lost part are empty or 0 (added
-    2026-12-24; one of zeros alone is not graded, below); a file the
+    2026-12-24; one of zeros alone is not graded, below); a SRUM database of
+    which SrumECmd lost rows the analyser reads, a row lost of any other
+    table grading nothing (added 2026-12-24, ADR 0009); a file the
     analyser could not read, extract or
     stage; a zip entry that fails its CRC-32 check, in a zip with no
     reference hash (it is not read, and the run goes on: amended

@@ -21,8 +21,9 @@
     against the SHA-256 in its collector's log (the zip's name with .log for
     .zip, in its folder), chooses the files it reads (event logs; the
     SYSTEM, SOFTWARE and SECURITY hives with their transaction logs;
-    Prefetch files; RecentFileCache.bcf), finds the tools those need and
-    records them, stages the files, and ends with an exit code.
+    Prefetch files; RecentFileCache.bcf; SRUDB.dat with the files beside
+    it), finds the tools those need and records them, stages the files, and
+    ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -52,9 +53,10 @@
     or loose files were read from beside the zip, FAIL on a mismatch.
     Processing: PASS where every record of each event log and every entry
     counted in a ShimCache was written out, RECmd reported no damage in a
-    hive and PECmd no error in a Prefetch file, whose end is there, and a
-    RecentFileCache file's checksum is right and each entry read, WARN where
-    a file was read in part or a tool gone without, FAIL otherwise; a
+    hive, PECmd no error in a Prefetch file, whose end is there, and
+    SrumECmd no row lost of the table noctuary reads of a SRUM database, and
+    a RecentFileCache file's checksum is right and each entry read, WARN
+    where a file was read in part or a tool gone without, FAIL otherwise; a
     Prefetch file of zeros alone is named in the Warnings and not graded. It
     says nothing of what the input lacks: the Warnings, before the result,
     name that, with each file or check that is no PASS. The console and
@@ -181,8 +183,9 @@
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
     A folder holding the tools (EvtxECmd, RECmd, PECmd,
-    RecentFileCacheParser, AppCompatCacheParser), each in the folder or in a
-    folder one or two levels down; used alone, in place of PATH.
+    RecentFileCacheParser, AppCompatCacheParser, SrumECmd), each in the
+    folder or in a folder one or two levels down; used alone, in place of
+    PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -380,6 +383,11 @@ $TableShapes = @{
     RecordUses = @{
         Form   = 'rows'
         Fields = @{ Tool = 'string'; Table = 'string'; Columns = 'string-list'; UsedFor = 'string' }
+    }
+    # Change t-srum
+    SrumTables = @{
+        Form   = 'rows'
+        Fields = @{ Name = 'string'; Id = 'string'; CountLine = 'string-or-null'; Read = 'boolean' }
     }
     # Change 1-recmd
     HiveKinds = @{
@@ -830,6 +838,7 @@ $TableShapes = @{
 # base at c8e0cc4f, inferred). LastBuild 7601 is Windows 7 and Server 2008 R2:
 # a clean install of a later release has no RecentFileCache.bcf (there,
 # inferred; its sources disagree on whether later servers come to have one).
+# SrumECmd's: at c8e0cc4f, inferred.
 $ToolTable = @(
     @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null
         PassCounted = 'event logs: {0}, each record they hold written out' }
@@ -841,6 +850,8 @@ $ToolTable = @(
         PassCounted = 'RecentFileCache files: {0}, their checksum right' }
     @{ Name = 'AppCompatCacheParser'; ProgramFile = 'AppCompatCacheParser.exe'; LibraryFile = 'AppCompatCacheParser.dll'; Reads = 'SYSTEM hives'; LastBuild = $null
         PassCounted = 'hives with a ShimCache: {0}, each entry noctuary counts written out' }
+    @{ Name = 'SrumECmd'; ProgramFile = 'SrumECmd.exe'; LibraryFile = 'SrumECmd.dll'; Reads = 'SRUM databases'; LastBuild = $null
+        PassCounted = 'SRUM databases: {0}, SrumECmd reported no row lost of the table noctuary reads' }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -1001,10 +1012,14 @@ $FileRoles = @(
         NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
     @{ Role = 'Prefetch file'; Artefact = 'a Prefetch file'; Called = 'Prefetch file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true }
     @{ Role = 'RecentFileCache file'; Artefact = 'a RecentFileCache file'; Called = 'RecentFileCache file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'SRUM database'; Artefact = 'a SRUM database'; Called = 'database'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'SRUM side file'; Artefact = 'a file beside a SRUM database'; Called = 'side file'; Main = 'SRUM database'; BesideBy = 'folder'
+        NoMain = 'no SRUDB.dat in its folder'; ReadByFolder = $false }
 )
 # The files a run reads: the event logs, the hives with their transaction
-# logs, the Prefetch files and the other tools' files. One row a role and
-# place; the first that matches a file is its rule:
+# logs, the SRUM databases with theirs, the Prefetch files and the other
+# tools' files. One row a role and place; the first that matches a file is
+# its rule:
 #   Role        - what the file is, as $FileRoles names it
 #   Tools       - the tools that read it, as $ToolTable names them; @() for a
 #                 side file, which its main file's tools read
@@ -1022,7 +1037,10 @@ $FileRoles = @(
 # SECURITY is read for the host facts alone, which a previous installation
 # gives none of. PECmd's -d takes *.pf (the knowledge base at c8e0cc4f,
 # inferred, its code). RecentFileCache.bcf's place, below Windows.old too:
-# the knowledge base at c8e0cc4f, inferred.
+# the knowledge base at c8e0cc4f, inferred. SRUM's (there, inferred):
+# SrumECmd takes from the database's folder each SRU*.log, .chk and .jrs;
+# SRUDB.jfm it does not open, and it is kept beside the database it belongs
+# to.
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd', 'AppCompatCacheParser'); HostFolder = 'Windows\System32\config'; NamePattern = '^SYSTEM$'; BelowWindowsOld = $true }
@@ -1032,6 +1050,8 @@ $FilesToReadRules = @(
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
     @{ Role = 'Prefetch file'; Tools = @('PECmd'); HostFolder = 'Windows\Prefetch'; NamePattern = '^.+\.pf$'; BelowWindowsOld = $true }
     @{ Role = 'RecentFileCache file'; Tools = @('RecentFileCacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^RecentFileCache\.bcf$'; BelowWindowsOld = $true }
+    @{ Role = 'SRUM database'; Tools = @('SrumECmd'); HostFolder = 'Windows\System32\SRU'; NamePattern = '^SRUDB\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'SRUM side file'; Tools = @(); HostFolder = 'Windows\System32\SRU'; NamePattern = '^(SRU.*\.(log|chk|jrs)|SRUDB\.jfm)$'; BelowWindowsOld = $true }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -1189,12 +1209,20 @@ $ToolOutputKeys = @(
 #                 (Join-HiveReading); @() where they are not
 # AppCompatCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0. The place
 # of an entry in its cache moves when one is added, so nothing is joined by it.
+# SrumECmd's (the knowledge base at c8e0cc4f: run, 2026.11.0): 1601 is an
+# EndTime of 0, 0001 a time that is no valid one, 1970 the time of a program
+# that has none, such as System (inferred, its code).
 $ToolCsvForms = @(
     @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; NamePattern = '_AppCompatCache\.csv$'
         Header = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'Duplicate', 'SourceFile', 'FromSlack')
         Keep = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack')
         Times = @{ LastModifiedTimeUTC = 'csv' }; NoTime = @()
         JoinBy = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack') }
+    @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; NamePattern = '^SrumECmd_AppTimelineProvider_Output\.csv$'
+        Header = @('Id', 'Timestamp', 'ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'SidType', 'Sid', 'UserName', 'UserId', 'AppId', 'EndTime', 'DurationMs'
+            'InFocusS', 'PsmForegroundS', 'UserInputS', 'KeyboardInputS', 'MouseInputS', 'DisplayRequiredS', 'AudioInS', 'AudioOutS')
+        Keep = @('ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'Sid', 'EndTime', 'DurationMs'); Times = @{ EndTime = 'csv'; ExeTimestamp = 'srum-exe' }
+        NoTime = @('0001-01-01T00:00:00.0000000', '1601-01-01T00:00:00.0000000', '01/01/1970 00:00:00 +00:00'); JoinBy = @() }
 )
 
 # What noctuary does with what a tool wrote, so that no filter of its own
@@ -1209,6 +1237,7 @@ $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'BAM'; Columns = @(); UsedFor = 'a program that was running' }
     @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
     @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Columns = @('ExeInfo', 'Sid', 'EndTime', 'DurationMs'); UsedFor = 'the account a run ran as' }
 )
 
 # Change t-recmd-system.
@@ -1698,6 +1727,11 @@ $ReadAloneNotDirty = 'read alone, the hive is not shown to be dirty, but its log
 # line in its JSON, and is judged by that; the first gives the reason.
 # RecentFileCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0, inferred;
 # the line of a file of zeros run.
+# SrumECmd's (the knowledge base at c8e0cc4f: its code, 2026.11.0, inferred;
+# most of them seen in runs): the lines that 'complete', 'count', 'loss',
+# 'number of problems', 'error' and 'export error' show are judged by
+# Get-SrumJudgement. That it has no administrator rights is no sign of a failed
+# read, nor of a whole one.
 $ToolConsoleLines = @(
     @{ Tool = 'PECmd'; Shows = 'a file not read'; Pattern = '^  (?<path>.+) ==> \((?<reason>.*)\)$'; Grade = 'none'; Text = $null }
     @{ Tool = 'PECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) Prefetch files$'; Grade = 'none'; Text = $null }
@@ -1723,6 +1757,48 @@ $ToolConsoleLines = @(
     @{ Tool = 'AppCompatCacheParser'; Shows = 'past the end'; Pattern = 'past the end of the data'; Grade = 'problem'; Text = $null }
     @{ Tool = 'AppCompatCacheParser'; Shows = 'no value'; Pattern = '^''AppCompatCache'' value not found for '; Grade = 'problem'; Text = $null }
     @{ Tool = 'AppCompatCacheParser'; Shows = 'an error'; Pattern = '^There was an error: '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'complete'; Pattern = '^Processing complete!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'count'; Pattern = '^(?<label>[A-Za-z ]+ count): +(?<rows>[0-9,]+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'loss'; Pattern = '^\t?(?<line>(?<table>SruDbIdMapTable|\{[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}\}(LT)?)[: ].*)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'number of problems'; Pattern = '^(?<problems>[0-9,]+) problem\(s\) found while reading the database '; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'error'; Pattern = '^Error processing file! Message:'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'export error'; Pattern = '^Error exporting ''(?<name>[^'']+)'' data!'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'not in the map'; Pattern = 'are not in SruDbIdMapTable'; Grade = 'logged'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'not replayed'; Pattern = 'could not be replayed'; Grade = 'part'; Text = 'read without its transaction logs' }
+    @{ Tool = 'SrumECmd'; Shows = 'id in use'; Pattern = '^Id [0-9,]+ in use from LT table\. Incrementing by [0-9,]+$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'repaired'; Pattern = 'a copy was repaired with esentutl /p'; Grade = 'part'; Text = 'read from a copy SrumECmd repaired without its logs' }
+    @{ Tool = 'SrumECmd'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'not there'; Pattern = '^File ''.*'' not found\. Exiting$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SrumECmd'; Shows = 'nothing on the database'; Grade = 'none'; Text = $null
+        Pattern = '^(SrumECmd version |Author: |https://|Command line: |Console log: |Processing ''.*''\.\.\.$|CSV output will be saved to |Processing completed in )' }
+)
+
+# Change t-srum.
+# The tables of a SRUM database SrumECmd writes, and the one all of them have
+# their accounts and programs from (the knowledge base at c8e0cc4f, inferred,
+# its code; run, 2026.11.0). One row a table:
+#   Name      - as in its CSV's name; a Table of $ToolCsvForms where it is read
+#   Id        - how a console line on a row or a table lost begins for it
+#   CountLine - the words before the colon of its row count's line; $null for
+#               the map, which has none
+#   Read      - whether noctuary reads its CSV: only where $RecordUses has a use
+#               for it. SrumECmd has no option to leave the others out
+# Of a program's account the application timeline alone tells, application
+# resource use least of all.
+$SrumTables = @(
+    @{ Name = 'AppTimelineProvider'; Id = '{5C8CF1C7-7257-4F13-B223-970EF5939312}'; CountLine = 'AppTimelineProvider count'; Read = $true }
+    @{ Name = 'AppResourceUseInfo'; Id = '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}'; CountLine = 'App Resource Usage count'; Read = $false }
+    # Its second table's lines, {...}LT, are taken by it too.
+    @{ Name = 'EnergyUsage'; Id = '{FEE4E14F-02A9-4550-B5CE-5FA2DA202E37}'; CountLine = 'Energy Usage count'; Read = $false }
+    @{ Name = 'vfuprov'; Id = '{7ACBBAA3-D029-4BE4-9A7A-0885927F1D8F}'; CountLine = 'vfuprov count'; Read = $false }
+    @{ Name = 'NetworkConnections'; Id = '{DD6636C4-8929-4683-974E-22C046A43763}'; CountLine = 'Network Connection count'; Read = $false }
+    @{ Name = 'NetworkUsages'; Id = '{973F5D5C-1D90-4944-BE8E-24B94231A174}'; CountLine = 'Network Usage count'; Read = $false }
+    @{ Name = 'PushNotifications'; Id = '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA86}'; CountLine = 'Push Notification count'; Read = $false }
+    @{ Name = 'ProcessorTime'; Id = '{DC3D3B50-BB90-5066-FA4E-A5F90DD8B677}'; CountLine = 'ProcessorTime count'; Read = $false }
+    @{ Name = 'SizeInBytes'; Id = '{841A7317-3805-518B-C2EA-AD224CB4AF84}'; CountLine = 'SizeInBytes count'; Read = $false }
+    @{ Name = 'TotalUsed'; Id = '{17F4D97B-F26A-5E79-3A82-90040A47D13D}'; CountLine = 'TotalUsed count'; Read = $false }
+    @{ Name = 'NetworkBytes'; Id = '{EEE2F477-0659-5C47-EF03-6D6BEFD441B3}'; CountLine = 'NetworkBytes count'; Read = $false }
+    @{ Name = 'SruDbIdMapTable'; Id = 'SruDbIdMapTable'; CountLine = $null; Read = $false }
 )
 
 # Change 1-host-facts.
@@ -5021,6 +5097,7 @@ try {
     Invoke-RunStep 'reading the ShimCaches' { Invoke-ShimCacheReading -Run $Run }
     Invoke-RunStep 'reading the Prefetch files' { Invoke-PrefetchReading -Run $Run }
     Invoke-RunStep 'reading the RecentFileCache files' { Invoke-RecentFileCacheReading -Run $Run }
+    Invoke-RunStep 'reading the SRUM databases' { Invoke-SrumReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }
     Invoke-RunStep 'judging the processing' { Invoke-ProcessingCheck -Run $Run }
     Invoke-RunStep 'stating the host facts' {

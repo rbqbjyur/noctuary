@@ -66,6 +66,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   is read with RecentFileCacheParser, which an input holding one now needs. No
   row shows its entries yet. Processing is FAIL where its checksum is not right
   or the tool could not read it whole.
+- SRUM databases (`SRUDB.dat`) are read with SrumECmd, those below `Windows.old`
+  too. No row shows anything of them yet. An input that holds one needs
+  SrumECmd, unless `-WithoutTool` names it. Processing is FAIL where SrumECmd
+  lost rows of a table noctuary reads, and WARN where it read the database
+  without its transaction logs.
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.

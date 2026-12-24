@@ -218,6 +218,19 @@ time on provenance alone.
   it passes only where RecentFileCacheParser wrote one record for it, found
   the checksum right and reported no entry it could not read; the tool's
   exit code 0 shows none of that (added 2026-12-24).
+  A SRUM database's rows are not counted either: the knowledge base
+  holds no number in it to check against. For one that passes, SrumECmd
+  reported no row lost of what the analyser reads, and no more is known.
+  The analyser reads the application timeline alone, so what SrumECmd
+  says it lost of another table is in the run log and grades nothing. A
+  row lost of the application timeline, or of the table that gives every
+  row its account and program (`SruDbIdMapTable`), fails the file, and
+  so does a console line on a loss that names no table known, a read
+  that did not finish, a missing CSV, or a CSV whose rows are not as
+  many as SrumECmd counts.
+  Its exit code is no sign: it is 0 also for a database read in part or
+  not opened (the knowledge base, inferred, at `c8e0cc4f`; added
+  2026-12-24).
   Outputs a tool wrote are read even where it exits 1, the failure put
   to its file, or, where one process read several event logs, to the
   run, naming the output (amended 2026-12-23: it said to its file in
@@ -271,6 +284,13 @@ time on provenance alone.
   they print of such a hive without it differs between an elevated run
   and one that is not; the part read is then "read from a dirty hive with
   no transaction log to apply" (added 2026-12-24).
+- **SRUM databases and their transaction logs.** SrumECmd works on a
+  copy of the database and replays the logs beside it into the copy.
+  Where it says that they could not be replayed, or that it repaired the
+  copy without them (`esentutl /p`), the database is a part read,
+  processing WARN. It says nothing of a missing log where the database
+  opens without one, and neither does the analyser. It is given no
+  SOFTWARE hive, whose names no row needs (added 2026-12-24).
 - **What a replay leaves out.** RECmd says that logs were applied also
   where one of the two is missing or gave no entry, and no line of its
   says that one is missing (the knowledge base at `c8e0cc4f`,
@@ -297,7 +317,8 @@ time on provenance alone.
   `c8e0cc4f`, inferred; added 2026-12-24).
 - **Previous installations.** SYSTEM and SOFTWARE below `Windows.old`
   are read too, for the timeline; the host facts come from the current
-  installation alone (added 2026-12-24).
+  installation alone (added 2026-12-24). A SRUM database there is read
+  too, by a process of its own (added 2026-12-24).
 - **The evidence.** No input is hashed again after a tool's run. No
   output path the run gives a tool may name a staged input or lie in a
   folder that holds one. No tool is started without its input option,
