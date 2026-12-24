@@ -27,11 +27,11 @@ function Read-RecentFileCacheOutput {
     } catch {
         return @{ Line = 1; Values = $null; Problem = ('it could not be read: {0}' -f (Get-ErrorMessage $_.Exception)) }
     }
-    $form = Get-ToolOutputForm -Tool 'RecentFileCacheParser' -Keys $ToolOutputKeys
+    $lineReader = New-ToolLineReader -Tool 'RecentFileCacheParser' -Keys $ToolOutputKeys
     $number = 0
     foreach ($line in $lines) {
         $number++
-        $read = ConvertFrom-ToolOutputLine -Line $line -Form $form
+        $read = ConvertFrom-ToolOutputLine -Line $line -LineReader $lineReader
         @{ Line = $number; Values = $read.Values; Problem = $read.Problem }
     }
 }

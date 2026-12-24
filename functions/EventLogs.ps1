@@ -26,7 +26,7 @@ function Invoke-EventLogReading {
         return
     }
     $eventsById = Get-EventToReadById -Events $EventsToRead
-    $form = Get-ToolOutputForm -Tool 'EvtxECmd' -Keys $ToolOutputKeys
+    $lineReader = New-ToolLineReader -Tool 'EvtxECmd' -Keys $ToolOutputKeys
     $programPath = $Run.Tools['EvtxECmd'].Path
     $mapsFolder = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($programPath), 'Maps')
     $outputFolder = [System.IO.Path]::Combine($Run.Folder, 'native\EvtxECmd')
@@ -60,7 +60,7 @@ function Invoke-EventLogReading {
         if ($null -ne $runProblem) { $output.Problems.Add($runProblem) }
         # Read whatever the process's end was (ADR 0009): what it wrote counts.
         try {
-            Read-EventLogOutput -Run $Run -Path $outputPath -Output $output -Form $form -EventsById $eventsById
+            Read-EventLogOutput -Run $Run -Path $outputPath -Output $output -LineReader $lineReader -EventsById $eventsById
         } catch {
             $output.Problems.Add(('not read past line {0}: {1}' -f (Format-Count $output.Lines), (Get-ErrorMessage $_.Exception)))
         }
@@ -190,7 +190,7 @@ function Read-EventLogOutput {
     # ReadPath exactly. Each line holds one JSON object, with no line break
     # inside it (inferred, 2026.11.0; 2026.12.0 as $ToolOutputKeys says); a
     # run that keeps no record writes the byte order mark alone (run).
-    param([hashtable]$Run, [string]$Path, [hashtable]$Output, [System.Collections.Generic.Dictionary[string, object]]$Form, [hashtable]$EventsById)
+    param([hashtable]$Run, [string]$Path, [hashtable]$Output, [hashtable]$LineReader, [hashtable]$EventsById)
     $extendedPath = ConvertTo-ExtendedLengthPath $Path
     if (-not [System.IO.File]::Exists($extendedPath)) { $Output.Problems.Add('the output file is missing'); return }
     if ((New-Object System.IO.FileInfo -ArgumentList $extendedPath).Length -eq 0) {
@@ -203,7 +203,7 @@ function Read-EventLogOutput {
     try {
         while ($null -ne ($line = $reader.ReadLine())) {
             $Output.Lines++
-            $read = ConvertFrom-ToolOutputLine -Line $line -Form $Form
+            $read = ConvertFrom-ToolOutputLine -Line $line -LineReader $LineReader
             if ($null -ne $read.Values) { $sourceFile = $read.Values['SourceFile'] } else { $sourceFile = Get-LineSourceFile -Line $line }
             if ($null -eq $sourceFile -and $Output.FileOutputs.Count -eq 1) { $sourceFile = $Output.FileOutputs[0].File.ReadPath }
             if ($null -eq $sourceFile -or -not $outputByPath.ContainsKey($sourceFile)) {
