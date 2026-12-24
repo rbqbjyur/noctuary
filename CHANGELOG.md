@@ -60,6 +60,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the caveat `parent name not recorded: indicators not tested`: the empty name is
   read as naming no parent (inferred), and the indicators are tested on it. An
   empty command line is still read as not recorded.
+- In a cut event log, the record the file is cut in no longer sets the first
+  time of the log's time span: where that record gave a false time, such as
+  1601-01-01, the overview showed the log as starting then. It is no longer
+  counted among the log's records either, and a channel that only it names no
+  longer keeps a loose System log from being taken as the host's own.
 
 ## 2.0.0 - 2026-12-23
 
