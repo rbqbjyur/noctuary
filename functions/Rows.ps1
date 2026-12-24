@@ -1380,9 +1380,12 @@ function Get-RowSource {
         # is partial on Server 2016 and 2025 Standard and on Windows 11 Pro
         # 21H2, 22H2 and 24H2, and none is held for 23H2, 25H2 or later
         # clients). A Prefetch file's is Windows\Prefetch, a hive's of the system
-        # Windows\System32\config (run). From index 1, the path's ':' on.
+        # Windows\System32\config (run), a SRUM database's
+        # Windows\System32\sru (run, on clients). From index 1, the path's
+        # ':' on.
         $usualFolder = ':\Windows\System32\winevt\logs\'
         if ($file['Role'] -ceq 'Prefetch file') { $usualFolder = ':\Windows\Prefetch\' }
+        elseif ($file['Role'] -ceq 'SRUM database') { $usualFolder = ':\Windows\System32\sru\' }
         elseif ($record['SourceKey']) { $usualFolder = ':\Windows\System32\config\' }
         if ($null -ne $path -and ($FileNames[$name] -ne 1 -or
                 -not [string]::Equals($path.Substring(1), $usualFolder + $name, [System.StringComparison]::OrdinalIgnoreCase))) {

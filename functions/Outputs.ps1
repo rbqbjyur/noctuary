@@ -356,6 +356,7 @@ function Invoke-TimelineOutput {
     $specialByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $fileNames = Get-FileNameCount -Files $Run.FilesToRead
     $sidTables = @{ NameOfSid = $Run.NameOfSid; LoneSidFields = (Get-LoneSidField -FieldRoles $FieldRoles -OtherRecordKinds $OtherRecordKinds) }
+    $null = $sidTables.LoneSidFields.Add($SrumUse['RecordKind'] + "`n" + $SrumUse['SidField'])
 
     # Run by Sort-TimelineRow and Write-RowOutput, which see these
     # variables: theirs must not take the same names.

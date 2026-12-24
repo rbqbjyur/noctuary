@@ -162,6 +162,19 @@ repeat on most rows and give the analyst nothing to act on.
   was running, never that it was started or exited, and never counts as a
   run. The account it ran as is in Details and in the row's descriptor; it
   is not put forward as the one that acted.
+- **The account from SRUM** (added 2026-12-24). A start that only Prefetch
+  shows does not say what account the program ran as. SRUM's application
+  timeline counts a program's use by account and period, and names the
+  program by its file name alone. The row takes the account from it only
+  where a period of that file name holds the start and every row of that
+  file name, in each SRUM database of the input, is of the same account;
+  the period by itself gave wrong accounts. So nothing is taken where a
+  SRUM database did not pass, since a row lost from it could be of another
+  account, nor from an account the OpenSSH server makes for a connection.
+  Details labels the value as coming from SRUM by file name only; it is
+  not put forward as the account that acted, and the run log counts the
+  starts that got none, by reason. A row of SRUM's is a cross-referenced
+  record: it makes no row of its own.
 - **A record that shows several actions** gives one row for each, each
   row with its own time. Which of a record's times mark an action is
   the knowledge base's. Two kinds of action a record shows of one
