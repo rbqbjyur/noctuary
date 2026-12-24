@@ -1577,6 +1577,7 @@ $NotDeterminedActions = @(
 # Windows' own accounts, by SID: a logon session of one opens no active window
 # (the owner, 2026-12-22), so none is put forward for what another record shows.
 # Never by name: that of an account that ends in $ can be a person's making.
+# A service's own account is one of them, the OpenSSH server's too.
 # Name, '' where it is not one account's: what Account gives for a record that
 # holds the SID alone, where no logon session names it.
 # Caveat: what a row dropped as noise by such a SID says of the knowledge it
@@ -1591,6 +1592,7 @@ $WindowsOwnSids = @(
     @{ Test = 'begins with'; Sid = 'S-1-5-83-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # a virtual machine's
     @{ Test = 'begins with'; Sid = 'S-1-5-90-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # DWM-n, the window manager's
     @{ Test = 'begins with'; Sid = 'S-1-5-96-'; Name = ''; Caveat = 'the kind of SID of UMFD-n is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # UMFD-n, the font driver host's
+    @{ Test = 'begins with'; Sid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Name = ''; Caveat = 'the kind of SID of the OpenSSH server''s own accounts is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # the OpenSSH server's, one a connection
 )
 
 # What rests on the knowledge base at a later commit than
@@ -2761,8 +2763,6 @@ $GapStatements = @(
        Statement = 'On Windows 11 24H2 and Windows Server 2025, a cleared log''s 1102 or 104 can be in a newer form that has not been seen: its row may not name the account that cleared the log.' }
     @{ Items = @(); Met = @('Security 4624', 'Security 4625')
        Statement = 'Whether an account is the host''s own or the domain''s is not told from its SID: of two accounts ending in -500, read the domain before the name.' }
-    @{ Items = @('sid-virtual-service'); Met = @('service logon of the OpenSSH server''s own account')
-       Statement = 'The account VIRTUAL USERS\sshd_<number> is the OpenSSH server''s own, one for each connection, and in ordinary use no person acts through it: a row put down to it as active at the time is not shown to be its doing. Where a process of that account is another program than the server''s own, someone may have acted through it.' }
     @{ Items = @('sid-all-services', 'sid-others-not-held', 'acc-sids-not-held'); Met = @('an account shown as its SID')
        Statement = 'Some well-known SIDs are not recognised: where the record gives no name, the row shows the SID alone.' }
     @{ Items = @('ses-fast-startup-logon-id', 'logon-id-across-fast-startup'); Met = @('host shut down for fast startup', 'host started from fast startup')

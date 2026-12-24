@@ -295,6 +295,9 @@ searching, not reading, so it takes no time on row heights or colour
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names
   one as acting, it is the attribution as any other (added 2026-12-22).
+  So it is with the OpenSSH server's own accounts, one a connection,
+  told by every part of their SID bar the last number, never by their
+  name or domain (added 2026-12-24).
   Nor is a computer's account, such as another host's, for the same
   reason. One is told by a record of the account made or changed as a
   computer's (Security 4741, 4742), or by a sign that is no proof: its

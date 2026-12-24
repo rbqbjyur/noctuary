@@ -1118,14 +1118,6 @@ $KnowledgeGaps = @(
         Gap     = 'How normal is read from the action, not the event; default: for the stage session'
     }
     @{
-        Item    = 'sid-virtual-service'
-        State   = 'holds'
-        Grade   = 'inferred'
-        Scope   = 'The kind and the pattern documented by Microsoft, reach Windows 11 24H2 and Server 2025; how the SID is generated research, reach Windows 10 21H2, Windows 11 21H2 and Server 2022. The OpenSSH account: its kind and name documented, its SID, tests and the leave-out inferred, client Windows 11 26H2 and 26H1, and Server 2025; its 4624 inferred, where Audit Logon (success) is on, Windows 11 25H2 and Server 2022'
-        RestsOn = 'knowledge base'
-        Gap     = 'The OpenSSH server''s per-connection account is not among the Windows-own SIDs the release leaves out; default: for the stage session'
-    }
-    @{
         Item    = 'sid-all-services'
         State   = 'not-held'
         Grade   = $null

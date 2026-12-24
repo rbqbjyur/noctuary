@@ -36,8 +36,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Details of a System 7045 begins with the service's path, and calls the name
   that record gives `Service display name`, no longer `Service name`.
 - A logon of the OpenSSH server's own account, `sshd_<number>`, is described as
-  one and no longer as any service's logon. The overview says what such an
-  account is where one logged on.
+  one and no longer as any service's logon.
 - The names that tell four kinds of record apart are compared in any letter case:
   `PSEXESVC.exe` in Security 4648, `rdpclip.exe` in Security 4688,
   `Zone.Identifier` in Sysmon 15, `BITS` and `TrustedInstaller` in System 7040.
@@ -54,6 +53,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   made two.
 - A process start recorded by both Sysmon and the Security log makes one row
   where Sysmon's record was written first. 2.0.0 made two.
+- A row whose records name no account is no longer put down to the OpenSSH
+  server's own account (`VIRTUAL USERS\sshd_<number>`) by active window: its
+  logon sessions open none, told by their SID.
 
 ## 2.0.0 - 2026-12-23
 
