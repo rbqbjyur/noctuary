@@ -67,7 +67,8 @@ function Get-RowExact {
     # that got in directly after refused ones alone; then Records, each place
     # in the tool output once, the row's own first.
     # -Details: Get-RowDetail's list, given in the cell's order
-    # (Format-DetailsCell); -Source: Get-RowSourceEntry's. Pure.
+    # (Format-DetailsCell), a long value's entry with its file and its length
+    # (Move-LongValue); -Source: Get-RowSourceEntry's. Pure.
     param([hashtable]$Row, [string]$Descriptor, $Details, [string[]]$Source, $HostFacts)
     # The sides, as Get-TimelineCell writes them.
     $name = $HostFacts['Name']
@@ -86,6 +87,7 @@ function Get-RowExact {
     foreach ($detail in $Details) {
         $value = $detail['Value']
         $entry = [ordered]@{ label = $detail['Label']; value = $value; record = $detail['RecordKind']; field = $detail['Field'] }
+        if ($detail.ContainsKey('File')) { $entry['file'] = $detail['File']; $entry['length'] = $detail['Length'] }
         if (-not $value.Contains("`n")) { $ordered.Add($entry); continue }
         # The line breaks that end a value add no line.
         $lineCount = ($value -creplace '(\r?\n)+\z', '').Split("`n").Length

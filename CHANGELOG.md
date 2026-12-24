@@ -118,8 +118,35 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.
+- A value of Details over 1,000 characters, such as a script block, goes to a
+  text file of its own in the run folder's `values\`. In every form of the
+  outputs the field gives its length and the file's name instead. Before, the
+  cell held it whole, past what LibreOffice Calc shows of one.
+- The run reads those files again at its end. One that is gone or cannot be
+  read, as an antivirus product may block or remove a script, makes Processing
+  a WARN, named in Warnings and `run.log`.
+- The warning on rows whose time is of unknown zone names each file they were read
+  from, with its number of rows.
+- Where the input holds a SYSTEM hive beside the one the host's name is taken
+  from (one beside a collection, say), the overview and `run.log` show it and the
+  name it gives. 2.0.0 showed it only where that name differs.
 
 ### Fixed
+- Where the input holds a change of a scheduled task whose order with the task's
+  run cannot be told, the run's `not determined` says so. 2.0.0 said that the
+  input does not show when the task was created or last changed.
+- The date window's bounds as given stand on a line each, in the header, at the
+  prompt and in `run.log`, and no longer pass the console's 80 columns.
+- The console says `1 row`, no longer `1 rows`.
+- The overview and `run.log` count the values taken from other actions, the
+  processes' creators and the ends of logon sessions that could not be told.
+  2.0.0 said that they were not counted.
+- An active window whose logoff is in the input, but not whether it came after
+  the logon, says that its end cannot be told. 2.0.0 said that its end is not
+  recorded, or nothing where the host was shut down later.
+- The records of one Windows Error Reporting report make one row, at the time of
+  the first. The report's ID is taken from a record whose values have no names
+  too, and stands in Details. 2.0.0 made a row for each record.
 - The 11 indicators on a Windows process started by an unexpected parent, such as
   `svchost.exe` by another than `services.exe`, no longer match where Sysmon did
   not record the parent's name: `ParentImage` is `-`, `?` in older logs, or empty.

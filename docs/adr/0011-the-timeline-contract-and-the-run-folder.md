@@ -87,6 +87,13 @@ A line break inside a cell:
   picture.
 - Real breaks, inside Details only.
 
+A value of Details too long for a cell, such as a script block (added
+2026-12-23):
+
+- Whole in the cell, whatever its length.
+- Cut in the cell, the rest in the tool output alone.
+- Whole in a text file of its own, which the cell names.
+
 A form for agents:
 
 - CSV only.
@@ -190,7 +197,8 @@ Caveats (amended 2026-12-08); in ODS, further sheets past Calc's row
 limit, times as date-time cells, and rows of up to four lines
 (amended 2026-12-12); refused logons that follow one another as one row,
 and a logon that got in directly after some saying so on its own row
-(added 2026-12-22). Because the timeline is read
+(added 2026-12-22); a long value whole in a text file of its own (added
+2026-12-23). Because the timeline is read
 first in Timeline Explorer, where the grid shows a row's first line
 and the details pane is where a long value is read; because Source is a
 quick reference an analyst reads in passing, as a report would cite it,
@@ -222,7 +230,11 @@ examined host's own gets a caveat and no more, because the registry
 gives the addresses the host last held, not when it held each, and
 under DHCP another machine may have held the same one when an older
 record was written; saying nothing would let a connection the host made
-to itself read as one from another host (added 2026-12-20). In ODS,
+to itself read as one from another host (added 2026-12-20). A long value has a
+file because Calc shows at most 32,767 characters of a cell, a script is
+read in a text editor and not in a grid, and one value of that length
+pushes the row's others out of view; it is cut at a length far under
+Calc's so that the row stays readable (added 2026-12-23). In ODS,
 rows past Calc's limit go on in further sheets because Calc drops them
 silently and every row must
 stay in the form the analyst chose; times are date-time cells so that
@@ -315,7 +327,8 @@ searching, not reading, so it takes no time on row heights or colour
   record of that change names, else the accounts active at that change;
   never the account it ran as, nor those active at the run. Where the
   change cannot be tied to the run the attribution is `not determined
-  (...)`, and so it is where that change is an update that names
+  (...)`, its reason saying whether the input shows no such change or
+  one whose order with the run cannot be told (added 2026-12-23), and so it is where that change is an update that names
   nobody, with its time: the system updates tasks by itself. An update
   written with the task's creation counts as the creation (added
   2026-12-22). A service's start, a start that timed out and a driver's
@@ -509,6 +522,27 @@ searching, not reading, so it takes no time on row heights or colour
   (added 2026-12-22); the JSON
   Lines form keeps the exact value, a line break that ends it included,
   as does the native output.
+- **Long values** (added 2026-12-23). A value of Details over 1,000
+  characters is written to a text file of its own in the run folder's
+  `values\`, as the tool wrote it out, in UTF-8 without a byte order
+  mark and with nothing added. EvtxECmd writes a line break or a tab
+  inside a value as `, `, so the file has no line breaks where the
+  record had them. In the cell that value alone gives way to its length
+  and the file's name: `Script block text: (244,955 characters, whole in
+  values\20261223T120551.4955281Z_Script-block-text.txt)`. None of the
+  value stays there: its start tells nothing of the rest, and a script
+  could pass for harmless on it, unread. The name is
+  the row's time, without `Z` where the time is not known to be UTC and
+  `no-time` where the row has none, and the field's label, anything but
+  A to Z, a to z and digits as `-`, at most 60 characters; `_2`, `_3`
+  and so on tell apart two values of one time and label. It is always
+  `.txt`, whatever the value holds. A value that several rows hold, the
+  noise file's among them, is written once, named for the first of them
+  in the timeline's order. Indicators and noise rules are tested on the
+  whole value, and rows of one time are ordered by it. At its end the
+  run reads each file again and checks its length, since an antivirus
+  product may block a script, and remove it later; how one that is gone
+  or cannot be read is graded: ADR 0003.
 - **What a run writes.** The timeline, the noise file, the accounts
   output, the accounts noise file and the overview, each in up to three
   formats. The two noise files have one more column than the timeline
@@ -538,7 +572,10 @@ searching, not reading, so it takes no time on row heights or colour
     `label`, `value`, `record` (the kind of record, empty for one of the
     row's other times) and `field` (empty for what the analyser counted
     itself, and for the time of a process's exit or start taken from
-    that record: added 2026-12-24); one of `Records` has `file` and `line`, and
+    that record: added 2026-12-24), and for a long value `file`, its
+    file relative to the run folder, and `length`, its characters, a
+    number, `value` being the cell's text (added 2026-12-23); one of
+    `Records` has `file` and `line`, and
     `cross-referenced`, true, where the row only takes values from that
     record, the row's own records first and each place once. A row that
     left indicators untested for a field (ADR 0008) has one key more,
@@ -558,11 +595,13 @@ searching, not reading, so it takes no time on row heights or colour
       zone, shown as `YYYY-MM-DD"T"HH:MM:SS.00000"Z"`; a "not
       determined" token or a time of unknown zone in those columns
       stays text. The overview's Count is a number. Every other cell
-      is text, and no cell is a formula or a link.
+      is text, and no cell is a formula or a link, bar the name of a
+      long value's file in Details, a link to it (amended 2026-12-23).
     - Rows: on the Overview, Timeline and Accounts sheets, a row is as
       high as its Details' lines, wrapped at the column's width, up to
       four lines, its height written in the file; the full value is in
-      the cell. A sort in Calc leaves the heights at their places in the
+      the cell, bar a long value, which is in its file (amended
+      2026-12-23). A sort in Calc leaves the heights at their places in the
       sheet (added 2026-12-23). The Noise and Accounts noise sheets have
       one-line rows and no wrap. Where a Details passes 32,767 characters, which
       Calc does not show whole, the overview counts such rows and the
@@ -598,7 +637,8 @@ searching, not reading, so it takes no time on row heights or colour
   2026-12-23: it put the two readings in `replayed\` and `unreplayed\`
   under it), `filters\` where a tool was
   given a filter (RECmd's batch file; a run that gave RECmd no hive
-  has none; amended 2026-12-23), the copy of the
+  has none; amended 2026-12-23), `values\` where Details had a long
+  value (added 2026-12-23), the copy of the
   case indicator file (`case-indicators.txt`, added 2026-12-22),
   `run.log` and `not-read.csv`, listing the files the run was to read
   that were given to no tool, the hive logs with no hive beside them,
@@ -610,7 +650,8 @@ searching, not reading, so it takes no time on row heights or colour
 - **A run that stops** once its run folder exists writes its run log,
   naming where it stopped, and leaves the tool output written so far;
   the analyser's own outputs are kept only by a run that reaches its
-  end. A run that stops removes those it had already written and the run
+  end. A run that stops removes those it had already written, `values\`
+  counted as one of them (added 2026-12-23), and the run
   log says how many; one that cannot be removed is named on the console
   and in the run log (amended 2026-12-22: the outputs were said to be
   written only by a run that reaches its end). A refusal before the run
@@ -678,7 +719,11 @@ searching, not reading, so it takes no time on row heights or colour
   End that is not recorded: `not determined (no Security 4624 read for
   it)` for Logon kind and Source host, `not determined (no record names
   it)` for Account, `not determined (its end is not recorded)` for End,
-  and likewise for Start. Where the next boot or a crash closed it, End
+  and likewise for Start; `not determined (its end cannot be told)` where
+  the input holds a logoff that may be its session's, but not whether it
+  came after the logon, a caveat too where the host's stop or the next
+  boot closed it, since the logoff may have come before (added
+  2026-12-23). Where the next boot or a crash closed it, End
   is the time of that record, with a caveat. Duration is `d.hh:mm:ss`, a
   part of a second cut, for a crash to just before the next boot, since
   its record is written after that boot, or the token of the start or

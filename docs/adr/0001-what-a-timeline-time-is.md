@@ -87,7 +87,9 @@ column as if it were known.
   overview counts these rows apart. (Added 2026-12-23: in 2.0.0 the
   Warnings, on the console and in the overview, hold one line for all
   timeline rows of unknown zone, with their number, and name no output;
-  the count for each output is for a later release.)
+  amended 2026-12-24: from 2.1.0 that line names, for each output, the
+  file on the host its rows were read from, with their number, since one
+  output of EvtxECmd's can hold several event logs.)
 - A time the knowledge base states is in the examined host's local
   time, or in the analysis machine's, has that zone as its basis. It
   is converted to UTC and marked on its row with that zone and with
