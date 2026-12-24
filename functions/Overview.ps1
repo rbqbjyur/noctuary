@@ -826,10 +826,11 @@ function Get-EventLogSpan {
 
 function Get-KindWithNone {
     # The kinds of record of which none was read, by name: @{ All; Main }, of
-    # an event's own kinds alone, never a narrower one of -RecordKindTests.
+    # an event's own kinds, never a narrower one of -RecordKindTests, and of
+    # those that are no event's (-OtherRecordKinds).
     # Main: those that -Least or more indicators read. -RecordsByKind: $Run's,
     # $null with no record. Pure.
-    param($RecordKinds, $RecordKindTests, $RecordsByKind, $IndicatorTests, [int]$Least)
+    param($RecordKinds, $RecordKindTests, $RecordsByKind, $IndicatorTests, [int]$Least, $OtherRecordKinds = @())
     $indicatorsOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new()
     foreach ($test in $IndicatorTests) {
         foreach ($kind in $test['Kinds']) {
@@ -839,7 +840,9 @@ function Get-KindWithNone {
     }
     $narrower = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($test in $RecordKindTests) { $null = $narrower.Add($test['RecordKind']) }
-    $all = [string[]]@(foreach ($kind in $RecordKinds) {
+    # One of these has no narrower kind: its tests are its own.
+    foreach ($kind in $OtherRecordKinds) { $null = $narrower.Remove($kind['Name']) }
+    $all = [string[]]@(foreach ($kind in @($RecordKinds; $OtherRecordKinds)) {
             if ($narrower.Contains($kind['Name']) -or ($null -ne $RecordsByKind -and $RecordsByKind.ContainsKey($kind['Name']))) { continue }
             $kind['Name']
         })
@@ -1099,7 +1102,7 @@ function Get-JoinLine {
 }
 
 function Get-RecordLine {
-    # Records: the event records handed on, in rows, in dropped rows alone,
+    # Records: the records handed on, in rows, in dropped rows alone,
     # and in no row by reason (-RecordCounts: $Run's).
     param($RecordCounts)
     $lines = [System.Collections.Generic.List[object]]::new()
@@ -1360,10 +1363,10 @@ function Invoke-OverviewOutput {
         CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log']); Rules = $FilesToReadRules
         CollectorOutcomes = @{} # Nothing in $Run holds the collector's own outcomes: none is quoted.
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
-        KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
+        KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
         CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)
         KindsWithNone = (Get-KindWithNone -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
-                -IndicatorTests $IndicatorTests -Least $MainKindIndicators)
+                -IndicatorTests $IndicatorTests -Least $MainKindIndicators -OtherRecordKinds $OtherRecordKinds)
         HostRelease = $null
     }
     if ($null -ne $Run.HostFacts) { $searched['HostRelease'] = $Run.HostFacts['Facts']['Host release']['Data'] }

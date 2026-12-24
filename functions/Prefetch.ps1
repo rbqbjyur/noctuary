@@ -305,3 +305,127 @@ function Invoke-PrefetchReading {
     }
     $Run.ToolRecords['PECmd'] = $records.ToArray()
 }
+
+# r1-prefetch: the runs of a Prefetch file as records of the starts of its
+# program. What is said of PECmd's values here is the knowledge base's at
+# 16129dc3, of 2026.11.0, read from its code (inferred).
+
+function Split-CandidatePath {
+    # The paths in PECmd's FullPath where the file does not prove one
+    # (PathValidated False): each path the file lists of a file of the
+    # program's name, once, joined there by ', '. A path can hold a ', ' too, so
+    # a text is split only where a volume follows. Empty for no path. Pure.
+    param([string]$FullPath)
+    $paths = [System.Collections.Generic.List[string]]::new()
+    foreach ($path in ($FullPath -split ', (?=\\(?:VOLUME\{|DEVICE\\))')) {
+        if ($path -cne '' -and -not $paths.Contains($path)) { $paths.Add($path) }
+    }
+    return ,$paths.ToArray()
+}
+
+function Get-PrefetchRun {
+    # The runs in one line of PECmd's, a file: @{ Fields; Time; TimeText;
+    # TimeLabel; Caveat } each, in PECmd's order; none where it gives no time.
+    # A time it holds more than once is one run with a caveat: one start or
+    # several is not known. One that cannot be read is a run with no time.
+    # Fields, a Dictionary a run:
+    #   ExecutableName  the program's name as the file holds it, which cuts it
+    #                   to 29 characters
+    #   NameAtLimit     'True' on a name of that length, which may be cut
+    #   FullPath        the program's path, where PECmd gives one alone
+    #   PathValidated   'False' where the file's hash does not prove it, else 'True'
+    #   CandidatePath   string[]: the paths, where PECmd gives several; no
+    #                   join reads them
+    #   RunCount        on the latest run alone, whose number it is, and only
+    #                   where it was read: 0 with a parsing error is no count
+    # -Values: the line's. Pure.
+    param([hashtable]$Values)
+    $runs = [System.Collections.Generic.List[object]]::new()
+    $runOfText = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($column in 'LastRun', 'PreviousRun0', 'PreviousRun1', 'PreviousRun2', 'PreviousRun3', 'PreviousRun4', 'PreviousRun5', 'PreviousRun6') {
+        $text = [string]$Values[$column]
+        # A stored 0 is no time: a file of Windows 7 and before that holds none.
+        if ($text -ceq '' -or $text -ceq '1601-01-01T00:00:00.0000000Z') { continue }
+        if ($runOfText.ContainsKey($text)) { $runOfText[$text]['Held']++; continue }
+        $run = @{ Fields = $null; Time = (ConvertFrom-ToolTimeText -Text $text); TimeText = $text; TimeLabel = 'PECmd ' + $column; Caveat = ''; Held = 1 }
+        $runOfText[$text] = $run
+        $runs.Add($run)
+    }
+
+    $name = [string]$Values['ExecutableName']
+    $proved = [bool]$Values['PathValidated']
+    $count = [string]$Values['RunCount']
+    $countRead = $count -cne '' -and -not ($count -ceq '0' -and $Values['ParsingError'])
+    $paths = [string[]]@()
+    if ($proved) { $paths = [string[]]@([string]$Values['FullPath']) } else { $paths = Split-CandidatePath -FullPath ([string]$Values['FullPath']) }
+    # Not always PECmd's first: the file's order is not always the times'.
+    $latest = $null
+    foreach ($run in $runs) {
+        if ($null -ne $run['Time'] -and ($null -eq $latest -or $run['Time'] -gt $latest['Time'])) { $latest = $run }
+    }
+    foreach ($run in $runs) {
+        $fields = [System.Collections.Generic.Dictionary[string, object]]::new()
+        $fields['ExecutableName'] = $name
+        if ($name.Length -ge 29) { $fields['NameAtLimit'] = 'True' }
+        if ($paths.Length -eq 1) {
+            $fields['FullPath'] = $paths[0]
+            $fields['PathValidated'] = [string]$proved
+        } elseif ($paths.Length -gt 1) {
+            $fields['CandidatePath'] = $paths
+        }
+        if ([object]::ReferenceEquals($run, $latest) -and $countRead) { $fields['RunCount'] = $count }
+        $run['Fields'] = $fields
+        if ($run['Held'] -gt 1) {
+            $run['Caveat'] = 'record: its Prefetch file holds this run time {0} times; one start or several is not known' -f $run['Held']
+        }
+    }
+    return ,$runs
+}
+
+function Add-PrefetchRecord {
+    # Adds a record (New-KeptRecord) for each run of each line PECmd wrote
+    # ($Run.ToolRecords['PECmd']) to -Records and -RecordsByKind, whether or not
+    # its file passed. The runs of a file that is no program's, by the tests of
+    # the kind in $RecordKindTests, are counted in $Run.NoProgramRuns and left
+    # out. A time that cannot be read is counted in -TimesNotRead. What was read
+    # is in the run log. -TracesByKind: the held traces by RecordKind.
+    param([hashtable]$Run, $Records, $RecordsByKind, $TimesNotRead, $TracesByKind)
+    $Run.NoProgramRuns = 0
+    $lines = @($Run.ToolRecords['PECmd'] | Where-Object { $null -ne $_ })
+    if ($lines.Count -eq 0) { return }
+    $kind = @($OtherRecordKinds | Where-Object { $_['Tool'] -ceq 'PECmd' })[0]['Name']
+    $tests = @($RecordKindTests | Where-Object { $_['RecordKind'] -ceq $kind })
+    $kept = 0
+    $heldAgain = 0
+    $noTime = 0
+    foreach ($line in $lines) {
+        $runs = Get-PrefetchRun -Values $line['Values']
+        if ($runs.Count -eq 0) { $noTime++; continue }
+        $ofProgram = $true
+        foreach ($test in $tests) {
+            if (-not (Test-FieldCondition -Fields $runs[0]['Fields'] -Field $test['Field'] -Test $test['Test'] -Values $test['Values'] -AnyCase $test['AnyCase'])) { $ofProgram = $false }
+        }
+        if (-not $ofProgram) { $Run.NoProgramRuns += $runs.Count; continue }
+        foreach ($start in $runs) {
+            $record = New-KeptRecord -Id $Records.Count -Kinds $kind -Fields $start['Fields'] -Time $start['Time'] -TimeText $start['TimeText'] `
+                -TimeField 'RunTime' -TimeLabel $start['TimeLabel'] -File $line['File'] -OutputFile $line['OutputFile'] -Line $line['Line'] -Caveat $start['Caveat']
+            if ($null -ne $Run.DateWindow) {
+                $record['Placement'] = Get-RecordPlacement -Record $record -Traces $TracesByKind -UtcFields $Run.UtcFields -DateWindow $Run.DateWindow
+            }
+            $Records.Add($record)
+            if (-not $RecordsByKind.ContainsKey($kind)) { $RecordsByKind[$kind] = [System.Collections.Generic.List[object]]::new() }
+            $RecordsByKind[$kind].Add($record)
+            $kept++
+            if ($start['Held'] -gt 1) { $heldAgain++ }
+            if ($null -eq $start['Time']) {
+                $counted = $kind + ' RunTime'
+                if ($TimesNotRead.ContainsKey($counted)) { $TimesNotRead[$counted]++ } else { $TimesNotRead[$counted] = 1 }
+            }
+        }
+    }
+    $said = @('{0}, of {1} files PECmd wrote out' -f (Format-Count $kept), (Format-Count $lines.Count))
+    if ($heldAgain -gt 0) { $said += 'of them held more than once by their file: {0}' -f (Format-Count $heldAgain) }
+    if ($Run.NoProgramRuns -gt 0) { $said += 'left out, of files that are no program''s: {0}' -f (Format-Count $Run.NoProgramRuns) }
+    if ($noTime -gt 0) { $said += 'files with no run time: {0}' -f (Format-Count $noTime) }
+    Write-RunLogField 'Prefetch runs' ($said -join "`n")
+}

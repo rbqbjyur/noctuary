@@ -24,7 +24,7 @@ function New-KeptRecord {
         [int]$Id, [string[]]$Kinds, [System.Collections.Generic.Dictionary[string, object]]$Fields,
         $Time = $null, [string]$TimeText = '', [string]$TimeField = 'TimeCreated', [string]$TimeLabel = 'EvtxECmd TimeCreated',
         [int]$EventId = -1, [long]$RecordNumber = -1,
-        [hashtable]$File, [string]$OutputFile = '', [long]$Line, [string]$Recovered = '', [string]$Placement = ''
+        [hashtable]$File, [string]$OutputFile = '', [long]$Line, [string]$Recovered = '', [string]$Placement = '', [string]$Caveat = ''
     )
     if ($null -eq $Fields) { $Fields = New-Object 'System.Collections.Generic.Dictionary[string, object]' }
     # A loose file is taken to be the examined host's own.
@@ -47,6 +47,7 @@ function New-KeptRecord {
         #   Header/ProcessId, Header/UserId   two values of the record's header;
         #   Header/Level, Header/Keywords     two more, on the kinds $HeaderFields names
         # A payload '', and one whose EventData is '', have no field.
+        # Of a Prefetch run: Get-PrefetchRun.
         Fields       = $Fields
         Time         = $Time         # DateTime (Utc) or $null: the record's own time, of an event TimeCreated, when it was written
         TimeText     = $TimeText     # string: the same as the tool wrote it, '' where it wrote none
@@ -59,6 +60,7 @@ function New-KeptRecord {
         OutputFile   = $OutputFile   # string: its place in the kept tool output, the file
         Line         = $Line         # long: and the line, from 1
         Recovered    = $Recovered    # string: the tool's word for how it was recovered, '' for any other record
+        Caveat       = $Caveat       # string: what the record by itself leaves unsettled, for its row; '' for nothing
         Placement    = $Placement    # string: '' with no date window, else Inside, KeptOnMargin, Outside or NoTime,
                                      # by the time of a row made from it alone (Get-RecordPlacement)
         # By 2-joins/engine:
@@ -422,7 +424,8 @@ function Test-TableReference {
         @('ValueMeanings', 'RecordKind', 'record kind', $false),
         @('AttemptRuns', 'Action', 'kind of action', $false), @('AttemptRuns', 'RecordKind', 'record kind', $false), @('AttemptRuns', 'EndedBy', 'record kind', $false),
         @('AttemptRuns', 'Anonymous', 'record kind', $false),
-        @('AttemptLabels', 'Action', 'kind of action', $false)
+        @('AttemptLabels', 'Action', 'kind of action', $false),
+        @('OpenValueLabels', 'RecordKind', 'record kind', $false), @('OpenValueLabels', 'NotBeside', 'record kind', $false)
     )
     foreach ($reference in $references) {
         $tableName, $field, $what, $emptyAllowed = $reference
@@ -755,7 +758,7 @@ function Assert-TableReference {
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields
         ValueMeanings = $ValueMeanings
-        AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels
+        AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; OpenValueLabels = $OpenValueLabels
         # Stage 3: 3-evaluator/forms
         CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; KnowledgeGaps = $KnowledgeGaps
         Indicators = $Indicators; IndicatorTests = $IndicatorTests; ProgramNames = $ProgramNames; IndicatorsLeftOut = $IndicatorsLeftOut
@@ -1209,7 +1212,8 @@ function Invoke-RecordKind {
     # on becomes an event record (New-KeptRecord) with its payload's fields,
     # its kinds and its placement in the date window, and is let go. One of no
     # kind a run reads is counted, its TimeCreated kept for the input's first
-    # and last.
+    # and last. After them come the runs of the Prefetch files
+    # (Add-PrefetchRecord).
     param([hashtable]$Run)
     $release = $Run.HostFacts['Release']
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
@@ -1292,6 +1296,7 @@ function Invoke-RecordKind {
             if ($timesNotRead.ContainsKey($counted)) { $timesNotRead[$counted]++ } else { $timesNotRead[$counted] = 1 }
         }
     }
+    Add-PrefetchRecord -Run $Run -Records $records -RecordsByKind $recordsByKind -TimesNotRead $timesNotRead -TracesByKind $tracesByKind
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
     $Run.NoKindRecords = $noKind
@@ -1346,9 +1351,12 @@ function Get-RowSource {
         # is in Windows\System32\winevt\logs (inferred; the list of usual places
         # is partial on Server 2016 and 2025 Standard and on Windows 11 Pro
         # 21H2, 22H2 and 24H2, and none is held for 23H2, 25H2 or later
-        # clients). From index 1, the path's ':' on.
+        # clients). A Prefetch file's is Windows\Prefetch. From index 1, the
+        # path's ':' on.
+        $usualFolder = ':\Windows\System32\winevt\logs\'
+        if ($file['Role'] -ceq 'Prefetch file') { $usualFolder = ':\Windows\Prefetch\' }
         if ($null -ne $path -and ($FileNames[$name] -ne 1 -or
-                -not [string]::Equals($path.Substring(1), ':\Windows\System32\winevt\logs\' + $name, [System.StringComparison]::OrdinalIgnoreCase))) {
+                -not [string]::Equals($path.Substring(1), $usualFolder + $name, [System.StringComparison]::OrdinalIgnoreCase))) {
             $name = $path
         }
         $entry = $name

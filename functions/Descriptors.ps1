@@ -22,11 +22,14 @@ function Join-OwnTableRow {
     # (-Own) after them: an own row stands where the knowledge base has none
     # for its action and kind of record (Get-HeldKind), and from 90 on in its
     # place (-Order, the field that orders an action's rows) beside the
-    # knowledge base's too. So a later answer of the knowledge base takes the
-    # own row's place. Pure.
+    # knowledge base's too; so does a field of a phrase from FieldPlace 90 on,
+    # for where none of the knowledge base's for that piece has a value. So a
+    # later answer of the knowledge base takes the own row's place. Pure.
     param([object[]]$Held, [object[]]$Own, [string]$Order)
     $heldFor = Get-HeldKind -Held $Held
-    return @($Held; foreach ($row in $Own) { if (-not $heldFor.Contains($row['Action'] + "`n" + $row['RecordKind']) -or $row[$Order] -ge 90) { $row } })
+    return @($Held; foreach ($row in $Own) {
+            if (-not $heldFor.Contains($row['Action'] + "`n" + $row['RecordKind']) -or $row[$Order] -ge 90 -or $row['FieldPlace'] -ge 90) { $row }
+        })
 }
 
 function Get-OwnDetailRow {
@@ -252,8 +255,8 @@ function Get-RowDetail {
     # Action, $BroaderActions by Narrower, $FieldRoles, $SpecialValues,
     # $TimeFields and $RecordKindTests by RecordKind, $ActionKinds by Name. An
     # account given by its SID alone has its name before it, as in the
-    # Descriptor (-NameOfSid, -LoneSidFields). Pure.
-    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null, $ValueMeanings = @{}, $ActionKinds = @{}, $NameOfSid = $null, $LoneSidFields = $null)
+    # Descriptor (-NameOfSid, -LoneSidFields). -OpenValueLabels: the table. Pure.
+    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null, $ValueMeanings = @{}, $ActionKinds = @{}, $NameOfSid = $null, $LoneSidFields = $null, $OpenValueLabels = @())
     $details = [System.Collections.Generic.List[object]]::new()
     $said = [System.Collections.Generic.HashSet[string]]::new()
 
@@ -491,6 +494,16 @@ function Get-RowDetail {
         }
     }
     if ($null -eq $FieldLabels -or $FieldLabels.Count -eq 0) { return ,$details }
+    # The labels that say what a record leaves open. No event has one.
+    $openLabelOf = [System.Collections.Generic.Dictionary[string, string]]::new() # by "<kind of record>`n<field>"
+    foreach ($record in $Row['Records']) {
+        if ($record['EventId'] -ge 0) { continue }
+        foreach ($open in $OpenValueLabels) {
+            if ($record['Kinds'] -cnotcontains $open['RecordKind'] -or $record['Fields'][$open['WhereField']] -cne $open['WhereValue']) { continue }
+            $beside = @(foreach ($other in $Row['Records']) { foreach ($kind in $other['Kinds']) { if ($open['NotBeside'] -ccontains $kind) { $kind } } })
+            if ($beside.Count -eq 0) { $openLabelOf[$open['RecordKind'] + "`n" + $open['Field']] = $open['Label'] }
+        }
+    }
     $labelled = [System.Collections.Generic.List[object]]::new($details.Count)
     $shown = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($detail in $details) {
@@ -498,10 +511,14 @@ function Get-RowDetail {
         if ($detail['Field'] -ceq 'EvtxECmd TimeCreated') { $label = 'Record written' }
         else {
             $name = $detail['Field']
-            if ($detail['RecordKind'] -cne '') { $null = $FieldLabels.TryGetValue($detail['RecordKind'] + "`n" + $name, [ref]$label) }
-            else {
+            if ($detail['RecordKind'] -cne '') {
+                $key = $detail['RecordKind'] + "`n" + $name
+                if (-not $openLabelOf.TryGetValue($key, [ref]$label)) { $null = $FieldLabels.TryGetValue($key, [ref]$label) }
+            } else {
                 # One of the row's other times does not say of which record.
                 foreach ($record in $Row['Records']) {
+                    # The own time of a record that is no event.
+                    if ($record['TimeLabel'] -ceq $name -and $FieldLabels.TryGetValue($record['Kinds'][0] + "`n" + $record['TimeField'], [ref]$label)) { break }
                     if ($record['Fields'].ContainsKey($name) -and $FieldLabels.TryGetValue($record['Kinds'][0] + "`n" + $name, [ref]$label)) { break }
                 }
             }

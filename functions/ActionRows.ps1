@@ -273,6 +273,7 @@ function ConvertTo-ActionRow {
                     Add-RowCaveat -Row $row -Caveat ('join: may be the same action as another row (' + $pair['Rule'] + ': ' + $pair['Why'] + ')')
                 }
             }
+            if ($record['Caveat'] -cne '') { Add-RowCaveat -Row $row -Caveat $record['Caveat'] }
             if ($record['Recovered'] -cne '') { Add-RowCaveat -Row $row -Caveat ('record: recovered (' + $record['Recovered'] + ')') }
             if ($repeats.ContainsKey($record['Id'])) {
                 foreach ($file in $repeats[$record['Id']]) { Add-RowCaveat -Row $row -Caveat ('record: may repeat a record of ' + $file['InputPath']) }
@@ -418,15 +419,16 @@ function Get-RowPlacement {
 
 function Get-RecordCount {
     # Each record the reader handed on, counted once (ADR 0003): @{ HandedOn;
-    # InRows; NotInRows; Dropped }, NotInRows each of six reasons to its count,
+    # InRows; NotInRows; Dropped }, NotInRows each of seven reasons to its count,
     # Dropped 0: of InRows, those whose every row a noise rule then drops. A record
-    # in no row takes the first reason that fits. The last two, for one that
+    # in no row takes the first reason that fits. The first two, for one that
     # only adds to an action, part by whether a join rule of the action's group
     # names one of its kinds. A record in no row that shows an action alone and
     # fits none is counted nowhere, so that the counts do not add up and the
     # run's reconciliation fails. -Traces: held traces by RecordKind;
-    # -JoinRules: the table; -BroaderActions: table by Narrower. Pure.
-    param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords)
+    # -JoinRules: the table; -BroaderActions: table by Narrower;
+    # -NoKindRecords, -NoProgramRuns: $Run's, records counted and not kept. Pure.
+    param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$NoProgramRuns = 0)
     $inRows = New-Object 'System.Collections.Generic.HashSet[int]'
     foreach ($row in $Rows) {
         foreach ($record in $row['Records']) { $null = $inRows.Add($record['Id']) }
@@ -450,6 +452,7 @@ function Get-RecordCount {
         'left apart from another record, with no row of its own'  = 0
         'outside the date window'                                 = 0
         'of no kind this release reads'                           = $NoKindRecords
+        'of a Prefetch file that is no program''s'                = $NoProgramRuns
     }
     foreach ($record in $Records) {
         if ($inRows.Contains($record['Id'])) { continue }
@@ -482,7 +485,7 @@ function Get-RecordCount {
             $notInRows['no tie to its action is held']++
         }
     }
-    return @{ HandedOn = $Records.Count + $NoKindRecords; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
+    return @{ HandedOn = $Records.Count + $NoKindRecords + $NoProgramRuns; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
 }
 
 function Test-RecordAccount {
@@ -492,7 +495,7 @@ function Test-RecordAccount {
     $accounted = $Counts['InRows']
     foreach ($count in $Counts['NotInRows'].Values) { $accounted += $count }
     if ($accounted -eq $Counts['HandedOn']) { return '' }
-    return 'event records read: {0}, in a row or left out for a known reason: {1}' -f (Format-Count $Counts['HandedOn']), (Format-Count $accounted)
+    return 'records read: {0}, in a row or left out for a known reason: {1}' -f (Format-Count $Counts['HandedOn']), (Format-Count $accounted)
 }
 
 function Invoke-RecordAccount {
@@ -511,7 +514,7 @@ function Invoke-RecordAccount {
         $Run.ProcessingProblems = @($Run.ProcessingProblems) + $problem
         $Run.ProcessingStatus = 'FAIL'
     }
-    Write-RunLogField 'Event records' ($lines -join "`n")
+    Write-RunLogField 'Records' ($lines -join "`n")
 }
 
 function Invoke-ActionRow {
@@ -564,5 +567,5 @@ function Invoke-ActionRow {
     }
     $Run.Rows = $made.Rows
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $made.Rows -Traces $tracesByKind -JoinRules $JoinRules `
-        -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords
+        -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords -NoProgramRuns $Run.NoProgramRuns
 }
