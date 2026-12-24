@@ -325,6 +325,7 @@ function Get-ActiveWindow {
                 }
                 if ($followed['State'] -ceq 'active') {
                     Close-HostSpan -Span $followed['Window'] -Mark $mark -Known ($stops -and $mark['Because'] -cne 'crash')
+                    $followed['Window'].EndNotTold = $followed['Session']['EndNotTold']
                     $followed['State'] = 'asleep'
                 }
                 if (-not $sleeps) { $followed['State'] = 'ended' }
@@ -383,7 +384,9 @@ function Get-ActiveWindow {
     }
     $inputEnd = @{ Place = $LastTicks; Time = $null; Because = ''; Outside = $false; Record = $null }
     foreach ($followed in $begun.Values) {
-        if ($followed['State'] -ceq 'active') { Close-HostSpan -Span $followed['Window'] -Mark $inputEnd -Known $false }
+        if ($followed['State'] -cne 'active') { continue }
+        Close-HostSpan -Span $followed['Window'] -Mark $inputEnd -Known $false
+        $followed['Window'].EndNotTold = $followed['Session']['EndNotTold']
     }
 
     $sorted = Sort-HostSpan -Spans $windows
@@ -436,7 +439,7 @@ function Get-RowPlace {
 }
 
 function Get-InputBound {
-    # The places of the input's first and last record, of whatever kind; -1
+    # The places of the input's first and last event record, of whatever kind; -1
     # each where none has a time. -NoKindTimes: $Run.NoKindTimes. Pure.
     param($Records, [hashtable]$NoKindTimes, [hashtable]$HostClock)
     $places = [System.Collections.Generic.List[long]]::new()
@@ -444,7 +447,9 @@ function Get-InputBound {
         if ($ticks -ge 0) { $places.AddRange([long[]](Get-OrderTicks -ClockMap $HostClock['Map'] -Ticks $ticks)) }
     }
     foreach ($record in $Records) {
-        if ($record['OrderTicks'] -ge 0) { $places.Add($record['OrderTicks']) }
+        # Accounts are seen to be active by events alone: a program's run from
+        # before the logs begin says nothing of who was.
+        if ($record['EventId'] -ge 0 -and $record['OrderTicks'] -ge 0) { $places.Add($record['OrderTicks']) }
     }
     if ($places.Count -eq 0) { return @{ First = [long]-1; Last = [long]-1 } }
     $places.Sort()
@@ -558,7 +563,8 @@ function Get-OpenWindowAttribution {
             $caveats.Add('active window ({}): ended by a lock at most {seconds} s before'.Replace('{}', $window['Name']).Replace('{seconds}', [string]$Seconds))
         }
         if (-not $window['StartKnown']) { $caveats.Add('active window ({}): its start is not recorded'.Replace('{}', $window['Name'])) }
-        if (-not $window['EndKnown'] -and $window['EndBecause'] -cne 'crash') { $caveats.Add('active window ({}): its end is not recorded'.Replace('{}', $window['Name'])) }
+        if ($window['EndNotTold']) { $caveats.Add('active window ({}): its end cannot be told'.Replace('{}', $window['Name'])) }
+        elseif (-not $window['EndKnown'] -and $window['EndBecause'] -cne 'crash') { $caveats.Add('active window ({}): its end is not recorded'.Replace('{}', $window['Name'])) }
         if ($window['StartOutside'] -or $window['EndOutside']) {
             $caveats.Add('record: outside the date window, used for active window ({})'.Replace('{}', $window['Name']))
         }

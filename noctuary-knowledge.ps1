@@ -3604,6 +3604,12 @@ $JoinRules = @(
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    @{ Name = 'Windows error report created, Windows Error Reporting 1001 and Windows Error Reporting 1001 by ReportId'; Action = 'Windows error report created'
+       LeftKind = 'Windows Error Reporting 1001'; LeftField = 'ReportId'; LeftTime = 'TimeCreated'
+       RightKind = 'Windows Error Reporting 1001'; RightField = 'ReportId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'every'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'a tie of noctuary''s own, not reviewed by the knowledge base' } # inferred
 )
 
 # $WrittenAt: a record of an action written only at a later one: the nearest

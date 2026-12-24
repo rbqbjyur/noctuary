@@ -74,12 +74,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   were applied.
 - The SYSTEM and SOFTWARE hives below `Windows.old` are read too. The host facts
   still come from the current installation alone.
+- Records of the installation in `Windows.old` are joined only with one another,
+  and so are those of the current installation. 2.0.0 could join a record of one
+  with a record of the other. The same holds for a process start's creator, for
+  the change that a scheduled task's run is put down to, for refused logons told
+  as one row or counted before a logon, for a condition over several rows, and
+  for a noise rule that asks for another record beside.
+- Where the input holds nothing of `Windows.old`, the overview says so in one
+  line, not in one for each kind of file looked for there.
 - RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
   Its batch file in `filters\` is now `RECmd-registry-values.reb`.
 - Prefetch files are read with PECmd, those below `Windows.old` too. No row
   shows them yet. Processing is FAIL where PECmd does not read one, reads it only
   in part, or reads one whose end is lost; one that is zeros throughout is a
-  Warning and not graded. A run whose input has Prefetch files needs PECmd, or
+  Warning and not graded, and Processing is FAIL where the run read no other
+  file. A run whose input has Prefetch files needs PECmd, or
   `-WithoutTool PECmd`.
 - A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
   input with a SYSTEM hive needs. The entries it writes out are checked against
@@ -117,8 +126,35 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Where such logs are left out of an extracted collection, the others are copied
   into the working folder and read there, which is faster. 2.0.0 read them where
   they are.
+- A value of Details over 1,000 characters, such as a script block, goes to a
+  text file of its own in the run folder's `values\`. In every form of the
+  outputs the field gives its length and the file's name instead. Before, the
+  cell held it whole, past what LibreOffice Calc shows of one.
+- The run reads those files again at its end. One that is gone or cannot be
+  read, as an antivirus product may block or remove a script, makes Processing
+  a WARN, named in Warnings and `run.log`.
+- The warning on rows whose time is of unknown zone names each file they were read
+  from, with its number of rows.
+- Where the input holds a SYSTEM hive beside the one the host's name is taken
+  from (one beside a collection, say), the overview and `run.log` show it and the
+  name it gives. 2.0.0 showed it only where that name differs.
 
 ### Fixed
+- Where the input holds a change of a scheduled task whose order with the task's
+  run cannot be told, the run's `not determined` says so. 2.0.0 said that the
+  input does not show when the task was created or last changed.
+- The date window's bounds as given stand on a line each, in the header, at the
+  prompt and in `run.log`, and no longer pass the console's 80 columns.
+- The console says `1 row`, no longer `1 rows`.
+- The overview and `run.log` count the values taken from other actions, the
+  processes' creators and the ends of logon sessions that could not be told.
+  2.0.0 said that they were not counted.
+- An active window whose logoff is in the input, but not whether it came after
+  the logon, says that its end cannot be told. 2.0.0 said that its end is not
+  recorded, or nothing where the host was shut down later.
+- The records of one Windows Error Reporting report make one row, at the time of
+  the first. The report's ID is taken from a record whose values have no names
+  too, and stands in Details. 2.0.0 made a row for each record.
 - The 11 indicators on a Windows process started by an unexpected parent, such as
   `svchost.exe` by another than `services.exe`, no longer match where Sysmon did
   not record the parent's name: `ParentImage` is `-`, `?` in older logs, or empty.

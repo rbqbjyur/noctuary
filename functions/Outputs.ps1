@@ -10,10 +10,11 @@ function New-OutputFile {
     # path, its form, whether it takes the rows a noise rule dropped or the
     # others, its columns, and the rows written, which its writer counts.
     # Forms: 'csv'; 'jsonl', JSON Lines; 'ods', a workbook; 'ods-part', the
-    # rows of a workbook's sheet until it is put together (Add-OdsSheet).
+    # rows of a workbook's sheet until it is put together (Add-OdsSheet);
+    # 'folder', the values folder (Write-ValueFile), its Rows its files.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$Name, [string]$Path, [ValidateSet('csv', 'jsonl', 'ods', 'ods-part')][string]$Form, [bool]$Noise, [string[]]$Columns)
+    param([string]$Name, [string]$Path, [ValidateSet('csv', 'jsonl', 'ods', 'ods-part', 'folder')][string]$Form, [bool]$Noise, [string[]]$Columns)
     return @{ Name = $Name; Path = $Path; Form = $Form; Noise = $Noise; Columns = $Columns; Rows = 0 }
 }
 
@@ -189,12 +190,12 @@ function Get-RowCount {
     # but Dropped is of the rows not dropped, bar MarginRecords, which counts
     # the records of -Records kept on the date window's margin, in a row or
     # not. ByCaveat: the rows that carry each caveat, its text taken without
-    # what stands in brackets. UnknownZoneByOutput: under the first record's
-    # output file. Accounts: of the rows attributed by active window. The
+    # what stands in brackets. UnknownZoneByFile: under the file its first
+    # record was read from, by its path on the host where it has one. Accounts: of the rows attributed by active window. The
     # dictionaries are in the order first met. Pure.
     param($Rows, $Records)
     $byCaveat = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
-    $byOutput = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
+    $byFile = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $byCriticality = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $accounts = [System.Collections.Generic.List[int]]::new()
     $counted = 0; $dropped = 0; $marginRecords = 0; $marginRows = 0; $withMatch = 0; $noPlace = 0
@@ -211,8 +212,10 @@ function Get-RowCount {
             }
         }
         if ($null -ne $row['Time'] -and -not $row['TimeKnownUtc']) {
-            $output = $row['Records'][0]['OutputFile']
-            $byOutput[$output] = 1 + $byOutput[$output]
+            $file = $row['Records'][0]['File']
+            $path = $file['HostPath']
+            if ($null -eq $path) { $path = $file['InputPath'] }
+            $byFile[$path] = 1 + $byFile[$path]
         }
         if ($row['Placement'] -ceq 'KeptOnMargin') { $marginRows++ }
         if ($row['Matches'].Count -gt 0) { $withMatch++ }
@@ -231,7 +234,7 @@ function Get-RowCount {
         $largest = $accounts[$accounts.Count - 1]
     }
     return @{
-        Rows = $counted; Dropped = $dropped; ByCaveat = $byCaveat; UnknownZoneByOutput = $byOutput
+        Rows = $counted; Dropped = $dropped; ByCaveat = $byCaveat; UnknownZoneByFile = $byFile
         MarginRecords = $marginRecords; MarginRows = $marginRows; WithMatch = $withMatch
         ByCriticality = $byCriticality; NoPlace = $noPlace; Accounts = @{ Median = $median; Largest = $largest }
     }
@@ -323,7 +326,10 @@ function Invoke-TimelineOutput {
     # The step 'writing the timeline and the noise file': every row, sorted
     # once, to <host>_timeline or, where a noise rule dropped it, to
     # <host>_noise, in the run folder, in each form asked for, every file named
-    # with its rows in the run log. The outputs are not hashed (ADR 0009).
+    # with its rows in the run log. A long value goes to a file of its own as
+    # its row is written, so that the file is named for the value's first row;
+    # rows of one time are sorted by the whole value. The outputs are not
+    # hashed (ADR 0009).
     param([hashtable]$Run)
     $files = Get-RowOutputFile -Run $Run -Output 'timeline' -NoiseOutput 'noise' -Columns $TimelineColumns -NoiseColumns $NoiseColumns -Forms 'csv', 'ods-part', 'jsonl'
     if ($files.Count -eq 0) { return }
@@ -353,29 +359,38 @@ function Invoke-TimelineOutput {
     # The two texts a row was sorted by, kept until it is written, so that
     # they are made once: a hashtable is its own key, by reference.
     $tieTextOf = [System.Collections.Generic.Dictionary[object, string[]]]::new()
-    $tieDetailsOf = [System.Collections.Generic.Dictionary[object, object]]::new() # and, for JSON Lines alone, the Details list
+    $tieDetailsOf = [System.Collections.Generic.Dictionary[object, object]]::new() # and the Details list, for JSON Lines or a long value
     $tieText = {
         param($row)
         $details = Get-WrittenDetail -Row $row -Tables $detailTables -HostFacts $Run.HostFacts
         $texts = [string[]]@((Get-RowSource -Row $row -FileNames $fileNames), (Format-DetailsCell -Details $details))
         $tieTextOf[$row] = $texts
-        if ($withExact) { $tieDetailsOf[$row] = $details }
+        if ($withExact -or (Test-LongValue -Details $details)) { $tieDetailsOf[$row] = $details }
         return ,$texts
     }
     $toParts = {
         param($row)
         $descriptor = Get-RowDescriptor -Row (Get-ShownRow -Row $row) -Pieces $piecesByAction -ActionKinds $kindsByName @sidTables
         $details = $null
+        $detailsCell = $null
         if ($tieTextOf.ContainsKey($row)) {
             $source = $tieTextOf[$row][0]
-            $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $NoObjects -Source $source -HostFacts $Run.HostFacts
-            $cells[8] = $tieTextOf[$row][1]
+            $detailsCell = $tieTextOf[$row][1]
             $null = $tieTextOf.Remove($row)
-            if ($withExact) { $details = $tieDetailsOf[$row]; $null = $tieDetailsOf.Remove($row) }
+            if ($tieDetailsOf.TryGetValue($row, [ref]$details)) { $null = $tieDetailsOf.Remove($row) }
         } else {
             $source = Get-RowSource -Row $row -FileNames $fileNames
             $details = Get-WrittenDetail -Row $row -Tables $detailTables -HostFacts $Run.HostFacts
+        }
+        if ($null -ne $details -and (Test-LongValue -Details $details)) {
+            Move-LongValue -Run $Run -Row $row -Details $details
+            $detailsCell = $null # it held the whole value
+        }
+        if ($null -eq $detailsCell) {
             $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $details -Source $source -HostFacts $Run.HostFacts
+        } else {
+            $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $NoObjects -Source $source -HostFacts $Run.HostFacts
+            $cells[8] = $detailsCell
         }
         # A tab is four characters there: a shorter cell cannot pass the limit.
         if ($withOds -and 4 * $cells[8].Length -gt $OdsShownCharacters -and (Get-OdsTextLength -Text $cells[8]) -gt $OdsShownCharacters) {

@@ -55,7 +55,8 @@ function Get-SpanCaveat {
     if ($Span['Name'] -cne '') { $subject += ' (' + $Span['Name'] + ')' }
     $caveats = [System.Collections.Generic.List[string]]::new()
     if (-not $Span['StartKnown']) { $caveats.Add($subject + ': its start is not recorded') }
-    if (-not $Span['EndKnown'] -and $Span['EndBecause'] -cne 'crash') { $caveats.Add($subject + ': its end is not recorded') }
+    if ($Span['EndNotTold']) { $caveats.Add($subject + ': its end cannot be told') }
+    elseif (-not $Span['EndKnown'] -and $Span['EndBecause'] -cne 'crash') { $caveats.Add($subject + ': its end is not recorded') }
     if ($Span['StartOutside'] -or $Span['EndOutside']) { $caveats.Add($subject + ': rests on a record outside the date window') }
     # From here on the words the timeline's row of the same record has.
     if ($Span['EndBecause'] -ceq 'crash') { $caveats.Add('time: when the record was written; the action came before this time') }
@@ -133,6 +134,7 @@ function Get-SpanCell {
         $hasTime[$edge] = $null -ne $Span[$edge] -and $null -ne $Span[$edge]['Time']
         if ($hasTime[$edge]) { $shown[$edge] = ConvertTo-TimeText -Time $Span[$edge]['Time'] -KnownUtc $Span[$edge]['KnownUtc'] }
         elseif ($null -ne $Span[$edge]) { $shown[$edge] = 'not determined (the record''s time cannot be read)' }
+        elseif ($edge -ceq 'End' -and $Span['EndNotTold']) { $shown[$edge] = 'not determined (its end cannot be told)' }
         else { $shown[$edge] = 'not determined (its {} is not recorded)'.Replace('{}', $edge.ToLowerInvariant()) }
     }
     if (-not $hasTime['End']) { $duration = $shown['End'] }
@@ -171,7 +173,7 @@ function Get-AccountName {
     # @{ Sid; Names }, in the order first met; Names: object[] of
     # @{ Name; First; Last }, the times of the first and the last logon under
     # that name, $null where no logon record gives it. The times are a
-    # record's (New-EventRecord): whether they are known to be UTC is
+    # record's (New-KeptRecord): whether they are known to be UTC is
     # HostClock.WrittenKnownUtc. Two names that differ in case alone are one,
     # as in Account. A property of a table keyed by name is read through its
     # method: PowerShell would take an account named Count for it. Pure.

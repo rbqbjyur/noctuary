@@ -118,6 +118,10 @@ cannot be filled says so. The rule itself is unchanged.
     fails as any other file does. (Amended 2026-12-16,
     ADR 0009: a file the tool reported damaged, and read in part or not
     at all, was WARN.)
+  - WARN too where the file of a long value (ADR 0011) could not be
+    written, or at the run's end is gone, cannot be read or has another
+    length: the value is still in the tool output, and Warnings and the
+    run log name the file (added 2026-12-23).
   - FAIL on a processing error: a tool's run failed or its output
     could not be read; a file whose records the tool did not all write
     out, damage included, and a file a tool's error line names (amended
@@ -149,7 +153,8 @@ cannot be filled says so. The rule itself is unchanged.
   is WARN, FAIL when either fails. Exit codes: 0 PASS, 1 WARN, 2 FAIL,
   3 STOPPED (a fatal error, a write that fails for lack of space among
   them, naming the tool: amended 2026-12-12; an output of the analyser's
-  that cannot be written, whatever the cause: added 2026-12-23; Ctrl+C
+  that cannot be written, whatever the cause: added 2026-12-23, bar the
+  file of a long value, a WARN: amended 2026-12-23; Ctrl+C
   where it can be caught, or the loose
   fallback's index reaching its limit, which stops the run before
   analysis; every later check not run; a tool the input needs not
@@ -168,7 +173,9 @@ cannot be filled says so. The rule itself is unchanged.
   - a Prefetch file that is zeros throughout, as the analyser itself
     reads it: a line in Warnings (added 2026-12-24). It holds nothing that
     could be read, or lost in reading. Any other file PECmd refuses is a
-    FAIL, whatever its first bytes are;
+    FAIL, whatever its first bytes are. Where every file the run reads is
+    such a one, Processing is FAIL, "processing not judged": a PASS would
+    rest on no file (added 2026-12-24);
   - the collection's contents: the artefacts the release reads that
     are not in the input are listed as "not in the input", never
     "missing", with no reason given bar the collector's own outcome,
@@ -179,7 +186,8 @@ cannot be filled says so. The rule itself is unchanged.
     release" (added 2026-12-23: 2.0.0 gives one overview line so marked,
     with the number of other files in the input, those not read for a
     reason of their own listed apart, and names no artefact; the list is
-    for a later release);
+    for a later release). An input that holds nothing of `Windows.old` has
+    one line for that, not one for each kind of file (added 2026-12-24);
   - the knowledge gaps met, the caveats and the host facts; the
     knowledge gaps the run did not meet are counted in the overview and
     named in the run log (added 2026-12-22);

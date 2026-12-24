@@ -154,8 +154,15 @@ name
 **Details**:
 The row values an analyst needs to read the action, each value once,
 in the order of the activity's detail, each under a label in an
-analyst's words; also the timeline column that holds them.
+analyst's words; also the timeline column that holds them. A long value is
+there by its length and its value file alone.
 _Avoid_: payload, fields, key values
+
+**Value file**:
+The text file in the run folder's `values\` that holds one long value of
+Details whole, as the tool wrote it out. A long value is one over 1,000
+characters.
+_Avoid_: attachment, extract, dump
 
 **Row values**:
 A row's values, taken once from the given values of its records when
@@ -907,9 +914,9 @@ _Avoid_: summary, report
 
 **Run folder**:
 The folder one run creates for its outputs and records: the analyser's
-outputs, the tool outputs, the filters it writes, the run log, the
-list of what was found and not read, and a copy of the case indicator
-file where one was given.
+outputs, its value files, the tool outputs, the filters it writes, the
+run log, the list of what was found and not read, and a copy of the
+case indicator file where one was given.
 _Avoid_: output folder, results folder
 
 **Noise file**:

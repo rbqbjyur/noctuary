@@ -516,9 +516,10 @@ function Invoke-ProcessingCheck {
     # The step 'judging the processing': each file a tool is run for gets one
     # outcome, made of what each of its tools shows of it, and Processing's
     # status is the worst of them, FAIL too where something failed that is put
-    # to no one file. With no file judged it is a FAIL: nothing was read that a
-    # pass could rest on. An input with none to read stops the run before
-    # (Invoke-FileChoice).
+    # to no one file. With no file to judge it is a FAIL: nothing was read that
+    # a pass could rest on. An input with none to read stops the run before
+    # (Invoke-FileChoice). With files, but none judged (Test-FileJudged), it is
+    # 'not judged', which Get-ProcessingGrade makes a FAIL.
     param([hashtable]$Run)
     $runProblems = New-Object 'System.Collections.Generic.List[string]'
     $outcomes = New-Object 'System.Collections.Generic.List[object]'
@@ -554,6 +555,7 @@ function Invoke-ProcessingCheck {
         Write-RunLogField 'File' (@(Format-FileOutcome -Outcome $outcome -ProblemsShown $ProcessingProblemsShown) -join "`n")
     }
     $status = Get-ProcessingStatus -Problems ($counts['FAIL'] + $runProblems.Count) -PartsRead $counts['WARN']
+    if ($status -ceq 'PASS' -and @($outcomes | Where-Object { Test-FileJudged -Outcome $_ }).Count -eq 0) { $status = 'not judged' }
     $lines = @($status, ('files: {0}' -f (Format-Count $outcomes.Count)))
     foreach ($name in @('PASS', 'WARN', 'FAIL')) { $lines += '{0}: {1}' -f $name, (Format-Count $counts[$name]) }
     foreach ($problem in $runProblems) { $lines += 'problem: {0}' -f $problem }

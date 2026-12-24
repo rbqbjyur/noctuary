@@ -179,9 +179,7 @@ function Invoke-RowTechnique {
     $Run.TechniquesNotTold = $rowsNotTold
     $said = 'rows with a technique: ' + (Format-Count $rowsWithOne)
     foreach ($name in $rowsNotTold.Keys) {
-        $rows = '1 row'
-        if ($rowsNotTold[$name] -ne 1) { $rows = (Format-Count $rowsNotTold[$name]) + ' rows' }
-        $said += "`nnot told on {0}, a pattern not tested to its end: {1}" -f $rows, $name
+        $said += "`nnot told on {0}, a pattern not tested to its end: {1}" -f (Format-RowCount $rowsNotTold[$name]), $name
     }
     Write-RunLogField 'Techniques' $said
 }

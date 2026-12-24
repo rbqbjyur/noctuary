@@ -27,8 +27,12 @@ function Get-HostFactSet {
     $systems = @($hives | Where-Object { $_.Kind -eq 'SYSTEM' })
     $rank = $systems | ForEach-Object { $_.Rank } | Sort-Object | Select-Object -First 1
     $chosen = @($systems | Where-Object { $_.Rank -eq $rank })
+    $placed = @('a SYSTEM hive in the collection', 'a SYSTEM hive beside the collection', 'a SYSTEM hive among the loose files')
     $basis = 'not determined (no SYSTEM hive was read)'
-    if ($chosen.Count -gt 0) { $basis = 'a SYSTEM hive {0}' -f @('in the collection', 'beside the collection', 'among the loose files')[$rank] }
+    if ($chosen.Count -gt 0) { $basis = $placed[$rank] }
+    $otherBases = @(foreach ($system in $systems | Where-Object { $_.Rank -ne $rank } | Sort-Object { $_.Rank }, { $_.InputPath }) {
+        @{ Name = (Get-HostNameFact -System $system).Text; RestsOn = '{0}: {1}' -f $placed[$system.Rank], $system.InputPath }
+    })
 
     $sets = @(foreach ($system in $chosen) { Get-HostFactOfHive -System $system -Hives $hives })
     if ($sets.Count -eq 0) { $sets = @(Get-HostFactOfHive -System $null -Hives $hives) }
@@ -60,6 +64,7 @@ function Get-HostFactSet {
         Name       = $name                               # string, or $null where not determined
         NameReason = $facts['Host name'].Reason          # why Name is $null, else ''
         Basis      = $basis                              # the host basis
+        OtherBases = $otherBases                         # each other one there: @{ Name; RestsOn }, the name it gives, or why none
         Zone       = $facts['Host zone'].Data            # for ConvertTo- and ConvertFrom-HostLocalTime, or $null
         ZoneReason = $facts['Host zone'].Reason          # why Zone is $null, else ''
         Roles      = $role.Roles                         # string[], each of $HostRoleWords the host may still be, never empty
@@ -609,7 +614,7 @@ function Format-HostFactLine {
 
 function Write-HostFactRecord {
     # The run log's lines on the host: its basis and the hives the facts rest
-    # on, each with its caveats once, then each fact.
+    # on, each with its caveats once, each other host basis, then each fact.
     param([hashtable]$HostFacts)
     $lines = @($HostFacts.Basis)
     foreach ($hive in $HostFacts.Hives) {
@@ -617,6 +622,7 @@ function Write-HostFactRecord {
         $lines += @($hive.Notes | Select-Object -First $HiveProblemsShown | ForEach-Object { '  {0}' -f $_ })
         if ($hive.Notes.Count -gt $HiveProblemsShown) { $lines += '  and {0} more' -f (Format-Count ($hive.Notes.Count - $HiveProblemsShown)) }
     }
+    foreach ($other in $HostFacts.OtherBases) { $lines += 'also there: {0}: {1}' -f $other.RestsOn, $other.Name }
     Write-RunLogField 'Host basis' ($lines -join "`n")
     foreach ($label in $HostFactLabels) { Write-RunLogField $label (Format-HostFactLine -Fact $HostFacts.Facts[$label]) }
     foreach ($warning in $HostFacts.Warnings) { Write-RunLogField 'Host warning' $warning }

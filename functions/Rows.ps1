@@ -14,21 +14,25 @@
 $NoStrings = [string[]]@()
 $NoObjects = [object[]]@()
 
-function New-EventRecord {
-    # One event record as stage 2 keeps it, made once from the reader's
-    # (New-ToolRecord), which is then let go. All by 2-row-values/reading bar
-    # the last two.
+function New-KeptRecord {
+    # One record as stage 2 keeps it, an event or any other, made once from the
+    # reader's (New-ToolRecord), which is then let go. All by
+    # 2-row-values/reading bar the last three.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param(
         [int]$Id, [string[]]$Kinds, [System.Collections.Generic.Dictionary[string, object]]$Fields,
-        $Time = $null, [string]$TimeText = '', [int]$EventId, [long]$RecordNumber = -1,
+        $Time = $null, [string]$TimeText = '', [string]$TimeField = 'TimeCreated', [string]$TimeLabel = 'EvtxECmd TimeCreated',
+        [int]$EventId = -1, [long]$RecordNumber = -1,
         [hashtable]$File, [string]$OutputFile = '', [long]$Line, [string]$Recovered = '', [string]$Placement = ''
     )
     if ($null -eq $Fields) { $Fields = New-Object 'System.Collections.Generic.Dictionary[string, object]' }
+    # A loose file is taken to be the examined host's own.
+    $installation = 'current'
+    if ($null -ne $File -and $File['Installation'] -ceq 'previous') { $installation = 'previous' }
     return @{
         Id           = $Id           # int: its place in $Run.Records, from 0
-        Kinds        = $Kinds        # string[]: every kind it is ($RecordKinds), the event's own first; never empty
+        Kinds        = $Kinds        # string[]: every kind it is ($RecordKinds), an event's own first; never empty
         # Dictionary[string, object], ordinal: a field's name as the event
         # writes it to its text, a string, or a string[] in document order
         # where the event repeats the name; nothing trimmed, cased or
@@ -44,11 +48,14 @@ function New-EventRecord {
         #   Header/Level, Header/Keywords     two more, on the kinds $HeaderFields names
         # A payload '', and one whose EventData is '', have no field.
         Fields       = $Fields
-        Time         = $Time         # DateTime (Utc) or $null: TimeCreated, when the record was written
+        Time         = $Time         # DateTime (Utc) or $null: the record's own time, of an event TimeCreated, when it was written
         TimeText     = $TimeText     # string: the same as the tool wrote it, '' where it wrote none
-        EventId      = $EventId      # int
-        RecordNumber = $RecordNumber # long: -1 where the tool gave none
+        TimeField    = $TimeField    # string: what the tables call that time
+        TimeLabel    = $TimeLabel    # string: and its time label: the tool and the tool's name for it
+        EventId      = $EventId      # int: -1 for a record that is no event
+        RecordNumber = $RecordNumber # long: -1 where the tool gave none, and for a record that is no event
         File         = $File         # hashtable: the file it is from, its record in $Run.FilesToRead, never a copy
+        Installation = $installation # string: 'current' or 'previous' (Windows.old), its file's: no join or look-up leaves it
         OutputFile   = $OutputFile   # string: its place in the kept tool output, the file
         Line         = $Line         # long: and the line, from 1
         Recovered    = $Recovered    # string: the tool's word for how it was recovered, '' for any other record
@@ -57,7 +64,7 @@ function New-EventRecord {
         # By 2-joins/engine:
         PartOf       = -1            # int: of a further part of an event written in parts ($RecordParts), its first part's Id
         # By 2-joins/clock:
-        OrderTicks   = [long]-1      # long: TimeCreated's place on the host's clock; of several, the smallest; -1 with no time
+        OrderTicks   = [long]-1      # long: its own time's place on the host's clock; of several, the smallest; -1 with no time
         BootSpan     = -1            # int: the span in which a logon ID names one logon session, -1 where not established
     }
 }
@@ -107,6 +114,8 @@ function New-Row {
         CrossReferences  = $NoObjects   # object[] of @{ Record; RecordKind; Via; Brings }: the records of other actions it
                                         # takes values from; Via string, Brings string[]; of a process's exit or start Label
                                         # string and Time (Get-RecordTime's form) too
+        TaskChangeNotTold = $false      # bool: a change of the row's task may have come before it, which was the last not told; read
+                                        # of a task's run alone
         # By 2-host:
         ExaminedSide     = ''           # string: 'source' or 'destination'; '' where the action does not cross hosts
         OtherSide        = ''           # string: the other host as Host gives it, '?' where not named, '' where ExaminedSide is ''
@@ -200,6 +209,7 @@ function New-LogonSession {
         EndTicks   = [long]-1  # long: End's place; -1 where not EndKnown
         StartKnown = $false    # bool
         EndKnown   = $false    # bool
+        EndNotTold = $false    # bool: the input holds an end that may be its own, and which one or whether it came after the logon cannot be told
     }
 }
 
@@ -221,6 +231,7 @@ function New-HostSpan {
         EndBecause   = ''
         StartKnown   = $false    # bool: whether the end is recorded; where not, its row gets a caveat
         EndKnown     = $false
+        EndNotTold   = $false    # bool: whether its logon session may have ended before the host's stop, or the input's end, that closed it
         StartOutside = $false    # bool: whether StartRecord, or EndRecord, is outside the date window
         EndOutside   = $false
         StartRecord  = $null     # hashtable or $null: the event record behind Start, the one its time is of; $null where Start is
@@ -784,7 +795,7 @@ function Add-PayloadNode {
 
 function ConvertFrom-EventPayload {
     # An event's own fields by name, from the JSON of the Payload the tool
-    # writes: the names are in New-EventRecord's comment on Fields. A name met
+    # writes: the names are in New-KeptRecord's comment on Fields. A name met
     # more than once keeps every text, in document order; nothing is trimmed,
     # cased or converted. -Serializer: New-PayloadSerializer's. Pure.
     # Forms of EvtxECmd 2026.10.2 and 2026.11.0, carried to 2026.12.0.
@@ -872,6 +883,7 @@ function Add-DataPart {
         } catch [System.Text.RegularExpressions.RegexMatchTimeoutException] { return }
         foreach ($name in [regex]::new($Parts['Pattern']).GetGroupNames()) {
             if ($name -ceq '0') { continue }
+            if (-not $match.Groups[$name].Success -and -not $other.Groups[$name].Success) { continue }
             if ($match.Groups[$name].Value -cne $other.Groups[$name].Value) { return }
             $found.Add(@($name, $match.Groups[$name].Value))
         }
@@ -1075,15 +1087,17 @@ function Get-HeldTrace {
 }
 
 function Get-RecordTime {
-    # One time of a record as @{ Time; KnownUtc; Label }: TimeCreated, or a
-    # field of its payload under its event's own kind (-RecordKind). Time is
+    # One time of a record as @{ Time; KnownUtc; Label }: its own (TimeField),
+    # or a field of its payload under its event's own kind (-RecordKind). Time is
     # $null where the field is left out, repeated, or in none of the four
     # forms, and of kind Utc only where -UtcFields holds it: the text never
     # decides the zone, a Z in it included. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, $UtcFields)
-    if ($Field -ceq 'TimeCreated') {
+    if ($Field -ceq $Record['TimeField']) {
+        # TimeCreated is held for every event at once.
         $key = '|TimeCreated'
-        $label = 'EvtxECmd TimeCreated'
+        if ($Field -cne 'TimeCreated') { $key = $RecordKind + '|' + $Field }
+        $label = $Record['TimeLabel']
         $time = $Record['Time']
     } else {
         $key = $RecordKind + '|' + $Field
@@ -1119,12 +1133,12 @@ function Get-RecordTime {
 function Get-RecordPlacement {
     # Where a record falls against the date window, by the time a row made
     # from it alone is sorted by (ADR 0004): the TimeField of its foundational
-    # trace, a narrower kind's before its event's own; TimeCreated where there
+    # trace, a narrower kind's before its event's own; its own time where there
     # is none, or the field gives no time. '' with no date window. -Traces:
     # the held traces by RecordKind. Pure.
     param([hashtable]$Record, $Traces, $UtcFields, [hashtable]$DateWindow)
     if ($null -eq $DateWindow) { return '' }
-    $field = 'TimeCreated'
+    $field = $Record['TimeField']
     foreach ($kind in $Record['Kinds']) {
         if (-not $Traces.ContainsKey($kind)) { continue }
         foreach ($trace in $Traces[$kind]) {
@@ -1132,8 +1146,8 @@ function Get-RecordPlacement {
         }
     }
     $time = Get-RecordTime -Record $Record -RecordKind $Record['Kinds'][0] -Field $field -UtcFields $UtcFields
-    if ($null -eq $time['Time'] -and $field -cne 'TimeCreated') {
-        $time = Get-RecordTime -Record $Record -RecordKind $Record['Kinds'][0] -Field 'TimeCreated' -UtcFields $UtcFields
+    if ($null -eq $time['Time'] -and $field -cne $Record['TimeField']) {
+        $time = Get-RecordTime -Record $Record -RecordKind $Record['Kinds'][0] -Field $Record['TimeField'] -UtcFields $UtcFields
     }
     if ($null -eq $time['Time']) { return 'NoTime' }
     return Get-DateWindowPlacement -Time $time['Time'] -TimeKnownUtc $time['KnownUtc'] -DateWindow $DateWindow
@@ -1171,7 +1185,7 @@ function Find-LooseSystemLog {
 
 function Invoke-RecordKind {
     # The step 'giving the records their kinds': each record the reader handed
-    # on becomes an event record (New-EventRecord) with its payload's fields,
+    # on becomes an event record (New-KeptRecord) with its payload's fields,
     # its kinds and its placement in the date window, and is let go. One of no
     # kind a run reads is counted, its TimeCreated kept for the input's first
     # and last.
@@ -1229,7 +1243,7 @@ function Invoke-RecordKind {
         if ($values.ContainsKey('UserId')) { $fields['Header/UserId'] = [string]$values['UserId'] }
         $recordNumber = [long]-1
         if ($values.ContainsKey('RecordNumber')) { $recordNumber = [long]$values['RecordNumber'] }
-        $record = New-EventRecord -Id $records.Count -Fields $fields -EventId $eventId -RecordNumber $recordNumber `
+        $record = New-KeptRecord -Id $records.Count -Fields $fields -EventId $eventId -RecordNumber $recordNumber `
             -Kinds (Get-RecordKind -Provider $provider -EventId $eventId -Fields $fields -KindIndex $kindIndex) `
             -Time $read['TimeUtc'] -TimeText $read['TimeText'] -File $read['File'] -OutputFile $read['OutputFile'] `
             -Line $read['Line'] -Recovered $values['Recovered']
@@ -1290,8 +1304,8 @@ function Get-SourceFileName {
 }
 
 function Get-RowSource {
-    # The Source cell (ADR 0011): each file and event ID the row rests on,
-    # once, in the order of the row's records (foundational first), then of
+    # The Source cell (ADR 0011): each file, with an event's ID, the row rests
+    # on, once, in the order of the row's records (foundational first), then of
     # those it takes values from, joined by '; '. A file is given by its name
     # where one file of the input has it (-FileNames, Get-FileNameCount's) and
     # it sits in its usual place, else by its path on the host; with no such
@@ -1316,7 +1330,8 @@ function Get-RowSource {
                 -not [string]::Equals($path.Substring(1), ':\Windows\System32\winevt\logs\' + $name, [System.StringComparison]::OrdinalIgnoreCase))) {
             $name = $path
         }
-        $entry = $name + ' [' + $record['EventId'] + ']'
+        $entry = $name
+        if ($record['EventId'] -ge 0) { $entry += ' [' + $record['EventId'] + ']' }
         if ($seen.Add($entry)) { $entries.Add($entry) }
     }
     return ($entries.ToArray() -join '; ')

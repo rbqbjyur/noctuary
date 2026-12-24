@@ -62,10 +62,10 @@
     noctuary reads of a SRUM database, and a RecentFileCache file's checksum
     is right and each entry read, WARN where a file was read in part or a
     tool gone without, FAIL otherwise; a Prefetch file of zeros alone is
-    named in the Warnings and not graded. It says nothing of what the input
-    lacks: the Warnings, before the result, name that, with each file or
-    check that is no PASS. The console and run.log end with the same
-    Warnings and result.
+    named in the Warnings and not graded, and processing is FAIL where the
+    run read no other file. It says nothing of what the input lacks: the
+    Warnings, before the result, name that, with each file or check that is
+    no PASS. The console and run.log end with the same Warnings and result.
 
     A prompted run is one given no parameter bar -Ods, -JsonLines and
     -NoCsv. It asks for the input (a path, in double quotes or not) and the
@@ -2183,11 +2183,17 @@ $TimelineColumns = @(
     'Time (UTC)', 'Time (host local)', 'Criticality', 'Host', 'Account', 'Attribution', 'Tactics'
     'Descriptor', 'Details', 'Techniques', 'Indicator match', 'Caveats', 'Time label', 'Source'
 )
+# A value of Details over this many characters goes to a text file of its own
+# in the run folder's values\ (Move-LongValue).
+$LongValueLength = 1000
+# The most characters of the field's label in the file's name.
+$ValueFileLabelLength = 60
 
 # Stage 2: 2-row-values/order
 
 # Stage 2: 2-descriptors
-# The most characters of one value a Descriptor takes; Details has it whole.
+# The most characters of one value a Descriptor takes; Details has it whole,
+# or names the file that does.
 $DescriptorValueLength = 300
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
@@ -2240,7 +2246,10 @@ $OwnDetailFields = @(
 # order, the values of the first two standing before them all. After: the name
 # of what follows the pairs; there the last pair's value alone stands before
 # them. Pattern: the text's form, a group a value. An 11707 names the product
-# after a word in the language of Windows, so any word is taken there.
+# after a word in the language of Windows, so any word is taken there. A 1001's
+# report ID is the GUID with a number each side of it that at most a hash or a
+# number and a cabinet's ID follow: none where the text does not end so. The
+# event's name is the value before the response, known by its English words.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -2269,7 +2278,7 @@ $DataParts = @(
     @{ RecordKind = 'MsiInstaller 11707'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Pattern = '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z' }
     @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A(?:.*?, )?(?<EventName>[^,]+), Not available, .*?\z' }
+       Pattern = '\A(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z' }
 )
 # The host's clock before and after a change, by the record's fields: the row
 # value ClockStep is made of the two (Add-ClockStep).
@@ -3500,6 +3509,7 @@ $CaveatMeanings = @(
     @{ Holds = 'active window: its account is not recorded'; Means = 'an account active then has no name in the records, so it is not among those put forward' }
     @{ Holds = 'active window: its start is not recorded'; Means = 'an account put forward may not have been active yet' }
     @{ Holds = 'active window: its end is not recorded'; Means = 'an account put forward may no longer have been active' }
+    @{ Holds = 'active window: its end cannot be told'; Means = 'a logoff is in the input, but not whether it came after the logon: an account put forward may no longer have been active' }
     @{ Holds = 'active window: ended by a lock'; Means = 'an account put forward had locked its session just before' }
     @{ Holds = 'host: '; Means = 'which host the action came from, or reached, is open to that extent' }
     @{ Holds = ': may name the program that acted'; Means = 'an indicator on a program''s name was not tested there, so a match can have been missed' }
@@ -3725,9 +3735,17 @@ function Format-Count {
     return $Count.ToString('#,0', [Globalization.CultureInfo]::InvariantCulture)
 }
 
+function Format-RowCount {
+    # A number of rows with its noun: '1 row', '2,275 rows'. Pure.
+    param([long]$Count)
+    if ($Count -eq 1) { return '1 row' }
+    return (Format-Count $Count) + ' rows'
+}
+
 function Format-DateWindow {
     # The date window as the run log states it: to the tick, in UTC (ADR
-    # 0004), then the bounds as given; 'none' where no window is given.
+    # 0004), then the bounds as given, a line each, since the two pass the
+    # console's width; 'none' where no window is given.
     param([hashtable]$DateWindow)
     if ($null -eq $DateWindow) { return 'none' }
     if ($null -eq $DateWindow.Start) { $from = 'no start' } else { $from = Format-DateWindowTime $DateWindow.Start }
@@ -3735,7 +3753,7 @@ function Format-DateWindow {
     $given = @()
     if ($null -ne $DateWindow.StartText) { $given += ('-StartUtc ''{0}''' -f $DateWindow.StartText) }
     if ($null -ne $DateWindow.EndText) { $given += ('-EndUtc ''{0}''' -f $DateWindow.EndText) }
-    return ('{0} to {1}' -f $from, $to) + "`n" + ('as given: {0}' -f ($given -join ', '))
+    return ('{0} to {1}' -f $from, $to) + "`n" + ('as given: {0}' -f ($given -join (",`n" + ' ' * 'as given: '.Length)))
 }
 
 function Format-DateWindowTime {
@@ -3816,7 +3834,7 @@ function New-RunState {
         # Change 1-processing
         FileOutcomes  = @()         # each file a tool is run for, judged (New-FileOutcome)
         ProcessingProblems = @()    # what fails Processing and is put to no one file, a line each
-        ProcessingStatus = $null    # the files' PASS, WARN or FAIL, which Processing's grade rests on
+        ProcessingStatus = $null    # the files' PASS, WARN or FAIL, or 'not judged', which Processing's grade rests on
         # Change t-judging
         ToolJudgements = @()        # what each tool shows of a file, bar an event log's and a hive's: @{ File; Judgement }, File its record
                                     # in FilesToRead (New-ToolJudgement); Invoke-ProcessingCheck gives each to its file's outcome
@@ -3832,7 +3850,7 @@ function New-RunState {
         # Stage 2, an anchor a piece in the order the steps run. A step that has
         # not run leaves its fields as here.
         # Stage 2: 2-row-values/reading
-        Records       = @()         # the event records of a kind a run reads (New-EventRecord), each at its Id; a List[object] once made
+        Records       = @()         # the event records of a kind a run reads (New-KeptRecord), each at its Id; a List[object] once made
         RecordsByKind = $null       # each kind's name to its records in clock order, Dictionary[string, List[object]]
         NoKindRecords = 0           # how many records were of no kind, and are not in Records
         NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
@@ -3862,6 +3880,7 @@ function New-RunState {
         # Stage 2: 2-host
 
         # Stage 2: 2-logon-sessions/sessions
+        NotSettled    = [ordered]@{}   # what the steps after the joins looked for, to how many times its order or distance could not be told
         LogonSessions = @()         # the logon sessions (New-LogonSession); a List[object] once made
 
         # Stage 2: 2-logon-sessions/accounts
@@ -3922,6 +3941,10 @@ function New-RunState {
         DetailsCalcCuts = @()       # with -Ods, each row of the timeline and the noise file whose
                                     # Details Calc shows only the start of: its time and Source
         OutputsSplitOverSheets = @() # with -Ods, a line for each output with more rows than Calc opens on a sheet
+
+        ValueFiles    = $null       # the long values' files, once there is one (Write-ValueFile): @{ ByValue, a value to its file's
+                                    # record; Names; Files, the records in order; Output, the folder's record in Outputs }
+        ValueFilesGone = @()        # those not as written at the run's end, "<name>: <what is wrong>" (Invoke-ValueFileCheck)
 
         # Stage 3: 5-jsonlines (none)
 
@@ -4472,39 +4495,51 @@ function Get-IntakeGrade {
     return (New-CheckGrade -Status 'FAIL' -Covers 'intake not judged' -Detail 'not judged: the intake check gave no result known' -Judged $false)
 }
 
+function Test-FileJudged {
+    # Whether anything was found of a file's soundness: something against it,
+    # or a tool's words that a PASS rests on. A file with neither was not
+    # read: a Prefetch file of zeros alone, and no other, since a tool with
+    # nothing against a file has words for it. Pure.
+    param([hashtable]$Outcome)
+    if ($Outcome.Problems.Count + $Outcome.PartsRead.Count -gt 0) { return $true }
+    return (@($Outcome.Judgements | Where-Object { $null -ne $_.Pass }).Count -gt 0)
+}
+
 function Get-ProcessingGrade {
     # Processing's grade from what Invoke-ProcessingCheck found, no file
     # judged again: at least WARN where the run went on without a tool the
-    # input needed, and FAIL with no result. A PASS says what this build
+    # input needed, or where a long value's file is not as written
+    # (-ValueFilesGone), and FAIL with no result. A PASS says what this build
     # checked and no more, by tool ($ToolTable's PassCounted) for the files
     # whose PASS rests on that tool's words, and nothing of what the input
-    # lacks. A file with no such words, and nothing against it, was not read
-    # and is counted apart. -RecordsAccounted:
+    # lacks. A file not judged (Test-FileJudged) is counted apart, and with no
+    # other file there is no PASS. -RecordsAccounted:
     # the event records found in a row or left out for a known reason, -1
     # where they were not counted.
     # -NotRunCause: why it was not run, where it was not. Pure.
     param([string]$ProcessingStatus, [object[]]$FileOutcomes = @(), [int]$ProblemsOfNoFile = 0, [string[]]$ToolsGoneWithout = @(), [string]$NotRunCause = '',
-        [int]$RecordsAccounted = -1)
+        [int]$RecordsAccounted = -1, [int]$ValueFilesGone = 0)
     if ($NotRunCause -ne '') { return (New-CheckGrade -Status 'NOT RUN' -Covers 'processing not run' -Detail $NotRunCause) }
+    $judged = @($FileOutcomes | Where-Object { Test-FileJudged -Outcome $_ }).Count
+    $notRead = $FileOutcomes.Count - $judged
+    $notReadText = 'Prefetch files of zeros alone, not read: {0}' -f (Format-Count $notRead)
     # A PASS that no file supports is no result either.
-    if ($ProcessingStatus -cnotin @('PASS', 'WARN', 'FAIL') -or ($ProcessingStatus -ceq 'PASS' -and $FileOutcomes.Count -eq 0)) {
-        return (New-CheckGrade -Status 'FAIL' -Covers 'processing not judged' -Detail 'not judged: the files read have no result' -Judged $false)
+    if ($ProcessingStatus -cnotin @('PASS', 'WARN', 'FAIL') -or ($ProcessingStatus -ceq 'PASS' -and $judged -eq 0)) {
+        $detail = 'not judged: the files read have no result'
+        if ($judged -eq 0 -and $notRead -gt 0) { $detail = 'not judged: no file was read; ' + $notReadText }
+        return (New-CheckGrade -Status 'FAIL' -Covers 'processing not judged' -Detail $detail -Judged $false)
     }
     $status = $ProcessingStatus
-    if ($status -ceq 'PASS' -and $ToolsGoneWithout.Count -gt 0) { $status = 'WARN' }
+    if ($status -ceq 'PASS' -and ($ToolsGoneWithout.Count -gt 0 -or $ValueFilesGone -gt 0)) { $status = 'WARN' }
     if ($status -ceq 'PASS') {
         $judgementsPassed = @($FileOutcomes | ForEach-Object { $_.Judgements } | Where-Object { $null -ne $_.Pass })
         $details = @(foreach ($tool in $ToolTable) {
             $ofTool = @($judgementsPassed | Where-Object { $_.Tool -ceq $tool['Name'] }).Count
             if ($ofTool -gt 0) { $tool['PassCounted'] -f (Format-Count $ofTool) }
         })
-        $notRead = @($FileOutcomes | Where-Object {
-            $_.Problems.Count + $_.PartsRead.Count -eq 0 -and @($_.Judgements | Where-Object { $null -ne $_.Pass }).Count -eq 0
-        }).Count
         if ($RecordsAccounted -ge 0) { $details += 'event records read: {0}, each in a row or left out for a known reason' -f (Format-Count $RecordsAccounted) }
-        # No other file can be one: a tool with nothing against a file has words for it.
-        if ($notRead -gt 0) { $details += 'Prefetch files of zeros alone, not read: {0}' -f (Format-Count $notRead) }
-        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count ($FileOutcomes.Count - $notRead))) -Detail ($details -join '; '))
+        if ($notRead -gt 0) { $details += $notReadText }
+        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $judged)) -Detail ($details -join '; '))
     }
     $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
     foreach ($outcome in $FileOutcomes) { $counts[$outcome.Status]++ }
@@ -4512,9 +4547,14 @@ function Get-ProcessingGrade {
     $detail = 'files: {0}, of them PASS: {1}, WARN: {2}, FAIL: {3}' -f $total, (Format-Count $counts['PASS']), (Format-Count $counts['WARN']), (Format-Count $counts['FAIL'])
     if ($ProblemsOfNoFile -gt 0) { $detail += '; problems put to no one file: {0}' -f (Format-Count $ProblemsOfNoFile) }
     if ($ToolsGoneWithout.Count -gt 0) { $detail += '; gone on without {0}, at the analyst''s request' -f ($ToolsGoneWithout -join ', ') }
+    if ($ValueFilesGone -gt 0) { $detail += '; files of long values not as written: {0}' -f (Format-Count $ValueFilesGone) }
     if ($status -ceq 'WARN') {
         $covers = '{0} of {1} files read in part or not at all' -f (Format-Count $counts['WARN']), $total
-        if ($counts['WARN'] -eq 0) { $covers = 'gone on without {0}' -f ($ToolsGoneWithout -join ', ') }
+        if ($counts['WARN'] -eq 0 -and $ToolsGoneWithout.Count -gt 0) { $covers = 'gone on without {0}' -f ($ToolsGoneWithout -join ', ') }
+        elseif ($counts['WARN'] -eq 0) {
+            $covers = '{0} files of long values not as written' -f (Format-Count $ValueFilesGone)
+            if ($ValueFilesGone -eq 1) { $covers = '1 file of long values not as written' }
+        }
     } else {
         $covers = 'processing failed on {0} of {1} files' -f (Format-Count $counts['FAIL']), $total
         if ($counts['FAIL'] -eq 0) { $covers = 'processing failed' }
@@ -4549,7 +4589,8 @@ function Invoke-CheckGrading {
     $recordsAccounted = -1
     if ($null -ne $Run['RecordCounts']) { $recordsAccounted = $Run.RecordCounts['HandedOn'] }
     $processingGrade = Get-ProcessingGrade -ProcessingStatus $Run.ProcessingStatus -FileOutcomes $Run.FileOutcomes -RecordsAccounted $recordsAccounted `
-        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $notRunCause
+        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $notRunCause `
+        -ValueFilesGone $Run.ValueFilesGone.Count
     if ($null -eq $Run.IntakeGrade) {
         # Not twice, where an interruption came after this and before the grades.
         $entries = @(Get-StageWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade)
@@ -4717,6 +4758,11 @@ function Get-StageWarning {
             if ($readByOthers.Count -gt 1) { $value += '; and {0} more, in run.log' -f (Format-Count ($readByOthers.Count - 1)) }
             ConvertTo-WarningEntry -Item ('WARN: {0}' -f $toolName) -Value $value -Count $readByOthers.Count -Whole $first.InputPath
         }
+    }
+    if ($Run.ValueFilesGone.Count -gt 0) {
+        $value = $Run.ValueFilesGone[0]
+        if ($Run.ValueFilesGone.Count -gt 1) { $value += '; and {0} more, in run.log' -f (Format-Count ($Run.ValueFilesGone.Count - 1)) }
+        ConvertTo-WarningEntry -Item 'WARN: long values' -Value ($value + '; the tool output in native\ holds each value') -Count $Run.ValueFilesGone.Count
     }
     Group-FileReason -NamedIn 'run.log' -Rows @(
         foreach ($outcome in $Run.FileOutcomes) {
@@ -5131,9 +5177,9 @@ function Write-ConsoleCount {
     $counts = $Run.RowCounts
     if ($null -eq $counts) { return }
     $levels = @(foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$counts['ByCriticality'][$level])) })
-    Write-ConsoleLine ('Timeline'.PadRight(15) + (Format-Count $counts['Rows']) + ' rows; with an indicator match: ' + (Format-Count $counts['WithMatch']))
+    Write-ConsoleLine ('Timeline'.PadRight(15) + (Format-RowCount $counts['Rows']) + '; with an indicator match: ' + (Format-Count $counts['WithMatch']))
     foreach ($line in (Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels)) { Write-ConsoleLine $line }
-    Write-ConsoleLine ('Noise file'.PadRight(15) + (Format-Count $counts['Dropped']) + ' rows')
+    Write-ConsoleLine ('Noise file'.PadRight(15) + (Format-RowCount $counts['Dropped']))
     foreach ($split in $Run.OutputsSplitOverSheets) {
         foreach ($line in (Split-ConsoleText -First '  ' -Next '    ' -Text ('INFO: ' + $split))) { Write-ConsoleStatusLine $line }
     }
@@ -5169,7 +5215,8 @@ function Remove-WorkingFolder {
 
 function Remove-RunOutput {
     # Removes each of the analyser's output files of $Run.Outputs that is
-    # there: a run that stops leaves none (ADR 0011). The tool output and
+    # there, and the folder of long values with all in it, counted as one: a
+    # run that stops leaves none (ADR 0011). The tool output and
     # run.log are not in that list. Never throws: a file that cannot be
     # removed is named on the console and, where it takes it, in run.log.
     # Returns the number of files removed, those a failed walk removed itself
@@ -5182,6 +5229,13 @@ function Remove-RunOutput {
         try {
             if ($file['Removed']) {
                 $file['Removed'] = $false
+                $removed++
+                continue
+            }
+            if ($file['Form'] -ceq 'folder') {
+                $extendedPath = ConvertTo-ExtendedLengthPath $file['Path']
+                if (-not [System.IO.Directory]::Exists($extendedPath)) { continue }
+                [System.IO.Directory]::Delete($extendedPath, $true)
                 $removed++
                 continue
             }
@@ -5367,6 +5421,9 @@ try {
 
     # Stage 3: 4-accounts
     Invoke-RunStep 'writing the accounts output' { Invoke-AccountsOutput -Run $Run }
+
+    # The files of long values, as late as the grades allow
+    Invoke-RunStep 'checking the value files' { Invoke-ValueFileCheck -Run $Run }
 
     # After every step above that a Warnings entry comes from, 'stating the
     # host facts' among them, since it reads them once;

@@ -122,8 +122,8 @@ function Limit-WrittenPlace {
     # from is after that step. Where the numbers show a time gone back that no step
     # states, the order starts anew there;
     # where the two directions leave a record no place, it keeps them all. A
-    # recovered record's number says nothing. -Smallest and -Several as
-    # Get-WrittenPlace gives them for -Records. Pure.
+    # recovered record's number says nothing, and a record with no number has no
+    # order. -Smallest and -Several as Get-WrittenPlace gives them for -Records. Pure.
     param($Records, [long[]]$Smallest, $Several, $ClockMap, [int]$ToleranceSeconds, [int]$StampSeconds, [string[]]$NumberedBeforeOlder)
     $tolerance = $ToleranceSeconds * [TimeSpan]::TicksPerSecond
     $limited = [System.Collections.Generic.Dictionary[int, long[]]]::new()
@@ -137,7 +137,7 @@ function Limit-WrittenPlace {
     }
     for ($i = 0; $i -lt $Records.Count; $i++) {
         $record = $Records[$i]
-        if ($Smallest[$i] -ge 0 -and $record['Recovered'] -ceq '' -and $byFile.ContainsKey($record['File'])) { $byFile[$record['File']].Add($i) }
+        if ($Smallest[$i] -ge 0 -and $record['RecordNumber'] -ge 0 -and $record['Recovered'] -ceq '' -and $byFile.ContainsKey($record['File'])) { $byFile[$record['File']].Add($i) }
     }
 
     foreach ($positions in $byFile.Values) {
@@ -215,15 +215,15 @@ function Get-WrittenPlaceOf {
 
 function Get-RecordPlace {
     # Every place of one time of a record, long[], ascending, empty for none:
-    # the one way any piece takes the place of a time. TimeCreated has one
-    # whatever its zone, since every record of one host is written in one;
+    # the one way any piece takes the place of a time. A record's own time has
+    # one whatever its zone, since every event of one host is written in one;
     # another field only where it and TimeCreated are both held in UTC. Of
     # several places of such a field, the one within
     # $SameActSeconds of the record's writing is taken: both were
     # read off the clock in one act (inferred). -RecordKind: the event's own
     # kind. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, [hashtable]$HostClock)
-    if ($Field -ceq 'TimeCreated') {
+    if ($Field -ceq $Record['TimeField']) {
         if ($HostClock['Several'].ContainsKey($Record['Id'])) { return ,$HostClock['Several'][$Record['Id']] }
         if ($Record['OrderTicks'] -lt 0) { return ,[long[]]@() }
         return ,[long[]]@($Record['OrderTicks'])
@@ -245,7 +245,7 @@ function Get-ShownPlace {
     # else, where that has no place, by when it was written. For
     # New-HostClock, before the records have their OrderTicks. Pure.
     param([hashtable]$Record, [string]$TimeField, [hashtable]$HostClock)
-    if ($TimeField -cne '' -and $TimeField -cne 'TimeCreated') {
+    if ($TimeField -cne '' -and $TimeField -cne $Record['TimeField']) {
         $places = Get-RecordPlace -Record $Record -RecordKind $Record['Kinds'][0] -Field $TimeField -HostClock $HostClock
         if ($places.Count -gt 0) { return ,$places }
     }
