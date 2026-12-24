@@ -26,7 +26,7 @@
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = '5b9f5a5b'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
+$KnowledgePointInTime = @{ Commit = 'c8e0cc4f'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
 
 $KnowledgeGaps = @(
     @{
@@ -47,11 +47,11 @@ $KnowledgeGaps = @(
     }
     @{
         Item    = 'ntfs-vss-tree'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'No statement; a search for the accessor finds only the rule.'
+        State   = 'holds'
+        Grade   = 'run'
+        Scope   = 'Velociraptor 0.77.6, lab, Windows 11 26H1 and 26H2 and Windows Server 2025; the layout run with one shadow copy on the system, of a second volume, the accessor''s cache made after it; more than one shadow copy not run. The stored-name rule (read from the code at 0.77.4) and the parser''s reading are inferred'
         RestsOn = 'knowledge base'
-        Gap     = 'Missing: the ntfs_vss tree''s stored layout. Default for the stage session: intake lists every uploads/ subtree it does not read; requests.json records the setting.'
+        Gap     = 'The stored folder names that a shadow copy''s device path becomes under uploads/ntfs_vss/ are not given; more than one shadow copy was not run. Default for the stage session: intake lists every uploads/ subtree it does not read; requests.json records the setting.'
     }
     @{
         Item    = 'stored-name-other-collisions-and-extraction'
@@ -60,6 +60,14 @@ $KnowledgeGaps = @(
         Scope   = 'Open question; no statement.'
         RestsOn = 'knowledge base'
         Gap     = 'Missing: collisions other than by case, and an extraction''s effect on reserved names, a trailing dot or space and long paths. Default for the stage session: fixtures include such names and the reader reads the zip, not an extraction; an extracted tree may differ from the zip.'
+    }
+    @{
+        Item    = 'idx-rebuild-rule'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'rule read from the collector''s code at 0.77.4 (carried to 0.77.5: extrapolated); the refusal and short-read conditions: inferred, the zero filling from the code; comparison on images at rest: 0.77.6, Velociraptor''s NTFS parser over six disk images (lab; client Windows 11 22H2, server 2022 reach), no range read short, inferred; live comparison: 0.77.5 offline exe on one live Windows 11 25H2 host, one run'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether on a live host Windows can give data in a left-out part that is not on the volume yet is an open question.'
     }
     @{
         Item    = 'idx-accessors-offering-ranges'
@@ -121,7 +129,7 @@ $KnowledgeGaps = @(
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 5b9f5a5b'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -249,9 +257,9 @@ $KnowledgeGaps = @(
         Item    = 'vr-cut-file-sign'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Velociraptor offline collector 0.77.5, its own exe, workshop run with OptTimeout 60 (an 8 GiB file by upload() with accessor file and with ntfs; the plain-copy sign run, the interpretation inferred); that both were equal in every whole copy seen: a live Windows.Triage.Targets run of the same collector with no time limit; the sign for a file with an .idx is read from the code, no run made such a file (inferred)'
+        Scope   = 'Velociraptor offline collector 0.77.5, its own exe, workshop run with OptTimeout 60 (an 8 GiB file by upload() with accessor file and with ntfs; the plain-copy sign run, the interpretation inferred); that both were equal in every whole copy seen: a live Windows.Triage.Targets run of the same collector with no time limit; the sign for a file with an .idx is read from the code, no run made such a file (inferred); the reading order, the parts left out and the header-length point: the store''s notes at 0.77.6 (inferred; the header point on files with one empty range at the end); the counts: 0.77.3 to 0.77.6, which kinds to expect, not how often'
         RestsOn = 'knowledge base'
-        Gap     = 'What a cut file with an .idx looks like in a run, and which stored-by-ranges files can have a valid data length below the size, is not determined; default: for the stage session'
+        Gap     = 'What a cut file with an .idx looks like in a run is not determined (none seen), nor whether on a live host the NTFS parser misses data Windows has not yet written to the volume (open question); default: for the stage session'
     }
     @{
         Item    = 'vr-timeout-collection'
@@ -265,7 +273,7 @@ $KnowledgeGaps = @(
         Item    = 'vr-padded-range'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Read from the code of Velociraptor 0.77.4 and 0.77.5 (Container.maybeCollectSparseFile and Close), not run; carried (extrapolated)'
+        Scope   = 'Read from the code of Velociraptor 0.77.4 and 0.77.5 (Container.maybeCollectSparseFile and Close), not run; carried (extrapolated); the case with no .idx: the store''s note at 0.77.6, put together from the code (inferred), none seen'
         RestsOn = 'knowledge base'
         Gap     = 'No run produced a padded range, so the comparison and the line are code reading only; default: for the stage session'
     }
@@ -350,6 +358,14 @@ $KnowledgeGaps = @(
         Gap     = 'What extraction does to reserved names, trailing dot or space and over-long paths is not held; default: for the stage session'
     }
     @{
+        Item    = 'vr-sparse-which-files'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Velociraptor offline collector 0.77.5, its own exe, no password, Windows.Triage.Targets with _SANS_Triage on its live Windows 11 25H2 host, elevated (run for which files; the match inferred); the ten collections of 0.77.3 for the 11; which way a file is read: code of 0.77.6 (inferred); the counts: collections of 0.77.3 to 0.77.6, those over disk images with an artefact of the Librarian''s (inferred); the 0-byte member: runs of 0.77.6'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether on a live host Windows can give data past a file''s valid data length that is not on the volume yet, which a copy by the NTFS parser leaves out, is an open question; default: for the stage session'
+    }
+    @{
         Item    = 'vr-stored-vs-listed-size'
         State   = 'holds'
         Grade   = 'inferred'
@@ -361,7 +377,7 @@ $KnowledgeGaps = @(
         Item    = 'vr-cut-file-staging'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Velociraptor offline collector 0.77.5, workshop run with OptTimeout 60, one 8 GiB file by upload() with accessor file and the same file with ntfs (inferred); the sign for a file with an .idx from the code (inferred)'
+        Scope   = 'Velociraptor offline collector 0.77.5, workshop run with OptTimeout 60, one 8 GiB file by upload() with accessor file and the same file with ntfs (inferred); the sign for a file with an .idx and the log.json reading from the code (inferred); the header test and the tools'' silence: files of disk images, 0.77.6 (inferred)'
         RestsOn = 'knowledge base'
         Gap     = 'What a cut file with an .idx looks like, and what RECmd or EvtxECmd read of a cut hive or log from a Velociraptor collection, is not held (RECmd over hives cut or zeroed in a test: items of their own); default: for the stage session'
     }
@@ -417,7 +433,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-audit-off'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 5b9f5a5b; lab, Windows 11 25H2'
+        Scope   = 'The knowledge base''s open question at c8e0cc4f; lab, Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'A lock or unlock where Audit Other Logon/Logoff Events is off; default: for the stage session'
     }
@@ -425,7 +441,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-other-releases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open questions at 5b9f5a5b'
+        Scope   = 'The knowledge base''s open questions at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Lock and unlock records in every case but the run cases (other ways of locking and unlocking, other releases and accounts); default: for the stage session'
     }
@@ -433,7 +449,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-fast-startup-logon-id'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 5b9f5a5b'
+        Scope   = 'The knowledge base''s open question at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Logon ID uniqueness across a fast-startup stop; default: for the stage session'
     }
@@ -497,9 +513,9 @@ $KnowledgeGaps = @(
         Item    = 'activity-initiated-by'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The property''s definition and the statements at this point in time (eight either, each inferred, the releases of each in noise-initiator-held; the others unknown)'
+        Scope   = 'The property''s definition and the statements at c8e0cc4f: nine either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; the others unknown'
         RestsOn = 'knowledge base'
-        Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and sixteen are unknown; default: for the stage session'
+        Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and seventeen are unknown; default: for the stage session'
     }
     @{
         Item    = 'xref-other-activities'
@@ -545,7 +561,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-values-differ'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, and its notes on a process''s start, at 5b9f5a5b. The notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2)'
+        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, and its notes on a process''s start, at c8e0cc4f. The notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2)'
         RestsOn = 'knowledge base'
         Gap     = 'Which record wins when records of one row differ on a value that is neither a descriptor piece''s nor the action''s own time, outside the process-start ties named; default: for the stage session'
     }
@@ -553,7 +569,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-no-value-not-researched'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s special values at 5b9f5a5b'
+        Scope   = 'The knowledge base''s special values at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Special values of those fields; default: the value shown as the record writes it (the knowledge base''s value rule)'
     }
@@ -585,7 +601,7 @@ $KnowledgeGaps = @(
         Item    = 'host-own-name-values'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s special values at 5b9f5a5b. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022'
+        Scope   = 'The knowledge base''s special values at c8e0cc4f. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'No value is held that marks a host''s own non-loopback address, its own name, or the Address of LocalSessionManager; default: for the stage session'
     }
@@ -593,7 +609,7 @@ $KnowledgeGaps = @(
         Item    = 'host-equal-under'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 5b9f5a5b. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
+        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at c8e0cc4f. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -601,7 +617,7 @@ $KnowledgeGaps = @(
         Item    = 'host-intermediary'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 5b9f5a5b; the side is in the vocabulary'
+        Scope   = 'Searched at c8e0cc4f; the side is in the vocabulary'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -753,7 +769,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-xref-account-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s cross-reference statements at 5b9f5a5b'
+        Scope   = 'The knowledge base''s cross-reference statements at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'No account comes to a row through its logon ID''s logon; default: for the stage session'
     }
@@ -769,7 +785,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-creator-tie-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s process start activity and field roles at 5b9f5a5b'
+        Scope   = 'The knowledge base''s process start activity and field roles at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The tie from a process start to its creator''s own start record; default: the condition tested where that record is found, else no definitive attribution from that field'
     }
@@ -777,7 +793,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-sysmon5-user'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 5b9f5a5b'
+        Scope   = 'The knowledge base''s field role at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The role of a process end''s User; default: for the stage session'
     }
@@ -785,7 +801,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-terminal-session'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 5b9f5a5b'
+        Scope   = 'The knowledge base''s field role at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The session of TerminalSessionId; default: for the stage session'
     }
@@ -825,7 +841,7 @@ $KnowledgeGaps = @(
         Item    = 'rv-zone-defender-detection-time'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Release verdicts of the knowledge base at 5b9f5a5b; extrapolated is an expectation, not evidence'
+        Scope   = 'Release verdicts of the knowledge base at c8e0cc4f; extrapolated is an expectation, not evidence'
         RestsOn = 'knowledge base'
         Gap     = 'The zone on the releases before the evidence is not held; default: for the stage session'
     }
@@ -841,7 +857,7 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-not-settled'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 5b9f5a5b; the counts from ten collections and its own runs, inferred'
+        Scope   = 'The knowledge base''s open question at c8e0cc4f; the counts from ten collections and its own runs, inferred'
         RestsOn = 'knowledge base'
         Gap     = 'The header''s account is shown in Details, labelled as the record header''s account, and never attributed'
     }
@@ -849,7 +865,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-combine'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 5b9f5a5b'
+        Scope   = 'The knowledge base''s own schema and README at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'How several levels on one row combine; default: for the stage session'
     }
@@ -857,7 +873,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-role-unknown'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every simple action held at 5b9f5a5b'
+        Scope   = 'Every simple action held at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The level of these 15 actions where the role is unknown; default: for the stage session'
     }
@@ -865,7 +881,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every composite action held at 5b9f5a5b'
+        Scope   = 'Every composite action held at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The level of a composite action, which has only its steps''; default: for the stage session'
     }
@@ -873,7 +889,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-case-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked at 5b9f5a5b; not researched'
+        Scope   = 'Asked at c8e0cc4f; not researched'
         RestsOn = 'knowledge base'
         Gap     = 'No level for a remote desktop session as a whole; default: for the stage session'
     }
@@ -881,7 +897,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-missing-field-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 5b9f5a5b'
+        Scope   = 'The rules for reading a test at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a negative test in a technique tie on an event holds, fails or is unknown on a record without the field; default: for the stage session'
     }
@@ -889,7 +905,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-hex-odd-operands'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 5b9f5a5b'
+        Scope   = 'The rules for reading a test at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The reading of such a test value, and of a zero read in part; default: for the stage session'
     }
@@ -961,7 +977,7 @@ $KnowledgeGaps = @(
         Item    = 'ind-name-missing'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 5b9f5a5b'
+        Scope   = 'At c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'An image name for evil-winrm, jlaive and responder, and for the other four an indicator or why there is none; default: for the stage session'
     }
@@ -1001,9 +1017,9 @@ $KnowledgeGaps = @(
         Item    = 'noise-initiator-held'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Each of the eight inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read. Counted over the 270 simple actions at 5b9f5a5b'
+        Scope   = 'Each of the nine inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at. Counted over the 270 simple actions at c8e0cc4f'
         RestsOn = 'knowledge base'
-        Gap     = 'No action is held as started by a person alone or by the system alone: on eight both happen and the action''s records do not say which, on sixteen it is unknown; default: for the stage session'
+        Gap     = 'No action is held as started by a person alone or by the system alone: on nine both happen and the action''s records do not say which, on seventeen it is unknown; default: for the stage session'
     }
     @{
         Item    = 'noise-initiator-open'
@@ -1073,7 +1089,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-ordinary-counts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README and every alert threshold held at 5b9f5a5b'
+        Scope   = 'The knowledge base''s README and every alert threshold held at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
     }
@@ -1097,7 +1113,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-normal-on-events'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted at 5b9f5a5b; the README says so of the property'
+        Scope   = 'Counted at c8e0cc4f; the README says so of the property'
         RestsOn = 'knowledge base'
         Gap     = 'How normal is read from the action, not the event; default: for the stage session'
     }
@@ -1129,7 +1145,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-words-restriction'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 5b9f5a5b'
+        Scope   = 'The knowledge base''s own schema and README at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'No test is held for a restriction held in words; default: for the stage session'
     }
@@ -1137,7 +1153,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-no-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted over every event, action and indicator held at 5b9f5a5b'
+        Scope   = 'Counted over every event, action and indicator held at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Which technique these events, actions and indicators show is not held; default: for the stage session'
     }
@@ -1145,7 +1161,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-strength-ties-order'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 5b9f5a5b: its strength vocabulary and its rules of inheritance'
+        Scope   = 'The knowledge base''s own schema and README at c8e0cc4f: its strength vocabulary and its rules of inheritance'
         RestsOn = 'knowledge base'
         Gap     = 'Order within a rank, the place of a tie with no strength, and two ties to one technique outside that one case; default: for the stage session'
     }
@@ -1153,7 +1169,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-tactic-statements'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every event (325), action (280) and indicator (2,414) held at 5b9f5a5b asked'
+        Scope   = 'Every event (325), action (280) and indicator (2,414) held at c8e0cc4f asked'
         RestsOn = 'knowledge base'
         Gap     = 'The tactic served for every technique with several tactics; default: for the stage session'
     }
@@ -1201,7 +1217,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-service-logon-names-open'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 5b9f5a5b'
+        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'How often the type 5 logons of the three system accounts occur on a host of each role; default: for the stage session'
     }
@@ -1209,7 +1225,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-first-user-rid'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 5b9f5a5b. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
+        Scope   = 'The knowledge base''s open question at c8e0cc4f. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
         RestsOn = 'knowledge base'
         Gap     = 'The RID of the first account made on a Windows 11 host; default: for the stage session'
     }
@@ -1217,7 +1233,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-sids-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 5b9f5a5b'
+        Scope   = 'Searched at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'A well-known SID outside the 44 has no name or kind; default: for the stage session'
     }
@@ -1225,7 +1241,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-name-compare'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 5b9f5a5b. The five joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the no-account values are each held on their own fields'
+        Scope   = 'At c8e0cc4f. The five joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the no-account values are each held on their own fields'
         RestsOn = 'knowledge base'
         Gap     = 'The general rule for comparing account names and SIDs; default: for the stage session'
     }
@@ -1233,7 +1249,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-names-localised'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 5b9f5a5b'
+        Scope   = 'Searched at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Names of system accounts and groups on a Windows of another language; default (the owner''s rule for the logon rows): told by the SID'
     }
@@ -1241,7 +1257,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-id-differ-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 5b9f5a5b'
+        Scope   = 'The knowledge base''s open question at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The rule for when the two differ, by how the log was taken; default: for the stage session'
     }
@@ -1249,7 +1265,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-pair-one-process'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 5b9f5a5b'
+        Scope   = 'The knowledge base''s open question at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Whether the CSV and the JSON of one process hold the same records in the same order; default: for the stage session'
     }
@@ -1257,7 +1273,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-recmd-equal-rows'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 5b9f5a5b'
+        Scope   = 'At c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a row of the batch CSV can be told by its values alone; default: for the stage session'
     }
@@ -1273,7 +1289,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-match'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 5b9f5a5b, its reading of the DRL 1.1'
+        Scope   = 'The knowledge base''s README on licences at c8e0cc4f, its reading of the DRL 1.1'
         RestsOn = 'knowledge base'
         Gap     = 'Whether naming each matched rule''s author once, away from the row, meets the condition is left open by the licence''s text; default: for the stage session'
     }
@@ -1281,7 +1297,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 5b9f5a5b'
+        Scope   = 'The knowledge base''s README on licences at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'Both questions are open in law; default: for the stage session'
     }
@@ -1289,7 +1305,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-licence-texts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s records of the three sources at 5b9f5a5b'
+        Scope   = 'The knowledge base''s records of the three sources at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The texts have to be taken from the named files and checked against the hashes; default: for the stage session'
     }
@@ -1305,7 +1321,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-logs-default-install'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The open question, as held at 5b9f5a5b; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
+        Scope   = 'The open question, as held at c8e0cc4f; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a log that a collection does not hold would be there on that release, so whether its absence is normal; default: for the stage session'
     }
@@ -1313,7 +1329,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-log-file-names-open'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked of the 26 channels held at 5b9f5a5b'
+        Scope   = 'Asked of the 26 channels held at c8e0cc4f'
         RestsOn = 'knowledge base'
         Gap     = 'The log file of these three channels; default: for the stage session'
     }
@@ -1358,579 +1374,625 @@ $VelociraptorCollectionRoot = @(
 # together select one. The event's own kind has no row in $RecordKindTests,
 # and each event has exactly one; a narrower kind of the same event adds
 # tests, and its record is of both. FieldsHeld: whether the knowledge base
-# holds any field of the event.
+# holds any field of the event. Logs: every event log it is held to be written
+# to ($EventLogs), on whichever release.
 $RecordKinds = @(
-    @{ Name = 'AppID 4004'; Provider = 'Microsoft-Windows-AppID'; EventId = 4004; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'AppLocker 8002'; Provider = 'Microsoft-Windows-AppLocker'; EventId = 8002; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'AppLocker 8004'; Provider = 'Microsoft-Windows-AppLocker'; EventId = 8004; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Application Error 1000'; Provider = 'Application Error'; EventId = 1000; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Application Hang 1002'; Provider = 'Application Hang'; EventId = 1002; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1000'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1000; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1002'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1002; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1005'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1005; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1006'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1006; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1007'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1007; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1008'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1008; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1010'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1010; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1013'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1013; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1015'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1015; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1116'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1116; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1117'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1117; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1118'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1118; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 1119'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1119; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 2001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 2001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 2003'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 2003; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 2004'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 2004; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 3002'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 3002; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 5001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 5004'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5004; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 5007'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 5010'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5010; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 5012'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5012; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Defender 5013'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5013; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Desktop Window Manager 9009'; Provider = 'Desktop Window Manager'; EventId = 9009; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Diagnostics-Networking 6100'; Provider = 'Microsoft-Windows-Diagnostics-Networking'; EventId = 6100; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 2003'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2003; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 2004'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2004; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 2010'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2010; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 2100'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2100; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 2102'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2102; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 2105'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2105; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 2106'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2106; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'DriverFrameworks-UserMode 10000'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 10000; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'EventLog 6005'; Provider = 'EventLog'; EventId = 6005; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'EventLog 6006'; Provider = 'EventLog'; EventId = 6006; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'EventLog 6008'; Provider = 'EventLog'; EventId = 6008; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'FilterManager 6'; Provider = 'Microsoft-Windows-FilterManager'; EventId = 6; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Boot 27'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 27; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Boot 27 where BootType is 1'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 27; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Boot 27 where BootType is 2'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 27; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Boot 29'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 29; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 1 where Reason is 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 1 where Reason is 2'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 1 where Reason is 3'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 12'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 12; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 12 where BootMode is 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 12; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 13'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 13; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-General 22'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 22; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 41'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 41; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 42'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 5'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 6'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 42 where TargetState is 2, 3 or 4'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 107'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Kernel-Power 109'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 109; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 21'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 21; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 21 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 21; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 22'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 22; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 22 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 22; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 23'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 23; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 24'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 24; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 24 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 24; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 25'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 25; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 25 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 25; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 39'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 39; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 40'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 40; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 40 where EventXML/Reason is 12'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 40; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 40 where EventXML/Reason is 5'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 40; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 41'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 41; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'LocalSessionManager 42'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 42; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'McLogEvent 258'; Provider = 'McLogEvent'; EventId = 258; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Microsoft Antimalware 1116'; Provider = 'Microsoft Antimalware'; EventId = 1116; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Microsoft Office 14 Alerts 300'; Provider = 'Microsoft Office 14 Alerts'; EventId = 300; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Microsoft Office 15 Alerts 300'; Provider = 'Microsoft Office 15 Alerts'; EventId = 300; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Microsoft Office 16 Alerts 300'; Provider = 'Microsoft Office 16 Alerts'; EventId = 300; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'MsiInstaller 1022'; Provider = 'MsiInstaller'; EventId = 1022; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'MsiInstaller 1033'; Provider = 'MsiInstaller'; EventId = 1033; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'MsiInstaller 1034'; Provider = 'MsiInstaller'; EventId = 1034; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'MsiInstaller 11707'; Provider = 'MsiInstaller'; EventId = 11707; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'MsiInstaller 11708'; Provider = 'MsiInstaller'; EventId = 11708; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'MsiInstaller 11724'; Provider = 'MsiInstaller'; EventId = 11724; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Power-Troubleshooter 1'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Power-Troubleshooter 1 where TargetState is 5'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Power-Troubleshooter 1 where TargetState is 6'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Power-Troubleshooter 1 where TargetState is 2, 3 or 4'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 4103'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4103; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 4104'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4104; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 4105'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4105; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 4106'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4106; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 8193'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 8193; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 8194'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 8194; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 8197'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 8197; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 40961'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 40961; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 40962'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 40962; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'PowerShell 53504'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 53504; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 226'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 226; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1024'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1024; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1024 where Value is an address'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1024; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1024 where Value is no address'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1024; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1025'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1025; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1026'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1026; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1027'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1027; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1028'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1028; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1029'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1029; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1102'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1102; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1103'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1103; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1105'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1105; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1401'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1401; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RDPClient 1402'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1402; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 65'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 65; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 66'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 66; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 98'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 98; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 103'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 103; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 131'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 131 where ConnType is TCP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 131 where ConnType is UDP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 142'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 142; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 226'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 226; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 226; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RemoteConnectionManager 261'; Provider = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager'; EventId = 261; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'RemoteConnectionManager 1149'; Provider = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager'; EventId = 1149; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'SMBClient 31001'; Provider = 'Microsoft-Windows-SMBClient'; EventId = 31001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'SMBServer 1003'; Provider = 'Microsoft-Windows-SMBServer'; EventId = 1003; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'SMBServer 1005'; Provider = 'Microsoft-Windows-SMBServer'; EventId = 1005; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 1100'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 1100; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 1102'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 1102; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 1104'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 1104; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4608'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4608; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4616'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4616; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 10'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 10 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 12'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 12 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 13'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 2'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 2 where LogonProcessName is User32'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 3'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 3 over NTLM'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 3 where TargetUserName ends with $'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 4'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 5'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 9'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 type 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 10'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 2'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 3'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 4'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 5'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 9'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4627'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4627; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4634'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4634 type 7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4647'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4647; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4648'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4648 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4649'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4649; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4656'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4656; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4657'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4657; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4658'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4658; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4660'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4660; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4662'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4662; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4663'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4663; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4670'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4670; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4672'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4672; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4672 where SubjectUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4672; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4673'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4673; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4674'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4674; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4688'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4688 where TargetLogonId is not 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4689'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4689; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4692'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4692; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4693'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4693; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4694'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4694; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4695'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4695; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4697'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4697; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4697; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4698'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4698; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4699'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4699; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4700'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4700; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4701'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4701; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4702'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4702; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4719'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4719; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4720'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4720 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4720 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4720 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4722'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4722; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4723'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4723; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4724'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4724; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4725'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4725; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4726'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4726; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4727'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4727; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4728'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4728; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4729'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4729; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4730'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4730; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4731'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4731; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4732'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4732; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4733'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4733; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4734'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4734; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4735'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4735; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4737'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4737; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4738'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4738 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4738 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4738 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4740'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4740; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4741'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4741 where PrimaryGroupId is 516'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4741 where PrimaryGroupId is 521'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4741 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4741 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4741 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4742'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4742 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4742 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4742 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4743'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4743; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4744'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4744; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4745'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4745; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4746'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4746; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4747'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4747; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4748'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4748; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4749'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4749; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4750'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4750; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4751'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4751; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4752'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4752; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4753'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4753; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4754'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4754; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4755'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4755; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4756'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4756; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4757'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4757; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4758'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4758; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4759'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4759; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4760'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4760; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4761'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4761; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4762'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4762; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4763'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4763; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4767'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4767; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4768'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4768; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4769'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4769; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4770'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4770; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4771'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4771; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4776'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4776; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4778'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4778 where SessionName is Console'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4778 where SessionName starts with RDP-Tcp#'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4779'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4779; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4779 where SessionName is Console'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4779; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4779 where SessionName starts with RDP-Tcp#'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4779; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4781'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4781; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4798'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4798; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4799'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4799; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4800'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4800; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4801'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4801; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4802'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4802; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4803'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4803; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4902'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4902; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4929'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4929; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4929 where StatusCode is 0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4929; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4964'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4964; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5031'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5031; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5136'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5136; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5137'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5137; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5137 where ObjectClass is groupPolicyContainer'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5137; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5138'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5138; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5139'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5139; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5140'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5140; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5140 where IpAddress is ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5140; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5141'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5141; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5141 where ObjectClass is groupPolicyContainer'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5141; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5142'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5142; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5143'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5143; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5144'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5144; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5145'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5145; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5150'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5150; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5151'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5151; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5152'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5152 where Direction is %%14592'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5152 where Direction is %%14593'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5153'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5153; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5154'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5154; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5155'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5155; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5156'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5156 where Direction is %%14592'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5156 where Direction is %%14593'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5157'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5157; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5157 where Direction is %%14592'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5157; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5157 where Direction is %%14593'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5157; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5158'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5158; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5159'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5159; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 5168'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5168; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 6416'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 6416; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 6422'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 6422; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 6423'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 6423; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Symantec AntiVirus 51'; Provider = 'Symantec AntiVirus'; EventId = 51; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 1'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 2'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 2; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 3'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 3; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 3 where Initiated is False'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 3; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 3 where Initiated is True'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 3; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 4'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 4; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 4 where State is Started'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 4; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 4 where State is Stopped'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 4; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 5'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 5; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 6'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 6; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 7'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 7; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 8'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 8; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 9'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 9; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 10'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 10; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 11'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 11; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 13'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 13; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 14'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 14; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 15'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 15; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 15 where TargetFilename ends with :Zone.Identifier'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 15; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 16'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 16; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 17'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 17; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 18'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 18; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 22'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 22; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 23'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 23; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 23 where Archived is true'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 23; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Sysmon 26'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 26; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 104'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 104; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7009'; Provider = 'Service Control Manager'; EventId = 7009; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7034'; Provider = 'Service Control Manager'; EventId = 7034; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7035'; Provider = 'Service Control Manager'; EventId = 7035; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7036'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7036 where param2 is running'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7036 where param2 is stopped'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7040'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'System 7045'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TZUtil 20001'; Provider = 'Microsoft-Windows-TZUtil'; EventId = 20001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 100'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 100; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 102'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 102; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 106'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 106 where UserContext contains \'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 106 where UserContext is SYSTEM'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 119'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 119; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 140'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 140 where UserName contains \'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 140 where UserName is SYSTEM'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 140 where UserName starts with S-1-'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 141'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 141; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 200'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 200; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'TaskScheduler 201'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 201; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'User32 1074'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'User32 1074 where param5 is power off'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'User32 1074 where param5 is restart'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'UserPnp 20001'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'UserPnp 20003'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20003; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20003; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'VHDMP 1'; Provider = 'Microsoft-Windows-VHDMP'; EventId = 1; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'VHDMP 2'; Provider = 'Microsoft-Windows-VHDMP'; EventId = 2; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WLAN-AutoConfig 8001'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8001; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WLAN-AutoConfig 8002'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8002; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WLAN-AutoConfig 8003'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8003; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WLAN-AutoConfig 11000'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 11000; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WMI-Activity 5857'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WMI-Activity 5860'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5860; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WMI-Activity 5861'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with ActiveScriptEventConsumer'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with CommandLineEventConsumer'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WinRM 6'; Provider = 'Microsoft-Windows-WinRM'; EventId = 6; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WinRM 91'; Provider = 'Microsoft-Windows-WinRM'; EventId = 91; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WinRM 142'; Provider = 'Microsoft-Windows-WinRM'; EventId = 142; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'WinRM 161'; Provider = 'Microsoft-Windows-WinRM'; EventId = 161; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Windows Error Reporting 1001'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Windows PowerShell 400'; Provider = 'PowerShell'; EventId = 400; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Windows PowerShell 403'; Provider = 'PowerShell'; EventId = 403; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Windows PowerShell 600'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Windows PowerShell 800'; Provider = 'PowerShell'; EventId = 800; FieldsHeld = $false; Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'AppID 4004'; Provider = 'Microsoft-Windows-AppID'; EventId = 4004; FieldsHeld = $false; Logs = @('Microsoft-Windows-AppID/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'AppLocker 8002'; Provider = 'Microsoft-Windows-AppLocker'; EventId = 8002; FieldsHeld = $false; Logs = @('Microsoft-Windows-AppLocker/EXE and DLL'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'AppLocker 8004'; Provider = 'Microsoft-Windows-AppLocker'; EventId = 8004; FieldsHeld = $false; Logs = @('Microsoft-Windows-AppLocker/EXE and DLL'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Application Error 1000'; Provider = 'Application Error'; EventId = 1000; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Application Hang 1002'; Provider = 'Application Hang'; EventId = 1002; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1000'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1000; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1001; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1002'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1002; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1005'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1005; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1006'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1006; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1007'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1008'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1008; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1010'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1010; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1013'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1013; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1015'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1015; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1116'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1116; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1117'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1117; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1118'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1118; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 1119'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1119; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 2001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 2001; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 2003'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 2003; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 2004'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 2004; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 3002'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 3002; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5001; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5004'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5004; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5010'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5010; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5012'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5012; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5013'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5013; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Desktop Window Manager 9009'; Provider = 'Desktop Window Manager'; EventId = 9009; FieldsHeld = $true; Logs = @('Application', 'System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Diagnostics-Networking 6100'; Provider = 'Microsoft-Windows-Diagnostics-Networking'; EventId = 6100; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 2003'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2003; FieldsHeld = $false; Logs = @('Microsoft-Windows-DriverFrameworks-UserMode/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 2004'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2004; FieldsHeld = $false; Logs = @('Microsoft-Windows-DriverFrameworks-UserMode/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 2010'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2010; FieldsHeld = $false; Logs = @('Microsoft-Windows-DriverFrameworks-UserMode/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 2100'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2100; FieldsHeld = $false; Logs = @('Microsoft-Windows-DriverFrameworks-UserMode/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 2102'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2102; FieldsHeld = $false; Logs = @('Microsoft-Windows-DriverFrameworks-UserMode/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 2105'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2105; FieldsHeld = $false; Logs = @('Microsoft-Windows-DriverFrameworks-UserMode/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 2106'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 2106; FieldsHeld = $false; Logs = @('Microsoft-Windows-DriverFrameworks-UserMode/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'DriverFrameworks-UserMode 10000'; Provider = 'Microsoft-Windows-DriverFrameworks-UserMode'; EventId = 10000; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'EventLog 6005'; Provider = 'EventLog'; EventId = 6005; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'EventLog 6006'; Provider = 'EventLog'; EventId = 6006; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'EventLog 6008'; Provider = 'EventLog'; EventId = 6008; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'FilterManager 6'; Provider = 'Microsoft-Windows-FilterManager'; EventId = 6; FieldsHeld = $false; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Boot 27'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 27; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Boot 27 where BootType is 1'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 27; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Boot 27 where BootType is 2'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 27; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Boot 29'; Provider = 'Microsoft-Windows-Kernel-Boot'; EventId = 29; FieldsHeld = $false; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 1 where Reason is 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 1 where Reason is 2'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 1 where Reason is 3'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 12'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 12; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 12 where BootMode is 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 12; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 13'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 13; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 22'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 22; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 41'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 41; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 42'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 5'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 6'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 42 where TargetState is 2, 3 or 4'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 42; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 107'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 107; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-Power 109'; Provider = 'Microsoft-Windows-Kernel-Power'; EventId = 109; FieldsHeld = $false; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 21'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 21; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 21 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 21; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 22'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 22; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 22 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 22; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 23'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 23; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 24'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 24; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 24 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 24; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 25'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 25; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 25 where EventXML/Address is not LOCAL'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 25; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 39'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 39; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 40'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 40; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 40 where EventXML/Reason is 12'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 40; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 40 where EventXML/Reason is 5'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 40; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 41'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 41; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'LocalSessionManager 42'; Provider = 'Microsoft-Windows-TerminalServices-LocalSessionManager'; EventId = 42; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'McLogEvent 258'; Provider = 'McLogEvent'; EventId = 258; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Microsoft Antimalware 1116'; Provider = 'Microsoft Antimalware'; EventId = 1116; FieldsHeld = $false; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Microsoft Office 14 Alerts 300'; Provider = 'Microsoft Office 14 Alerts'; EventId = 300; FieldsHeld = $false; Logs = @('OAlerts'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Microsoft Office 15 Alerts 300'; Provider = 'Microsoft Office 15 Alerts'; EventId = 300; FieldsHeld = $false; Logs = @('OAlerts'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Microsoft Office 16 Alerts 300'; Provider = 'Microsoft Office 16 Alerts'; EventId = 300; FieldsHeld = $false; Logs = @('OAlerts'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'MsiInstaller 1022'; Provider = 'MsiInstaller'; EventId = 1022; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'MsiInstaller 1033'; Provider = 'MsiInstaller'; EventId = 1033; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'MsiInstaller 1034'; Provider = 'MsiInstaller'; EventId = 1034; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'MsiInstaller 11707'; Provider = 'MsiInstaller'; EventId = 11707; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'MsiInstaller 11708'; Provider = 'MsiInstaller'; EventId = 11708; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'MsiInstaller 11724'; Provider = 'MsiInstaller'; EventId = 11724; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Power-Troubleshooter 1'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Power-Troubleshooter 1 where TargetState is 5'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Power-Troubleshooter 1 where TargetState is 6'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Power-Troubleshooter 1 where TargetState is 2, 3 or 4'; Provider = 'Microsoft-Windows-Power-Troubleshooter'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 4103'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4103; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 4104'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4104; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'PowerShell 4105'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4105; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'PowerShell 4106'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 4106; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 8193'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 8193; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 8194'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 8194; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 8197'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 8197; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 40961'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 40961; FieldsHeld = $false; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 40962'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 40962; FieldsHeld = $false; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'PowerShell 53504'; Provider = 'Microsoft-Windows-PowerShell'; EventId = 53504; FieldsHeld = $true; Logs = @('Microsoft-Windows-PowerShell/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 226'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 226; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1024'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1024; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1024 where Value is an address'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1024; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1024 where Value is no address'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1024; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1025'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1025; FieldsHeld = $false; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1026'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1026; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1027'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1027; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1028'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1028; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1029'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1029; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1102'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1102; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1103'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1103; FieldsHeld = $false; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1105'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1105; FieldsHeld = $false; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1401'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1401; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RDPClient 1402'; Provider = 'Microsoft-Windows-TerminalServices-ClientActiveXCore'; EventId = 1402; FieldsHeld = $false; Logs = @('Microsoft-Windows-TerminalServices-RDPClient/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 65'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 65; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 66'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 66; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 98'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 98; FieldsHeld = $false; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 103'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 103; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 131'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 131 where ConnType is TCP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 131 where ConnType is UDP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 142'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 142; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 226'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 226; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 226; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RemoteConnectionManager 261'; Provider = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager'; EventId = 261; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RemoteConnectionManager 1149'; Provider = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager'; EventId = 1149; FieldsHeld = $true; Logs = @('Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'SMBClient 31001'; Provider = 'Microsoft-Windows-SMBClient'; EventId = 31001; FieldsHeld = $true; Logs = @('Microsoft-Windows-SmbClient/Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'SMBServer 1003'; Provider = 'Microsoft-Windows-SMBServer'; EventId = 1003; FieldsHeld = $false; Logs = @('Microsoft-Windows-SmbServer/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'SMBServer 1005'; Provider = 'Microsoft-Windows-SMBServer'; EventId = 1005; FieldsHeld = $false; Logs = @('Microsoft-Windows-SmbServer/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 1100'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 1100; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 1102'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 1102; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 1104'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 1104; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4608'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4608; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4616'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4616; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 10'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 10 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 12'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 12 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 13'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 2'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 2 where LogonProcessName is User32'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 over NTLM'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where TargetUserName ends with $'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 4'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 5'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 9'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 10'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 2'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 3'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 4'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 5'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 9'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4627'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4627; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4634'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4634 type 7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4647'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4647; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4649'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4649; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4656'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4656; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4657'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4657; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4658'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4658; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4660'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4660; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4662'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4662; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4663'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4663; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4670'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4670; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4672'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4672; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4672 where SubjectUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4672; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4673'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4673; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4674'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4674; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4688'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4688 where TargetLogonId is not 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4689'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4689; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4692'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4692; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4693'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4693; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4694'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4694; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4695'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4695; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4697'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4697; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4697; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4698'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4698; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4699'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4699; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4700'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4700; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4701'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4701; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4702'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4702; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4719'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4719; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4720'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4720 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4720 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4720 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4720; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4722'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4722; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4723'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4723; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4724'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4724; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4725'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4725; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4726'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4726; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4727'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4727; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4728'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4728; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4729'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4729; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4730'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4730; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4731'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4731; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4732'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4732; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4733'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4733; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4734'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4734; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4735'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4735; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4737'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4737; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4738'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4738 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4738 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4738 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4740'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4740; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4741'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4741 where PrimaryGroupId is 516'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4741 where PrimaryGroupId is 521'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4741 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4741 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4741 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4741; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4742'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4742 where SamAccountName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4742 where SidHistory is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4742 where UserPrincipalName is not -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4742; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4743'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4743; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4744'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4744; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4745'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4745; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4746'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4746; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4747'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4747; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4748'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4748; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4749'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4749; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4750'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4750; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4751'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4751; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4752'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4752; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4753'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4753; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4754'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4754; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4755'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4755; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4756'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4756; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4757'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4757; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4758'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4758; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4759'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4759; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4760'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4760; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4761'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4761; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4762'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4762; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4763'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4763; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4767'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4767; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4768'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4768; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4769'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4769; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4770'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4770; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4771'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4771; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4776'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4776; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4778'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4778 where SessionName is Console'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4778 where SessionName starts with RDP-Tcp#'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4779'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4779; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4779 where SessionName is Console'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4779; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4779 where SessionName starts with RDP-Tcp#'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4779; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4781'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4781; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4798'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4798; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4799'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4799; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4800'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4800; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4801'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4801; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4802'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4802; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4803'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4803; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4902'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4902; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4929'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4929; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4929 where StatusCode is 0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4929; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4964'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4964; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5031'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5031; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5136'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5136; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5137'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5137; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5137 where ObjectClass is groupPolicyContainer'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5137; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5138'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5138; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5139'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5139; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5140'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5140; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5140 where IpAddress is ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5140; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5141'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5141; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5141 where ObjectClass is groupPolicyContainer'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5141; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5142'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5142; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5143'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5143; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5144'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5144; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5145'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5145; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5150'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5150; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5151'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5151; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5152'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5152 where Direction is %%14592'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5152 where Direction is %%14593'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5152; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5153'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5153; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5154'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5154; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5155'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5155; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5156'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5156 where Direction is %%14592'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5156 where Direction is %%14593'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5156; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5157'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5157; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5157 where Direction is %%14592'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5157; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5157 where Direction is %%14593'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5157; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5158'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5158; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5159'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5159; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 5168'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 5168; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 6416'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 6416; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 6422'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 6422; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 6423'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 6423; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Symantec AntiVirus 51'; Provider = 'Symantec AntiVirus'; EventId = 51; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 1'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 1; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 2'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 2; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 3'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 3; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 3 where Initiated is False'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 3; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 3 where Initiated is True'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 3; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 4'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 4; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 4 where State is Started'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 4; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 4 where State is Stopped'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 4; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 5'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 5; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 6'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 6; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 7'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 7; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 8'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 8; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 9'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 9; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 10'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 10; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 11'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 11; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 13'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 13; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 14'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 14; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 15'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 15; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 15 where TargetFilename ends with :Zone.Identifier'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 15; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 16'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 16; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 17'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 17; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 18'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 18; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Sysmon 22'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 22; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 23'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 23; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 23 where Archived is true'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 23; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Sysmon 26'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 26; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 104'; Provider = 'Microsoft-Windows-Eventlog'; EventId = 104; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7009'; Provider = 'Service Control Manager'; EventId = 7009; FieldsHeld = $false; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7034'; Provider = 'Service Control Manager'; EventId = 7034; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7035'; Provider = 'Service Control Manager'; EventId = 7035; FieldsHeld = $false; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7036'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7036 where param2 is running'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7036 where param2 is stopped'; Provider = 'Service Control Manager'; EventId = 7036; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7040'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7045'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TZUtil 20001'; Provider = 'Microsoft-Windows-TZUtil'; EventId = 20001; FieldsHeld = $true; Logs = @('Microsoft-Windows-TZUtil/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 100'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 100; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 102'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 102; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 106'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 106 where UserContext contains \'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 106 where UserContext is SYSTEM'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 119'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 119; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 140'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 140 where UserName contains \'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 140 where UserName is SYSTEM'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 140 where UserName starts with S-1-'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 141'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 141; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 200'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 200; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 201'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 201; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'User32 1074'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'User32 1074 where param5 is power off'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'User32 1074 where param5 is restart'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'UserPnp 20001'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20001; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'UserPnp 20003'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20003; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20003; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'VHDMP 1'; Provider = 'Microsoft-Windows-VHDMP'; EventId = 1; FieldsHeld = $true; Logs = @('Microsoft-Windows-VHDMP/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'VHDMP 2'; Provider = 'Microsoft-Windows-VHDMP'; EventId = 2; FieldsHeld = $true; Logs = @('Microsoft-Windows-VHDMP/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WLAN-AutoConfig 8001'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8001; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WLAN-AutoConfig 8002'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8002; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WLAN-AutoConfig 8003'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8003; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WLAN-AutoConfig 11000'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 11000; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5857'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5860'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5860; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5861'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with ActiveScriptEventConsumer'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with CommandLineEventConsumer'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WinRM 6'; Provider = 'Microsoft-Windows-WinRM'; EventId = 6; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WinRM 91'; Provider = 'Microsoft-Windows-WinRM'; EventId = 91; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WinRM 142'; Provider = 'Microsoft-Windows-WinRM'; EventId = 142; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WinRM 161'; Provider = 'Microsoft-Windows-WinRM'; EventId = 161; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows Error Reporting 1001'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $false; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows PowerShell 400'; Provider = 'PowerShell'; EventId = 400; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows PowerShell 403'; Provider = 'PowerShell'; EventId = 403; FieldsHeld = $false; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows PowerShell 600'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows PowerShell 800'; Provider = 'PowerShell'; EventId = 800; FieldsHeld = $false; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
 )
 
 # $RecordKindTests: the tests a narrower kind of record adds, all of a kind's
 # holding together. A field the record left out fails every test. Values is
-# empty for the four address tests and holds what the others compare with,
-# exactly.
+# empty for the four address tests and holds what the others compare with:
+# exactly, or where AnyCase is $true with a capital and its small letter alike.
 $RecordKindTests = @(
-    @{ RecordKind = 'Kernel-Boot 27 where BootType is 1'; Field = 'BootType'; Test = 'equals'; Values = @('1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Boot 27 where BootType is 2'; Field = 'BootType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-General 1 where Reason is 1'; Field = 'Reason'; Test = 'equals'; Values = @('1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-General 1 where Reason is 2'; Field = 'Reason'; Test = 'equals'; Values = @('2'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Kernel-General 1 where Reason is 3'; Field = 'Reason'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-General 12 where BootMode is 1'; Field = 'BootMode'; Test = 'equals'; Values = @('1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 5'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 5'; Field = 'TargetState'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 6'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 6'; Field = 'TargetState'; Test = 'equals'; Values = @('6'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 42 where TargetState is 2, 3 or 4'; Field = 'TargetState'; Test = 'in'; Values = @('2', '3', '4'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; Field = 'TargetState'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; Field = 'TargetState'; Test = 'equals'; Values = @('6'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; Field = 'TargetState'; Test = 'in'; Values = @('2', '3', '4'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'LocalSessionManager 21 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'LocalSessionManager 22 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'LocalSessionManager 24 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); Grade = 'research'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'LocalSessionManager 25 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'LocalSessionManager 40 where EventXML/Reason is 12'; Field = 'EventXML/Reason'; Test = 'equals'; Values = @('12'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'LocalSessionManager 40 where EventXML/Reason is 5'; Field = 'EventXML/Reason'; Test = 'equals'; Values = @('5'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Power-Troubleshooter 1 where TargetState is 5'; Field = 'TargetState'; Test = 'equals'; Values = @('5'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Power-Troubleshooter 1 where TargetState is 6'; Field = 'TargetState'; Test = 'equals'; Values = @('6'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Power-Troubleshooter 1 where TargetState is 2, 3 or 4'; Field = 'TargetState'; Test = 'in'; Values = @('2', '3', '4'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'RDPClient 1024 where Value is an address'; Field = 'Value'; Test = 'is-address'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'RDPClient 1024 where Value is no address'; Field = 'Value'; Test = 'is-not-address'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'RdpCoreTS 131 where ConnType is TCP'; Field = 'ConnType'; Test = 'equals'; Values = @('TCP'); Grade = 'research'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'RdpCoreTS 131 where ConnType is UDP'; Field = 'ConnType'; Test = 'equals'; Values = @('UDP'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; Field = 'StateTransition'; Test = 'equals'; Values = @('RDP_TCP'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4624 type 0'; Field = 'LogonType'; Test = 'equals'; Values = @('0'); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
-    @{ RecordKind = 'Security 4624 type 10'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 10 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); Grade = 'research'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4624 type 10 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); Grade = 'research'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4624 type 11'; Field = 'LogonType'; Test = 'equals'; Values = @('11'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 12'; Field = 'LogonType'; Test = 'equals'; Values = @('12'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 12 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('12'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 12 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 13'; Field = 'LogonType'; Test = 'equals'; Values = @('13'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 2'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonProcessName'; Test = 'in'; Values = @('User32', 'User32 '); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-90-0-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-96-0-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'IpAddress'; Test = 'equals'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Field = 'TargetUserName'; Test = 'ends-with'; Values = @('$'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-18'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 4'; Field = 'LogonType'; Test = 'equals'; Values = @('4'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 5'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'TargetUserSid'; Test = 'in'; Values = @('S-1-5-18', 'S-1-5-19', 'S-1-5-20'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-83-1-'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 8'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4624 type 9'; Field = 'LogonType'; Test = 'equals'; Values = @('9'); Grade = 'none'; RestsOn = 'a case of the event' }
-    @{ RecordKind = 'Security 4624 type 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('7', '10', '11'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Field = 'TargetLinkedLogonId'; Test = 'not-in'; Values = @('0x0'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4625 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4625 type 10'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4625 type 11'; Field = 'LogonType'; Test = 'equals'; Values = @('11'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4625 type 2'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4625 type 3'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'WorkstationName'; Test = 'not-in'; Values = @('-'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4625 type 4'; Field = 'LogonType'; Test = 'equals'; Values = @('4'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4625 type 5'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4625 type 8'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4625 type 9'; Field = 'LogonType'; Test = 'equals'; Values = @('9'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Field = 'WorkstationName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4634 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Field = 'ProcessName'; Test = 'ends-with'; Values = @('\PSEXESVC.exe'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\rdpclip.exe'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0'; Field = 'TargetLogonId'; Test = 'not-in'; Values = @('0x0'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Field = 'ServiceType'; Test = 'in'; Values = @('0x1', '0x2', '0x8'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4720 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4720 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4720 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4738 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4738 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4738 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4741 where PrimaryGroupId is 516'; Field = 'PrimaryGroupId'; Test = 'equals'; Values = @('516'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4741 where PrimaryGroupId is 521'; Field = 'PrimaryGroupId'; Test = 'equals'; Values = @('521'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4741 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4741 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4741 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4742 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4742 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4742 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4778 where SessionName is Console'; Field = 'SessionName'; Test = 'equals'; Values = @('Console'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4779 where SessionName is Console'; Field = 'SessionName'; Test = 'equals'; Values = @('Console'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4779 where SessionName starts with RDP-Tcp#'; Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); Grade = 'run'; RestsOn = 'the record that shows the action' }
-    @{ RecordKind = 'Security 4929 where StatusCode is 0'; Field = 'StatusCode'; Test = 'equals'; Values = @('0'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 5137 where ObjectClass is groupPolicyContainer'; Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer'); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
-    @{ RecordKind = 'Security 5140 where IpAddress is ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'in'; Values = @('::1', '127.0.0.1'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 5141 where ObjectClass is groupPolicyContainer'; Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer'); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
-    @{ RecordKind = 'Security 5152 where Direction is %%14592'; Field = 'Direction'; Test = 'equals'; Values = @('%%14592'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 5152 where Direction is %%14593'; Field = 'Direction'; Test = 'equals'; Values = @('%%14593'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestAddress'; Test = 'is-not-loopback'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestAddress'; Test = 'is-not-multicast'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'SourceAddress'; Test = 'is-not-loopback'; Values = @(); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 5156 where Direction is %%14592'; Field = 'Direction'; Test = 'equals'; Values = @('%%14592'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 5156 where Direction is %%14593'; Field = 'Direction'; Test = 'equals'; Values = @('%%14593'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 5157 where Direction is %%14592'; Field = 'Direction'; Test = 'equals'; Values = @('%%14592'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 5157 where Direction is %%14593'; Field = 'Direction'; Test = 'equals'; Values = @('%%14593'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Sysmon 3 where Initiated is False'; Field = 'Initiated'; Test = 'equals'; Values = @('False'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Sysmon 3 where Initiated is True'; Field = 'Initiated'; Test = 'equals'; Values = @('True'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Sysmon 4 where State is Started'; Field = 'State'; Test = 'equals'; Values = @('Started'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Sysmon 4 where State is Stopped'; Field = 'State'; Test = 'equals'; Values = @('Stopped'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Sysmon 15 where TargetFilename ends with :Zone.Identifier'; Field = 'TargetFilename'; Test = 'ends-with'; Values = @(':Zone.Identifier'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Sysmon 23 where Archived is true'; Field = 'Archived'; Test = 'equals'; Values = @('true'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'System 7036 where param2 is running'; Field = 'param2'; Test = 'equals'; Values = @('running'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'System 7036 where param2 is stopped'; Field = 'param2'; Test = 'equals'; Values = @('stopped'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-18'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param2'; Test = 'in'; Values = @('auto start', 'demand start'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param3'; Test = 'in'; Values = @('auto start', 'demand start'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param4'; Test = 'in'; Values = @('BITS', 'TrustedInstaller'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'TaskScheduler 106 where UserContext contains \'; Field = 'UserContext'; Test = 'contains'; Values = @('\'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Test = 'equals'; Values = @('SYSTEM'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'TaskScheduler 140 where UserName contains \'; Field = 'UserName'; Test = 'contains'; Values = @('\'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'TaskScheduler 140 where UserName is SYSTEM'; Field = 'UserName'; Test = 'equals'; Values = @('SYSTEM'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'TaskScheduler 140 where UserName starts with S-1-'; Field = 'UserName'; Test = 'starts-with'; Values = @('S-1-'); Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'User32 1074 where param5 is power off'; Field = 'param5'; Test = 'equals'; Values = @('power off'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'User32 1074 where param5 is restart'; Field = 'param5'; Test = 'equals'; Values = @('restart'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Field = 'AddServiceID/AddServiceStatus'; Test = 'equals'; Values = @('0'); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
-    @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with ActiveScriptEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('ActiveScriptEventConsumer'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with CommandLineEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('CommandLineEventConsumer'); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Boot 27 where BootType is 1'; Field = 'BootType'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Boot 27 where BootType is 2'; Field = 'BootType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-General 1 where Reason is 1'; Field = 'Reason'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-General 1 where Reason is 2'; Field = 'Reason'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Kernel-General 1 where Reason is 3'; Field = 'Reason'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-General 12 where BootMode is 1'; Field = 'BootMode'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 5'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 5'; Field = 'TargetState'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 6'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 6'; Field = 'TargetState'; Test = 'equals'; Values = @('6'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 42 where TargetState is 2, 3 or 4'; Field = 'TargetState'; Test = 'in'; Values = @('2', '3', '4'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; Field = 'TargetState'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; Field = 'EffectiveState'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; Field = 'TargetState'; Test = 'equals'; Values = @('6'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; Field = 'TargetState'; Test = 'in'; Values = @('2', '3', '4'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'LocalSessionManager 21 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'LocalSessionManager 22 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'LocalSessionManager 24 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); AnyCase = $false; Grade = 'research'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'LocalSessionManager 25 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Test = 'not-in'; Values = @('LOCAL'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'LocalSessionManager 40 where EventXML/Reason is 12'; Field = 'EventXML/Reason'; Test = 'equals'; Values = @('12'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'LocalSessionManager 40 where EventXML/Reason is 5'; Field = 'EventXML/Reason'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Power-Troubleshooter 1 where TargetState is 5'; Field = 'TargetState'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Power-Troubleshooter 1 where TargetState is 6'; Field = 'TargetState'; Test = 'equals'; Values = @('6'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Power-Troubleshooter 1 where TargetState is 2, 3 or 4'; Field = 'TargetState'; Test = 'in'; Values = @('2', '3', '4'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'RDPClient 1024 where Value is an address'; Field = 'Value'; Test = 'is-address'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'RDPClient 1024 where Value is no address'; Field = 'Value'; Test = 'is-not-address'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'RdpCoreTS 131 where ConnType is TCP'; Field = 'ConnType'; Test = 'equals'; Values = @('TCP'); AnyCase = $false; Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'RdpCoreTS 131 where ConnType is UDP'; Field = 'ConnType'; Test = 'equals'; Values = @('UDP'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; Field = 'StateTransition'; Test = 'equals'; Values = @('RDP_TCP'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4624 type 0'; Field = 'LogonType'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'Security 4624 type 10'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 10 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); AnyCase = $false; Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4624 type 10 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); AnyCase = $false; Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4624 type 11'; Field = 'LogonType'; Test = 'equals'; Values = @('11'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 12'; Field = 'LogonType'; Test = 'equals'; Values = @('12'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 12 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('12'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 12 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 13'; Field = 'LogonType'; Test = 'equals'; Values = @('13'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 2'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonProcessName'; Test = 'in'; Values = @('User32', 'User32 '); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-90-0-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-96-0-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'IpAddress'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Field = 'TargetUserName'; Test = 'ends-with'; Values = @('$'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 4'; Field = 'LogonType'; Test = 'equals'; Values = @('4'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 5'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid is S-1-5-18, S-1-5-19 or S-1-5-20'; Field = 'TargetUserSid'; Test = 'in'; Values = @('S-1-5-18', 'S-1-5-19', 'S-1-5-20'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 5 where TargetUserSid starts with S-1-5-83-1-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-83-1-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 8'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 9'; Field = 'LogonType'; Test = 'equals'; Values = @('9'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
+    @{ RecordKind = 'Security 4624 type 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('7', '10', '11'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Field = 'TargetLinkedLogonId'; Test = 'not-in'; Values = @('0x0'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4625 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4625 type 10'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4625 type 11'; Field = 'LogonType'; Test = 'equals'; Values = @('11'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4625 type 2'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4625 type 3'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'WorkstationName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4625 type 4'; Field = 'LogonType'; Test = 'equals'; Values = @('4'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4625 type 5'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4625 type 8'; Field = 'LogonType'; Test = 'equals'; Values = @('8'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4625 type 9'; Field = 'LogonType'; Test = 'equals'; Values = @('9'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Field = 'WorkstationName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4634 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Field = 'ProcessName'; Test = 'ends-with'; Values = @('\PSEXESVC.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\rdpclip.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0'; Field = 'TargetLogonId'; Test = 'not-in'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Field = 'ServiceType'; Test = 'in'; Values = @('0x1', '0x2', '0x8'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4720 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4720 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4720 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4738 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4738 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4738 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4741 where PrimaryGroupId is 516'; Field = 'PrimaryGroupId'; Test = 'equals'; Values = @('516'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4741 where PrimaryGroupId is 521'; Field = 'PrimaryGroupId'; Test = 'equals'; Values = @('521'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4741 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4741 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4741 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4742 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4742 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4742 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4778 where SessionName is Console'; Field = 'SessionName'; Test = 'equals'; Values = @('Console'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4779 where SessionName is Console'; Field = 'SessionName'; Test = 'equals'; Values = @('Console'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4779 where SessionName starts with RDP-Tcp#'; Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4929 where StatusCode is 0'; Field = 'StatusCode'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5137 where ObjectClass is groupPolicyContainer'; Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'Security 5140 where IpAddress is ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'in'; Values = @('::1', '127.0.0.1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5141 where ObjectClass is groupPolicyContainer'; Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'Security 5152 where Direction is %%14592'; Field = 'Direction'; Test = 'equals'; Values = @('%%14592'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5152 where Direction is %%14593'; Field = 'Direction'; Test = 'equals'; Values = @('%%14593'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestAddress'; Test = 'is-not-multicast'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'SourceAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 5156 where Direction is %%14592'; Field = 'Direction'; Test = 'equals'; Values = @('%%14592'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5156 where Direction is %%14593'; Field = 'Direction'; Test = 'equals'; Values = @('%%14593'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5157 where Direction is %%14592'; Field = 'Direction'; Test = 'equals'; Values = @('%%14592'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 5157 where Direction is %%14593'; Field = 'Direction'; Test = 'equals'; Values = @('%%14593'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Sysmon 3 where Initiated is False'; Field = 'Initiated'; Test = 'equals'; Values = @('False'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Sysmon 3 where Initiated is True'; Field = 'Initiated'; Test = 'equals'; Values = @('True'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Sysmon 4 where State is Started'; Field = 'State'; Test = 'equals'; Values = @('Started'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Sysmon 4 where State is Stopped'; Field = 'State'; Test = 'equals'; Values = @('Stopped'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Sysmon 15 where TargetFilename ends with :Zone.Identifier'; Field = 'TargetFilename'; Test = 'ends-with'; Values = @(':Zone.Identifier'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Sysmon 23 where Archived is true'; Field = 'Archived'; Test = 'equals'; Values = @('true'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7036 where param2 is running'; Field = 'param2'; Test = 'equals'; Values = @('running'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7036 where param2 is stopped'; Field = 'param2'; Test = 'equals'; Values = @('stopped'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param2'; Test = 'in'; Values = @('auto start', 'demand start'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param3'; Test = 'in'; Values = @('auto start', 'demand start'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param4'; Test = 'in'; Values = @('BITS', 'TrustedInstaller'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'TaskScheduler 106 where UserContext contains \'; Field = 'UserContext'; Test = 'contains'; Values = @('\'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 140 where UserName contains \'; Field = 'UserName'; Test = 'contains'; Values = @('\'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 140 where UserName is SYSTEM'; Field = 'UserName'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 140 where UserName starts with S-1-'; Field = 'UserName'; Test = 'starts-with'; Values = @('S-1-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'User32 1074 where param5 is power off'; Field = 'param5'; Test = 'equals'; Values = @('power off'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'User32 1074 where param5 is restart'; Field = 'param5'; Test = 'equals'; Values = @('restart'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Field = 'AddServiceID/AddServiceStatus'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with ActiveScriptEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('ActiveScriptEventConsumer'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with CommandLineEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('CommandLineEventConsumer'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+)
+
+# $EventLogs: every event log one of $RecordKinds can be written to, the
+# event logs a run has any use for: its name (Log) and the name of its file
+# in the folder of event logs (File). Made from the same events as
+# $RecordKinds, so that neither holds what the other does not.
+$EventLogs = @(
+    @{ Log = 'Application'; File = 'Application.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-AppID/Operational'; File = 'Microsoft-Windows-AppID%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-AppLocker/EXE and DLL'; File = 'Microsoft-Windows-AppLocker%4EXE and DLL.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-DriverFrameworks-UserMode/Operational'; File = 'Microsoft-Windows-DriverFrameworks-UserMode%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-PowerShell/Operational'; File = 'Microsoft-Windows-PowerShell%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'; File = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-SmbClient/Security'; File = 'Microsoft-Windows-SmbClient%4Security.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-SmbServer/Operational'; File = 'Microsoft-Windows-SMBServer%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    # No file is held for this log: its name as the other logs' files are named.
+    @{ Log = 'Microsoft-Windows-Sysmon/Operational'; File = 'Microsoft-Windows-Sysmon%4Operational.evtx'; Grade = 'assumed'; RestsOn = 'the file the log is kept in' } # assumed
+    @{ Log = 'Microsoft-Windows-TZUtil/Operational'; File = 'Microsoft-Windows-TZUtil%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-TaskScheduler/Operational'; File = 'Microsoft-Windows-TaskScheduler%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'; File = 'Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-TerminalServices-RDPClient/Operational'; File = 'Microsoft-Windows-TerminalServices-RDPClient%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager/Operational'; File = 'Microsoft-Windows-TerminalServices-RemoteConnectionManager%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-VHDMP/Operational'; File = 'Microsoft-Windows-VHDMP-Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-WLAN-AutoConfig/Operational'; File = 'Microsoft-Windows-WLAN-AutoConfig%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-WMI-Activity/Operational'; File = 'Microsoft-Windows-WMI-Activity%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-WinRM/Operational'; File = 'Microsoft-Windows-WinRM%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-Windows Defender/Operational'; File = 'Microsoft-Windows-Windows Defender%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'OAlerts'; File = 'OAlerts.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Security'; File = 'Security.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'System'; File = 'System.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Windows PowerShell'; File = 'Windows PowerShell.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
 )
 
 # $TimeFields: each field that holds a time and the releases it is held in
