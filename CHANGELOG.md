@@ -209,6 +209,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   1601-01-01, the overview showed the log as starting then. It is no longer
   counted among the log's records either, and a channel that only it names no
   longer keeps a loose System log from being taken as the host's own.
+- A file the collector could not read a range of, and stored whole with zeros
+  there, is Processing WARN, and named in the Warnings and as `Part read` in
+  `run.log`. 2.0.0 read it and could give PASS.
+- A file rebuilt from the collector's index with a gap inside it, not only at its
+  end, is named in the Warnings and in `run.log`, with no grade.
 
 ## 2.0.0 - 2026-12-23
 

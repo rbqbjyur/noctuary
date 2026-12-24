@@ -113,12 +113,13 @@ cannot be filled says so. The rule itself is unchanged.
     its transaction logs, or from a copy it repaired without them (added
     2026-12-24, ADR 0009); and where a cut file is read, since the
     collection holds only a part of it: a part read too, named in
-    Warnings (added 2026-12-20, ADR 0002). Dirty hives,
-    such SRUM databases and cut files are the only things a collection
-    lacks that are graded, and a cut file whose records do not reconcile
-    fails as any other file does. (Amended 2026-12-16,
-    ADR 0009: a file the tool reported damaged, and read in part or not
-    at all, was WARN.)
+    Warnings (added 2026-12-20, ADR 0002); so is a file with zeros where
+    the collector could not read a range of it (added 2026-12-24, ADR 0002).
+    Dirty hives, such SRUM databases, cut files and files with such zeros
+    are the only things a collection lacks that are graded, and a cut file
+    whose records do not reconcile fails as any other file does. (Amended
+    2026-12-16, ADR 0009: a file the tool reported damaged, and read in part
+    or not at all, was WARN.)
   - WARN too where the file of a long value (ADR 0011) could not be
     written, or at the run's end is gone, cannot be read or has another
     length: the value is still in the tool output, and Warnings and the

@@ -3440,7 +3440,7 @@ $GapStatements = @(
     @{ Items = @('idx-rebuild-rule', 'vr-sparse-which-files'); Met = @()
        Statement = 'A file rebuilt from the collector''s index may lack data that the live host had not yet written to its volume.' }
     @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('processing not passed')
-       Statement = 'A hive or event log of which the collector could not read a range is not read and fails Processing, though part of it may be sound: the collection still holds it.' }
+       Statement = 'A file stored by ranges of which the collector could not read one is not read and fails Processing, though part of it may be sound: the collection still holds it. One stored whole is read, with zeros in that range.' }
     @{ Items = @('evtx-resized-log-gap'); Met = @('processing not passed')
        Statement = 'An event log whose maximum size was changed after it filled may fail Processing with nothing lost.' }
     # Not shown: a run claims a clearing only from a record of it, and no step keeps where a log's numbers start.
@@ -4818,7 +4818,7 @@ function Get-StageWarning {
             foreach ($note in $outcome.Notes) { @{ Item = 'note, {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $note } }
         }
         foreach ($file in $Run.FilesToRead) {
-            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or $file.Decision.Cut) { continue }
+            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or $file.Decision.Cut -or $file.Decision.Padded) { continue }
             @{ Item = 'read, {0}' -f $file.Role; File = $file; Path = $file.InputPath; Reason = $file.Reason }
         }
     )
