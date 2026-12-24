@@ -95,8 +95,8 @@ function Get-FieldOfForm {
 function Find-AttemptRun {
     # The runs of attempts: a List[object] of List[object] of rows, each in the
     # clock's order. -Rows: the attempts, each of one record; -Accepted: each
-    # that succeeded, @{ Ticks; Id; Places; OnHost; Account; IsAnonymous },
-    # Places and OnHost as Get-AcceptedPlace gives them; -HostChanges: the
+    # that succeeded, @{ Ticks; Id; Installation; Places; OnHost; Account;
+    # IsAnonymous }, Places and OnHost as Get-AcceptedPlace gives them; -HostChanges: the
     # places the host started or stopped at. A run from an address, or a client's name, ends
     # where the account, a value of -SameFields (a name or a domain in any
     # letter case) or whom the row is put down to changes, by an attempt of
@@ -106,7 +106,8 @@ function Find-AttemptRun {
     # success of that account on the host itself ends. Every run ends where the
     # host started or stopped, where its next attempt is $RefusedLogonGap or more
     # after its last, and where the clock was set back over its last attempt, so
-    # that its last is never before its first.
+    # that its last is never before its first. An installation of Windows has
+    # runs and refusals of its own, which a success in the other leaves.
     # Each of -Accepted gets RefusedBefore: @{ Count; First; Last; HasOutside;
     # ByName }, the attempts, whoever they were for, refused from the places it
     # names since the last success from there and the last of -HostChanges, one
@@ -133,15 +134,20 @@ function Find-AttemptRun {
     [Array]::Sort($keys, $positions, [System.StringComparer]::Ordinal)
 
     $runs = [System.Collections.Generic.List[object]]::new()
-    # The runs not ended: a place to its identities, each to its run.
-    $open = [System.Collections.Generic.Dictionary[string, object]]::new()
+    # By installation, the runs not ended: a place to its identities, each to its run.
+    $openOf = @{ current = [System.Collections.Generic.Dictionary[string, object]]::new(); previous = [System.Collections.Generic.Dictionary[string, object]]::new() }
     $placeOf = [System.Collections.Generic.Dictionary[string, string]]::new() # an OtherSide to its place, where it names one
-    $refused = [System.Collections.Generic.Dictionary[string, object]]::new() # a place to its @{ Count; First; Last; HasOutside; ByName }
+    # By installation, a place to its @{ Count; First; Last; HasOutside; ByName }.
+    $refusedOf = @{ current = [System.Collections.Generic.Dictionary[string, object]]::new(); previous = [System.Collections.Generic.Dictionary[string, object]]::new() }
     $namedFields = $null
     foreach ($position in $positions) {
         $mark = $marks[$position]
-        if ($null -eq $mark) { $open.Clear(); $refused.Clear(); continue }
-        if ($mark.ContainsKey('Places')) {
+        if ($null -eq $mark) { foreach ($held in @($openOf.Values) + @($refusedOf.Values)) { $held.Clear() }; continue }
+        $isSuccess = $mark.ContainsKey('Places')
+        if ($isSuccess) { $installation = $mark['Installation'] } else { $installation = $mark['Records'][0]['Installation'] }
+        $open = $openOf[$installation]
+        $refused = $refusedOf[$installation]
+        if ($isSuccess) {
             $mark['RefusedBefore'] = $null
             foreach ($place in $mark['Places']) {
                 $null = $open.Remove($place)
@@ -436,7 +442,8 @@ function Invoke-RefusedLogonRun {
                     $account = ''
                     if ($record['Fields'].ContainsKey($kindOfRun['AccountField'])) { $account = [string]$record['Fields'][$kindOfRun['AccountField']] }
                     $from = Get-AcceptedPlace -Record $record -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
-                    $accepted.Add(@{ Ticks = $record['OrderTicks']; Id = $record['Id']; Places = $from['Places']; OnHost = $from['OnHost']; Account = $account
+                    $accepted.Add(@{ Ticks = $record['OrderTicks']; Id = $record['Id']; Installation = $record['Installation']
+                            Places = $from['Places']; OnHost = $from['OnHost']; Account = $account
                             IsAnonymous = $record['Kinds'] -ccontains $kindOfRun['Anonymous'] })
                 }
             }

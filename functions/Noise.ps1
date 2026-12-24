@@ -97,14 +97,15 @@ function Get-NoiseContext {
 
 function Get-NoisePlace {
     # The places of records, in the clock's order as -Records has them, one
-    # with no place left out, by the value of -Field in any case; all under ''
-    # where -Field is ''. Pure.
+    # with no place left out, by their installation of Windows and the value
+    # of -Field in any case, '<installation>|<value>'; no value where -Field is
+    # ''. Pure.
     param($Records, [string]$Field)
     $places = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[long]]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($record in $Records) {
         if ($record['OrderTicks'] -lt 0) { continue }
-        $value = ''
-        if ($Field -cne '') { $value = [string]$record['Fields'][$Field] }
+        $value = $record['Installation'] + '|'
+        if ($Field -cne '') { $value += [string]$record['Fields'][$Field] }
         if (-not $places.ContainsKey($value)) { $places[$value] = [System.Collections.Generic.List[long]]::new() }
         $places[$value].Add($record['OrderTicks'])
     }
@@ -166,7 +167,7 @@ function Test-NoiseContext {
     }
     if ($Needed['Beside'].Count -gt 0) {
         foreach ($beside in $Needed['Beside']) {
-            $near = @{ Value = $value; From = $Record['OrderTicks'] - $beside['Before']; To = $Record['OrderTicks'] + $beside['After'] }
+            $near = @{ Value = $Record['Installation'] + '|' + $value; From = $Record['OrderTicks'] - $beside['Before']; To = $Record['OrderTicks'] + $beside['After'] }
             if ((Test-NoisePlace -Places $beside['Places'] @near) -and -not (Test-NoisePlace -Places $beside['Stayed'] @near)) { return 1 }
         }
         return 0

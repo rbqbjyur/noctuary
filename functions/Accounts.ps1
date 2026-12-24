@@ -171,7 +171,7 @@ function Get-AccountName {
     # @{ Sid; Names }, in the order first met; Names: object[] of
     # @{ Name; First; Last }, the times of the first and the last logon under
     # that name, $null where no logon record gives it. The times are a
-    # record's (New-EventRecord): whether they are known to be UTC is
+    # record's (New-KeptRecord): whether they are known to be UTC is
     # HostClock.WrittenKnownUtc. Two names that differ in case alone are one,
     # as in Account. A property of a table keyed by name is read through its
     # method: PowerShell would take an account named Count for it. Pure.
