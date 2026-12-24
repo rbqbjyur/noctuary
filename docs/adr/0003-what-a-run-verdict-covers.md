@@ -96,8 +96,9 @@ cannot be filled says so. The rule itself is unchanged.
   and reported no error in it, and that its end is there; nor are a SRUM
   database's rows, and its PASS says only that SrumECmd reported no row lost
   of what the analyser reads), every
-  event record its tools wrote, every run time a Prefetch file keeps and
-  every value RECmd wrote of BAM's (both added 2026-12-24), is accounted
+  event record its tools wrote, every run time a Prefetch file keeps,
+  every value RECmd wrote of BAM's and of UserAssist's and every entry of
+  RecentApps (all added 2026-12-24), is accounted
   for (in a row,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own

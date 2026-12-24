@@ -51,7 +51,7 @@ function New-KeptRecord {
         # A value is compared by its characters, with .Length and
         # [string]::Equals: -ceq, -cne, -ccontains and -cin follow the culture,
         # which passes over a NUL, a soft hyphen and others.
-        # Of a Prefetch run: Get-PrefetchRun. Of a BAM value: Get-BamValue.
+        # Of a Prefetch run: Get-PrefetchRun. Of a BAM value: Get-BamValue. Of a launch: Add-LaunchRecord.
         Fields       = $Fields
         Time         = $Time         # DateTime (Utc) or $null: the record's own time, of an event TimeCreated, when it was written
         TimeText     = $TimeText     # string: the same as the tool wrote it, '' where it wrote none
@@ -1239,7 +1239,8 @@ function Invoke-RecordKind {
     # its kinds and its placement in the date window, and is let go. One of no
     # kind a run reads is counted, its TimeCreated kept for the input's first
     # and last. After them come the runs of the Prefetch files
-    # (Add-PrefetchRecord), then BAM's values (Add-BamRecord).
+    # (Add-PrefetchRecord), then BAM's values (Add-BamRecord), then the launches
+    # asked for in the shell (Add-LaunchRecord).
     param([hashtable]$Run)
     $release = $Run.HostFacts['Release']
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
@@ -1325,6 +1326,7 @@ function Invoke-RecordKind {
     $given = @{ Run = $Run; Records = $records; RecordsByKind = $recordsByKind; TimesNotRead = $timesNotRead; TracesByKind = $tracesByKind }
     Add-PrefetchRecord @given
     Add-BamRecord @given
+    Add-LaunchRecord @given
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
     $Run.NoKindRecords = $noKind
@@ -1381,8 +1383,8 @@ function Get-RowSource {
         # 21H2, 22H2 and 24H2, and none is held for 23H2, 25H2 or later
         # clients). A Prefetch file's is Windows\Prefetch, a hive's of the system
         # Windows\System32\config (run), a SRUM database's
-        # Windows\System32\sru (run, on clients). From index 1, the path's
-        # ':' on.
+        # Windows\System32\sru (run, on clients). A user's hive has none here:
+        # its path says whose it is. From index 1, the path's ':' on.
         $usualFolder = ':\Windows\System32\winevt\logs\'
         if ($file['Role'] -ceq 'Prefetch file') { $usualFolder = ':\Windows\Prefetch\' }
         elseif ($file['Role'] -ceq 'SRUM database') { $usualFolder = ':\Windows\System32\sru\' }

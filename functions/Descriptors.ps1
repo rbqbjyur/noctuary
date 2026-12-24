@@ -62,7 +62,8 @@ function Get-DescriptorValue {
 function Get-LoneSidField {
     # The fields that give an account by its SID with no field for its name
     # beside it: the one acted on, as a group's record gives its member, and of
-    # a record that is no event's (-OtherRecordKinds) the one a program ran as.
+    # a record that is no event's (-OtherRecordKinds) the one a program ran as
+    # and the one who acted.
     # A HashSet of "<kind of record>`n<field>". Pure.
     param($FieldRoles, $OtherRecordKinds = @())
     $lone = [System.Collections.Generic.HashSet[string]]::new()
@@ -70,7 +71,7 @@ function Get-LoneSidField {
     $notEvents = [string[]]@(foreach ($kind in $OtherRecordKinds) { $kind['Name'] })
     foreach ($role in $FieldRoles) {
         if ($role['Party'] -cne 'account') { continue }
-        if ($role['Side'] -cne 'acted-on' -and -not ($role['Side'] -ceq 'runs-as' -and $notEvents -ccontains $role['RecordKind'])) { continue }
+        if ($role['Side'] -cne 'acted-on' -and -not ($role['Side'] -cin @('runs-as', 'acting') -and $notEvents -ccontains $role['RecordKind'])) { continue }
         if ($role['Form'] -ceq 'SID') { $null = $lone.Add($role['RecordKind'] + "`n" + $role['Field']) }
         elseif ($role['Form'] -cin @('name', 'qualified name')) { $null = $named.Add($role['RecordKind']) }
     }
@@ -230,6 +231,14 @@ function Get-DetailRank {
         if ($ranked.Count -gt 0) { break }
     }
     return ,$ranked
+}
+
+function Test-OwnTimeText {
+    # Whether -Text, a time in the timeline's form or as its tool wrote it, is
+    # the record's own. Pure.
+    param([hashtable]$Record, [string]$Text)
+    if ($null -eq $Record['Time']) { return [string]::Equals($Record['TimeText'], $Text, [StringComparison]::Ordinal) }
+    return [string]::Equals((ConvertTo-TimeText -Time $Record['Time'] -KnownUtc $false), $Text.TrimEnd('Z'), [StringComparison]::Ordinal)
 }
 
 function Get-RowDetail {
@@ -469,6 +478,12 @@ function Get-RowDetail {
             if ($record['Fields'][$role['Field']] -isnot [string]) { $parties[$side]['Repeated'] = $true }
             foreach ($value in $telling[$role['Field']]) { $parties[$side][$list].Add($value) }
         }
+        # Account gives the one who acted by name where a record of the input
+        # names it, though this one, no event's, gives the SID alone.
+        if ($record['EventId'] -lt 0 -and $null -ne $NameOfSid -and $parties.ContainsKey('acting')) {
+            $acting = $parties['acting']
+            if ($acting['Names'].Count -eq 0 -and $acting['Sids'].Count -eq 1 -and $NameOfSid.ContainsKey($acting['Sids'][0])) { $acting['Names'].Add($NameOfSid[$acting['Sids'][0]]) }
+        }
         # Whether Account gives the party, asked once a party.
         foreach ($party in $parties.Values) {
             $party['Said'] = -not $party['Repeated'] -and $Row['Accounts'].Count -gt 0 -and ($party['Names'].Count -gt 0 -or $party['Sids'].Count -gt 0) -and
@@ -528,8 +543,9 @@ function Get-RowDetail {
             } else {
                 # One of the row's other times does not say of which record.
                 foreach ($record in $Row['Records']) {
-                    # The own time of a record that is no event.
-                    if ($record['TimeLabel'] -ceq $name -and $FieldLabels.TryGetValue($record['Kinds'][0] + "`n" + $record['TimeField'], [ref]$label)) { break }
+                    # The own time of a record that is no event: of two kinds one
+                    # tool's column can give, the one with this time.
+                    if ($record['TimeLabel'] -ceq $name -and (Test-OwnTimeText -Record $record -Text $detail['Value']) -and $FieldLabels.TryGetValue($record['Kinds'][0] + "`n" + $record['TimeField'], [ref]$label)) { break }
                     if ($record['Fields'].ContainsKey($name) -and $FieldLabels.TryGetValue($record['Kinds'][0] + "`n" + $name, [ref]$label)) { break }
                 }
             }
