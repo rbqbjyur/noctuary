@@ -82,14 +82,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   for a noise rule that asks for another record beside.
 - Where the input holds nothing of `Windows.old`, the overview says so in one
   line, not in one for each kind of file looked for there.
+- The overview counts the Prefetch files, SRUM databases, Amcache hives and
+  RecentFileCache files read, a line for each of these the input holds, as it does
+  event logs and registry hives, with those that failed and those not read.
+- The refusal of an input with nothing to read names every kind of file noctuary
+  reads. 2.0.0's named event logs and registry hives.
 - RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
   Its batch file in `filters\` is now `RECmd-registry-values.reb`.
 - Prefetch files are read with PECmd, those below `Windows.old` too. No row
   shows them yet. Processing is FAIL where PECmd does not read one, reads it only
   in part, or reads one whose end is lost; one that is zeros throughout is a
-  Warning and not graded, and Processing is FAIL where the run read no other
-  file. A run whose input has Prefetch files needs PECmd, or
-  `-WithoutTool PECmd`.
+  Warning and not graded, `not read` in `run.log`, and Processing is FAIL where
+  the run read no other file. A run whose input has Prefetch files needs PECmd,
+  or `-WithoutTool PECmd`.
 - A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
   input with a SYSTEM hive needs. The entries it writes out are checked against
   those noctuary counts in the ShimCache itself: Processing is FAIL where they

@@ -509,8 +509,9 @@ function Invoke-FileChoice {
     if ($Run.Intake.Unlisted.Count -gt 0) {
         $notListed = "`nfolders that could not be listed: {0}, the first:`n  {1}" -f (Format-Count $Run.Intake.Unlisted.Count), $Run.Intake.Unlisted[0]
     }
-    throw ("{0}`nholds no event log and no registry hive this release reads:`ngive the path of a collection, or of the logs and hives{1}" -f
-        $Run.Intake.InputPath, $notListed)
+    # Each line at most 61 columns: run.log and the console start it at 19.
+    throw (("{0}`nholds no file this release reads:`ngive the path of a collection, or of its files (event logs,`n" +
+        "registry hives, Prefetch files, SRUM databases, Amcache.hve,`nRecentFileCache.bcf){1}") -f $Run.Intake.InputPath, $notListed)
 }
 
 function New-Crc32Stream {

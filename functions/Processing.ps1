@@ -18,7 +18,7 @@ function New-FileOutcome {
     param([hashtable]$File)
     return @{
         File        = $File   # its record in $Run.FilesToRead
-        Status      = $null   # PASS, WARN or FAIL (Get-ProcessingStatus)
+        Status      = $null   # PASS, WARN, FAIL or 'not read' (Complete-FileOutcome)
         RecordsHeld = $null   # an event log's records, by the walk of its chunks; $null where not counted
         CutRecordNumber = $null # of a cut event log: the RecordNumber of the record it is cut in, where EvtxECmd wrote that out
         Problems    = New-Object 'System.Collections.Generic.List[string]' # any is a FAIL
@@ -548,7 +548,7 @@ function Invoke-ProcessingCheck {
     foreach ($folder in $Run.Intake.Unlisted) { $runProblems.Add(('a folder that could not be listed, so a file to read may be in it: {0}' -f $folder)) }
     if ($outcomes.Count -eq 0) { $runProblems.Add('the input holds no file that a tool is run for') }
 
-    $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
+    $counts = @{ 'PASS' = 0; 'not read' = 0; 'WARN' = 0; 'FAIL' = 0 }
     foreach ($outcome in $outcomes) {
         Complete-FileOutcome -Outcome $outcome
         $counts[$outcome.Status]++
@@ -556,8 +556,7 @@ function Invoke-ProcessingCheck {
     }
     $status = Get-ProcessingStatus -Problems ($counts['FAIL'] + $runProblems.Count) -PartsRead $counts['WARN']
     if ($status -ceq 'PASS' -and @($outcomes | Where-Object { Test-FileJudged -Outcome $_ }).Count -eq 0) { $status = 'not judged' }
-    $lines = @($status, ('files: {0}' -f (Format-Count $outcomes.Count)))
-    foreach ($name in @('PASS', 'WARN', 'FAIL')) { $lines += '{0}: {1}' -f $name, (Format-Count $counts[$name]) }
+    $lines = @($status, ('files: {0}' -f (Format-Count $outcomes.Count))) + @(Format-StatusCount -Counts $counts)
     foreach ($problem in $runProblems) { $lines += 'problem: {0}' -f $problem }
     $lines += 'event logs counted and judged in {0} s' -f $elapsed.Elapsed.TotalSeconds.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
     Write-RunLogField 'Processing' ($lines -join "`n")

@@ -179,7 +179,7 @@ function Get-PrefetchJudgement {
     foreach ($file in $Files) {
         $judgement = New-ToolJudgement -Tool 'PECmd'
         $judgements.Add(@{ File = $file; Judgement = $judgement })
-        if ($zeroPaths.Contains($file.ReadPath)) { $judgement.Notes.Add('it holds zeros alone'); continue }
+        if ($zeroPaths.Contains($file.ReadPath)) { $judgement.Notes.Add('it holds zeros alone'); $judgement.NotRead = $true; continue }
         $ofFile = $linesByPath[$file.ReadPath]
         if ($ofFile.Count -eq 0) {
             $problem = 'PECmd wrote no line for it'

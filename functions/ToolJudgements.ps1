@@ -22,6 +22,7 @@ function New-ToolJudgement {
         Notes     = New-Object 'System.Collections.Generic.List[string]' # for the Warnings and run.log, never graded
         Logged    = New-Object 'System.Collections.Generic.List[string]' # for run.log alone, never graded
         Pass      = $null   # the words a PASS of this tool rests on; $null where it has none
+        NotRead   = $false  # whether the file holds nothing the tool could read, which is no fault: a Prefetch file of zeros alone
     }
 }
 
@@ -50,10 +51,19 @@ function Add-ToolJudgement {
     $Outcome.JudgedBy.Add($Judgement.Tool)
 }
 
+function Test-FileOfNothing {
+    # Whether a tool's judgement says that the file holds nothing it could
+    # read (NotRead), whatever else was found of the file. Pure.
+    param([hashtable]$Outcome)
+    foreach ($judgement in $Outcome['Judgements']) { if ($judgement['NotRead']) { return $true } }
+    return $false
+}
+
 function Complete-FileOutcome {
     # Ends a file's outcome once every judgement is in: a tool that never
     # judged a file it was to read is a problem, one the run went on without a
-    # part read, and the status follows from what is there.
+    # part read, and the status follows from what is there: 'not read' for one
+    # with nothing against it that holds nothing to read (NotRead).
     param([hashtable]$Outcome)
     $file = $Outcome.File
     if ($null -ne $file.ReadPath) {
@@ -66,6 +76,7 @@ function Complete-FileOutcome {
         foreach ($tool in $file.ToolsGoneWithout) { $Outcome.PartsRead.Add((Get-GoneWithoutText -Tool $tool)) }
     }
     $Outcome.Status = Get-ProcessingStatus -Problems $Outcome.Problems.Count -PartsRead $Outcome.PartsRead.Count
+    if ($Outcome.Status -ceq 'PASS' -and (Test-FileOfNothing -Outcome $Outcome)) { $Outcome.Status = 'not read' }
 }
 
 function Get-ToolRunProblem {

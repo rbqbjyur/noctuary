@@ -175,7 +175,8 @@ cannot be filled says so. The rule itself is unchanged.
     could be read, or lost in reading. Any other file PECmd refuses is a
     FAIL, whatever its first bytes are. Where every file the run reads is
     such a one, Processing is FAIL, "processing not judged": a PASS would
-    rest on no file (added 2026-12-24);
+    rest on no file (added 2026-12-24). The run log lists such a file as
+    "not read", never PASS, and counts it apart (added 2026-12-24);
   - the collection's contents: the artefacts the release reads that
     are not in the input are listed as "not in the input", never
     "missing", with no reason given bar the collector's own outcome,
@@ -187,7 +188,10 @@ cannot be filled says so. The rule itself is unchanged.
     with the number of other files in the input, those not read for a
     reason of their own listed apart, and names no artefact; the list is
     for a later release). An input that holds nothing of `Windows.old` has
-    one line for that, not one for each kind of file (added 2026-12-24);
+    one line for that, not one for each kind of file (added 2026-12-24).
+    Each kind of file the input does hold has a line in the overview with
+    the number read, those that failed and those not read (added
+    2026-12-24);
   - the knowledge gaps met, the caveats and the host facts; the
     knowledge gaps the run did not meet are counted in the overview and
     named in the run log (added 2026-12-22);
