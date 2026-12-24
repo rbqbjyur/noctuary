@@ -44,9 +44,12 @@ function Get-OwnDetailRow {
 }
 
 function Get-DescriptorValue {
-    # A value as a Descriptor has it: cut at $DescriptorValueLength. Pure.
+    # A value as a Descriptor has it: cut at $DescriptorValueLength; its length
+    # alone where Details names its file, so that no start of it is taken for
+    # the whole (Move-LongValue). Pure.
     param([string]$Value)
     if ($Value.Length -le $DescriptorValueLength) { return $Value }
+    if ($Value.Length -gt $LongValueLength) { return '(' + (Format-Count $Value.Length) + ' characters)' }
     $length = $DescriptorValueLength
     # Never between the two halves of one character.
     if ([char]::IsHighSurrogate($Value[$length - 1])) { $length-- }
@@ -73,14 +76,16 @@ function Get-RowDescriptor {
     # The row's Descriptor (ADR 0011): the phrase of its first action. A piece
     # takes the first of its fields, by FieldPlace, that a record of the row
     # holds with a value, '', a code (%% and a number, which names nothing)
-    # and the field's NoValue being none; a piece with none is left out; a value longer than $DescriptorValueLength is cut there
-    # and ends in '...'. The label stands first unless a piece that replaces it
-    # has a value. A row of several attempts says how many first
-    # ($AttemptLabels) and until when last; a logon that got in directly after
-    # refused ones, after how many, 'from there' where the phrase gives the
-    # address, else from what the Host cell gives. Each match's addition goes on
-    # the end. An account given by its SID alone (-LoneSidFields,
-    # Get-LoneSidField's) has its name before it, where -NameOfSid holds one.
+    # and the field's NoValue being none; a piece with none is left out. A
+    # value longer than $DescriptorValueLength is cut there and ends in '...';
+    # of one longer than $LongValueLength only its length is given. The label
+    # stands first unless a piece that replaces it has a value. A row of
+    # several attempts says how many first ($AttemptLabels) and until when
+    # last; a logon that got in directly after refused ones, after how many,
+    # 'from there' where the phrase gives the address, else from what the Host
+    # cell gives. Each match's addition goes on the end. An account given by
+    # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name before
+    # it, where -NameOfSid holds one.
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # Pure.
     param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null)

@@ -506,7 +506,8 @@ searching, not reading, so it takes no time on row heights or colour
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
   what happened on that line, a value longer than 300 characters cut
-  there and ending in `...`, its whole in Details (added 2026-12-22).
+  there and ending in `...`, its whole in Details (added 2026-12-22); one
+  over 1,000 characters is given by its length alone (added 2026-12-24).
   Details gives values of one line first, as `Label: value`, the most
   telling first, since the grid shows only the first line; then each
   value of several lines, those under five lines before longer ones, as
