@@ -2064,6 +2064,10 @@ $ClockChangedSeconds = 60
 # before the time the clock went on from: up to 0.014 seconds in ten
 # collections (as above).
 $StepStampSeconds = 1
+# How far apart, in seconds and as written, two records of one log file with one
+# logon ID can be and still be of one action where the boot of neither is known:
+# our own choice (ADR 0012, "Order and distance").
+$UnknownBootSeconds = 2
 
 # Stage 2: 2-joins/pairing
 

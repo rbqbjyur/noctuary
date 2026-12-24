@@ -133,7 +133,15 @@ repeat on most rows and give the analyst nothing to act on.
   the two records within 2 seconds of each other instead: a session's
   lock with the switch away from the console, or with the dismissal of
   the screen saver, just before it (amended 2026-12-23: it gave no
-  exception).
+  exception). In a join, a logon ID also ties two records of one log file
+  where the boot of neither is known, if their times as written lie within
+  2 seconds of each other; never where one's boot is known. So a logon has
+  its special privileges, and the other logon of a split token, beside it
+  too where the clock was set back over them, where they are older than the
+  System log, and below `Windows.old`.
+  The 2 seconds are the analyser's own choice, those of the two joins
+  before; a look-up of a value in another action's record, and a logon
+  session's end, still need the boot (added 2026-12-24).
 - **An upgraded host** (added 2026-12-24). Records are joined by what
   they name and when, wherever their files lie, below `Windows.old` too:
   only one installation of Windows ran at a time, so their times already
