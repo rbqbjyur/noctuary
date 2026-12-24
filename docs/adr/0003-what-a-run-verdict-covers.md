@@ -88,9 +88,10 @@ cannot be filled says so. The rule itself is unchanged.
   output was read, the records each event log holds were reconciled
   against the records its tool wrote out (amended 2026-12-16, ADR 0009;
   amended 2026-12-23: it said so of every file; a hive's records are not
-  counted, and its PASS says only that RECmd reported no damage; nor are a
-  Prefetch file's, whose PASS says that PECmd wrote it out and reported no
-  error in it, and that its end is there: added 2026-12-24), every
+  counted, and its PASS says only that RECmd reported no damage; amended
+  2026-12-24: the entries of a SYSTEM hive's ShimCache are, ADR 0009; a
+  Prefetch file's records are not, and its PASS says that PECmd wrote it out
+  and reported no error in it, and that its end is there), every
   event record its tools wrote is accounted for (in a row,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own

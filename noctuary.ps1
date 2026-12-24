@@ -50,14 +50,15 @@
     The verdict is the worse of two checks. Intake: PASS where a zip matches
     its reference hash, WARN where the input has none, the check was skipped
     or loose files were read from beside the zip, FAIL on a mismatch.
-    Processing: PASS where every record of each event log was written out,
-    RECmd reported no damage in a hive and PECmd no error in a Prefetch file,
-    whose end is there, and a RecentFileCache file's checksum is right and
-    each entry read, WARN where a file was read in part or a tool gone
-    without, FAIL otherwise; a Prefetch file of zeros alone is named in the
-    Warnings and not graded. It says nothing of what the input lacks: the
-    Warnings, before the result, name that, with each file or check that is
-    no PASS. The console and run.log end with the same Warnings and result.
+    Processing: PASS where every record of each event log and every entry
+    counted in a ShimCache was written out, RECmd reported no damage in a
+    hive and PECmd no error in a Prefetch file, whose end is there, and a
+    RecentFileCache file's checksum is right and each entry read, WARN where
+    a file was read in part or a tool gone without, FAIL otherwise; a
+    Prefetch file of zeros alone is named in the Warnings and not graded. It
+    says nothing of what the input lacks: the Warnings, before the result,
+    name that, with each file or check that is no PASS. The console and
+    run.log end with the same Warnings and result.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     asks for the input (a path, in double quotes or not) and the date
@@ -180,8 +181,8 @@
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
     A folder holding the tools (EvtxECmd, RECmd, PECmd,
-    RecentFileCacheParser), each in the folder or in a folder one or two
-    levels down; used alone, in place of PATH.
+    RecentFileCacheParser, AppCompatCacheParser), each in the folder or in a
+    folder one or two levels down; used alone, in place of PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -363,6 +364,11 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Tool = 'string'; Shows = 'string'; Pattern = 'string'; Grade = 'one of: none, logged, note, part, problem'; Text = 'string-or-null' }
     }
+    # Change t-shimcache, for t-amcache too
+    ParserHiveLines = @{
+        Form   = 'rows'
+        Fields = @{ Shows = 'string'; Pattern = 'string'; Reading = 'string-or-null' }
+    }
     # Change t-csv
     ToolCsvForms = @{
         Form   = 'rows'
@@ -390,7 +396,7 @@ $TableShapes = @{
     }
     HiveValueSources = @{
         Form   = 'hashtable'
-        Fields = @{ HiveFile = 'string'; Logs = 'string'; BeforeLogs = 'string'; WithoutLogs = 'string'; NotDetermined = 'string' }
+        Fields = @{ HiveFile = 'string'; Logs = 'string'; BeforeLogs = 'string'; WithoutLogs = 'string'; NotDetermined = 'string'; Database = 'string' }
     }
     # Change 1-evtx-run
     EventsToRead = @{
@@ -833,6 +839,8 @@ $ToolTable = @(
         PassCounted = 'Prefetch files: {0}, PECmd reported no error in them, and their ends are there' }
     @{ Name = 'RecentFileCacheParser'; ProgramFile = 'RecentFileCacheParser.exe'; LibraryFile = 'RecentFileCacheParser.dll'; Reads = 'RecentFileCache files'; LastBuild = 7601
         PassCounted = 'RecentFileCache files: {0}, their checksum right' }
+    @{ Name = 'AppCompatCacheParser'; ProgramFile = 'AppCompatCacheParser.exe'; LibraryFile = 'AppCompatCacheParser.dll'; Reads = 'SYSTEM hives'; LastBuild = $null
+        PassCounted = 'hives with a ShimCache: {0}, each entry noctuary counts written out' }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -1017,7 +1025,8 @@ $FileRoles = @(
 # the knowledge base at c8e0cc4f, inferred.
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd', 'AppCompatCacheParser'); HostFolder = 'Windows\System32\config'; NamePattern = '^SYSTEM$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SOFTWARE$'; BelowWindowsOld = $true }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)\.LOG[12]?$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY$'; BelowWindowsOld = $false }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
@@ -1178,7 +1187,15 @@ $ToolOutputKeys = @(
 #   NoTime      - the texts that stand for no time, compared exactly
 #   JoinBy      - the columns the two readings of a dirty hive are joined by
 #                 (Join-HiveReading); @() where they are not
-$ToolCsvForms = @()
+# AppCompatCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0. The place
+# of an entry in its cache moves when one is added, so nothing is joined by it.
+$ToolCsvForms = @(
+    @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; NamePattern = '_AppCompatCache\.csv$'
+        Header = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'Duplicate', 'SourceFile', 'FromSlack')
+        Keep = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack')
+        Times = @{ LastModifiedTimeUTC = 'csv' }; NoTime = @()
+        JoinBy = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack') }
+)
 
 # What noctuary does with what a tool wrote, so that no filter of its own
 # leaves out something it uses: a run stops at its start where one does
@@ -1191,6 +1208,7 @@ $ToolCsvForms = @()
 $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'BAM'; Columns = @(); UsedFor = 'a program that was running' }
     @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
+    @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path' }
 )
 
 # Change t-recmd-system.
@@ -1318,13 +1336,15 @@ $HiveConsoleLines = @(
     @{ Shows = 'header checksum wrong'; Pattern = '^The hive''s header checksum is wrong and no transaction logs were found '; Reading = 'unreplayed'; Caveat = 'read from a hive whose header checksum is wrong, and RECmd found no transaction logs for it' }
 )
 
-# Where a registry value came from (ADR 0009), a record's ValueSource.
+# Where a registry value, or an entry a parser read out of a hive, came from
+# (ADR 0009), a record's ValueSource.
 $HiveValueSources = @{
     HiveFile      = 'hive file'                         # a hive not dirty, or the same in both readings of a dirty one
     Logs          = 'transaction logs'                  # only with the logs applied, or changed there
     BeforeLogs    = 'hive before its logs'              # only in the hive file alone
     WithoutLogs   = 'dirty hive read without its logs'  # the reading's caveat goes with it
     NotDetermined = 'not determined'                    # the hive's reading, or its second one, has a problem
+    Database      = 'Amcache database'                  # no hive: a database beside Amcache.hve
 }
 # How many of one reading's problems run.log names before "and <n> more".
 $HiveProblemsShown = 5
@@ -1632,6 +1652,37 @@ $EventLogConsoleLines = @(
 # the first of each further kind, named too (Format-FileOutcome).
 $ProcessingProblemsShown = 5
 
+# Change t-shimcache, for t-amcache too.
+# What the console of AppCompatCacheParser and AmcacheParser shows of how
+# they read a hive; $ToolConsoleLines has each row for both. The library that
+# reads a hive for them is RECmd's, so the patterns are $HiveConsoleLines'
+# own, bar two: unlike RECmd they refuse a dirty hive with no log beside it
+# unless --nl is given, and with --nl they replay none (the knowledge base at
+# c8e0cc4f, run and inferred, 2026.11.0). A hive with no log is given --nl, so
+# 'no logs', the refusal, is of a hive that has one: nothing says how it was
+# read.
+#   Shows   - what the line shows, the row's name
+#   Pattern - the line, matched with regard to case
+#   Reading - what the reading then is (Get-ParserHiveState); $null for a line
+#             that alone does not say
+$HivePatternOf = @{}   # $HiveConsoleLines' patterns by their Shows
+foreach ($hiveLine in $HiveConsoleLines) { $HivePatternOf[$hiveLine['Shows']] = $hiveLine['Pattern'] }
+$ParserHiveLines = @(
+    @{ Shows = 'one log'; Pattern = $HivePatternOf['one log']; Reading = $null }
+    @{ Shows = 'log with no entries'; Pattern = $HivePatternOf['log with no entries']; Reading = $null }
+    @{ Shows = 'log not after the last'; Pattern = $HivePatternOf['log not after the last']; Reading = $null }
+    @{ Shows = 'sequence numbers differ'; Pattern = $HivePatternOf['sequence numbers differ']; Reading = $null }
+    @{ Shows = 'logs applied'; Pattern = $HivePatternOf['logs applied']; Reading = 'replayed' }
+    @{ Shows = 'no log applied'; Pattern = $HivePatternOf['no log applied']; Reading = 'unreplayed' }
+    @{ Shows = 'read without its logs'; Reading = 'unreplayed'
+        Pattern = '^Registry hive is dirty(, but --nl was provided| and transaction logs were found in the same directory, but --nl was provided| and no transaction logs were found in the same directory\. )' }
+    @{ Shows = 'no logs'; Pattern = '^Registry hive is dirty and no transaction logs were found in the same directory! '; Reading = 'not determined' }
+)
+
+# What a parser's second reading of a replayed hive is where it does not show a
+# dirty hive. The text names the reading itself.
+$ReadAloneNotDirty = 'read alone, the hive is not shown to be dirty, but its logs were applied before'
+
 # Change t-judging.
 # The console lines a file is judged by, of each tool but RECmd
 # ($HiveConsoleLines) and EvtxECmd ($EventLogConsoleLines). One row a kind of
@@ -1652,6 +1703,26 @@ $ToolConsoleLines = @(
     @{ Tool = 'PECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) Prefetch files$'; Grade = 'none'; Text = $null }
     @{ Tool = 'PECmd'; Shows = 'processed'; Pattern = '^Processed (?<read>[0-9,]+) out of (?<of>[0-9,]+) files in '; Grade = 'none'; Text = $null }
     @{ Tool = 'RecentFileCacheParser'; Shows = 'a file not read'; Pattern = '^Error processing file (?<path>.+?): (?<reason>[^\\]+)$'; Grade = 'none'; Text = $null }
+    foreach ($parserName in @('AppCompatCacheParser', 'AmcacheParser')) {
+        foreach ($hiveLine in $ParserHiveLines) {
+            @{ Tool = $parserName; Shows = $hiveLine['Shows']; Pattern = $hiveLine['Pattern']; Grade = 'none'; Text = $null }
+        }
+    }
+    # AppCompatCacheParser's others: the knowledge base at c8e0cc4f, 2026.11.0,
+    # of runs or read from its code.
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'nothing on the hive'; Pattern = '^(AppCompatCache Parser version |Author: |https://|Command line: |Console log: |\*\*\*The following ControlSet00x keys will be exported: )'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'processing'; Pattern = '^Processing hive '''; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'entries found'; Pattern = '^Found (?<entries>[0-9,]+) cache entries for (?<form>\S+) in ControlSet(?<set>[0-9]+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'entries from slack'; Pattern = '^Recovered (?<entries>[0-9,]+) entries that are no longer in the cache from its value''s slack in ControlSet(?<set>[0-9]+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'no caches'; Pattern = '^No caches were found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'cache not known'; Pattern = '^Unable to determine operating system! '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'output written'; Pattern = '^Results saved to '''; Grade = 'none'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'cut hive'; Pattern = '^The hive is truncated: '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'entry not parsed'; Pattern = 'Error parsing cache entry'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'past the end'; Pattern = 'past the end of the data'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'no value'; Pattern = '^''AppCompatCache'' value not found for '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AppCompatCacheParser'; Shows = 'an error'; Pattern = '^There was an error: '; Grade = 'problem'; Text = $null }
 )
 
 # Change 1-host-facts.
@@ -4946,6 +5017,8 @@ try {
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
+    # After the hives, whose reading gives the caches its rows are held against.
+    Invoke-RunStep 'reading the ShimCaches' { Invoke-ShimCacheReading -Run $Run }
     Invoke-RunStep 'reading the Prefetch files' { Invoke-PrefetchReading -Run $Run }
     Invoke-RunStep 'reading the RecentFileCache files' { Invoke-RecentFileCacheReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }

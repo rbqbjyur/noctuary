@@ -339,10 +339,15 @@ function Get-HiveValueKey {
     # What makes a value the same in both readings of its hive: its key
     # path, name, type, data and whether it was deleted, each text with its
     # length before it, so that no two values share one. The key's last
-    # write time is not part of it: another value's change moves it. Pure.
-    param([hashtable]$Values)
-    $parts = foreach ($name in @('KeyPath', 'ValueName', 'ValueType', 'ValueData')) { '{0}:{1}' -f ([string]$Values[$name]).Length, $Values[$name] }
-    return (@($parts) + [string]$Values['Deleted']) -join ' '
+    # write time is not part of it: another value's change moves it.
+    # -KeyColumns: what makes a row of a parser's CSV the same instead, those
+    # columns alone. Pure.
+    param([hashtable]$Values, [string[]]$KeyColumns = @())
+    $names = $KeyColumns
+    if ($names.Count -eq 0) { $names = @('KeyPath', 'ValueName', 'ValueType', 'ValueData') }
+    $parts = @(foreach ($name in $names) { '{0}:{1}' -f ([string]$Values[$name]).Length, $Values[$name] })
+    if ($KeyColumns.Count -eq 0) { $parts += [string]$Values['Deleted'] }
+    return $parts -join ' '
 }
 
 function Join-HiveReading {
@@ -350,21 +355,22 @@ function Join-HiveReading {
     # the replayed reading's record, AlsoAt its place in the other; one in a
     # single reading is kept with where it came from. Where a reading has a
     # problem (-NoProblem $false), a value missing from it shows nothing, and
-    # where such a value came from is not determined. Pure.
-    param([object[]]$Replayed, [object[]]$Alone, [bool]$NoProblem, [hashtable]$Sources)
+    # where such a value came from is not determined. -KeyColumns: as
+    # Get-HiveValueKey's. Pure.
+    param([object[]]$Replayed, [object[]]$Alone, [bool]$NoProblem, [hashtable]$Sources, [string[]]$KeyColumns = @())
     $onlyReplayed = $Sources['NotDetermined']
     $onlyAlone = $Sources['NotDetermined']
     if ($NoProblem) { $onlyReplayed = $Sources['Logs']; $onlyAlone = $Sources['BeforeLogs'] }
     $unmatched = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
     foreach ($record in $Alone) {
         $record.ValueSource = $onlyAlone
-        $key = Get-HiveValueKey -Values $record.Values
+        $key = Get-HiveValueKey -Values $record.Values -KeyColumns $KeyColumns
         if (-not $unmatched.ContainsKey($key)) { $unmatched[$key] = New-Object System.Collections.Queue }
         $unmatched[$key].Enqueue($record)
     }
     foreach ($record in $Replayed) {
         $record.ValueSource = $onlyReplayed
-        $key = Get-HiveValueKey -Values $record.Values
+        $key = Get-HiveValueKey -Values $record.Values -KeyColumns $KeyColumns
         if ($unmatched.ContainsKey($key) -and $unmatched[$key].Count -gt 0) {
             $same = $unmatched[$key].Dequeue()
             $same.ValueSource = $null
@@ -378,11 +384,12 @@ function Join-HiveReading {
 
 function Get-HiveRecord {
     # One hive's records from its reading, and its second one where it has
-    # one, each with its ValueSource. Pure.
-    param([hashtable]$Reading, [hashtable]$SecondReading, [hashtable]$Sources)
+    # one, each with its ValueSource. -KeyColumns: as Get-HiveValueKey's.
+    # Pure.
+    param([hashtable]$Reading, [hashtable]$SecondReading, [hashtable]$Sources, [string[]]$KeyColumns = @())
     if ($null -ne $SecondReading) {
         $noProblem = $Reading.Problems.Count -eq 0 -and $SecondReading.Problems.Count -eq 0
-        return (Join-HiveReading -Replayed $Reading.Records -Alone $SecondReading.Records -NoProblem $noProblem -Sources $Sources)
+        return (Join-HiveReading -Replayed $Reading.Records -Alone $SecondReading.Records -NoProblem $noProblem -Sources $Sources -KeyColumns $KeyColumns)
     }
     $source = $Sources['NotDetermined']
     if ($Reading.Problems.Count -eq 0) {

@@ -376,10 +376,14 @@ function Test-IPv4Text {
 
 function ConvertFrom-HexText {
     # The bytes RECmd writes as upper-case pairs joined by hyphens, or $null
-    # for no such text. Pure.
+    # for no such text. A loop, since a ShimCache has some 100,000s of bytes,
+    # for which a pipeline takes seconds. Pure.
     param([string]$Text)
     if ($Text -notmatch '^[0-9A-F]{2}(-[0-9A-F]{2})*$') { return $null }
-    return ,[byte[]]@($Text -split '-' | ForEach-Object { [Convert]::ToByte($_, 16) })
+    $pairs = $Text.Split('-')
+    $bytes = New-Object byte[] $pairs.Length
+    for ($i = 0; $i -lt $pairs.Length; $i++) { $bytes[$i] = [Convert]::ToByte($pairs[$i], 16) }
+    return ,$bytes
 }
 
 function ConvertFrom-PolicyName {

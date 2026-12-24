@@ -56,6 +56,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   in part, or reads one whose end is lost; one that is zeros throughout is a
   Warning and not graded. A run whose input has Prefetch files needs PECmd, or
   `-WithoutTool PECmd`.
+- A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
+  input with a SYSTEM hive needs. The entries it writes out are checked against
+  those noctuary counts in the ShimCache itself: Processing is FAIL where they
+  differ, WARN where noctuary cannot count them. No row shows them yet.
 - No more RECmd processes run at once than the machine has logical processors.
   2.0.0 started one for every hive at once.
 - `RecentFileCache.bcf` (Windows 7 and Server 2008 R2), below `Windows.old` too,

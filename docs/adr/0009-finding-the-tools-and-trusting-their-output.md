@@ -265,6 +265,12 @@ time on provenance alone.
   2026-12-21: it said the logs were not in the input, which RECmd's line
   does not show, since it passes over a log of 0 bytes too),
   and processing WARN. The same applies to each tool that reads hives.
+  AppCompatCacheParser and AmcacheParser replay no log given `--nl true`,
+  so they are given it from the start only for a hive of which no log
+  that holds anything was staged. That is told from the input, since what
+  they print of such a hive without it differs between an elevated run
+  and one that is not; the part read is then "read from a dirty hive with
+  no transaction log to apply" (added 2026-12-24).
 - **What a replay leaves out.** RECmd says that logs were applied also
   where one of the two is missing or gave no entry, and no line of its
   says that one is missing (the knowledge base at `c8e0cc4f`,
@@ -277,6 +283,18 @@ time on provenance alone.
   7 to 21 of 41 to 65 last program runs, and no host fact (the project's
   own measure). Logs with none of these signs are not shown whole, and
   the analyser does not say so (added 2026-12-24).
+- **The ShimCache's entries.** AppCompatCacheParser does not say when it
+  stops short in a cache, so its rows are held against the entries the
+  analyser counts in the cache's own bytes, which RECmd gives, for each
+  control set and each of a dirty hive's two readings, and against the
+  tool's own counts; a difference fails the file. On Windows 8 and later
+  the entries are walked; Windows 10 and 11 also give a number, which can
+  be less than that of the entries, so it is not used. On Windows 7 the
+  cache's own number is taken. A form the analyser cannot count, and
+  bytes after the last entry that are neither zeros nor an entry, are a
+  part read, processing WARN. A cache cut or zeroed at the end of an
+  entry looks whole, and the PASS says so (the knowledge base at
+  `c8e0cc4f`, inferred; added 2026-12-24).
 - **Previous installations.** SYSTEM and SOFTWARE below `Windows.old`
   are read too, for the timeline; the host facts come from the current
   installation alone (added 2026-12-24).

@@ -111,7 +111,7 @@ function New-ToolOutput {
     param([hashtable]$File, [string]$Reading, [string]$OutputFile, [hashtable]$ToolRun)
     return @{
         File            = $File       # the file read: its record in $Run.FilesToRead; $null where the output is of a folder's
-        Reading         = $Reading    # 'event log', 'replayed', 'unreplayed' or 'clean'; of another tool, the files' role
+        Reading         = $Reading    # 'event log'; of a hive, 'replayed', 'unreplayed' or 'clean'; of any other file, its role
         OutputFile      = $OutputFile # the tool's output file, from the run folder; several files can share one
         ToolRun         = $ToolRun    # the process that wrote it: its record in $Run.ToolRuns
         Lines           = 0           # this file's lines in it
