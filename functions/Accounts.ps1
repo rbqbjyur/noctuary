@@ -214,7 +214,7 @@ function Invoke-AccountsOutput {
     foreach ($row in $Run.Rows) { foreach ($name in $row['ActiveWindows']) { $null = $namedWindows.Add($name) } }
     $rows = Select-AccountsRow -Windows $Run.ActiveWindows -Periods $Run.RunningPeriods -NamedWindows $namedWindows
     $files = Get-RowOutputFile -Run $Run -Output 'accounts' -NoiseOutput 'accounts-noise' -Columns $AccountsColumns `
-        -NoiseColumns $AccountsNoiseColumns -Forms 'csv', 'jsonl'
+        -NoiseColumns $AccountsNoiseColumns -Forms 'csv', 'ods-part', 'jsonl'
     $wordsByLogonType = Group-TableRow -Rows $LogonTypes -Field 'LogonType'
     $fileNames = Get-FileNameCount -Files $Run.FilesToRead
 

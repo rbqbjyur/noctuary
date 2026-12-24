@@ -19,8 +19,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   values of the start Windows makes itself, when Explorer is started elevated
   with no shell running, says so in a caveat. The match and its level stand: an
   intruder can make the same values.
+- `-Ods` writes the outputs as two workbooks for LibreOffice Calc,
+  `<host>_noctuary.ods` (overview, timeline and accounts output) and
+  `<host>_noise.ods` (both noise files), beside the CSVs or, with `-NoCsv`, in
+  their place. An output with more rows than Calc opens on a sheet goes on in
+  further ones, which the overview, `run.log` and the console name.
 
 ### Changed
+- `-O` alone is no longer enough for `-OutputPath`, since `-Ods` begins with it
+  too.
 - noctuary is several files in one folder. `noctuary.ps1` is still the one to
   start; most of its functions are in `functions\`, the knowledge tables in
   `noctuary-knowledge.ps1`, and the indicators, as before, in

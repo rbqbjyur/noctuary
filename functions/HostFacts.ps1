@@ -16,10 +16,11 @@
 function Get-HostFactSet {
     # The examined host's facts from every hive read. The SYSTEM hives of the
     # first host basis present give them (ADR 0002); where several stand
-    # equal, only what all of them give is stated. Pure.
+    # equal, only what all of them give is stated. A hive of a previous
+    # installation (Windows.old) gives none. Pure.
     param([object[]]$Readings, [object[]]$Records)
     $hives = @(foreach ($reading in $Readings) {
-        if (-not $reading.Alone) { Get-HostHive -Reading $reading -Records $Records }
+        if (-not $reading.Alone -and $reading.File.Installation -cne 'previous') { Get-HostHive -Reading $reading -Records $Records }
     })
     $systems = @($hives | Where-Object { $_.Kind -eq 'SYSTEM' })
     $rank = $systems | ForEach-Object { $_.Rank } | Sort-Object | Select-Object -First 1
