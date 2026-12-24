@@ -196,8 +196,9 @@
     of at least 100000 (the default).
 .PARAMETER IndicatorPath
     A case indicator file: UTF-8, one literal value per line (a file name,
-    an address, an account; no file hashes), blank lines and lines starting
-    with # skipped. Never prompted for.
+    an address, an account, a file's SHA-1), blank lines and lines starting
+    with # skipped. A SHA-1 matches where Amcache holds it of the program's
+    file. Never prompted for.
 .PARAMETER Ods
     Also write the outputs as two workbooks for LibreOffice Calc:
     <host>_noctuary.ods (overview, timeline, accounts) and <host>_noise.ods.
