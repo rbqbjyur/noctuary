@@ -6203,6 +6203,7 @@ $DetailFields = @(
     @{ Action = 'network connection blocked'; RecordKind = 'Security 5157'; Field = 'Protocol'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network connection permitted'; RecordKind = 'Security 5156'; Field = 'Application'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network connection permitted'; RecordKind = 'Security 5156'; Field = 'ProcessID'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'network connection permitted'; RecordKind = 'Security 5156'; Field = 'ProcessId'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network connection permitted'; RecordKind = 'Security 5156'; Field = 'Direction'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network connection permitted'; RecordKind = 'Security 5156'; Field = 'DestAddress'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network connection permitted'; RecordKind = 'Security 5156'; Field = 'DestPort'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion

@@ -245,6 +245,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Three lines on limits in the overview, on event logs that fail Processing and
   on files the collector could not read a range of, stand only in a run with such
   a log or file. 2.0.0 gave all three wherever Processing was not PASS.
+- Details gives the process ID of a permitted network connection (Security 5156)
+  from Windows 11 25H2 too, whose records spell the field `ProcessId`. 2.0.0 left
+  it out without a word.
 
 ## 2.0.0 - 2026-12-23
 
