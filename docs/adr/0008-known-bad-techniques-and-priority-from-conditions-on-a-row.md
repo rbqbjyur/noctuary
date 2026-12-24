@@ -168,6 +168,14 @@ name on every row would not help an analyst read it (added
   attack stands inside a text, such as a command line, or in a field not
   known to name the program that acted: there it can be an argument or a
   folder, not what ran (added 2026-12-22).
+- EvtxECmd writes the line breaks and tabs in a value that is one text as a
+  comma and a space, and nothing in its output tells them from the text's own
+  (the knowledge base at `e3cb202b`, runs). A pattern that takes no line
+  break may then have read on into the next line. Such a match stays, and its
+  row has one caveat, whatever the number of such matches, with their titles:
+  leaving the match out could hide a real one. A match is told so where it no
+  longer holds with each comma and space read as a line break; an exclusion
+  that such a pattern makes is not looked at (added 2.1.0).
 - A program is matched by its name, never by a file hash: it is as
   noteworthy in every artefact that names it as in one that records its
   hash.

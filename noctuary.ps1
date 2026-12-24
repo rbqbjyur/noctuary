@@ -3387,6 +3387,8 @@ $GapStatements = @(
        Statement = 'An indicator match on the path or parent of a Windows process can be an ordinary start, above all for explorer.exe and a child of lsass.exe: check the path and parent on the row.' }
     @{ Items = @('eva-parts-unsettled'); Met = @('PowerShell 4104')
        Statement = 'Whether a log holds every part of a long PowerShell script block is not known: where the row''s caveat says parts are not there, an indicator may have missed what they held.' }
+    @{ Items = @(); Met = @('Security 4688', 'Sysmon 1')
+       Statement = 'A command line padded with line breaks or tabs, to push its end out of sight, is not pointed out: EvtxECmd writes any run of them as one comma and a space.' }
     @{ Items = @('eva-hex-odd-operands'); Met = @('Security 4656', 'Security 4663', 'Sysmon 1')
        Statement = 'Two detection rules test a value whose reading is not settled: LSASS Access From Non System Account can miss a match for it, and WmiPrvSE Spawned A Process is not tested.' }
     @{ Items = @('crt-role-unknown'); Met = @('a level not stated for the role')
