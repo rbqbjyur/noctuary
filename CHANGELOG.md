@@ -80,12 +80,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the change that a scheduled task's run is put down to, for refused logons told
   as one row or counted before a logon, for a condition over several rows, and
   for a noise rule that asks for another record beside.
+- Where the input holds nothing of `Windows.old`, the overview says so in one
+  line, not in one for each kind of file looked for there.
 - RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
   Its batch file in `filters\` is now `RECmd-registry-values.reb`.
 - Prefetch files are read with PECmd, those below `Windows.old` too. No row
   shows them yet. Processing is FAIL where PECmd does not read one, reads it only
   in part, or reads one whose end is lost; one that is zeros throughout is a
-  Warning and not graded. A run whose input has Prefetch files needs PECmd, or
+  Warning and not graded, and Processing is FAIL where the run read no other
+  file. A run whose input has Prefetch files needs PECmd, or
   `-WithoutTool PECmd`.
 - A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
   input with a SYSTEM hive needs. The entries it writes out are checked against

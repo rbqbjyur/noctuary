@@ -168,7 +168,9 @@ cannot be filled says so. The rule itself is unchanged.
   - a Prefetch file that is zeros throughout, as the analyser itself
     reads it: a line in Warnings (added 2026-12-24). It holds nothing that
     could be read, or lost in reading. Any other file PECmd refuses is a
-    FAIL, whatever its first bytes are;
+    FAIL, whatever its first bytes are. Where every file the run reads is
+    such a one, Processing is FAIL, "processing not judged": a PASS would
+    rest on no file (added 2026-12-24);
   - the collection's contents: the artefacts the release reads that
     are not in the input are listed as "not in the input", never
     "missing", with no reason given bar the collector's own outcome,
@@ -179,7 +181,8 @@ cannot be filled says so. The rule itself is unchanged.
     release" (added 2026-12-23: 2.0.0 gives one overview line so marked,
     with the number of other files in the input, those not read for a
     reason of their own listed apart, and names no artefact; the list is
-    for a later release);
+    for a later release). An input that holds nothing of `Windows.old` has
+    one line for that, not one for each kind of file (added 2026-12-24);
   - the knowledge gaps met, the caveats and the host facts; the
     knowledge gaps the run did not meet are counted in the overview and
     named in the run log (added 2026-12-22);

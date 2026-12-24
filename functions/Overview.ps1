@@ -882,6 +882,21 @@ function Get-LogSpanLine {
     return ,$lines
 }
 
+function Test-WindowsOldInInput {
+    # Whether the input's listing (-Intake) names a folder Windows.old or
+    # anything below it, read or not. By the stored paths, so that it holds of
+    # loose files too. Pure.
+    param($Intake)
+    if ($null -eq $Intake) { return $false }
+    foreach ($listed in $Intake['Files'], $Intake['NotRead']) {
+        foreach ($entry in $listed) {
+            $path = '\' + $entry['Path'].Replace('/', '\') + '\'
+            if ($path.IndexOf('\Windows.old\', [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+        }
+    }
+    return $false
+}
+
 function Get-SearchedLine {
     # Searched: what the run looked at, and what it did not. -CollectorFiles:
     # the listing rows of the collector's own two records, $null for none;
@@ -959,6 +974,10 @@ function Get-SearchedLine {
         }
     }
 
+    # With nothing of Windows.old in the input, one line says so for all its
+    # places; one the collector's record speaks of keeps its own.
+    $windowsOldInInput = Test-WindowsOldInInput -Intake $Intake
+    $windowsOldPlaceMissing = $false
     $placesSeen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)   # two rules can share one
     foreach ($rule in $Rules) {
         if ($null -ne (Get-FileRole -Name $rule['Role'])['Main']) { continue }   # a side file is said with its main file
@@ -984,9 +1003,11 @@ function Get-SearchedLine {
             $place = $tool['Reads'] + ' in ' + $places[$installation]
             $value = 'not in the input'
             if ($CollectorOutcomes.ContainsKey($place)) { $value += '; the collector''s record: "' + $CollectorOutcomes[$place] + '"' }
+            elseif ($installation -ceq 'previous' -and -not $windowsOldInInput) { $windowsOldPlaceMissing = $true; continue }
             & $add $place $value $null ''
         }
     }
+    if ($windowsOldPlaceMissing) { & $add 'Windows.old' 'not in the input' $null '' }
 
     $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     if ($null -ne $Intake) {
