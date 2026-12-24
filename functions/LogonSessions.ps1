@@ -102,11 +102,11 @@ function Get-LogonSession {
             }
             # With no logon record, the logon type is its 4634's: no other
             # record that names a logon session gives one.
-            if ($null -eq $session['Logon'] -and $session['LogonType'] -ceq '' -and $fields.ContainsKey('LogonType') -and $fields['LogonType'] -is [string]) {
+            if ($null -eq $session['Logon'] -and $session['LogonType'].Length -eq 0 -and $fields.ContainsKey('LogonType') -and $fields['LogonType'] -is [string]) {
                 $session['LogonType'] = $fields['LogonType']
             }
             # The SID, alone: of the first of its records read that gives one.
-            if ($session['Sid'] -ceq '' -and $naming['Sid'] -cne '' -and $fields.ContainsKey($naming['Sid']) -and $fields[$naming['Sid']] -is [string]) {
+            if ($session['Sid'].Length -eq 0 -and $naming['Sid'] -cne '' -and $fields.ContainsKey($naming['Sid']) -and $fields[$naming['Sid']] -is [string]) {
                 $session['Sid'] = $fields[$naming['Sid']]
             }
             # The account: of the first of its records read that names one. '-'
@@ -114,12 +114,12 @@ function Get-LogonSession {
             # though what it means is held for some of them only; the value
             # itself stays in Details. A name or a domain the event repeats (a
             # string[]) names no account.
-            if ($session['Account'] -cne '' -or -not $fields.ContainsKey($naming['Name'])) { continue }
+            if ($session['Account'].Length -gt 0 -or -not $fields.ContainsKey($naming['Name'])) { continue }
             $name = $fields[$naming['Name']]
             $domain = ''
             if ($fields.ContainsKey($naming['Domain'])) { $domain = $fields[$naming['Domain']] }
-            if ($name -isnot [string] -or $domain -isnot [string] -or $name -ceq '' -or $name -ceq '-') { continue }
-            if ($domain -cne '' -and $domain -cne '-') { $name = $domain + '\' + $name }
+            if ($name -isnot [string] -or $domain -isnot [string] -or $name.Length -eq 0 -or [string]::Equals($name, '-', [StringComparison]::Ordinal)) { continue }
+            if ($domain.Length -gt 0 -and -not [string]::Equals($domain, '-', [StringComparison]::Ordinal)) { $name = $domain + '\' + $name }
             $session['Account'] = $name
         }
     }
@@ -287,7 +287,7 @@ function Get-NameOfSid {
     param($Sessions, $WindowsOwnSids, $RecordsByKind = $null)
     $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($session in $Sessions) {
-        if ($session['Sid'] -ceq '' -or $session['Account'] -ceq '' -or $nameOfSid.ContainsKey($session['Sid'])) { continue }
+        if ($session['Sid'].Length -eq 0 -or $session['Account'].Length -eq 0 -or $nameOfSid.ContainsKey($session['Sid'])) { continue }
         $nameOfSid[$session['Sid']] = $session['Account']
     }
     foreach ($own in $WindowsOwnSids) {
@@ -302,9 +302,9 @@ function Get-NameOfSid {
             # A value the event repeats (a string[]) names no one account.
             if ($sid -isnot [string] -or $sid -cnotlike 'S-1-*' -or $nameOfSid.ContainsKey($sid)) { continue }
             $name = $fields['TargetUserName']
-            if ($name -isnot [string] -or $name -ceq '' -or $name -ceq '-') { continue }
+            if ($name -isnot [string] -or $name.Length -eq 0 -or [string]::Equals($name, '-', [StringComparison]::Ordinal)) { continue }
             $domain = $fields['TargetDomainName']
-            if ($domain -is [string] -and $domain -cne '' -and $domain -cne '-') { $name = $domain + '\' + $name }
+            if ($domain -is [string] -and $domain.Length -gt 0 -and -not [string]::Equals($domain, '-', [StringComparison]::Ordinal)) { $name = $domain + '\' + $name }
             $nameOfSid[$sid] = $name
         }
     }
@@ -427,7 +427,7 @@ function Get-RefusedLogonAccount {
         return New-AccountAnswer -Basis 'not determined' -Note 'the record''s data could not be read'
     }
     if ($Row['ExaminedSide'] -cne 'destination') { return New-AccountAnswer -Basis '' }
-    if ($Row['OtherSide'] -ceq '?') {
+    if ([string]::Equals($Row['OtherSide'], '?', [StringComparison]::Ordinal)) {
         return New-AccountAnswer -Basis 'not determined' -Note 'its records do not say where it came from or who acted'
     }
     return New-AccountAnswer -Basis 'not determined' -Note 'the action came from another host; its records do not say who acted'
@@ -444,7 +444,7 @@ function New-AccountAnswer {
     if ($null -ne $Accounts -and $Accounts.Count -eq 1) {
         # The usual row's: Get-AccountText's answer for one account.
         $texts = [string[]]@($Accounts[0]['Name'])
-        if ($texts[0] -ceq '') { $texts[0] = $Accounts[0]['Sid'] }
+        if ($texts[0].Length -eq 0) { $texts[0] = $Accounts[0]['Sid'] }
     } elseif ($null -ne $Accounts) { $texts = [string[]]@(Get-AccountText -Accounts $Accounts) }
     return @{ Accounts = $texts; Basis = $Basis; Note = $Note; Caveats = $Caveats }
 }
@@ -456,14 +456,14 @@ function Get-AccountText {
     param($Accounts)
     $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($account in $Accounts) {
-        if ($account['Name'] -ceq '' -or $account['Sid'] -ceq '' -or $nameOfSid.ContainsKey($account['Sid'])) { continue }
+        if ($account['Name'].Length -eq 0 -or $account['Sid'].Length -eq 0 -or $nameOfSid.ContainsKey($account['Sid'])) { continue }
         $nameOfSid[$account['Sid']] = $account['Name']
     }
     $given = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($account in $Accounts) {
         $text = $account['Name']
         if ($nameOfSid.ContainsKey($account['Sid'])) { $text = $nameOfSid[$account['Sid']] }
-        if ($text -ceq '') { $text = $account['Sid'] }
+        if ($text.Length -eq 0) { $text = $account['Sid'] }
         if ($given.Add($text)) { $text }
     }
 }
@@ -501,22 +501,22 @@ function Get-SideAccount {
         foreach ($role in $FieldRoles[$kind]) {
             $form = $role['Form']
             if ($role['Party'] -cne 'account' -or $role['Side'] -cne $Side -or -not $valueOfForm.ContainsKey($form)) { continue }
-            if ($valueOfForm[$form] -cne '' -or -not $Record['Fields'].ContainsKey($role['Field'])) { continue }
+            if ($valueOfForm[$form].Length -gt 0 -or -not $Record['Fields'].ContainsKey($role['Field'])) { continue }
             if ($NameField -cne '' -and ($form -ceq 'name' -or $form -ceq 'qualified name')) { continue }
             if ($null -ne $OnlyFields -and $OnlyFields -cnotcontains $role['Field']) { continue }
             # Get-AccountFieldValue's answer, without a call a field.
             $value = $Record['Fields'][$role['Field']]
-            if ($value -isnot [string] -or $value -ceq '-') { continue }
-            foreach ($special in $nothing) { if ($special['Field'] -ceq $role['Field'] -and $special['Value'] -ceq $value) { $value = '' } }
+            if ($value -isnot [string] -or [string]::Equals($value, '-', [StringComparison]::Ordinal)) { continue }
+            foreach ($special in $nothing) { if ($special['Field'] -ceq $role['Field'] -and [string]::Equals($special['Value'], $value, [StringComparison]::Ordinal)) { $value = '' } }
             $valueOfForm[$form] = $value
         }
     }
     $name = $valueOfForm['qualified name']
-    if ($name -ceq '') {
+    if ($name.Length -eq 0) {
         $name = $valueOfForm['name']
-        if ($name -cne '' -and $valueOfForm['domain'] -cne '') { $name = $valueOfForm['domain'] + '\' + $name }
+        if ($name.Length -gt 0 -and $valueOfForm['domain'].Length -gt 0) { $name = $valueOfForm['domain'] + '\' + $name }
     }
-    if ($name -ceq '' -and $valueOfForm['SID'] -ceq '') { return $null }
+    if ($name.Length -eq 0 -and $valueOfForm['SID'].Length -eq 0) { return $null }
     return @{ Name = $name; Sid = $valueOfForm['SID'] }
 }
 
@@ -529,11 +529,11 @@ function Get-AccountFieldValue {
     param([hashtable]$Record, [string]$Field, $SpecialValues)
     if (-not $Record['Fields'].ContainsKey($Field)) { return '' }
     $value = $Record['Fields'][$Field]
-    if ($value -isnot [string] -or $value -ceq '-') { return '' }
+    if ($value -isnot [string] -or [string]::Equals($value, '-', [StringComparison]::Ordinal)) { return '' }
     foreach ($kind in $Record['Kinds']) {
         if (-not $SpecialValues.ContainsKey($kind)) { continue }
         foreach ($special in $SpecialValues[$kind]) {
-            if ($special['Field'] -ceq $Field -and $special['Value'] -ceq $value -and $special['Means'] -ceq 'no value') { return '' }
+            if ($special['Field'] -ceq $Field -and [string]::Equals($special['Value'], $value, [StringComparison]::Ordinal) -and $special['Means'] -ceq 'no value') { return '' }
         }
     }
     return $value

@@ -133,7 +133,7 @@ function Find-CreatorStart {
         $placed.Add($entry)
         $fields = $record['Fields']
         if ($record['BootSpan'] -lt 0 -or $entry['First'] -lt 0) { continue }
-        if ($fields['NewProcessId'] -isnot [string] -or $fields['NewProcessId'] -ceq '') { continue }
+        if ($fields['NewProcessId'] -isnot [string] -or $fields['NewProcessId'].Length -eq 0) { continue }
         $key = $record['Installation'], $record['BootSpan'], $fields['NewProcessId'] -join "`n"
         if (-not $startsByProcess.ContainsKey($key)) { $startsByProcess[$key] = [System.Collections.Generic.List[object]]::new() }
         $startsByProcess[$key].Add($entry)
@@ -146,12 +146,12 @@ function Find-CreatorStart {
         $fields = $record['Fields']
         $key = $record['Installation'], $record['BootSpan'], $fields['ProcessId'] -join "`n"
         $creatorImage = $fields['ParentProcessName']
-        if ($fields['ProcessId'] -is [string] -and $creatorImage -is [string] -and $creatorImage -cne '' -and
+        if ($fields['ProcessId'] -is [string] -and $creatorImage -is [string] -and $creatorImage.Length -gt 0 -and
             $start['First'] -ge 0 -and $startsByProcess.ContainsKey($key)) {
             $nearest = Find-LatestBefore -Candidates $startsByProcess[$key] -Placed $start -NotSettled $NotSettled
             if ($null -ne $nearest) {
                 $image = $nearest['Record']['Fields']['NewProcessName']
-                if ($image -is [string] -and $image -ceq $creatorImage) { $creator = $nearest['Record'] }
+                if ($image -is [string] -and [string]::Equals($image, $creatorImage, [StringComparison]::Ordinal)) { $creator = $nearest['Record'] }
             }
         }
         $creators.Add($creator)
@@ -198,7 +198,7 @@ function Find-ProcessExit {
             $field = $ExitField
             if ($isStart) { $field = $StartField }
             $value = $record['Fields'][$field]
-            if ($value -isnot [string] -or $value -ceq '') { continue }
+            if ($value -isnot [string] -or $value.Length -eq 0) { continue }
             if ($isStart) { $lastStart[$value] = $record; continue }
             if (-not $lastStart.ContainsKey($value)) { continue }
             $start = $lastStart[$value]
@@ -247,7 +247,7 @@ function Find-TaskChange {
             $dated = $null -ne $first
             if (-not $dated) { $first = $occurrence['Records'][0] }
             $task = $first['Fields']['TaskName']
-            if ($task -isnot [string] -or $task -ceq '') { continue }
+            if ($task -isnot [string] -or $task.Length -eq 0) { continue }
             $task = $first['Installation'] + "`n" + $task
             if (-not $dated) { $null = $notPlaced.Add($task); continue }
             $entry = New-PlacedRecord -Record $first -HostClock $HostClock

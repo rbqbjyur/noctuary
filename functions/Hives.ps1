@@ -267,7 +267,7 @@ function Read-HiveOutput {
             $output.Lines++
             $read = ConvertFrom-ToolOutputLine -Line $line -Form $form
             $problem = $read.Problem
-            if ($null -eq $problem -and $read.Values['HivePath'] -cne $Reading.HivePath) { $problem = 'its HivePath is not the hive given' }
+            if ($null -eq $problem -and -not [string]::Equals([string]$read.Values['HivePath'], $Reading.HivePath, [StringComparison]::Ordinal)) { $problem = 'its HivePath is not the hive given' }
             if ($null -eq $problem) {
                 $record = New-ToolRecord -Tool 'RECmd' -File $Reading.File -OutputFile $output.OutputFile -Line $output.Lines `
                     -Values $read.Values -TimeKey 'LastWriteTimestamp'

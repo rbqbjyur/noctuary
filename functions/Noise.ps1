@@ -163,7 +163,7 @@ function Test-NoiseContext {
     $value = ''
     if ($Needed['Field'] -cne '') {
         $value = $Record['Fields'][$Needed['Field']]
-        if ($value -isnot [string] -or $value -ceq '') { return -1 }
+        if ($value -isnot [string] -or $value.Length -eq 0) { return -1 }
     }
     if ($Needed['Beside'].Count -gt 0) {
         foreach ($beside in $Needed['Beside']) {
@@ -174,7 +174,7 @@ function Test-NoiseContext {
     }
     if ($Needed['Needs'] -ceq 'the usual value') {
         $usual = ''
-        return [int]($Needed['Usual'].TryGetValue((Get-NoiseStart -Record $Record -Starts $Needed['Starts']), [ref]$usual) -and $usual -ceq $value)
+        return [int]($Needed['Usual'].TryGetValue((Get-NoiseStart -Record $Record -Starts $Needed['Starts']), [ref]$usual) -and [string]::Equals($usual, $value, [StringComparison]::Ordinal))
     }
     $id = ConvertTo-ComparedValue -Value $value -Compare 'number'
     return [int]($null -ne $id -and $Needed['DroppedLogons'].Contains((Get-LogonSessionKey -Record $Record -ComparedId $id)))

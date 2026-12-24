@@ -281,7 +281,7 @@ function Get-ActedOnAccount {
                     if (-not $record['Fields'].ContainsKey($field)) { continue }
                     # '-' and '' name no account, as Get-AccountFieldValue has it.
                     foreach ($name in $record['Fields'][$field]) {
-                        if ($name -ceq '' -or $name -ceq '-') { continue }
+                        if ($name.Length -eq 0 -or [string]::Equals($name, '-', [StringComparison]::Ordinal)) { continue }
                         if ($countOf.ContainsKey($name)) { $countOf[$name]++ } else { $countOf[$name] = 1 }
                     }
                 }
@@ -342,8 +342,8 @@ function Get-OtherHostLine {
     $unnamed = 0; $unnamedRows = 0
     foreach ($row in $Rows) {
         $other = $row['OtherSide']
-        if ($other -ceq '') { continue }
-        if ($other -ceq '?') {
+        if ($other.Length -eq 0) { continue }
+        if ([string]::Equals($other, '?', [StringComparison]::Ordinal)) {
             $unnamedRows++
             if ($null -eq $row['Attempts']) { $unnamed++ } else { $unnamed += $row['Attempts']['Count'] }
             continue
@@ -431,7 +431,7 @@ function Get-OtherHostLine {
     $sorted = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
     foreach ($pair in $addresses.GetEnumerator()) {
         $address = $pair.Value
-        if ($pair.Key -cne $address['Keys'].Min) { continue } # it is under each of its addresses; taken once
+        if (-not [string]::Equals($pair.Key, $address['Keys'].Min, [StringComparison]::Ordinal)) { continue } # it is under each of its addresses; taken once
         $isLast = '0'
         if ($address['Place'] -eq 2) { $isLast = '1' }
         $order = $isLast + $address['Level'] + $address['Place'] + ([int]::MaxValue - $address['Rows']).ToString('D10') + $pair.Key + [char]0
@@ -1127,7 +1127,7 @@ function Get-MetCondition {
     # record, field or folder that two of the words read. -OwnPieces: the rows
     # of $OwnDescriptorPieces by Action, of the kinds of action and of record
     # the knowledge base has no piece for. Pure.
-    param($HostFacts, $Intake, $FilesToRead, $HiveReadings, $Tools, [string]$ProcessingStatus, $Rows, $ConditionValues, $OwnPieces)
+    param($HostFacts, $Intake, $FilesToRead, $HiveReadings, $Tools, $FileOutcomes, $Rows, $ConditionValues, $OwnPieces)
     $met = [System.Collections.Generic.HashSet[string]]::new()
     $null = $met.Add('always')
 
@@ -1152,13 +1152,17 @@ function Get-MetCondition {
             }
         }
     }
-    foreach ($file in $FilesToRead) { if ($null -ne $file['Decision'] -and $file['Decision']['Cut']) { $null = $met.Add('a cut file') } }
+    foreach ($file in $FilesToRead) {
+        if ($null -eq $file['Decision']) { continue }
+        if ($file['Decision']['Cut']) { $null = $met.Add('a cut file') }
+        if ($file['Decision']['Padded']) { $null = $met.Add('a padded file') }
+    }
     foreach ($reading in $HiveReadings) {
         $null = $met.Add('a hive read')
         if ($null -ne $reading['Output'] -and $reading['Output']['Reading'] -cne 'clean') { $null = $met.Add('a dirty hive') }
     }
     foreach ($tool in $Tools.Values) { if ($null -ne $tool['Build'] -and $tool['Build']['ClrHeader'] -ceq 'present') { $null = $met.Add('a .NET Framework tool') } }
-    if ($ProcessingStatus -cne 'PASS') { $null = $met.Add('processing not passed') }
+    foreach ($outcome in $FileOutcomes) { if ($outcome['File']['Role'] -ceq 'event log' -and $outcome['Status'] -cne 'PASS') { $null = $met.Add('an event log not passed') } }
 
     # The one walk of the rows: no call in it but for an address not seen yet,
     # and for a phrase of our own until one is met.
@@ -1179,7 +1183,7 @@ function Get-MetCondition {
                 else { $null = $notPublic.Add($address) }
             }
         }
-        if ($row['OtherSide'] -cne '') { $null = $met.Add('another host') }
+        if ($row['OtherSide'].Length -gt 0) { $null = $met.Add('another host') }
         if ($roleNotDetermined -and $row['Criticality'] -ceq '6 not stated') { $null = $met.Add('a level not stated for the role') }
         if ($row['AttributionBasis'] -ceq 'active window') {
             $null = $met.Add('attribution by active window')
@@ -1199,7 +1203,7 @@ function Get-MetCondition {
         if ($OwnPieces.ContainsKey($row['Actions'][0]) -and -not $met.Contains('a phrase of our own')) {
             foreach ($piece in $OwnPieces[$row['Actions'][0]]) {
                 foreach ($held in (Get-RowValue -Row $row -RecordKind $piece['RecordKind'] -Field $piece['Field'])) {
-                    if ($held['Value'] -cne '') { $null = $met.Add('a phrase of our own') }
+                    if ($held['Value'].Length -gt 0) { $null = $met.Add('a phrase of our own') }
                 }
             }
         }
@@ -1349,7 +1353,7 @@ function Invoke-OverviewOutput {
     $heldKinds = Get-HeldKind -Held $DescriptorPieces
     $ownPieces = Group-TableRow -Rows @(foreach ($piece in $OwnDescriptorPieces) { if (-not $heldKinds.Contains($piece['Action'] + "`n" + $piece['RecordKind'])) { $piece } }) -Field 'Action'
     $met = Get-MetCondition -HostFacts $Run.HostFacts -Intake $Run.Intake -FilesToRead $Run.FilesToRead -HiveReadings $Run.HiveReadings -Tools $Run.Tools `
-        -ProcessingStatus $statuses['ProcessingStatus'] -Rows $Run.Rows -ConditionValues $GapConditionValues -OwnPieces $ownPieces
+        -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows -ConditionValues $GapConditionValues -OwnPieces $ownPieces
 
     $hostName = ''
     if ($null -ne $Run.HostFacts) { $hostName = $Run.HostFacts['Name'] }

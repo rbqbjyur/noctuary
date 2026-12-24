@@ -50,7 +50,7 @@ function Get-AccountRunAs {
     param([hashtable]$Record, [string]$RecordKind, [string]$Field)
     $sid = $null
     if ($Record['Kinds'] -cnotcontains $RecordKind -or -not $Record['Fields'].TryGetValue($Field, [ref]$sid)) { return '' }
-    if ($sid -isnot [string] -or $sid -ceq 'S-1-0-0') { return '' }
+    if ($sid -isnot [string] -or [string]::Equals($sid, 'S-1-0-0', [StringComparison]::Ordinal)) { return '' }
     return $sid
 }
 
@@ -61,7 +61,7 @@ function Test-AccountAgree {
     param([hashtable]$Left, [hashtable]$Right, [string[]]$SameAccount)
     $leftSid = Get-AccountRunAs -Record $Left -RecordKind $SameAccount[0] -Field $SameAccount[1]
     $rightSid = Get-AccountRunAs -Record $Right -RecordKind $SameAccount[2] -Field $SameAccount[3]
-    return $leftSid -ceq '' -or $rightSid -ceq '' -or [string]::Equals($leftSid, $rightSid, [StringComparison]::OrdinalIgnoreCase)
+    return $leftSid.Length -eq 0 -or $rightSid.Length -eq 0 -or [string]::Equals($leftSid, $rightSid, [StringComparison]::OrdinalIgnoreCase)
 }
 
 function ConvertTo-ComparedValue {
@@ -93,7 +93,7 @@ function ConvertTo-ComparedValue {
             }
         }
     }
-    if ($compared -ceq '') { return $null }
+    if ($compared.Length -eq 0) { return $null }
     return $compared
 }
 
@@ -884,7 +884,7 @@ function Get-RecordsRunAs {
         if (-not $rule['SameAccount']) { continue }
         foreach ($record in $Records) {
             $sid = Get-AccountRunAs -Record $record -RecordKind $rule['SameAccount'][$at] -Field $rule['SameAccount'][$at + 1]
-            if ($sid -cne '') { return $sid }
+            if ($sid.Length -gt 0) { return $sid }
         }
     }
     return ''
@@ -1007,7 +1007,7 @@ function Group-EitherActionRecord {
         $agreeing = [System.Collections.Generic.List[object]]::new()
         foreach ($member in $members) {
             $memberSid = $sidOfMember[$member['Id']]
-            if ($sid -ceq '' -or $memberSid -ceq '' -or $memberSid -eq $sid) { $agreeing.Add($member) }
+            if ($sid.Length -eq 0 -or $memberSid.Length -eq 0 -or $memberSid -eq $sid) { $agreeing.Add($member) }
         }
         $claims.AddRange((Find-EveryClaim -Records $recordsOfSid[$sid] -Members $agreeing -Rules $rules -Joining $joining))
     }
@@ -1098,7 +1098,7 @@ function Join-RecordPart {
             $values = @(foreach ($name in @($row['WholeBy'], $row['Number'], $row['Total'], $row['Joined'])) {
                 if ($fields.ContainsKey($name) -and $fields[$name] -is [string]) { $fields[$name] }
             })
-            if ($values.Count -ne 4 -or $values[0] -ceq '') { continue }
+            if ($values.Count -ne 4 -or $values[0].Length -eq 0) { continue }
             if ($values[1] -cnotmatch '^[0-9]{1,9}\z' -or $values[2] -cnotmatch '^[0-9]{1,9}\z') { continue }
             $process = ''
             if ($fields.ContainsKey('Header/ProcessId')) { $process = $fields['Header/ProcessId'] }

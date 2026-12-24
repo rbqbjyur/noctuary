@@ -59,7 +59,7 @@ function Get-HostFactSet {
             'the SYSTEM hive {0} names the host {1}; the host facts give {2}' -f $system.InputPath, $itsName, $given
         }
     })
-    $usedHives = @($hives | Where-Object { $path = $_.InputPath; @($sets | Where-Object { $_.HivePaths -ccontains $path }).Count -gt 0 })
+    $usedHives = @($hives | Where-Object { $path = $_.InputPath; @($sets | Where-Object { [Array]::IndexOf([string[]]$_.HivePaths, $path) -ge 0 }).Count -gt 0 })
     return @{
         Name       = $name                               # string, or $null where not determined
         NameReason = $facts['Host name'].Reason          # why Name is $null, else ''
@@ -239,7 +239,7 @@ function Get-HostNameFact {
     $shortName = $name.Substring(0, [Math]::Min(15, $name.Length))
     foreach ($label in @('NV Hostname', 'ComputerName')) {
         $other = Get-ValueText -Hive $System -Place $places[$label]
-        if ($other -cne $name -and -not ($label -eq 'ComputerName' -and $other -eq $shortName)) { $notes += '{0}: {1}' -f $label, $other }
+        if (-not [string]::Equals($other, $name, [StringComparison]::Ordinal) -and -not ($label -eq 'ComputerName' -and $other -eq $shortName)) { $notes += '{0}: {1}' -f $label, $other }
     }
     foreach ($label in $places.Keys) {
         if ($System.BeforeLogs.Contains($places[$label])) {

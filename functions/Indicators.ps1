@@ -363,8 +363,11 @@ function Test-UnnamedParent {
     param([hashtable]$Row, [string[]]$NoParent)
     $isUnnamed = $false
     foreach ($record in $Row['Records']) {
-        if ($record['Kinds'] -ccontains 'Sysmon 1') { if ($NoParent -ccontains $record['Fields']['ParentImage']) { $isUnnamed = $true } }
-        elseif ([string]$record['Fields']['ParentProcessName'] -cne '') { return $false }
+        if ($record['Kinds'] -ccontains 'Sysmon 1') {
+            $parentImage = $record['Fields']['ParentImage']
+            if ($parentImage -is [string] -and [Array]::IndexOf($NoParent, $parentImage) -ge 0) { $isUnnamed = $true }
+        }
+        elseif (([string]$record['Fields']['ParentProcessName']).Length -gt 0) { return $false }
     }
     return $isUnnamed
 }

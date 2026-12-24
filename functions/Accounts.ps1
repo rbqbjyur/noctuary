@@ -75,7 +75,7 @@ function Get-SpanCaveat {
         $caveat = 'time: of unknown zone (' + $time['Label'] + ')'
         if (-not $caveats.Contains($caveat)) { $caveats.Add($caveat) }
     }
-    if ($null -ne $Span['Session'] -and $Span['Session']['SourceHost'] -ceq '?') { $caveats.Add('host: the source is not named by the record') }
+    if ($null -ne $Span['Session'] -and [string]::Equals($Span['Session']['SourceHost'], '?', [StringComparison]::Ordinal)) { $caveats.Add('host: the source is not named by the record') }
     return ,$caveats.ToArray()
 }
 
@@ -106,7 +106,7 @@ function Get-SpanCell {
     $session = $Span['Session']
     if ($null -ne $session) {
         $account = $Span['Account']
-        if ($account -ceq '') { $account = 'not determined (no record names it)' }
+        if ($account.Length -eq 0) { $account = 'not determined (no record names it)' }
         $logonId = $session['LogonId']
         $logonType = $session['LogonType']
         $sourceHost = $session['SourceHost']
@@ -118,7 +118,7 @@ function Get-SpanCell {
             $sourceHost = $noLogon
             $givenBy = ', from the Security 4634'
         }
-        if ($logonType -cne '') {
+        if ($logonType.Length -gt 0) {
             $logonKind = 'logon type ' + $logonType + $givenBy
             if ($LogonTypes.ContainsKey($logonType)) { $logonKind = $LogonTypes[$logonType][0]['Words'] + ' (' + $logonKind + ')' }
         } elseif ($null -eq $session['Logon']) {
@@ -180,7 +180,7 @@ function Get-AccountName {
     param($Sessions)
     $accounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($session in $Sessions) {
-        if ($session['Sid'] -ceq '' -or $session['Account'] -ceq '') { continue }
+        if ($session['Sid'].Length -eq 0 -or $session['Account'].Length -eq 0) { continue }
         if (-not $accounts.Contains($session['Sid'])) {
             $accounts[$session['Sid']] = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
         }

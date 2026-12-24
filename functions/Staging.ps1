@@ -87,8 +87,8 @@ function ConvertFrom-UploadRecordText {
         try {
             $record = ConvertFrom-Json -InputObject $line
             $type = Get-JsonField $record 'Type'
-            if ($type -ceq 'idx') { continue }
-            if ($type -cne '') { throw ('its Type ''{0}'' is not known' -f $type) }
+            if ([string]::Equals([string]$type, 'idx', [StringComparison]::Ordinal)) { continue }
+            if ($type -isnot [string] -or $type.Length -gt 0) { throw ('its Type ''{0}'' is not known' -f $type) }
             $row = @{
                 HostPath   = [string](Get-JsonField $record 'vfs_path')
                 FileSize   = ConvertTo-ByteCount (Get-JsonField $record 'file_size')
@@ -191,10 +191,11 @@ function Get-UploadDecision {
     #   Cut    - $true where the collection holds less than the file was
     #            (Processing WARN); WholeLength then the length it falls
     #            short of, StoredLength what is held of it
-    #   Padded - $true where a file is read with the collector's zeros in it
-    #            (Processing WARN). Not Cut by itself: the zeros can stand
-    #            anywhere, so an event log's records are counted as a whole
-    #            log's
+    #   Padded - $true where the collector padded with zeros a range it could
+    #            not read whole: a file read with them in it (Processing
+    #            WARN), or one with an index, not staged. Not Cut by itself:
+    #            the zeros can stand anywhere, so an event log's records are
+    #            counted as a whole log's
     #   Reason - why, or $null for a whole file. On a file read and neither
     #            cut nor padded, what is to be known of it: a Warnings line,
     #            no grade
@@ -242,8 +243,10 @@ function Get-UploadDecision {
         (Format-Count $recordedLength), (Format-Count $dataLength)
     $cutWithNoPadding = $StoredLength -eq $recordedLength -and $StoredLength -lt $dataLength
     if ($PaddingLogged -and -not $cutWithNoPadding) {
+        $decision.Padded = $true
         $decision.Reason = 'stored by ranges, and the collector logged a range it could not copy whole ({0})' -f $lengths
     } elseif ($StoredLength -gt $recordedLength) {
+        $decision.Padded = $true
         $decision.Reason = ('stored by ranges, and longer than the collector recorded as stored, the sign of a range it padded: ' +
             'later ranges'' places cannot be relied on ({0})') -f $lengths
     } elseif ($StoredLength -lt $recordedLength -or $StoredLength -gt $dataLength) {

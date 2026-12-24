@@ -48,6 +48,9 @@ function New-KeptRecord {
         #   Header/ProcessId, Header/UserId   two values of the record's header;
         #   Header/Level, Header/Keywords     two more, on the kinds $HeaderFields names
         # A payload '', and one whose EventData is '', have no field.
+        # A value is compared by its characters, with .Length and
+        # [string]::Equals: -ceq, -cne, -ccontains and -cin follow the culture,
+        # which passes over a NUL, a soft hyphen and others.
         # Of a Prefetch run: Get-PrefetchRun. Of a BAM value: Get-BamValue.
         Fields       = $Fields
         Time         = $Time         # DateTime (Utc) or $null: the record's own time, of an event TimeCreated, when it was written
@@ -829,7 +832,7 @@ function ConvertFrom-EventPayload {
     # Forms of EvtxECmd 2026.10.2 and 2026.11.0, carried to 2026.12.0.
     param([string]$Payload, $Serializer)
     $fields = [System.Collections.Generic.Dictionary[string, object]]::new()
-    if ($Payload -ceq '') { return ,$fields }
+    if ($Payload.Length -eq 0) { return ,$fields }
     foreach ($section in $Serializer.DeserializeObject($Payload).GetEnumerator()) {
         $isEventData = $section.Key -ceq 'EventData'
         # The event's own data is named without the section; anything else in
@@ -856,7 +859,7 @@ function ConvertFrom-EventPayload {
             }
             continue
         }
-        if (-not ($isEventData -and $section.Value -ceq '')) { Add-PayloadNode -Fields $fields -Path $section.Key -Node $section.Value }
+        if (-not ($isEventData -and $section.Value -is [string] -and $section.Value.Length -eq 0)) { Add-PayloadNode -Fields $fields -Path $section.Key -Node $section.Value }
     }
     return ,$fields
 }
@@ -899,7 +902,7 @@ function Add-DataPart {
             if (-not $rest.StartsWith(', ', [System.StringComparison]::Ordinal)) { return }
             $last[1] = $value
             $found.Add(@($Parts['After'], $rest.Substring(2)))
-        } elseif ($ahead -cne ($found[0][1] + ', ' + $found[1][1] + ', ')) { return }
+        } elseif (-not [string]::Equals($ahead, ($found[0][1] + ', ' + $found[1][1] + ', '), [StringComparison]::Ordinal)) { return }
     } else {
         # Read from either end, a text of one meaning gives the same values.
         $options = [System.Text.RegularExpressions.RegexOptions]'CultureInvariant, Singleline'
@@ -912,7 +915,7 @@ function Add-DataPart {
         foreach ($name in [regex]::new($Parts['Pattern']).GetGroupNames()) {
             if ($name -ceq '0') { continue }
             if (-not $match.Groups[$name].Success -and -not $other.Groups[$name].Success) { continue }
-            if ($match.Groups[$name].Value -cne $other.Groups[$name].Value) { return }
+            if (-not [string]::Equals($match.Groups[$name].Value, $other.Groups[$name].Value, [StringComparison]::Ordinal)) { return }
             $found.Add(@($name, $match.Groups[$name].Value))
         }
     }

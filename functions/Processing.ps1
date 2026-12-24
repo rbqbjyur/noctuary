@@ -183,7 +183,7 @@ function Measure-EventLogRecord {
 function Test-ChunkSignature {
     # Whether a block starts as a chunk. Pure.
     param([byte[]]$Block)
-    return [System.Text.Encoding]::ASCII.GetString($Block, 0, 8) -ceq "ElfChnk`0"
+    return [string]::Equals([System.Text.Encoding]::ASCII.GetString($Block, 0, 8), "ElfChnk`0", [StringComparison]::Ordinal)
 }
 
 function Get-CutSign {

@@ -237,6 +237,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `run.log`. 2.0.0 read it and could give PASS.
 - A file rebuilt from the collector's index with a gap inside it, not only at its
   end, is named in the Warnings and in `run.log`, with no grade.
+- A value made up only of characters that Windows' text comparison passes over,
+  such as a NUL, is no longer taken as empty, and one that holds such a character
+  no longer as the value it otherwise equals (`-`, an account's name, a SID). In
+  2.0.0 such a value could be left out of a row, or put records together that do
+  not belong together.
+- Three lines on limits in the overview, on event logs that fail Processing and
+  on files the collector could not read a range of, stand only in a run with such
+  a log or file. 2.0.0 gave all three wherever Processing was not PASS.
 
 ## 2.0.0 - 2026-12-23
 

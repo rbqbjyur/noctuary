@@ -34,7 +34,7 @@ function Find-TechniqueTie {
     # of a text in parts is not read: its first part has the whole text.
     param([hashtable]$Row, $Store, $IndicatorTies, [string[]]$HostRoles, $NotTold = $null)
     $held = [System.Collections.Generic.List[object]]::new()
-    $fromOtherHost = $Row['ExaminedSide'] -ceq 'destination' -and $Row['OtherSide'] -cnotin @('', '?')
+    $fromOtherHost = $Row['ExaminedSide'] -ceq 'destination' -and $Row['OtherSide'].Length -gt 0 -and -not [string]::Equals($Row['OtherSide'], '?', [StringComparison]::Ordinal)
     foreach ($record in $Row['Records']) {
         if ($record['PartOf'] -ne -1) { continue }
         foreach ($kind in $record['Kinds']) {

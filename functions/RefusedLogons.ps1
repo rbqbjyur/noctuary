@@ -14,8 +14,8 @@ function Get-AttemptPlace {
     # '' for none; '?' from a host the record does not name. -FieldRoles,
     # -SpecialValues: by RecordKind. Pure.
     param([hashtable]$Record, [string]$OtherSide, $FieldRoles, $SpecialValues)
-    if ($OtherSide -ceq '?') { return '?' }
-    if ($OtherSide -cne '') { return (Get-OtherSidePlace -OtherSide $OtherSide -Held @())['Keys'] -join ' ' }
+    if ([string]::Equals($OtherSide, '?', [StringComparison]::Ordinal)) { return '?' }
+    if ($OtherSide.Length -gt 0) { return (Get-OtherSidePlace -OtherSide $OtherSide -Held @())['Keys'] -join ' ' }
     foreach ($kind in $Record['Kinds']) {
         if (-not $FieldRoles.ContainsKey($kind)) { continue }
         foreach ($role in $FieldRoles[$kind]) {
@@ -75,9 +75,9 @@ function Get-AcceptedPlace {
     $other = Get-AttemptOtherSide -Record $Record -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts
     $places = [System.Collections.Generic.List[string]]::new()
     $place = Get-AttemptPlace -Record $Record -OtherSide $other -FieldRoles $FieldRoles -SpecialValues $SpecialValues
-    if ($place -cne '') { $places.Add($place) }
+    if ($place.Length -gt 0) { $places.Add($place) }
     if ($other -cmatch '^(.+) \([^()]*\)\z') { $places.Add($Matches[1].ToUpperInvariant()) }
-    return @{ Places = $places; OnHost = ($other -ceq '') }
+    return @{ Places = $places; OnHost = ($other.Length -eq 0) }
 }
 
 function Get-FieldOfForm {
@@ -154,7 +154,7 @@ function Find-AttemptRun {
                 $since = $null
                 if ($mark['IsAnonymous'] -or -not $refused.TryGetValue($place, [ref]$since)) { continue }
                 $null = $refused.Remove($place)
-                $since['ByName'] = $place -cne $mark['Places'][0]
+                $since['ByName'] = -not [string]::Equals($place, $mark['Places'][0], [StringComparison]::Ordinal)
                 $before = $mark['RefusedBefore']
                 if ($null -eq $before) { $mark['RefusedBefore'] = $since; continue }
                 # By its address and by its client's name.
@@ -171,10 +171,10 @@ function Find-AttemptRun {
         $place = $null
         if (-not $placeOf.TryGetValue($side, [ref]$place)) {
             $place = Get-AttemptPlace -Record $mark['Records'][0] -OtherSide $side -FieldRoles $FieldRoles -SpecialValues $SpecialValues
-            if ($side -cne '') { $placeOf[$side] = $place }
+            if ($side.Length -gt 0) { $placeOf[$side] = $place }
         }
-        $isNamed = $place -cne '' -and $place -cne '?'
-        if ($isNamed -and $side -cne '') {
+        $isNamed = $place.Length -gt 0 -and -not [string]::Equals($place, '?', [StringComparison]::Ordinal)
+        if ($isNamed -and $side.Length -gt 0) {
             $since = $null
             if (-not $refused.TryGetValue($place, [ref]$since)) { $since = @{ Count = 0; First = $mark; Last = $null; HasOutside = $false; ByName = $false }; $refused[$place] = $since }
             $since['Count']++
@@ -301,7 +301,7 @@ function Join-AttemptRun {
         $traces[$i] = $attempt['Traces'][0]
         foreach ($caveat in $attempt['Caveats']) { if (-not $caveats.Contains($caveat)) { $caveats.Add($caveat) } }
         if ($attempt['Placement'] -ceq 'KeptOnMargin') { $row['Placement'] = 'KeptOnMargin' }
-        if ($attempt['OtherSide'] -cne $first['OtherSide']) { $isOneSide = $false }
+        if (-not [string]::Equals($attempt['OtherSide'], $first['OtherSide'], [StringComparison]::Ordinal)) { $isOneSide = $false }
     }
     $shared = Get-SharedRecord -Records $records -FieldRoles $FieldRoles -SpecialValues $SpecialValues
     $row['Records'] = $records
@@ -350,7 +350,7 @@ function Add-RefusedBefore {
     if ($rowOf.Count -eq 0) { return }
     $own = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($row in $Rows) {
-        if ($row['OtherSide'] -ceq '') { continue }
+        if ($row['OtherSide'].Length -eq 0) { continue }
         for ($i = 0; $i -lt $row['Records'].Count; $i++) {
             $id = $row['Records'][$i]['Id']
             if (-not $rowOf.ContainsKey($id) -or $own.Contains($id)) { continue }
@@ -431,7 +431,7 @@ function Invoke-RefusedLogonRun {
 
         # One attempt alone, on the examined host itself: no run, and no logon to tell of it.
         $isAsked = $attempts.Count -gt 1
-        foreach ($list in $attempts, $countedOnly) { foreach ($row in $list) { if ($isAsked) { break }; $isAsked = $row['OtherSide'] -cne '' } }
+        foreach ($list in $attempts, $countedOnly) { foreach ($row in $list) { if ($isAsked) { break }; $isAsked = $row['OtherSide'].Length -gt 0 } }
 
         $runs = @()
         if ($isAsked) {
