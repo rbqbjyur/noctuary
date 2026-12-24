@@ -126,8 +126,8 @@ repeat on most rows and give the analyst nothing to act on.
   than one way and the join holds in only some, they are not joined,
   and the run counts them. A time of unknown zone is ordered
   against, and measured from, no time but one of the same field: so a run
-  in a Prefetch file or a value of BAM's whose time is not held in UTC on
-  the host's release joins nothing (example added 2026-12-24). A
+  in a Prefetch file, a value of BAM's or a launch asked for in the shell
+  whose time is not held in UTC on the host's release joins nothing (example added 2026-12-24). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's
@@ -162,6 +162,27 @@ repeat on most rows and give the analyst nothing to act on.
   was running, never that it was started or exited, and never counts as a
   run. The account it ran as is in Details and in the row's descriptor; it
   is not put forward as the one that acted.
+- **A launch asked for in the shell** (added 2026-12-24). A value of
+  UserAssist or an entry of RecentApps says that a user asked for a
+  program and when, never that it started: a launch refused at the
+  elevation prompt leaves the same value. Records that show the start are
+  joined first. The launch then goes to the nearest start of the same
+  program path within 5 seconds, and to neither where two are equally
+  near. It adds to that start's row and never dates or words it. One that
+  goes to none is a row that says the launch was asked for; no reason is
+  given for the missing start, and it never counts as a run. A launch is
+  never joined to a value of BAM's, which would put two records that do
+  not show a start together as one. The same program in both keys of one
+  user's hive within 5 seconds is one launch, which goes to a start as
+  one, and a start takes one launch, the nearest: never two users'.
+  The launch is put down to the user whose hive holds it, and so is a
+  start it is joined to where no event names the account that acted; both
+  are definitive, since the input's profile list leads from the hive to
+  the account. Where an event names another account, that one stands and
+  Details says who asked. The other way, accounts active at the time,
+  would leave out what the input shows. Its weak place: two users who
+  start one program within 5 seconds of each other could be taken for one
+  another where only Prefetch shows the starts, so Source names the hive.
 - **The account from SRUM** (added 2026-12-24). A start that only Prefetch
   shows does not say what account the program ran as. SRUM's application
   timeline counts a program's use by account and period, and names the

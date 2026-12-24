@@ -31,8 +31,24 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the time and not to the one it ran as. The same program, account and time held
   twice, as in two control sets, is one record. One RECmd recovered after its
   deletion has a caveat.
-- A run time of a Prefetch file or a time of BAM's not known to be UTC on the
-  host's release is joined to nothing, and its row is `not determined`.
+- Each launch of an `.exe` that a user asked for in the shell, from UserAssist and
+  RecentApps in the users' `NTUSER.DAT`, is on the timeline. It shows that the
+  user asked for the program, not that it started. A launch within 5 s of a
+  start of the same program path (Security 4688, Sysmon 1 or Prefetch) is part
+  of that row, the nearest one's, and of none where two are as near: Details
+  gives when it was asked for (`Launch asked for`) and how often in all
+  (`Launch count in UserAssist`, `Launch count in RecentApps`), and a start whose
+  events name no account is put down to the user whose hive holds the launch,
+  as `definitive`. A launch beside no start has a row of its own, `Launch of
+  <path> was asked for in the shell`, informational, put down to that user. One
+  that both keys hold for one user is one launch. A folder written as a GUID is
+  resolved from the host's own registry; one that cannot be is joined to
+  nothing. Launches of anything but an `.exe` (an app ID, a shortcut, a script)
+  have no row; `run.log` counts them.
+- A run time of a Prefetch file, a time of BAM's or a launch's time not known to
+  be UTC on the host's release is joined to nothing, and has a caveat. The row of
+  such a run time or time of BAM's is `not determined`; that of a launch is still
+  its user's.
 - A process start that only Prefetch shows has in Details the account the
   program ran as, `Runs as SID (via SRUM, by file name only)`, where SRUM's
   application timeline settles it: a period of that file name holds the start,
@@ -135,7 +151,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   RecentFileCache files read, a line for each of these the input holds, as it does
   event logs and registry hives, with those that failed and those not read.
 - `run.log` and the Processing check count records read, no longer event records
-  alone: the run times of Prefetch files and the values of BAM are among them. The
+  alone: the run times of Prefetch files, the values of BAM and the launches of UserAssist
+  and RecentApps are among them. The
   overview's kinds of record with none read name those that are no event's too.
 - The refusal of an input with nothing to read names every kind of file noctuary
   reads. 2.0.0's named event logs and registry hives.
@@ -162,7 +179,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The `NTUSER.DAT` and `UsrClass.dat` of each folder of `Users`, below
   `Windows.old` too, are read for UserAssist, RecentApps and MUICache, and the
   SOFTWARE hive for the profile list and the folders of programs and shortcuts.
-  No row shows them yet. The hives of Windows' own accounts are not read.
+  No row shows MUICache's values yet. The hives of Windows' own accounts are not
+  read, and the overview says so.
 - The JSON of EvtxECmd, RECmd, PECmd and RecentFileCacheParser is read in less
   time, and so are the knowledge tables.
 - No more RECmd processes run at once than the machine has logical processors.

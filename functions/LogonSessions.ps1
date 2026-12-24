@@ -317,9 +317,10 @@ function Get-RowAccount {
     # '' where they settle nothing. In order: the account the owner's decision
     # names for the kind of action (-AttributionFields); each account with the
     # acting role in a record that shows the action, never in one that only
-    # adds to it (a lock beside the host's sleep, tied by time alone); none,
-    # and a record's data could not be read; none, and the action came from
-    # another host. An account whose part in the action is not held names
+    # adds to it (a lock beside the host's sleep, tied by time alone); none, and
+    # a record that is no event's names who acted, the user in whose shell a
+    # program's launch was asked for; none, and a record's data could not be
+    # read; none, and the action came from another host. An account whose part in the action is not held names
     # nobody. A scheduled task's run is whose its creation or last change was
     # (Find-TaskChange), never an account of the run's own records; none,
     # where the input shows no such change or its order with the run cannot be
@@ -384,6 +385,13 @@ function Get-RowAccount {
         if ($usedFrom -cne '' -and $usedRecord['Placement'] -ceq 'Outside') { $caveats.Add('record: outside the date window, used for ' + $usedFrom) }
     }
     if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' -Caveats $caveats.ToArray() }
+
+    foreach ($record in $Row['Records']) {
+        if ($isTaskRun -or $record['EventId'] -ge 0) { continue }
+        $account = Get-SideAccount -Record $record -Side 'acting' -FieldRoles $FieldRoles -SpecialValues $SpecialValues
+        if ($null -ne $account) { $accounts.Add($account) }
+    }
+    if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' }
 
     if (Test-UnreadRecordData -Row $Row) {
         return New-AccountAnswer -Basis 'not determined' -Note 'the record''s data could not be read'
