@@ -186,7 +186,10 @@ cannot be filled says so. The rule itself is unchanged.
   - free space below the rough threshold the release sets, on the
     working folder's or the run folder's volume: a Warnings line; a
     prompted run also shows the free space and asks whether to go on
-    (amended 2026-12-12).
+    (amended 2026-12-12);
+  - `InventoryApplicationFile.db`, which holds the details of the files
+    Amcache names on Windows 11, missing or empty: a Warnings line
+    (added 2026-12-24).
 
   A cell that cannot be filled says "not determined" with its reason,
   such as "no active window contains its time" (amended 2026-12-23: it

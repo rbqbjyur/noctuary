@@ -21,9 +21,10 @@
     against the SHA-256 in its collector's log (the zip's name with .log for
     .zip, in its folder), chooses the files it reads (event logs; the
     SYSTEM, SOFTWARE and SECURITY hives with their transaction logs;
-    Prefetch files; RecentFileCache.bcf; SRUDB.dat with the files beside
-    it), finds the tools those need and records them, stages the files, and
-    ends with an exit code.
+    Amcache.hve with its transaction logs and databases; Prefetch files;
+    RecentFileCache.bcf; SRUDB.dat with the files beside it), finds the
+    tools those need and records them, stages the files, and ends with an
+    exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -53,14 +54,15 @@
     or loose files were read from beside the zip, FAIL on a mismatch.
     Processing: PASS where every record of each event log and every entry
     counted in a ShimCache was written out, RECmd reported no damage in a
-    hive, PECmd no error in a Prefetch file, whose end is there, and
-    SrumECmd no row lost of the table noctuary reads of a SRUM database, and
-    a RecentFileCache file's checksum is right and each entry read, WARN
-    where a file was read in part or a tool gone without, FAIL otherwise; a
-    Prefetch file of zeros alone is named in the Warnings and not graded. It
-    says nothing of what the input lacks: the Warnings, before the result,
-    name that, with each file or check that is no PASS. The console and
-    run.log end with the same Warnings and result.
+    hive, AmcacheParser none in an Amcache hive, PECmd no error in a
+    Prefetch file, whose end is there, and SrumECmd no row lost of the table
+    noctuary reads of a SRUM database, and a RecentFileCache file's checksum
+    is right and each entry read, WARN where a file was read in part or a
+    tool gone without, FAIL otherwise; a Prefetch file of zeros alone is
+    named in the Warnings and not graded. It says nothing of what the input
+    lacks: the Warnings, before the result, name that, with each file or
+    check that is no PASS. The console and run.log end with the same
+    Warnings and result.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     asks for the input (a path, in double quotes or not) and the date
@@ -183,9 +185,9 @@
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
     A folder holding the tools (EvtxECmd, RECmd, PECmd,
-    RecentFileCacheParser, AppCompatCacheParser, SrumECmd), each in the
-    folder or in a folder one or two levels down; used alone, in place of
-    PATH.
+    RecentFileCacheParser, AppCompatCacheParser, SrumECmd, AmcacheParser),
+    each in the folder or in a folder one or two levels down; used alone, in
+    place of PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -852,6 +854,8 @@ $ToolTable = @(
         PassCounted = 'hives with a ShimCache: {0}, each entry noctuary counts written out' }
     @{ Name = 'SrumECmd'; ProgramFile = 'SrumECmd.exe'; LibraryFile = 'SrumECmd.dll'; Reads = 'SRUM databases'; LastBuild = $null
         PassCounted = 'SRUM databases: {0}, SrumECmd reported no row lost of the table noctuary reads' }
+    @{ Name = 'AmcacheParser'; ProgramFile = 'AmcacheParser.exe'; LibraryFile = 'AmcacheParser.dll'; Reads = 'Amcache hives'; LastBuild = $null
+        PassCounted = 'Amcache hives: {0}, AmcacheParser reported no damage' }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -1015,11 +1019,16 @@ $FileRoles = @(
     @{ Role = 'SRUM database'; Artefact = 'a SRUM database'; Called = 'database'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
     @{ Role = 'SRUM side file'; Artefact = 'a file beside a SRUM database'; Called = 'side file'; Main = 'SRUM database'; BesideBy = 'folder'
         NoMain = 'no SRUDB.dat in its folder'; ReadByFolder = $false }
+    @{ Role = 'Amcache hive'; Artefact = 'an Amcache hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'Amcache hive log'; Artefact = 'an Amcache hive''s transaction log'; Called = 'log'; Main = 'Amcache hive'; BesideBy = 'name'
+        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
+    @{ Role = 'Amcache database'; Artefact = 'an Amcache database'; Called = 'database'; Main = 'Amcache hive'; BesideBy = 'folder'
+        NoMain = 'no Amcache.hve in its folder'; ReadByFolder = $false }
 )
 # The files a run reads: the event logs, the hives with their transaction
-# logs, the SRUM databases with theirs, the Prefetch files and the other
-# tools' files. One row a role and place; the first that matches a file is
-# its rule:
+# logs, the Amcache hives with theirs and their databases, the SRUM databases
+# with their logs, the Prefetch files and the other tools' files. One row a
+# role and place; the first that matches a file is its rule:
 #   Role        - what the file is, as $FileRoles names it
 #   Tools       - the tools that read it, as $ToolTable names them; @() for a
 #                 side file, which its main file's tools read
@@ -1040,7 +1049,9 @@ $FileRoles = @(
 # the knowledge base at c8e0cc4f, inferred. SRUM's (there, inferred):
 # SrumECmd takes from the database's folder each SRU*.log, .chk and .jrs;
 # SRUDB.jfm it does not open, and it is kept beside the database it belongs
-# to.
+# to. Amcache.hve and its databases (there, run and inferred): AmcacheParser
+# reads every .db file beside the hive once one is an Inventory*.db, each
+# with its -wal and -journal (inferred, its code).
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd', 'AppCompatCacheParser'); HostFolder = 'Windows\System32\config'; NamePattern = '^SYSTEM$'; BelowWindowsOld = $true }
@@ -1052,6 +1063,9 @@ $FilesToReadRules = @(
     @{ Role = 'RecentFileCache file'; Tools = @('RecentFileCacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^RecentFileCache\.bcf$'; BelowWindowsOld = $true }
     @{ Role = 'SRUM database'; Tools = @('SrumECmd'); HostFolder = 'Windows\System32\SRU'; NamePattern = '^SRUDB\.dat$'; BelowWindowsOld = $true }
     @{ Role = 'SRUM side file'; Tools = @(); HostFolder = 'Windows\System32\SRU'; NamePattern = '^(SRU.*\.(log|chk|jrs)|SRUDB\.jfm)$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache hive'; Tools = @('AmcacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^Amcache\.hve$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache hive log'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^Amcache\.hve\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache database'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^.+\.db(-wal|-journal)?$'; BelowWindowsOld = $true }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -1212,6 +1226,12 @@ $ToolOutputKeys = @(
 # SrumECmd's (the knowledge base at c8e0cc4f: run, 2026.11.0): 1601 is an
 # EndTime of 0, 0001 a time that is no valid one, 1970 the time of a program
 # that has none, such as System (inferred, its code).
+# AmcacheParser's file entries, 2026.11.0 (the knowledge base at c8e0cc4f: the
+# headers run, the names, the zone and year 1 inferred). A hive with the older
+# keys alone gives the newer names with the older headers, so the header
+# decides. The entry's key time is no key of JoinBy: it moves when Windows
+# writes the entries again. A database is read once. LinkDate, a program file's
+# own word, is kept as text.
 $ToolCsvForms = @(
     @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; NamePattern = '_AppCompatCache\.csv$'
         Header = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'Duplicate', 'SourceFile', 'FromSlack')
@@ -1223,6 +1243,61 @@ $ToolCsvForms = @(
             'InFocusS', 'PsmForegroundS', 'UserInputS', 'KeyboardInputS', 'MouseInputS', 'DisplayRequiredS', 'AudioInS', 'AudioOutS')
         Keep = @('ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'Sid', 'EndTime', 'DurationMs'); Times = @{ EndTime = 'csv'; ExeTimestamp = 'srum-exe' }
         NoTime = @('0001-01-01T00:00:00.0000000', '1601-01-01T00:00:00.0000000', '01/01/1970 00:00:00 +00:00'); JoinBy = @() }
+    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; NamePattern = '^Amcache_UnassociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ApplicationName', 'ProgramId', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version', 'Description',
+            'OriginalFileName', 'Publisher', 'KeyName') }
+    @{ Tool = 'AmcacheParser'; Table = 'program files'; NamePattern = '^Amcache_AssociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ApplicationName', 'ProgramId', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version', 'Description',
+            'OriginalFileName', 'Publisher', 'KeyName') }
+    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; NamePattern = '^Amcache_(OldFormat_)?UnassociatedFileEntries\.csv$'
+        Header = @('ProgramName', 'ProgramID', 'VolumeID', 'VolumeIDLastWriteTimestamp', 'FileID', 'FileIDLastWriteTimestamp', 'SHA1', 'FullPath',
+            'FileExtension', 'MFTEntryNumber', 'MFTSequenceNumber', 'FileSize', 'FileVersionString', 'FileVersionNumber', 'FileDescription',
+            'SizeOfImage', 'PEHeaderHash', 'PEHeaderChecksum', 'BinProductVersion', 'BinFileVersion', 'LinkerVersion', 'BinaryType', 'IsLocal',
+            'GuessProgramID', 'Created', 'LastModified', 'LastModifiedStore', 'LinkDate', 'LanguageID', 'ProductName', 'CompanyName',
+            'SwitchBackContext')
+        Keep = @('ProgramName', 'ProgramID', 'FileID', 'FileIDLastWriteTimestamp', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription',
+            'ProductName', 'CompanyName', 'LinkDate')
+        Times = @{ FileIDLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ProgramName', 'ProgramID', 'FileID', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription', 'ProductName', 'CompanyName',
+            'LinkDate') }
+    @{ Tool = 'AmcacheParser'; Table = 'older program files'; NamePattern = '^Amcache_(OldFormat_)?AssociatedFileEntries\.csv$'
+        Header = @('ProgramName', 'ProgramID', 'ProductName', 'VolumeID', 'CompanyName', 'VolumeIDLastWriteTimestamp', 'FileID', 'FileIDLastWriteTimestamp',
+            'SHA1', 'FullPath', 'FileExtension', 'MFTEntryNumber', 'MFTSequenceNumber', 'FileSize', 'FileVersionString', 'FileVersionNumber',
+            'FileDescription', 'SwitchBackContext', 'SizeOfImage', 'PEHeaderHash', 'PEHeaderChecksum', 'BinProductVersion', 'BinFileVersion',
+            'LinkerVersion', 'BinaryType', 'IsLocal', 'GuessProgramID', 'Created', 'LastModified', 'LastModifiedStore', 'LinkDate', 'LanguageID')
+        Keep = @('ProgramName', 'ProgramID', 'FileID', 'FileIDLastWriteTimestamp', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription',
+            'ProductName', 'CompanyName', 'LinkDate')
+        Times = @{ FileIDLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @('ProgramName', 'ProgramID', 'FileID', 'SHA1', 'FullPath', 'FileSize', 'FileVersionString', 'FileDescription', 'ProductName', 'CompanyName',
+            'LinkDate') }
+    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; NamePattern = '^Amcache_Databases_UnassociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @() }
+    @{ Tool = 'AmcacheParser'; Table = 'database program files'; NamePattern = '^Amcache_Databases_AssociatedFileEntries\.csv$'
+        Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
+            'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
+            'Language', 'Description', 'OriginalFileName', 'Publisher', 'Sha256', 'KeyName', 'AppxPackageFullName', 'AppxPackageRelativeId')
+        Keep = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'FullPath', 'Name', 'LinkDate', 'ProductName', 'Size', 'Version',
+            'Description', 'OriginalFileName', 'Publisher', 'KeyName')
+        Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
+        JoinBy = @() }
 )
 
 # What noctuary does with what a tool wrote, so that no filter of its own
@@ -1238,6 +1313,12 @@ $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
     @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path' }
     @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Columns = @('ExeInfo', 'Sid', 'EndTime', 'DurationMs'); UsedFor = 'the account a run ran as' }
+    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'older program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'database program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
 )
 
 # Change t-recmd-system.
@@ -1771,6 +1852,32 @@ $ToolConsoleLines = @(
     @{ Tool = 'SrumECmd'; Shows = 'not there'; Pattern = '^File ''.*'' not found\. Exiting$'; Grade = 'none'; Text = $null }
     @{ Tool = 'SrumECmd'; Shows = 'nothing on the database'; Grade = 'none'; Text = $null
         Pattern = '^(SrumECmd version |Author: |https://|Command line: |Console log: |Processing ''.*''\.\.\.$|CSV output will be saved to |Processing completed in )' }
+    # AmcacheParser's, 2026.11.0 (the knowledge base at c8e0cc4f, run or
+    # inferred from its code; 'is in old format', a hive with the older keys
+    # alone, from the consoles of runs). What it says of a device, a driver or
+    # a program is for run.log: no file entry is lost by it.
+    @{ Tool = 'AmcacheParser'; Shows = 'nothing on the hive'; Pattern = '^(AmcacheParser version |Author: |https://|Command line: |Console log: |Results saved to: |Total parsing time: |Total [A-Za-z ]+ found: [0-9,]+$)| (is in new format \(registry hive, Root\\Inventory\* keys\)|is in old format \(registry hive, Root\\File and Root\\Programs keys\)|also has old format entries \(Root\\File and Root\\Programs keys\), as hives upgraded from Windows 8 can)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'data found'; Pattern = '^Amcache data found: '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'files counted'; Pattern = '^Found (?<unassociated>[0-9,]+) unassociated file entry and (?<program>[0-9,]+) program file entries \(across '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'older files counted'; Pattern = '^Found (?<unassociated>[0-9,]+) unassociated file entries and (?<program>[0-9,]+) program file entries \(across '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'databases begin'; Pattern = '^Processing the Amcache databases in '; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'on the databases'; Pattern = '^\S+: [0-9,]+ rows$| has the new format SQLite databases \(Inventory\*\.db\)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'rest of an error'; Pattern = '^(System\.\S+: |   at |Please send the following text to |Key data: |Row data: )'; Grade = 'none'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'unknown value name'; Pattern = '^Unknown value name (in InventoryApplication|when processing \S+) at path '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'dates left empty'; Pattern = '^Dates that are not valid were left empty: '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'other kind not parsed'; Pattern = '^Error parsing (?!FileEntry )\S+ at '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'other rows not parsed'; Pattern = '^[0-9,]+ (?!FileEntry )\S+ rows could not be parsed '; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'no programs'; Pattern = '^Hive does not contain a Root\\InventoryApplication key'; Grade = 'logged'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'no files'; Pattern = '^Hive does not contain a Root\\InventoryApplicationFile key'; Grade = 'note'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'file entry not parsed'; Pattern = '^Error parsing FileEntry at '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'file rows not parsed'; Pattern = '^[0-9,]+ FileEntry rows could not be parsed '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'value not read'; Pattern = '^Error getting ValueData for '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'not read'; Pattern = 'could not be read'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'damaged'; Pattern = 'is damaged \('; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'stopped'; Pattern = ' stopped after '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'cut hive'; Pattern = '^The hive is truncated: '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'AmcacheParser'; Shows = 'an error'; Pattern = 'There was an error'; Grade = 'problem'; Text = $null }
 )
 
 # Change t-srum.
@@ -5095,6 +5202,7 @@ try {
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
     # After the hives, whose reading gives the caches its rows are held against.
     Invoke-RunStep 'reading the ShimCaches' { Invoke-ShimCacheReading -Run $Run }
+    Invoke-RunStep 'reading the Amcache hives' { Invoke-AmcacheReading -Run $Run }
     Invoke-RunStep 'reading the Prefetch files' { Invoke-PrefetchReading -Run $Run }
     Invoke-RunStep 'reading the RecentFileCache files' { Invoke-RecentFileCacheReading -Run $Run }
     Invoke-RunStep 'reading the SRUM databases' { Invoke-SrumReading -Run $Run }

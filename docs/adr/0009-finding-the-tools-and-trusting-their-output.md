@@ -270,7 +270,9 @@ time on provenance alone.
   Each value keeps where it came from, as far as the two readings show
   it: the hive file (the same in both readings), the transaction logs
   (only with the logs applied, or changed there), or the hive as it was
-  before its logs were applied (only in the hive file alone). Such a
+  before its logs were applied (only in the hive file alone). A value of
+  a database beside `Amcache.hve` is named as the database's (added
+  2026-12-24). Such a
   hive whose logs are not in the input is read as it is (RECmd given
   `--nl true`, without which it refuses the hive and exits 1: the
   knowledge base, run, at `2a97852`), with the caveat "read from a hive

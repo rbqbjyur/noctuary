@@ -60,6 +60,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   input with a SYSTEM hive needs. The entries it writes out are checked against
   those noctuary counts in the ShimCache itself: Processing is FAIL where they
   differ, WARN where noctuary cannot count them. No row shows them yet.
+- `Amcache.hve` is read with AmcacheParser, below `Windows.old` too, with its
+  transaction logs and the `.db` files beside it. No row shows an entry of it
+  yet. An input that holds one needs AmcacheParser, as one with event logs needs
+  EvtxECmd. The Warnings and the overview say where the input holds none, and
+  where `InventoryApplicationFile.db`, which holds the details of its files, is
+  missing or empty.
 - No more RECmd processes run at once than the machine has logical processors.
   2.0.0 started one for every hive at once.
 - `RecentFileCache.bcf` (Windows 7 and Server 2008 R2), below `Windows.old` too,
