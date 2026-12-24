@@ -148,7 +148,7 @@ function Invoke-SrumReading {
             $Run.ToolOutputs += $output
             foreach ($row in $read.Rows) {
                 $records.Add((New-ToolRecord -Tool 'SrumECmd' -File $database -OutputFile $output.OutputFile -Line $row.Line -Values $row.Values `
-                    -TimeKey 'EndTime' -TimeForm $read.Form['Times']['EndTime'] -NoTime $read.Form['NoTime']))
+                    -TimeKey 'EndTime' -Times $read.Times))
             }
             $lines += '{0}: {1} rows read, {2} problems' -f $output.OutputFile, (Format-Count $output.Kept), (Format-Count $read.Problems.Count)
         }

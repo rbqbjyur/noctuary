@@ -110,6 +110,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Warning and not graded, `not read` in `run.log`, and Processing is FAIL where
   the run read no other file. A run whose input has Prefetch files needs PECmd,
   or `-WithoutTool PECmd`.
+  A `.pf` file in a folder below the Prefetch folder is not read; `run.log` names
+  it where PECmd wrote it out all the same.
 - A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
   input with a SYSTEM hive needs. The entries it writes out are checked against
   those noctuary counts in the ShimCache itself: Processing is FAIL where they

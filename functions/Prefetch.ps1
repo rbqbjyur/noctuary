@@ -136,8 +136,11 @@ function Get-PrefetchJudgement {
     #   -ZeroFiles - the ReadPaths of the files of zeros alone: noted, not
     #                graded (ADR 0003)
     #   -Ends      - a ReadPath to what Measure-PrefetchEnd gives of it
+    #   -NotChosen - the paths of the files of the input that the run did not
+    #                choose and PECmd read all the same; their lines are passed
+    #                over
     # Pure.
-    param([object[]]$Files, [object[]]$Lines, [hashtable]$Console, [hashtable]$ToolRun, [string[]]$ZeroFiles, [hashtable]$Ends)
+    param([object[]]$Files, [object[]]$Lines, [hashtable]$Console, [hashtable]$ToolRun, [string[]]$ZeroFiles, [hashtable]$Ends, [string[]]$NotChosen = @())
     $judgements = New-Object 'System.Collections.Generic.List[object]'
     $runProblems = New-Object 'System.Collections.Generic.List[string]'
     foreach ($problem in @(Get-ToolRunProblem -ToolRun $ToolRun) + $Console.Problem) {
@@ -161,7 +164,7 @@ function Get-PrefetchJudgement {
     foreach ($line in $Lines) {
         if ($null -eq $line.Values) { $ofNoForm.Add($line) }
         elseif ($linesByPath.ContainsKey($line.Values['SourceFilename'])) { $linesByPath[$line.Values['SourceFilename']].Add($line) }
-        else { $ofNoFile.Add($line) }
+        elseif ($NotChosen -cnotcontains $line.Values['SourceFilename']) { $ofNoFile.Add($line) }
     }
     if ($ofNoForm.Count -gt 0) {
         $runProblems.Add(('PECmd: lines of its output not of the form tested: {0}, the first: line {1}: {2}' -f
@@ -225,13 +228,34 @@ function Read-PrefetchOutput {
     }
 }
 
+function Get-NotChosenPath {
+    # The files of the input on disk that the run did not choose to read:
+    # where a tool given their folder finds each (Get-InputFilePath), to its
+    # path in the input. Pure.
+    param([hashtable]$Intake, [object[]]$FilesToRead)
+    $chosen = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in $FilesToRead) { $null = $chosen.Add($file.InputPath) }
+    $notChosen = New-Object 'System.Collections.Generic.Dictionary[string,string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in $Intake.Files) {
+        if ($chosen.Contains($file.Path) -or (Test-InZip -Intake $Intake -Beside $file.ContainsKey('Beside'))) { continue }
+        $notChosen[(Get-InputFilePath -Intake $Intake -InputPath $file.Path)] = $file.Path
+    }
+    return $notChosen
+}
+
 function Format-PrefetchOutput {
     # The run log's lines on one PECmd process's output: its files, how many
-    # lines they hold, and PECmd's own counts, which nothing is judged by. Pure.
-    param([string[]]$OutputFiles, [int]$FileCount, [int]$LineCount, [hashtable]$Console)
+    # lines they hold, the files not chosen that it read too (-NotChosen, their
+    # paths in the input), and PECmd's own counts, which nothing is judged by.
+    # Pure.
+    param([string[]]$OutputFiles, [int]$FileCount, [int]$LineCount, [hashtable]$Console, [string[]]$NotChosen = @())
     if ($OutputFiles.Count -eq 0) { 'no JSON file, of {0} Prefetch files' -f (Format-Count $FileCount) }
     foreach ($outputFile in $OutputFiles) { '{0}, of {1} Prefetch files' -f $outputFile, (Format-Count $FileCount) }
     'lines: {0}' -f (Format-Count $LineCount)
+    if ($NotChosen.Count -gt 0) {
+        'left out, files PECmd read in a folder below, not chosen to be read: {0}' -f (Format-Count $NotChosen.Count)
+        $NotChosen
+    }
     foreach ($found in $Console.Groups['found']) { 'PECmd''s own count, found: {0}' -f (Format-Count $found['found']) }
     foreach ($processed in $Console.Groups['processed']) { 'PECmd''s own count, processed: {0} of {1}' -f (Format-Count $processed['read']), (Format-Count $processed['of']) }
 }
@@ -240,7 +264,10 @@ function Invoke-PrefetchReading {
     # The step 'reading the Prefetch files': runs PECmd over each folder that
     # holds Prefetch files to read, one after another, keeps each line that
     # names one of them in $Run.ToolRecords['PECmd'], whatever its time and
-    # whether or not its file passes, and judges each file.
+    # whether or not its file passes, and judges each file. PECmd reads the
+    # folders below too: a file there that the run did not choose (Prefetch
+    # keeps its files in the folder itself) is named in the run log, and
+    # nothing more is made of it.
     param([hashtable]$Run)
     if (-not $Run.Tools.ContainsKey('PECmd')) { return }
     $files = @($Run.FilesToRead | Where-Object { $_.Role -ceq 'Prefetch file' -and $null -ne $_.ReadPath })
@@ -256,6 +283,7 @@ function Invoke-PrefetchReading {
     $records = New-Object 'System.Collections.Generic.List[object]'
     # The console's files: a name of this run's own, so that none is there yet.
     $consoleName = 'PECmd-{0}' -f [Guid]::NewGuid().ToString('N').Substring(0, 8)
+    $notChosen = $null   # looked for once a line names no file given
     $number = 0
     foreach ($batch in $batches) {
         $number++
@@ -273,6 +301,7 @@ function Invoke-PrefetchReading {
         $ends = New-Object System.Collections.Hashtable -ArgumentList ([System.StringComparer]::Ordinal)
         $lines = New-Object 'System.Collections.Generic.List[object]'
         $outputFiles = @()
+        $notChosenRead = @{}   # the path PECmd gives of each file not chosen that it read, to its path in the input
         # Read whatever the process's end was (ADR 0009): what it wrote counts.
         # Its folder holds this process's output alone, one JSON file where it
         # read a file at all (inferred).
@@ -286,7 +315,12 @@ function Invoke-PrefetchReading {
                 $output.Lines++
                 if ($null -eq $line.Values) { $output.Problems += '{0}: {1}' -f $line.Line, $line.Problem; continue }
                 $sourcePath = $line.Values['SourceFilename']
-                if (-not $fileByPath.ContainsKey($sourcePath)) { $output.Problems += '{0}: it names no file PECmd was given' -f $line.Line; continue }
+                if (-not $fileByPath.ContainsKey($sourcePath)) {
+                    if ($null -eq $notChosen) { $notChosen = Get-NotChosenPath -Intake $Run.Intake -FilesToRead $Run.FilesToRead }
+                    if ($notChosen.ContainsKey($sourcePath)) { $notChosenRead[$sourcePath] = $notChosen[$sourcePath] }
+                    else { $output.Problems += '{0}: it names no file PECmd was given' -f $line.Line }
+                    continue
+                }
                 $output.Kept++
                 $records.Add((New-ToolRecord -Tool 'PECmd' -File $fileByPath[$sourcePath] -OutputFile $output.OutputFile -Line $line.Line -Values $line.Values -TimeKey 'LastRun'))
                 if (-not $ends.ContainsKey($sourcePath)) { $ends[$sourcePath] = Measure-PrefetchEnd -Path $sourcePath }
@@ -298,8 +332,10 @@ function Invoke-PrefetchReading {
             try { if (Test-ZeroFile -Path $file.ReadPath) { $file.ReadPath } }
             catch { Write-RunLogField 'Not looked at' ("{0}`nwhether it holds zeros alone: {1}" -f $file.InputPath, (Get-ErrorMessage $_.Exception)) }
         })
-        Write-RunLogField 'Tool output' (@(Format-PrefetchOutput -OutputFiles $outputFiles -FileCount $batch.Files.Count -LineCount $lines.Count -Console $console) -join "`n")
-        $judged = Get-PrefetchJudgement -Files $batch.Files.ToArray() -Lines $lines.ToArray() -Console $console -ToolRun $toolRun -ZeroFiles $zeroFiles -Ends $ends
+        Write-RunLogField 'Tool output' (@(Format-PrefetchOutput -OutputFiles $outputFiles -FileCount $batch.Files.Count -LineCount $lines.Count -Console $console `
+            -NotChosen @($notChosenRead.Values | Sort-Object)) -join "`n")
+        $judged = Get-PrefetchJudgement -Files $batch.Files.ToArray() -Lines $lines.ToArray() -Console $console -ToolRun $toolRun -ZeroFiles $zeroFiles -Ends $ends `
+            -NotChosen @($notChosenRead.Keys)
         $Run.ToolJudgements += $judged.Judgements
         $Run.ToolProblems += $judged.RunProblems
     }

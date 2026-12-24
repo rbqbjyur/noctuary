@@ -4668,11 +4668,11 @@ function Get-ReasonKind {
     # A reason without what differs from file to file: its paths, its numbers
     # and a line it quotes last. A path that can hold spaces is found by the
     # script's own words before it, or by the quotes Windows puts round it.
-    # Pure.
+    # The number in ' .LOG1' and ' .LOG2' stays: it says which log. Pure.
     param([string]$Reason)
     $sideFile = '^its ({0}) .*?: ' -f (Get-CalledPattern -SideFiles $true)
     $kind = $Reason -replace '(?s)[,;] the first: .*$' -replace '(?s)(may be in it|does not know): .*$', '$1: *' -replace $sideFile, 'its $1 *: '
-    return $kind -replace "'(?:[A-Za-z]:|\\\\)[^']*'", '*' -replace '\S*[\\/]\S*', '*' -replace '[0-9][0-9,]*', '#'
+    return $kind -replace "'(?:[A-Za-z]:|\\\\)[^']*'", '*' -replace '\S*[\\/]\S*', '*' -replace '(?<! \.LOG)[0-9][0-9,]*', '#'
 }
 
 function Group-FileReason {

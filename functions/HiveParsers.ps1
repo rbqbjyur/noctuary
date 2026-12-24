@@ -196,7 +196,7 @@ function Read-ParserTable {
     $timeColumn = @($csv.Form['Times'].Keys)[0]
     foreach ($row in $csv.Rows) {
         $record = New-ToolRecord -Tool $Reading.ToolRun.Tool -File $File -OutputFile $output.OutputFile -Line $row.Line -Values $row.Values `
-            -TimeKey $timeColumn -TimeForm $csv.Form['Times'][$timeColumn] -NoTime $csv.Form['NoTime']
+            -TimeKey $timeColumn -Times $csv.Times
         if ($null -ne $Run.DateWindow) {
             if ($null -eq $record.TimeUtc) { $record.WindowPlacement = 'NoTime' }
             else { $record.WindowPlacement = Get-DateWindowPlacement -Time $record.TimeUtc -TimeKnownUtc $true -DateWindow $Run.DateWindow }
