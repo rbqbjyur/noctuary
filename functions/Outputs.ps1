@@ -363,7 +363,7 @@ function Invoke-TimelineOutput {
         DetailFields = $detailFieldsByAction; Pieces = $piecesByAction; AttributionFields = $attributionByAction; BroaderActions = $broaderByNarrower
         FieldRoles = $rolesByKind; SpecialValues = $specialByKind; TimeFields = $timeFieldsByKind
         KindTests = (Group-TableRow -Rows $RecordKindTests -Field 'RecordKind'); FieldLabels = (Get-FieldLabelTable -Rows $FieldLabels)
-        ValueMeanings = (Get-ValueMeaningTable -Rows $ValueMeanings); ActionKinds = $kindsByName
+        ValueMeanings = (Get-ValueMeaningTable -Rows $ValueMeanings); ActionKinds = $kindsByName; OpenValueLabels = $OpenValueLabels
     }
     $detailTables += $sidTables
     # The two texts a row was sorted by, kept until it is written, so that

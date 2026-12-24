@@ -10,6 +10,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Added
+- Each run time a Prefetch file keeps, up to eight, is on the timeline as a
+  process start. It is joined to the nearest Security 4688 or Sysmon 1 of the
+  same program path within 2 s, whose time and values the row then has, and has a
+  row of its own where there is none. Such a row is put down to the accounts
+  active at the time. Details gives the file's run count on its latest run. A
+  path the file's hash does not prove is labelled `by file name only`; where the
+  file holds several paths that may be the program's, Details gives each and the
+  row names the program alone. A run time the file holds more than once is one
+  row with a caveat. `NTOSBOOT` and the files of names beginning `Op-` are no
+  program's and make no row. No indicator is tested on a run that only Prefetch
+  shows.
 - A process start's row says in Details when the process exited (`Exited`),
   where the start's own log file holds the exit: a Sysmon 5 by ProcessGuid, a
   Security 4689 by process ID and only where the System log shows both records
@@ -86,12 +97,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The overview counts the Prefetch files, SRUM databases, Amcache hives and
   RecentFileCache files read, a line for each of these the input holds, as it does
   event logs and registry hives, with those that failed and those not read.
+- `run.log` and the Processing check count records read, no longer event records
+  alone: the run times of Prefetch files are among them. The overview's kinds of
+  record with none read name those that are no event's too.
 - The refusal of an input with nothing to read names every kind of file noctuary
   reads. 2.0.0's named event logs and registry hives.
 - RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
   Its batch file in `filters\` is now `RECmd-registry-values.reb`.
-- Prefetch files are read with PECmd, those below `Windows.old` too. No row
-  shows them yet. Processing is FAIL where PECmd does not read one, reads it only
+- Prefetch files are read with PECmd, those below `Windows.old` too.
+  Processing is FAIL where PECmd does not read one, reads it only
   in part, or reads one whose end is lost; one that is zeros throughout is a
   Warning and not graded, `not read` in `run.log`, and Processing is FAIL where
   the run read no other file. A run whose input has Prefetch files needs PECmd,

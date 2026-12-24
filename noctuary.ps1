@@ -617,6 +617,10 @@ $TableShapes = @{
         }
     }
     AttemptLabels = @{ Form = 'rows'; Fields = @{ Action = 'string'; Label = 'string' } }
+    OpenValueLabels = @{
+        Form   = 'rows'
+        Fields = @{ Label = 'string'; Field = 'string'; RecordKind = 'string'; WhereField = 'string'; WhereValue = 'string'; NotBeside = 'string-list' }
+    }
 
     # Stage 2: 5-csv
     TimelineColumns = @{ Form = 'strings' }
@@ -2209,7 +2213,11 @@ $DescriptorValueLength = 300
 # one would stand in their place (Get-DetailRank).
 # And, among the ranked fields, a driver service's display name, which only its
 # 7045 has: the knowledge base ranks 4697's fields alone for that action.
+# And of a Prefetch run the paths that may be its program's, where the file
+# proves none of several, and the file's run count (Get-PrefetchRun).
 $OwnDetailFields = @(
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
@@ -2292,8 +2300,11 @@ $ClockFields = @(
 )
 # The phrases of our own choice, in $DescriptorPieces' form. A row stands
 # where the knowledge base has no piece for its action and kind of record, one
-# from Piece 90 on beside its pieces too, after them (Join-OwnTableRow).
+# from Piece 90 on beside its pieces too, after them, and one from FieldPlace 90
+# on in the knowledge base's own piece, where none of its fields has a value
+# (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
 $OwnDescriptorPieces = @(
+    @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell engine started'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 400'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell engine stopped'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 403'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -2391,6 +2402,14 @@ $OwnDetailOrder = @(
            'param2', 'param1', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
 )
+# What Details calls a value that its record leaves open, in place of the
+# label below: Label for Field of RecordKind, a kind that is no event's, where
+# the record's WhereField is WhereValue; not where a record of one of NotBeside
+# is on the row, which gives the value itself.
+$OpenValueLabels = @(
+    @{ Label = 'Program path (by file name only)'; Field = 'FullPath'; RecordKind = 'Prefetch run'; WhereField = 'PathValidated'; WhereValue = 'False'; NotBeside = @('Security 4688', 'Sysmon 1') }
+    @{ Label = 'Program name (first 29 characters)'; Field = 'ExecutableName'; RecordKind = 'Prefetch run'; WhereField = 'NameAtLimit'; WhereValue = 'True'; NotBeside = @() }
+)
 # What Details calls a field's value, in an analyst's words (ADR 0011): Label
 # for Field of each of RecordKinds; of '', any kind that has no row of its
 # own. A field of no row keeps its own name.
@@ -2457,6 +2476,7 @@ $FieldLabels = @(
     @{ Label = 'Source address and port'; Field = 'ClientIP'; RecordKinds = @('RdpCoreTS 131') }
     @{ Label = 'Source host'; Field = 'ClientName'; RecordKinds = @('Security 4778', 'Security 4779') }
     @{ Label = 'Hardware clock at change'; Field = 'CmosTime'; RecordKinds = @('Kernel-General 1') }
+    @{ Label = 'Program path (one of these, by file name only)'; Field = 'CandidatePath'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Command invocations'; Field = 'CommandInvocations'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Command line'; Field = 'CommandLine'; RecordKinds = @('Security 4688', 'Sysmon 1') }
     @{ Label = 'Pipeline command'; Field = 'CommandLine'; RecordKinds = @('Windows PowerShell 800') }
@@ -2801,6 +2821,7 @@ $FieldLabels = @(
     @{ Label = 'Runspace ID'; Field = 'RunspaceId'; RecordKinds = @(
         'PowerShell 4105', 'PowerShell 4106', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
+    @{ Label = 'Run count in the Prefetch file'; Field = 'RunCount'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Run time'; Field = 'RunTime'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Group SAM name'; Field = 'SamAccountName'; RecordKinds = @(
         'Security 4727', 'Security 4731', 'Security 4744', 'Security 4749', 'Security 4754', 'Security 4759'
@@ -3507,6 +3528,7 @@ $CaveatMeanings = @(
     @{ Holds = 'record: joined from the parts that are there'; Means = 'a part of the record''s text is not in the input, so not on the row' }
     @{ Holds = 'record: recovered'; Means = 'the tool recovered a record of the row: it was not among its log''s live records' }
     @{ Holds = 'record: may repeat a record of'; Means = 'one record held by two files may stand on two rows' }
+    @{ Holds = 'record: its Prefetch file holds this run time'; Means = 'the program may have been started more than once at that time' }
     @{ Holds = 'record: outside the date window'; Means = 'a value on the row comes from a record outside the date window' }
     @{ Holds = 'time: when the record was written; the action came before'; Means = 'the row stands later on the timeline than its action was' }
     @{ Holds = 'time: when the record was written; the action''s own time'; Means = 'the row may stand later on the timeline than its action was' }
@@ -3860,9 +3882,10 @@ function New-RunState {
         # Stage 2, an anchor a piece in the order the steps run. A step that has
         # not run leaves its fields as here.
         # Stage 2: 2-row-values/reading
-        Records       = @()         # the event records of a kind a run reads (New-KeptRecord), each at its Id; a List[object] once made
+        Records       = @()         # the records of a kind a run reads (New-KeptRecord), events first, each at its Id; a List[object] once made
         RecordsByKind = $null       # each kind's name to its records in clock order, Dictionary[string, List[object]]
-        NoKindRecords = 0           # how many records were of no kind, and are not in Records
+        NoKindRecords = 0           # how many event records were of no kind, and are not in Records
+        NoProgramRuns = 0           # how many run times are of a Prefetch file that is no program's, and are not in Records
         NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
                                     # input's first and last record can be one of them, and bounds an active window
         TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]
@@ -4535,7 +4558,7 @@ function Get-ProcessingGrade {
     # whose PASS rests on that tool's words, and nothing of what the input
     # lacks. A file not judged (Test-FileJudged) is counted apart, and with no
     # other file there is no PASS. -RecordsAccounted:
-    # the event records found in a row or left out for a known reason, -1
+    # the records found in a row or left out for a known reason, -1
     # where they were not counted.
     # -NotRunCause: why it was not run, where it was not. Pure.
     param([string]$ProcessingStatus, [object[]]$FileOutcomes = @(), [int]$ProblemsOfNoFile = 0, [string[]]$ToolsGoneWithout = @(), [string]$NotRunCause = '',
@@ -4558,7 +4581,7 @@ function Get-ProcessingGrade {
             $ofTool = @($judgementsPassed | Where-Object { $_.Tool -ceq $tool['Name'] }).Count
             if ($ofTool -gt 0) { $tool['PassCounted'] -f (Format-Count $ofTool) }
         })
-        if ($RecordsAccounted -ge 0) { $details += 'event records read: {0}, each in a row or left out for a known reason' -f (Format-Count $RecordsAccounted) }
+        if ($RecordsAccounted -ge 0) { $details += 'records read: {0}, each in a row or left out for a known reason' -f (Format-Count $RecordsAccounted) }
         if ($notRead -gt 0) { $details += $notReadText }
         return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $judged)) -Detail ($details -join '; '))
     }
@@ -5373,7 +5396,7 @@ try {
         Write-HostFactRecord -HostFacts $Run.HostFacts
     }
 
-    # Stage 2, from event records to the timeline: an anchor a piece, in the
+    # Stage 2, from records to the timeline: an anchor a piece, in the
     # order the steps run. A piece with no step is called by the ones after it.
     # Stage 2: 2-row-values/reading
     Invoke-RunStep 'giving the records their kinds' { Invoke-RecordKind -Run $Run }
