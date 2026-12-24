@@ -44,6 +44,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   2.0.0 took them only as written here.
 - The 11 indicators on a Windows process started by an unexpected parent no
   longer match a Sysmon record whose `ParentImage` is empty.
+- Processing is WARN for a dirty SYSTEM hive where a transaction log is missing
+  or empty, gave no entry, or holds entries that were not applied. 2.0.0 gave
+  PASS where RECmd said that logs were applied.
+- The SYSTEM and SOFTWARE hives below `Windows.old` are read too. The host facts
+  still come from the current installation alone.
+- RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
+  Its batch file in `filters\` is now `RECmd-registry-values.reb`.
+- No more RECmd processes run at once than the machine has logical processors.
+  2.0.0 started one for every hive at once.
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.

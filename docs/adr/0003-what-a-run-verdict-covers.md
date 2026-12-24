@@ -101,11 +101,14 @@ cannot be filled says so. The rule itself is unchanged.
     files not read at the analyst's request (amended 2026-12-07, ADR
     0009); and where a hive RECmd's lines show dirty is read without its
     transaction logs, which are not in the input: a part read (amended
-    2026-12-12, ADR 0009); and where a cut file is read, since the
+    2026-12-12, ADR 0009); so is one that program runs come from, where
+    one of its logs is missing, empty or not applied in full (added
+    2026-12-24, ADR 0009); and where a cut file is read, since the
     collection holds only a part of it: a part read too, named in
-    Warnings (added 2026-12-20, ADR 0002). These two are the only things
-    a collection lacks that are graded, and a cut file whose records do
-    not reconcile fails as any other file does. (Amended 2026-12-16,
+    Warnings (added 2026-12-20, ADR 0002). Dirty hives and cut files are
+    the only things a collection lacks that are graded, and a cut file
+    whose records do not reconcile fails as any other file does. (Amended
+    2026-12-16,
     ADR 0009: a file the tool reported damaged, and read in part or not
     at all, was WARN.)
   - FAIL on a processing error: a tool's run failed or its output

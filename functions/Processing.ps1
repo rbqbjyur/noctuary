@@ -375,7 +375,8 @@ function Add-EventLogOutcome {
 
 function Add-HiveOutcome {
     # Judges a hive by its reading, or a dirty one's two, as one: what RECmd
-    # shows of each (Get-HiveReadingProblem). The number of values a hive
+    # shows of each (Get-HiveReadingProblem) and what a dirty one's logs show
+    # that it did not apply (Get-HiveLogPart). The number of values a hive
     # holds is not counted. With no reading there is no judgement, which
     # Complete-FileOutcome says. Pure but for -Outcome.
     param([hashtable]$Outcome, [object[]]$Readings)
@@ -384,9 +385,10 @@ function Add-HiveOutcome {
     foreach ($reading in $Readings) {
         foreach ($problem in $reading.Problems) { $judgement.Problems.Add($problem) }
         if ($null -ne $reading.Caveat) { $judgement.PartsRead.Add($reading.Caveat) }
+        foreach ($part in $reading.LogParts) { $judgement.FileParts.Add($part) }
     }
     if ($judgement.Problems.Count -eq 0) {
-        $judgement.Pass = 'RECmd reported no damage'
+        if ($judgement.FileParts.Count -eq 0) { $judgement.Pass = 'RECmd reported no damage' }
         # Of a hive with a problem the same lines can be of damage inside it.
         if (@($Readings | Where-Object { $_.DataAfter }).Count -gt 0) {
             $judgement.Notes.Add('RECmd found data after the length the hive''s header gives, and did not read it')

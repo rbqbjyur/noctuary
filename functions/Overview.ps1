@@ -956,12 +956,14 @@ function Get-SearchedLine {
         }
     }
 
+    $placesSeen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)   # two rules can share one
     foreach ($rule in $Rules) {
         if ($null -ne (Get-FileRole -Name $rule['Role'])['Main']) { continue }   # a side file is said with its main file
         $places = [ordered]@{ current = $rule['HostFolder'] }
         if ($rule['BelowWindowsOld']) { $places['previous'] = 'Windows.old\' + $rule['HostFolder'] }
         $reads = @($ToolTable | Where-Object { $_['Name'] -ceq $rule['Tools'][0] })[0]['Reads']
         foreach ($installation in $places.Keys) {
+            if (-not $placesSeen.Add($rule['Role'] + '|' + $places[$installation])) { continue }
             $found = $false
             foreach ($file in $FilesToRead) {
                 if ($file['Role'] -cne $rule['Role']) { continue }

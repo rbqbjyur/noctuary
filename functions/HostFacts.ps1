@@ -17,10 +17,12 @@ function Get-HostFactSet {
     # The examined host's facts from every hive read. The SYSTEM hives of the
     # first host basis present give them (ADR 0002); where several stand
     # equal, only what all of them give is stated. A hive of a previous
-    # installation (Windows.old) gives none. Pure.
+    # installation (Windows.old) gives none, nor does a user's. Pure.
     param([object[]]$Readings, [object[]]$Records)
     $hives = @(foreach ($reading in $Readings) {
-        if (-not $reading.Alone -and $reading.File.Installation -cne 'previous') { Get-HostHive -Reading $reading -Records $Records }
+        if ($reading.Alone -or $reading.File.Installation -ceq 'previous') { continue }
+        $name = $reading.File.StoredName.Substring($reading.File.StoredName.LastIndexOf('/') + 1)
+        if (@('System', 'Software', 'Security') -ccontains (Get-HiveKind -Name $name)) { Get-HostHive -Reading $reading -Records $Records }
     })
     $systems = @($hives | Where-Object { $_.Kind -eq 'SYSTEM' })
     $rank = $systems | ForEach-Object { $_.Rank } | Sort-Object | Select-Object -First 1
@@ -75,8 +77,9 @@ function Get-HostFactSet {
 function Get-HostHive {
     # One hive's values by key path and name, from its replayed reading where
     # it has one, else its only one; BeforeLogs, those only the hive file
-    # alone holds. A deleted value is no fact's. Rank: the host basis the
-    # hive is (0 in the collection, 1 beside it, 2 loose). Pure.
+    # alone holds. A deleted value is no fact's, nor is one read for
+    # something else ($RecordUses). Rank: the host basis the hive is (0 in the
+    # collection, 1 beside it, 2 loose). Pure.
     param([hashtable]$Reading, [object[]]$Records)
     $file = $Reading.File
     $rank = 2
@@ -94,8 +97,9 @@ function Get-HostHive {
         Values     = (New-Object 'System.Collections.Specialized.OrderedDictionary' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase))
         BeforeLogs = (New-Object 'System.Collections.Specialized.OrderedDictionary' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase))
     }
+    $readForElse = @($RecordUses | Where-Object { $_['Tool'] -ceq 'RECmd' } | ForEach-Object { $_['Table'] })
     foreach ($record in $Records) {
-        if (-not [object]::ReferenceEquals($record.File, $file) -or $record.Values['Deleted']) { continue }
+        if (-not [object]::ReferenceEquals($record.File, $file) -or $record.Values['Deleted'] -or $readForElse -ccontains $record.Values['Category']) { continue }
         $values = $hive.BeforeLogs
         if ($null -ne $Reading.Output -and $record.OutputFile -eq $Reading.Output.OutputFile) { $values = $hive.Values }
         # The root key's own name comes first: ROOT\Select.

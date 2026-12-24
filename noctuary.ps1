@@ -372,6 +372,10 @@ $TableShapes = @{
         Fields = @{ Tool = 'string'; Table = 'string'; Columns = 'string-list'; UsedFor = 'string' }
     }
     # Change 1-recmd
+    HiveKinds = @{
+        Form   = 'rows'
+        Fields = @{ NamePattern = 'string'; HiveType = 'string'; HoldsRuns = 'boolean' }
+    }
     HiveBatchEntries = @{
         Form   = 'rows'
         Fields = @{ HiveType = 'string'; Fact = 'string'; KeyPath = 'string'; ValueName = 'string-or-null' }
@@ -973,9 +977,8 @@ $FileRoles = @(
     @{ Role = 'hive log'; Artefact = 'a registry hive''s transaction log'; Called = 'log'; Main = 'hive'; BesideBy = 'name'
         NoMain = 'no hive of its name beside it' }
 )
-# The files a run reads: the event logs, and the hives the host facts come
-# from with their transaction logs. One row a role and place; the first that
-# matches a file is its rule:
+# The files a run reads: the event logs, and the hives with their transaction
+# logs. One row a role and place; the first that matches a file is its rule:
 #   Role        - what the file is, as $FileRoles names it
 #   Tools       - the tools that read it, as $ToolTable names them; @() for a
 #                 side file, which its main file's tools read
@@ -990,10 +993,14 @@ $FileRoles = @(
 # collector's rules take, inferred from them; the hives', run, ten
 # collections of 0.77.3. EvtxECmd takes *.evtx only (inferred, its code);
 # RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
+# SECURITY is read for the host facts alone, which a previous installation
+# gives none of.
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE|SECURITY)$'; BelowWindowsOld = $false }
-    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE|SECURITY)\.LOG[12]?$'; BelowWindowsOld = $false }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY$'; BelowWindowsOld = $false }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -1115,11 +1122,32 @@ $ToolCsvForms = @()
 #   Table   - a Table of $ToolCsvForms; for RECmd a Fact of $HiveBatchEntries
 #   Columns - the columns used; @() for RECmd, whose JSON is read whole
 #   UsedFor - what for, in words
-$RecordUses = @()
+$RecordUses = @(
+    @{ Tool = 'RECmd'; Table = 'BAM'; Columns = @(); UsedFor = 'a program that was running' }
+    @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
+)
+
+# Change t-recmd-system.
+# The kinds of hive RECmd is given, by file name; the first row that matches
+# is the hive's (Get-HiveKind):
+#   NamePattern - the file's whole name, a regular expression, letter case
+#                 aside
+#   HiveType    - the word RECmd's output has for the kind
+#   HoldsRuns   - whether a program's run, or a look-up of one, comes from
+#                 it: of a dirty one, what its transaction logs show that
+#                 RECmd did not apply is then a part read. The latest runs can
+#                 be in the logs alone: of four dirty SYSTEM hives read with
+#                 and without them, 7 to 21 of the 41 to 65 BAM values
+#                 differed, and no host fact (the project's own measure)
+$HiveKinds = @(
+    @{ NamePattern = '^SYSTEM$'; HiveType = 'System'; HoldsRuns = $true }
+    @{ NamePattern = '^SOFTWARE$'; HiveType = 'Software'; HoldsRuns = $false }
+    @{ NamePattern = '^SECURITY$'; HiveType = 'Security'; HoldsRuns = $false }
+)
 
 # Change 1-recmd.
-# noctuary's own batch file for RECmd: the registry values the host facts
-# need, one row an entry, written into the run folder.
+# noctuary's own batch file for RECmd: the registry values noctuary reads, one
+# row an entry, written into the run folder.
 #   HiveType  - the hive it applies to; RECmd takes a hive's type from the
 #               file name the hive's own header holds, not from the file's
 #   Fact      - what it is read for, in each row's Description and Category
@@ -1135,7 +1163,8 @@ $RecordUses = @()
 # What an entry selects and gives: the knowledge base at 1c513dcc, inferred
 # from the code of 2026.11.0 and from runs of it; the keys and what they
 # hold: the same, run or inferred, mostly Windows 10 and 11 and Windows
-# Server 2022.
+# Server 2022. BAM's two keys, the older one of Windows 10 1709 and 1803, and
+# the ShimCache's value: the knowledge base at c8e0cc4f, inferred.
 $HiveReadFact = 'hive read'
 $HiveBatchEntries = @(
     @{ HiveType = 'System'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null }
@@ -1172,6 +1201,9 @@ $HiveBatchEntries = @(
     @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\10'; ValueName = $null }
     @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\JoinInfo\*'; ValueName = $null }
     @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\TenantInfo\*'; ValueName = $null }
+    @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\State\UserSettings\*'; ValueName = $null }
+    @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\UserSettings\*'; ValueName = $null }
+    @{ HiveType = 'System'; Fact = 'ShimCache'; KeyPath = 'ControlSet00*\Control\Session Manager\AppCompatCache'; ValueName = 'AppCompatCache' }
 )
 
 # RECmd's console lines a hive's reading is judged by (the knowledge base at
@@ -1199,17 +1231,22 @@ $HiveBatchEntries = @(
 # here. The two lines without that one show that the lengths agree, not that
 # every bin was read (inferred). It checks that only with --recover true
 # (Get-HiveArgument).
+# "Transaction logs applied" does not say that an entry was applied, and no
+# line says that a log is missing (the knowledge base at c8e0cc4f, inferred):
+# what the logs themselves show of that is Get-HiveLogPart's.
 $HiveConsoleLines = @(
     @{ Shows = 'processing'; Pattern = '^Processing hive '; Reading = $null; Caveat = $null }
     @{ Shows = 'counts'; Pattern = '^Found (?<rows>[0-9,]+) key/value pairs? across (?<hives>[0-9,]+) files?$'; Reading = $null; Caveat = $null }
     @{ Shows = 'nothing on the hive'; Pattern = '^(RECmd version |Author: |https://|Note: |Command line: |Found key |Total search time: |Saving batch mode JSON file to )'; Reading = $null; Caveat = $null }
-    @{ Shows = 'one log'; Pattern = '^[A-Za-z]+\.(?i:log)[12]?: (applied [0-9,]+ |no log entries to apply$|its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'one log'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: (applied [0-9,]+ |its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'log with no entries'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: no log entries to apply$'; Reading = $null; Caveat = $null }
+    @{ Shows = 'log not after the last'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: its entries are not after the last one applied$'; Reading = $null; Caveat = $null }
     @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
     @{ Shows = 'not processed'; Pattern = '^[0-9,]+ hive\(s\) could not be processed'; Reading = $null; Caveat = $null }
     @{ Shows = 'an error'; Pattern = '^There was an error processing |^Could not access '; Reading = $null; Caveat = $null }
     @{ Shows = 'in use'; Pattern = ' is in use\. Rerouting'; Reading = $null; Caveat = $null }
     @{ Shows = 'sequence numbers differ'; Pattern = '^Sequence numbers do not match! '; Reading = $null; Caveat = $null }
-    @{ Shows = 'logs applied'; Pattern = '^Transaction logs applied: (?<logs>.+?)\. Sequence numbers '; Reading = 'replayed'; Caveat = $null }
+    @{ Shows = 'logs applied'; Pattern = '^Transaction logs applied: (?<logs>.+?)\. Sequence numbers have been updated to 0x(?<sequence>[0-9A-F]+)\. '; Reading = 'replayed'; Caveat = $null }
     @{ Shows = 'no log applied'; Pattern = '^No transaction log could be applied\. '; Reading = 'unreplayed'; Caveat = 'read from a hive none of whose transaction logs could be applied' }
     @{ Shows = 'no logs'; Pattern = '^Registry hive is dirty and no transaction logs were found '; Reading = 'unreplayed'; Caveat = 'read from a hive RECmd found no transaction logs for' }
     @{ Shows = 'header checksum wrong'; Pattern = '^The hive''s header checksum is wrong and no transaction logs were found '; Reading = 'unreplayed'; Caveat = 'read from a hive whose header checksum is wrong, and RECmd found no transaction logs for it' }

@@ -246,7 +246,9 @@ time on provenance alone.
   claimed from them (amended 2026-12-16: the analyser read each hive's
   header first, to find such hives). Any other hive is read once. Such
   a hive whose logs are present is read a second time, as the hive file
-  alone (staged without its logs), the second readings in parallel.
+  alone (staged without its logs), the second readings in parallel, no
+  more RECmd processes at once than the machine has logical processors
+  (added 2026-12-24).
   Each value keeps where it came from, as far as the two readings show
   it: the hive file (the same in both readings), the transaction logs
   (only with the logs applied, or changed there), or the hive as it was
@@ -258,6 +260,21 @@ time on provenance alone.
   2026-12-21: it said the logs were not in the input, which RECmd's line
   does not show, since it passes over a log of 0 bytes too),
   and processing WARN. The same applies to each tool that reads hives.
+- **What a replay leaves out.** RECmd says that logs were applied also
+  where one of the two is missing or gave no entry, and no line of its
+  says that one is missing (the knowledge base at `c8e0cc4f`,
+  inferred). So for a dirty hive that program runs come from, SYSTEM
+  among them and SOFTWARE and SECURITY not, the analyser looks at the
+  logs itself, and each of these is a part read, processing WARN: a
+  `.LOG1` or `.LOG2` that is not in the input or is empty; a log that
+  gave no entry to apply; logs that hold an entry above the sequence
+  number the replay ended at. In four dirty SYSTEM hives the logs held
+  7 to 21 of 41 to 65 last program runs, and no host fact (the project's
+  own measure). Logs with none of these signs are not shown whole, and
+  the analyser does not say so (added 2026-12-24).
+- **Previous installations.** SYSTEM and SOFTWARE below `Windows.old`
+  are read too, for the timeline; the host facts come from the current
+  installation alone (added 2026-12-24).
 - **The evidence.** No input is hashed again after a tool's run. No
   output path the run gives a tool may name a staged input or lie in a
   folder that holds one. No tool is started without its input option,
