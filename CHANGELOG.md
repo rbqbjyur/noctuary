@@ -309,12 +309,6 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   there, is Processing WARN, and named in the Warnings and as `Part read` in
   `run.log`. So is a file that grew while it was copied and whose copy was cut or
   read short. 2.0.0 read both and could give PASS.
-- The last file copied is Processing WARN too where the collection seems to have
-  been ended by its time limit and the file ends in 4,096 zeros or more: the zeros
-  may not be its own, though every recorded length agrees. The sign is a run time
-  just under a whole second, which `run.log` gives as `Time limit`. 2.0.0 could
-  give PASS for an event log that had lost records this way. A whole file whose
-  own end is zeros is named too.
 - The line on a cut file says that the rest was not read, and that up to 1 MiB
   before it may be zeros that are not the file's.
 - A file rebuilt from the collector's index with a gap inside it, not only at its

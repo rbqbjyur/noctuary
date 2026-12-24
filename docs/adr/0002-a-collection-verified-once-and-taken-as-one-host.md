@@ -269,22 +269,18 @@ inside it, as the analyst's own retrieval.
   amended the same day: the log line alone was taken to show zeros, and a
   file that grew was graded only where fewer bytes were recorded than it
   had).
-- The last file copied before a collection was ended can end in up to
-  1 MiB of zeros that are not its own, with every length agreeing: 1 of
-  12,448 files of full length, and 5 of the 10 cut files with an index, in
-  collections over disk images. For a live host it is not known (the
-  knowledge base, run, at `6ec82b13`). No record says that a time limit
-  ended a collection. The analyser takes one sign of it: the run time in
-  `collection_context.json` lies no more than 20 ms under a whole second.
-  It lay 0 to 11.5 ms under in each of 29 collections a limit ended; one
-  that ran to its end falls there by chance, about 1 in 50 (a finding of
-  this project's, not yet reviewed for the knowledge base; collections
-  over disk images, none of a live host). Where a collection shows it, the
-  last file in the collector's records, if its lengths make it whole and
-  its stored bytes end in 4,096 zeros or more, is read, named in Warnings,
-  and processing gives WARN. A whole file whose own end is zeros is named
-  too: the two cannot be told apart. A run time that is missing or cannot
-  be read shows no sign, and the run log says so (added 2026-12-24).
+- A copy that a time limit ended can end in up to 1 MiB of zeros that are
+  not the file's own. Of a cut file, Warnings says so (above). A file of
+  full length can end in them too, with every length agreeing: 1 of
+  12,448, and 5 of the 10 cut files with an index, in collections over disk
+  images; for a live host it is not known (the knowledge base, run, at
+  `6ec82b13`). The analyser does not look for such a file of full length,
+  nor for whether a time limit ended the collection: it is rare, and
+  no record the analyser reads says so. It analyses the collection as it is
+  given, and processing can then give PASS for such a file (added
+  2026-12-24; amended the same day: a run time just under a whole second
+  was taken as the sign of an ended collection, and its last file as a part
+  read where it ended in zeros; in no release).
 - A whole file
   laid out with a range of no data before data, and not only at its end, is
   read, and Warnings says so with no grade: each rebuilt file that was
