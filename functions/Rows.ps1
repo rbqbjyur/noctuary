@@ -253,10 +253,10 @@ function Group-TableRow {
     # that it never walks one. Dictionary[string, List[object]], ordinal; a
     # value no row has is no key. Pure.
     param([object[]]$Rows, [string]$Field)
-    $groups = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]'
+    $groups = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($row in $Rows) {
         $key = [string]$row[$Field]
-        if (-not $groups.ContainsKey($key)) { $groups[$key] = New-Object 'System.Collections.Generic.List[object]' }
+        if (-not $groups.ContainsKey($key)) { $groups[$key] = [System.Collections.Generic.List[object]]::new() }
         $groups[$key].Add($row)
     }
     return $groups

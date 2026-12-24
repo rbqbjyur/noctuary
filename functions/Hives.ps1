@@ -260,12 +260,12 @@ function Read-HiveOutput {
     param([hashtable]$Run, [hashtable]$Reading)
     $output = $Reading.Output
     if (-not [System.IO.File]::Exists($Reading.OutputPath)) { return }
-    $form = Get-ToolOutputForm -Tool 'RECmd' -Keys $ToolOutputKeys
+    $lineReader = New-ToolLineReader -Tool 'RECmd' -Keys $ToolOutputKeys
     $reader = New-Object System.IO.StreamReader -ArgumentList $Reading.OutputPath, ([System.Text.Encoding]::UTF8)
     try {
         $Reading.Records = @(while ($null -ne ($line = $reader.ReadLine())) {
             $output.Lines++
-            $read = ConvertFrom-ToolOutputLine -Line $line -Form $form
+            $read = ConvertFrom-ToolOutputLine -Line $line -LineReader $lineReader
             $problem = $read.Problem
             if ($null -eq $problem -and -not [string]::Equals([string]$read.Values['HivePath'], $Reading.HivePath, [StringComparison]::Ordinal)) { $problem = 'its HivePath is not the hive given' }
             if ($null -eq $problem) {

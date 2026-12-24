@@ -210,14 +210,14 @@ function Read-PrefetchOutput {
     # (ConvertFrom-ToolOutputLine). Where the file cannot be read to its end,
     # a last line without Values says so, so that no file of the process
     # passes on what was read before.
-    param([string]$Path, [System.Collections.Generic.Dictionary[string, object]]$Form)
+    param([string]$Path, [hashtable]$LineReader)
     $number = 0
     try {
         $reader = New-Object System.IO.StreamReader -ArgumentList $Path, ([System.Text.Encoding]::UTF8)
         try {
             while ($null -ne ($text = $reader.ReadLine())) {
                 $number++
-                $read = ConvertFrom-ToolOutputLine -Line $text -Form $Form
+                $read = ConvertFrom-ToolOutputLine -Line $text -LineReader $LineReader
                 @{ Line = $number; Values = $read.Values; Problem = $read.Problem }
             }
         } finally {
@@ -278,7 +278,7 @@ function Invoke-PrefetchReading {
     }
     $batches = @(Split-PrefetchFileByFolder -Files $files)
     Write-RunLogField 'Prefetch files' ('files: {0}, PECmd processes: {1}' -f (Format-Count $files.Count), (Format-Count $batches.Count))
-    $form = Get-ToolOutputForm -Tool 'PECmd' -Keys $ToolOutputKeys
+    $lineReader = New-ToolLineReader -Tool 'PECmd' -Keys $ToolOutputKeys
     $patterns = @(Get-ToolConsolePattern -Tool 'PECmd')
     $records = New-Object 'System.Collections.Generic.List[object]'
     # The console's files: a name of this run's own, so that none is there yet.
@@ -310,7 +310,7 @@ function Invoke-PrefetchReading {
                 -OutputFile (Get-PathInRunFolder -RunFolder $Run.Folder -Path ([System.IO.Path]::Combine($outputFolder, [System.IO.Path]::GetFileName($path))))
             $Run.ToolOutputs += $output
             $outputFiles += $output.OutputFile
-            foreach ($line in (Read-PrefetchOutput -Path $path -Form $form)) {
+            foreach ($line in (Read-PrefetchOutput -Path $path -LineReader $lineReader)) {
                 $lines.Add($line)
                 $output.Lines++
                 if ($null -eq $line.Values) { $output.Problems += '{0}: {1}' -f $line.Line, $line.Problem; continue }

@@ -16,45 +16,64 @@ function Get-ToolOutputForm {
     return $form
 }
 
+function New-ToolLineReader {
+    # What ConvertFrom-ToolOutputLine reads each line of one tool's JSON with,
+    # one for a run's reading of that tool. Its serializer is the parser
+    # ConvertFrom-Json itself uses, without the object ConvertFrom-Json makes
+    # of each line: a run reads hundreds of thousands.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Tool, [object[]]$Keys)
+    $form = Get-ToolOutputForm -Tool $Tool -Keys $Keys
+    $typeByKey = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    $alwaysThere = [System.Collections.Generic.List[string]]::new()
+    foreach ($key in $form.Values) {
+        $typeByKey[$key['Key']] = $key['Type']
+        if ($key['Always']) { $alwaysThere.Add($key['Key']) }
+    }
+    $serializer = New-PayloadSerializer
+    $serializer.MaxJsonLength = [int]::MaxValue
+    return @{
+        Serializer  = $serializer  # parses a line of any length
+        TypeByKey   = $typeByKey   # each key tested to its type, by name, letter case included
+        AlwaysThere = $alwaysThere # the keys every line has
+    }
+}
+
 function ConvertFrom-ToolOutputLine {
     # One line of a tool's JSON as @{ Values; Problem }: its keys to their
     # values, or $null and why the line is not of the form tested. A problem
-    # names a key, never a value: a value is evidence. Pure.
-    param([string]$Line, [System.Collections.Generic.Dictionary[string, object]]$Form)
+    # names a key, never a value: a value is evidence. -LineReader:
+    # New-ToolLineReader's. The types are tested here, not in a function: a
+    # line has up to 29 keys, and a function call for each is slow. Pure.
+    param([string]$Line, [hashtable]$LineReader)
     try {
-        $parsed = ConvertFrom-Json -InputObject $Line -ErrorAction Stop
+        $parsed = $LineReader.Serializer.DeserializeObject($Line)
     } catch {
         return @{ Values = $null; Problem = 'not a line of JSON' }
     }
-    if ($parsed -isnot [System.Management.Automation.PSCustomObject]) { return @{ Values = $null; Problem = 'not a JSON object' } }
+    if ($parsed -isnot [System.Collections.Generic.Dictionary[string, object]]) { return @{ Values = $null; Problem = 'not a JSON object' } }
+    $typeByKey = $LineReader.TypeByKey
+    $type = $null
     $values = @{}
-    foreach ($property in $parsed.PSObject.Properties) {
-        if (-not $Form.ContainsKey($property.Name)) {
-            return @{ Values = $null; Problem = ('a key of no tested form: ''{0}''' -f $property.Name) }
+    foreach ($pair in $parsed.GetEnumerator()) {
+        $value = $pair.Value
+        if (-not $typeByKey.TryGetValue($pair.Key, [ref]$type)) {
+            return @{ Values = $null; Problem = ('a key of no tested form: ''{0}''' -f $pair.Key) }
         }
-        $type = $Form[$property.Name]['Type']
-        if (-not (Test-ToolOutputValue -Value $property.Value -Type $type)) {
-            return @{ Values = $null; Problem = ('the key {0} is not {1}' -f $property.Name, $type) }
-        }
-        $values[$property.Name] = $property.Value
+        if ($type -ceq 'text') { $isOfType = $value -is [string] }
+        elseif ($type -ceq 'number') { $isOfType = $value -is [int] -or $value -is [long] }
+        elseif ($type -ceq 'true-or-false') { $isOfType = $value -is [bool] }
+        elseif ($type -ceq 'text-or-null') { $isOfType = $null -eq $value -or $value -is [string] }
+        elseif ($type -ceq 'list-of-text') { $isOfType = Test-StringList -Value $value }
+        else { throw ('$ToolOutputKeys names a type it does not define: ''{0}''' -f $type) }
+        if (-not $isOfType) { return @{ Values = $null; Problem = ('the key {0} is not {1}' -f $pair.Key, $type) } }
+        $values[$pair.Key] = $value
     }
-    foreach ($key in $Form.Values) {
-        if ($key['Always'] -and -not $values.ContainsKey($key['Key'])) {
-            return @{ Values = $null; Problem = ('the key {0} is missing' -f $key['Key']) }
-        }
+    foreach ($key in $LineReader.AlwaysThere) {
+        if (-not $values.ContainsKey($key)) { return @{ Values = $null; Problem = ('the key {0} is missing' -f $key) } }
     }
     return @{ Values = $values; Problem = $null }
-}
-
-function Test-ToolOutputValue {
-    # Whether a value read from JSON is of a type of $ToolOutputKeys. Pure.
-    param($Value, [string]$Type)
-    if ($Type -eq 'text') { return ($Value -is [string]) }
-    if ($Type -eq 'text-or-null') { return ($null -eq $Value -or $Value -is [string]) }
-    if ($Type -eq 'number') { return ($Value -is [int] -or $Value -is [long]) }
-    if ($Type -eq 'true-or-false') { return ($Value -is [bool]) }
-    if ($Type -eq 'list-of-text') { return (Test-StringList -Value $Value) }
-    throw ('$ToolOutputKeys names a type it does not define: ''{0}''' -f $Type)
 }
 
 # The forms in which the tools write a time, all UTC: a name to .NET's format.
