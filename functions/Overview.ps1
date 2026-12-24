@@ -932,8 +932,13 @@ function Get-SearchedLine {
     }
 
     # A file is read where it was judged so: PASS, or WARN for a part of it.
+    # A Prefetch file of zeros alone was not, one cut too (a WARN) among them.
     $filesRead = [System.Collections.Generic.HashSet[object]]::new()
-    foreach ($outcome in $FileOutcomes) { if ($outcome['Status'] -cin @('PASS', 'WARN')) { $null = $filesRead.Add($outcome['File']) } }
+    $filesOfZeros = [System.Collections.Generic.HashSet[object]]::new()
+    foreach ($outcome in $FileOutcomes) {
+        if ($outcome['Status'] -cnotin @('PASS', 'WARN', 'not read')) { continue }
+        if (Test-FileOfNothing -Outcome $outcome) { $null = $filesOfZeros.Add($outcome['File']) } else { $null = $filesRead.Add($outcome['File']) }
+    }
     $logs = 0; $logsFailed = 0; $records = [long]0; $leftOut = [long]0; $otherEvents = [long]0
     foreach ($output in $EventLogOutputs) {
         foreach ($fileOutput in $output['FileOutputs']) {
@@ -956,6 +961,26 @@ function Get-SearchedLine {
     $value = ''
     if ($hivesFailed -gt 0) { $value = 'failed: ' + (Format-Count $hivesFailed) + ', see Warnings' }
     & $add 'registry hives read' $value $hives ''
+    # The other kinds, a line for each the input holds: one with none is told
+    # below, by its places.
+    foreach ($role in $FileRoles) {
+        if ($null -ne $role['Main'] -or $role['Role'] -cin @('event log', 'hive')) { continue }
+        $ofRole = @($FilesToRead | Where-Object { $_['Role'] -ceq $role['Role'] })
+        if ($ofRole.Count -eq 0) { continue }
+        $readOfRole = 0; $failed = 0; $zerosAlone = 0; $goneWithout = 0
+        foreach ($file in $ofRole) {
+            if ($file['How'] -ceq 'not needed') { $goneWithout++ }
+            elseif ($filesRead.Contains($file)) { $readOfRole++ }
+            elseif ($filesOfZeros.Contains($file)) { $zerosAlone++ }
+            else { $failed++ }
+        }
+        $values = @()
+        if ($failed -gt 0) { $values += 'failed: ' + (Format-Count $failed) + ', see Warnings' }
+        if ($zerosAlone -gt 0) { $values += 'zeros alone, not read: ' + (Format-Count $zerosAlone) }
+        if ($goneWithout -gt 0) { $values += 'its tool gone without, not read: ' + (Format-Count $goneWithout) }
+        $tool = @($ToolTable | Where-Object { $_['Name'] -ceq $ofRole[0]['Tools'][0] })[0]
+        & $add ($tool['Reads'] + ' read') ($values -join '; ') $readOfRole ''
+    }
     & $add 'kinds of record with a record in the input' ('of ' + (Format-Count $KindsRead) + ' this release reads') $KindsWithRecord ''
     if ($null -ne $KindsWithNone -and $KindsWithNone['All'].Length -gt 0) {
         $value = 'none of those that most indicators read'

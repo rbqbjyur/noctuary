@@ -143,7 +143,7 @@
 
     An input is refused for what it holds too, once the run folder exists:
     two or more collections, a split zip not complete or not in order, or no
-    event log and no registry hive this release reads.
+    file this release reads.
 
     A run that stops before its run folder exists (a refusal, the language
     mode, one of noctuary's own files, a table) says why on the console
@@ -4497,12 +4497,23 @@ function Get-IntakeGrade {
 
 function Test-FileJudged {
     # Whether anything was found of a file's soundness: something against it,
-    # or a tool's words that a PASS rests on. A file with neither was not
-    # read: a Prefetch file of zeros alone, and no other, since a tool with
-    # nothing against a file has words for it. Pure.
+    # or a tool's words that a PASS rests on. A file with neither, where
+    # Processing is no FAIL, was not read: a Prefetch file of zeros alone. A
+    # tool with a problem put to no one file has no words for its other files
+    # either, and makes Processing a FAIL. Pure.
     param([hashtable]$Outcome)
     if ($Outcome.Problems.Count + $Outcome.PartsRead.Count -gt 0) { return $true }
     return (@($Outcome.Judgements | Where-Object { $null -ne $_.Pass }).Count -gt 0)
+}
+
+function Format-StatusCount {
+    # '<status>: <count>' for each status a file's outcome can have, a text
+    # each; 'not read' only where there is such a file. Pure.
+    param([hashtable]$Counts)
+    foreach ($name in @('PASS', 'not read', 'WARN', 'FAIL')) {
+        if ($name -ceq 'not read' -and $Counts[$name] -eq 0) { continue }
+        '{0}: {1}' -f $name, (Format-Count $Counts[$name])
+    }
 }
 
 function Get-ProcessingGrade {
@@ -4541,10 +4552,10 @@ function Get-ProcessingGrade {
         if ($notRead -gt 0) { $details += $notReadText }
         return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $judged)) -Detail ($details -join '; '))
     }
-    $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
+    $counts = @{ 'PASS' = 0; 'not read' = 0; 'WARN' = 0; 'FAIL' = 0 }
     foreach ($outcome in $FileOutcomes) { $counts[$outcome.Status]++ }
     $total = Format-Count $FileOutcomes.Count
-    $detail = 'files: {0}, of them PASS: {1}, WARN: {2}, FAIL: {3}' -f $total, (Format-Count $counts['PASS']), (Format-Count $counts['WARN']), (Format-Count $counts['FAIL'])
+    $detail = 'files: {0}, of them {1}' -f $total, (@(Format-StatusCount -Counts $counts) -join ', ')
     if ($ProblemsOfNoFile -gt 0) { $detail += '; problems put to no one file: {0}' -f (Format-Count $ProblemsOfNoFile) }
     if ($ToolsGoneWithout.Count -gt 0) { $detail += '; gone on without {0}, at the analyst''s request' -f ($ToolsGoneWithout -join ', ') }
     if ($ValueFilesGone -gt 0) { $detail += '; files of long values not as written: {0}' -f (Format-Count $ValueFilesGone) }
