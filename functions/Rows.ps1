@@ -61,7 +61,7 @@ function New-KeptRecord {
         RecordNumber = $RecordNumber # long: -1 where the tool gave none, and for a record that is no event
         File         = $File         # hashtable: the file it is from, its record in $Run.FilesToRead, never a copy
         SourceKey    = $SourceKey    # string: of a registry value, the key Source names after the file; '' for any other record
-        Installation = $installation # string: 'current' or 'previous' (Windows.old), its file's: no join or look-up leaves it
+        Installation = $installation # string: 'current' or 'previous' (Windows.old), its file's; joins go by time, bar what an upgrade ends (Invoke-HostClock)
         OutputFile   = $OutputFile   # string: its place in the kept tool output, the file
         Line         = $Line         # long: and the line, from 1
         Recovered    = $Recovered    # string: the tool's word for how it was recovered, '' for any other record

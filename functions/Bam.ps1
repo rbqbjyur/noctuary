@@ -36,10 +36,10 @@ function Get-BamValue {
 function Add-BamRecord {
     # Adds a record (New-KeptRecord) for each program BAM names in the hives
     # ($Run.HiveRecords) to -Records and -RecordsByKind. The same program, SID
-    # and time is one record of an installation, whether two control sets hold
-    # it, two readings or two hives: the first one read stands, one RECmd
-    # recovered only where no other is there. The further ones are counted in
-    # $Run.RepeatedBamValues, those that are no program's in
+    # and time is one record, whether two control sets hold it, two readings or
+    # two hives, one below Windows.old among them: the first one read stands,
+    # one RECmd recovered only where no other is there. The further ones are
+    # counted in $Run.RepeatedBamValues, those that are no program's in
     # $Run.NoProgramBamValues. What was read is in the run log. The other
     # parameters: Add-OtherRecord's.
     param([hashtable]$Run, $Records, $RecordsByKind, $TimesNotRead, $TracesByKind)
@@ -57,7 +57,7 @@ function Add-BamRecord {
         if ($null -eq $value) { $Run.NoProgramBamValues++; continue }
         $when = $value['TimeText']
         if ($null -ne $value['Time']) { $when = [string]$value['Time'].Ticks }
-        if (-not $seen.Add(@($line['File']['Installation'], $value['Fields']['SID'], $when, $value['Fields']['ValueName']) -join "`n")) {
+        if (-not $seen.Add(@($value['Fields']['SID'], $when, $value['Fields']['ValueName']) -join "`n")) {
             $Run.RepeatedBamValues++
             continue
         }

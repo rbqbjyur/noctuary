@@ -99,11 +99,13 @@ function ConvertTo-ComparedValue {
 
 function Get-PairingKey {
     # What each record is looked up by: object[], a string for each of
-    # -Records, equal for two the rule's values and boot allow to tie, both of
-    # one installation of Windows, whatever the rule asks; $null
+    # -Records, equal for two the rule's values and boot allow to tie; $null
     # for one that ties nothing: a field left out, empty or repeated, a value
     # that names nothing or recurs (-NothingValues, as written and as numbers),
-    # or, where the rule asks for one boot, no boot span. Pure.
+    # or, where the rule asks for one boot, no boot span. A process ID or a
+    # logon ID ends with its boot, so no upgrade carries it: where the rule asks
+    # for no one boot, it ties two records from below Windows.old or two that
+    # are not. Pure.
     param(
         [System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$Rule, [System.Collections.Generic.HashSet[string]]$NothingValues,
         [string]$WindowsFolder
@@ -111,6 +113,8 @@ function Get-PairingKey {
     $keys = [object[]]::new($Records.Count)
     $compare = $Rule['Compare']
     $sameBoot = $Rule['SameBoot']
+    # All that a rule compares as a number is a process ID or a logon ID.
+    $endsWithBoot = $compare -ceq 'number' -or $Rule['LeftField'] -like '*ProcessId' -or $Rule['RightField'] -like '*ProcessId'
     # Each value is converted once: a logon ID stands on many records.
     $comparedValues = [System.Collections.Generic.Dictionary[string, object]]::new()
     for ($i = 0; $i -lt $Records.Count; $i++) {
@@ -130,9 +134,9 @@ function Get-PairingKey {
             }
             if ($null -eq $compared) { continue }
         }
-        if ($sameBoot) { $keys[$i] = '{0}|{1}' -f $record['BootSpan'], $compared } else { $keys[$i] = $compared }
-        # The line break sets it apart: no key of the current installation begins with one.
-        if ($record['Installation'] -ceq 'previous') { $keys[$i] = "`nprevious|" + $keys[$i] }
+        if ($sameBoot) { $keys[$i] = '{0}|{1}' -f $record['BootSpan'], $compared }
+        elseif ($endsWithBoot) { $keys[$i] = '{0}|{1}' -f $record['Installation'], $compared }
+        else { $keys[$i] = $compared }
     }
     return ,$keys
 }

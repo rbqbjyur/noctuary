@@ -114,19 +114,18 @@ function Find-LatestBefore {
 
 function Find-CreatorStart {
     # For each process start (a 4688), its creator's own start record: the
-    # nearest earlier 4688 of its installation of Windows and its boot span
-    # whose NewProcessId is the start's ProcessId, where its NewProcessName is
-    # the start's ParentProcessName, both as written. $null where there is none, where that one names another
-    # image (a process ID is one process's at a time, so an older one had
-    # ended) or no one image, and where it cannot be told which is the nearest
-    # earlier one. A field left out, empty or repeated (a string[]) is no
-    # value: a start's finds no creator, and a record whose NewProcessId is
-    # none is nobody's creator. The knowledge base holds this record only in
-    # words, as a condition of the role of a 4688's Subject, never as a tie
-    # (inferred: two lab runs on Windows 11 25H2). A record with no time is
-    # neither a start to look for nor a creator. A List[object], an entry for
-    # each of -Starts in their order. -NotSettled as Find-LatestBefore has it.
-    # Else pure.
+    # nearest earlier 4688 of its boot span whose NewProcessId is the start's
+    # ProcessId, where its NewProcessName is the start's ParentProcessName, both
+    # as written. $null where there is none, where that one names another image
+    # (a process ID is one process's at a time, so an older one had ended) or no
+    # one image, and where it cannot be told which is the nearest earlier one. A
+    # field left out, empty or repeated (a string[]) is no value: a start's
+    # finds no creator, and a record whose NewProcessId is none is nobody's
+    # creator. The knowledge base holds this record only in words, as a condition
+    # of the role of a 4688's Subject, never as a tie (inferred: two lab runs on
+    # Windows 11 25H2). A record with no time is neither a start to look for nor
+    # a creator. A List[object], an entry for each of -Starts in their order.
+    # -NotSettled as Find-LatestBefore has it. Else pure.
     param($Starts, [hashtable]$HostClock, $NotSettled = $null)
 
     # Each record with its places, and under its span and process ID the
@@ -139,7 +138,7 @@ function Find-CreatorStart {
         $fields = $record['Fields']
         if ($record['BootSpan'] -lt 0 -or $entry['First'] -lt 0) { continue }
         if ($fields['NewProcessId'] -isnot [string] -or $fields['NewProcessId'].Length -eq 0) { continue }
-        $key = $record['Installation'], $record['BootSpan'], $fields['NewProcessId'] -join "`n"
+        $key = $record['BootSpan'], $fields['NewProcessId'] -join "`n"
         if (-not $startsByProcess.ContainsKey($key)) { $startsByProcess[$key] = [System.Collections.Generic.List[object]]::new() }
         $startsByProcess[$key].Add($entry)
     }
@@ -149,7 +148,7 @@ function Find-CreatorStart {
         $creator = $null
         $record = $start['Record']
         $fields = $record['Fields']
-        $key = $record['Installation'], $record['BootSpan'], $fields['ProcessId'] -join "`n"
+        $key = $record['BootSpan'], $fields['ProcessId'] -join "`n"
         $creatorImage = $fields['ParentProcessName']
         if ($fields['ProcessId'] -is [string] -and $creatorImage -is [string] -and $creatorImage.Length -gt 0 -and
             $start['First'] -ge 0 -and $startsByProcess.ContainsKey($key)) {
@@ -220,13 +219,15 @@ function Find-TaskChange {
     # whose the version that ran is (ADR 0011): of the task's creation or last
     # change before the run began, the record that names who made it, bringing
     # its Subject, else the record that dates it, bringing nothing. The task
-    # is the one of the same TaskName, as written, in the run's installation of
-    # Windows, with no deletion of that name since (inferred, the knowledge base; who acted is a 4698's or 4702's
-    # Subject, never the account a 106 or 140 names). A change that only a 106
-    # or 140 shows takes the 4698 or 4702 of its task at most -BesideSeconds
-    # away, before the run and with no deletion between: one registration can
-    # write a 106 and a 140, or a record too far for its join rule. $null for
-    # a run with no such change. @{ OrderNotTold = $true } alone where the
+    # is the one of the same TaskName, as written, with no deletion of that name
+    # since, both records from below Windows.old or neither: a name alone does
+    # not show that an upgrade carried the task over (inferred, the knowledge
+    # base; who acted is a 4698's or 4702's Subject, never the account a 106 or
+    # 140 names). A change that only a 106 or 140 shows takes the 4698 or 4702
+    # of its task at most -BesideSeconds away, before the run and with no
+    # deletion between: one registration can write a 106 and a 140, or a record
+    # too far for its join rule. $null for a run with no such change.
+    # @{ OrderNotTold = $true } alone where the
     # input holds a change or deletion of the task that may have come before
     # the run and which was the last cannot be told: one of them has no time
     # that can be read, or the run's start, its TaskScheduler 100, has none or
@@ -247,10 +248,13 @@ function Find-TaskChange {
             $naming = $null
             foreach ($record in $occurrence['Records']) {
                 if ($record['OrderTicks'] -ge 0 -and ($null -eq $first -or $record['OrderTicks'] -lt $first['OrderTicks'])) { $first = $record }
-                if ($null -eq $naming -and ($record['Kinds'] -ccontains 'Security 4698' -or $record['Kinds'] -ccontains 'Security 4702')) { $naming = $record }
             }
             $dated = $null -ne $first
             if (-not $dated) { $first = $occurrence['Records'][0] }
+            foreach ($record in $occurrence['Records']) {
+                if ($null -eq $naming -and $record['Installation'] -ceq $first['Installation'] -and
+                    ($record['Kinds'] -ccontains 'Security 4698' -or $record['Kinds'] -ccontains 'Security 4702')) { $naming = $record }
+            }
             $task = $first['Fields']['TaskName']
             if ($task -isnot [string] -or $task.Length -eq 0) { continue }
             $task = $first['Installation'] + "`n" + $task

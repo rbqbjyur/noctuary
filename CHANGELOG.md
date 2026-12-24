@@ -108,12 +108,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   were applied.
 - The SYSTEM and SOFTWARE hives below `Windows.old` are read too. The host facts
   still come from the current installation alone.
-- Records of the installation in `Windows.old` are joined only with one another,
-  and so are those of the current installation. 2.0.0 could join a record of one
-  with a record of the other. The same holds for a process start's creator, for
-  the change that a scheduled task's run is put down to, for refused logons told
-  as one row or counted before a logon, for a condition over several rows, and
-  for a noise rule that asks for another record beside.
+- Records are joined by what they name and when, wherever their files lie, below
+  `Windows.old` too. What an upgrade ends is not carried over it: a process ID or
+  a logon ID in `Windows.old` ties to none in the current logs, refused logons
+  before it are not told as one row with those after it, nor counted before a
+  later logon, and a scheduled task's run is not put down to a change of a task
+  of that name on the other side of it. 2.0.0 could do the last two.
 - Where the input holds nothing of `Windows.old`, the overview says so in one
   line, not in one for each kind of file looked for there.
 - The overview counts the Prefetch files, SRUM databases, Amcache hives and
