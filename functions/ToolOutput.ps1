@@ -116,9 +116,9 @@ function New-ToolOutput {
         ToolRun         = $ToolRun    # the process that wrote it: its record in $Run.ToolRuns
         Lines           = 0           # this file's lines in it
         Kept            = 0           # of those: kept as records
-        LeftOutByEvent  = 0           # of those: left out by noctuary, not an event it reads
         LeftOutByWindow = 0           # of those: left out by noctuary, outside the date window
         Problems        = @()         # of those: not of the form tested, '<line>: <why>'
+        LeftOutByEvent  = 0           # its records the tool itself left out, of no event noctuary reads: no line
     }
 }
 

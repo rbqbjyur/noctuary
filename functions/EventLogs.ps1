@@ -36,7 +36,7 @@ function Invoke-EventLogReading {
         Write-RunLogField 'Working folder' $Run.WorkingFolder
     }
     $batches = @(Split-EventLogByFolder -Files $files)
-    Write-RunLogField 'Event logs' ("files: {0}, EvtxECmd processes: {1}`nevents read: {2}, filtered by noctuary" -f
+    Write-RunLogField 'Event logs' ("files: {0}, EvtxECmd processes: {1}`nevents read, EvtxECmd's filter: {2}" -f
         (Format-Count $files.Count), (Format-Count $batches.Count), (Format-EventIdList -EventsById $eventsById))
     Write-RunLogField 'EvtxECmd maps' (Get-MapFolderDescription -MapsFolder $mapsFolder)
 
@@ -50,7 +50,7 @@ function Invoke-EventLogReading {
         $output = New-EventLogOutput -Files $batch.Files -OutputFile (Get-PathInRunFolder -RunFolder $Run.Folder -Path $outputPath)
         $Run.EventLogOutputs += $output
         $Run.ToolOutputs += $output.FileOutputs
-        $arguments = Get-EvtxECmdArgument -Batch $batch -OutputFolder $outputFolder -OutputName $outputName -MapsFolder $mapsFolder
+        $arguments = Get-EvtxECmdArgument -Batch $batch -OutputFolder $outputFolder -OutputName $outputName -MapsFolder $mapsFolder -EventsById $eventsById
         $consolePath = [System.IO.Path]::Combine($Run.WorkingFolder, ('{0}-{1}' -f $consoleName, $number))
         $toolRun = Invoke-ToolProcess -Run $Run -ToolName 'EvtxECmd' -ProgramPath $programPath -Arguments $arguments `
             -WorkingFolder $Run.WorkingFolder -StandardOutputPath ($consolePath + '-output.txt') -StandardErrorPath ($consolePath + '-error.txt')
@@ -82,16 +82,14 @@ function New-EventLogOutput {
         # record, and the RecordNumber of each.
         $fileOutput['LiveLines'] = [long]0
         $fileOutput['LiveNumbers'] = New-Object 'System.Collections.Generic.HashSet[long]'
-        # The earliest and latest TimeCreated of those lines, kept or left out,
-        # as written; $null where none has one of the form tested.
+        # By EvtxECmd's console, of the log's records written out or not, bar
+        # those recovered (Add-EventLogOutcome): how many, hidden ones and the
+        # one the file is cut in left out, and the first and last time.
+        $fileOutput['Records'] = [long]0
         $fileOutput['FirstTimeText'] = $null
         $fileOutput['LastTimeText'] = $null
-        # The RecordNumber of the line that set FirstTimeText, and the time it
-        # replaced, for Remove-CutRecord.
-        $fileOutput['FirstTimeNumber'] = $null
-        $fileOutput['FirstTimeBefore'] = $null
         # Of a loose log, one with no path on the host in an input with no
-        # collection, what those lines tell Find-LooseSystemLog: whether one
+        # collection, what its live lines tell Find-LooseSystemLog: whether one
         # names another channel than System, and the highest EventRecordID of
         # those that name System, $null where none does.
         $fileOutput['IsLoose'] = $null -eq $file['HostPath'] -and -not $file['Beside']
@@ -109,7 +107,6 @@ function New-EventLogOutput {
         Lines        = [long]0      # the lines read; the last one's number
         Unplaced     = New-Object 'System.Collections.Generic.List[string]' # lines put to no file given, '<line>: <why>'
         TimesNotRead = [long]0      # records kept whose TimeCreated is not in the form tested: they have no TimeUtc
-        NotParsed    = [long]0      # the lines left out as of a form already parsed, not parsed themselves
         Problems     = New-Object 'System.Collections.Generic.List[string]' # of the process and the file as a whole
     }
 }
@@ -175,32 +172,24 @@ function Get-EvtxECmdArgument {
     # - --rr: the records it recovers too (ADR 0010); --co false: no console
     #   log file (ADR 0009).
     # - --maps: the folder whose digest run.log holds, not a default.
-    # - No filter of EvtxECmd's, by event or by time: noctuary leaves out what
-    #   is not read, which costs no more (ADR 0004), and every record written
-    #   out is what a log's records are counted against (ADR 0009) and what
-    #   the time span the overview gives it rests on.
-    param([hashtable]$Batch, [string]$OutputFolder, [string]$OutputName, [string]$MapsFolder)
+    # - --inc: the event IDs noctuary reads, so that no other record is written
+    #   out (ADR 0004); EvtxECmd counts those it drops (ADR 0009). It cannot
+    #   tell a record's provider, which noctuary tests.
+    # - No filter by time: a record outside the date window can be needed.
+    param([hashtable]$Batch, [string]$OutputFolder, [string]$OutputName, [string]$MapsFolder, [hashtable]$EventsById)
     if ($null -ne $Batch.Folder) { @('-d', $Batch.Folder, '--dedupe', 'false') } else { @('-f', $Batch.Files[0].ReadPath) }
-    @('--json', $OutputFolder, '--jsonf', $OutputName, '--rr', '--co', 'false', '--maps', $MapsFolder)
+    @('--json', $OutputFolder, '--jsonf', $OutputName, '--rr', '--co', 'false', '--maps', $MapsFolder, '--inc', (Format-EventIdList -EventsById $EventsById))
 }
 
 function Read-EventLogOutput {
     # Reads one output file line by line into $Run.EventRecords, and counts
-    # each line in -Output: for the file its SourceFile names, as kept, left
-    # out or a problem; in Unplaced where it can be put to none of them.
+    # each line in -Output: for the file its SourceFile names, as kept, outside
+    # the date window or a problem; in Unplaced where it can be put to none.
     # SourceFile is the path EvtxECmd was given or found, \\?\ kept (under
     # -d run, under -f inferred from runs, 2026.11.0), so it is compared with
     # ReadPath exactly. Each line holds one JSON object, with no line break
     # inside it (inferred, 2026.11.0; 2026.12.0 as $ToolOutputKeys says); a
     # run that keeps no record writes the byte order mark alone (run).
-    # Parsing every line took 100 s of a 122 s run on one collection's 55,851
-    # lines, so a line of an event not read is left out unparsed where its
-    # text has the shape of one parsed whole and found of the form tested
-    # (ADR 0007). The shape is the line with each value replaced by a mark
-    # and its type, so it holds every key, and whatever is no value of a type
-    # tested: a new key, a value of another type or a cut makes another
-    # shape, and that line is parsed. A shape is taken only with a mark for
-    # every value parsed, so none in it is nested or given twice.
     param([hashtable]$Run, [string]$Path, [hashtable]$Output, [System.Collections.Generic.Dictionary[string, object]]$Form, [hashtable]$EventsById)
     $extendedPath = ConvertTo-ExtendedLengthPath $Path
     if (-not [System.IO.File]::Exists($extendedPath)) { $Output.Problems.Add('the output file is missing'); return }
@@ -210,56 +199,10 @@ function Read-EventLogOutput {
     }
     $outputByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
     foreach ($fileOutput in $Output.FileOutputs) { $outputByPath.Add($fileOutput.File.ReadPath, $fileOutput) }
-    $eventPattern = New-Object regex -ArgumentList '"EventId":([0-9]{1,9})[,}]', 'Compiled'
-    $sourcePattern = New-Object regex -ArgumentList '"SourceFile":"(?:[^"\\]|\\.)*"', 'Compiled'
-    $valuePattern = New-Object regex -ArgumentList (':(?:(")(?>(?:[^"\\\x00-\x1f]+|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*)"|' +
-        '-?(?:0|[1-9][0-9]{0,17})|(true|false))(?=[,}])'), 'Compiled'
-    $mark = [char]1   # in no line of JSON as it stands: a control character is escaped there
-    # Each shape, and whether its lines are live: the Recovered key and
-    # HiddenRecord's true are part of it.
-    $shapes = New-Object 'System.Collections.Generic.Dictionary[string,bool]' -ArgumentList ([System.StringComparer]::Ordinal)
-    $numberPattern = New-Object regex -ArgumentList '"RecordNumber":([0-9]{1,18})[,}]', 'Compiled'
-    # The form ConvertFrom-ToolTimeText takes: of one length, so its texts stand
-    # in the order of their times.
-    $timePattern = New-Object regex -ArgumentList '"TimeCreated":"([0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{7}Z)"', 'Compiled'
-    $channelPattern = New-Object regex -ArgumentList '"Channel":"((?:[^"\\]|\\.)*)"', 'Compiled'
-    $recordIdPattern = New-Object regex -ArgumentList '"EventRecordId":"([0-9]{1,18})"', 'Compiled'
-    $isLive = $false
-    # By SourceFile, as the text has it: the file a line parsed was put to.
-    $outputBySource = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
     $reader = New-Object System.IO.StreamReader -ArgumentList $extendedPath, ([System.Text.Encoding]::UTF8)
     try {
         while ($null -ne ($line = $reader.ReadLine())) {
             $Output.Lines++
-            $shape = $null
-            $eventMatch = $eventPattern.Match($line)
-            if ($eventMatch.Success -and -not $EventsById.ContainsKey([long]$eventMatch.Groups[1].Value) -and $line.IndexOf($mark) -lt 0) {
-                $shape = $valuePattern.Replace($line, (':{0}$1$2' -f $mark))
-                $source = $sourcePattern.Match($line).Value
-                $fileOutput = $null
-                if ($shapes.TryGetValue($shape, [ref]$isLive) -and $outputBySource.TryGetValue($source, [ref]$fileOutput)) {
-                    $fileOutput.Lines++
-                    $fileOutput.LeftOutByEvent++
-                    if ($isLive) {
-                        $fileOutput.LiveLines++
-                        $null = $fileOutput.LiveNumbers.Add([long]$numberPattern.Match($line).Groups[1].Value)
-                        $time = $timePattern.Match($line).Groups[1].Value
-                        if ($time -cne '') {
-                            if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) {
-                                $fileOutput.FirstTimeBefore = $fileOutput.FirstTimeText
-                                $fileOutput.FirstTimeText = $time
-                                $fileOutput.FirstTimeNumber = [long]$numberPattern.Match($line).Groups[1].Value
-                            }
-                            if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
-                        }
-                        if ($fileOutput.IsLoose) {
-                            Add-LooseLogRecord -FileOutput $fileOutput -Channel $channelPattern.Match($line).Groups[1].Value -EventRecordId $recordIdPattern.Match($line).Groups[1].Value
-                        }
-                    }
-                    $Output.NotParsed++
-                    continue
-                }
-            }
             $read = ConvertFrom-ToolOutputLine -Line $line -Form $Form
             if ($null -ne $read.Values) { $sourceFile = $read.Values['SourceFile'] } else { $sourceFile = Get-LineSourceFile -Line $line }
             if ($null -eq $sourceFile -and $Output.FileOutputs.Count -eq 1) { $sourceFile = $Output.FileOutputs[0].File.ReadPath }
@@ -278,26 +221,9 @@ function Read-EventLogOutput {
             if ($isLive) {
                 $fileOutput.LiveLines++
                 $null = $fileOutput.LiveNumbers.Add([long]$read.Values['RecordNumber'])
-                $time = $read.Values['TimeCreated']
-                if ($null -ne $time -and $null -ne (ConvertFrom-ToolTimeText -Text $time)) {
-                    if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) {
-                        $fileOutput.FirstTimeBefore = $fileOutput.FirstTimeText
-                        $fileOutput.FirstTimeText = $time
-                        $fileOutput.FirstTimeNumber = [long]$read.Values['RecordNumber']
-                    }
-                    if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
-                }
                 if ($fileOutput.IsLoose) { Add-LooseLogRecord -FileOutput $fileOutput -Channel $read.Values['Channel'] -EventRecordId $read.Values['EventRecordId'] }
             }
             $eventId = [long]$read.Values['EventId']
-            if (-not $EventsById.ContainsKey($eventId)) {
-                $fileOutput.LeftOutByEvent++
-                if ($null -ne $shape -and ($shape.Split($mark).Count - 1) -eq $read.Values.Count) {
-                    $shapes[$shape] = $isLive
-                    $outputBySource[$source] = $fileOutput
-                }
-                continue
-            }
             $record = New-ToolRecord -Tool 'EvtxECmd' -File $fileOutput.File -OutputFile $Output.OutputFile -Line $Output.Lines `
                 -Values $read.Values -TimeKey 'TimeCreated'
             if ($null -ne $Run.DateWindow) {
@@ -319,8 +245,8 @@ function Read-EventLogOutput {
 
 function Add-LooseLogRecord {
     # Keeps in a loose log's -FileOutput what one of its records tells
-    # Find-LooseSystemLog (New-EventLogOutput), whether noctuary reads its
-    # event or not and whatever the date window. A record that names no
+    # Find-LooseSystemLog (New-EventLogOutput), whatever the date window. A
+    # record that names no
     # channel tells nothing. LiveLines counts this record already.
     param([hashtable]$FileOutput, [string]$Channel, [string]$EventRecordId)
     if ($Channel -eq '') { return }
@@ -388,16 +314,14 @@ function Format-EventLogOutput {
     # first -ProblemsShown of them. Names files and keys, never a value of a
     # record. Pure.
     param([hashtable]$Output, [int]$ProblemsShown)
-    $totals = @{ Kept = [long]0; LeftOutByEvent = [long]0; LeftOutByWindow = [long]0; Problems = [long]0 }
+    $totals = @{ Kept = [long]0; LeftOutByWindow = [long]0; Problems = [long]0 }
     foreach ($fileOutput in $Output.FileOutputs) {
-        foreach ($count in @('Kept', 'LeftOutByEvent', 'LeftOutByWindow')) { $totals[$count] += $fileOutput[$count] }
+        foreach ($count in @('Kept', 'LeftOutByWindow')) { $totals[$count] += $fileOutput[$count] }
         $totals.Problems += $fileOutput.Problems.Count
     }
     '{0}, of {1} event logs' -f $Output.OutputFile, (Format-Count $Output.FileOutputs.Count)
     'lines: {0}' -f (Format-Count $Output.Lines)
     'kept: {0}' -f (Format-Count $totals.Kept)
-    'left out by noctuary, not an event it reads: {0}' -f (Format-Count $totals.LeftOutByEvent)
-    if ($Output.NotParsed -gt 0) { 'of these, not parsed, of the form of a line parsed: {0}' -f (Format-Count $Output.NotParsed) }
     'left out by noctuary, outside the date window: {0}' -f (Format-Count $totals.LeftOutByWindow)
     'not of the form tested, or of no file given: {0}' -f (Format-Count ($totals.Problems + $Output.Unplaced.Count))
     if ($Output.TimesNotRead -gt 0) { 'kept, their time not in the form tested: {0}' -f (Format-Count $Output.TimesNotRead) }

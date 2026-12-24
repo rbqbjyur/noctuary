@@ -75,14 +75,18 @@ tool whose times are all of unknown zone.
   (the start less 12 hours, the end plus 14 hours); the analyser then
   applies the date window itself. Any other tool filter is not used:
   the tool runs without its date filter.
-- EvtxECmd is given no filter, by event or by date (added
-  2026-12-23). Measured on a preview build on Windows PowerShell 5.1,
-  one collection, two runs each: 206.5 s and 218.0 s with the
-  analyser's filter, 218.5 s and 191.5 s with EvtxECmd's own event
-  filter, the timeline the same, so neither is faster beyond the
-  runs' own spread. Every record written out is also what a log's
-  records are counted against (ADR 0009) and what the time span the
-  overview gives it rests on.
+- EvtxECmd is given the IDs of the events the analyser reads, made at
+  the run from its event table, and writes out no other record
+  (amended 2026-12-24: it was given no filter; measured on one
+  collection, neither way was faster beyond the runs' own spread, and
+  every record written out was what a log's records were counted
+  against). What can never give a row or serve one is left out at the
+  first step that can do it at no cost in time. Its filter takes an
+  event ID alone, so the analyser still tests which provider wrote a
+  record. A log's records are now checked on totals (ADR 0009), and the
+  time span the overview gives a log rests on what EvtxECmd's console
+  says of all its records, dropped ones among them. It is given no date
+  filter: records outside the date window are needed (below).
 - Of a collection's event logs, those are read that an event of the
   analyser's event table can be written to, by the knowledge base (added
   2026-12-24). A log is left out only where its file's name shows that

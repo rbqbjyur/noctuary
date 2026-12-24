@@ -182,7 +182,7 @@ A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
 | `run.log` | What ran, on what, and the outcome for each file |
 | `not-read.csv` | Files that were to be read and were not, and why |
 | `case-indicators.txt` | A copy of the case indicators, where given |
-| `native\` | The tools' own output, as they wrote it |
+| `native\` | The tools' own output, as they wrote it; of event logs, the records of the event IDs noctuary reads |
 | `filters\` | The batch file RECmd was given |
 
 The overview, opened in Timeline Explorer:
@@ -314,8 +314,9 @@ file; the ODS form does so for the timeline alone. The Tactics colour is that of
 - **A verified run** read the zip its collector's log describes. The check is
   as good as that log, and says nothing of how the collection was made. An
   extracted collection or loose files are never reported as verified.
-- **Event logs that pass** had every record they hold written out by EvtxECmd:
-  noctuary counts the records in each file itself and compares.
+- **Event logs that pass** had every record they hold read by EvtxECmd: noctuary
+  counts the records in each file itself and compares. EvtxECmd writes out those
+  of the event IDs noctuary reads and counts the rest.
 - **Hives that pass** are ones RECmd reported no damage in. A hive has no
   checksum over its keys and values, so damage RECmd does not notice is not
   seen.

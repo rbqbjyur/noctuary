@@ -55,8 +55,8 @@
     The verdict is the worse of two checks. Intake: PASS where a zip matches
     its reference hash, WARN where the input has none, the check was skipped
     or loose files were read from beside the zip, FAIL on a mismatch.
-    Processing: PASS where every record of each event log and every entry
-    counted in a ShimCache was written out, RECmd reported no damage in a
+    Processing: PASS where every record of each event log was read and every
+    entry counted in a ShimCache written out, RECmd reported no damage in a
     hive, AmcacheParser none in an Amcache hive, PECmd no error in a
     Prefetch file, whose end is there, and SrumECmd no row lost of the table
     noctuary reads of a SRUM database, and a RecentFileCache file's checksum
@@ -885,7 +885,7 @@ $TableShapes = @{
 # SrumECmd's: at c8e0cc4f, inferred.
 $ToolTable = @(
     @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs this release reads'; LastBuild = $null
-        PassCounted = 'event logs: {0}, each record they hold written out' }
+        PassCounted = 'event logs: {0}, each record they hold read' }
     @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null
         PassCounted = 'hives: {0}, RECmd reported no damage' }
     @{ Name = 'PECmd'; ProgramFile = 'PECmd.exe'; LibraryFile = 'PECmd.dll'; Reads = 'Prefetch files'; LastBuild = $null
@@ -1821,16 +1821,23 @@ $EventLogProblemsShown = 5
 # base at 1c513dcc, EvtxECmd 2026.11.0: the lines run, but the ones on a
 # hidden record, an unknown property name and the maps, inferred from its
 # code. 'Records included' is each log's own; 'Events dropped' runs on from
-# log to log under -d (run).
+# log to log under -d (run). The records found, the recovered and the two times
+# are of every record, dropped ones among them (146 logs of one collection, with
+# --inc and without).
 $EventLogConsoleLines = @(
     @{ Shows = 'no loss'; Pattern = '^[0-9]+\t\t[0-9,]+$' }
     @{ Shows = 'a log'; Pattern = '^Processing (?<path>.+)\.\.\.$' }
     @{ Shows = 'counts'; Pattern = '^Records included: (?<included>[0-9,]+) Errors: (?<errors>[0-9,]+) Events dropped: (?<dropped>[0-9,]+)$' }
+    @{ Shows = 'records found'; Pattern = '^Total event log records found: (?<records>[0-9,]+)$' }
+    @{ Shows = 'records recovered'; Pattern = '^Recovered records \(--rr\): (?<records>[0-9,]+), included above ' }
+    @{ Shows = 'a hidden record'; Pattern = '^Record #: [0-9]+ \(timestamp: .*\): Warning! A hidden record was found!' }
+    @{ Shows = 'first time'; Pattern = '^Earliest timestamp: (?:(?<day>[0-9]{4}-[0-9]{2}-[0-9]{2}) (?<time>[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{7}))?$' }
+    @{ Shows = 'last time'; Pattern = '^Latest timestamp:   (?:(?<day>[0-9]{4}-[0-9]{2}-[0-9]{2}) (?<time>[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{7}))?$' }
     @{ Shows = 'files'; Pattern = '^Processed (?<files>[0-9,]+) files? in ' }
     @{ Shows = 'no loss'; Pattern = '^(EvtxECmd version |Author: |https://|Command line: |json output will be saved to |Maps loaded: |Looking for event log files in )' }
-    @{ Shows = 'no loss'; Pattern = '^(Event log details$|Flags: |Chunk count: |Stored/Calculated CRC: |Earliest timestamp: |Latest timestamp: |Total event log records found: )' }
-    @{ Shows = 'no loss'; Pattern = '^(Recovered records \(--rr\): |Metrics \(including dropped events\)$|Event ID\tCount$)' }
-    @{ Shows = 'no loss'; Pattern = '^Record #: [0-9]+ \(timestamp: .*\): Warning! (Time just went backwards!|A hidden record was found!)' }
+    @{ Shows = 'no loss'; Pattern = '^(Event log details$|Flags: |Chunk count: |Stored/Calculated CRC: )' }
+    @{ Shows = 'no loss'; Pattern = '^(Metrics \(including dropped events\)$|Event ID\tCount$)' }
+    @{ Shows = 'no loss'; Pattern = '^Record #: [0-9]+ \(timestamp: .*\): Warning! Time just went backwards!' }
     @{ Shows = 'no loss'; Pattern = '^Record # [0-9]+ \(Event Record Id: .*\): In map for event .+ not found! Replacing with empty string' }
     @{ Shows = 'no loss'; Pattern = '^Unknown property name .+! Dropping mapping value of ' }
     @{ Shows = 'no loss'; Pattern = '^Warning: Administrator privileges not found!' }
@@ -3433,7 +3440,7 @@ $GapStatements = @(
     @{ Items = @('rv-event-providers'); Met = @()
        Statement = 'Events 39 and 40 of the MBAM/Operational log give no rows: look for them in EvtxECmd''s output in the run folder.' }
     @{ Items = @('evtxrun-faulted-outputs'); Met = @('processing not passed')
-       Statement = 'Where Processing fails for an event log, which of its records were not written out is not known: treat its rows as incomplete.' }
+       Statement = 'Where Processing fails for an event log, which of its records were not read is not known: treat its rows as incomplete.' }
     @{ Items = @('vr-cut-file-sign', 'vr-cut-file-staging'); Met = @('a cut file')
        Statement = 'A cut file is read as far as it goes: the last record of a cut event log can hold values that are not its own, and a cut hive can lack values. A cut is told only from the sizes the collector recorded.' }
     # Not shown: whether it ever happens is open, and nothing in a collection tells it. Every rebuilt file compared on a volume at rest was whole.
@@ -3470,7 +3477,7 @@ $GapStatements = @(
     @{ Items = @('evtxrun-json-unreadable-time-line'); Met = @()
        Statement = 'A record without a time is given as not determined, whichever way the tool leaves the time out.' }
     @{ Items = @('evtxrun-inc-shared-ids'); Met = @()
-       Statement = 'The event logs are written out whole and filtered afterwards, so the tool''s own filter is not used.' }
+       Statement = 'EvtxECmd is given the event IDs alone; which provider wrote a record is tested on each one it writes out.' }
     @{ Items = @('vr-release-in-collection'); Met = @()
        Statement = 'No row, host fact or check rests on which release of the collector made the collection.' }
     @{ Items = @('loose-hive-type-content'); Met = @()
@@ -4735,7 +4742,7 @@ function Get-ProcessingFailureRow {
     # Pure.
     param([hashtable]$Run)
     $follows = '^(?:not read past line 0: |the output file is missing$|console lines that give the number of event logs EvtxECmd read: 0,|' +
-        'EvtxECmd''s console does not give its counts |records it holds, not written out: )'
+        'EvtxECmd''s console does not give its counts )'
     $followsMainFile = '(?s)\Aits (?:{0}) .*: not read: its (?:{1}) was not staged\z' -f (Get-CalledPattern -SideFiles $true), (Get-CalledPattern -SideFiles $false)
     $notStarted = @(foreach ($output in $Run.EventLogOutputs) {
         if ($null -eq $output['ToolRun'] -or $output.ToolRun.Outcome -ne 'not started') { continue }

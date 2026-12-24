@@ -86,7 +86,9 @@ cannot be filled says so. The rule itself is unchanged.
     analysis, naming the zip part, as any other refusal.
 - Processing: every file read went through its tool, each tool's
   output was read, the records each event log holds were reconciled
-  against the records its tool wrote out (amended 2026-12-16, ADR 0009;
+  against those its tool read, and those against the records it wrote out
+  or dropped as of no event the analyser reads (amended 2026-12-16, ADR
+  0009; amended 2026-12-24: against those written out;
   amended 2026-12-23: it said so of every file; a hive's records are not
   counted, and its PASS says only that RECmd reported no damage; amended
   2026-12-24: the entries of a SYSTEM hive's ShimCache are, ADR 0009; a
