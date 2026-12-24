@@ -547,7 +547,8 @@ searching, not reading, so it takes no time on row heights or colour
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline
     and Accounts; `<host>_noise.ods`, sheets Noise and Accounts noise.
     Each line of Details is its own paragraph, and a tab written as
-    four spaces (amended 2026-12-12 from here):
+    four spaces, and U+FFFE and U+FFFF, which no XML file can hold, are
+    each U+FFFD (added 2026-12-23) (amended 2026-12-12 from here):
     - Cells: `Time (UTC)` and the accounts output's Start and End are
       date-time cells, written cut to five fraction digits with no
       zone, shown as `YYYY-MM-DD"T"HH:MM:SS.00000"Z"`; a "not
@@ -557,14 +558,16 @@ searching, not reading, so it takes no time on row heights or colour
     - Rows: on the Overview, Timeline and Accounts sheets, a row is as
       high as its Details' lines, wrapped at the column's width, up to
       four lines, its height written in the file; the full value is in
-      the cell. The Noise and Accounts noise sheets have one-line rows
-      and no wrap. Where a Details passes 32,767 characters, which
+      the cell. A sort in Calc leaves the heights at their places in the
+      sheet (added 2026-12-23). The Noise and Accounts noise sheets have
+      one-line rows and no wrap. Where a Details passes 32,767 characters, which
       Calc does not show whole, the overview counts such rows and the
       run log lists each by its time and Source.
     - A sheet whose rows pass Calc's 1,048,576, header included, goes
       on in further sheets in the same workbook (`Timeline (2)`,
       `Noise (2)`), in order, each with the header; the run log and
-      the overview name each.
+      the overview name each, and the console too (the console added
+      2026-12-23).
     - Every sheet opens with its header row frozen and filter buttons
       on it; columns have fixed widths, Descriptor and Details the
       widest; the cells' language is none, so no spell check marks
@@ -574,6 +577,10 @@ searching, not reading, so it takes no time on row heights or colour
     - The workbook's metadata names the analyser and its version, the
       creation time in UTC and a title naming the host and the
       workbook, and no person or account.
+    - While the run works, the run folder holds each sheet's rows in a
+      file ending in `.ods-part`. The workbooks are put together from
+      them after the overview, and they are then removed (added
+      2026-12-23).
 - **Names.** The run folder is `noctuary_<yyyyMMddTHHmmss>Z` in the
   output parent. The outputs are `<host>_timeline`, `<host>_noise`,
   `<host>_accounts`, `<host>_accounts-noise` and `<host>_overview`, the
@@ -761,9 +768,10 @@ searching, not reading, so it takes no time on row heights or colour
     outputs have none. A CSV opened without the plugin has no colour,
     and the analyser ships no global rules.
   - In ODS the Timeline sheet carries the same colours as
-    standard ODF conditional styles, with fixed cell fills where Calc
-    does not apply them; the Overview and Accounts sheets and the
-    noise workbook have none (amended 2026-12-12).
+    standard ODF conditional styles, which Calc applies; the Overview and
+    Accounts sheets and the noise workbook have none (amended
+    2026-12-12; 2026-12-23: fixed cell fills were to stand in where Calc did
+    not apply the styles).
   - The CSV, the JSON Lines form, the run log and the overview carry no
     colour. The README gives the legend: each colour, its word and its
     RGB value. The colours themselves are not contract.
@@ -796,7 +804,9 @@ searching, not reading, so it takes no time on row heights or colour
   the sheet, the rest held in the cell; a time shows to ten
   microseconds, the CSV and JSON Lines forms keeping all seven digits;
   an output past Calc's row limit is read across further sheets, which
-  a sort or filter covers one at a time (amended 2026-12-12).
+  a sort or filter covers one at a time (amended 2026-12-12). A filter's
+  list shows a time without its fraction and `Z`, and a time not known to
+  be UTC, being text, sorts after all others (added 2026-12-23).
 - Calc's import, with the character set left at Automatic, misread the
   CSV's UTF-8 in the project's test, so UTF-8 is to be chosen in its
   import dialog, and cells imported as text; the README says so.

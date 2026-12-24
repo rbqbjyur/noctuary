@@ -45,7 +45,8 @@
     windows allow it, tested against the indicators and rated. Rows a noise
     rule names go to the noise file. The run folder then holds the timeline,
     the noise file, the accounts output, its noise file and the overview, as
-    CSV, as JSON Lines or as both.
+    CSV, as JSON Lines and as two ODS workbooks for LibreOffice Calc, the
+    noise files in the second; one of these forms, or several.
 
     The verdict is the worse of two checks. Intake: PASS where a zip matches
     its reference hash, WARN where the input has none, the check was skipped
@@ -57,9 +58,9 @@
     check that is no PASS. The console and run.log end with the same Warnings
     and result.
 
-    A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
-    asks for the input (a path, in double quotes or not) and the date
-    window, and asks again after an answer it does not accept. An input
+    A prompted run is one given no parameter bar -Ods, -JsonLines and
+    -NoCsv. It asks for the input (a path, in double quotes or not) and the
+    date window, and asks again after an answer it does not accept. An input
     refused for where it is or what it holds ends the run and is not asked
     for again. Later it asks only where a tool the input needs is missing
     (a folder to look in, stop, or go on without it: its files are not
@@ -85,9 +86,9 @@
     Every value is taken as text and checked by the script. A refusal
     declines the run before any analysis and exits 3 (STOPPED), naming
     what was refused; nothing is written:
-      - an argument noctuary does not take (-Ods and -LineMode among them
-        in this release), or a second bare argument;
-      - -NoCsv without -JsonLines (no output format left);
+      - an argument noctuary does not take (-LineMode among them in this
+        release), or a second bare argument;
+      - -NoCsv without -Ods or -JsonLines (no output format left);
       - -StartUtc or -EndUtc not in an accepted form, or an end before the
         start; -IndexLimit not a whole number of at least 100000;
         -ToolsFolder naming no folder; -WithoutTool naming a tool noctuary
@@ -186,10 +187,14 @@
     A case indicator file: UTF-8, one literal value per line (a file name,
     an address, an account; no file hashes), blank lines and lines starting
     with # skipped. Never prompted for.
+.PARAMETER Ods
+    Also write the outputs as two workbooks for LibreOffice Calc:
+    <host>_noctuary.ods (overview, timeline, accounts) and <host>_noise.ods.
+    An output with more rows than Calc opens goes on in further sheets.
 .PARAMETER JsonLines
     Also write the outputs in the JSON Lines form.
 .PARAMETER NoCsv
-    Write no CSV; refused unless -JsonLines is given.
+    Write no CSV; refused unless -Ods or -JsonLines is given.
 .PARAMETER WithoutTool
     Go on without the named missing tools, comma-separated in one quoted
     value ('RECmd,EvtxECmd'): their files are not read, and processing is
@@ -225,6 +230,7 @@ param(
     [string]$ToolsFolder,
     [string]$IndexLimit,
     [string]$IndicatorPath,
+    [switch]$Ods,
     [switch]$JsonLines,
     [switch]$NoCsv,
     [string]$WithoutTool,
@@ -748,6 +754,25 @@ $TableShapes = @{
         Fields = @{ LogonType = 'string'; Words = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
 
+    # The ODS form's (functions\Ods.ps1)
+    OdsWorkbooks = @{
+        Form   = 'rows'
+        Fields = @{ Output = 'string'; Title = 'string' }
+    }
+    OdsSheets = @{
+        Form   = 'rows'
+        Fields = @{ Output = 'string'; Workbook = 'string'; Name = 'string'; Styled = 'boolean' }
+    }
+    OdsRowHeights = @{ Form = 'strings' }
+    OdsColumnForms = @{
+        Form   = 'rows'
+        Fields = @{ Outputs = 'string-list'; Name = 'string'; Width = 'integer'; Kind = 'one of: text, time, count, details' }
+    }
+    OdsFills = @{
+        Form   = 'rows'
+        Fields = @{ Column = 'string'; Start = 'string'; Fill = 'string' }
+    }
+
     # Stage 3: 5-overview
     OverviewColumns = @{ Form = 'strings' }
     GapConditionWords = @{ Form = 'strings' }
@@ -850,6 +875,7 @@ $CommandLineParameters = @(
     @{ Name = 'ToolsFolder'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-tools' }
     @{ Name = 'IndexLimit'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-intake-forms' }
     @{ Name = 'IndicatorPath'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-command-line' }
+    @{ Name = 'Ods'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'other-format'; CheckedBy = '1-command-line' }
     @{ Name = 'JsonLines'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'other-format'; CheckedBy = '1-command-line' }
     @{ Name = 'NoCsv'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'no-csv'; CheckedBy = '1-command-line' }
     @{ Name = 'WithoutTool'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-tools' }
@@ -3369,6 +3395,11 @@ function New-RunState {
         # Stage 3: 5-csv/one-walk
         Outputs       = @()         # each output file (New-OutputFile), added by its writer (+=) before the file is opened
 
+        # The ODS form
+        DetailsCalcCuts = @()       # with -Ods, each row of the timeline and the noise file whose
+                                    # Details Calc shows only the start of: its time and Source
+        OutputsSplitOverSheets = @() # with -Ods, a line for each output with more rows than Calc opens on a sheet
+
         # Stage 3: 5-jsonlines (none)
 
         # Stage 3: 4-accounts
@@ -4523,7 +4554,8 @@ function Set-InterruptedExitCode {
 
 function Write-ConsoleCount {
     # The run's counts on the console, just before the result block, in every
-    # mode (ADR 0003), all six levels always. Called where the run did not
+    # mode (ADR 0003), all six levels always, and each output that goes on in
+    # further sheets of its workbook. Called where the run did not
     # stop; nothing where its later steps did not run (RowCounts $null).
     param([hashtable]$Run)
     $counts = $Run.RowCounts
@@ -4532,6 +4564,9 @@ function Write-ConsoleCount {
     Write-ConsoleLine ('Timeline'.PadRight(15) + (Format-Count $counts['Rows']) + ' rows; with an indicator match: ' + (Format-Count $counts['WithMatch']))
     foreach ($line in (Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels)) { Write-ConsoleLine $line }
     Write-ConsoleLine ('Noise file'.PadRight(15) + (Format-Count $counts['Dropped']) + ' rows')
+    foreach ($split in $Run.OutputsSplitOverSheets) {
+        foreach ($line in (Split-ConsoleText -First '  ' -Next '    ' -Text ('INFO: ' + $split))) { Write-ConsoleStatusLine $line }
+    }
 }
 
 function Remove-WorkingFolder {
@@ -4764,6 +4799,7 @@ try {
 
     # Stage 3: 5-overview
     Invoke-RunStep 'writing the overview' { Invoke-OverviewOutput -Run $Run }
+    Invoke-RunStep 'writing the workbooks' { Invoke-WorkbookOutput -Run $Run }
 
     Invoke-RunStep 'ending the run' -EndsRun { $Run.ExitCode = Complete-Run -Run $Run }
 } catch {
