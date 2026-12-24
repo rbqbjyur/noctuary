@@ -9,31 +9,51 @@ function New-OutputFile {
     # One of the analyser's output files, for $Run.Outputs: its name, its full
     # path, its form, whether it takes the rows a noise rule dropped or the
     # others, its columns, and the rows written, which its writer counts.
+    # Forms: 'csv'; 'jsonl', JSON Lines; 'ods', a workbook; 'ods-part', the
+    # rows of a workbook's sheet until it is put together (Add-OdsSheet).
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$Name, [string]$Path, [ValidateSet('csv', 'jsonl')][string]$Form, [bool]$Noise, [string[]]$Columns)
+    param([string]$Name, [string]$Path, [ValidateSet('csv', 'jsonl', 'ods', 'ods-part')][string]$Form, [bool]$Noise, [string[]]$Columns)
     return @{ Name = $Name; Path = $Path; Form = $Form; Noise = $Noise; Columns = $Columns; Rows = 0 }
 }
 
 # Stage 3: 5-csv/one-walk
 
+function Get-AskedForm {
+    # The forms the outputs' rows are written in: CSV unless -NoCsv, the
+    # workbooks' part files with -Ods, JSON Lines with -JsonLines. JSON Lines
+    # last: the overview has more lines in it than in the others
+    # (Invoke-OverviewOutput). Pure.
+    param([hashtable]$Arguments)
+    if (-not $Arguments.ContainsKey('NoCsv')) { 'csv' }
+    if ($Arguments.ContainsKey('Ods')) { 'ods-part' }
+    if ($Arguments.ContainsKey('JsonLines')) { 'jsonl' }
+}
+
+function New-RunOutputFile {
+    # The file of an output in that form, in the run folder (New-OutputFile).
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$Run, [string]$HostName, [string]$Output, [string]$Form, [bool]$Noise, [string[]]$Columns)
+    $name = Get-OutputFileName -HostName $HostName -Output $Output -Extension $Form
+    $file = New-OutputFile -Name $name -Path (Join-Path $Run.Folder $name) -Form $Form -Noise $Noise -Columns $Columns
+    if ($Form -ceq 'ods-part') { Add-OdsSheet -File $file -Output $Output -HostName $HostName }
+    return $file
+}
+
 function Get-RowOutputFile {
-    # The files one walk of rows writes (New-OutputFile), in each form asked
-    # for that the step can write (-Forms): CSV unless -NoCsv, JSON Lines with
-    # -JsonLines; of each the output's file, of the rows not dropped, and its
-    # noise file, of the dropped ones. Each is added to $Run.Outputs here,
-    # before any is opened, so that a run that stops finds it.
+    # The files one walk of rows writes, in each form asked for (Get-AskedForm)
+    # that the step can write (-Forms); of each the output's file, of the rows
+    # not dropped, and its noise file, of the dropped ones. Each is added to
+    # $Run.Outputs here, before any is opened, so that a run that stops finds
+    # it.
     param([hashtable]$Run, [string]$Output, [string]$NoiseOutput, [string[]]$Columns, [string[]]$NoiseColumns, [string[]]$Forms)
-    $asked = @()
-    if (-not $Run.Arguments.ContainsKey('NoCsv')) { $asked += 'csv' }
-    if ($Run.Arguments.ContainsKey('JsonLines')) { $asked += 'jsonl' }
     $files = [System.Collections.Generic.List[object]]::new()
-    foreach ($form in $asked) {
+    foreach ($form in (Get-AskedForm -Arguments $Run.Arguments)) {
         if ($Forms -cnotcontains $form) { continue }
         foreach ($noise in $false, $true) {
             if ($noise) { $outputName = $NoiseOutput; $header = $NoiseColumns } else { $outputName = $Output; $header = $Columns }
-            $name = Get-OutputFileName -HostName $Run.HostFacts['Name'] -Output $outputName -Extension $form
-            $file = New-OutputFile -Name $name -Path (Join-Path $Run.Folder $name) -Form $form -Noise $noise -Columns $header
+            $file = New-RunOutputFile -Run $Run -HostName $Run.HostFacts['Name'] -Output $outputName -Form $form -Noise $noise -Columns $header
             $Run.Outputs += $file
             $files.Add($file)
         }
@@ -47,8 +67,8 @@ function Write-RowOutput {
     # JSON Lines holds otherwise than the cell, or $null }; they go to every
     # file of -Files whose Noise is whether the row's DroppedBy is not ''. A
     # noise file's cells have DroppedBy before the last one, Source. CSV is
-    # CR LF with a header, JSON Lines LF with none; both UTF-8 without BOM. A
-    # file already there is never written over. Each file's Rows counts its
+    # CR LF with a header, JSON Lines and a workbook's part file LF with none;
+    # all UTF-8 without BOM. A file already there is never written over. Each file's Rows counts its
     # rows. All files are closed, or all those made are removed: a part of an
     # output would read as a whole one (ADR 0011). -ToParts sees this
     # function's variables: its own must not take the same names.
@@ -86,6 +106,9 @@ function Write-RowOutput {
                 if ($file['Noise'] -ne $noise) { continue }
                 if ($file['Form'] -ceq 'csv') {
                     $open['Writer'].WriteLine((Format-CsvLine -Cells $cells))
+                } elseif ($file['Form'] -ceq 'ods-part') {
+                    # The helper itself: a function call a row would cost more than the row.
+                    $open['Writer'].WriteLine($file['RowText'].Of($cells))
                 } else {
                     $object = ConvertTo-CellObject -Columns $file['Columns'] -Cells $cells -Exact $parts['Exact']
                     $open['Writer'].WriteLine((ConvertTo-JsonText -Value $object))
@@ -302,9 +325,10 @@ function Invoke-TimelineOutput {
     # <host>_noise, in the run folder, in each form asked for, every file named
     # with its rows in the run log. The outputs are not hashed (ADR 0009).
     param([hashtable]$Run)
-    $files = Get-RowOutputFile -Run $Run -Output 'timeline' -NoiseOutput 'noise' -Columns $TimelineColumns -NoiseColumns $NoiseColumns -Forms 'csv', 'jsonl'
+    $files = Get-RowOutputFile -Run $Run -Output 'timeline' -NoiseOutput 'noise' -Columns $TimelineColumns -NoiseColumns $NoiseColumns -Forms 'csv', 'ods-part', 'jsonl'
     if ($files.Count -eq 0) { return }
     $withExact = $Run.Arguments.ContainsKey('JsonLines')
+    $withOds = $Run.Arguments.ContainsKey('Ods')
     $piecesByAction = Group-TableRow -Rows (Join-OwnTableRow -Held $DescriptorPieces -Own $OwnDescriptorPieces -Order 'Piece') -Field 'Action'
     $kindsByName = Group-TableRow -Rows $ActionKinds -Field 'Name'
     $ownDetails = @($OwnDetailFields; Get-OwnDetailRow -Order $OwnDetailOrder)
@@ -353,6 +377,10 @@ function Invoke-TimelineOutput {
             $details = Get-WrittenDetail -Row $row -Tables $detailTables -HostFacts $Run.HostFacts
             $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $details -Source $source -HostFacts $Run.HostFacts
         }
+        # A tab is four characters there: a shorter cell cannot pass the limit.
+        if ($withOds -and 4 * $cells[8].Length -gt $OdsShownCharacters -and (Get-OdsTextLength -Text $cells[8]) -gt $OdsShownCharacters) {
+            $Run.DetailsCalcCuts += $cells[0] + '  ' + $source
+        }
         $exact = $null
         if ($withExact) {
             # A call saved on nearly every row: one entry is the cell itself.
@@ -371,5 +399,10 @@ function Invoke-TimelineOutput {
         foreach ($file in $files) { if ($file['Noise'] -eq $kind.Noise) { $lines += $file['Name']; $rows = $file['Rows'] } }
         $lines += 'rows: ' + (Format-Count $rows)
         Add-RunLogField -Run $Run -Label $kind.Label -Value ($lines -join "`n")
+    }
+    if ($Run.DetailsCalcCuts.Count -gt 0) {
+        $lines = @('rows whose Details passes {0} characters, by time and source;' -f (Format-Count $OdsShownCharacters)) +
+            'Calc shows the start of such a cell, which holds it whole:' + $Run.DetailsCalcCuts
+        Add-RunLogField -Run $Run -Label 'Long Details' -Value ($lines -join "`n")
     }
 }

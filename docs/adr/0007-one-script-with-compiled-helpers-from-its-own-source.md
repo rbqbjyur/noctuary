@@ -171,8 +171,10 @@ Windows 11 with Windows PowerShell 5.1:
   tests ready 11 s to 12 s; the helper's own time there is not measured
   yet (added 2026-12-22). The text of the JSON Lines form is another: it
   took about a third of the time a row took to write, measured in
-  PowerShell 7 alone (added 2026-12-22). Reading the tools' JSON output
-  stays in
+  PowerShell 7 alone (added 2026-12-22). The text of an ODS sheet's row is
+  a third: about 0.30 ms a row in PowerShell and 0.03 ms compiled, on
+  Windows 11 with Windows PowerShell 5.1, and one real timeline has
+  180,246 rows (added 2026-12-23). Reading the tools' JSON output stays in
   PowerShell: a compiled reader that parses every line was 12.6 %
   faster (table above); one that filters lines before parsing them
   has not been measured.
