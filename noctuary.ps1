@@ -443,11 +443,15 @@ $TableShapes = @{
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
+    OtherRecordKinds = @{
+        Form   = 'rows'
+        Fields = @{ Name = 'string'; Tool = 'string'; Table = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
     RecordKindTests = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Test = 'one of: equals, in, not-in, starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
+            Test = 'one of: equals, in, not-in, starts-with, not-starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
             Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -493,10 +497,10 @@ $TableShapes = @{
             LeftKind = 'string'; LeftField = 'string'; LeftTime = 'string'
             RightKind = 'string'; RightField = 'string'; RightTime = 'string'
             Basis = 'one of: identifier, time, shared values'; Identifier = 'string'
-            Compare = 'one of: equal, none, number, account name'
+            Compare = 'one of: equal, none, number, account name, program path'
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every'
             BeforeLeftField = 'string'; NotAcross = 'string'
-            WindowSeconds = 'integer'; SameBoot = 'boolean'; BothWays = 'boolean'; Candidate = 'boolean'
+            WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'; BothWays = 'boolean'; Candidate = 'boolean'
             ShownOn = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -2531,10 +2535,12 @@ $FieldLabels = @(
         'LocalSessionManager 21', 'LocalSessionManager 22', 'LocalSessionManager 41'
     ) }
     @{ Label = 'Session account'; Field = 'EventXML/User'; RecordKinds = @('LocalSessionManager 24', 'LocalSessionManager 25') }
+    @{ Label = 'Program name'; Field = 'ExecutableName'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Status code'; Field = 'FailureId'; RecordKinds = @('Security 4693') }
     @{ Label = 'Failure reason'; Field = 'FailureReason'; RecordKinds = @('WLAN-AutoConfig 8002') }
     @{ Label = 'Status code'; Field = 'FailureReason'; RecordKinds = @('Security 4692', 'Security 4694', 'Security 4695') }
     @{ Label = 'Protection feature'; Field = 'Feature Name'; RecordKinds = @('Defender 3002', 'Defender 5004') }
+    @{ Label = 'Program path'; Field = 'FullPath'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Access mask'; Field = 'GrantedAccess'; RecordKinds = @('Sysmon 10') }
     @{ Label = 'Handle ID'; Field = 'HandleId'; RecordKinds = @('Security 4660') }
     @{ Label = 'Hardware IDs'; Field = 'HardwareIds'; RecordKinds = @('Security 6422', 'Security 6423') }
@@ -2795,6 +2801,7 @@ $FieldLabels = @(
     @{ Label = 'Runspace ID'; Field = 'RunspaceId'; RecordKinds = @(
         'PowerShell 4105', 'PowerShell 4106', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
+    @{ Label = 'Run time'; Field = 'RunTime'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Group SAM name'; Field = 'SamAccountName'; RecordKinds = @(
         'Security 4727', 'Security 4731', 'Security 4744', 'Security 4749', 'Security 4754', 'Security 4759'
     ) }
@@ -2843,6 +2850,7 @@ $FieldLabels = @(
         'Security 5140', 'Security 5142', 'Security 5143', 'Security 5144', 'Security 5145'
     ) }
     @{ Label = 'WinRM shell ID'; Field = 'shellId'; RecordKinds = @('WinRM 91') }
+    @{ Label = 'Runs as SID'; Field = 'SID'; RecordKinds = @('BAM value') }
     @{ Label = 'Group SID history'; Field = 'SidHistory'; RecordKinds = @(
         'Security 4735', 'Security 4737', 'Security 4745', 'Security 4750', 'Security 4755', 'Security 4760'
     ) }
@@ -3089,6 +3097,8 @@ $FieldLabels = @(
     @{ Label = 'Destination host'; Field = 'Value'; RecordKinds = @('RDPClient 1024') }
     @{ Label = 'Disconnect reason code'; Field = 'Value'; RecordKinds = @('RDPClient 1026') }
     @{ Label = 'Setting concerned'; Field = 'Value'; RecordKinds = @('Defender 5013') }
+    @{ Label = 'BAM time'; Field = 'ValueData'; RecordKinds = @('BAM value') }
+    @{ Label = 'Program'; Field = 'ValueName'; RecordKinds = @('BAM value') }
     @{ Label = 'Hardware IDs'; Field = 'VendorIds'; RecordKinds = @('Security 6416') }
     @{ Label = 'Sysmon version'; Field = 'Version'; RecordKinds = @('Sysmon 4') }
     @{ Label = 'Product version'; Field = 'Version'; RecordKinds = @('MsiInstaller 1033') }

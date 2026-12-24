@@ -1357,7 +1357,7 @@ $VelociraptorCollectionRoot = @(
 #endregion KNOWLEDGE
 
 #region KNOWLEDGE: rows and joins
-# The tables that turn event records into rows (ADR 0012), from the artefact
+# The tables that turn records into rows (ADR 0012), from the artefact
 # knowledge base at $KnowledgePointInTime, in the same literal subset as
 # KNOWLEDGE. A region of its own, outside the snapshot check, since one
 # answer can fill several rows: the tables' script writes it whole and is
@@ -1810,10 +1810,20 @@ $RecordKinds = @(
     @{ Name = 'Windows PowerShell 800'; Provider = 'PowerShell'; EventId = 800; FieldsHeld = $false; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
 )
 
-# $RecordKindTests: the tests a narrower kind of record adds, all of a kind's
-# holding together. A field the record left out fails every test. Values is
-# empty for the four address tests and holds what the others compare with:
-# exactly, or where AnyCase is $true with a capital and its small letter alike.
+# $OtherRecordKinds: the kinds of record a run reads that are no event's: the
+# tool whose output holds them and which of its tables, '' where it writes one
+# alone. One has no narrower kind: its tests in $RecordKindTests are what
+# makes a record of that table one of the kind.
+$OtherRecordKinds = @(
+    @{ Name = 'BAM value'; Tool = 'RECmd'; Table = 'BAM'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
+    @{ Name = 'Prefetch run'; Tool = 'PECmd'; Table = ''; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
+)
+
+# $RecordKindTests: the tests a narrower kind of record adds, or one that is
+# no event's rests on, all of a kind's holding together. A field the record
+# left out fails every test. Values is empty for the four address tests and
+# holds what the others compare with: exactly, or where AnyCase is $true with a
+# capital and its small letter alike.
 $RecordKindTests = @(
     @{ RecordKind = 'Kernel-Boot 27 where BootType is 1'; Field = 'BootType'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Kernel-Boot 27 where BootType is 2'; Field = 'BootType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -1983,6 +1993,8 @@ $RecordKindTests = @(
     @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Field = 'AddServiceID/AddServiceStatus'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with ActiveScriptEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('ActiveScriptEventConsumer'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with CommandLineEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('CommandLineEventConsumer'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Prefetch run'; Field = 'ExecutableName'; Test = 'not-in'; Values = @('NTOSBOOT'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Prefetch run'; Field = 'ExecutableName'; Test = 'not-starts-with'; Values = @('Op-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
 )
 
 # $EventLogs: every event log one of $RecordKinds can be written to, the
@@ -2019,7 +2031,7 @@ $EventLogs = @(
 # UTC on, a row a verdict: 'shown' by evidence of that release,
 # 'interpolated' or 'extrapolated' from others', 'not held' (no releases)
 # where its zone is not. On a release no row of the field names, the time is
-# of unknown zone. RecordKind: the event's own kind, never a narrower one;
+# of unknown zone. RecordKind: the record's own kind, never a narrower one;
 # '' for TimeCreated alone, whose rows hold for every record.
 $TimeFields = @(
     @{ RecordKind = ''; Field = 'TimeCreated'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1803', 'Windows 10 20H2', 'Windows 11 26H1', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
@@ -2101,6 +2113,11 @@ $TimeFields = @(
     @{ RecordKind = 'Sysmon 22'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Sysmon 23'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'Sysmon 26'; Field = 'UtcTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'documented'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'BAM value'; Field = 'ValueData'; Verdict = 'shown'; Releases = @('Windows 10 21H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'BAM value'; Field = 'ValueData'; Verdict = 'extrapolated'; Releases = @('Windows 10 22H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1809', 'Windows 10 1903', 'Windows 11 24H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'interpolated'; Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
+    @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
 )
 
 # $IdentifierValues: the values of an identifier that tie nothing, since they
@@ -2659,11 +2676,15 @@ $ActionTraces = @(
     # Needs: Sysmon is installed, and its configuration's ProcessCreate filter (its onmatch include or exclude
     # rules) passes the record.
     @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Part = 'foundational'; Side = 'local'; TimeField = 'UtcTime'; SeedPlace = 2; OwnTimePlace = 2; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # Needs: application launch prefetching enabled (EnablePrefetcher 1 or 3).
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; Part = 'foundational'; Side = 'local'; TimeField = 'RunTime'; SeedPlace = 3; OwnTimePlace = 3; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'process created'; RecordKind = 'BAM value'; Part = 'complementary'; Side = 'local'; TimeField = 'ValueData'; SeedPlace = 4; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: Audit Process Termination is enabled for Success.
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Sysmon is installed, and its configuration's ProcessTerminate filter (its onmatch include or
     # exclude rules) passes the record.
     @{ Action = 'process exited'; RecordKind = 'Sysmon 5'; Part = 'foundational'; Side = 'local'; TimeField = 'UtcTime'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'process exited'; RecordKind = 'BAM value'; Part = 'complementary'; Side = 'local'; TimeField = 'ValueData'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: Sysmon is installed with a configuration that logs NetworkConnect (off by default), and its
     # NetworkConnect filter passes the record.
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
@@ -2676,6 +2697,7 @@ $ActionTraces = @(
     # Needs: The audit policy subcategory Audit Filtering Platform Connection is audited for success
     # (Microsoft lists the event as 5154(S)).
     @{ Action = 'process permitted to listen'; RecordKind = 'Security 5154'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'program running'; RecordKind = 'BAM value'; Part = 'foundational'; Side = 'local'; TimeField = 'ValueData'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'quarantine restore failed'; RecordKind = 'Defender 1010'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Sysmon is installed, and its configuration's RawAccessRead filter (its onmatch include or exclude
     # rules) passes the record.
@@ -2990,625 +3012,677 @@ $ActionTraces = @(
 # the left record the right one's time must be strictly before, '' for none.
 # NotAcross: a kind of action that cuts the tie where it lies between, '' for
 # none. WindowSeconds: the furthest apart the two may be, both ends in; -1, no
-# limit, for an identifier alone. SameBoot: only inside one boot. BothWays:
-# ties only where it holds with the sides swapped too. Candidate: the
-# identifier is not known to be unique. ShownOn: the releases the tie was
-# shown on, @() where no caveat is due.
+# limit, for an identifier alone. SameBoot: only inside one boot. SameAccount:
+# @(), or where the two must not name two accounts the process ran as, four
+# names: the left record's kind and field that give its SID, then the right
+# one's; a record that is not of that kind names none. BothWays: ties only
+# where it holds with the sides swapped too. Candidate: the identifier is not
+# known to be unique. ShownOn: the releases the tie was shown on, @() where no
+# caveat is due.
 $JoinRules = @(
     # Usually, never always.
     @{ Name = 'console session switched away from, Security 4779 where SessionName is Console and LocalSessionManager 40 by time'; Action = 'console session switched away from'
        LeftKind = 'Security 4779 where SessionName is Console'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 40'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'console session switched away from, Security 4779 where SessionName is Console and LocalSessionManager 39 by time'; Action = 'console session switched away from'
        LeftKind = 'Security 4779 where SessionName is Console'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 39'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'console session switched away from, Security 4779 where SessionName is Console and LocalSessionManager 24 by AccountName'; Action = 'console session switched away from'
        LeftKind = 'Security 4779 where SessionName is Console'; LeftField = 'AccountName'; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 24'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'console session switched away from, Security 4779 where SessionName is Console and Security 4800 by LogonID'; Action = 'console session switched away from'
        LeftKind = 'Security 4779 where SessionName is Console'; LeftField = 'LogonID'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4800'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'console session switched back to, Security 4778 where SessionName is Console and Security 4624 type 2 by AccountName'; Action = 'console session switched back to'
        LeftKind = 'Security 4778 where SessionName is Console'; LeftField = 'AccountName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 2'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'console session switched back to, Security 4778 where SessionName is Console and LocalSessionManager 25 by AccountName'; Action = 'console session switched back to'
        LeftKind = 'Security 4778 where SessionName is Console'; LeftField = 'AccountName'; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 25'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'console session switched back to, Security 4624 type 2 and Security 4624 type 2 by TargetLinkedLogonId'; Action = 'console session switched back to'
        LeftKind = 'Security 4624 type 2'; LeftField = 'TargetLinkedLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 2'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'driver service installed, Security 4697 where ServiceType is 0x1, 0x2 or 0x8 and System 7045 where ServiceType is kernel mode driver by ServiceFileName'; Action = 'driver service installed'
        LeftKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; LeftField = 'ServiceFileName'; LeftTime = 'TimeCreated'
        RightKind = 'System 7045 where ServiceType is kernel mode driver'; RightField = 'ImagePath'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'event log service stopped, EventLog 6006 and Security 1100 by time'; Action = 'event log service stopped'
        LeftKind = 'EventLog 6006'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Security 1100'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host entered hibernation, Kernel-Power 42 where EffectiveState is 5 and TargetState is 5 and Security 4800 by time'; Action = 'host entered hibernation'
        LeftKind = 'Kernel-Power 42 where EffectiveState is 5 and TargetState is 5'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Security 4800'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host entered sleep, Kernel-Power 42 where TargetState is 2, 3 or 4 and Security 4800 by time'; Action = 'host entered sleep'
        LeftKind = 'Kernel-Power 42 where TargetState is 2, 3 or 4'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Security 4800'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from hibernation, Kernel-General 1 where Reason is 2 and Power-Troubleshooter 1 where TargetState is 5 by time'; Action = 'host resumed from hibernation'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Power-Troubleshooter 1 where TargetState is 5'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from hibernation, Power-Troubleshooter 1 where TargetState is 5 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 5 by time'; Action = 'host resumed from hibernation'
        LeftKind = 'Power-Troubleshooter 1 where TargetState is 5'; LeftField = ''; LeftTime = 'SleepTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false
+       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from hibernation, Kernel-General 1 where Reason is 2 and Kernel-Boot 27 where BootType is 2 by time'; Action = 'host resumed from hibernation'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from hibernation, Kernel-General 1 where Reason is 2 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 5 by time'; Action = 'host resumed from hibernation'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'OldTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from hibernation, Power-Troubleshooter 1 where TargetState is 5 and Kernel-Boot 27 where BootType is 2 by time'; Action = 'host resumed from hibernation'
        LeftKind = 'Power-Troubleshooter 1 where TargetState is 5'; LeftField = ''; LeftTime = 'WakeTime'
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from sleep, Kernel-General 1 where Reason is 2 and Kernel-Power 107 where TargetState is 2, 3 or 4 by time'; Action = 'host resumed from sleep'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'OldTime'
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from sleep, Power-Troubleshooter 1 where TargetState is 2, 3 or 4 and Kernel-Power 107 where TargetState is 2, 3 or 4 by time'; Action = 'host resumed from sleep'
        LeftKind = 'Power-Troubleshooter 1 where TargetState is 2, 3 or 4'; LeftField = ''; LeftTime = 'SleepTime'
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false
+       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host resumed from sleep, Kernel-General 1 where Reason is 2 and Power-Troubleshooter 1 where TargetState is 2, 3 or 4 by time'; Action = 'host resumed from sleep'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Power-Troubleshooter 1 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started from fast startup, Power-Troubleshooter 1 where TargetState is 6 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 6 by time'; Action = 'host started from fast startup'
        LeftKind = 'Power-Troubleshooter 1 where TargetState is 6'; LeftField = ''; LeftTime = 'SleepTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false
+       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started from fast startup, Power-Troubleshooter 1 where TargetState is 6 and Kernel-Boot 27 where BootType is 1 by time'; Action = 'host started from fast startup'
        LeftKind = 'Power-Troubleshooter 1 where TargetState is 6'; LeftField = ''; LeftTime = 'WakeTime'
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started from fast startup, Kernel-General 1 where Reason is 2 and Kernel-Boot 27 where BootType is 1 by time'; Action = 'host started from fast startup'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started from fast startup, Kernel-General 1 where Reason is 2 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 6 by time'; Action = 'host started from fast startup'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'OldTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started from fast startup, Kernel-General 1 where Reason is 2 and Power-Troubleshooter 1 where TargetState is 6 by time'; Action = 'host started from fast startup'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Power-Troubleshooter 1 where TargetState is 6'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Kernel-General 1 where Reason is 2 and Kernel-Power 107 where TargetState is 2, 3 or 4 by time'; Action = 'host started running'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'OldTime'
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Kernel-General 1 where Reason is 2 and Kernel-Boot 27 where BootType is 1 by time'; Action = 'host started running'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Kernel-General 1 where Reason is 2 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 5 by time'; Action = 'host started running'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'OldTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Power-Troubleshooter 1 and Kernel-Boot 27 where BootType is 1 by time'; Action = 'host started running'
        LeftKind = 'Power-Troubleshooter 1'; LeftField = ''; LeftTime = 'WakeTime'
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Kernel-General 1 where Reason is 2 and Power-Troubleshooter 1 by time'; Action = 'host started running'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Power-Troubleshooter 1'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Power-Troubleshooter 1 and Kernel-Power 107 where TargetState is 2, 3 or 4 by time'; Action = 'host started running'
        LeftKind = 'Power-Troubleshooter 1'; LeftField = ''; LeftTime = 'SleepTime'
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false
+       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Power-Troubleshooter 1 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 6 by time'; Action = 'host started running'
        LeftKind = 'Power-Troubleshooter 1'; LeftField = ''; LeftTime = 'SleepTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false
+       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Kernel-General 1 where Reason is 2 and Kernel-Boot 27 where BootType is 2 by time'; Action = 'host started running'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Power-Troubleshooter 1 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 5 by time'; Action = 'host started running'
        LeftKind = 'Power-Troubleshooter 1'; LeftField = ''; LeftTime = 'SleepTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false
+       BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Power-Troubleshooter 1 and Kernel-Boot 27 where BootType is 2 by time'; Action = 'host started running'
        LeftKind = 'Power-Troubleshooter 1'; LeftField = ''; LeftTime = 'WakeTime'
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host started running, Kernel-General 1 where Reason is 2 and Kernel-Power 107 where EffectiveState is 5 and TargetState is 6 by time'; Action = 'host started running'
        LeftKind = 'Kernel-General 1 where Reason is 2'; LeftField = ''; LeftTime = 'OldTime'
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host stopped running, EventLog 6006 and Kernel-General 13 by time'; Action = 'host stopped running'
        LeftKind = 'EventLog 6006'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-General 13'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'host started running'; WindowSeconds = 60; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = 'host started running'; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'host stopped running, EventLog 6008 and Kernel-Power 41 by time'; Action = 'host stopped running'
        LeftKind = 'EventLog 6008'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-Power 41'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'logoff, Security 4647 and Security 4634 by TargetLogonId'; Action = 'logoff'
        LeftKind = 'Security 4647'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4634'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'logon, Security 4964 and Security 4624 by TargetLogonId'; Action = 'logon'
        LeftKind = 'Security 4964'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'logon, Security 4672 and Security 4624 by SubjectLogonId'; Action = 'logon'
        LeftKind = 'Security 4672'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'logon, Security 4627 and Security 4624 by TargetLogonId'; Action = 'logon'
        LeftKind = 'Security 4627'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'logon, Security 4624 and Security 4624 by TargetLinkedLogonId'; Action = 'logon'
        LeftKind = 'Security 4624'; LeftField = 'TargetLinkedLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'reported'; RestsOn = 'the tie between two records of one action' } # reported
     # Usually, never always.
     @{ Name = 'remote interactive logon, Security 4624 type 10 and Security 4624 type 10 by TargetLinkedLogonId'; Action = 'remote interactive logon'
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetLinkedLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 10'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote interactive logon, Security 4624 type 10 and Security 4688 where NewProcessName ends with \rdpclip.exe by TargetLogonId'; Action = 'remote interactive logon'
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 46; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 46; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote interactive logon, Security 4624 type 10 and Security 4688 where NewProcessName ends with \rdpclip.exe by TargetLinkedLogonId'; Action = 'remote interactive logon'
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetLinkedLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 46; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 46; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote interactive logon, Security 4624 type 10 and RdpCoreTS 66 by time'; Action = 'remote interactive logon'
        LeftKind = 'Security 4624 type 10'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RdpCoreTS 66'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote interactive logon, Security 4624 type 10 and LocalSessionManager 41 by TargetUserName'; Action = 'remote interactive logon'
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 41'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'operating system shut down, EventLog 6006 and Kernel-General 13 by time'; Action = 'operating system shut down'
        LeftKind = 'EventLog 6006'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-General 13'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 60; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'operating system started, Kernel-General 12 and Security 4608 by time'; Action = 'operating system started'
        LeftKind = 'Kernel-General 12'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Security 4608'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'operating system stopped'; WindowSeconds = 300; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = 'operating system stopped'; WindowSeconds = 300; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'operating system started, Kernel-General 12 and EventLog 6005 by time'; Action = 'operating system started'
        LeftKind = 'Kernel-General 12'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'EventLog 6005'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'operating system stopped'; WindowSeconds = 300; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = 'operating system stopped'; WindowSeconds = 300; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'operating system stopped, EventLog 6008 and Kernel-Power 41 by time'; Action = 'operating system stopped'
        LeftKind = 'EventLog 6008'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-Power 41'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'operating system stopped, EventLog 6006 and Kernel-General 13 by time'; Action = 'operating system stopped'
        LeftKind = 'EventLog 6006'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-General 13'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 60; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'operating system stopped uncleanly, EventLog 6008 and Kernel-Power 41 by time'; Action = 'operating system stopped uncleanly'
        LeftKind = 'EventLog 6008'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-Power 41'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'PowerShell console started, PowerShell 40961 and PowerShell 40962 by Header/ProcessId'; Action = 'PowerShell console started'
        LeftKind = 'PowerShell 40961'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
        RightKind = 'PowerShell 40962'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'PowerShell script block run, PowerShell 4105 and PowerShell 4106 by ScriptBlockId'; Action = 'PowerShell script block run'
        LeftKind = 'PowerShell 4105'; LeftField = 'ScriptBlockId'; LeftTime = 'TimeCreated'
        RightKind = 'PowerShell 4106'; RightField = 'ScriptBlockId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 86400; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 86400; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @('Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process created, Prefetch run and BAM value by FullPath'; Action = 'process created'
+       LeftKind = 'Prefetch run'; LeftField = 'FullPath'; LeftTime = 'RunTime'
+       RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process created, Security 4688 and BAM value by NewProcessName'; Action = 'process created'
+       LeftKind = 'Security 4688'; LeftField = 'NewProcessName'; LeftTime = 'TimeCreated'
+       RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @('Security 4688 where TargetLogonId is not 0x0 or empty', 'TargetUserSid', 'BAM value', 'SID')
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'process created, Security 4688 and Sysmon 1 by NewProcessId'; Action = 'process created'
        LeftKind = 'Security 4688'; LeftField = 'NewProcessId'; LeftTime = 'TimeCreated'
        RightKind = 'Sysmon 1'; RightField = 'ProcessId'; RightTime = 'UtcTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process created, Sysmon 1 and Prefetch run by Image'; Action = 'process created'
+       LeftKind = 'Sysmon 1'; LeftField = 'Image'; LeftTime = 'UtcTime'
+       RightKind = 'Prefetch run'; RightField = 'FullPath'; RightTime = 'RunTime'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process created, Sysmon 1 and BAM value by Image'; Action = 'process created'
+       LeftKind = 'Sysmon 1'; LeftField = 'Image'; LeftTime = 'UtcTime'
+       RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process created, Security 4688 and Prefetch run by NewProcessName'; Action = 'process created'
+       LeftKind = 'Security 4688'; LeftField = 'NewProcessName'; LeftTime = 'TimeCreated'
+       RightKind = 'Prefetch run'; RightField = 'FullPath'; RightTime = 'RunTime'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process exited, Sysmon 5 and BAM value by Image'; Action = 'process exited'
+       LeftKind = 'Sysmon 5'; LeftField = 'Image'; LeftTime = 'UtcTime'
+       RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process exited, Security 4689 and BAM value by ProcessName'; Action = 'process exited'
+       LeftKind = 'Security 4689'; LeftField = 'ProcessName'; LeftTime = 'TimeCreated'
+       RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @('Security 4689', 'SubjectUserSid', 'BAM value', 'SID')
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'process exited, Security 4689 and Sysmon 5 by ProcessId'; Action = 'process exited'
        LeftKind = 'Security 4689'; LeftField = 'ProcessId'; LeftTime = 'TimeCreated'
        RightKind = 'Sysmon 5'; RightField = 'ProcessId'; RightTime = 'UtcTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop accepted connection ended, RdpCoreTS 142 and RdpCoreTS 226 where StateTransition is RDP_TCP by time'; Action = 'remote desktop accepted connection ended'
        LeftKind = 'RdpCoreTS 142'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop accepted connection ended, RdpCoreTS 142 and RdpCoreTS 103 by time'; Action = 'remote desktop accepted connection ended'
        LeftKind = 'RdpCoreTS 142'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RdpCoreTS 103'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop connection accepted, RdpCoreTS 131 where ConnType is TCP and RdpCoreTS 65 by time'; Action = 'remote desktop connection accepted'
        LeftKind = 'RdpCoreTS 131 where ConnType is TCP'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RdpCoreTS 65'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop connection accepted, RdpCoreTS 131 where ConnType is TCP and RemoteConnectionManager 261 by time'; Action = 'remote desktop connection accepted'
        LeftKind = 'RdpCoreTS 131 where ConnType is TCP'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RemoteConnectionManager 261'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop connection ended, RDPClient 1026 and RDPClient 226 by time'; Action = 'remote desktop connection ended'
        LeftKind = 'RDPClient 1026'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RDPClient 226'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop connection ended, RDPClient 1026 and RDPClient 1105 by time'; Action = 'remote desktop connection ended'
        LeftKind = 'RDPClient 1026'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RDPClient 1105'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop connection ended, RDPClient 1105 and RDPClient 226 by time'; Action = 'remote desktop connection ended'
        LeftKind = 'RDPClient 1105'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RDPClient 226'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1028 by time'; Action = 'remote desktop connection started'
        LeftKind = 'RDPClient 1024'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RDPClient 1028'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session disconnected, Security 4779 where SessionName starts with RDP-Tcp# and LocalSessionManager 40 by time'; Action = 'remote desktop session disconnected'
        LeftKind = 'Security 4779 where SessionName starts with RDP-Tcp#'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 40'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session disconnected, Security 4779 where SessionName starts with RDP-Tcp# and LocalSessionManager 24 by AccountName'; Action = 'remote desktop session disconnected'
        LeftKind = 'Security 4779 where SessionName starts with RDP-Tcp#'; LeftField = 'AccountName'; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 24'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session reconnected, Security 4778 where SessionName starts with RDP-Tcp# and Security 4688 where NewProcessName ends with \rdpclip.exe by LogonID'; Action = 'remote desktop session reconnected'
        LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'LogonID'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session reconnected, Security 4778 where SessionName starts with RDP-Tcp# and RdpCoreTS 66 by SessionName'; Action = 'remote desktop session reconnected'
        LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'SessionName'; LeftTime = 'TimeCreated'
        RightKind = 'RdpCoreTS 66'; RightField = 'ConnectionName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session reconnected, Security 4624 type 7 and Security 4634 type 7 by TargetLogonId'; Action = 'remote desktop session reconnected'
        LeftKind = 'Security 4624 type 7'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4634 type 7'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session reconnected, Security 4778 where SessionName starts with RDP-Tcp# and Security 4624 type 7 by AccountName'; Action = 'remote desktop session reconnected'
        LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'AccountName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 7'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session reconnected, Security 4778 where SessionName starts with RDP-Tcp# and LocalSessionManager 25 by AccountName'; Action = 'remote desktop session reconnected'
        LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'AccountName'; LeftTime = 'TimeCreated'
        RightKind = 'LocalSessionManager 25'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session reconnected, Security 4624 type 7 and Security 4624 type 7 by TargetLinkedLogonId'; Action = 'remote desktop session reconnected'
        LeftKind = 'Security 4624 type 7'; LeftField = 'TargetLinkedLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 7'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'remote desktop session reconnected, Security 4778 where SessionName starts with RDP-Tcp# and RemoteConnectionManager 1149 by AccountName'; Action = 'remote desktop session reconnected'
        LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'AccountName'; LeftTime = 'TimeCreated'
        RightKind = 'RemoteConnectionManager 1149'; RightField = 'EventXML/Param1'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'restart after unexpected shutdown, Kernel-Power 41 and EventLog 6008 by time'; Action = 'restart after unexpected shutdown'
        LeftKind = 'Kernel-Power 41'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'EventLog 6008'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 600; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 600; SameBoot = $true; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task created, Security 4698 and TaskScheduler 106 by TaskName'; Action = 'scheduled task created'
        LeftKind = 'Security 4698'; LeftField = 'TaskName'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 106'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task deleted, Security 4699 and TaskScheduler 141 by TaskName'; Action = 'scheduled task deleted'
        LeftKind = 'Security 4699'; LeftField = 'TaskName'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 141'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 119 and TaskScheduler 100 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 119'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 102 and TaskScheduler 201 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 102'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 100 and TaskScheduler 200 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 100'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 200'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 100 and TaskScheduler 102 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 100'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 102'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task updated, Security 4702 and TaskScheduler 140 by TaskName'; Action = 'scheduled task updated'
        LeftKind = 'Security 4702'; LeftField = 'TaskName'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 140'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'screen saver dismissed, Security 4803 and Security 4800 by TargetLogonId'; Action = 'screen saver dismissed'
        LeftKind = 'Security 4803'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4800'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'service installed, Security 4697 and System 7045 by ServiceFileName'; Action = 'service installed'
        LeftKind = 'Security 4697'; LeftField = 'ServiceFileName'; LeftTime = 'TimeCreated'
        RightKind = 'System 7045'; RightField = 'ImagePath'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'session unlocked, Security 4801 and Security 4624 type 2 by TargetUserName'; Action = 'session unlocked'
        LeftKind = 'Security 4801'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 2'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'session unlocked, Security 4624 type 2 and Security 4624 type 2 by TargetLinkedLogonId'; Action = 'session unlocked'
        LeftKind = 'Security 4624 type 2'; LeftField = 'TargetLinkedLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 2'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'system time changed, Security 4616 and Kernel-General 1 by PreviousTime'; Action = 'system time changed'
        LeftKind = 'Security 4616'; LeftField = 'PreviousTime'; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-General 1'; RightField = 'OldTime'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     @{ Name = 'Windows error report created, Windows Error Reporting 1001 and Windows Error Reporting 1001 by ReportId'; Action = 'Windows error report created'
        LeftKind = 'Windows Error Reporting 1001'; LeftField = 'ReportId'; LeftTime = 'TimeCreated'
        RightKind = 'Windows Error Reporting 1001'; RightField = 'ReportId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'every'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'a tie of noctuary''s own, not reviewed by the knowledge base' } # inferred
 )
 
@@ -3806,102 +3880,103 @@ $ActionKinds = @(
     @{ Name = 'process opened'; Label = 'A process was opened by another process'; Place = 166; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'process permitted to bind local port'; Label = 'A process was permitted to bind to a local network port'; Place = 167; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'process permitted to listen'; Label = 'A process was permitted to listen on a network port'; Place = 168; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop accepted connection ended'; Label = 'A remote desktop connection the host accepted ended'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection accepted'; Label = 'A remote desktop connection was accepted'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection ended'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was started'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service started'; Label = 'A service started'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became active'; Label = 'A session became active'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'Tamper protection reported a change to an antimalware setting'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'program running'; Label = 'A program was running'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop accepted connection ended'; Label = 'A remote desktop connection the host accepted ended'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection accepted'; Label = 'A remote desktop connection was accepted'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection ended'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was started'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service started'; Label = 'A service started'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became active'; Label = 'A session became active'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'Tamper protection reported a change to an antimalware setting'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
 )
 
 # $BroaderActions: each kind of action and the next broader ones it is a case
@@ -3968,6 +4043,8 @@ $BroaderActions = @(
     @{ Narrower = 'outbound network connection blocked'; Broader = 'network connection blocked'; Grade = 'reported'; RestsOn = 'the broader action' } # reported
     @{ Narrower = 'outbound network connection permitted'; Broader = 'network connection permitted'; Grade = 'reported'; RestsOn = 'the broader action' } # reported
     @{ Narrower = 'power off initiated'; Broader = 'shutdown or restart initiated'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'process created'; Broader = 'program running'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'process exited'; Broader = 'program running'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'process opened'; Broader = 'object access requested'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'read-only domain controller computer account created'; Broader = 'domain controller computer account created'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'read-only domain controller computer account created'; Broader = 'computer account created'; Grade = 'reported'; RestsOn = 'the broader action' } # reported
@@ -4674,6 +4751,7 @@ $FieldRoles = @(
     @{ RecordKind = 'User32 1074'; Field = 'param2'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'User32 1074'; Field = 'param7'; Party = 'account'; Form = 'qualified name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'WLAN-AutoConfig 11000'; Field = 'LocalMac'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'BAM value'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
 )
 
 # $SpecialValues: a field's value that names nothing, or the examined host.
@@ -5180,6 +5258,7 @@ $DescriptorPieces = @(
     @{ Action = 'process blocked from listening'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Security 5155'; Field = 'SourcePort'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 1; RecordKind = 'Sysmon 1'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 2; RecordKind = 'Security 4688'; Field = 'NewProcessName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 3; RecordKind = 'Prefetch run'; Field = 'FullPath'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process created'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Sysmon 1'; Field = 'ParentImage'; NoValue = @('-', '?'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process created'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 2; RecordKind = 'Security 4688'; Field = 'ParentProcessName'; NoValue = @(''); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process exited'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} exited'; FieldPlace = 1; RecordKind = 'Sysmon 5'; Field = 'Image'; NoValue = @('<unknown process>'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -5194,6 +5273,8 @@ $DescriptorPieces = @(
     @{ Action = 'process permitted to bind local port'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Security 5158'; Field = 'SourcePort'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process permitted to listen'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was permitted to listen on a network port'; FieldPlace = 1; RecordKind = 'Security 5154'; Field = 'Application'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process permitted to listen'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Security 5154'; Field = 'SourcePort'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'program running'; Piece = 1; InsteadOfLabel = $true; Text = 'Program {} was running'; FieldPlace = 1; RecordKind = 'BAM value'; Field = 'ValueName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'program running'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 1; RecordKind = 'BAM value'; Field = 'SID'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'quarantine restore failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Defender 1010'; Field = 'Threat Name'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'quarantine restore failed'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Defender 1010'; Field = 'Path'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'raw drive read'; Piece = 1; InsteadOfLabel = $true; Text = 'Drive {} was read directly'; FieldPlace = 1; RecordKind = 'Sysmon 9'; Field = 'Device'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6293,6 +6374,7 @@ $DetailFields = @(
     @{ Action = 'process blocked from listening'; RecordKind = 'Security 5155'; Field = 'Protocol'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Field = 'Image'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Security 4688'; Field = 'NewProcessName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'FullPath'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Field = 'CommandLine'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Field = 'ParentImage'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Security 4688'; Field = 'ParentProcessName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6309,6 +6391,8 @@ $DetailFields = @(
     @{ Action = 'process created'; RecordKind = 'Security 4688'; Field = 'MandatoryLabel'; Rank = 14; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Field = 'IntegrityLevel'; Rank = 14; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Security 4688'; Field = 'CommandLine'; Rank = 15; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; Rank = 16; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process created'; RecordKind = 'BAM value'; Field = 'SID'; Rank = 17; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'ProcessName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Sysmon 5'; Field = 'Image'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'Status'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6316,6 +6400,7 @@ $DetailFields = @(
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectDomainName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectUserSid'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Sysmon 5'; Field = 'User'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process exited'; RecordKind = 'BAM value'; Field = 'SID'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Field = 'Image'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Field = 'DestinationIp'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Field = 'DestinationPort'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6338,6 +6423,8 @@ $DetailFields = @(
     @{ Action = 'process permitted to listen'; RecordKind = 'Security 5154'; Field = 'SourcePort'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process permitted to listen'; RecordKind = 'Security 5154'; Field = 'SourceAddress'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process permitted to listen'; RecordKind = 'Security 5154'; Field = 'Protocol'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'program running'; RecordKind = 'BAM value'; Field = 'ValueName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'program running'; RecordKind = 'BAM value'; Field = 'SID'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'quarantine restore failed'; RecordKind = 'Defender 1010'; Field = 'Error Code'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'quarantine restore failed'; RecordKind = 'Defender 1010'; Field = 'Error Description'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'quarantine restore failed'; RecordKind = 'Defender 1010'; Field = 'Threat Name'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -8790,6 +8877,7 @@ $ActionLevels = @(
     @{ Action = 'process opened'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'process permitted to bind local port'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'process permitted to listen'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'program running'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'quarantine restore failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'raw drive read'; Roles = @(); Criticality = '3 medium'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
     @{ Action = 'remote desktop accepted connection ended'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion

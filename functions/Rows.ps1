@@ -316,7 +316,8 @@ function Test-TableReference {
 
     # No two rows of one table alike in these fields.
     $uniqueFields = @(
-        @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('EventLogs', 'Log'), @('EventLogs', 'File'), @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
+        @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('OtherRecordKinds', 'Name'), @('EventLogs', 'Log'), @('EventLogs', 'File'),
+        @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
         @('BroaderActions', 'Narrower', 'Broader'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
         @('WrittenAt', 'Action', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
@@ -378,6 +379,18 @@ function Test-TableReference {
         } else {
             $problems.Add(('table RecordKinds row {0}: no kind of {1} without a test' -f $rowNumber, $eventName))
         }
+    }
+
+    # A kind of record that is no event's is its own, whatever its tests.
+    $rowNumber = 0
+    foreach ($row in $Tables['OtherRecordKinds']) {
+        $rowNumber++
+        if (-not $defined['record kind'].Add($row['Name']) -and $ownKindOf.ContainsKey($row['Name'])) {
+            $problems.Add(('table OtherRecordKinds row {0}: ''{1}'' is an event''s kind of record too' -f $rowNumber, $row['Name']))
+            continue
+        }
+        $null = $defined['own record kind'].Add($row['Name'])
+        $ownKindOf[$row['Name']] = $row['Name']
     }
 
     # Table, field, what the field names, and whether '' (no name) is allowed.
@@ -498,6 +511,14 @@ function Test-TableReference {
                 $problems.Add(('{0}: Basis ''{1}'', Compare ''{2}'' and its two fields do not go together' -f $where, $row['Basis'], $row['Compare']))
             }
             if ($tableName -cne 'JoinRules') { continue }
+            $sameAccount = $row['SameAccount']
+            if ($sameAccount.Count -ne 0 -and $sameAccount.Count -ne 4) {
+                $problems.Add(('{0} field SameAccount: a kind of record and a field expected for each side' -f $where))
+            } elseif ($sameAccount.Count -eq 4) {
+                foreach ($kind in @($sameAccount[0], $sameAccount[2])) {
+                    if (-not $defined['record kind'].Contains($kind)) { $problems.Add(('{0} field SameAccount: no record kind ''{1}'' is defined' -f $where, $kind)) }
+                }
+            }
             foreach ($kind in @($row['LeftKind'], $row['RightKind'])) {
                 if (-not $defined['trace'].Contains($row['Action'] + '|' + $kind)) {
                     $problems.Add(('{0}: ''{1}'' has no trace of ''{2}''' -f $where, $row['Action'], $kind))
@@ -725,7 +746,7 @@ function Assert-TableReference {
     # checked, the rules file's by the project's tests (Assert-TableShape).
     $problems = Test-TableReference -Tables @{
         EventsToRead = $EventsToRead; ReadableReleases = $ReadableReleases
-        RecordKinds = $RecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
+        RecordKinds = $RecordKinds; OtherRecordKinds = $OtherRecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
         RecordParts = $RecordParts
         ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences
@@ -966,7 +987,7 @@ function Test-FieldCondition {
             $found = $false
             foreach ($value in $Values) {
                 $found = $found -or $(switch ($Test) {
-                    'starts-with' { $text.StartsWith($value, $comparison) }
+                    { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
                     'ends-with' { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
                     # equals, in, not-in. Not -eq, which passes over some characters.
@@ -983,7 +1004,7 @@ function Test-FieldCondition {
                 $null -ne $address -and -not ($address.IsIPv6Multicast -or ($address.AddressFamily -eq 'InterNetwork' -and
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
-            'not-in' { -not $found }
+            { $_ -cin 'not-in', 'not-starts-with' } { -not $found }
             default { $found } # equals, in, starts-with, ends-with, contains
         }
         if (-not $met) { return $false }
