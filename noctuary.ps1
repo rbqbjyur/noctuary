@@ -3472,7 +3472,7 @@ $GapStatements = @(
     @{ Items = @('idx-rebuild-rule', 'vr-sparse-which-files'); Met = @()
        Statement = 'A file rebuilt from the collector''s index may lack data that the live host had not yet written to its volume.' }
     @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('a padded file')
-       Statement = 'A file stored by ranges of which the collector could not read one is not read and fails Processing, though part of it may be sound: the collection still holds it. One stored whole is read, with zeros in that range.' }
+       Statement = 'A file stored by ranges of which the collector could not read one is not read and fails Processing, though part of it may be sound: the collection still holds it. One with no index is read, and can hold zeros in that range.' }
     @{ Items = @('evtx-resized-log-gap'); Met = @('an event log not passed')
        Statement = 'An event log whose maximum size was changed after it filled may fail Processing with nothing lost.' }
     # Not shown: a run claims a clearing only from a record of it, and no step keeps where a log's numbers start.
@@ -3878,8 +3878,8 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null } # the listing rows of the collector's uploads.json and log.json
-        CollectorRecordProblems = @() # each line, or file, of those two that could not be read
+        CollectorRecords = @{ Uploads = $null; Log = $null; Context = $null } # the listing rows of the collector's uploads.json, log.json and collection_context.json
+        CollectorRecordProblems = @() # each line, or file, of the first two that could not be read
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
         WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
         WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
@@ -4791,6 +4791,13 @@ function Get-ProcessingFailureRow {
     }
 }
 
+function Test-PartRead {
+    # Whether a file read is a part read by its lengths, or by the end of its
+    # collection: Processing WARN. -Decision: Get-UploadDecision's form. Pure.
+    param([hashtable]$Decision)
+    return ($Decision['Cut'] -or $Decision['Padded'] -or $Decision['WholeNotKnown'])
+}
+
 function Get-StageWarning {
     # Stage 1's entries of $Run.Warnings, from what the steps kept in $Run,
     # as far as the run got (ADR 0002, 0003, 0009): why each check is no PASS,
@@ -4855,7 +4862,7 @@ function Get-StageWarning {
             foreach ($note in $outcome.Notes) { @{ Item = 'note, {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $note } }
         }
         foreach ($file in $Run.FilesToRead) {
-            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or $file.Decision.Cut -or $file.Decision.Padded) { continue }
+            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or (Test-PartRead -Decision $file.Decision)) { continue }
             @{ Item = 'read, {0}' -f $file.Role; File = $file; Path = $file.InputPath; Reason = $file.Reason }
         }
     )
