@@ -235,7 +235,7 @@ function Get-RowDetail {
     #   2. the account that requested the action ($AttributionFields), of the
     #      action or a broader one;
     #   3. the row's other times, and each TimeCreated that cannot be read;
-    #   4. what its cross-references bring;
+    #   4. what its cross-references bring, and the time of one that has a Label;
     #   5. what is left that names a host, a port or an account not in
     #      Account.
     # A code whose meaning is held has it before it: "<meaning> (<code>)"; the
@@ -411,6 +411,10 @@ function Get-RowDetail {
                     Add-RowDetail -Details $details -Said $said -Name $name -Value $value -Via $reference['Via'] -RecordKind $record['Kinds'][0]
                 }
             }
+        }
+        if ($null -ne $reference['Label']) {
+            $value = ConvertTo-TimeText -Time $reference['Time']['Time'] -KnownUtc $reference['Time']['KnownUtc']
+            $details.Add(@{ Label = $reference['Label']; Value = $value; Via = ''; Field = ''; RecordKind = $reference['RecordKind'] })
         }
     }
 

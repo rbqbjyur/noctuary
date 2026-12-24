@@ -346,10 +346,11 @@ function Add-EventLogOutcome {
         $numbersOfNoRecord = @($left)
     }
     if ($numbersOfNoRecord.Count -eq 1) {
-        # EvtxECmd reads the bytes missing from a record as zeros. Cut in most
-        # places, such a record is written out with no error: this case. Cut
-        # where what gives its layout is missing, it gives an error and no line,
-        # which fails the file below (the knowledge base, inferred).
+        # EvtxECmd reads the bytes missing from a record as zeros. It can write
+        # such a record out with values empty, zero or cut short and no error:
+        # this case. Or it gives an error and no line for it, which fails the
+        # file below. The record's number, right each time, is the one no whole
+        # record has (the knowledge base, inferred, at c8e0cc4f).
         $Outcome.CutRecordNumber = $numbersOfNoRecord[0]
         $Judgement.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
     } elseif ($extra -gt 0) {
@@ -459,8 +460,14 @@ function Add-EventLogOutputOutcome {
 
 function Remove-CutRecord {
     # Takes the record a cut event log ends in out of $Run.EventRecords,
-    # where noctuary reads its event: values that may not be the record's own
-    # are never shown as if they were (ADR 0002).
+    # where noctuary reads its event, and, read or not, out of its log's first
+    # time, live lines and other channel (New-EventLogOutput): values that may
+    # not be the record's own are never shown as if they were (ADR 0002). Its
+    # line is the last of its log's (the knowledge base, inferred, at
+    # c8e0cc4f), so the first time before it is that of the others, and a
+    # channel it was the first to name is named by no other. The last time is
+    # left: a time the cut shortened reads earlier, never later, and a whole
+    # one is right (inferred).
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Changes records in memory; nothing outside them.')]
     param([hashtable]$Run, [hashtable]$Outcome)
@@ -472,6 +479,12 @@ function Remove-CutRecord {
         foreach ($fileOutput in @($Run.EventLogOutputs | ForEach-Object { $_.FileOutputs })) {
             if ([object]::ReferenceEquals($fileOutput.File, $Outcome.File)) { $fileOutput.Kept-- }
         }
+    }
+    foreach ($fileOutput in @($Run.EventLogOutputs | ForEach-Object { $_.FileOutputs })) {
+        if (-not [object]::ReferenceEquals($fileOutput.File, $Outcome.File)) { continue }
+        if ($fileOutput.FirstTimeNumber -eq $Outcome.CutRecordNumber) { $fileOutput.FirstTimeText = $fileOutput.FirstTimeBefore }
+        if ($fileOutput.OtherChannelLiveLine -eq $fileOutput.LiveLines) { $fileOutput.HoldsOtherChannel = $false }
+        $fileOutput.LiveLines--
     }
 }
 

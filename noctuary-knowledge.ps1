@@ -26,7 +26,7 @@
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = 'c8e0cc4f'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
+$KnowledgePointInTime = @{ Commit = '16129dc3'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
 
 $KnowledgeGaps = @(
     @{
@@ -129,7 +129,7 @@ $KnowledgeGaps = @(
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at c8e0cc4f'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -433,7 +433,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-audit-off'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at c8e0cc4f; lab, Windows 11 25H2'
+        Scope   = 'The knowledge base''s open question at 16129dc3; lab, Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'A lock or unlock where Audit Other Logon/Logoff Events is off; default: for the stage session'
     }
@@ -441,7 +441,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-other-releases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open questions at c8e0cc4f'
+        Scope   = 'The knowledge base''s open questions at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Lock and unlock records in every case but the run cases (other ways of locking and unlocking, other releases and accounts); default: for the stage session'
     }
@@ -449,7 +449,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-fast-startup-logon-id'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at c8e0cc4f'
+        Scope   = 'The knowledge base''s open question at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Logon ID uniqueness across a fast-startup stop; default: for the stage session'
     }
@@ -513,7 +513,7 @@ $KnowledgeGaps = @(
         Item    = 'activity-initiated-by'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The property''s definition and the statements at c8e0cc4f: nine either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; the others unknown'
+        Scope   = 'The property''s definition and the statements at 16129dc3: nine either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; the others unknown'
         RestsOn = 'knowledge base'
         Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and seventeen are unknown; default: for the stage session'
     }
@@ -545,7 +545,7 @@ $KnowledgeGaps = @(
         Item    = 'sec-4688-target-subject-role'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The two roles: reach client Windows 10 20H2 and Server 2019. What the fields hold and when they are filled: the notes of an open question, ungraded; the two lab runs on Windows 11 25H2'
+        Scope   = 'The two roles: record tests as above; reach client Windows 10 20H2 and Server 2019. What the fields hold and when they are filled: the notes of an open question, ungraded; the two lab runs on Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'That the unset form of the Target fields (S-1-0-0, -, -, 0x0) means the creator and the new process share one logon is not held: no record says it by itself; default: for the stage session'
     }
@@ -561,7 +561,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-values-differ'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, and its notes on a process''s start, at c8e0cc4f. The notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2)'
+        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details, and its notes on a process''s start, at 16129dc3. The notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2)'
         RestsOn = 'knowledge base'
         Gap     = 'Which record wins when records of one row differ on a value that is neither a descriptor piece''s nor the action''s own time, outside the process-start ties named; default: for the stage session'
     }
@@ -569,9 +569,9 @@ $KnowledgeGaps = @(
         Item    = 'dsc-no-value-not-researched'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s special values at c8e0cc4f'
+        Scope   = 'The knowledge base''s special values at 16129dc3; the ParentProcessName value: inferred, reach client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
-        Gap     = 'Special values of those fields; default: the value shown as the record writes it (the knowledge base''s value rule)'
+        Gap     = 'Special values of 4648 TargetServerName and SubjectUserName, 4688 SubjectUserSid, 4756 MemberName and 5145 RelativeTargetName; default: the value shown as the record writes it (the knowledge base''s value rule)'
     }
     @{
         Item    = 'ses-role-4688-subject-unknown'
@@ -601,15 +601,15 @@ $KnowledgeGaps = @(
         Item    = 'host-own-name-values'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s special values at c8e0cc4f. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022'
+        Scope   = 'The knowledge base''s special values at 16129dc3. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022. The empty Address of LocalSessionManager 21 and 24: inferred, reach client Windows 10 1809'
         RestsOn = 'knowledge base'
-        Gap     = 'No value is held that marks a host''s own non-loopback address, its own name, or the Address of LocalSessionManager; default: for the stage session'
+        Gap     = 'No value is held that marks a host''s own non-loopback address or its own name, or an Address of LocalSessionManager that names the recording host (for 21 and 24 only the empty value is held, as no value); default: for the stage session'
     }
     @{
         Item    = 'host-equal-under'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at c8e0cc4f. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
+        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 16129dc3. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -617,7 +617,7 @@ $KnowledgeGaps = @(
         Item    = 'host-intermediary'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at c8e0cc4f; the side is in the vocabulary'
+        Scope   = 'Searched at 16129dc3; the side is in the vocabulary'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -769,7 +769,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-xref-account-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s cross-reference statements at c8e0cc4f'
+        Scope   = 'The knowledge base''s cross-reference statements at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'No account comes to a row through its logon ID''s logon; default: for the stage session'
     }
@@ -785,7 +785,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-creator-tie-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s process start activity and field roles at c8e0cc4f'
+        Scope   = 'The knowledge base''s process start activity and field roles at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The tie from a process start to its creator''s own start record; default: the condition tested where that record is found, else no definitive attribution from that field'
     }
@@ -793,7 +793,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-sysmon5-user'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at c8e0cc4f'
+        Scope   = 'The knowledge base''s field role at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The role of a process end''s User; default: for the stage session'
     }
@@ -801,7 +801,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-terminal-session'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at c8e0cc4f'
+        Scope   = 'The knowledge base''s field role at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The session of TerminalSessionId; default: for the stage session'
     }
@@ -830,6 +830,14 @@ $KnowledgeGaps = @(
         Gap     = 'The provider of MBAM/Operational 39 and 40 is not held; default: for the stage session'
     }
     @{
+        Item    = 'rv-no-value-sysmon-other'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Evidence reaches: Sysmon 1 ParentCommandLine, ParentImage and ParentUser - client Windows 10 21H2 and Server 2022; its Company, Product and OriginalFileName and Sysmon 16 client 10 21H2 and Server 2022; 5152 client Windows 11 25H2. The ? form and the <unknown process> of Sysmon 3 and 8: opinion, no release reach stated; that of Sysmon 5: inferred'
+        RestsOn = 'knowledge base'
+        Gap     = 'Whether another no-value form stands in Image of Sysmon 3 and 5 or TargetImage of Sysmon 8 is not known'
+    }
+    @{
         Item    = 'rv-time-sysmon-meaning'
         State   = 'holds'
         Grade   = 'inferred'
@@ -841,7 +849,7 @@ $KnowledgeGaps = @(
         Item    = 'rv-zone-defender-detection-time'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Release verdicts of the knowledge base at c8e0cc4f; extrapolated is an expectation, not evidence'
+        Scope   = 'Release verdicts of the knowledge base at 16129dc3; extrapolated is an expectation, not evidence'
         RestsOn = 'knowledge base'
         Gap     = 'The zone on the releases before the evidence is not held; default: for the stage session'
     }
@@ -857,7 +865,7 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-not-settled'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at c8e0cc4f; the counts from ten collections and its own runs, inferred'
+        Scope   = 'The knowledge base''s open question at 16129dc3; the counts from ten collections and its own runs, inferred'
         RestsOn = 'knowledge base'
         Gap     = 'The header''s account is shown in Details, labelled as the record header''s account, and never attributed'
     }
@@ -865,7 +873,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-combine'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at c8e0cc4f'
+        Scope   = 'The knowledge base''s own schema and README at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'How several levels on one row combine; default: for the stage session'
     }
@@ -873,7 +881,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-role-unknown'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every simple action held at c8e0cc4f'
+        Scope   = 'Every simple action held at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The level of these 15 actions where the role is unknown; default: for the stage session'
     }
@@ -881,7 +889,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every composite action held at c8e0cc4f'
+        Scope   = 'Every composite action held at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The level of a composite action, which has only its steps''; default: for the stage session'
     }
@@ -889,7 +897,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-case-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked at c8e0cc4f; not researched'
+        Scope   = 'Asked at 16129dc3; not researched'
         RestsOn = 'knowledge base'
         Gap     = 'No level for a remote desktop session as a whole; default: for the stage session'
     }
@@ -897,7 +905,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-missing-field-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at c8e0cc4f'
+        Scope   = 'The rules for reading a test at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a negative test in a technique tie on an event holds, fails or is unknown on a record without the field; default: for the stage session'
     }
@@ -905,7 +913,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-hex-odd-operands'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at c8e0cc4f'
+        Scope   = 'The rules for reading a test at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The reading of such a test value, and of a zero read in part; default: for the stage session'
     }
@@ -916,6 +924,14 @@ $KnowledgeGaps = @(
         Scope   = 'Held as text on the key, not yet as a statement on the value itself. Evidence reaches client Windows 8.1 and Server 2012 R2'
         RestsOn = 'knowledge base'
         Gap     = 'A statement on the value itself (its data''s form, the releases); default: for the stage session'
+    }
+    @{
+        Item    = 'eva-no-value-sysmon-1'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The - reading: Company, OriginalFileName and Product: evidence reaches client Windows 10 21H2 and Server 2022 (- in 15, 16 and 15 of 681 records on Windows 10 21H2, in 12 of 421 for each on Server 2022); ParentImage, ParentCommandLine and ParentUser: client Windows 10 21H2 and Server 2022 (- in 140 of 681 records for each on Windows 10 21H2; a start on a Server 2022 host of the knowledge base''s had it too). The ? reading: opinion, no release reach stated'
+        RestsOn = 'knowledge base'
+        Gap     = 'Up to which Sysmon version the ? form was written, and when Sysmon names no parent or program, is an open question'
     }
     @{
         Item    = 'eva-parts-unsettled'
@@ -977,7 +993,7 @@ $KnowledgeGaps = @(
         Item    = 'ind-name-missing'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At c8e0cc4f'
+        Scope   = 'At 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'An image name for evil-winrm, jlaive and responder, and for the other four an indicator or why there is none; default: for the stage session'
     }
@@ -993,17 +1009,9 @@ $KnowledgeGaps = @(
         Item    = 'ind-norm-early'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'No source read says; to be settled by a run'
+        Scope   = 'No source read says; to be settled by a run. That an empty parent name names no parent is held: inferred'
         RestsOn = 'knowledge base'
-        Gap     = 'What the records hold for these processes; default: for the stage session'
-    }
-    @{
-        Item    = 'ind-norm-system-form'
-        State   = 'unknown'
-        Grade   = $null
-        Scope   = 'No source read says; to be settled by a run'
-        RestsOn = 'knowledge base'
-        Gap     = 'The value the parent field holds; default: for the stage session'
+        Gap     = 'What the records hold for these processes; default: the parent name tested as written, an empty one as no parent'
     }
     @{
         Item    = 'ind-norm-other-parents'
@@ -1017,7 +1025,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-initiator-held'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Each of the nine inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at. Counted over the 270 simple actions at c8e0cc4f'
+        Scope   = 'Each of the nine inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at. Counted over the 270 simple actions at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'No action is held as started by a person alone or by the system alone: on nine both happen and the action''s records do not say which, on seventeen it is unknown; default: for the stage session'
     }
@@ -1089,7 +1097,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-ordinary-counts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README and every alert threshold held at c8e0cc4f'
+        Scope   = 'The knowledge base''s README and every alert threshold held at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
     }
@@ -1113,17 +1121,9 @@ $KnowledgeGaps = @(
         Item    = 'noise-normal-on-events'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted at c8e0cc4f; the README says so of the property'
+        Scope   = 'Counted at 16129dc3; the README says so of the property'
         RestsOn = 'knowledge base'
         Gap     = 'How normal is read from the action, not the event; default: for the stage session'
-    }
-    @{
-        Item    = 'sid-virtual-service'
-        State   = 'holds'
-        Grade   = 'inferred'
-        Scope   = 'The kind and the pattern documented by Microsoft, reach Windows 11 24H2 and Server 2025; how the SID is generated research, reach Windows 10 21H2, Windows 11 21H2 and Server 2022. The OpenSSH account: its kind and name documented, its SID, tests and the leave-out inferred, client Windows 11 26H2 and 26H1, and Server 2025; its 4624 inferred, where Audit Logon (success) is on, Windows 11 25H2 and Server 2022'
-        RestsOn = 'knowledge base'
-        Gap     = 'The OpenSSH server''s per-connection account is not among the Windows-own SIDs the release leaves out; default: for the stage session'
     }
     @{
         Item    = 'sid-all-services'
@@ -1145,7 +1145,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-words-restriction'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at c8e0cc4f'
+        Scope   = 'The knowledge base''s own schema and README at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'No test is held for a restriction held in words; default: for the stage session'
     }
@@ -1153,7 +1153,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-no-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted over every event, action and indicator held at c8e0cc4f'
+        Scope   = 'Counted over every event, action and indicator held at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Which technique these events, actions and indicators show is not held; default: for the stage session'
     }
@@ -1161,7 +1161,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-strength-ties-order'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at c8e0cc4f: its strength vocabulary and its rules of inheritance'
+        Scope   = 'The knowledge base''s own schema and README at 16129dc3: its strength vocabulary and its rules of inheritance'
         RestsOn = 'knowledge base'
         Gap     = 'Order within a rank, the place of a tie with no strength, and two ties to one technique outside that one case; default: for the stage session'
     }
@@ -1169,7 +1169,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-tactic-statements'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every event (325), action (280) and indicator (2,414) held at c8e0cc4f asked'
+        Scope   = 'Every event (326), action (280) and indicator (2,414) held at 16129dc3 asked'
         RestsOn = 'knowledge base'
         Gap     = 'The tactic served for every technique with several tactics; default: for the stage session'
     }
@@ -1217,7 +1217,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-service-logon-names-open'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at c8e0cc4f'
+        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'How often the type 5 logons of the three system accounts occur on a host of each role; default: for the stage session'
     }
@@ -1225,7 +1225,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-first-user-rid'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at c8e0cc4f. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
+        Scope   = 'The knowledge base''s open question at 16129dc3. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016'
         RestsOn = 'knowledge base'
         Gap     = 'The RID of the first account made on a Windows 11 host; default: for the stage session'
     }
@@ -1233,7 +1233,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-sids-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at c8e0cc4f'
+        Scope   = 'Searched at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'A well-known SID outside the 44 has no name or kind; default: for the stage session'
     }
@@ -1241,7 +1241,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-name-compare'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At c8e0cc4f. The five joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the no-account values are each held on their own fields'
+        Scope   = 'At 16129dc3. The five joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the no-account values are each held on their own fields'
         RestsOn = 'knowledge base'
         Gap     = 'The general rule for comparing account names and SIDs; default: for the stage session'
     }
@@ -1249,7 +1249,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-names-localised'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at c8e0cc4f'
+        Scope   = 'Searched at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Names of system accounts and groups on a Windows of another language; default (the owner''s rule for the logon rows): told by the SID'
     }
@@ -1257,7 +1257,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-id-differ-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at c8e0cc4f'
+        Scope   = 'The knowledge base''s open question at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The rule for when the two differ, by how the log was taken; default: for the stage session'
     }
@@ -1265,7 +1265,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-pair-one-process'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at c8e0cc4f'
+        Scope   = 'The knowledge base''s open question at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Whether the CSV and the JSON of one process hold the same records in the same order; default: for the stage session'
     }
@@ -1273,7 +1273,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-recmd-equal-rows'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At c8e0cc4f'
+        Scope   = 'At 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a row of the batch CSV can be told by its values alone; default: for the stage session'
     }
@@ -1289,7 +1289,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-match'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at c8e0cc4f, its reading of the DRL 1.1'
+        Scope   = 'The knowledge base''s README on licences at 16129dc3, its reading of the DRL 1.1'
         RestsOn = 'knowledge base'
         Gap     = 'Whether naming each matched rule''s author once, away from the row, meets the condition is left open by the licence''s text; default: for the stage session'
     }
@@ -1297,7 +1297,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at c8e0cc4f'
+        Scope   = 'The knowledge base''s README on licences at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'Both questions are open in law; default: for the stage session'
     }
@@ -1305,7 +1305,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-licence-texts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s records of the three sources at c8e0cc4f'
+        Scope   = 'The knowledge base''s records of the three sources at 16129dc3'
         RestsOn = 'knowledge base'
         Gap     = 'The texts have to be taken from the named files and checked against the hashes; default: for the stage session'
     }
@@ -1321,7 +1321,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-logs-default-install'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The open question, as held at c8e0cc4f; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
+        Scope   = 'The open question, as held at 16129dc3; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a log that a collection does not hold would be there on that release, so whether its absence is normal; default: for the stage session'
     }
@@ -1329,9 +1329,9 @@ $KnowledgeGaps = @(
         Item    = 'ovr-log-file-names-open'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked of the 26 channels held at c8e0cc4f'
+        Scope   = 'MBAM/Operational and WMI-Activity/Trace: asked of the 26 channels held, at 16129dc3. Sysmon/Operational''s file: run, reach Server 2022'
         RestsOn = 'knowledge base'
-        Gap     = 'The log file of these three channels; default: for the stage session'
+        Gap     = 'The log file of MBAM/Operational and WMI-Activity/Trace; default: for the stage session'
     }
 )
 
@@ -1520,6 +1520,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4608'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4608; FieldsHeld = $false; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4616'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4616; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 where IpAddress is an address'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 10'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1551,6 +1552,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4624 type 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4625'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4625 where IpAddress is an address'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4625 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4625 type 10'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4625 type 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4625; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1567,9 +1569,10 @@ $RecordKinds = @(
     @{ Name = 'Security 4634 type 7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4647'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4647; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4648 where IpPort is not 0 or -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4649'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4649; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4656'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4656; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1585,13 +1588,17 @@ $RecordKinds = @(
     @{ Name = 'Security 4674'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4674; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4688'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'Security 4688 where TargetLogonId is not 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is not 0x0 or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4688 where TargetLogonId is 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4688; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4689'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4689; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4692'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4692; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4693'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4693; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4694'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4694; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4695'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4695; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4697'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4697; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4697 where ServiceAccount is LocalSystem, LocalService or NetworkService and ServiceType is 0x10 or 0x20'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4697; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4697; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4698'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4698; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4699'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4699; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1760,6 +1767,7 @@ $RecordKinds = @(
     @{ Name = 'System 7040'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Provider = 'Service Control Manager'; EventId = 7040; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'System 7045'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System 7045 where ServiceType is kernel mode driver'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TZUtil 20001'; Provider = 'Microsoft-Windows-TZUtil'; EventId = 20001; FieldsHeld = $true; Logs = @('Microsoft-Windows-TZUtil/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 100'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 100; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 102'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 102; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1837,6 +1845,7 @@ $RecordKindTests = @(
     @{ RecordKind = 'RdpCoreTS 131 where ConnType is TCP'; Field = 'ConnType'; Test = 'equals'; Values = @('TCP'); AnyCase = $false; Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'RdpCoreTS 131 where ConnType is UDP'; Field = 'ConnType'; Test = 'equals'; Values = @('UDP'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; Field = 'StateTransition'; Test = 'equals'; Values = @('RDP_TCP'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 where IpAddress is an address'; Field = 'IpAddress'; Test = 'is-address'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4624 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4624 type 0'; Field = 'LogonType'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ RecordKind = 'Security 4624 type 10'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
@@ -1849,14 +1858,14 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4624 type 13'; Field = 'LogonType'; Test = 'equals'; Values = @('13'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 2'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonProcessName'; Test = 'in'; Values = @('User32', 'User32 '); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'LogonProcessName'; Test = 'in'; Values = @('User32', 'User32 '); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-90-0-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-96-0-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'IpAddress'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -1882,14 +1891,15 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4624 type 8 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 9'; Field = 'LogonType'; Test = 'equals'; Values = @('9'); AnyCase = $false; Grade = 'none'; RestsOn = 'a case of the event' }
     @{ RecordKind = 'Security 4624 type 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('7', '10', '11'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Field = 'TargetLinkedLogonId'; Test = 'not-in'; Values = @('0x0'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Field = 'TargetLinkedLogonId'; Test = 'not-in'; Values = @('0x0'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4625 where IpAddress is an address'; Field = 'IpAddress'; Test = 'is-address'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4625 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4625 type 10'; Field = 'LogonType'; Test = 'equals'; Values = @('10'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4625 type 11'; Field = 'LogonType'; Test = 'equals'; Values = @('11'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4625 type 2'; Field = 'LogonType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4625 type 3'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'AuthenticationPackageName'; Test = 'equals'; Values = @('NTLM'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'WorkstationName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4625 type 4'; Field = 'LogonType'; Test = 'equals'; Values = @('4'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4625 type 5'; Field = 'LogonType'; Test = 'equals'; Values = @('5'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -1898,16 +1908,26 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Field = 'WorkstationName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4634 type 7'; Field = 'LogonType'; Test = 'equals'; Values = @('7'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Field = 'IpAddress'; Test = 'is-address'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Field = 'TargetServerName'; Test = 'not-in'; Values = @('localhost', ''); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'IpAddress'; Test = 'is-not-loopback'; Values = @(); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
-    @{ RecordKind = 'Security 4648 where IpPort is not 0 or -'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $true; Grade = 'documented'; RestsOn = 'the condition of a role' }
+    @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'TargetServerName'; Test = 'not-in'; Values = @('localhost', ''); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Field = 'ProcessName'; Test = 'ends-with'; Values = @('\PSEXESVC.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\rdpclip.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0'; Field = 'TargetLogonId'; Test = 'not-in'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is 0x0'; Field = 'SubjectUserName'; Test = 'not-in'; Values = @('-', ''); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is 0x0'; Field = 'TargetLogonId'; Test = 'equals'; Values = @('0x0'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is not 0x0 or empty'; Field = 'SubjectUserName'; Test = 'not-in'; Values = @('-', ''); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is not 0x0 or empty'; Field = 'TargetLogonId'; Test = 'not-in'; Values = @('0x0', ''); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is 0x0'; Field = 'TargetLogonId'; Test = 'equals'; Values = @('0x0'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Field = 'TargetLogonId'; Test = 'not-in'; Values = @('0x0', ''); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4697 where ServiceAccount is LocalSystem, LocalService or NetworkService and ServiceType is 0x10 or 0x20'; Field = 'ServiceAccount'; Test = 'in'; Values = @('LocalSystem', 'LocalService', 'NetworkService'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4697 where ServiceAccount is LocalSystem, LocalService or NetworkService and ServiceType is 0x10 or 0x20'; Field = 'ServiceType'; Test = 'in'; Values = @('0x10', '0x20'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Field = 'ServiceType'; Test = 'in'; Values = @('0x1', '0x2', '0x8'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4720 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
     @{ RecordKind = 'Security 4720 where SidHistory is not -'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'documented'; RestsOn = 'the condition of a role' }
@@ -1952,11 +1972,12 @@ $RecordKindTests = @(
     @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param2'; Test = 'in'; Values = @('auto start', 'demand start'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param3'; Test = 'in'; Values = @('auto start', 'demand start'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'System 7040 where Header/UserId is S-1-5-18 and param2 is auto start or demand start and param3 is auto start or demand start and param4 is BITS or TrustedInstaller'; Field = 'param4'; Test = 'in'; Values = @('BITS', 'TrustedInstaller'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'System 7045 where ServiceType is kernel mode driver'; Field = 'ServiceType'; Test = 'equals'; Values = @('kernel mode driver'); AnyCase = $true; Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'TaskScheduler 106 where UserContext contains \'; Field = 'UserContext'; Test = 'contains'; Values = @('\'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'TaskScheduler 140 where UserName contains \'; Field = 'UserName'; Test = 'contains'; Values = @('\'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'TaskScheduler 140 where UserName is SYSTEM'; Field = 'UserName'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
-    @{ RecordKind = 'TaskScheduler 140 where UserName starts with S-1-'; Field = 'UserName'; Test = 'starts-with'; Values = @('S-1-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 140 where UserName is SYSTEM'; Field = 'UserName'; Test = 'equals'; Values = @('SYSTEM'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'TaskScheduler 140 where UserName starts with S-1-'; Field = 'UserName'; Test = 'starts-with'; Values = @('S-1-'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'User32 1074 where param5 is power off'; Field = 'param5'; Test = 'equals'; Values = @('power off'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'User32 1074 where param5 is restart'; Field = 'param5'; Test = 'equals'; Values = @('restart'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Field = 'AddServiceID/AddServiceStatus'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
@@ -1977,8 +1998,7 @@ $EventLogs = @(
     @{ Log = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'; File = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-SmbClient/Security'; File = 'Microsoft-Windows-SmbClient%4Security.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-SmbServer/Operational'; File = 'Microsoft-Windows-SMBServer%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
-    # No file is held for this log: its name as the other logs' files are named.
-    @{ Log = 'Microsoft-Windows-Sysmon/Operational'; File = 'Microsoft-Windows-Sysmon%4Operational.evtx'; Grade = 'assumed'; RestsOn = 'the file the log is kept in' } # assumed
+    @{ Log = 'Microsoft-Windows-Sysmon/Operational'; File = 'Microsoft-Windows-Sysmon%4Operational.evtx'; Grade = 'run'; RestsOn = 'the file the log is kept in' }
     @{ Log = 'Microsoft-Windows-TZUtil/Operational'; File = 'Microsoft-Windows-TZUtil%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-TaskScheduler/Operational'; File = 'Microsoft-Windows-TaskScheduler%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-TerminalServices-LocalSessionManager/Operational'; File = 'Microsoft-Windows-TerminalServices-LocalSessionManager%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
@@ -2014,7 +2034,7 @@ $TimeFields = @(
     @{ RecordKind = 'Defender 1119'; Field = 'Detection Time'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     # Bytes 16 to 31, the last time the host was known to be running: it stopped then or later.
     @{ RecordKind = 'EventLog 6008'; Field = 'Binary'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'what the time of the field means' } # inferred
-    # Held in UTC on a condition no field shows.
+    # Held in UTC where another field of the record says so, which no step reads.
     @{ RecordKind = 'Kernel-General 1'; Field = 'CmosTime'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     @{ RecordKind = 'Kernel-General 1'; Field = 'NewTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 25H2', 'Windows Server 2012 R2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'Kernel-General 1'; Field = 'NewTime'; Verdict = 'interpolated'; Releases = @('Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1703', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows Server 2016', 'Windows Server 2019'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
@@ -2281,8 +2301,11 @@ $ActionTraces = @(
     # Needs: Sysmon is installed, and its configuration's DriverLoad filter (its onmatch include or exclude
     # rules) passes the record.
     @{ Action = 'driver loaded'; RecordKind = 'Sysmon 6'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # Needs: The service is created through the Service Control Manager, not by writing its registry key
+    # directly.
+    @{ Action = 'driver service installed'; RecordKind = 'System 7045 where ServiceType is kernel mode driver'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: Audit Security System Extension is enabled for Success, by local or group policy.
-    @{ Action = 'driver service installed'; RecordKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The log cleared is a log other than Security.
     @{ Action = 'event log cleared'; RecordKind = 'System 104'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'event log service started'; RecordKind = 'EventLog 6005'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
@@ -3021,6 +3044,13 @@ $JoinRules = @(
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'driver service installed, Security 4697 where ServiceType is 0x1, 0x2 or 0x8 and System 7045 where ServiceType is kernel mode driver by ServiceFileName'; Action = 'driver service installed'
+       LeftKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; LeftField = 'ServiceFileName'; LeftTime = 'TimeCreated'
+       RightKind = 'System 7045 where ServiceType is kernel mode driver'; RightField = 'ImagePath'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'event log service stopped, EventLog 6006 and Security 1100 by time'; Action = 'event log service stopped'
        LeftKind = 'EventLog 6006'; LeftField = ''; LeftTime = 'TimeCreated'
@@ -4004,15 +4034,12 @@ $CrossReferences = @(
 # the examined one for the role to hold, '' for none. A role held only under
 # a test of the record's own fields stands on a narrower kind of record; one
 # whose condition no field shows has no row, bar a 4688's Subject, whose
-# condition Get-RowAccount tests.
+# condition Get-RowAccount tests. Form 'address and port': an address, and a
+# port where one follows it; the readers of the value test which it is.
 $FieldRoles = @(
-    # Holds where: The value is not LOCAL.
     @{ RecordKind = 'LocalSessionManager 21 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not LOCAL.
     @{ RecordKind = 'LocalSessionManager 22 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not LOCAL.
     @{ RecordKind = 'LocalSessionManager 24 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'research'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not LOCAL.
     @{ RecordKind = 'LocalSessionManager 25 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     # Holds where: No script impersonates in the process, and it serves no JEA endpoint with a virtual or
     # RunAs account. No field of the record tells it.
@@ -4032,16 +4059,12 @@ $FieldRoles = @(
     # Holds where: No script impersonates in the process, and it serves no JEA endpoint with a virtual or
     # RunAs account. No field of the record tells it.
     @{ RecordKind = 'PowerShell 53504'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is an IP address.
     @{ RecordKind = 'RDPClient 1024 where Value is an address'; Field = 'Value'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is a host name, not an IP address.
     @{ RecordKind = 'RDPClient 1024 where Value is no address'; Field = 'Value'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RDPClient 1024'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RDPClient 1026'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RDPClient 1102'; Field = 'Value'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value ends in a colon and a port number after the address (address:port).
     @{ RecordKind = 'RdpCoreTS 131'; Field = 'ClientIP'; Party = 'host'; Form = 'address and port'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not empty.
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param1'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param2'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param3'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4053,35 +4076,23 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4616'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4616'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4616'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is an IP address other than 0.0.0.0, not -.
-    @{ RecordKind = 'Security 4624'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is neither 0 nor -.
+    @{ RecordKind = 'Security 4624 where IpAddress is an address'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4624 where IpPort is not 0 or -'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4624'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4624'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not 0x0.
     @{ RecordKind = 'Security 4624 where TargetLinkedLogonId is not 0x0'; Field = 'TargetLinkedLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'linked'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4624'; Field = 'TargetLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: LogonType is 9 (NewCredentials).
     @{ RecordKind = 'Security 4624 type 9'; Field = 'TargetOutboundDomainName'; Party = 'account'; Form = 'domain'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: LogonType is 9 (NewCredentials).
     @{ RecordKind = 'Security 4624 type 9'; Field = 'TargetOutboundUserName'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4624'; Field = 'TargetUserSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: LogonType is 7, 10 or 11, or it is 2 and LogonProcessName is User32; The value is neither
-    # empty nor -.
     @{ RecordKind = 'Security 4624 type 2 where LogonProcessName is User32'; Field = 'WorkstationName'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: LogonType is 3 and AuthenticationPackageName is NTLM; The value is neither empty nor -.
     @{ RecordKind = 'Security 4624 type 3 over NTLM'; Field = 'WorkstationName'; Party = 'host'; Form = 'name'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: LogonType is 7, 10 or 11, or it is 2 and LogonProcessName is User32; The value is neither
-    # empty nor -.
     @{ RecordKind = 'Security 4624 type 7, 10 or 11'; Field = 'WorkstationName'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is an IP address other than 0.0.0.0, not -.
-    @{ RecordKind = 'Security 4625'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is neither 0 nor -.
+    @{ RecordKind = 'Security 4625 where IpAddress is an address'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4625 where IpPort is not 0 or -'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4625'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4625'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4090,9 +4101,7 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4625'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4625'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4625'; Field = 'TargetUserSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: LogonType is 2, 7, 10 or 11; The value is neither empty nor -.
     @{ RecordKind = 'Security 4625 type 2, 7, 10 or 11 where WorkstationName is not -'; Field = 'WorkstationName'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: LogonType is 3 and AuthenticationPackageName is NTLM; The value is neither empty nor -.
     @{ RecordKind = 'Security 4625 type 3 over NTLM where WorkstationName is not -'; Field = 'WorkstationName'; Party = 'host'; Form = 'name'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4627'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4627'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4110,18 +4119,12 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4647'; Field = 'TargetLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4647'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4647'; Field = 'TargetUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: TargetServerName names a host other than the one that wrote the record; The value is an IP
-    # address other than 0.0.0.0, not -.
-    @{ RecordKind = 'Security 4648'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = 'TargetServerName'; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: TargetServerName is localhost; The value is an IP address, not a loopback address, not
-    # 0.0.0.0 and not -.
+    # Holds where: TargetServerName names a host other than the one that wrote the record.
+    @{ RecordKind = 'Security 4648 where IpAddress is an address and TargetServerName is not localhost or empty'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = 'TargetServerName'; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: TargetServerName is localhost; IpAddress is not a loopback address; The value is neither 0
-    # nor -.
     @{ RecordKind = 'Security 4648 where IpAddress is not loopback and IpPort is not 0 or - and TargetServerName is localhost'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: TargetServerName names a host other than the one that wrote the record; The value is
-    # neither 0 nor -.
-    @{ RecordKind = 'Security 4648 where IpPort is not 0 or -'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'destination'; OtherHostIn = 'TargetServerName'; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    # Holds where: TargetServerName names a host other than the one that wrote the record.
+    @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'destination'; OtherHostIn = 'TargetServerName'; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
@@ -4171,38 +4174,30 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4674'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4674'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4674'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: Either the Target Subject is unset (TargetLogonId 0x0), or SubjectLogonId is the logon
-    # session the creator process (ProcessId, ParentProcessName) runs under, as the creator's own start record
-    # gives it (its TargetLogonId where not 0x0, else its SubjectLogonId). The account step tests it, no kind
-    # of record does.
-    @{ RecordKind = 'Security 4688'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: Either the Target Subject is unset (TargetLogonId 0x0), or SubjectLogonId is the logon
-    # session the creator process (ProcessId, ParentProcessName) runs under, as the creator's own start record
-    # gives it (its TargetLogonId where not 0x0, else its SubjectLogonId). The account step tests it, no kind
-    # of record does.
-    @{ RecordKind = 'Security 4688'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: Either the Target Subject is unset (TargetLogonId 0x0), or SubjectLogonId is the logon
-    # session the creator process (ProcessId, ParentProcessName) runs under, as the creator's own start record
-    # gives it (its TargetLogonId where not 0x0, else its SubjectLogonId). The account step tests it, no kind
-    # of record does.
-    @{ RecordKind = 'Security 4688'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: Either the Target Subject is unset (TargetLogonId 0x0), or SubjectLogonId is the logon
-    # session the creator process (ProcessId, ParentProcessName) runs under, as the creator's own start record
-    # gives it (its TargetLogonId where not 0x0, else its SubjectLogonId). The account step tests it, no kind
-    # of record does.
-    @{ RecordKind = 'Security 4688'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The Target Subject names an account: Microsoft includes the target principal when the
-    # creator and the new process do not share the same logon.
-    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The Target Subject names an account: Microsoft includes the target principal when the
-    # creator and the new process do not share the same logon.
-    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0'; Field = 'TargetLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The Target Subject names an account: Microsoft includes the target principal when the
-    # creator and the new process do not share the same logon.
-    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The Target Subject names an account: Microsoft includes the target principal when the
-    # creator and the new process do not share the same logon.
-    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0'; Field = 'TargetUserSid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is 0x0'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    # Holds where: SubjectLogonId is the logon session the creator process (ProcessId, ParentProcessName) runs
+    # under, as the creator's own start record gives it (its TargetLogonId where not 0x0, else its
+    # SubjectLogonId). The account step tests it, no kind of record does.
+    @{ RecordKind = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is not 0x0 or empty'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is 0x0'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    # Holds where: SubjectLogonId is the logon session the creator process (ProcessId, ParentProcessName) runs
+    # under, as the creator's own start record gives it (its TargetLogonId where not 0x0, else its
+    # SubjectLogonId). The account step tests it, no kind of record does.
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is 0x0'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    # Holds where: SubjectLogonId is the logon session the creator process (ProcessId, ParentProcessName) runs
+    # under, as the creator's own start record gives it (its TargetLogonId where not 0x0, else its
+    # SubjectLogonId). The account step tests it, no kind of record does.
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is 0x0'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    # Holds where: SubjectLogonId is the logon session the creator process (ProcessId, ParentProcessName) runs
+    # under, as the creator's own start record gives it (its TargetLogonId where not 0x0, else its
+    # SubjectLogonId). The account step tests it, no kind of record does.
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688'; Field = 'TargetLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4688 where TargetLogonId is not 0x0 or empty'; Field = 'TargetUserSid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4689'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4689'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4689'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4223,6 +4218,7 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4695'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4695'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4695'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4697 where ServiceAccount is LocalSystem, LocalService or NetworkService and ServiceType is 0x10 or 0x20'; Field = 'ServiceAccount'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     # One source says it often is not the account that installed the service but the system account that
     # started it.
     @{ RecordKind = 'Security 4697'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4259,9 +4255,7 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4719'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4719'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4719'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4720 where SamAccountName is not -'; Field = 'SamAccountName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4720 where SidHistory is not -'; Field = 'SidHistory'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4720'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4720'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4270,7 +4264,6 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4720'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4720'; Field = 'TargetSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4720'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4720 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Party = 'account'; Form = 'qualified name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4722'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4722'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4351,9 +4344,7 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4737'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4737'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'catalogued'; RestsOn = 'whom the field names' } # catalogued
     @{ RecordKind = 'Security 4737'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'catalogued'; RestsOn = 'whom the field names' } # catalogued
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4738 where SamAccountName is not -'; Field = 'SamAccountName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4738 where SidHistory is not -'; Field = 'SidHistory'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4738'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4738'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4362,7 +4353,6 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4738'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4738'; Field = 'TargetSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4738'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4738 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Party = 'account'; Form = 'qualified name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4740'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4740'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4371,9 +4361,7 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4740'; Field = 'TargetDomainName'; Party = 'host'; Form = 'name'; Side = 'source'; OtherHostIn = ''; Grade = 'catalogued'; RestsOn = 'whom the field names' } # catalogued
     @{ RecordKind = 'Security 4740'; Field = 'TargetSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4740'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4741 where SamAccountName is not -'; Field = 'SamAccountName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4741 where SidHistory is not -'; Field = 'SidHistory'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4741'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4741'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4382,11 +4370,8 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4741'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4741'; Field = 'TargetSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4741'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4741 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Party = 'account'; Form = 'qualified name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4742 where SamAccountName is not -'; Field = 'SamAccountName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4742 where SidHistory is not -'; Field = 'SidHistory'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4742'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4742'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4395,7 +4380,6 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4742'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4742'; Field = 'TargetSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4742'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not '-'.
     @{ RecordKind = 'Security 4742 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Party = 'account'; Form = 'qualified name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4743'; Field = 'SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4743'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4501,16 +4485,13 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4767'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4768'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4768'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not S-1-0-0 (the NULL SID).
     @{ RecordKind = 'Security 4768'; Field = 'ServiceSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4768'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is not S-1-0-0 (the NULL SID).
     @{ RecordKind = 'Security 4768'; Field = 'TargetSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4768'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4769'; Field = 'IpAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4769'; Field = 'IpPort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4769'; Field = 'ServiceName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not S-1-0-0 (the NULL SID).
     @{ RecordKind = 'Security 4769'; Field = 'ServiceSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4769'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4769'; Field = 'TargetUserName'; Party = 'account'; Form = 'qualified name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
@@ -4528,16 +4509,12 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4776'; Field = 'Workstation'; Party = 'host'; Form = 'name'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4778'; Field = 'AccountDomain'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4778'; Field = 'AccountName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not LOCAL.
     @{ RecordKind = 'Security 4778'; Field = 'ClientAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not Unknown.
     @{ RecordKind = 'Security 4778'; Field = 'ClientName'; Party = 'host'; Form = 'name'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4778'; Field = 'LogonID'; Party = 'account'; Form = 'logon ID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4779'; Field = 'AccountDomain'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4779'; Field = 'AccountName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not LOCAL.
     @{ RecordKind = 'Security 4779'; Field = 'ClientAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    # Holds where: The value is not Unknown.
     @{ RecordKind = 'Security 4779'; Field = 'ClientName'; Party = 'host'; Form = 'name'; Side = 'source'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4779'; Field = 'LogonID'; Party = 'account'; Form = 'logon ID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'research'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4781'; Field = 'NewTargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
@@ -4631,17 +4608,9 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 5152'; Field = 'DestPort'; Party = 'host'; Form = 'port'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 5152'; Field = 'SourceAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 5152'; Field = 'SourcePort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The record is of traffic between two hosts: neither address is a loopback address and
-    # DestAddress is no multicast address.
     @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestAddress'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The record is of traffic between two hosts: neither address is a loopback address and
-    # DestAddress is no multicast address.
     @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'DestPort'; Party = 'host'; Form = 'port'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The record is of traffic between two hosts: neither address is a loopback address and
-    # DestAddress is no multicast address.
     @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'SourceAddress'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The record is of traffic between two hosts: neither address is a loopback address and
-    # DestAddress is no multicast address.
     @{ RecordKind = 'Security 5156 where DestAddress is not loopback and DestAddress is not multicast and SourceAddress is not loopback'; Field = 'SourcePort'; Party = 'host'; Form = 'port'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 5157'; Field = 'DestAddress'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 5157'; Field = 'DestPort'; Party = 'host'; Form = 'port'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4689,16 +4658,11 @@ $FieldRoles = @(
     @{ RecordKind = 'System 7045'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 100'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 102'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is a domain, workgroup or host name, a backslash and an account name.
     @{ RecordKind = 'TaskScheduler 106 where UserContext contains \'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is SYSTEM, with no domain.
     @{ RecordKind = 'TaskScheduler 106 where UserContext is SYSTEM'; Field = 'UserContext'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 119'; Field = 'UserName'; Party = 'account'; Form = 'qualified name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is a domain, workgroup or host name, a backslash and an account name.
     @{ RecordKind = 'TaskScheduler 140 where UserName contains \'; Field = 'UserName'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is SYSTEM, with no domain.
     @{ RecordKind = 'TaskScheduler 140 where UserName is SYSTEM'; Field = 'UserName'; Party = 'account'; Form = 'name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    # Holds where: The value is a SID.
     @{ RecordKind = 'TaskScheduler 140 where UserName starts with S-1-'; Field = 'UserName'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 141'; Field = 'UserName'; Party = 'account'; Form = 'qualified name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'User32 1074'; Field = 'param2'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -4708,6 +4672,10 @@ $FieldRoles = @(
 
 # $SpecialValues: a field's value that names nothing, or the examined host.
 $SpecialValues = @(
+    @{ RecordKind = 'LocalSessionManager 21'; Field = 'EventXML/Address'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'LocalSessionManager 22'; Field = 'EventXML/Address'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'LocalSessionManager 24'; Field = 'EventXML/Address'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'LocalSessionManager 25'; Field = 'EventXML/Address'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param3'; Value = '127.0.0.1'; Means = 'examined host'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'IpAddress'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'IpAddress'; Value = '127.0.0.1'; Means = 'examined host'; Grade = 'run'; RestsOn = 'what the value means' }
@@ -4728,7 +4696,12 @@ $SpecialValues = @(
     @{ RecordKind = 'Security 4648'; Field = 'IpAddress'; Value = '0.0.0.0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'TargetInfo'; Value = 'localhost'; Means = 'examined host'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4648'; Field = 'TargetServerName'; Value = 'localhost'; Means = 'examined host'; Grade = 'documented'; RestsOn = 'what the value means' }
+    @{ RecordKind = 'Security 4688'; Field = 'ParentProcessName'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Security 4688'; Field = 'SubjectDomainName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4688'; Field = 'SubjectUserName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Security 4688'; Field = 'TargetDomainName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Security 4688'; Field = 'TargetLogonId'; Value = '0x0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Security 4688'; Field = 'TargetUserName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4688'; Field = 'TargetUserSid'; Value = 'S-1-0-0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4728'; Field = 'MemberName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Security 4729'; Field = 'MemberName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
@@ -4758,10 +4731,15 @@ $SpecialValues = @(
     @{ RecordKind = 'Security 5157'; Field = 'RemoteUserID'; Value = 'S-1-0-0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Sysmon 1'; Field = 'Company'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Sysmon 1'; Field = 'OriginalFileName'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Sysmon 1'; Field = 'ParentCommandLine'; Value = '?'; Means = 'no value'; Grade = 'opinion'; RestsOn = 'what the value means' } # opinion
     @{ RecordKind = 'Sysmon 1'; Field = 'ParentCommandLine'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Sysmon 1'; Field = 'ParentImage'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Sysmon 1'; Field = 'ParentImage'; Value = '?'; Means = 'no value'; Grade = 'opinion'; RestsOn = 'what the value means' } # opinion
     @{ RecordKind = 'Sysmon 1'; Field = 'ParentUser'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Sysmon 1'; Field = 'Product'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Sysmon 3'; Field = 'Image'; Value = '<unknown process>'; Means = 'no value'; Grade = 'opinion'; RestsOn = 'what the value means' } # opinion
+    @{ RecordKind = 'Sysmon 5'; Field = 'Image'; Value = '<unknown process>'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Sysmon 8'; Field = 'TargetImage'; Value = '<unknown process>'; Means = 'no value'; Grade = 'opinion'; RestsOn = 'what the value means' } # opinion
     @{ RecordKind = 'Sysmon 16'; Field = 'ConfigurationFileHash'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
 )
 
@@ -5008,7 +4986,9 @@ $DescriptorPieces = @(
     @{ Action = 'DPAPI master key recovery attempted'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4693'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'driver loaded'; Piece = 1; InsteadOfLabel = $true; Text = 'Driver {} was loaded'; FieldPlace = 1; RecordKind = 'Sysmon 6'; Field = 'ImageLoaded'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'driver service installed'; Piece = 1; InsteadOfLabel = $true; Text = 'A driver service {} was installed'; FieldPlace = 1; RecordKind = 'Security 4697'; Field = 'ServiceName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'driver service installed'; Piece = 1; InsteadOfLabel = $true; Text = 'A driver service {} was installed'; FieldPlace = 2; RecordKind = 'System 7045'; Field = 'ServiceName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'driver service installed'; Piece = 2; InsteadOfLabel = $false; Text = ' to run {}'; FieldPlace = 1; RecordKind = 'Security 4697'; Field = 'ServiceFileName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'driver service installed'; Piece = 2; InsteadOfLabel = $false; Text = ' to run {}'; FieldPlace = 2; RecordKind = 'System 7045'; Field = 'ImagePath'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'driver service installed'; Piece = 3; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4697'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'event log cleared'; Piece = 1; InsteadOfLabel = $true; Text = 'Event log {} was cleared'; FieldPlace = 1; RecordKind = 'System 104'; Field = 'LogFileCleared/Channel'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'event log cleared'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'System 104'; Field = 'LogFileCleared/SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -5167,7 +5147,7 @@ $DescriptorPieces = @(
     @{ Action = 'object permissions changed'; Piece = 1; InsteadOfLabel = $true; Text = 'Permissions on object {} were changed'; FieldPlace = 1; RecordKind = 'Security 4670'; Field = 'ObjectName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'object permissions changed'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4670'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'object permissions changed'; Piece = 3; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Security 4670'; Field = 'ProcessName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'outbound network connection'; Piece = 1; InsteadOfLabel = $true; Text = 'An outbound network connection was made by {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'outbound network connection'; Piece = 1; InsteadOfLabel = $true; Text = 'An outbound network connection was made by {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'Image'; NoValue = @('<unknown process>'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'outbound network connection'; Piece = 2; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'DestinationIp'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'outbound network connection'; Piece = 3; InsteadOfLabel = $false; Text = ' on port {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'DestinationPort'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'outbound network connection blocked'; Piece = 1; InsteadOfLabel = $false; Text = ' for {}'; FieldPlace = 1; RecordKind = 'Security 5157'; Field = 'Application'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -5194,11 +5174,11 @@ $DescriptorPieces = @(
     @{ Action = 'process blocked from listening'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Security 5155'; Field = 'SourcePort'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 1; RecordKind = 'Sysmon 1'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 2; RecordKind = 'Security 4688'; Field = 'NewProcessName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'process created'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Sysmon 1'; Field = 'ParentImage'; NoValue = @('-'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'process created'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 2; RecordKind = 'Security 4688'; Field = 'ParentProcessName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'process exited'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} exited'; FieldPlace = 1; RecordKind = 'Sysmon 5'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'process created'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Sysmon 1'; Field = 'ParentImage'; NoValue = @('-', '?'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'process created'; Piece = 2; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 2; RecordKind = 'Security 4688'; Field = 'ParentProcessName'; NoValue = @(''); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'process exited'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} exited'; FieldPlace = 1; RecordKind = 'Sysmon 5'; Field = 'Image'; NoValue = @('<unknown process>'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process exited'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} exited'; FieldPlace = 2; RecordKind = 'Security 4689'; Field = 'ProcessName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'process network connection'; Piece = 1; InsteadOfLabel = $true; Text = 'A network connection was made or received by {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'process network connection'; Piece = 1; InsteadOfLabel = $true; Text = 'A network connection was made or received by {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'Image'; NoValue = @('<unknown process>'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process network connection'; Piece = 2; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'DestinationIp'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process network connection'; Piece = 3; InsteadOfLabel = $false; Text = ' on port {}'; FieldPlace = 1; RecordKind = 'Sysmon 3'; Field = 'DestinationPort'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process opened'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was opened'; FieldPlace = 1; RecordKind = 'Sysmon 10'; Field = 'TargetImage'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -5238,7 +5218,7 @@ $DescriptorPieces = @(
     @{ Action = 'registry value set'; Piece = 2; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'Sysmon 13'; Field = 'Details'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'logon from another host'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged on from another host'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'logon from another host'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Security 4624'; Field = 'IpAddress'; NoValue = @('-', '0.0.0.0'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'remote thread created'; Piece = 1; InsteadOfLabel = $true; Text = 'A thread was created in process {}'; FieldPlace = 1; RecordKind = 'Sysmon 8'; Field = 'TargetImage'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'remote thread created'; Piece = 1; InsteadOfLabel = $true; Text = 'A thread was created in process {}'; FieldPlace = 1; RecordKind = 'Sysmon 8'; Field = 'TargetImage'; NoValue = @('<unknown process>'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote thread created'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Sysmon 8'; Field = 'SourceImage'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote thread created'; Piece = 3; InsteadOfLabel = $false; Text = ', under account {}'; FieldPlace = 1; RecordKind = 'Sysmon 8'; Field = 'SourceUser'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'restart after unexpected shutdown'; Piece = 1; InsteadOfLabel = $false; Text = ' (bug check code {})'; FieldPlace = 1; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckCode'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -5751,13 +5731,19 @@ $DetailFields = @(
     @{ Action = 'driver loaded'; RecordKind = 'Sysmon 6'; Field = 'Signed'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'driver loaded'; RecordKind = 'Sysmon 6'; Field = 'Hashes'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'ServiceFileName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ImagePath'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'ServiceName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'ServiceStartType'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'ServiceType'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserSid'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'ServiceStartType'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'StartType'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'ServiceType'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceType'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectDomainName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectUserSid'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'Security 4697'; Field = 'Header/UserId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'Header/UserId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'event log cleared'; RecordKind = 'System 104'; Field = 'LogFileCleared/Channel'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'event log cleared'; RecordKind = 'System 104'; Field = 'LogFileCleared/SubjectUserName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'event log cleared'; RecordKind = 'System 104'; Field = 'LogFileCleared/SubjectDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7008,7 +6994,7 @@ $ProgramFields = @(
     @{ RecordKind = 'Security 5145'; Field = 'RelativeTargetName'; Holds = 'text'; Shows = 'unknown'
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
     @{ RecordKind = 'Security 5152'; Field = 'Application'; Holds = 'path'; Shows = 'match'
-       Where = @(, @(@{ Field = 'Direction'; Test = 'equals'; Values = @('%%14592', '%%14593') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+       Where = @(@(@{ Field = 'Direction'; Test = 'equals'; Values = @('%%14592', '%%14593') }), @(@{ Field = 'Application'; Test = 'not-equals'; Values = @('-') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'Security 5154'; Field = 'Application'; Holds = 'path'; Shows = 'match'
        Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'Security 5155'; Field = 'Application'; Holds = 'path'; Shows = 'match'
@@ -7158,6 +7144,21 @@ $HexadecimalFields = @(
     @{ RecordKind = 'Sysmon 1'; Field = 'LogonId'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'Sysmon 10'; Field = 'GrantedAccess'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
 )
+
+# $KnownNormalCases: a start that Windows itself makes and that matches a sign
+# of $Indicators all the same. Indicator: the sign. Kinds, Clauses: a record of
+# one of these kinds that passes them holds the case's values, which an
+# intruder can make too: the match stands, and the row has the Caveat beside
+# it. The clauses are the knowledge base's, the Caveat's words noctuary's.
+$KnownNormalCases = @(
+    @{ Indicator = 'explorer.exe started by a parent other than userinit.exe'
+       Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(@(@{ Field = 'CommandLine'; Test = 'matches'; Values = @('\A"{SystemRoot}\\explorer\.exe" /NoUACCheck\z', '\A{SystemRoot}\\explorer\.exe /NoUACCheck\z') }),
+           @(@{ Field = 'Image'; Test = 'matches'; Values = @('\A{SystemRoot}\\explorer\.exe\z') }),
+           @(@{ Field = 'ParentImage'; Test = 'matches'; Values = @('\A{SystemRoot}\\System32\\svchost\.exe\z') }))
+       Caveat = 'parent of explorer.exe: Windows makes this start itself when Explorer is started elevated with no shell running'
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+)
 #endregion KNOWLEDGE: reading of fields
 
 #region KNOWLEDGE: techniques
@@ -7204,22 +7205,22 @@ $TechniqueTies = @(
     @{ Of = 'record'; Subject = 'LocalSessionManager 21'; Technique = 'T1021.001'; Strength = 'not judged'
        Serves = @(); Roles = @(); FromOtherHost = $true
        Clauses = @(
-           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'LocalSessionManager 22'; Technique = 'T1021.001'; Strength = 'not judged'
        Serves = @(); Roles = @(); FromOtherHost = $true
        Clauses = @(
-           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'LocalSessionManager 24'; Technique = 'T1021.001'; Strength = 'not judged'
        Serves = @(); Roles = @(); FromOtherHost = $true
        Clauses = @(
-           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'LocalSessionManager 25'; Technique = 'T1021.001'; Strength = 'not judged'
        Serves = @(); Roles = @(); FromOtherHost = $true
        Clauses = @(
-           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('LOCAL'); Exact = $true }))
+           , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'RDPClient 1025'; Technique = 'T1021.001'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false

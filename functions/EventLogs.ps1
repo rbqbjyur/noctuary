@@ -86,6 +86,10 @@ function New-EventLogOutput {
         # as written; $null where none has one of the form tested.
         $fileOutput['FirstTimeText'] = $null
         $fileOutput['LastTimeText'] = $null
+        # The RecordNumber of the line that set FirstTimeText, and the time it
+        # replaced, for Remove-CutRecord.
+        $fileOutput['FirstTimeNumber'] = $null
+        $fileOutput['FirstTimeBefore'] = $null
         # Of a loose log, one with no path on the host in an input with no
         # collection, what those lines tell Find-LooseSystemLog: whether one
         # names another channel than System, and the highest EventRecordID of
@@ -93,6 +97,9 @@ function New-EventLogOutput {
         $fileOutput['IsLoose'] = $null -eq $file['HostPath'] -and -not $file['Beside']
         $fileOutput['HoldsOtherChannel'] = $false
         $fileOutput['HighestSystemRecordId'] = $null
+        # Which of the live lines, from 1, first named another channel, for
+        # Remove-CutRecord.
+        $fileOutput['OtherChannelLiveLine'] = $null
         $fileOutput
     })
     return @{
@@ -238,7 +245,11 @@ function Read-EventLogOutput {
                         $null = $fileOutput.LiveNumbers.Add([long]$numberPattern.Match($line).Groups[1].Value)
                         $time = $timePattern.Match($line).Groups[1].Value
                         if ($time -cne '') {
-                            if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) { $fileOutput.FirstTimeText = $time }
+                            if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) {
+                                $fileOutput.FirstTimeBefore = $fileOutput.FirstTimeText
+                                $fileOutput.FirstTimeText = $time
+                                $fileOutput.FirstTimeNumber = [long]$numberPattern.Match($line).Groups[1].Value
+                            }
                             if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
                         }
                         if ($fileOutput.IsLoose) {
@@ -269,7 +280,11 @@ function Read-EventLogOutput {
                 $null = $fileOutput.LiveNumbers.Add([long]$read.Values['RecordNumber'])
                 $time = $read.Values['TimeCreated']
                 if ($null -ne $time -and $null -ne (ConvertFrom-ToolTimeText -Text $time)) {
-                    if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) { $fileOutput.FirstTimeText = $time }
+                    if ($null -eq $fileOutput.FirstTimeText -or [string]::CompareOrdinal($time, $fileOutput.FirstTimeText) -lt 0) {
+                        $fileOutput.FirstTimeBefore = $fileOutput.FirstTimeText
+                        $fileOutput.FirstTimeText = $time
+                        $fileOutput.FirstTimeNumber = [long]$read.Values['RecordNumber']
+                    }
                     if ([string]::CompareOrdinal($time, $fileOutput.LastTimeText) -gt 0) { $fileOutput.LastTimeText = $time }
                 }
                 if ($fileOutput.IsLoose) { Add-LooseLogRecord -FileOutput $fileOutput -Channel $read.Values['Channel'] -EventRecordId $read.Values['EventRecordId'] }
@@ -306,10 +321,16 @@ function Add-LooseLogRecord {
     # Keeps in a loose log's -FileOutput what one of its records tells
     # Find-LooseSystemLog (New-EventLogOutput), whether noctuary reads its
     # event or not and whatever the date window. A record that names no
-    # channel tells nothing.
+    # channel tells nothing. LiveLines counts this record already.
     param([hashtable]$FileOutput, [string]$Channel, [string]$EventRecordId)
     if ($Channel -eq '') { return }
-    if ($Channel -ne 'System') { $FileOutput.HoldsOtherChannel = $true; return }
+    if ($Channel -ne 'System') {
+        if (-not $FileOutput.HoldsOtherChannel) {
+            $FileOutput.OtherChannelLiveLine = $FileOutput.LiveLines
+            $FileOutput.HoldsOtherChannel = $true
+        }
+        return
+    }
     $number = [long]0   # what a text that is no number leaves it
     $null = [long]::TryParse($EventRecordId, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)
     if ($null -eq $FileOutput.HighestSystemRecordId -or $number -gt $FileOutput.HighestSystemRecordId) { $FileOutput.HighestSystemRecordId = $number }

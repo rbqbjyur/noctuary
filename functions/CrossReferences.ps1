@@ -150,6 +150,57 @@ function Find-CreatorStart {
     return ,$creators
 }
 
+function Find-ProcessExit {
+    # Each process start's own exit: a Dictionary[int, object], the Id of a
+    # record of -Starts to its record of -Exits; no key for a start with none.
+    # The two hold one value, -StartField's and -ExitField's, as written, and
+    # are of one log, whose record numbers say which is first, never the times:
+    # the first exit after the start and before another start of that value, a
+    # process ID being one process's at a time (inferred, the knowledge base;
+    # usually, never always). -SameBoot: only where both are known to be of one
+    # boot span. A value left out, empty or repeated (a string[]) ties nothing,
+    # nor does a record with no number or a recovered one, whose number says
+    # nothing. Records outside the date window count. Pure.
+    param($Starts, [string]$StartField, $Exits, [string]$ExitField, [switch]$SameBoot)
+    $exitOf = [System.Collections.Generic.Dictionary[int, object]]::new()
+
+    # Every record by its position, the starts' before the exits', under its file.
+    $records = [System.Collections.Generic.List[object]]::new()
+    $records.AddRange($Starts)
+    $records.AddRange($Exits)
+    $byFile = [System.Collections.Generic.Dictionary[object, System.Collections.Generic.List[int]]]::new()
+    for ($i = 0; $i -lt $records.Count; $i++) {
+        $record = $records[$i]
+        if ($record['RecordNumber'] -lt 0 -or $record['Recovered'] -cne '') { continue }
+        if (-not $byFile.ContainsKey($record['File'])) { $byFile[$record['File']] = [System.Collections.Generic.List[int]]::new() }
+        $byFile[$record['File']].Add($i)
+    }
+
+    foreach ($positions in $byFile.Values) {
+        $inOrder = $positions.ToArray()
+        $numbers = [long[]]::new($inOrder.Length)
+        for ($i = 0; $i -lt $inOrder.Length; $i++) { $numbers[$i] = $records[$inOrder[$i]]['RecordNumber'] }
+        [Array]::Sort($numbers, $inOrder)
+
+        $lastStart = [System.Collections.Generic.Dictionary[string, object]]::new() # a value to its last start, until an exit of it
+        foreach ($position in $inOrder) {
+            $record = $records[$position]
+            $isStart = $position -lt $Starts.Count
+            $field = $ExitField
+            if ($isStart) { $field = $StartField }
+            $value = $record['Fields'][$field]
+            if ($value -isnot [string] -or $value -ceq '') { continue }
+            if ($isStart) { $lastStart[$value] = $record; continue }
+            if (-not $lastStart.ContainsKey($value)) { continue }
+            $start = $lastStart[$value]
+            $null = $lastStart.Remove($value)
+            if ($SameBoot -and ($start['BootSpan'] -lt 0 -or $start['BootSpan'] -ne $record['BootSpan'])) { continue }
+            $exitOf[$start['Id']] = $record
+        }
+    }
+    return ,$exitOf
+}
+
 function Find-TaskChange {
     # For each row of a task's run, the entry of CrossReferences that says
     # whose the version that ran is (ADR 0011): of the task's creation or last
@@ -264,8 +315,10 @@ function Add-RowCrossReference {
 function Invoke-CrossReference {
     # The step 'taking values from other actions': on each row the entries of
     # $CrossReferences, on a task's run then the task's creation or last
-    # change, and for each 4688 a row holds the creator's own start record,
-    # which brings no value: it is there to be tested and cited.
+    # change, for each 4688 a row holds the creator's own start record, which
+    # brings no value: it is there to be tested and cited, and on a process
+    # start the process's exit, on an exit its start, which bring their time
+    # alone.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     if ($rows.Count -eq 0) { return }
@@ -319,5 +372,41 @@ function Invoke-CrossReference {
         if ($cited) { $rowCount++ }
     }
     $logLines.Add(('creator''s start record, rows: {0}' -f $rowCount))
+
+    $byKind = $Run['RecordsByKind']
+    $toExit = @{ By = [System.Collections.Generic.Dictionary[int, object]]::new(); Via = 'exit'; Label = 'Exited'; Rows = 0 } # By: a start's Id to its exit
+    $toStart = @{ By = [System.Collections.Generic.Dictionary[int, object]]::new(); Via = 'start'; Label = 'Started'; Rows = 0 } # By: an exit's Id to its start
+    foreach ($pair in @{ Start = 'Security 4688'; StartField = 'NewProcessId'; Exit = 'Security 4689'; ExitField = 'ProcessId'; SameBoot = $true },
+        @{ Start = 'Sysmon 1'; StartField = 'ProcessGuid'; Exit = 'Sysmon 5'; ExitField = 'ProcessGuid'; SameBoot = $false }) {
+        if (-not $byKind.ContainsKey($pair.Start) -or -not $byKind.ContainsKey($pair.Exit)) { continue }
+        $exits = Find-ProcessExit -Starts $byKind[$pair.Start] -StartField $pair.StartField -Exits $byKind[$pair.Exit] -ExitField $pair.ExitField -SameBoot:$pair.SameBoot
+        foreach ($start in $byKind[$pair.Start]) {
+            if (-not $exits.ContainsKey($start['Id'])) { continue }
+            $toExit.By[$start['Id']] = $exits[$start['Id']]
+            $toStart.By[$exits[$start['Id']]['Id']] = $start
+        }
+    }
+    # The time of either is the one that dates a row of it alone.
+    $timeFieldOf = @{}
+    foreach ($trace in $ActionTraces) { if ($trace['Action'] -cin 'process created', 'process exited') { $timeFieldOf[$trace['RecordKind']] = $trace['TimeField'] } }
+    $utcFields = $Run['HostClock']['UtcFields']
+    foreach ($row in $rows) {
+        # Not a logon's row, to which a 4688 can add.
+        if ($row['Actions'] -ccontains 'process created') { $to = $toExit } elseif ($row['Actions'] -ccontains 'process exited') { $to = $toStart } else { continue }
+        # One a row, of the first record that has one: the Security log's stands before Sysmon's.
+        foreach ($record in $row['Records']) {
+            if (-not $to.By.ContainsKey($record['Id'])) { continue }
+            $other = $to.By[$record['Id']]
+            $kind = $other['Kinds'][0]
+            $time = Get-RecordTime -Record $other -RecordKind $kind -Field $timeFieldOf[$kind] -UtcFields $utcFields
+            if ($null -eq $time['Time']) { $time = Get-RecordTime -Record $other -RecordKind $kind -Field 'TimeCreated' -UtcFields $utcFields }
+            if ($null -eq $time['Time']) { continue }
+            Add-RowCrossReference -Row $row -Entry @{ Record = $other; RecordKind = $kind; Via = $to.Via; Brings = $NoStrings; Label = $to.Label; Time = $time }
+            $to.Rows++
+            break
+        }
+    }
+    $logLines.Add(('process''s exit, rows: {0}' -f $toExit.Rows))
+    $logLines.Add(('process''s start, rows: {0}' -f $toStart.Rows))
     Write-RunLogField 'Cross-refs' ($logLines -join "`n")
 }

@@ -795,9 +795,10 @@ function Get-EventLogSpan {
     # reads or not and whatever the date window: a log that starts inside the
     # window shows nothing of the time before. Records recovered or hidden, and
     # those with no time that can be read, are left out; so is a log judged a
-    # FAIL (-FileOutcomes), whose first and last record are not known. Path: on
-    # the examined host, or in the input where that is not known. In the order
-    # of -EventLogOutputs ($Run's). Pure.
+    # FAIL (-FileOutcomes), whose first and last record are not known. The
+    # record a cut log ends in gives no First and is not in Records
+    # (Remove-CutRecord). Path: on the examined host, or in the input where
+    # that is not known. In the order of -EventLogOutputs ($Run's). Pure.
     param($EventLogOutputs, $FileOutcomes, $Rows)
     $gaveRow = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($row in $Rows) { foreach ($record in $row['Records']) { $null = $gaveRow.Add($record['File']['InputPath']) } }
@@ -1206,9 +1207,11 @@ function Get-NoticeLine {
 
 function Get-RunLine {
     # Run: the script, the start, both checks as graded, the outcome they give
-    # and each output file with its rows; the overview's own (-Own) without,
-    # since they are not written yet.
-    param([string]$Version, [string]$ScriptSha256, $Started, $IntakeGrade, $ProcessingGrade, $Outcome, $Outputs, $Own)
+    # and each output file with its rows, a workbook's by sheet; the
+    # overview's own (-Own) without, since they are not written yet.
+    # -DetailsCalcCuts: the number of rows, the noise file's among them, whose
+    # Details Calc does not show whole.
+    param([string]$Version, [string]$ScriptSha256, $Started, $IntakeGrade, $ProcessingGrade, $Outcome, $Outputs, $Own, [int]$DetailsCalcCuts = 0)
     $lines = [System.Collections.Generic.List[object]]::new()
     $lines.Add((New-OverviewLine -Section 'Run' -Item 'script' -Value ('noctuary ' + $Version + ' (SHA-256 ' + $ScriptSha256 + ')')))
     if ($null -ne $Started) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'started' -Value (Format-UtcTime $Started))) }
@@ -1218,8 +1221,16 @@ function Get-RunLine {
         $lines.Add((New-OverviewLine -Section 'Run' -Item $check[0] -Value $value))
     }
     $lines.Add((New-OverviewLine -Section 'Run' -Item 'outcome' -Value ($Outcome['Outcome'] + ' (exit code ' + $Outcome['ExitCode'] + ')')))
-    foreach ($file in $Outputs) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'output' -Value $file['Name'] -Count $file['Rows'])) }
+    foreach ($file in $Outputs) {
+        $places = @{ Name = $file['Name']; Rows = $file['Rows'] }
+        if ($file['Form'] -ceq 'ods-part') { $places = Get-OdsSheetSplit -Name $file['Name'] -Rows $file['Rows'] -RowLimit $OdsSheetRowLimit }
+        foreach ($place in $places) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'output' -Value $place['Name'] -Count $place['Rows'])) }
+    }
     foreach ($file in $Own) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'output' -Value $file['Name'])) }
+    if ($DetailsCalcCuts -gt 0) {
+        $lines.Add((New-OverviewLine -Section 'Run' -Item 'Details not shown whole in Calc' -Count $DetailsCalcCuts -RestsOn 'run.log' `
+                    -Value ('rows of the timeline and the noise file whose Details passes ' + (Format-Count $OdsShownCharacters) + ' characters; the cell holds it whole')))
+    }
     return ,$lines
 }
 
@@ -1243,10 +1254,10 @@ function Get-OverviewPart {
 
 function Invoke-OverviewOutput {
     # The step 'writing the overview': adds the rows' entries to $Run.Warnings,
-    # then writes <host>_overview in each form asked for, CSV unless -NoCsv,
-    # JSON Lines with -JsonLines, which alone has every line of Results, Other
-    # hosts and Noise rules, every knowledge gap, each log, and each set of
-    # indicators not tested and each reason. The knowledge gaps not met are
+    # then writes <host>_overview in each form asked for (Get-AskedForm); JSON
+    # Lines alone has every line of Results, Other hosts and Noise rules, every
+    # knowledge gap, each log, and each set of indicators not tested and each
+    # reason. The knowledge gaps not met are
     # named in the run log.
     param([hashtable]$Run)
     $counts = $Run.RowCounts
@@ -1288,12 +1299,8 @@ function Invoke-OverviewOutput {
 
     $hostName = ''
     if ($null -ne $Run.HostFacts) { $hostName = $Run.HostFacts['Name'] }
-    $forms = @()
-    if (-not $Run.Arguments.ContainsKey('NoCsv')) { $forms += 'csv' }
-    if ($Run.Arguments.ContainsKey('JsonLines')) { $forms += 'jsonl' }
-    $files = @(foreach ($form in $forms) {
-            $name = Get-OutputFileName -HostName $hostName -Output 'overview' -Extension $form
-            New-OutputFile -Name $name -Path (Join-Path $Run.Folder $name) -Form $form -Noise $false -Columns $OverviewColumns
+    $files = @(foreach ($form in (Get-AskedForm -Arguments $Run.Arguments)) {
+            New-RunOutputFile -Run $Run -HostName $hostName -Output 'overview' -Form $form -Noise $false -Columns $OverviewColumns
         })
 
     $searched = @{
@@ -1332,7 +1339,22 @@ function Invoke-OverviewOutput {
         'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false -Later $LaterKnowledge
         'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice
         'Run'                   = Get-RunLine -Version $NoctuaryVersion -ScriptSha256 $Run.ScriptSha256 -Started $Run.StartUtc -IntakeGrade $Run['IntakeGrade'] `
-            -ProcessingGrade $Run['ProcessingGrade'] -Outcome (Get-RunOutcome -Stopped $false @statuses) -Outputs $Run.Outputs -Own $files
+            -ProcessingGrade $Run['ProcessingGrade'] -Outcome (Get-RunOutcome -Stopped $false @statuses) -Outputs $Run.Outputs -Own $files `
+            -DetailsCalcCuts $Run.DetailsCalcCuts.Count
+    }
+
+    # The further sheets the overview itself needs in its workbook, each named
+    # in a line more of it.
+    foreach ($file in $files) {
+        if ($file['Form'] -cne 'ods-part') { continue }
+        $rows = 0
+        foreach ($section in $sections.Values) { foreach ($line in $section) { $rows++ } }
+        for ($number = 2; ; $number++) {
+            $sheets = @(Get-OdsSheetSplit -Name $file['Name'] -Rows $rows -RowLimit $OdsSheetRowLimit)
+            if ($sheets.Count -lt $number) { break }
+            $sections['Run'].Add((New-OverviewLine -Section 'Run' -Item 'output' -Value $sheets[$number - 1]['Name']))
+            $rows++
+        }
     }
 
     # Each before it is opened, so that a run that stops finds it.

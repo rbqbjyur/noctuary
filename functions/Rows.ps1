@@ -105,7 +105,8 @@ function New-Row {
         Placement        = ''           # string: '' with no date window, else Inside or KeptOnMargin
         # By 2-cross-references:
         CrossReferences  = $NoObjects   # object[] of @{ Record; RecordKind; Via; Brings }: the records of other actions it
-                                        # takes values from; Via string, Brings string[]
+                                        # takes values from; Via string, Brings string[]; of a process's exit or start Label
+                                        # string and Time (Get-RecordTime's form) too
         # By 2-host:
         ExaminedSide     = ''           # string: 'source' or 'destination'; '' where the action does not cross hosts
         OtherSide        = ''           # string: the other host as Host gives it, '?' where not named, '' where ExaminedSide is ''
@@ -579,7 +580,7 @@ function Test-TableReference {
     # A name not defined is said once a table.
     foreach ($reference in @(
             @('IndicatorTests', 'Indicator', 'indicator', $null), @('ProgramNames', 'Indicator', 'indicator', $null),
-            @('IndicatorsLeftOut', 'Indicator', 'indicator', $null),
+            @('IndicatorsLeftOut', 'Indicator', 'indicator', $null), @('KnownNormalCases', 'Indicator', 'indicator', $null),
             @('Indicators', 'Rule', 'detection rule', ''), @('DetectionRules', 'Set', 'rule set', $null),
             @('TechniqueTies', 'Technique', 'technique', $null), @('GroupConditions', 'Techniques', 'technique', $null),
             @('TechniqueTies', 'Serves', 'tactic', 'none'), @('Techniques', 'Tactics', 'tactic', $null),
@@ -590,6 +591,7 @@ function Test-TableReference {
             @('HostRoleTests', 'Releases', 'release', $null),
             @('ActionLevels', 'Action', 'kind of action', $null), @('NoiseRules', 'Actions', 'kind of action', $null),
             @('IndicatorTests', 'Kinds', 'kind of record', $null), @('ProgramFields', 'RecordKind', 'kind of record', $null),
+            @('KnownNormalCases', 'Kinds', 'kind of record', $null),
             @('SharedFieldNames', 'RecordKind', 'kind of record', $null), @('HexadecimalFields', 'RecordKind', 'kind of record', $null),
             @('EmptyMeansNotRecorded', 'RecordKind', 'kind of record', $null), @('HeaderFields', 'RecordKind', 'kind of record', $null),
             @('NoiseRules', 'Kinds', 'kind of record', $null), @('NoiseContext', 'Rule', 'noise rule', $null), @('NoiseContext', 'RecordKind', 'kind of record', ''),
@@ -727,7 +729,7 @@ function Assert-TableReference {
         Indicators = $Indicators; IndicatorTests = $IndicatorTests; ProgramNames = $ProgramNames; IndicatorsLeftOut = $IndicatorsLeftOut
         DetectionRules = $DetectionRules; RuleSets = $RuleSets
         ProgramFields = $ProgramFields; SharedFieldNames = $SharedFieldNames; HexadecimalFields = $HexadecimalFields
-        EmptyMeansNotRecorded = $EmptyMeansNotRecorded; HeaderFields = $HeaderFields
+        KnownNormalCases = $KnownNormalCases; EmptyMeansNotRecorded = $EmptyMeansNotRecorded; HeaderFields = $HeaderFields
         TechniqueTies = $TechniqueTies; Techniques = $Techniques; Tactics = $Tactics; TieStrengths = $TieStrengths
         ActionLevels = $ActionLevels; HostRoleTests = $HostRoleTests; NoiseRules = $NoiseRules; NoiseContext = $NoiseContext; GapStatements = $GapStatements
         GapConditionWords = $GapConditionWords; GapConditionValues = $GapConditionValues

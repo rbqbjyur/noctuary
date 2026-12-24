@@ -10,7 +10,8 @@ It does the repetitive part of reading Windows event logs (EVTX) in incident
 response: joining the records that belong to one action, working out who was
 logged on at the time, setting ordinary noise aside, and sorting what is left
 by how much it calls for review. The timeline opens in Timeline Explorer or a
-spreadsheet, and can also be written as JSON Lines for scripts and AI agents.
+spreadsheet, and can also be written as LibreOffice Calc workbooks (ODS), and as
+JSON Lines for scripts and AI agents.
 
 This release reads event logs, and the registry hives that identify the host.
 Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
@@ -100,14 +101,15 @@ or is another version, so replace the two together.
 | `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. |
 | `-ToolsFolder` | A folder holding EvtxECmd and RECmd, used instead of `PATH`. |
 | `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account; no hashes). `#` starts a comment line. |
+| `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
 | `-JsonLines` | Also write each output as JSON Lines. |
-| `-NoCsv` | Write the outputs as JSON Lines alone; needs `-JsonLines`. `not-read.csv` is still written. |
+| `-NoCsv` | Write no CSV of the outputs; needs `-Ods` or `-JsonLines`. `not-read.csv` is still written. |
 | `-WithoutTool` | Go on without a missing tool, by name (`'RECmd'`). Its files are not read, and the run is WARN at best. |
 | `-SkipIntakeCheck` | Do not hash the collection. The run is labelled not verified, and is WARN at best. |
 | `-IndexLimit` | The most files and folders indexed in an input that is no collection. Default: 100,000. |
 
 `Get-Help .\noctuary.ps1 -Full` has the details. A run given any parameter other
-than `-JsonLines` and `-NoCsv` never prompts, so it can be scripted.
+than `-Ods`, `-JsonLines` and `-NoCsv` never prompts, so it can be scripted.
 
 A prompted run, its questions answered:
 
@@ -172,6 +174,7 @@ A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
 | `<host>_accounts.csv` | When each account was active, and when the host was running |
 | `<host>_accounts-noise.csv` | The active windows set aside as noise |
 | `<host>_overview.csv` | Warnings, counts, matched rules and their authors, other hosts seen, host facts, what was searched, knowledge gaps |
+| `<host>_noctuary.ods`, `<host>_noise.ods` | With `-Ods`: the same outputs as two workbooks, the noise files in the second |
 | `run.log` | What ran, on what, and the outcome for each file |
 | `not-read.csv` | Files that were to be read and were not, and why |
 | `case-indicators.txt` | A copy of the case indicators, where given |
@@ -268,7 +271,23 @@ empty cell. Without the plugin the CSVs open as generic ones. Timeline Explorer
 does not open a CSV that holds only its header, which is what an output with no
 rows is.
 
-**A spreadsheet.** Import the CSV as UTF-8 with every column as text: a cell
+**LibreOffice Calc.** With `-Ods`, `<host>_noctuary.ods` holds the overview, the
+timeline and the accounts output, a sheet each, and `<host>_noise.ods` the two
+noise files. Times are date-time cells and every other value but the overview's
+counts is text, so no cell is evaluated as a formula. The Tactics and
+Criticality cells of the timeline have the colours below.
+
+- A row shows up to four lines of its Details; the cell holds them all. Sorting
+  a sheet leaves the row heights where they were.
+- A time shows five digits of its seconds' fraction, cut, not rounded. The
+  filter's list shows it without fraction and `Z`. A time not known to be UTC
+  stays text, and sorts after all others.
+- A tab is four spaces, and the characters U+FFFE and U+FFFF, which no ODS file
+  can hold, are U+FFFD.
+- An output with more rows than Calc opens on a sheet (1,048,576, the header
+  among them) goes on in further sheets, `Timeline (2)` and on.
+
+**Another spreadsheet.** Import the CSV as UTF-8 with every column as text: a cell
 that starts with `=` would otherwise be evaluated as a formula.
 
 **A script or an agent.** Use the JSON Lines form, which holds every value
@@ -278,7 +297,7 @@ and line breaks in Details as CR LF.
 ### Colours
 
 The plugin's layouts fill two cells of a row, for the timeline and the noise
-file. The Tactics colour is that of the first tactic in the cell.
+file; the ODS form does so for the timeline alone. The Tactics colour is that of the first tactic in the cell.
 
 ![Criticality cells: 1 critical, 2 high, 3 medium and 4 low from a strong to a very pale red, 5 informational white, 6 not stated grey](docs/images/colours-criticality.svg)
 

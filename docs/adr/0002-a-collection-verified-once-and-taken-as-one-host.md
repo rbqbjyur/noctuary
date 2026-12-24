@@ -211,15 +211,17 @@ inside it, as the analyst's own retrieval.
   the cut's (ADR 0009) (amended 2026-12-21: the rule for event logs was
   to be settled on real collections).
   Where a log is cut inside a record, that record is left out of what the
-  run reads. EvtxECmd reads its missing bytes as zeros. In one run it wrote
-  such a record out with no error (the knowledge base, run, at
-  `1c513dcc`), so a value of it may not be the record's own; the run log
-  names it by its record number. In another, cut nearer the record's
-  start, it gave an error and wrote no line for it (the knowledge
-  base, run, at `19c4b3b3`); that error fails
-  processing for the file, as any error does (ADR 0009) (added
-  2026-12-22; amended 2026-12-23: such a record was said to be always
-  written out with no error).
+  run reads, of the log's first time and record count, and of the channels
+  that tell a loose System log (amended 2026-12-24: its time, its place in
+  the count and its channel were still taken). EvtxECmd reads its missing
+  bytes as zeros. It can write such a record out with values empty, zero or
+  cut short and no error, so a value of it may not be the record's own; the
+  run log names it by its record number, which was right each time and is
+  the one no whole record has. Or it gives an error and writes no line for
+  it; that error fails processing for the file, as any error does (ADR 0009)
+  (the knowledge base, inferred, at `c8e0cc4f`) (added 2026-12-22; amended
+  2026-12-23: such a record was said to be always written out with no error;
+  amended 2026-12-24: the grounds were two runs).
 - An upload stored by ranges, with an index of its ranges beside it, is
   laid out from its index before any tool reads it: each range of data
   at its place, zeros for a range with none. On a live host the
