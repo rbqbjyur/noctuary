@@ -520,9 +520,9 @@ The second of the two checks a run's verdict rests on, after intake:
 that everything the run read went through its tool and into the
 outputs without error, the records each event log holds read by its
 tool, no damage reported in a hive, each tool's output read, every
-event record and every run time of a Prefetch file accounted for, and the
-outputs written. It says nothing of
-what the collection holds.
+event record, every run time of a Prefetch file and every value of BAM
+accounted for, and the outputs written. It says nothing of what the
+collection holds.
 
 **Tied**:
 Said of the collector's log: latro's belongs to the zip or zip parts its

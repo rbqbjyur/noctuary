@@ -125,7 +125,9 @@ repeat on most rows and give the analyst nothing to act on.
   2026-12-22). Where two records can still be ordered or spaced in more
   than one way and the join holds in only some, they are not joined,
   and the run counts them. A time of unknown zone is ordered
-  against, and measured from, no time but one of the same field. A
+  against, and measured from, no time but one of the same field: so a run
+  in a Prefetch file or a value of BAM's whose time is not held in UTC on
+  the host's release joins nothing (example added 2026-12-24). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's
@@ -145,6 +147,15 @@ repeat on most rows and give the analyst nothing to act on.
   host's release, and where a record fits two actions equally well and
   is left in a row of its own, so that the two rows may be one action.
   Each says what is there, never that a record is missing.
+- **A record at one of two actions** (added 2026-12-24). A value of BAM's
+  gives a program, the account it ran as and a time, which is that of the
+  program's start or of its exit; the value does not say which. The records
+  that do show a start or an exit are joined first. The value then goes to
+  the nearer of the two within the join's limit, and to neither where they
+  are equally near. One that goes to neither is a row that says the program
+  was running, never that it was started or exited, and never counts as a
+  run. The account it ran as is in Details and in the row's descriptor; it
+  is not put forward as the one that acted.
 - **A record that shows several actions** gives one row for each, each
   row with its own time. Which of a record's times mark an action is
   the knowledge base's. Two kinds of action a record shows of one

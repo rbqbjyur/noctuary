@@ -873,6 +873,170 @@ function Get-OccurrenceInOrder {
     return ,$sorted
 }
 
+function Get-RecordsRunAs {
+    # The SID of the account a program ran as, by the first of -Records, all of
+    # one occurrence, that gives one in a field -Rules compare (SameAccount), ''
+    # where none does. -Side: the side of the rules the records are on. Pure.
+    param($Records, $Rules, [ValidateSet('left', 'right')][string]$Side)
+    $at = 0
+    if ($Side -ceq 'right') { $at = 2 }
+    foreach ($rule in $Rules) {
+        if (-not $rule['SameAccount']) { continue }
+        foreach ($record in $Records) {
+            $sid = Get-AccountRunAs -Record $record -RecordKind $rule['SameAccount'][$at] -Field $rule['SameAccount'][$at + 1]
+            if ($sid -cne '') { return $sid }
+        }
+    }
+    return ''
+}
+
+function Get-LeastDistance {
+    # The ticks between two times, the least over their places (Get-PairingPlace). Pure.
+    param([long[]]$One, [long[]]$Other)
+    $least = [long]::MaxValue
+    foreach ($place in $One) { foreach ($otherPlace in $Other) { $least = [Math]::Min($least, [Math]::Abs($place - $otherPlace)) } }
+    return $least
+}
+
+function Find-EveryClaim {
+    # Every tie of -Records, on the right side of -Rules, to a record of an
+    # occurrence, -Members: a List[object] of claims as Find-JoinClaim gives
+    # them, but not the nearest alone. A record with a tie that cannot be told
+    # has none, and is listed.
+    param([System.Collections.Generic.List[object]]$Records, $Members, $Rules, [hashtable]$Joining)
+    $given = @{ IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock']; WindowsFolder = $Joining['WindowsFolder'] }
+    $claims = [System.Collections.Generic.List[object]]::new()
+    foreach ($rule in $Rules) {
+        $candidates = [System.Collections.Generic.List[object]]::new()
+        foreach ($member in $Members) { if ($member['Kinds'] -ccontains $rule['LeftKind']) { $candidates.Add($member) } }
+        if ($candidates.Count -eq 0) { continue }
+        $everyRule = $rule.Clone()
+        $everyRule['Choice'] = 'every'
+        $answer = Find-PairedRecord -Seeds $Records -Candidates $candidates -Rule $everyRule -SeedSide 'right' @given
+        $places = Get-PairingPlace -Records $Records -Field $rule['RightTime'] -HostClock $Joining['HostClock']
+        for ($i = 0; $i -lt $Records.Count; $i++) {
+            if ($answer['Undetermined'][$i]) { Add-RecordLeftApart -Record $Records[$i] -Rule $rule -List 'Undetermined' -Joining $Joining }
+            $partners = $answer['Partners'][$i]
+            if ($null -eq $partners) { continue }
+            $partnerPlaces = Get-PairingPlace -Records $partners -Field $rule['LeftTime'] -HostClock $Joining['HostClock']
+            for ($n = 0; $n -lt $partners.Count; $n++) {
+                $occurrence = $Joining['OccurrenceOf'][$partners[$n]['Id']]
+                $claims.Add(@{
+                    Open = $places[$i].Length -gt 1 -or $partnerPlaces[$n].Length -gt 1
+                    Occurrence = $occurrence; Record = $Records[$i]; RecordId = $Records[$i]['Id']; Rule = $rule
+                    Distance = Get-LeastDistance -One $places[$i] -Other $partnerPlaces[$n]
+                    SeedAndKind = [string]$occurrence['Records'][0]['Id'] + '|' + $rule['RightKind']
+                })
+            }
+        }
+    }
+    $told = [System.Collections.Generic.List[object]]::new()
+    foreach ($claim in $claims) { if (-not $Joining['LeftApart'].Contains($claim['RecordId'])) { $told.Add($claim) } }
+    return ,$told
+}
+
+function Group-EitherActionRecord {
+    # The occurrences of the kinds of action one kind of record is at without
+    # saying which (-Row, a row of $EitherActionRecords): a Dictionary, the
+    # kind of action to Group-ActionRecord's answer; empty where no such record
+    # was read. Those of Actions are made without it. Each record then chooses:
+    # of the occurrences of any of them that a rule by time or shared values
+    # ties it to, the nearest; equally near to two, neither, and it is listed.
+    # An occurrence stands where any of its event records does, one with no
+    # event where its seed does; one that names another account its program ran
+    # as is none of the record's. An occurrence that several records choose
+    # keeps the nearest. A record in none shows the action Otherwise. It is on
+    # the right side of its rules. -Given: Group-ActionRecord's parameters but
+    # Action.
+    param([hashtable]$Row, [hashtable]$Given)
+    $grouped = [System.Collections.Generic.Dictionary[string, object]]::new()
+    $kind = $Row['RecordKind']
+    if (-not $Given['RecordsByKind'].ContainsKey($kind)) { return $grouped }
+    $joining = @{
+        RecordsOfKind    = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+        TraceOf          = [System.Collections.Generic.Dictionary[int, object]]::new()
+        OccurrenceOf     = [System.Collections.Generic.Dictionary[int, object]]::new()
+        LeftApart        = [System.Collections.Generic.HashSet[int]]::new()
+        RuleCounts       = [System.Collections.Generic.Dictionary[string, int]]::new()
+        Undetermined     = [System.Collections.Generic.List[object]]::new()
+        Ambiguous        = [System.Collections.Generic.List[object]]::new()
+        IdentifierValues = $Given['IdentifierValues']; HostClock = $Given['HostClock']; Release = $Given['Release']; WindowsFolder = $Given['WindowsFolder']
+    }
+    $joining['RecordsOfKind'][$kind] = [System.Collections.Generic.List[object]]::new()
+    foreach ($record in $Given['RecordsByKind'][$kind]) {
+        if ($record['Placement'] -cne 'Outside') { $joining['RecordsOfKind'][$kind].Add($record) }
+    }
+
+    $without = $Given.Clone()
+    $without['RecordsByKind'] = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new($Given['RecordsByKind'])
+    $null = $without['RecordsByKind'].Remove($kind)
+    $rules = [System.Collections.Generic.List[object]]::new()
+    $traceOfAction = @{}
+    foreach ($action in $Row['Actions']) {
+        $grouped[$action] = Group-ActionRecord -Action $action @without
+        foreach ($trace in $Given['Traces'][$action]) { if ($trace['RecordKind'] -ceq $kind) { $traceOfAction[$action] = $trace } }
+        foreach ($rule in $Given['Rules'][$action]) {
+            if ($rule['Basis'] -ceq 'identifier' -or @($rule['LeftKind'], $rule['RightKind']) -cnotcontains $kind) { continue }
+            $rules.Add($rule)
+            $joining['RuleCounts'][$rule['Name']] = 0
+        }
+    }
+
+    # What an occurrence is found by, each with the SID its program ran as, '' where it names none.
+    $members = [System.Collections.Generic.List[object]]::new()
+    $sidOfMember = [System.Collections.Generic.Dictionary[int, string]]::new()
+    foreach ($action in $Row['Actions']) {
+        foreach ($occurrence in $grouped[$action]['Occurrences']) {
+            $sid = Get-RecordsRunAs -Records $occurrence['Records'] -Rules $rules -Side 'left'
+            foreach ($record in $occurrence['Records']) {
+                if ($record['EventId'] -lt 0 -and -not [object]::ReferenceEquals($record, $occurrence['Records'][0])) { continue }
+                $members.Add($record)
+                $sidOfMember[$record['Id']] = $sid
+                $joining['OccurrenceOf'][$record['Id']] = $occurrence
+            }
+        }
+    }
+    $recordsOfSid = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($record in $joining['RecordsOfKind'][$kind]) {
+        $sid = Get-RecordsRunAs -Records @($record) -Rules $rules -Side 'right'
+        if (-not $recordsOfSid.ContainsKey($sid)) { $recordsOfSid[$sid] = [System.Collections.Generic.List[object]]::new() }
+        $recordsOfSid[$sid].Add($record)
+    }
+    $claims = [System.Collections.Generic.List[object]]::new()
+    foreach ($sid in $recordsOfSid.Keys) {
+        $agreeing = [System.Collections.Generic.List[object]]::new()
+        foreach ($member in $members) {
+            $memberSid = $sidOfMember[$member['Id']]
+            if ($sid -ceq '' -or $memberSid -ceq '' -or $memberSid -eq $sid) { $agreeing.Add($member) }
+        }
+        $claims.AddRange((Find-EveryClaim -Records $recordsOfSid[$sid] -Members $agreeing -Rules $rules -Joining $joining))
+    }
+    $claims = Select-NearestClaim -Claims $claims -Key 'RecordId' -Joining $joining
+    $tied = [System.Collections.Generic.HashSet[int]]::new()
+    $changed = [System.Collections.Generic.List[object]]::new()
+    foreach ($claim in (Select-NearestClaim -Claims $claims -Key 'SeedAndKind' -Joining $joining)) {
+        $joining['TraceOf'][$claim['RecordId']] = $traceOfAction[$claim['Occurrence']['Action']]
+        Add-OccurrenceRecord -Occurrence $claim['Occurrence'] -Record $claim['Record'] -Rule $claim['Rule'] -Joining $joining
+        $null = $tied.Add($claim['RecordId'])
+        $changed.Add($claim['Occurrence'])
+    }
+    # Their places may have moved, by less than a rule's window.
+    Complete-Occurrence -Occurrences $changed
+    foreach ($action in $Row['Actions']) {
+        $grouped[$action]['Occurrences'] = Get-OccurrenceInOrder -Occurrences $grouped[$action]['Occurrences']
+        foreach ($rule in $rules) {
+            if ($rule['Action'] -ceq $action) { $grouped[$action]['RuleCounts'][$rule['Name']] = $joining['RuleCounts'][$rule['Name']] }
+        }
+    }
+
+    $free = [System.Collections.Generic.List[object]]::new()
+    foreach ($record in $joining['RecordsOfKind'][$kind]) { if (-not $tied.Contains($record['Id'])) { $free.Add($record) } }
+    $without['RecordsByKind'][$kind] = $free
+    $grouped[$Row['Otherwise']] = Group-ActionRecord -Action $Row['Otherwise'] @without
+    foreach ($list in @('Undetermined', 'Ambiguous')) { $grouped[$Row['Otherwise']][$list].AddRange($joining[$list]) }
+    return $grouped
+}
+
 function Get-SpanAction {
     # The kinds of action joined over all records, not those in the date
     # window alone. What a logon session, a running period or an active window
@@ -1051,11 +1215,17 @@ function Invoke-RecordJoin {
     $Run.SpanOccurrences = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     $Run.JoinRuleCounts = [System.Collections.Generic.Dictionary[string, int]]::new()
     $Run.PairsLeftApart = [System.Collections.Generic.List[object]]::new()
+    $ofEither = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($row in $EitherActionRecords) {
+        foreach ($found in (Group-EitherActionRecord -Row $row -Given $given).GetEnumerator()) { $ofEither[$found.Key] = $found.Value }
+    }
     foreach ($kindOfAction in ($ActionKinds | Sort-Object -Property { $_['Place'] })) {
         $name = $kindOfAction['Name']
         # With no date window no record is outside it, and one call serves both.
         if ($null -eq $Run.DateWindow -and $overAllRecords.ContainsKey($name)) {
             $found = $overAllRecords[$name]
+        } elseif ($ofEither.ContainsKey($name)) {
+            $found = $ofEither[$name]
         } else {
             $found = Group-ActionRecord -Action $name @given
         }
