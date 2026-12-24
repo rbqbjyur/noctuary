@@ -133,12 +133,13 @@ name on every row would not help an analyst read it (added
   reads an indicator on a row (added 2026-12-16). An indicator applies
   only to a row holding a record of a kind it tests: a row of another
   kind gets nothing from it. A test that reads a field the row's record
-  left out is unknown, never a no-match; until the knowledge base says
-  what they mean, an empty command line and an empty parent name in a
-  Security 4688 record are read as left out. The exception is a
-  converted rule's test that excludes a value: it holds on such a field,
-  as the rule's own format reads it (added 2026-12-22). The row then
-  carries one
+  left out is unknown, never a no-match. An empty command line in a
+  Security 4688 record is read as left out, since Windows writes it
+  empty unless a policy fills it. An empty parent name there is tested
+  as it stands, read as naming no parent, which is inferred (amended
+  2.1.0). The exception is a converted rule's test that excludes a
+  value: it holds on a field left out, as the rule's own format reads it
+  (added 2026-12-22). The row then carries one
   caveat for each such field, naming the field and how many indicators
   it left untested (`parent name not recorded: indicators not tested
   (4)`), never one for each indicator. In the JSON Lines form the row
@@ -150,6 +151,16 @@ name on every row would not help an analyst read it (added
   gives, for each field, the number of indicators and of rows (amended
   2026-12-22: the overview counted, for each indicator, the rows it
   could not be tested on).
+- Where Sysmon wrote that it could not name the parent of a process (`-`,
+  or `?` in older logs), no indicator of the knowledge base's own takes
+  that as another parent, and the row carries the caveat `parent name not
+  recorded`, unless the Security log's record of the start names it. A
+  converted rule that does not leave these values out itself may match
+  there (added 2.1.0).
+- Where the knowledge base holds the values of a start that Windows makes
+  itself and an indicator matches it, the match and its level stand, since
+  an intruder can make the same values. The row says so in a caveat, only
+  where its records hold them all (added 2.1.0).
 - An indicator is unknown, with a caveat that says why, in four more
   cases: its test needs the examined host's Windows folder, which is not
   known; the value it tests for cannot be read; a pattern was not tested

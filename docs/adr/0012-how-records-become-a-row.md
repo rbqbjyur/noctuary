@@ -187,6 +187,11 @@ repeat on most rows and give the analyst nothing to act on.
   That record keeps its own row. Which records are cross-referenced,
   and on what, is
   the knowledge base's.
+  A process's start and its exit, two steps of one activity in the
+  knowledge base, are two actions and keep a row each. The start's row
+  cites the exit's record and names its time in Details (`Exited`), the
+  exit's row the start's (`Started`), and neither takes another value
+  (added 2026-12-24).
 - **The date window** is taken exactly as given: a record outside it
   joins nothing. ADR 0004's exception stands: records that open, close
   or split an active window, or give a row its account through a
@@ -201,7 +206,9 @@ repeat on most rows and give the analyst nothing to act on.
   those that show whether a row is noise by its context (ADR 0005),
   which give a row no value either (added 2026-12-22), and the refused
   logons counted on the row of a logon that got in directly after them
-  (ADR 0011), the row saying so (added 2026-12-22).
+  (ADR 0011), the row saying so (added 2026-12-22), and a process's exit
+  or start whose time the row of the other names, the row saying so
+  (added 2026-12-24).
 - **A condition over several actions** is tested after each row's own
   indicator test and before any noise rule. Every row of a group that
   meets it has an indicator match: its descriptor expanded, Indicator

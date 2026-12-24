@@ -295,6 +295,9 @@ searching, not reading, so it takes no time on row heights or colour
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names
   one as acting, it is the attribution as any other (added 2026-12-22).
+  So it is with the OpenSSH server's own accounts, one a connection,
+  told by every part of their SID bar the last number, never by their
+  name or domain (added 2026-12-24).
   Nor is a computer's account, such as another host's, for the same
   reason. One is told by a record of the account made or changed as a
   computer's (Security 4741, 4742), or by a sign that is no proof: its
@@ -534,7 +537,8 @@ searching, not reading, so it takes no time on row heights or colour
     `Records` gives the records at the two ends. An entry of Details has
     `label`, `value`, `record` (the kind of record, empty for one of the
     row's other times) and `field` (empty for what the analyser counted
-    itself); one of `Records` has `file` and `line`, and
+    itself, and for the time of a process's exit or start taken from
+    that record: added 2026-12-24); one of `Records` has `file` and `line`, and
     `cross-referenced`, true, where the row only takes values from that
     record, the row's own records first and each place once. A row that
     left indicators untested for a field (ADR 0008) has one key more,

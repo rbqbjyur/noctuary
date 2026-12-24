@@ -679,6 +679,13 @@ $TableShapes = @{
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
+    KnownNormalCases = @{
+        Form   = 'clause rows'
+        Fields = @{
+            Indicator = 'string'; Kinds = 'string-list'; Clauses = 'clauses'; Caveat = 'string'
+            Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
     DetectionRules = @{
         Form   = 'rows'
         Fields = @{ Rule = 'string'; Set = 'string'; Folder = 'string'; Author = 'string' }
@@ -1636,6 +1643,7 @@ $NotDeterminedActions = @(
 # Windows' own accounts, by SID: a logon session of one opens no active window
 # (the owner, 2026-12-22), so none is put forward for what another record shows.
 # Never by name: that of an account that ends in $ can be a person's making.
+# A service's own account is one of them, the OpenSSH server's too.
 # Name, '' where it is not one account's: what Account gives for a record that
 # holds the SID alone, where no logon session names it.
 # Caveat: what a row dropped as noise by such a SID says of the knowledge it
@@ -1650,6 +1658,7 @@ $WindowsOwnSids = @(
     @{ Test = 'begins with'; Sid = 'S-1-5-83-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # a virtual machine's
     @{ Test = 'begins with'; Sid = 'S-1-5-90-'; Name = ''; Caveat = ''; Grade = 'research'; RestsOn = 'knowledge base' } # DWM-n, the window manager's
     @{ Test = 'begins with'; Sid = 'S-1-5-96-'; Name = ''; Caveat = 'the kind of SID of UMFD-n is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # UMFD-n, the font driver host's
+    @{ Test = 'begins with'; Sid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Name = ''; Caveat = 'the kind of SID of the OpenSSH server''s own accounts is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # the OpenSSH server's, one a connection
 )
 
 # What rests on the knowledge base at a later commit than
@@ -2629,12 +2638,12 @@ $HeaderFields = @(
 )
 
 # Stage 3: 3-evaluator/tests
-# The fields a record holds empty where Windows was not set to record them, or
-# knew no value: read as left out, never as an empty text. Both are asked of
-# the knowledge base; this is the default until it answers.
+# The fields a record holds empty where Windows was not set to record them:
+# read as left out, never as an empty text. A 4688's command line is empty
+# unless a policy fills it. Its parent name is not one of them: written empty,
+# it is tested as it stands, read as naming no parent (inferred).
 $EmptyMeansNotRecorded = @(
-    @{ RecordKind = 'Security 4688'; Field = 'CommandLine'; Grade = 'none'; RestsOn = 'not held' }
-    @{ RecordKind = 'Security 4688'; Field = 'ParentProcessName'; Grade = 'none'; RestsOn = 'not held' }
+    @{ RecordKind = 'Security 4688'; Field = 'CommandLine'; Grade = 'documented'; RestsOn = 'knowledge base' }
 )
 # How long one pattern may take on one value, in milliseconds, and how often in
 # a run it may take longer before it is tried no more. Well above the slowest
@@ -2801,9 +2810,9 @@ $GapStatements = @(
     @{ Items = @('parent-fields-assigned-parent', 'ses-parent-assigned-unseen'); Met = @('Security 4688', 'Sysmon 1')
        Statement = 'The parent on a process start is the one the record names. It can have been assigned (parent spoofing), and neither a 4688 nor a Sysmon 1 shows that.' }
     @{ Items = @('creator-start-record-tie', 'ses-creator-tie-not-held', 'sec-4688-target-subject-role', 'ses-role-4688-subject-unknown'); Met = @('Security 4688')
-       Statement = 'A 4688 with an empty Target Subject is put down to its Creator Subject, which no record confirms. With a Target Subject, the Creator Subject may be neither the caller nor the account the process ran as, so it counts only where the creator''s own start record bears it out.' }
+       Statement = 'Where a 4688 has a Target Subject, its Creator Subject may be neither the caller nor the account the process ran as, so it counts only where the creator''s own start record bears it out.' }
     @{ Items = @('process-start-identifier-fields', 'ses-role-terminal-session'); Met = @('Security 4688', 'Sysmon 1')
-       Statement = 'No row says which other row is its parent''s start or its own end: follow the process ID or Sysmon''s ProcessGuid in the tool outputs in the run folder.' }
+       Statement = 'No row says which other row is its parent''s start: follow the parent''s process ID or Sysmon''s ParentProcessGuid in the tool outputs in the run folder. A start that shows no exit may still have ended: its exit may not have been recorded, or may stand on a row of its own, as a 4689 does where the host''s boot is not known (no System log, or a record from before it begins).' }
     @{ Items = @('sec-4689-subject-role', 'ses-role-sysmon5-user'); Met = @('Security 4689', 'Sysmon 5')
        Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
@@ -2820,8 +2829,6 @@ $GapStatements = @(
        Statement = 'On Windows 11 24H2 and Windows Server 2025, a cleared log''s 1102 or 104 can be in a newer form that has not been seen: its row may not name the account that cleared the log.' }
     @{ Items = @(); Met = @('Security 4624', 'Security 4625')
        Statement = 'Whether an account is the host''s own or the domain''s is not told from its SID: of two accounts ending in -500, read the domain before the name.' }
-    @{ Items = @('sid-virtual-service'); Met = @('service logon of the OpenSSH server''s own account')
-       Statement = 'The account VIRTUAL USERS\sshd_<number> is the OpenSSH server''s own, one for each connection, and in ordinary use no person acts through it: a row put down to it as active at the time is not shown to be its doing. Where a process of that account is another program than the server''s own, someone may have acted through it.' }
     @{ Items = @('sid-all-services', 'sid-others-not-held', 'acc-sids-not-held'); Met = @('an account shown as its SID')
        Statement = 'Some well-known SIDs are not recognised: where the record gives no name, the row shows the SID alone.' }
     @{ Items = @('ses-fast-startup-logon-id', 'logon-id-across-fast-startup'); Met = @('host shut down for fast startup', 'host started from fast startup')
@@ -2839,8 +2846,8 @@ $GapStatements = @(
        Statement = 'An action that one artefact shows and another that covers its time does not is not pointed out.' }
     @{ Items = @('ind-name-missing'); Met = @('Security 4688', 'Sysmon 1', 'Security 4697', 'System 7045')
        Statement = 'No indicator is made for the name of evil-winrm, gsecdump.exe, jlaive, responder, secretsdump.py, timestomp.exe or winzapper: search the timeline for them. A case indicator matches only a whole value or file name, extension included, and the file name of evil-winrm, jlaive and responder on Windows is not known.' }
-    @{ Items = @('ind-norm-path-form', 'ind-norm-early', 'ind-norm-system-form', 'ind-norm-other-parents'); Met = @('Security 4688', 'Sysmon 1')
-       Statement = 'An indicator match on the path or parent of a Windows process can be an ordinary start, above all for explorer.exe, a child of lsass.exe and the first processes of a boot: check the path and parent on the row.' }
+    @{ Items = @('ind-norm-path-form', 'ind-norm-early', 'ind-norm-other-parents'); Met = @('Security 4688', 'Sysmon 1')
+       Statement = 'An indicator match on the path or parent of a Windows process can be an ordinary start, above all for explorer.exe and a child of lsass.exe: check the path and parent on the row.' }
     @{ Items = @('eva-parts-unsettled'); Met = @('PowerShell 4104')
        Statement = 'Whether a log holds every part of a long PowerShell script block is not known: where the row''s caveat says parts are not there, an indicator may have missed what they held.' }
     @{ Items = @('eva-hex-odd-operands'); Met = @('Security 4656', 'Security 4663', 'Sysmon 1')
@@ -2976,7 +2983,7 @@ $GapStatements = @(
        Statement = 'No kind of action is known that only two records together show, so none is left out for it.' }
     @{ Items = @('dsc-values-differ'); Met = @()
        Statement = 'Where two records of a row differ on a value, Details gives both.' }
-    @{ Items = @('dsc-no-value-not-researched'); Met = @()
+    @{ Items = @('dsc-no-value-not-researched', 'eva-no-value-sysmon-1', 'rv-no-value-sysmon-other'); Met = @()
        Statement = 'The value is shown as the record writes it.' }
     @{ Items = @('rv-time-sysmon-meaning'); Met = @()
        Statement = 'The time Sysmon gives of a process start or exit is taken as when it happened: inferred, from records of Windows 11 25H2, where a start was within 0.01 s of the Security log''s.' }
@@ -3027,6 +3034,8 @@ $CaveatMeanings = @(
     @{ Holds = 'host: '; Means = 'which host the action came from, or reached, is open to that extent' }
     @{ Holds = ': may name the program that acted'; Means = 'an indicator on a program''s name was not tested there, so a match can have been missed' }
     @{ Holds = ': a program''s name stands in its text'; Means = 'an indicator on a program''s name was not tested there, so a match can have been missed' }
+    @{ Holds = 'parent name not recorded'; Means = 'Sysmon could not name the parent: no sign of an unexpected one can match, and a detection rule that leaves out some parents can match for that alone' }
+    @{ Holds = ': Windows makes this start itself'; Means = 'Windows can have made the start, but an intruder can make the same values: the match stands' }
     @{ Holds = ': a pattern was not tested to its end'; Means = 'an indicator was not tested whole there, so a match can have been missed' }
 )
 # MITRE's notice for ATT&CK's identifiers and names, as MITRE words it.
@@ -3068,8 +3077,8 @@ $KnowledgeTables = $null
 $RulesFile = @{ Name = 'noctuary-rules.json'; Format = 1 }
 $RulesFileTables = @('Indicators', 'IndicatorTests', 'ProgramNames', 'DetectionRules', 'RuleSets')
 
-# Clauses, here, in $ProgramFields (Where), $TechniqueTies and $NoiseRules, say
-# what a record's values must be: every clause holds, and a clause holds where
+# Clauses, here, in $ProgramFields (Where), $KnownNormalCases, $TechniqueTies
+# and $NoiseRules, say what a record's values must be: every clause holds, and a clause holds where
 # one of its tests does; @() holds for every record. A test: Field; Test, one
 # of the words of Get-TableRowProblem, each also with not- before it; Values;
 # and, only where $true, Exact (letter case counts), Dashes (every kind of

@@ -795,9 +795,10 @@ function Get-EventLogSpan {
     # reads or not and whatever the date window: a log that starts inside the
     # window shows nothing of the time before. Records recovered or hidden, and
     # those with no time that can be read, are left out; so is a log judged a
-    # FAIL (-FileOutcomes), whose first and last record are not known. Path: on
-    # the examined host, or in the input where that is not known. In the order
-    # of -EventLogOutputs ($Run's). Pure.
+    # FAIL (-FileOutcomes), whose first and last record are not known. The
+    # record a cut log ends in gives no First and is not in Records
+    # (Remove-CutRecord). Path: on the examined host, or in the input where
+    # that is not known. In the order of -EventLogOutputs ($Run's). Pure.
     param($EventLogOutputs, $FileOutcomes, $Rows)
     $gaveRow = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($row in $Rows) { foreach ($record in $row['Records']) { $null = $gaveRow.Add($record['File']['InputPath']) } }

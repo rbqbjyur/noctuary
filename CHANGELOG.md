@@ -10,6 +10,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Added
+- A process start's row says in Details when the process exited (`Exited`),
+  where the start's own log file holds the exit: a Sysmon 5 by ProcessGuid, a
+  Security 4689 by process ID and only where the System log shows both records
+  to be of one boot. The exit keeps its own row, which says when the process
+  started (`Started`).
+- A start of `explorer.exe` that matches the indicator on its parent and has the
+  values of the start Windows makes itself, when Explorer is started elevated
+  with no shell running, says so in a caveat. The match and its level stand: an
+  intruder can make the same values.
 - `-Ods` writes the outputs as two workbooks for LibreOffice Calc,
   `<host>_noctuary.ods` (overview, timeline and accounts output) and
   `<host>_noise.ods` (both noise files), beside the CSVs or, with `-NoCsv`, in
@@ -45,24 +54,58 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Details of a System 7045 begins with the service's path, and calls the name
   that record gives `Service display name`, no longer `Service name`.
 - A logon of the OpenSSH server's own account, `sshd_<number>`, is described as
-  one and no longer as any service's logon. The overview says what such an
-  account is where one logged on.
+  one and no longer as any service's logon.
 - The names that tell four kinds of record apart are compared in any letter case:
   `PSEXESVC.exe` in Security 4648, `rdpclip.exe` in Security 4688,
   `Zone.Identifier` in Sysmon 15, `BITS` and `TrustedInstaller` in System 7040.
   2.0.0 took them only as written here.
-- The 11 indicators on a Windows process started by an unexpected parent no
-  longer match a Sysmon record whose `ParentImage` is empty.
+- A driver's install that only a System 7045 records (service type `kernel mode
+  driver`) is described as a driver service's, at the level low. 2.0.0 gave it as
+  any service's, at informational. Where a Security 4697 records the install too,
+  the row takes the System 7045's time, and Details gives the service's type and
+  start type as each record writes them, in words and as a number.
+- Details no longer gives a `-` that stands for no value in Security 4688: the
+  domain of the Subject account, the name and domain of the Target account. Nor
+  does it give the port in a Security 4648 of a logon to `localhost` from a
+  loopback address.
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.
 
 ### Fixed
+- The 11 indicators on a Windows process started by an unexpected parent, such as
+  `svchost.exe` by another than `services.exe`, no longer match where Sysmon did
+  not record the parent's name: `ParentImage` is `-`, `?` in older logs, or empty.
+  In 2.0.0 such a match is false. Where the name is `-` or `?` and no Security 4688
+  of the start gives it, the row has the caveat `parent name not recorded`.
+  A converted detection rule that does not leave these values out itself can still
+  match.
+- Nine converted detection rules no longer match on a value that Sysmon writes
+  where it has none: six on a process start whose parent, or its command line, is
+  `-` or `?`, and three on a Sysmon 3 or 8 whose program is `<unknown process>`.
+- A Remote Desktop session's record (LocalSessionManager 21, 22, 24 and 25) with
+  an empty address no longer shows T1021.001: it does not say that the session
+  came from another host.
+- `<unknown process>`, which Sysmon writes where it cannot name a program, is no
+  longer given as the program's name. The name in the Security 4689 of the same
+  exit is given instead, where there is one.
 - Where the host audits service installs, the install of a service whose display
   name differs from its name makes one row, with both names in Details. 2.0.0
   made two.
 - A process start recorded by both Sysmon and the Security log makes one row
   where Sysmon's record was written first. 2.0.0 made two.
+- A row whose records name no account is no longer put down to the OpenSSH
+  server's own account (`VIRTUAL USERS\sshd_<number>`) by active window: its
+  logon sessions open none, told by their SID.
+- A process start (Security 4688) whose parent name is empty no longer carries
+  the caveat `parent name not recorded: indicators not tested`: the empty name is
+  read as naming no parent (inferred), and the indicators are tested on it. An
+  empty command line is still read as not recorded.
+- In a cut event log, the record the file is cut in no longer sets the first
+  time of the log's time span: where that record gave a false time, such as
+  1601-01-01, the overview showed the log as starting then. It is no longer
+  counted among the log's records either, and a channel that only it names no
+  longer keeps a loose System log from being taken as the host's own.
 
 ## 2.0.0 - 2026-12-23
 
