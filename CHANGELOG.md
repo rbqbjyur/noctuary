@@ -9,6 +9,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 
 ## Unreleased
 
+### Added
+- A process start's row says in Details when the process exited (`Exited`),
+  where the start's own log file holds the exit: a Sysmon 5 by ProcessGuid, a
+  Security 4689 by process ID and only where the System log shows both records
+  to be of one boot. The exit keeps its own row, which says when the process
+  started (`Started`).
+
 ### Changed
 - noctuary is several files in one folder. `noctuary.ps1` is still the one to
   start; most of its functions are in `functions\`, the knowledge tables in

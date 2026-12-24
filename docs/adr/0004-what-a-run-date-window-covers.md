@@ -98,7 +98,8 @@ tool whose times are all of unknown zone.
   noise by its context (ADR 0005), which give a row no value either
   (added 2026-12-22), and the refused logons counted on the row of a
   logon that got in directly after them (ADR 0011), which says so (added
-  2026-12-22). A row inside the date window whose
+  2026-12-22), and a process's exit or start whose time the row of the
+  other names (ADR 0012), which says so (added 2026-12-24). A row inside the date window whose
   account rests on a record outside it says so.
 
 ### Consequences

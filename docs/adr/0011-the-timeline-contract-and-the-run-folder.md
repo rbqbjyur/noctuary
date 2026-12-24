@@ -537,7 +537,8 @@ searching, not reading, so it takes no time on row heights or colour
     `Records` gives the records at the two ends. An entry of Details has
     `label`, `value`, `record` (the kind of record, empty for one of the
     row's other times) and `field` (empty for what the analyser counted
-    itself); one of `Records` has `file` and `line`, and
+    itself, and for the time of a process's exit or start taken from
+    that record: added 2026-12-24); one of `Records` has `file` and `line`, and
     `cross-referenced`, true, where the row only takes values from that
     record, the row's own records first and each place once. A row that
     left indicators untested for a field (ADR 0008) has one key more,

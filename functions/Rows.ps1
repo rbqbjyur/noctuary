@@ -105,7 +105,8 @@ function New-Row {
         Placement        = ''           # string: '' with no date window, else Inside or KeptOnMargin
         # By 2-cross-references:
         CrossReferences  = $NoObjects   # object[] of @{ Record; RecordKind; Via; Brings }: the records of other actions it
-                                        # takes values from; Via string, Brings string[]
+                                        # takes values from; Via string, Brings string[]; of a process's exit or start Label
+                                        # string and Time (Get-RecordTime's form) too
         # By 2-host:
         ExaminedSide     = ''           # string: 'source' or 'destination'; '' where the action does not cross hosts
         OtherSide        = ''           # string: the other host as Host gives it, '?' where not named, '' where ExaminedSide is ''
