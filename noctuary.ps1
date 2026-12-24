@@ -666,6 +666,13 @@ $TableShapes = @{
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
+    KnownNormalCases = @{
+        Form   = 'clause rows'
+        Fields = @{
+            Indicator = 'string'; Kinds = 'string-list'; Clauses = 'clauses'; Caveat = 'string'
+            Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
     DetectionRules = @{
         Form   = 'rows'
         Fields = @{ Rule = 'string'; Set = 'string'; Folder = 'string'; Author = 'string' }
@@ -2744,7 +2751,7 @@ $GapStatements = @(
     @{ Items = @('parent-fields-assigned-parent', 'ses-parent-assigned-unseen'); Met = @('Security 4688', 'Sysmon 1')
        Statement = 'The parent on a process start is the one the record names. It can have been assigned (parent spoofing), and neither a 4688 nor a Sysmon 1 shows that.' }
     @{ Items = @('creator-start-record-tie', 'ses-creator-tie-not-held', 'sec-4688-target-subject-role', 'ses-role-4688-subject-unknown'); Met = @('Security 4688')
-       Statement = 'A 4688 with an empty Target Subject is put down to its Creator Subject, which no record confirms. With a Target Subject, the Creator Subject may be neither the caller nor the account the process ran as, so it counts only where the creator''s own start record bears it out.' }
+       Statement = 'Where a 4688 has a Target Subject, its Creator Subject may be neither the caller nor the account the process ran as, so it counts only where the creator''s own start record bears it out.' }
     @{ Items = @('process-start-identifier-fields', 'ses-role-terminal-session'); Met = @('Security 4688', 'Sysmon 1')
        Statement = 'No row says which other row is its parent''s start: follow the parent''s process ID or Sysmon''s ParentProcessGuid in the tool outputs in the run folder. A start that shows no exit may still have ended: its exit may not have been recorded, or may stand on a row of its own, as a 4689 does where the host''s boot is not known (no System log, or a record from before it begins).' }
     @{ Items = @('sec-4689-subject-role', 'ses-role-sysmon5-user'); Met = @('Security 4689', 'Sysmon 5')
@@ -2780,7 +2787,7 @@ $GapStatements = @(
        Statement = 'An action that one artefact shows and another that covers its time does not is not pointed out.' }
     @{ Items = @('ind-name-missing'); Met = @('Security 4688', 'Sysmon 1', 'Security 4697', 'System 7045')
        Statement = 'No indicator is made for the name of evil-winrm, gsecdump.exe, jlaive, responder, secretsdump.py, timestomp.exe or winzapper: search the timeline for them. A case indicator matches only a whole value or file name, extension included, and the file name of evil-winrm, jlaive and responder on Windows is not known.' }
-    @{ Items = @('ind-norm-path-form', 'ind-norm-early', 'ind-norm-system-form', 'ind-norm-other-parents'); Met = @('Security 4688', 'Sysmon 1')
+    @{ Items = @('ind-norm-path-form', 'ind-norm-early', 'ind-norm-other-parents'); Met = @('Security 4688', 'Sysmon 1')
        Statement = 'An indicator match on the path or parent of a Windows process can be an ordinary start, above all for explorer.exe and a child of lsass.exe: check the path and parent on the row.' }
     @{ Items = @('eva-parts-unsettled'); Met = @('PowerShell 4104')
        Statement = 'Whether a log holds every part of a long PowerShell script block is not known: where the row''s caveat says parts are not there, an indicator may have missed what they held.' }
@@ -2917,7 +2924,7 @@ $GapStatements = @(
        Statement = 'No kind of action is known that only two records together show, so none is left out for it.' }
     @{ Items = @('dsc-values-differ'); Met = @()
        Statement = 'Where two records of a row differ on a value, Details gives both.' }
-    @{ Items = @('dsc-no-value-not-researched'); Met = @()
+    @{ Items = @('dsc-no-value-not-researched', 'eva-no-value-sysmon-1', 'rv-no-value-sysmon-other'); Met = @()
        Statement = 'The value is shown as the record writes it.' }
     @{ Items = @('rv-time-sysmon-meaning'); Met = @()
        Statement = 'The time Sysmon gives of a process start or exit is taken as when it happened: inferred, from records of Windows 11 25H2, where a start was within 0.01 s of the Security log''s.' }
@@ -2968,6 +2975,8 @@ $CaveatMeanings = @(
     @{ Holds = 'host: '; Means = 'which host the action came from, or reached, is open to that extent' }
     @{ Holds = ': may name the program that acted'; Means = 'an indicator on a program''s name was not tested there, so a match can have been missed' }
     @{ Holds = ': a program''s name stands in its text'; Means = 'an indicator on a program''s name was not tested there, so a match can have been missed' }
+    @{ Holds = 'parent name not recorded'; Means = 'Sysmon could not name the parent: no sign of an unexpected one can match, and a detection rule that leaves out some parents can match for that alone' }
+    @{ Holds = ': Windows makes this start itself'; Means = 'Windows can have made the start, but an intruder can make the same values: the match stands' }
     @{ Holds = ': a pattern was not tested to its end'; Means = 'an indicator was not tested whole there, so a match can have been missed' }
 )
 # MITRE's notice for ATT&CK's identifiers and names, as MITRE words it.
@@ -3009,8 +3018,8 @@ $KnowledgeTables = $null
 $RulesFile = @{ Name = 'noctuary-rules.json'; Format = 1 }
 $RulesFileTables = @('Indicators', 'IndicatorTests', 'ProgramNames', 'DetectionRules', 'RuleSets')
 
-# Clauses, here, in $ProgramFields (Where), $TechniqueTies and $NoiseRules, say
-# what a record's values must be: every clause holds, and a clause holds where
+# Clauses, here, in $ProgramFields (Where), $KnownNormalCases, $TechniqueTies
+# and $NoiseRules, say what a record's values must be: every clause holds, and a clause holds where
 # one of its tests does; @() holds for every record. A test: Field; Test, one
 # of the words of Get-TableRowProblem, each also with not- before it; Values;
 # and, only where $true, Exact (letter case counts), Dashes (every kind of

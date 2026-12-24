@@ -15,6 +15,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Security 4689 by process ID and only where the System log shows both records
   to be of one boot. The exit keeps its own row, which says when the process
   started (`Started`).
+- A start of `explorer.exe` that matches the indicator on its parent and has the
+  values of the start Windows makes itself, when Explorer is started elevated
+  with no shell running, says so in a caveat. The match and its level stand: an
+  intruder can make the same values.
 
 ### Changed
 - noctuary is several files in one folder. `noctuary.ps1` is still the one to
@@ -48,13 +52,36 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `PSEXESVC.exe` in Security 4648, `rdpclip.exe` in Security 4688,
   `Zone.Identifier` in Sysmon 15, `BITS` and `TrustedInstaller` in System 7040.
   2.0.0 took them only as written here.
-- The 11 indicators on a Windows process started by an unexpected parent no
-  longer match a Sysmon record whose `ParentImage` is empty.
+- A driver's install that only a System 7045 records (service type `kernel mode
+  driver`) is described as a driver service's, at the level low. 2.0.0 gave it as
+  any service's, at informational. Where a Security 4697 records the install too,
+  the row takes the System 7045's time, and Details gives the service's type and
+  start type as each record writes them, in words and as a number.
+- Details no longer gives a `-` that stands for no value in Security 4688: the
+  domain of the Subject account, the name and domain of the Target account. Nor
+  does it give the port in a Security 4648 of a logon to `localhost` from a
+  loopback address.
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.
 
 ### Fixed
+- The 11 indicators on a Windows process started by an unexpected parent, such as
+  `svchost.exe` by another than `services.exe`, no longer match where Sysmon did
+  not record the parent's name: `ParentImage` is `-`, `?` in older logs, or empty.
+  In 2.0.0 such a match is false. Where the name is `-` or `?` and no Security 4688
+  of the start gives it, the row has the caveat `parent name not recorded`.
+  A converted detection rule that does not leave these values out itself can still
+  match.
+- Nine converted detection rules no longer match on a value that Sysmon writes
+  where it has none: six on a process start whose parent, or its command line, is
+  `-` or `?`, and three on a Sysmon 3 or 8 whose program is `<unknown process>`.
+- A Remote Desktop session's record (LocalSessionManager 21, 22, 24 and 25) with
+  an empty address no longer shows T1021.001: it does not say that the session
+  came from another host.
+- `<unknown process>`, which Sysmon writes where it cannot name a program, is no
+  longer given as the program's name. The name in the Security 4689 of the same
+  exit is given instead, where there is one.
 - Where the host audits service installs, the install of a service whose display
   name differs from its name makes one row, with both names in Details. 2.0.0
   made two.

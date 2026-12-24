@@ -151,6 +151,16 @@ name on every row would not help an analyst read it (added
   gives, for each field, the number of indicators and of rows (amended
   2026-12-22: the overview counted, for each indicator, the rows it
   could not be tested on).
+- Where Sysmon wrote that it could not name the parent of a process (`-`,
+  or `?` in older logs), no indicator of the knowledge base's own takes
+  that as another parent, and the row carries the caveat `parent name not
+  recorded`, unless the Security log's record of the start names it. A
+  converted rule that does not leave these values out itself may match
+  there (added 2.1.0).
+- Where the knowledge base holds the values of a start that Windows makes
+  itself and an indicator matches it, the match and its level stand, since
+  an intruder can make the same values. The row says so in a caveat, only
+  where its records hold them all (added 2.1.0).
 - An indicator is unknown, with a caveat that says why, in four more
   cases: its test needs the examined host's Windows folder, which is not
   known; the value it tests for cannot be read; a pattern was not tested
