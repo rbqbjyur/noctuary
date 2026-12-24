@@ -175,6 +175,7 @@ A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
 | `<host>_accounts-noise.csv` | The active windows set aside as noise |
 | `<host>_overview.csv` | Warnings, counts, matched rules and their authors, other hosts seen, host facts, what was searched, knowledge gaps |
 | `<host>_noctuary.ods`, `<host>_noise.ods` | With `-Ods`: the same outputs as two workbooks, the noise files in the second |
+| `values\` | Each value of Details over 1,000 characters, such as a script block, whole in a text file of its own; the row names the file |
 | `run.log` | What ran, on what, and the outcome for each file |
 | `not-read.csv` | Files that were to be read and were not, and why |
 | `case-indicators.txt` | A copy of the case indicators, where given |
@@ -279,6 +280,8 @@ Criticality cells of the timeline have the colours below.
 
 - A row shows up to four lines of its Details; the cell holds them all. Sorting
   a sheet leaves the row heights where they were.
+- The name of a long value's file is a link to it. The link holds as long as the
+  workbook and `values\` stay in one folder.
 - A time shows five digits of its seconds' fraction, cut, not rounded. The
   filter's list shows it without fraction and `Z`. A time not known to be UTC
   stays text, and sorts after all others.

@@ -1538,8 +1538,11 @@ namespace HELPER_NAMESPACE {
             this.mostLines = mostLines;
         }
 
-        // A row's cells as one table:table-row, on one line.
-        public string Of(string[] cells) {
+        // A row's cells as one table:table-row, on one line. valueFiles: by the
+        // line of Details, the file of the long value it holds, named from the
+        // run folder, or ""; null where the row has none. Its name is a link on
+        // that line alone, never where the evidence holds the same text.
+        public string Of(string[] cells, string[] valueFiles) {
             StringBuilder xml = new StringBuilder(2048);
             int height = 1;
             for (int i = 0; i < cells.Length; i++) {
@@ -1558,7 +1561,7 @@ namespace HELPER_NAMESPACE {
                 }
                 xml.Append(textStarts[i]);
                 if (kinds[i] == "details") {
-                    int lines = AppendParagraphs(xml, text);
+                    int lines = AppendParagraphs(xml, text, valueFiles);
                     if (charactersPerLine > 0) { height = Math.Min(lines, mostLines); }
                 } else {
                     AppendText(xml, text, 0, text.Length);
@@ -1580,20 +1583,38 @@ namespace HELPER_NAMESPACE {
 
         // Each line a paragraph. Returns the lines they take in the column, an
         // estimate: Calc wraps by the letters' widths.
-        private int AppendParagraphs(StringBuilder xml, string text) {
+        private int AppendParagraphs(StringBuilder xml, string text, string[] valueFiles) {
             int lines = 0;
+            int paragraph = 0;
             int start = 0;
             while (true) {
                 int end = text.IndexOf('\n', start);
                 int stop = end < 0 ? text.Length : end;
                 if (end > start && text[end - 1] == '\r') { stop = end - 1; }
                 if (start > 0) { xml.Append("</text:p><text:p>"); }
-                AppendText(xml, text, start, stop);
+                if (valueFiles != null && paragraph < valueFiles.Length && valueFiles[paragraph].Length > 0) {
+                    AppendLinkedLine(xml, text, start, stop, valueFiles[paragraph]);
+                } else {
+                    AppendText(xml, text, start, stop);
+                }
+                paragraph++;
                 lines++;
                 if (charactersPerLine > 0 && stop - start > charactersPerLine) { lines += (stop - start - 1) / charactersPerLine; }
                 if (end < 0) { return lines; }
                 start = end + 1;
             }
+        }
+
+        // The characters from start to before stop, valueFile, the last of its
+        // name there, a link to it. The target begins with ../ because Calc
+        // takes the workbook itself for the folder a link starts from; the name
+        // needs no escaping, being letters, digits and . _ - alone
+        // (Get-ValueFileName).
+        private static void AppendLinkedLine(StringBuilder xml, string text, int start, int stop, string valueFile) {
+            int name = text.LastIndexOf(valueFile, stop - 1, stop - start, StringComparison.Ordinal);
+            AppendText(xml, text, start, name);
+            xml.Append("<text:a xlink:type=\"simple\" xlink:href=\"../").Append(valueFile.Replace('\\', '/')).Append("\">").Append(valueFile).Append("</text:a>");
+            AppendText(xml, text, name + valueFile.Length, stop);
         }
 
         // The characters from start to before stop, as a paragraph's content. Kept

@@ -65,7 +65,8 @@ function Get-RowOutputFile {
 function Write-RowOutput {
     # One walk of the rows, in the order given. -ToParts gives a row's parts,
     # made once, @{ Cells = string[]; Exact = an ordered dictionary of what
-    # JSON Lines holds otherwise than the cell, or $null }; they go to every
+    # JSON Lines holds otherwise than the cell, or $null; ValueFiles = string[],
+    # where it has long values: Format-DetailsCell's -ValueFileOfLine }; they go to every
     # file of -Files whose Noise is whether the row's DroppedBy is not ''. A
     # noise file's cells have DroppedBy before the last one, Source. CSV is
     # CR LF with a header, JSON Lines and a workbook's part file LF with none;
@@ -109,7 +110,7 @@ function Write-RowOutput {
                     $open['Writer'].WriteLine((Format-CsvLine -Cells $cells))
                 } elseif ($file['Form'] -ceq 'ods-part') {
                     # The helper itself: a function call a row would cost more than the row.
-                    $open['Writer'].WriteLine($file['RowText'].Of($cells))
+                    $open['Writer'].WriteLine($file['RowText'].Of($cells, $parts['ValueFiles']))
                 } else {
                     $object = ConvertTo-CellObject -Columns $file['Columns'] -Cells $cells -Exact $parts['Exact']
                     $open['Writer'].WriteLine((ConvertTo-JsonText -Value $object))
@@ -161,8 +162,11 @@ function Format-DetailsCell {
     # line as "Label: value"; below them each value of several lines, those
     # under five lines before longer ones, as "Label:" and the value's lines,
     # a blank line between two such values. The line breaks that end a value
-    # add no line. A cross-referenced value's label says so already. Pure.
-    param($Details)
+    # add no line. A cross-referenced value's label says so already.
+    # -ValueFileOfLine, a list, is given for each value of one line, and so by
+    # the cell's lines from its first, the file of a long value, else ''. Pure
+    # but for that.
+    param($Details, [System.Collections.Generic.List[string]]$ValueFileOfLine)
     $oneLine = [System.Collections.Generic.List[string]]::new()
     $short = [System.Collections.Generic.List[string]]::new()
     $long = [System.Collections.Generic.List[string]]::new()
@@ -171,13 +175,19 @@ function Format-DetailsCell {
         $value = $detail['Value']
         # The usual value: one line, as it stands.
         $line = $label + ': ' + $value
-        if ($line -cnotmatch '[\x00-\x1F]') { $oneLine.Add($line); continue }
+        if ($line -cnotmatch '[\x00-\x1F]') {
+            $oneLine.Add($line)
+            if ($null -ne $ValueFileOfLine) { $ValueFileOfLine.Add([string]$detail['File']) }
+            continue
+        }
         if ($label -cmatch '[\x00-\x1F]') { $label = ConvertTo-CellText -Text $label -KeepLineBreaks $false }
         $value = $value -creplace '(\r?\n)+\z', ''
         if ($value -cmatch '[\x00-\x1F]') { $value = ConvertTo-CellText -Text $value -KeepLineBreaks $true }
         $lineCount = $value.Split("`n").Length
-        if ($lineCount -eq 1) { $oneLine.Add($label + ': ' + $value) }
-        elseif ($lineCount -lt 5) { $short.Add($label + ":`r`n" + $value) }
+        if ($lineCount -eq 1) {
+            $oneLine.Add($label + ': ' + $value)
+            if ($null -ne $ValueFileOfLine) { $ValueFileOfLine.Add([string]$detail['File']) }
+        } elseif ($lineCount -lt 5) { $short.Add($label + ":`r`n" + $value) }
         else { $long.Add($label + ":`r`n" + $value) }
     }
     $short.AddRange($long)
@@ -373,6 +383,7 @@ function Invoke-TimelineOutput {
         $descriptor = Get-RowDescriptor -Row (Get-ShownRow -Row $row) -Pieces $piecesByAction -ActionKinds $kindsByName @sidTables
         $details = $null
         $detailsCell = $null
+        $valueFiles = $null
         if ($tieTextOf.ContainsKey($row)) {
             $source = $tieTextOf[$row][0]
             $detailsCell = $tieTextOf[$row][1]
@@ -384,7 +395,9 @@ function Invoke-TimelineOutput {
         }
         if ($null -ne $details -and (Test-LongValue -Details $details)) {
             Move-LongValue -Run $Run -Row $row -Details $details
-            $detailsCell = $null # it held the whole value
+            $valueFileOfLine = [System.Collections.Generic.List[string]]::new()
+            $detailsCell = Format-DetailsCell -Details $details -ValueFileOfLine $valueFileOfLine # the one before held the whole value
+            $valueFiles = $valueFileOfLine.ToArray()
         }
         if ($null -eq $detailsCell) {
             $cells = Get-TimelineCell -Row $row -Descriptor $descriptor -Details $details -Source $source -HostFacts $Run.HostFacts
@@ -403,7 +416,7 @@ function Invoke-TimelineOutput {
             if ($source.Contains('; ')) { $entries = Get-RowSourceEntry -Row $row -Source $source -FileNames $fileNames }
             $exact = Get-RowExact -Row $row -Descriptor $descriptor -Details $details -HostFacts $Run.HostFacts -Source $entries
         }
-        return @{ Cells = $cells; Exact = $exact }
+        return @{ Cells = $cells; Exact = $exact; ValueFiles = $valueFiles }
     }
 
     $sorted = Sort-TimelineRow -Rows $Run.Rows -TieText $tieText

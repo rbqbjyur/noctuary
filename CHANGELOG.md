@@ -23,7 +23,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `<host>_noctuary.ods` (overview, timeline and accounts output) and
   `<host>_noise.ods` (both noise files), beside the CSVs or, with `-NoCsv`, in
   their place. An output with more rows than Calc opens on a sheet goes on in
-  further ones, which the overview, `run.log` and the console name.
+  further ones, which the overview, `run.log` and the console name. The name of a
+  long value's file is a link to it.
 
 ### Changed
 - `-O` alone is no longer enough for `-OutputPath`, since `-Ods` begins with it
