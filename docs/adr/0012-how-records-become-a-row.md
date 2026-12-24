@@ -204,6 +204,25 @@ repeat on most rows and give the analyst nothing to act on.
   not put forward as the account that acted, and the run log counts the
   starts that got none, by reason. A row of SRUM's is a cross-referenced
   record: it makes no row of its own.
+- **What is held of a program's file** (added 2026-12-24). Amcache, the
+  ShimCache and MUICache hold a file's hash, original name, modified time,
+  friendly name and company by its path. They show that a file was at that
+  path, not that it ran, and give no time of a run. So they make no row, join
+  nothing and date nothing: the rows of a start, a running program and a launch
+  take their values as cross-references, looked up by path alone and labelled
+  so. The path is one a record of the row gives whole, or one a Prefetch file's
+  own hash proves; of two volumes that are named in one form the names have to
+  agree. Several values for one path are all given, each once, since nothing
+  says which was the file that ran. Amcache's SHA-1 covers a file's first
+  31,457,280 bytes, so it is given only where the recorded size shows the file
+  to be no larger: the hash of a part would be taken for the file's. MUICache
+  is used only where Amcache has no entry of the file. An installation's
+  records are its own: a row takes those of the one that ran at its time, the
+  earlier one up to the last time in the event logs below `Windows.old`, the
+  current one from the first time in its own logs, and nothing between the two
+  or where they overlap. Unlike an account from SRUM, a value is taken from a
+  file read in part, since a missing entry changes none that is there.
+  RecentFileCache holds only paths and adds nothing.
 - **A record that shows several actions** gives one row for each, each
   row with its own time. Which of a record's times mark an action is
   the knowledge base's. Two kinds of action a record shows of one

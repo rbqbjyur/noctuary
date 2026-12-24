@@ -1383,11 +1383,13 @@ function Get-RowSource {
         # 21H2, 22H2 and 24H2, and none is held for 23H2, 25H2 or later
         # clients). A Prefetch file's is Windows\Prefetch, a hive's of the system
         # Windows\System32\config (run), a SRUM database's
-        # Windows\System32\sru (run, on clients). A user's hive has none here:
-        # its path says whose it is. From index 1, the path's ':' on.
+        # Windows\System32\sru (run, on clients), Amcache.hve's
+        # Windows\AppCompat\Programs (as $FilesToReadRules). A user's hive has none
+        # here: its path says whose it is. From index 1, the path's ':' on.
         $usualFolder = ':\Windows\System32\winevt\logs\'
         if ($file['Role'] -ceq 'Prefetch file') { $usualFolder = ':\Windows\Prefetch\' }
         elseif ($file['Role'] -ceq 'SRUM database') { $usualFolder = ':\Windows\System32\sru\' }
+        elseif ($file['Role'] -ceq 'Amcache hive') { $usualFolder = ':\Windows\AppCompat\Programs\' }
         elseif ($record['SourceKey']) { $usualFolder = ':\Windows\System32\config\' }
         if ($null -ne $path -and ($FileNames[$name] -ne 1 -or
                 -not [string]::Equals($path.Substring(1), $usualFolder + $name, [System.StringComparison]::OrdinalIgnoreCase))) {
