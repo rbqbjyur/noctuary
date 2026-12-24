@@ -44,9 +44,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   2.0.0 took them only as written here.
 - The 11 indicators on a Windows process started by an unexpected parent no
   longer match a Sysmon record whose `ParentImage` is empty.
-- Processing is WARN for a dirty SYSTEM hive where a transaction log is missing
-  or empty, gave no entry, or holds entries that were not applied. 2.0.0 gave
-  PASS where RECmd said that logs were applied.
+- Processing is WARN for a dirty SYSTEM, `NTUSER.DAT` or `UsrClass.dat` hive
+  where a transaction log is missing or empty, gave no entry, or holds entries
+  that were not applied. For SYSTEM 2.0.0 gave PASS where RECmd said that logs
+  were applied.
 - The SYSTEM and SOFTWARE hives below `Windows.old` are read too. The host facts
   still come from the current installation alone.
 - RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
@@ -66,6 +67,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   EvtxECmd. The Warnings and the overview say where the input holds none, and
   where `InventoryApplicationFile.db`, which holds the details of its files, is
   missing or empty.
+- The `NTUSER.DAT` and `UsrClass.dat` of each folder of `Users`, below
+  `Windows.old` too, are read for UserAssist, RecentApps and MUICache, and the
+  SOFTWARE hive for the profile list and the folders of programs and shortcuts.
+  No row shows them yet. The hives of Windows' own accounts are not read.
 - No more RECmd processes run at once than the machine has logical processors.
   2.0.0 started one for every hive at once.
 - `RecentFileCache.bcf` (Windows 7 and Server 2008 R2), below `Windows.old` too,

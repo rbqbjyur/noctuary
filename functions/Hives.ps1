@@ -21,7 +21,9 @@ function ConvertTo-HiveBatchText {
         if ($null -ne $entry['ValueName']) { $fields['ValueName'] = $entry['ValueName'] }
         $lines += '    -'
         foreach ($name in $fields.Keys) { $lines += '        {0}: ''{1}''' -f $name, $fields[$name].Replace('''', '''''') }
-        $lines += @('        Recursive: false', '        DisablePlugin: true', '        IncludeBinary: true')
+        $recursive = 'false'
+        if ($entry['Recursive']) { $recursive = 'true' }
+        $lines += @(('        Recursive: {0}' -f $recursive), '        DisablePlugin: true', '        IncludeBinary: true')
     }
     return ($lines -join "`r`n") + "`r`n"
 }

@@ -296,8 +296,8 @@ time on provenance alone.
 - **What a replay leaves out.** RECmd says that logs were applied also
   where one of the two is missing or gave no entry, and no line of its
   says that one is missing (the knowledge base at `c8e0cc4f`,
-  inferred). So for a dirty hive that program runs come from, SYSTEM
-  among them and SOFTWARE and SECURITY not, the analyser looks at the
+  inferred). So for a dirty hive that program runs come from (SYSTEM
+  and the users' hives, not SOFTWARE or SECURITY) the analyser looks at the
   logs itself, and each of these is a part read, processing WARN: a
   `.LOG1` or `.LOG2` that is not in the input or is empty; a log that
   gave no entry to apply; logs that hold an entry above the sequence
@@ -321,6 +321,12 @@ time on provenance alone.
   are read too, for the timeline; the host facts come from the current
   installation alone (added 2026-12-24). A SRUM database there is read
   too, by a process of its own (added 2026-12-24).
+- **Users' hives.** `NTUSER.DAT` and `UsrClass.dat` of every folder of
+  `Users`, below `Windows.old` too, are read for the timeline; a hive
+  with none of the keys read is shown to have been read by its root
+  key's row. The hives of Windows' own accounts (DEFAULT, the system
+  profile's, LocalService's and NetworkService's) are not read: whether
+  one can hold a program's launch is not known (added 2026-12-24).
 - **The evidence.** No input is hashed again after a tool's run. No
   output path the run gives a tool may name a staged input or lie in a
   folder that holds one. No tool is started without its input option,
