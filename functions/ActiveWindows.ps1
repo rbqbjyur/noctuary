@@ -436,7 +436,7 @@ function Get-RowPlace {
 }
 
 function Get-InputBound {
-    # The places of the input's first and last record, of whatever kind; -1
+    # The places of the input's first and last event record, of whatever kind; -1
     # each where none has a time. -NoKindTimes: $Run.NoKindTimes. Pure.
     param($Records, [hashtable]$NoKindTimes, [hashtable]$HostClock)
     $places = [System.Collections.Generic.List[long]]::new()
@@ -444,7 +444,9 @@ function Get-InputBound {
         if ($ticks -ge 0) { $places.AddRange([long[]](Get-OrderTicks -ClockMap $HostClock['Map'] -Ticks $ticks)) }
     }
     foreach ($record in $Records) {
-        if ($record['OrderTicks'] -ge 0) { $places.Add($record['OrderTicks']) }
+        # Accounts are seen to be active by events alone: a program's run from
+        # before the logs begin says nothing of who was.
+        if ($record['EventId'] -ge 0 -and $record['OrderTicks'] -ge 0) { $places.Add($record['OrderTicks']) }
     }
     if ($places.Count -eq 0) { return @{ First = [long]-1; Last = [long]-1 } }
     $places.Sort()

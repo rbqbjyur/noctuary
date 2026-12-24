@@ -339,9 +339,9 @@ function Get-RowTime {
             if ($null -ne $read['Time']) { $dated = @{ Read = $read; Record = $seed; Field = $seedField } }
         }
         if ($null -eq $dated) {
-            $read = Get-RecordTime -Record $seed -RecordKind $seed['Kinds'][0] -Field 'TimeCreated' -UtcFields $UtcFields
-            $dated = @{ Read = $read; Record = $seed; Field = 'TimeCreated' }
-            $asWritten = $seedField -cne 'TimeCreated' -and $null -ne $read['Time']
+            $read = Get-RecordTime -Record $seed -RecordKind $seed['Kinds'][0] -Field $seed['TimeField'] -UtcFields $UtcFields
+            $dated = @{ Read = $read; Record = $seed; Field = $seed['TimeField'] }
+            $asWritten = $seedField -cne $seed['TimeField'] -and $null -ne $read['Time']
         }
     }
     $time = $dated.Read['Time']
@@ -351,7 +351,7 @@ function Get-RowTime {
     $orderTicks = [long]-1
     if ($null -ne $PlacedTicks) {
         $orderTicks = [long]$PlacedTicks
-    } elseif ($null -ne $time -and $dated.Field -ceq 'TimeCreated') {
+    } elseif ($null -ne $time -and $dated.Field -ceq $dated.Record['TimeField']) {
         $orderTicks = $dated.Record['OrderTicks']
     } elseif ($null -ne $time) {
         # The places are ascending: of several, the smallest.
@@ -368,7 +368,7 @@ function Get-RowTime {
         if ($record['PartOf'] -ne -1) { continue }
         $kind = $record['Kinds'][0]
         $fields = [System.Collections.Generic.List[string]]::new()
-        $fields.Add('TimeCreated')
+        $fields.Add($record['TimeField'])
         if ($TimeFields.ContainsKey($kind)) {
             foreach ($timeField in $TimeFields[$kind]) {
                 if ($record['Fields'].ContainsKey($timeField['Field']) -and -not $fields.Contains($timeField['Field'])) { $fields.Add($timeField['Field']) }
@@ -395,7 +395,7 @@ function Get-RowPlacement {
     # row not on the margin: the label of the time its margin record was placed
     # by, -Label (the row's own) where -DatedBy, the record that dates the row,
     # is on it; else of the first record that is: the TimeField of a trace that
-    # shows the action, or TimeCreated where the record only adds to it, or
+    # shows the action, or its own time where the record only adds to it, or
     # where that is '' or gives no time (Get-RecordPlacement). Pure.
     param([hashtable]$Row, [hashtable]$DatedBy, [string]$Label, $UtcFields)
     if ($DatedBy['Placement'] -ceq 'KeptOnMargin') { return @{ Placement = 'KeptOnMargin'; MarginLabel = $Label } }
@@ -410,7 +410,7 @@ function Get-RowPlacement {
             $read = Get-RecordTime -Record $record -RecordKind $record['Kinds'][0] -Field $field -UtcFields $UtcFields
             if ($null -ne $read['Time']) { return @{ Placement = 'KeptOnMargin'; MarginLabel = $read['Label'] } }
         }
-        $read = Get-RecordTime -Record $record -RecordKind $record['Kinds'][0] -Field 'TimeCreated' -UtcFields $UtcFields
+        $read = Get-RecordTime -Record $record -RecordKind $record['Kinds'][0] -Field $record['TimeField'] -UtcFields $UtcFields
         return @{ Placement = 'KeptOnMargin'; MarginLabel = $read['Label'] }
     }
     return @{ Placement = $placement; MarginLabel = '' }

@@ -234,7 +234,7 @@ function Get-RowDetail {
     #      records' order; then a value of its phrase that the Descriptor cuts;
     #   2. the account that requested the action ($AttributionFields), of the
     #      action or a broader one;
-    #   3. the row's other times, and each TimeCreated that cannot be read;
+    #   3. the row's other times, and each record's own that cannot be read;
     #   4. what its cross-references bring, and the time of one that has a Label;
     #   5. what is left that names a host, a port or an account not in
     #      Account.
@@ -398,7 +398,7 @@ function Get-RowDetail {
         Add-RowDetail -Details $details -Said $said -Name $time['Label'] -Value (ConvertTo-TimeText -Time $time['Time'] -KnownUtc $time['KnownUtc'])
     }
     foreach ($record in $Row['Records']) {
-        if ($null -eq $record['Time'] -and $record['TimeText'] -cne '') { Add-RowDetail -Details $details -Said $said -Name 'EvtxECmd TimeCreated' -Value $record['TimeText'] }
+        if ($null -eq $record['Time'] -and $record['TimeText'] -cne '') { Add-RowDetail -Details $details -Said $said -Name $record['TimeLabel'] -Value $record['TimeText'] }
     }
 
     # 4. Values of other actions' records.

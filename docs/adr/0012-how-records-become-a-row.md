@@ -132,6 +132,13 @@ repeat on most rows and give the analyst nothing to act on.
   lock with the switch away from the console, or with the dismissal of
   the screen saver, just before it (amended 2026-12-23: it gave no
   exception).
+- **One installation** (added 2026-12-24). A join, a look-up of a value
+  in another action's record, and whatever else is concluded from
+  several records or rows together (refused logons told as one row, a
+  condition over several rows, a noise rule that asks for a record
+  beside) stays inside one installation of Windows: a record from below
+  `Windows.old` is tied to others from there alone. A process ID, a
+  task's name or a path in one says nothing of the same in the other.
 - **A join that is not settled** (added 2026-12-21). A row carries a
   caveat where a join rests on an identifier not known to be unique,
   where the knowledge base holds a join as not shown on the examined

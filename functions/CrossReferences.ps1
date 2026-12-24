@@ -101,9 +101,9 @@ function Find-LatestBefore {
 
 function Find-CreatorStart {
     # For each process start (a 4688), its creator's own start record: the
-    # nearest earlier 4688 of its boot span whose NewProcessId is the start's
-    # ProcessId, where its NewProcessName is the start's ParentProcessName,
-    # both as written. $null where there is none, where that one names another
+    # nearest earlier 4688 of its installation of Windows and its boot span
+    # whose NewProcessId is the start's ProcessId, where its NewProcessName is
+    # the start's ParentProcessName, both as written. $null where there is none, where that one names another
     # image (a process ID is one process's at a time, so an older one had
     # ended) or no one image, and where it cannot be told which is the nearest
     # earlier one. A field left out, empty or repeated (a string[]) is no
@@ -125,7 +125,7 @@ function Find-CreatorStart {
         $fields = $record['Fields']
         if ($record['BootSpan'] -lt 0 -or $entry['First'] -lt 0) { continue }
         if ($fields['NewProcessId'] -isnot [string] -or $fields['NewProcessId'] -ceq '') { continue }
-        $key = $record['BootSpan'], $fields['NewProcessId'] -join "`n"
+        $key = $record['Installation'], $record['BootSpan'], $fields['NewProcessId'] -join "`n"
         if (-not $startsByProcess.ContainsKey($key)) { $startsByProcess[$key] = [System.Collections.Generic.List[object]]::new() }
         $startsByProcess[$key].Add($entry)
     }
@@ -135,7 +135,7 @@ function Find-CreatorStart {
         $creator = $null
         $record = $start['Record']
         $fields = $record['Fields']
-        $key = $record['BootSpan'], $fields['ProcessId'] -join "`n"
+        $key = $record['Installation'], $record['BootSpan'], $fields['ProcessId'] -join "`n"
         $creatorImage = $fields['ParentProcessName']
         if ($fields['ProcessId'] -is [string] -and $creatorImage -is [string] -and $creatorImage -cne '' -and
             $start['First'] -ge 0 -and $startsByProcess.ContainsKey($key)) {
@@ -206,8 +206,8 @@ function Find-TaskChange {
     # whose the version that ran is (ADR 0011): of the task's creation or last
     # change before the run began, the record that names who made it, bringing
     # its Subject, else the record that dates it, bringing nothing. The task
-    # is the one of the same TaskName, as written, with no deletion of that
-    # name since (inferred, the knowledge base; who acted is a 4698's or 4702's
+    # is the one of the same TaskName, as written, in the run's installation of
+    # Windows, with no deletion of that name since (inferred, the knowledge base; who acted is a 4698's or 4702's
     # Subject, never the account a 106 or 140 names). A change that only a 106
     # or 140 shows takes the 4698 or 4702 of its task at most -BesideSeconds
     # away, before the run and with no deletion between: one registration can
@@ -237,6 +237,7 @@ function Find-TaskChange {
             if (-not $dated) { $first = $occurrence['Records'][0] }
             $task = $first['Fields']['TaskName']
             if ($task -isnot [string] -or $task -ceq '') { continue }
+            $task = $first['Installation'] + "`n" + $task
             if (-not $dated) { $null = $notPlaced.Add($task); continue }
             $entry = New-PlacedRecord -Record $first -HostClock $HostClock
             $entry['Naming'] = $naming
@@ -256,7 +257,9 @@ function Find-TaskChange {
         foreach ($record in $row['Records']) { if ($null -eq $start -and $record['Kinds'] -ccontains 'TaskScheduler 100') { $start = $record } }
         if ($null -eq $start -or $start['OrderTicks'] -lt 0) { continue }
         $task = $start['Fields']['TaskName']
-        if ($task -isnot [string] -or -not $byTask.ContainsKey($task) -or $notPlaced.Contains($task)) { continue }
+        if ($task -isnot [string]) { continue }
+        $task = $start['Installation'] + "`n" + $task
+        if (-not $byTask.ContainsKey($task) -or $notPlaced.Contains($task)) { continue }
         $began = New-PlacedRecord -Record $start -HostClock $HostClock
         $change = Find-LatestBefore -Candidates $byTask[$task] -Placed $began
         if ($null -eq $change -or $change['Deleted']) { continue }
@@ -399,7 +402,7 @@ function Invoke-CrossReference {
             $other = $to.By[$record['Id']]
             $kind = $other['Kinds'][0]
             $time = Get-RecordTime -Record $other -RecordKind $kind -Field $timeFieldOf[$kind] -UtcFields $utcFields
-            if ($null -eq $time['Time']) { $time = Get-RecordTime -Record $other -RecordKind $kind -Field 'TimeCreated' -UtcFields $utcFields }
+            if ($null -eq $time['Time']) { $time = Get-RecordTime -Record $other -RecordKind $kind -Field $other['TimeField'] -UtcFields $utcFields }
             if ($null -eq $time['Time']) { continue }
             Add-RowCrossReference -Row $row -Entry @{ Record = $other; RecordKind = $kind; Via = $to.Via; Brings = $NoStrings; Label = $to.Label; Time = $time }
             $to.Rows++
