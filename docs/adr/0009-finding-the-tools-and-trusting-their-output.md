@@ -213,6 +213,11 @@ time on provenance alone.
   part that holds its keys and values (the knowledge base, research, at
   `c2d47083`), so records lost there with no line from RECmd are not
   seen (added 2026-12-22).
+  A RecentFileCache file holds no number of its entries, but a checksum of
+  every other byte of it (the knowledge base, inferred, at `c8e0cc4f`), so
+  it passes only where RecentFileCacheParser wrote one record for it, found
+  the checksum right and reported no entry it could not read; the tool's
+  exit code 0 shows none of that (added 2026-12-24).
   Outputs a tool wrote are read even where it exits 1, the failure put
   to its file, or, where one process read several event logs, to the
   run, naming the output (amended 2026-12-23: it said to its file in

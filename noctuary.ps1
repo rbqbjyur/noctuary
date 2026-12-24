@@ -21,8 +21,8 @@
     against the SHA-256 in its collector's log (the zip's name with .log for
     .zip, in its folder), chooses the files it reads (event logs; the
     SYSTEM, SOFTWARE and SECURITY hives with their transaction logs;
-    Prefetch files), finds the tools those need and records them, stages
-    the files, and ends with an exit code.
+    Prefetch files; RecentFileCache.bcf), finds the tools those need and
+    records them, stages the files, and ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -52,7 +52,8 @@
     or loose files were read from beside the zip, FAIL on a mismatch.
     Processing: PASS where every record of each event log was written out,
     RECmd reported no damage in a hive and PECmd no error in a Prefetch file,
-    whose end is there, WARN where a file was read in part or a tool gone
+    whose end is there, and a RecentFileCache file's checksum is right and
+    each entry read, WARN where a file was read in part or a tool gone
     without, FAIL otherwise; a Prefetch file of zeros alone is named in the
     Warnings and not graded. It says nothing of what the input lacks: the
     Warnings, before the result, name that, with each file or check that is
@@ -178,8 +179,9 @@
     The date window's end, inclusive, in the forms of -StartUtc; an end
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
-    A folder holding the tools (EvtxECmd, RECmd, PECmd), each in the folder
-    or in a folder one or two levels down; used alone, in place of PATH.
+    A folder holding the tools (EvtxECmd, RECmd, PECmd,
+    RecentFileCacheParser), each in the folder or in a folder one or two
+    levels down; used alone, in place of PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -818,6 +820,10 @@ $TableShapes = @{
 # carried to 2026.12.0, extrapolated). The .NET Framework 4.7.2 builds are
 # one program file each, with no library (inferred, the vendor's zips of
 # EvtxECmd 2026.12.0 and RECmd 2026.11.0).
+# RecentFileCacheParser 2026.11.0's two builds are the same way (the knowledge
+# base at c8e0cc4f, inferred). LastBuild 7601 is Windows 7 and Server 2008 R2:
+# a clean install of a later release has no RecentFileCache.bcf (there,
+# inferred; its sources disagree on whether later servers come to have one).
 $ToolTable = @(
     @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null
         PassCounted = 'event logs: {0}, each record they hold written out' }
@@ -825,6 +831,8 @@ $ToolTable = @(
         PassCounted = 'hives: {0}, RECmd reported no damage' }
     @{ Name = 'PECmd'; ProgramFile = 'PECmd.exe'; LibraryFile = 'PECmd.dll'; Reads = 'Prefetch files'; LastBuild = $null
         PassCounted = 'Prefetch files: {0}, PECmd reported no error in them, and their ends are there' }
+    @{ Name = 'RecentFileCacheParser'; ProgramFile = 'RecentFileCacheParser.exe'; LibraryFile = 'RecentFileCacheParser.dll'; Reads = 'RecentFileCache files'; LastBuild = 7601
+        PassCounted = 'RecentFileCache files: {0}, their checksum right' }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -984,10 +992,11 @@ $FileRoles = @(
     @{ Role = 'hive log'; Artefact = 'a registry hive''s transaction log'; Called = 'log'; Main = 'hive'; BesideBy = 'name'
         NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
     @{ Role = 'Prefetch file'; Artefact = 'a Prefetch file'; Called = 'Prefetch file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true }
+    @{ Role = 'RecentFileCache file'; Artefact = 'a RecentFileCache file'; Called = 'RecentFileCache file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
 )
 # The files a run reads: the event logs, the hives with their transaction
-# logs, and the Prefetch files. One row a role and place; the first that
-# matches a file is its rule:
+# logs, the Prefetch files and the other tools' files. One row a role and
+# place; the first that matches a file is its rule:
 #   Role        - what the file is, as $FileRoles names it
 #   Tools       - the tools that read it, as $ToolTable names them; @() for a
 #                 side file, which its main file's tools read
@@ -1004,7 +1013,8 @@ $FileRoles = @(
 # RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
 # SECURITY is read for the host facts alone, which a previous installation
 # gives none of. PECmd's -d takes *.pf (the knowledge base at c8e0cc4f,
-# inferred, its code).
+# inferred, its code). RecentFileCache.bcf's place, below Windows.old too:
+# the knowledge base at c8e0cc4f, inferred.
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)$'; BelowWindowsOld = $true }
@@ -1012,6 +1022,7 @@ $FilesToReadRules = @(
     @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY$'; BelowWindowsOld = $false }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
     @{ Role = 'Prefetch file'; Tools = @('PECmd'); HostFolder = 'Windows\Prefetch'; NamePattern = '^.+\.pf$'; BelowWindowsOld = $true }
+    @{ Role = 'RecentFileCache file'; Tools = @('RecentFileCacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^RecentFileCache\.bcf$'; BelowWindowsOld = $true }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -1062,6 +1073,8 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 # PECmd's JSON (the knowledge base at c8e0cc4f, 2026.11.0): 16 keys in every
 # line, the others left out where they have no value; Directories and
 # FilesLoaded are where it could not read all of a file.
+# RecentFileCacheParser's JSON (the knowledge base at c8e0cc4f, 2026.11.0,
+# inferred): one object a file, all ten keys in each, a damaged file's too.
 $ToolOutputKeys = @(
     @{ Tool = 'EvtxECmd'; Key = 'RecordNumber'; Type = 'number'; Always = $true }
     @{ Tool = 'EvtxECmd'; Key = 'EventRecordId'; Type = 'text'; Always = $false }
@@ -1136,6 +1149,16 @@ $ToolOutputKeys = @(
     @{ Tool = 'PECmd'; Key = 'FilesLoaded'; Type = 'text'; Always = $false }
     @{ Tool = 'PECmd'; Key = 'ParsingError'; Type = 'true-or-false'; Always = $true }
     @{ Tool = 'PECmd'; Key = 'Note'; Type = 'text'; Always = $false }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceCreated'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceModified'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'SourceAccessed'; Type = 'text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'Checksum'; Type = 'number'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'CalculatedChecksum'; Type = 'number'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'ChecksumValid'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'FileNames'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'ParseErrors'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'RecentFileCacheParser'; Key = 'ParsingError'; Type = 'true-or-false'; Always = $true }
 )
 
 # Change t-csv.
@@ -1622,10 +1645,13 @@ $ProcessingProblemsShown = 5
 #   Text    - the words for it, however many its lines; $null: its first line
 # PECmd's three are graded nothing by themselves: a file it did not read has no
 # line in its JSON, and is judged by that; the first gives the reason.
+# RecentFileCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0, inferred;
+# the line of a file of zeros run.
 $ToolConsoleLines = @(
     @{ Tool = 'PECmd'; Shows = 'a file not read'; Pattern = '^  (?<path>.+) ==> \((?<reason>.*)\)$'; Grade = 'none'; Text = $null }
     @{ Tool = 'PECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) Prefetch files$'; Grade = 'none'; Text = $null }
     @{ Tool = 'PECmd'; Shows = 'processed'; Pattern = '^Processed (?<read>[0-9,]+) out of (?<of>[0-9,]+) files in '; Grade = 'none'; Text = $null }
+    @{ Tool = 'RecentFileCacheParser'; Shows = 'a file not read'; Pattern = '^Error processing file (?<path>.+?): (?<reason>[^\\]+)$'; Grade = 'none'; Text = $null }
 )
 
 # Change 1-host-facts.
@@ -4921,6 +4947,7 @@ try {
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
     Invoke-RunStep 'reading the Prefetch files' { Invoke-PrefetchReading -Run $Run }
+    Invoke-RunStep 'reading the RecentFileCache files' { Invoke-RecentFileCacheReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }
     Invoke-RunStep 'judging the processing' { Invoke-ProcessingCheck -Run $Run }
     Invoke-RunStep 'stating the host facts' {

@@ -58,6 +58,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `-WithoutTool PECmd`.
 - No more RECmd processes run at once than the machine has logical processors.
   2.0.0 started one for every hive at once.
+- `RecentFileCache.bcf` (Windows 7 and Server 2008 R2), below `Windows.old` too,
+  is read with RecentFileCacheParser, which an input holding one now needs. No
+  row shows its entries yet. Processing is FAIL where its checksum is not right
+  or the tool could not read it whole.
 - 35 detection rules that only name an action, or are the first step of a rule
   that counts over several records, are no longer shipped. 2.0.0 shipped them
   and did not use them.
