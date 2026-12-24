@@ -2788,7 +2788,7 @@ $FieldLabels = @(
     @{ Label = 'Process ID'; Field = 'ProcessID'; RecordKinds = @('Kernel-General 1', 'Security 5156', 'Security 5157') }
     @{ Label = 'Process ID'; Field = 'ProcessId'; RecordKinds = @(
         'Security 4616', 'Security 4649', 'Security 4656', 'Security 4657', 'Security 4658', 'Security 4660', 'Security 4663', 'Security 4670'
-        'Security 5152', 'Security 5154', 'Security 5155', 'Security 5158', 'Security 5159'
+        'Security 5152', 'Security 5154', 'Security 5155', 'Security 5156', 'Security 5158', 'Security 5159'
     ) }
     @{ Label = 'Process name'; Field = 'ProcessName'; RecordKinds = @('Security 4649') }
     @{ Label = 'Process path'; Field = 'ProcessName'; RecordKinds = @(
