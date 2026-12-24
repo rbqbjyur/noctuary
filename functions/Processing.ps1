@@ -399,15 +399,15 @@ function Add-HiveOutcome {
 }
 
 function Add-StagingOutcome {
-    # What staging left of a file: not staged is a problem, cut or not needed
-    # a part read. A side file's goes to its main file's outcome, -Prefix
+    # What staging left of a file: not staged is a problem; cut, padded or not
+    # needed a part read. A side file's goes to its main file's outcome, -Prefix
     # naming it.
     param([hashtable]$Outcome, [hashtable]$File, [string]$Prefix = '')
     if ($File.How -eq 'not needed') {
         $Outcome.PartsRead.Add(('{0}not read: {1}' -f $Prefix, $File.Reason))
     } elseif ($null -eq $File.ReadPath) {
         $Outcome.Problems.Add(('{0}not read: {1}' -f $Prefix, $File.Reason))
-    } elseif ($File.Decision.Cut) {
+    } elseif ($File.Decision.Cut -or $File.Decision.Padded) {
         $Outcome.PartsRead.Add(('{0}{1}' -f $Prefix, $File.Reason))
     }
 }

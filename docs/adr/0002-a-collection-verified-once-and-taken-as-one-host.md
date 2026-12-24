@@ -241,7 +241,17 @@ inside it, as the analyst's own retrieval.
   missing. Where the stored length matches the recorded size but both
   end before the index's ranges do, the file is a cut file, whether or
   not that line was logged: it is laid out as far as its bytes go, zeros
-  after them, and read (added 2026-12-21).
+  after them, and read (added 2026-12-21). A file with no index beside it
+  can hold such zeros too. It shows by that log line, or by more bytes
+  stored than the collector recorded as stored where it recorded fewer than
+  the file had. Nothing is laid out, so no place is wrong: it is read as
+  stored, named in Warnings, and processing gives WARN (ADR 0003). The
+  zeros can stand anywhere in it, so the records of such an event log are
+  counted as a whole log's, not as a cut file's (the knowledge base,
+  inferred, at `c8e0cc4f`; none was seen) (added 2026-12-24). A whole file
+  laid out with a range of no data before data, and not only at its end, is
+  read, and Warnings says so with no grade: each rebuilt file that was
+  compared with the host's own lacked only its end (added 2026-12-24).
 - The host's name comes from the first host basis present: a SYSTEM
   hive inside the collection (or on the mounted image's Windows disk
   volume); a SYSTEM hive placed beside it, when the folder holding the
