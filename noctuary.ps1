@@ -39,9 +39,9 @@
     entries are extracted into that folder, each checked
     against its CRC-32 in the zip unless the zip matched its reference hash;
     an upload the collector stored by ranges is laid out there. A file that
-    fails a check, or that the collector padded, is not read: run.log and
-    not-read.csv name it. A file the collection holds only a part of is
-    read, and named.
+    fails a check, or a file stored by ranges that the collector padded, is
+    not read: run.log and not-read.csv name it. A file the collection holds
+    only a part of, or a padded one stored whole, is read, and named.
 
     The tools are run, what they write is kept in the run folder, and
     run.log judges each file by it. The records of one action are joined
@@ -2300,7 +2300,10 @@ $OwnDetailFields = @(
 # after a word in the language of Windows, so any word is taken there. A 1001's
 # report ID is the GUID with a number each side of it that at most a hash or a
 # number and a cabinet's ID follow: none where the text does not end so. The
-# event's name is the value before the response, known by its English words.
+# event's name is the value before the response, known by its English words. A
+# 1000's and a 1002's is the one GUID that stands alone in the text, none where
+# two do (the knowledge base, inferred from every such record read); one all
+# zeros is not counted.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -2328,6 +2331,10 @@ $DataParts = @(
        Pattern = '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z' }
     @{ RecordKind = 'MsiInstaller 11707'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Pattern = '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z' }
+    @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
+       Pattern = '\A(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
+    @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
+       Pattern = '\A(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
     @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Pattern = '\A(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z' }
 )
@@ -2405,13 +2412,13 @@ $OwnDetailOrder = @(
     @{ Action = 'application error'; RecordKind = 'Application Error 1000'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'AppPath', 'AppName', 'AppVersion', 'ModulePath', 'ModuleName', 'ModuleVersion', 'ExceptionCode', 'FaultingOffset', 'ProcessId',
-           'ProcessCreationTime', 'AppTimeStamp', 'ModuleTimeStamp', 'PackageFullName', 'PackageRelativeAppId', 'IntegratorReportId',
-           'Header/ProcessId', 'Header/UserId'
+           'ProcessCreationTime', 'AppTimeStamp', 'ModuleTimeStamp', 'PackageFullName', 'PackageRelativeAppId', 'Data', 'Binary',
+           'IntegratorReportId', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'application hang'; RecordKind = 'Application Hang 1002'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'ExeFileName', 'AppName', 'AppVersion', 'HangType', 'ProcessId', 'StartTime', 'TerminationTime', 'PackageFullName',
-           'PackageRelativeAppId', 'ReportId', 'Header/ProcessId', 'Header/UserId'
+           'PackageRelativeAppId', 'Data', 'Binary', 'ReportId', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'Windows error report created'; RecordKind = 'Windows Error Reporting 1001'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(

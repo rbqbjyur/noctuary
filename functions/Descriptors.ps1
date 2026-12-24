@@ -499,6 +499,7 @@ function Get-RowDetail {
                 $ActionKinds[$Row['Actions'][0]][0]['Label'].Contains('(logon type ' + $detail['Value'] + ')')) { continue }
             $detail['Value'] = $meaning + ' (' + $detail['Value'] + ')'
         } elseif ($null -ne $NameOfSid -and $NameOfSid.ContainsKey($detail['Value']) -and $LoneSidFields.Contains($detail['RecordKind'] + "`n" + $detail['Field'])) {
+            $detail['Sid'] = $detail['Value']
             $detail['Value'] = $NameOfSid[$detail['Value']] + ' (' + $detail['Value'] + ')'
         }
     }
@@ -538,7 +539,18 @@ function Get-RowDetail {
             if ($detail['Via'] -cne '') { $label += ' (via ' + $detail['Via'] + ')' }
             $detail['Label'] = $label
         }
-        if (-not $shown.Add($detail['Label'] + "`n" + $detail['Value'])) { continue }
+        # A SID that one record gives alone and another with its account's name
+        # stands once, with the name, where it stood first.
+        $recorded = $detail['Value']
+        if ($detail.ContainsKey('Sid')) { $recorded = $detail['Sid'] }
+        if (-not $shown.Add($detail['Label'] + "`n" + $recorded)) {
+            if ($detail.ContainsKey('Sid')) {
+                foreach ($first in $labelled) {
+                    if ($first['Label'] -ceq $detail['Label'] -and [string]::Equals($first['Value'], $recorded, [StringComparison]::Ordinal)) { $first['Value'] = $detail['Value'] }
+                }
+            }
+            continue
+        }
         # One time, known as UTC by one record and of unknown zone in another,
         # stands once, as UTC, where it stood first.
         if ($detail['Value'] -cmatch '\A\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{7}Z?\z') {
