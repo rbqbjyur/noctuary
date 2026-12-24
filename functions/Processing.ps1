@@ -24,6 +24,9 @@ function New-FileOutcome {
         Problems    = New-Object 'System.Collections.Generic.List[string]' # any is a FAIL
         PartsRead   = New-Object 'System.Collections.Generic.List[string]' # why it is read in part, or not at all, where that is a WARN
         Notes       = New-Object 'System.Collections.Generic.List[string]' # shown, never graded
+        Logged      = New-Object 'System.Collections.Generic.List[string]' # for run.log alone, never graded
+        Judgements  = New-Object 'System.Collections.Generic.List[object]' # what each tool shows of it (New-ToolJudgement), in the order added
+        JudgedBy    = New-Object 'System.Collections.Generic.List[string]' # the tools of those judgements
     }
 }
 
@@ -314,12 +317,14 @@ function Add-EventLogOutcome {
     # line too many never makes up for one too few; then EvtxECmd's own
     # figures for it (-ConsoleLog, $null where there are none) against the
     # same lines. Recovered and hidden records are no part of the first.
-    # RecordNumber is the identifier the walk reads (inferred).
-    param([hashtable]$Outcome, [hashtable]$Count, [hashtable]$FileOutput, $ConsoleLog)
+    # RecordNumber is the identifier the walk reads (inferred). -Judgement:
+    # EvtxECmd's of the log, which gets each text too; the caller adds it to
+    # the outcome's judgements.
+    param([hashtable]$Outcome, [hashtable]$Count, [hashtable]$FileOutput, $ConsoleLog, [hashtable]$Judgement = (New-ToolJudgement -Tool 'EvtxECmd'))
     $Outcome.RecordsHeld = $Count.Records
-    if (-not $Outcome.File.Decision.Cut) { foreach ($sign in $Count.CutSigns) { $Outcome.PartsRead.Add(('it may be cut: {0}' -f $sign)) } }
-    foreach ($problem in $Count.Problems) { $Outcome.Problems.Add($problem) }
-    foreach ($problem in $FileOutput.Problems) { $Outcome.Problems.Add(('line {0}' -f $problem)) }
+    if (-not $Outcome.File.Decision.Cut) { foreach ($sign in $Count.CutSigns) { $Judgement.PartsRead.Add(('it may be cut: {0}' -f $sign)) } }
+    foreach ($problem in $Count.Problems) { $Judgement.Problems.Add($problem) }
+    foreach ($problem in $FileOutput.Problems) { $Judgement.Problems.Add(('line {0}' -f $problem)) }
     $missing = [long]0
     $firstMissing = $null
     foreach ($run in $Count.Runs) {
@@ -330,7 +335,7 @@ function Add-EventLogOutcome {
         }
     }
     if ($missing -gt 0) {
-        $Outcome.Problems.Add(('records it holds, not written out: {0} of {1}, the first with identifier {2}' -f
+        $Judgement.Problems.Add(('records it holds, not written out: {0} of {1}, the first with identifier {2}' -f
             (Format-Count $missing), (Format-Count $Count.Records), $firstMissing))
     }
     $extra = $FileOutput.LiveLines - ($Count.Records - $missing)
@@ -346,41 +351,48 @@ function Add-EventLogOutcome {
         # where what gives its layout is missing, it gives an error and no line,
         # which fails the file below (the knowledge base, inferred).
         $Outcome.CutRecordNumber = $numbersOfNoRecord[0]
-        $Outcome.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
+        $Judgement.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
     } elseif ($extra -gt 0) {
-        $Outcome.Problems.Add(('lines of no record its chunks show: {0}' -f (Format-Count $extra)))
+        $Judgement.Problems.Add(('lines of no record its chunks show: {0}' -f (Format-Count $extra)))
     }
     if ($null -eq $ConsoleLog -or $ConsoleLog.Counts -ne 1) {
-        $Outcome.Problems.Add('EvtxECmd''s console does not give its counts for it once')
+        $Judgement.Problems.Add('EvtxECmd''s console does not give its counts for it once')
     } else {
         if ($ConsoleLog.Included -ne $FileOutput.Lines) {
-            $Outcome.Problems.Add(('records EvtxECmd counts as included: {0}, lines of it in its output: {1}' -f
+            $Judgement.Problems.Add(('records EvtxECmd counts as included: {0}, lines of it in its output: {1}' -f
                 (Format-Count $ConsoleLog.Included), (Format-Count $FileOutput.Lines)))
         }
-        if ($ConsoleLog.Errors -ne 0) { $Outcome.Problems.Add(('errors EvtxECmd counts: {0}' -f (Format-Count $ConsoleLog.Errors))) }
+        if ($ConsoleLog.Errors -ne 0) { $Judgement.Problems.Add(('errors EvtxECmd counts: {0}' -f (Format-Count $ConsoleLog.Errors))) }
         # EvtxECmd is given no filter (Get-EvtxECmdArgument), so it drops none.
-        if ($ConsoleLog.Dropped -ne 0) { $Outcome.Problems.Add(('events EvtxECmd counts as dropped by itself: {0}' -f (Format-Count $ConsoleLog.Dropped))) }
+        if ($ConsoleLog.Dropped -ne 0) { $Judgement.Problems.Add(('events EvtxECmd counts as dropped by itself: {0}' -f (Format-Count $ConsoleLog.Dropped))) }
     }
     if ($null -ne $ConsoleLog -and $ConsoleLog.NotKnown -gt 0) {
-        $Outcome.Problems.Add(('console lines of EvtxECmd''s that noctuary does not know: {0}, the first: {1}' -f
+        $Judgement.Problems.Add(('console lines of EvtxECmd''s that noctuary does not know: {0}, the first: {1}' -f
             (Format-Count $ConsoleLog.NotKnown), $ConsoleLog.FirstNotKnown))
     }
+    Add-JudgementText -Outcome $Outcome -Judgement $Judgement
 }
 
 function Add-HiveOutcome {
     # Judges a hive by its reading, or a dirty one's two, as one: what RECmd
     # shows of each (Get-HiveReadingProblem). The number of values a hive
-    # holds is not counted. Pure but for -Outcome.
+    # holds is not counted. With no reading there is no judgement, which
+    # Complete-FileOutcome says. Pure but for -Outcome.
     param([hashtable]$Outcome, [object[]]$Readings)
-    if ($Readings.Count -eq 0) { $Outcome.Problems.Add('RECmd was not run on it') }
+    if ($Readings.Count -eq 0) { return }
+    $judgement = New-ToolJudgement -Tool 'RECmd'
     foreach ($reading in $Readings) {
-        foreach ($problem in $reading.Problems) { $Outcome.Problems.Add($problem) }
-        if ($null -ne $reading.Caveat) { $Outcome.PartsRead.Add($reading.Caveat) }
+        foreach ($problem in $reading.Problems) { $judgement.Problems.Add($problem) }
+        if ($null -ne $reading.Caveat) { $judgement.PartsRead.Add($reading.Caveat) }
     }
-    # Of a hive with a problem the same lines can be of damage inside it.
-    if ($Outcome.Problems.Count -eq 0 -and @($Readings | Where-Object { $_.DataAfter }).Count -gt 0) {
-        $Outcome.Notes.Add('RECmd found data after the length the hive''s header gives, and did not read it')
+    if ($judgement.Problems.Count -eq 0) {
+        $judgement.Pass = 'RECmd reported no damage'
+        # Of a hive with a problem the same lines can be of damage inside it.
+        if (@($Readings | Where-Object { $_.DataAfter }).Count -gt 0) {
+            $judgement.Notes.Add('RECmd found data after the length the hive''s header gives, and did not read it')
+        }
     }
+    Add-ToolJudgement -Outcome $Outcome -Judgement $judgement
 }
 
 function Add-StagingOutcome {
@@ -422,15 +434,23 @@ function Add-EventLogOutputOutcome {
     foreach ($problem in $console.Problems) { $shared.Add($problem) }
     foreach ($fileOutput in $Output.FileOutputs) {
         $outcome = $OutcomeByPath[$fileOutput.File.ReadPath]
+        $judgement = New-ToolJudgement -Tool 'EvtxECmd'
+        $besideRecords = New-ToolJudgement -Tool 'EvtxECmd'   # what is wrong beside its records, given after them
         try {
             $stream = [System.IO.File]::Open($fileOutput.File.ReadPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
             try { $count = Measure-EventLogRecord -Stream $stream -Cut $fileOutput.File.Decision.Cut } finally { $stream.Dispose() }
-            Add-EventLogOutcome -Outcome $outcome -Count $count -FileOutput $fileOutput -ConsoleLog $console.Logs[$fileOutput.File.ReadPath]
+            Add-EventLogOutcome -Outcome $outcome -Count $count -FileOutput $fileOutput -ConsoleLog $console.Logs[$fileOutput.File.ReadPath] -Judgement $judgement
         } catch {
-            $outcome.Problems.Add(('its records could not be counted: {0}' -f (Get-ErrorMessage $_.Exception)))
+            $besideRecords.Problems.Add(('its records could not be counted: {0}' -f (Get-ErrorMessage $_.Exception)))
         }
         $fileOutput.LiveNumbers = $null   # read for the last time: up to one number a record
-        if ($paths.Count -eq 1) { foreach ($problem in $shared) { $outcome.Problems.Add($problem) } }
+        if ($paths.Count -eq 1) { foreach ($problem in $shared) { $besideRecords.Problems.Add($problem) } }
+        Add-JudgementText -Outcome $outcome -Judgement $besideRecords
+        foreach ($problem in $besideRecords.Problems) { $judgement.Problems.Add($problem) }
+        if ($judgement.Problems.Count -eq 0) { $judgement.Pass = 'records held: {0}, each written out' -f (Format-Count $outcome.RecordsHeld) }
+        # Its texts are in the outcome already.
+        $outcome.Judgements.Add($judgement)
+        $outcome.JudgedBy.Add($judgement.Tool)
     }
     if ($paths.Count -ne 1) { foreach ($problem in $shared) { $RunProblems.Add(('{0}: {1}' -f $Output.OutputFile, $problem)) } }
 }
@@ -460,8 +480,7 @@ function Format-FileOutcome {
     # and leave the other files' names to run.log (Group-FileReason). Pure.
     param([hashtable]$Outcome, [int]$ProblemsShown)
     '{0}  {1}' -f $Outcome.Status, $Outcome.File.InputPath
-    if ($Outcome.Status -eq 'PASS' -and $Outcome.File.Role -eq 'hive') { 'RECmd reported no damage' }
-    elseif ($Outcome.Status -eq 'PASS') { 'records held: {0}, each written out' -f (Format-Count $Outcome.RecordsHeld) }
+    if ($Outcome.Status -eq 'PASS') { foreach ($judgement in $Outcome.Judgements) { if ($null -ne $judgement.Pass) { $judgement.Pass } } }
     elseif ($null -ne $Outcome.RecordsHeld) { 'records found in it: {0}' -f (Format-Count $Outcome.RecordsHeld) }
     $kinds = @{}
     $named = 0
@@ -475,14 +494,16 @@ function Format-FileOutcome {
     if ($Outcome.Problems.Count -gt $named) { 'and {0} more' -f (Format-Count ($Outcome.Problems.Count - $named)) }
     foreach ($part in $Outcome.PartsRead) { 'part read: {0}' -f $part }
     foreach ($note in $Outcome.Notes) { 'note: {0}' -f $note }
+    foreach ($text in $Outcome.Logged) { 'not graded: {0}' -f $text }
 }
 
 function Invoke-ProcessingCheck {
     # The step 'judging the processing': each file a tool is run for gets one
-    # outcome, and Processing's status is the worst of them, FAIL too where
-    # something failed that is put to no one file. With no file judged it is
-    # a FAIL: nothing was read that a pass could rest on. An input with none
-    # to read stops the run before (Invoke-FileChoice).
+    # outcome, made of what each of its tools shows of it, and Processing's
+    # status is the worst of them, FAIL too where something failed that is put
+    # to no one file. With no file judged it is a FAIL: nothing was read that a
+    # pass could rest on. An input with none to read stops the run before
+    # (Invoke-FileChoice).
     param([hashtable]$Run)
     $runProblems = New-Object 'System.Collections.Generic.List[string]'
     $outcomes = New-Object 'System.Collections.Generic.List[object]'
@@ -505,14 +526,15 @@ function Invoke-ProcessingCheck {
     $elapsed.Stop()
     foreach ($outcome in $logOutcomeByPath.Values) {
         if ($null -ne $outcome.CutRecordNumber) { Remove-CutRecord -Run $Run -Outcome $outcome }
-        if ($null -eq $outcome.RecordsHeld -and $outcome.Problems.Count -eq 0) { $outcome.Problems.Add('EvtxECmd was not run on it') }
     }
+    foreach ($toolJudgement in $Run.ToolJudgements) { Add-ToolJudgement -Outcome $outcomeByFile[$toolJudgement.File] -Judgement $toolJudgement.Judgement }
+    foreach ($problem in $Run.ToolProblems) { $runProblems.Add($problem) }
     foreach ($folder in $Run.Intake.Unlisted) { $runProblems.Add(('a folder that could not be listed, so a file to read may be in it: {0}' -f $folder)) }
     if ($outcomes.Count -eq 0) { $runProblems.Add('the input holds no file that a tool is run for') }
 
     $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
     foreach ($outcome in $outcomes) {
-        $outcome.Status = Get-ProcessingStatus -Problems $outcome.Problems.Count -PartsRead $outcome.PartsRead.Count
+        Complete-FileOutcome -Outcome $outcome
         $counts[$outcome.Status]++
         Write-RunLogField 'File' (@(Format-FileOutcome -Outcome $outcome -ProblemsShown $ProcessingProblemsShown) -join "`n")
     }

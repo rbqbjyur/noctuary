@@ -302,7 +302,7 @@ $TableShapes = @{
     # Change 1-tools
     ToolTable = @{
         Form   = 'rows'
-        Fields = @{ Name = 'string'; ProgramFile = 'string'; LibraryFile = 'string'; Reads = 'string'; LastBuild = 'integer-or-null' }
+        Fields = @{ Name = 'string'; ProgramFile = 'string'; LibraryFile = 'string'; Reads = 'string'; LastBuild = 'integer-or-null'; PassCounted = 'string' }
     }
     ToolEnvironment = @{
         Form   = 'hashtable'
@@ -352,6 +352,11 @@ $TableShapes = @{
     ToolOutputKeys = @{
         Form   = 'rows'
         Fields = @{ Tool = 'string'; Key = 'string'; Type = 'string'; Always = 'boolean' }
+    }
+    # Change t-judging
+    ToolConsoleLines = @{
+        Form   = 'rows'
+        Fields = @{ Tool = 'string'; Shows = 'string'; Pattern = 'string'; Grade = 'one of: none, logged, note, part, problem'; Text = 'string-or-null' }
     }
     # Change 1-recmd
     HiveBatchEntries = @{
@@ -787,14 +792,18 @@ $TableShapes = @{
 #   LastBuild   - the last Windows build that has such files: an input is said
 #                 to lack them only where its host is known to be of that
 #                 build or an earlier one. $null: any build has them
+#   PassCounted - what a PASS of the processing says of the files whose PASS
+#                 rests on this tool, {0} their number
 # The file names: the knowledge base at 1c513dcc, the files of one install
 # of each tool's .NET 10 build (run: RECmd 2026.11.0; EvtxECmd 2026.11.0,
 # carried to 2026.12.0, extrapolated). The .NET Framework 4.7.2 builds are
 # one program file each, with no library (inferred, the vendor's zips of
 # EvtxECmd 2026.12.0 and RECmd 2026.11.0).
 $ToolTable = @(
-    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null }
-    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null }
+    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null
+        PassCounted = 'event logs: {0}, each record they hold written out' }
+    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null
+        PassCounted = 'hives: {0}, RECmd reported no damage' }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -1476,6 +1485,20 @@ $EventLogConsoleLines = @(
 # How many of one file's problems run.log names before "and <n> more", bar
 # the first of each further kind, named too (Format-FileOutcome).
 $ProcessingProblemsShown = 5
+
+# Change t-judging.
+# The console lines a file is judged by, of each tool but RECmd
+# ($HiveConsoleLines) and EvtxECmd ($EventLogConsoleLines). One row a kind of
+# line; a line counts for every row it matches:
+#   Tool    - the tool's name, as $ToolTable gives it
+#   Shows   - what the line shows, the row's name: once a tool
+#   Pattern - the line, matched with regard to case
+#   Grade   - what it is to the file: 'none', nothing by itself; 'logged',
+#             for run.log alone; 'note', for the Warnings too; 'part', a part
+#             read; 'problem', a FAIL
+#   Text    - the words for it, however many its lines; $null: its first line
+# No row yet: this build runs no other tool.
+$ToolConsoleLines = @()
 
 # Change 1-host-facts.
 # The first build of Windows 11, whose ProductName says Windows 10 (the
@@ -3311,6 +3334,10 @@ function New-RunState {
         FileOutcomes  = @()         # each file a tool is run for, judged (New-FileOutcome)
         ProcessingProblems = @()    # what fails Processing and is put to no one file, a line each
         ProcessingStatus = $null    # the files' PASS, WARN or FAIL, which Processing's grade rests on
+        # Change t-judging
+        ToolJudgements = @()        # what each tool shows of a file, bar an event log's and a hive's: @{ File; Judgement }, File its record
+                                    # in FilesToRead (New-ToolJudgement); Invoke-ProcessingCheck gives each to its file's outcome
+        ToolProblems   = @()        # what is wrong with a tool process and is put to no one file, a line each: any fails Processing
         # Change 1-host-facts
         HostFacts     = $null       # the examined host's facts (Get-HostFactSet), once stated
         # Change 1-verdict
@@ -3961,7 +3988,10 @@ function Get-ProcessingGrade {
     # Processing's grade from what Invoke-ProcessingCheck found, no file
     # judged again: at least WARN where the run went on without a tool the
     # input needed, and FAIL with no result. A PASS says what this build
-    # checked and no more: nothing of what the input lacks. -RecordsAccounted:
+    # checked and no more, by tool ($ToolTable's PassCounted) for the files
+    # whose PASS rests on that tool's words, and nothing of what the input
+    # lacks. A file with no such words, and nothing against it, was not read
+    # and is counted apart. -RecordsAccounted:
     # the event records found in a row or left out for a known reason, -1
     # where they were not counted.
     # -NotRunCause: why it was not run, where it was not. Pure.
@@ -3975,12 +4005,18 @@ function Get-ProcessingGrade {
     $status = $ProcessingStatus
     if ($status -ceq 'PASS' -and $ToolsGoneWithout.Count -gt 0) { $status = 'WARN' }
     if ($status -ceq 'PASS') {
-        $details = @(foreach ($kind in @(@('event log', 'event logs: {0}, each record they hold written out'), @('hive', 'hives: {0}, RECmd reported no damage'))) {
-            $ofKind = @($FileOutcomes | Where-Object { $_.File.Role -eq $kind[0] }).Count
-            if ($ofKind -gt 0) { $kind[1] -f (Format-Count $ofKind) }
+        $judgementsPassed = @($FileOutcomes | ForEach-Object { $_.Judgements } | Where-Object { $null -ne $_.Pass })
+        $details = @(foreach ($tool in $ToolTable) {
+            $ofTool = @($judgementsPassed | Where-Object { $_.Tool -ceq $tool['Name'] }).Count
+            if ($ofTool -gt 0) { $tool['PassCounted'] -f (Format-Count $ofTool) }
         })
+        $notRead = @($FileOutcomes | Where-Object {
+            $_.Problems.Count + $_.PartsRead.Count -eq 0 -and @($_.Judgements | Where-Object { $null -ne $_.Pass }).Count -eq 0
+        }).Count
         if ($RecordsAccounted -ge 0) { $details += 'event records read: {0}, each in a row or left out for a known reason' -f (Format-Count $RecordsAccounted) }
-        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $FileOutcomes.Count)) -Detail ($details -join '; '))
+        # No other file can be one: a tool with nothing against a file has words for it.
+        if ($notRead -gt 0) { $details += 'Prefetch files of zeros alone, not read: {0}' -f (Format-Count $notRead) }
+        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count ($FileOutcomes.Count - $notRead))) -Detail ($details -join '; '))
     }
     $counts = @{ PASS = 0; WARN = 0; FAIL = 0 }
     foreach ($outcome in $FileOutcomes) { $counts[$outcome.Status]++ }
@@ -4109,6 +4145,14 @@ function Get-LooseFileRead {
     $FilesToRead | Where-Object { $_.Beside -and $null -ne $_.ReadPath }
 }
 
+function Get-GoneWithoutText {
+    # The part read of a file whose other tools read it: that this one is not
+    # run. The Warnings leave it out by these very words, since the tool's own
+    # entry names the file. Pure.
+    param([string]$Tool)
+    return ('{0} was not found and is not run, at the analyst''s request' -f $Tool)
+}
+
 function Get-ProcessingFailureRow {
     # What fails Processing, as Group-FileReason takes it. One cause is one
     # failure: what only follows from it is left out here, and is in run.log.
@@ -4189,7 +4233,8 @@ function Get-StageWarning {
     Group-FileReason -NamedIn 'run.log' -Rows @(
         foreach ($outcome in $Run.FileOutcomes) {
             if ($outcome.File.How -eq 'not needed') { continue }   # its tool's entry names it
-            foreach ($part in $outcome.PartsRead) { @{ Item = 'WARN: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $part } }
+            $toldByTool = @($outcome.File.ToolsGoneWithout | ForEach-Object { Get-GoneWithoutText -Tool $_ })
+            foreach ($part in @($outcome.PartsRead | Where-Object { $toldByTool -cnotcontains $_ })) { @{ Item = 'WARN: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $part } }
         }
         foreach ($outcome in $Run.FileOutcomes) {
             foreach ($note in $outcome.Notes) { @{ Item = 'note, {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $note } }
