@@ -3960,8 +3960,8 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null; Context = $null } # the listing rows of the collector's uploads.json, log.json and collection_context.json
-        CollectorRecordProblems = @() # each line, or file, of the first two that could not be read
+        CollectorRecords = @{ Uploads = $null; Log = $null } # the listing rows of the collector's uploads.json and log.json
+        CollectorRecordProblems = @() # each line, or file, of those two that could not be read
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
         WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
         WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
@@ -4879,8 +4879,7 @@ function Get-ProcessingFailureRow {
 }
 
 function Test-PartRead {
-    # Whether a file read is a part read by its lengths, or by the end of its
-    # collection: Processing WARN. -Decision: Get-UploadDecision's form. Pure.
+    # Whether a file read is a part read by its lengths: Processing WARN. -Decision: Get-UploadDecision's form. Pure.
     param([hashtable]$Decision)
     return ($Decision['Cut'] -or $Decision['Padded'] -or $Decision['WholeNotKnown'])
 }

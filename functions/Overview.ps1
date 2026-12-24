@@ -1372,7 +1372,7 @@ function Invoke-OverviewOutput {
 
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; LogsWithNoHive = $Run.LogsWithNoHive
-        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Context']); Rules = $FilesToReadRules
+        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log']); Rules = $FilesToReadRules
         CollectorOutcomes = @{} # Nothing in $Run holds the collector's own outcomes: none is quoted.
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
         KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
