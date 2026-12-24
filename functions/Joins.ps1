@@ -8,15 +8,77 @@
 # (New-EmptyHostClock), and every comparison is made at each: a pair the rule
 # holds for at some of them alone is undetermined, never tied.
 
+# A program's path as a record writes it: a prefix that names no volume, what
+# names the volume (or Windows' own variable), then the path on it.
+$ProgramPathForm = [regex]::new('\A(?:\\\?\?\\|\\\\\?\\)?(?:(?<windows>%SystemRoot%|%windir%)|(?<drive>[A-Z]:)|(?<device>\\Device\\HarddiskVolume[0-9]+)|' +
+        '(?<shadow>\\Device\\HarddiskVolumeShadowCopy[0-9]+)|(?<id>\\VOLUME\{[^\\{}]+\})|(?<system>SYSVOL))(?<path>\\.+)\z',
+    [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant, Singleline')
+
+function Split-ProgramPath {
+    # A program's path as the volume in front and the rest: @{ Form; Volume;
+    # Path }, Form how the volume is named (a drive, a device, a shadow copy,
+    # an ID, SYSVOL). A \??\ or \\?\ in front is dropped, and Windows' own
+    # variable is -WindowsFolder, or Windows' default where that is ''. $null
+    # with no volume in front: a name alone, an app package, a share. Pure.
+    param([string]$Value, [string]$WindowsFolder)
+    $match = $ProgramPathForm.Match($Value)
+    if ($match.Success -and $match.Groups['windows'].Success) {
+        if ($WindowsFolder -ceq '') { $WindowsFolder = 'C:\Windows' }
+        $match = $ProgramPathForm.Match($WindowsFolder.TrimEnd('\') + $match.Groups['path'].Value)
+    }
+    foreach ($form in 'drive', 'device', 'shadow', 'id', 'system') {
+        if ($match.Groups[$form].Success) { return @{ Form = $form; Volume = $match.Groups[$form].Value; Path = $match.Groups['path'].Value } }
+    }
+    return $null
+}
+
+function Test-VolumeAgree {
+    # Whether two paths alike after the volume (Split-ProgramPath) can be on
+    # one: named in one form, the names have to be the same; in two, nothing
+    # says they differ. A shadow copy is no volume but itself. Pure.
+    param([string]$One, [string]$Other, [string]$WindowsFolder)
+    $oneSplit = Split-ProgramPath -Value $One -WindowsFolder $WindowsFolder
+    $otherSplit = Split-ProgramPath -Value $Other -WindowsFolder $WindowsFolder
+    if ($oneSplit['Form'] -ceq $otherSplit['Form']) { return [string]::Equals($oneSplit['Volume'], $otherSplit['Volume'], [StringComparison]::OrdinalIgnoreCase) }
+    return $oneSplit['Form'] -cne 'shadow' -and $otherSplit['Form'] -cne 'shadow'
+}
+
+function Get-AccountRunAs {
+    # The SID a record gives of the account its process ran as, in -Field of
+    # the records of -RecordKind; '' for one that gives none, S-1-0-0 (nobody)
+    # included. Pure.
+    param([hashtable]$Record, [string]$RecordKind, [string]$Field)
+    $sid = $null
+    if ($Record['Kinds'] -cnotcontains $RecordKind -or -not $Record['Fields'].TryGetValue($Field, [ref]$sid)) { return '' }
+    if ($sid -isnot [string] -or $sid -ceq 'S-1-0-0') { return '' }
+    return $sid
+}
+
+function Test-AccountAgree {
+    # Whether two records can be of one process by the account it ran as
+    # (-SameAccount: $JoinRules' field): not where both give one and they
+    # differ. Pure.
+    param([hashtable]$Left, [hashtable]$Right, [string[]]$SameAccount)
+    $leftSid = Get-AccountRunAs -Record $Left -RecordKind $SameAccount[0] -Field $SameAccount[1]
+    $rightSid = Get-AccountRunAs -Record $Right -RecordKind $SameAccount[2] -Field $SameAccount[3]
+    return $leftSid -ceq '' -or $rightSid -ceq '' -or [string]::Equals($leftSid, $rightSid, [StringComparison]::OrdinalIgnoreCase)
+}
+
 function ConvertTo-ComparedValue {
     # A field's value as a rule compares it ($JoinRules' Compare), so that two
     # tie where the texts are the same, case and all. $null: it ties nothing,
-    # as '' never does, nor, as a number, what is none. Pure.
-    param([string]$Value, [string]$Compare)
+    # as '' never does, nor, as a number, what is none. A program's path is
+    # what follows its volume: whether the volumes agree is asked of each pair
+    # (Test-VolumeAgree). -WindowsFolder: Split-ProgramPath's. Pure.
+    param([string]$Value, [string]$Compare, [string]$WindowsFolder)
     $compared = ''
     switch -CaseSensitive ($Compare) {
         'equal' { $compared = $Value }
         'account name' { $compared = $Value.Substring($Value.LastIndexOf('\') + 1).ToUpperInvariant() }
+        'program path' {
+            $split = Split-ProgramPath -Value $Value -WindowsFolder $WindowsFolder
+            if ($null -ne $split) { $compared = $split['Path'].ToUpperInvariant() }
+        }
         'number' {
             # One that begins 0x is hexadecimal, any other decimal.
             $digits = $Value
@@ -42,7 +104,10 @@ function Get-PairingKey {
     # for one that ties nothing: a field left out, empty or repeated, a value
     # that names nothing or recurs (-NothingValues, as written and as numbers),
     # or, where the rule asks for one boot, no boot span. Pure.
-    param([System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$Rule, [System.Collections.Generic.HashSet[string]]$NothingValues)
+    param(
+        [System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$Rule, [System.Collections.Generic.HashSet[string]]$NothingValues,
+        [string]$WindowsFolder
+    )
     $keys = [object[]]::new($Records.Count)
     $compare = $Rule['Compare']
     $sameBoot = $Rule['SameBoot']
@@ -56,7 +121,7 @@ function Get-PairingKey {
             $value = $null
             if (-not $record['Fields'].TryGetValue($Field, [ref]$value) -or $value -isnot [string]) { continue }
             if (-not $comparedValues.TryGetValue($value, [ref]$compared)) {
-                $compared = ConvertTo-ComparedValue -Value $value -Compare $compare
+                $compared = ConvertTo-ComparedValue -Value $value -Compare $compare -WindowsFolder $WindowsFolder
                 if ($NothingValues.Count -gt 0) {
                     $number = ConvertTo-ComparedValue -Value $value -Compare 'number'
                     if ($NothingValues.Contains($value) -or ($null -ne $number -and $NothingValues.Contains($number))) { $compared = $null }
@@ -174,14 +239,14 @@ function Find-PairedRecord {
     # $null; long[], ticks to the nearest partner (of several, the smallest),
     # -1 with none; bool[], whether an order or a distance that cannot be told
     # kept a candidate out. BothWays, Candidate and ShownOn are not applied
-    # here. Pure.
+    # here. -WindowsFolder: the host's, '' where not known. Pure.
     #
     # Candidates are looked up by compared value (Get-PairingKey), then by
     # place, and taken outwards from the seed's: never every one for each seed.
     param(
         [System.Collections.Generic.List[object]]$Seeds, [System.Collections.Generic.List[object]]$Candidates, [hashtable]$Rule,
         [ValidateSet('left', 'right')][string]$SeedSide, [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]$IdentifierValues,
-        [hashtable]$HostClock
+        [hashtable]$HostClock, [string]$WindowsFolder
     )
     $partners = [object[]]::new($Seeds.Count)
     $distances = [long[]]::new($Seeds.Count)
@@ -196,6 +261,9 @@ function Find-PairedRecord {
         $partnerComes = 'before'
         if ($seedsLeft -eq ($Rule['Order'] -ceq 'left first')) { $partnerComes = 'after' }
     }
+    $seedField = $Rule[$SeedSide + 'Field']
+    $candidateField = $Rule[$candidateSide + 'Field']
+    $comparesPaths = $Rule['Compare'] -ceq 'program path'
     $window = [long]$Rule['WindowSeconds'] * 10000000 # below 0: no limit
     $splits = [long[]]@()
     if ($Rule['NotAcross'] -cne '') {
@@ -206,9 +274,9 @@ function Find-PairedRecord {
     }
     $nothingValues = Get-NothingValue -Identifier $Rule['Identifier'] -IdentifierValues $IdentifierValues
 
-    $seedKeys = Get-PairingKey -Records $Seeds -Field $Rule[$SeedSide + 'Field'] -Rule $Rule -NothingValues $nothingValues
+    $seedKeys = Get-PairingKey -Records $Seeds -Field $seedField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder
     $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock
-    $candidateKeys = Get-PairingKey -Records $Candidates -Field $Rule[$candidateSide + 'Field'] -Rule $Rule -NothingValues $nothingValues
+    $candidateKeys = Get-PairingKey -Records $Candidates -Field $candidateField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder
     $candidatePlaces = Get-PairingPlace -Records $Candidates -Field $Rule[$candidateSide + 'Time'] -HostClock $HostClock
     # The left record's field that the right one's time must be before.
     $limits = $null
@@ -291,6 +359,13 @@ function Find-PairedRecord {
                 if ($distance -gt $farEnough) { break }
                 $candidate = $Candidates[$owner]
                 if ($candidate['Id'] -eq $seed['Id']) { continue }
+                if ($comparesPaths -and -not (Test-VolumeAgree -One $seed['Fields'][$seedField] -Other $candidate['Fields'][$candidateField] -WindowsFolder $WindowsFolder)) { continue }
+                if ($Rule['SameAccount']) {
+                    $left = $candidate
+                    $right = $seed
+                    if ($seedsLeft) { $left = $seed; $right = $candidate }
+                    if (-not (Test-AccountAgree -Left $left -Right $right -SameAccount $Rule['SameAccount'])) { continue }
+                }
                 if ($distance -eq 0 -and $partnerComes -cne 'either') {
                     # At one place only one log's record numbers tell the order.
                     if (-not [object]::ReferenceEquals($candidate['File'], $seed['File']) -or $candidate['RecordNumber'] -lt 0 -or $seed['RecordNumber'] -lt 0) { continue }
@@ -349,7 +424,7 @@ function Group-ActionRecord {
     # record outside the date window is taken only with -IncludeOutside. Pure.
     param(
         [string]$Action, $RecordsByKind, $Traces, $Rules, $IdentifierValues, $WrittenAt,
-        $LaterOccurrences, [string]$Release, [hashtable]$HostClock, [switch]$IncludeOutside
+        $LaterOccurrences, [string]$Release, [hashtable]$HostClock, [string]$WindowsFolder, [switch]$IncludeOutside
     )
     # What the functions below share of this one call.
     $joining = @{
@@ -361,7 +436,7 @@ function Group-ActionRecord {
         RuleCounts       = [System.Collections.Generic.Dictionary[string, int]]::new()
         Undetermined     = [System.Collections.Generic.List[object]]::new()
         Ambiguous        = [System.Collections.Generic.List[object]]::new()
-        IdentifierValues = $IdentifierValues; HostClock = $HostClock; Release = $Release
+        IdentifierValues = $IdentifierValues; HostClock = $HostClock; Release = $Release; WindowsFolder = $WindowsFolder
     }
     $occurrences = [System.Collections.Generic.List[object]]::new()
     $identifierRules = [System.Collections.Generic.List[object]]::new()
@@ -544,7 +619,7 @@ function Find-NearestPartner {
     # whose partner is in doubt has none, and is left apart: ambiguous where
     # two records are equally near, else undetermined.
     param($Askers, $Candidates, [hashtable]$Rule, [string]$AskerSide, [hashtable]$Joining)
-    $given = @{ IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock'] }
+    $given = @{ IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock']; WindowsFolder = $Joining['WindowsFolder'] }
     $nearestRule = $Rule.Clone()
     $nearestRule['Choice'] = 'nearest'
     if ($Rule['BothWays']) {
@@ -962,6 +1037,7 @@ function Invoke-RecordJoin {
         LaterOccurrences = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
         Release          = $Run.HostFacts['Release']
         HostClock        = $Run.HostClock
+        WindowsFolder    = [string]$Run.HostFacts['SystemRoot']
     }
     $overAllRecords = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($row in $WrittenAt) {
