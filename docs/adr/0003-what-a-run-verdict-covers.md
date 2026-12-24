@@ -88,7 +88,9 @@ cannot be filled says so. The rule itself is unchanged.
   output was read, the records each event log holds were reconciled
   against the records its tool wrote out (amended 2026-12-16, ADR 0009;
   amended 2026-12-23: it said so of every file; a hive's records are not
-  counted, and its PASS says only that RECmd reported no damage), every
+  counted, and its PASS says only that RECmd reported no damage; nor are a
+  Prefetch file's, whose PASS says that PECmd wrote it out and reported no
+  error in it, and that its end is there: added 2026-12-24), every
   event record its tools wrote is accounted for (in a row,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own
@@ -114,7 +116,12 @@ cannot be filled says so. The rule itself is unchanged.
   - FAIL on a processing error: a tool's run failed or its output
     could not be read; a file whose records the tool did not all write
     out, damage included, and a file a tool's error line names (amended
-    2026-12-16, ADR 0009); a file the analyser could not read, extract or
+    2026-12-16, ADR 0009); a Prefetch file PECmd does not read, or reads
+    only in part, and one whose end is lost, which PECmd reads with no
+    error: a file that ends in zeros where a whole one holds data, or a
+    line of PECmd's whose values from the lost part are empty or 0 (added
+    2026-12-24; one of zeros alone is not graded, below); a file the
+    analyser could not read, extract or
     stage; a zip entry that fails its CRC-32 check, in a zip with no
     reference hash (it is not read, and the run goes on: amended
     2026-12-12, which drops the manifest check that stood here); a
@@ -151,6 +158,10 @@ cannot be filled says so. The rule itself is unchanged.
   folder holding only its run log, and `not-read.csv` where the input
   could be listed first, ending in the same block.
 - Not graded, always shown:
+  - a Prefetch file that is zeros throughout, as the analyser itself
+    reads it: a line in Warnings (added 2026-12-24). It holds nothing that
+    could be read, or lost in reading. Any other file PECmd refuses is a
+    FAIL, whatever its first bytes are;
   - the collection's contents: the artefacts the release reads that
     are not in the input are listed as "not in the input", never
     "missing", with no reason given bar the collector's own outcome,

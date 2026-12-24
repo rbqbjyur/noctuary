@@ -110,8 +110,8 @@ function New-ToolOutput {
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([hashtable]$File, [string]$Reading, [string]$OutputFile, [hashtable]$ToolRun)
     return @{
-        File            = $File       # the file read: its record in $Run.FilesToRead
-        Reading         = $Reading    # 'event log', 'replayed', 'unreplayed' or 'clean'
+        File            = $File       # the file read: its record in $Run.FilesToRead; $null where the output is of a folder's
+        Reading         = $Reading    # 'event log', 'replayed', 'unreplayed' or 'clean'; of another tool, the files' role
         OutputFile      = $OutputFile # the tool's output file, from the run folder; several files can share one
         ToolRun         = $ToolRun    # the process that wrote it: its record in $Run.ToolRuns
         Lines           = 0           # this file's lines in it
@@ -148,6 +148,6 @@ function New-ToolRecord {
         Values          = $Values     # the tool's keys to their values, as written; a key the tool left out is not in it
         TimeText        = $timeText   # the record's own time as the tool wrote it, or $null
         TimeUtc         = $timeUtc    # the same as a DateTime; $null where none was written, or not in the form tested
-        WindowPlacement = $null       # 'Inside' or 'Outside' the date window by that time, 'NoTime' where it has none; $null with no date window
+        WindowPlacement = $null       # 'Inside' or 'Outside' the date window by that time, 'NoTime' where it has none; $null with no date window, and for PECmd's
     }
 }

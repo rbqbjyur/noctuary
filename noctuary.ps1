@@ -20,9 +20,9 @@
     not-read.csv, checks a zip, or a split zip's parts read in order as one,
     against the SHA-256 in its collector's log (the zip's name with .log for
     .zip, in its folder), chooses the files it reads (event logs; the
-    SYSTEM, SOFTWARE and SECURITY hives with their transaction logs), finds
-    the tools those need and records them, stages the files, and ends with
-    an exit code.
+    SYSTEM, SOFTWARE and SECURITY hives with their transaction logs;
+    Prefetch files), finds the tools those need and records them, stages
+    the files, and ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -50,12 +50,13 @@
     The verdict is the worse of two checks. Intake: PASS where a zip matches
     its reference hash, WARN where the input has none, the check was skipped
     or loose files were read from beside the zip, FAIL on a mismatch.
-    Processing: PASS where every record of each event log was written out and
-    RECmd reported no damage in a hive, WARN where a file was read in part or
-    a tool gone without, FAIL otherwise. It says nothing of what the input
-    lacks: the Warnings, before the result, name that, with each file or
-    check that is no PASS. The console and run.log end with the same Warnings
-    and result.
+    Processing: PASS where every record of each event log was written out,
+    RECmd reported no damage in a hive and PECmd no error in a Prefetch file,
+    whose end is there, WARN where a file was read in part or a tool gone
+    without, FAIL otherwise; a Prefetch file of zeros alone is named in the
+    Warnings and not graded. It says nothing of what the input lacks: the
+    Warnings, before the result, name that, with each file or check that is
+    no PASS. The console and run.log end with the same Warnings and result.
 
     A prompted run is one given no parameter bar -JsonLines and -NoCsv. It
     asks for the input (a path, in double quotes or not) and the date
@@ -177,8 +178,8 @@
     The date window's end, inclusive, in the forms of -StartUtc; an end
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
-    A folder holding the tools (EvtxECmd, RECmd), each in the folder or
-    in a folder one or two levels down; used alone, in place of PATH.
+    A folder holding the tools (EvtxECmd, RECmd, PECmd), each in the folder
+    or in a folder one or two levels down; used alone, in place of PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -334,6 +335,7 @@ $TableShapes = @{
         Fields = @{
             Role = 'string'; Artefact = 'string'; Called = 'string'
             Main = 'string-or-null'; BesideBy = 'string-or-null'; NoMain = 'string-or-null'
+            ReadByFolder = 'boolean'
         }
     }
     FilesToReadRules = @{
@@ -821,6 +823,8 @@ $ToolTable = @(
         PassCounted = 'event logs: {0}, each record they hold written out' }
     @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null
         PassCounted = 'hives: {0}, RECmd reported no damage' }
+    @{ Name = 'PECmd'; ProgramFile = 'PECmd.exe'; LibraryFile = 'PECmd.dll'; Reads = 'Prefetch files'; LastBuild = $null
+        PassCounted = 'Prefetch files: {0}, PECmd reported no error in them, and their ends are there' }
 )
 
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
@@ -971,14 +975,19 @@ $CopyPieceBytes = 1048576
 #              without its last extension, in the same folder; or 'folder',
 #              any name in the same folder
 #   NoMain   - the reason in not-read.csv where there is no such main file
+#   ReadByFolder - whether one process reads a folder of them: where one of a
+#              folder is not staged, or is copied, all of them are copied, so
+#              that the folder the tool is given holds those read and no other
 $FileRoles = @(
-    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null }
-    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null }
+    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
     @{ Role = 'hive log'; Artefact = 'a registry hive''s transaction log'; Called = 'log'; Main = 'hive'; BesideBy = 'name'
-        NoMain = 'no hive of its name beside it' }
+        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
+    @{ Role = 'Prefetch file'; Artefact = 'a Prefetch file'; Called = 'Prefetch file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true }
 )
-# The files a run reads: the event logs, and the hives with their transaction
-# logs. One row a role and place; the first that matches a file is its rule:
+# The files a run reads: the event logs, the hives with their transaction
+# logs, and the Prefetch files. One row a role and place; the first that
+# matches a file is its rule:
 #   Role        - what the file is, as $FileRoles names it
 #   Tools       - the tools that read it, as $ToolTable names them; @() for a
 #                 side file, which its main file's tools read
@@ -994,13 +1003,15 @@ $FileRoles = @(
 # collections of 0.77.3. EvtxECmd takes *.evtx only (inferred, its code);
 # RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
 # SECURITY is read for the host facts alone, which a previous installation
-# gives none of.
+# gives none of. PECmd's -d takes *.pf (the knowledge base at c8e0cc4f,
+# inferred, its code).
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)$'; BelowWindowsOld = $true }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)\.LOG[12]?$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY$'; BelowWindowsOld = $false }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
+    @{ Role = 'Prefetch file'; Tools = @('PECmd'); HostFolder = 'Windows\Prefetch'; NamePattern = '^.+\.pf$'; BelowWindowsOld = $true }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -1048,6 +1059,9 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 # (inferred, a run of each; no damaged log compared). RECmd's
 # batch JSON (run, 2026.11.0): the same 15 keys in every line, a null written
 # as null; whether a line can hold another or lack one is an open question.
+# PECmd's JSON (the knowledge base at c8e0cc4f, 2026.11.0): 16 keys in every
+# line, the others left out where they have no value; Directories and
+# FilesLoaded are where it could not read all of a file.
 $ToolOutputKeys = @(
     @{ Tool = 'EvtxECmd'; Key = 'RecordNumber'; Type = 'number'; Always = $true }
     @{ Tool = 'EvtxECmd'; Key = 'EventRecordId'; Type = 'text'; Always = $false }
@@ -1093,6 +1107,35 @@ $ToolOutputKeys = @(
     @{ Tool = 'RECmd'; Key = 'Deleted'; Type = 'true-or-false'; Always = $true }
     @{ Tool = 'RECmd'; Key = 'LastWriteTimestamp'; Type = 'text-or-null'; Always = $true }
     @{ Tool = 'RECmd'; Key = 'PluginDetailFile'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceFilename'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceCreated'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceModified'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'SourceAccessed'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'ExecutableName'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'FullPath'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'PathValidated'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Hash'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Size'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Version'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'RunCount'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'LastRun'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun0'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun1'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun2'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun3'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun4'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun5'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'PreviousRun6'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Volume0Name'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Volume0Serial'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Volume0Created'; Type = 'text'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Volume1Name'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Volume1Serial'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Volume1Created'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'Directories'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'FilesLoaded'; Type = 'text'; Always = $false }
+    @{ Tool = 'PECmd'; Key = 'ParsingError'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'PECmd'; Key = 'Note'; Type = 'text'; Always = $false }
 )
 
 # Change t-csv.
@@ -1577,8 +1620,13 @@ $ProcessingProblemsShown = 5
 #             for run.log alone; 'note', for the Warnings too; 'part', a part
 #             read; 'problem', a FAIL
 #   Text    - the words for it, however many its lines; $null: its first line
-# No row yet: this build runs no other tool.
-$ToolConsoleLines = @()
+# PECmd's three are graded nothing by themselves: a file it did not read has no
+# line in its JSON, and is judged by that; the first gives the reason.
+$ToolConsoleLines = @(
+    @{ Tool = 'PECmd'; Shows = 'a file not read'; Pattern = '^  (?<path>.+) ==> \((?<reason>.*)\)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'PECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) Prefetch files$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'PECmd'; Shows = 'processed'; Pattern = '^Processed (?<read>[0-9,]+) out of (?<of>[0-9,]+) files in '; Grade = 'none'; Text = $null }
+)
 
 # Change 1-host-facts.
 # The first build of Windows 11, whose ProductName says Windows 10 (the
@@ -3404,6 +3452,7 @@ function New-RunState {
         FieldsBeforeRunLog = @()    # run-log fields from before run.log is open, @{ Label; Value }, for Write-RunRecord
         # Change 1-tool-output
         ToolOutputs   = @()         # what was read of each file, one record a file and reading (New-ToolOutput)
+        ToolRecords   = @{}         # the records kept of each tool but EvtxECmd and RECmd: the tool's name to an array (New-ToolRecord)
         # Change 1-recmd
         HiveReadings  = @()         # each reading of a hive, one RECmd process each (New-HiveReading); any with Problems fails Processing
         HiveRecords   = @()         # the registry values read (New-ToolRecord), a dirty hive's two readings made one
@@ -4871,6 +4920,7 @@ try {
     Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
+    Invoke-RunStep 'reading the Prefetch files' { Invoke-PrefetchReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }
     Invoke-RunStep 'judging the processing' { Invoke-ProcessingCheck -Run $Run }
     Invoke-RunStep 'stating the host facts' {

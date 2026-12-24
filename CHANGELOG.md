@@ -51,6 +51,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   still come from the current installation alone.
 - RECmd also reads the values of BAM and the ShimCache. No row shows them yet.
   Its batch file in `filters\` is now `RECmd-registry-values.reb`.
+- Prefetch files are read with PECmd, those below `Windows.old` too. No row
+  shows them yet. Processing is FAIL where PECmd does not read one, reads it only
+  in part, or reads one whose end is lost; one that is zeros throughout is a
+  Warning and not graded. A run whose input has Prefetch files needs PECmd, or
+  `-WithoutTool PECmd`.
 - No more RECmd processes run at once than the machine has logical processors.
   2.0.0 started one for every hive at once.
 - 35 detection rules that only name an action, or are the first step of a rule

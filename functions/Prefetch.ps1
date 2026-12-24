@@ -1,0 +1,307 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Functions of noctuary, read by noctuary.ps1; not a script to run.
+
+# Change t-pecmd: the Prefetch files read with PECmd, one process a folder, and
+# what each file's PASS rests on: a line of its own in PECmd's JSON, and an end
+# that is there. What is said of PECmd here is the knowledge base's at
+# c8e0cc4f, of 2026.11.0's .NET 10 build, with its grade.
+
+function Get-PrefetchArgument {
+    # The arguments of one PECmd process: every *.pf in the folder and in the
+    # folders below it (inferred), as JSON; --co false: no console log file
+    # (ADR 0009). Pure.
+    param([string]$Folder, [string]$OutputFolder)
+    @('-d', $Folder, '--json', $OutputFolder, '--co', 'false')
+}
+
+function Split-PrefetchFileByFolder {
+    # The files as one process each reads them: @{ Folder; Prefix; Files }, by
+    # the folder of their ReadPath. A folder below another of them gets no
+    # process of its own: PECmd reads its files with the upper one's. Pure.
+    param([object[]]$Files)
+    $filesByFolder = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in $Files) {
+        $folder = $file.ReadPath.Substring(0, $file.ReadPath.LastIndexOf('\'))
+        if ($folder.EndsWith(':')) { $folder += '\' }
+        if (-not $filesByFolder.ContainsKey($folder)) { $filesByFolder[$folder] = New-Object 'System.Collections.Generic.List[object]' }
+        $filesByFolder[$folder].Add($file)
+    }
+    $batches = New-Object 'System.Collections.Generic.List[object]'
+    # The shortest first: a folder comes before the folders inside it.
+    foreach ($folder in @($filesByFolder.Keys | Sort-Object -Property { $_.Length }, { $_ })) {
+        $prefix = $folder.TrimEnd('\') + '\'
+        $batch = $null
+        foreach ($upper in $batches) { if ($prefix.StartsWith($upper.Prefix, [StringComparison]::Ordinal)) { $batch = $upper; break } }
+        if ($null -eq $batch) {
+            $batch = @{ Folder = $folder; Prefix = $prefix; Files = New-Object 'System.Collections.Generic.List[object]' }
+            $batches.Add($batch)
+        }
+        $batch.Files.AddRange($filesByFolder[$folder])
+    }
+    return $batches.ToArray()
+}
+
+function Test-ZeroFile {
+    # Whether a file holds at least one byte and every byte is 0. Reads to the
+    # first that is not, a piece of $CopyPieceBytes at a time.
+    param([string]$Path)
+    $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    try {
+        if ($stream.Length -eq 0) { return $false }
+        $piece = New-Object byte[] $CopyPieceBytes
+        while (($bytesRead = $stream.Read($piece, 0, $piece.Length)) -gt 0) {
+            # As text of one character a byte, whose trimming is far quicker
+            # than a loop here over the bytes.
+            $text = [System.Text.Encoding]::GetEncoding(28591).GetString($piece, 0, $bytesRead)
+            if ($text.TrimStart([char]0).Length -gt 0) { return $false }
+        }
+        return $true
+    } finally {
+        $stream.Dispose()
+    }
+}
+
+function Measure-PrefetchEnd {
+    # What a Prefetch file's first 4 and last 40 bytes show: @{ Compressed;
+    # ZerosAtEnd; Problem }: whether it is compressed (it begins with MAM), and
+    # how many zeros end it, 40 at most. Where it cannot be read, Problem says
+    # why and the other two are $null; nothing is thrown.
+    param([string]$Path)
+    try {
+        $stream = [System.IO.File]::Open($Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+        try {
+            $start = New-Object byte[] 4
+            Read-LogBlock -Stream $stream -Offset 0 -Block $start
+            $end = New-Object byte[] ([Math]::Min(40, $stream.Length))
+            Read-LogBlock -Stream $stream -Offset ($stream.Length - $end.Length) -Block $end
+        } finally {
+            $stream.Dispose()
+        }
+    } catch {
+        return @{ Compressed = $null; ZerosAtEnd = $null; Problem = ('its end could not be read: {0}' -f (Get-ErrorMessage $_.Exception)) }
+    }
+    $zeros = 0
+    while ($zeros -lt $end.Length -and $end[$end.Length - 1 - $zeros] -eq 0) { $zeros++ }
+    return @{ Compressed = ([System.Text.Encoding]::ASCII.GetString($start, 0, 3) -ceq 'MAM'); ZerosAtEnd = $zeros; Problem = $null }
+}
+
+function Get-PrefetchEndProblem {
+    # What shows that a Prefetch file's end is lost where PECmd says nothing
+    # of it, a text each: -End, what Measure-PrefetchEnd gives, $null where the
+    # end was not read; -Values, PECmd's line. PECmd reads such a file with
+    # exit code 0 and no error, the values from the lost part empty or 0. No
+    # sound file of 4,527 ended in more zeros than are let pass here; of the
+    # form of Windows 8 and 8.1 (version 26, not compressed) none was among
+    # them (both inferred, from runs). An empty Directories alone is no sign:
+    # sound files have one. Pure.
+    param($End, [hashtable]$Values)
+    if ($null -eq $End) {
+        'its end was not read'
+    } elseif ($null -ne $End.Problem) {
+        $End.Problem
+    } else {
+        $zerosOfWholeFile = 39
+        if ($End.Compressed) { $zerosOfWholeFile = 5 }
+        if ($End.ZerosAtEnd -gt $zerosOfWholeFile) { 'it ends in zeros where a whole file holds data' }
+    }
+    # A key PECmd left out, or wrote as null, is empty.
+    $lastRun = [string]$Values['LastRun']
+    $folders = [string]$Values['Directories']
+    $signs = @(
+        if ($Values['RunCount'] -ceq '0') { 'run count 0' }
+        if ($lastRun.StartsWith('1601-', [StringComparison]::Ordinal)) { 'last run in 1601' }
+        if ([string]::IsNullOrEmpty($Values['Volume0Name'])) { 'no volume name' }
+        if ($Values['Volume0Serial'] -ceq '0') { 'volume serial 0' }
+        if ([string]::IsNullOrEmpty($Values['FilesLoaded'])) { 'no files loaded' }
+        if ($folders.StartsWith(', ', [StringComparison]::Ordinal) -or $folders.EndsWith(', ', [StringComparison]::Ordinal) -or $folders.Contains(', , ')) {
+            'an empty folder name'
+        }
+    )
+    if ($signs.Count -gt 0) { 'PECmd''s line is that of a file whose end is lost: {0}' -f ($signs -join ', ') }
+}
+
+function Get-PrefetchJudgement {
+    # Each file's judgement from what one PECmd process wrote: @{ Judgements;
+    # RunProblems }, Judgements @{ File; Judgement } in the order of -Files,
+    # RunProblems what is wrong and can be put to no one file: with any, no
+    # file of the process has a Pass.
+    #   -Files     - records with a ReadPath; a line is a file's where its
+    #                SourceFilename is that very path
+    #   -Lines     - @{ Line; Values; Problem } a line of PECmd's JSON
+    #   -Console   - what Read-ToolConsole gives; no row of PECmd's is graded,
+    #                and its counts are not compared: it counts a file it read
+    #                in part as not processed (inferred)
+    #   -ZeroFiles - the ReadPaths of the files of zeros alone: noted, not
+    #                graded (ADR 0003)
+    #   -Ends      - a ReadPath to what Measure-PrefetchEnd gives of it
+    # Pure.
+    param([object[]]$Files, [object[]]$Lines, [hashtable]$Console, [hashtable]$ToolRun, [string[]]$ZeroFiles, [hashtable]$Ends)
+    $judgements = New-Object 'System.Collections.Generic.List[object]'
+    $runProblems = New-Object 'System.Collections.Generic.List[string]'
+    foreach ($problem in @(Get-ToolRunProblem -ToolRun $ToolRun) + $Console.Problem) {
+        if ($null -eq $problem) { continue }
+        if (-not $problem.StartsWith('PECmd', [StringComparison]::Ordinal)) { $problem = 'PECmd: ' + $problem }
+        $runProblems.Add($problem)
+    }
+    if ($ToolRun.Outcome -eq 'not started') {
+        foreach ($file in $Files) {
+            $judgement = New-ToolJudgement -Tool 'PECmd'
+            $judgement.Problems.Add($runProblems[0])
+            $judgements.Add(@{ File = $file; Judgement = $judgement })
+        }
+        return @{ Judgements = $judgements.ToArray(); RunProblems = @() }
+    }
+
+    $linesByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in $Files) { $linesByPath[$file.ReadPath] = New-Object 'System.Collections.Generic.List[object]' }
+    $ofNoForm = New-Object 'System.Collections.Generic.List[object]'
+    $ofNoFile = New-Object 'System.Collections.Generic.List[object]'
+    foreach ($line in $Lines) {
+        if ($null -eq $line.Values) { $ofNoForm.Add($line) }
+        elseif ($linesByPath.ContainsKey($line.Values['SourceFilename'])) { $linesByPath[$line.Values['SourceFilename']].Add($line) }
+        else { $ofNoFile.Add($line) }
+    }
+    if ($ofNoForm.Count -gt 0) {
+        $runProblems.Add(('PECmd: lines of its output not of the form tested: {0}, the first: line {1}: {2}' -f
+            (Format-Count $ofNoForm.Count), (Format-Count $ofNoForm[0].Line), $ofNoForm[0].Problem))
+    }
+    if ($ofNoFile.Count -gt 0) {
+        $runProblems.Add(('PECmd: lines of its output that name no file it was given: {0}, the first: line {1}' -f
+            (Format-Count $ofNoFile.Count), (Format-Count $ofNoFile[0].Line)))
+    }
+    $reasonByPath = New-Object 'System.Collections.Generic.Dictionary[string,string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($named in $Console.Groups['a file not read']) { $reasonByPath[$named['path']] = $named['reason'] }
+    $zeroPaths = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($path in $ZeroFiles) { $null = $zeroPaths.Add($path) }
+
+    foreach ($file in $Files) {
+        $judgement = New-ToolJudgement -Tool 'PECmd'
+        $judgements.Add(@{ File = $file; Judgement = $judgement })
+        if ($zeroPaths.Contains($file.ReadPath)) { $judgement.Notes.Add('it holds zeros alone'); continue }
+        $ofFile = $linesByPath[$file.ReadPath]
+        if ($ofFile.Count -eq 0) {
+            $problem = 'PECmd wrote no line for it'
+            if ($reasonByPath.ContainsKey($file.ReadPath)) { $problem += ': ' + (ConvertTo-QuotedConsoleLine -Line $reasonByPath[$file.ReadPath]) }
+            $judgement.Problems.Add($problem)
+            continue
+        }
+        if ($ofFile.Count -gt 1) { $judgement.Problems.Add(('PECmd wrote {0} lines for it' -f (Format-Count $ofFile.Count))); continue }
+        $values = $ofFile[0].Values
+        if ($values['ParsingError']) {
+            $judgement.Problems.Add('PECmd could not read all of it')
+        } else {
+            foreach ($problem in @(Get-PrefetchEndProblem -End $Ends[$file.ReadPath] -Values $values)) { $judgement.Problems.Add($problem) }
+        }
+        if (([string]$values['Note']).Contains('File contains > 2 volumes!')) { $judgement.Logged.Add('it lists more than two volumes, and PECmd writes out two') }
+        if ($judgement.Problems.Count -eq 0 -and $runProblems.Count -eq 0) {
+            $judgement.Pass = 'PECmd wrote it out and reported no error in it, and its end is there'
+        }
+    }
+    return @{ Judgements = $judgements.ToArray(); RunProblems = $runProblems.ToArray() }
+}
+
+function Read-PrefetchOutput {
+    # Each line of one JSON file of PECmd's as @{ Line; Values; Problem }
+    # (ConvertFrom-ToolOutputLine). Where the file cannot be read to its end,
+    # a last line without Values says so, so that no file of the process
+    # passes on what was read before.
+    param([string]$Path, [System.Collections.Generic.Dictionary[string, object]]$Form)
+    $number = 0
+    try {
+        $reader = New-Object System.IO.StreamReader -ArgumentList $Path, ([System.Text.Encoding]::UTF8)
+        try {
+            while ($null -ne ($text = $reader.ReadLine())) {
+                $number++
+                $read = ConvertFrom-ToolOutputLine -Line $text -Form $Form
+                @{ Line = $number; Values = $read.Values; Problem = $read.Problem }
+            }
+        } finally {
+            $reader.Dispose()
+        }
+    } catch {
+        @{ Line = $number + 1; Values = $null; Problem = ('not read: {0}' -f (Get-ErrorMessage $_.Exception)) }
+    }
+}
+
+function Format-PrefetchOutput {
+    # The run log's lines on one PECmd process's output: its files, how many
+    # lines they hold, and PECmd's own counts, which nothing is judged by. Pure.
+    param([string[]]$OutputFiles, [int]$FileCount, [int]$LineCount, [hashtable]$Console)
+    if ($OutputFiles.Count -eq 0) { 'no JSON file, of {0} Prefetch files' -f (Format-Count $FileCount) }
+    foreach ($outputFile in $OutputFiles) { '{0}, of {1} Prefetch files' -f $outputFile, (Format-Count $FileCount) }
+    'lines: {0}' -f (Format-Count $LineCount)
+    foreach ($found in $Console.Groups['found']) { 'PECmd''s own count, found: {0}' -f (Format-Count $found['found']) }
+    foreach ($processed in $Console.Groups['processed']) { 'PECmd''s own count, processed: {0} of {1}' -f (Format-Count $processed['read']), (Format-Count $processed['of']) }
+}
+
+function Invoke-PrefetchReading {
+    # The step 'reading the Prefetch files': runs PECmd over each folder that
+    # holds Prefetch files to read, one after another, keeps each line that
+    # names one of them in $Run.ToolRecords['PECmd'], whatever its time and
+    # whether or not its file passes, and judges each file.
+    param([hashtable]$Run)
+    if (-not $Run.Tools.ContainsKey('PECmd')) { return }
+    $files = @($Run.FilesToRead | Where-Object { $_.Role -ceq 'Prefetch file' -and $null -ne $_.ReadPath })
+    if ($files.Count -eq 0) { return }
+    if ($null -eq $Run.WorkingFolder) {
+        $Run.WorkingFolder = New-WorkingFolder -TempFolder ([System.IO.Path]::GetTempPath()) -StartUtc $Run.StartUtc -InputPath $Run.Intake.InputPath
+        Write-RunLogField 'Working folder' $Run.WorkingFolder
+    }
+    $batches = @(Split-PrefetchFileByFolder -Files $files)
+    Write-RunLogField 'Prefetch files' ('files: {0}, PECmd processes: {1}' -f (Format-Count $files.Count), (Format-Count $batches.Count))
+    $form = Get-ToolOutputForm -Tool 'PECmd' -Keys $ToolOutputKeys
+    $patterns = @(Get-ToolConsolePattern -Tool 'PECmd')
+    $records = New-Object 'System.Collections.Generic.List[object]'
+    # The console's files: a name of this run's own, so that none is there yet.
+    $consoleName = 'PECmd-{0}' -f [Guid]::NewGuid().ToString('N').Substring(0, 8)
+    $number = 0
+    foreach ($batch in $batches) {
+        $number++
+        $outputFolder = [System.IO.Path]::Combine($Run.Folder, ('native\PECmd\{0}-Prefetch' -f $number))
+        $extendedFolder = ConvertTo-ExtendedLengthPath $outputFolder
+        $null = [System.IO.Directory]::CreateDirectory($extendedFolder)
+        $consolePath = [System.IO.Path]::Combine($Run.WorkingFolder, ('{0}-{1}' -f $consoleName, $number))
+        $toolRun = Invoke-ToolProcess -Run $Run -ToolName 'PECmd' -ProgramPath $Run.Tools['PECmd'].Path `
+            -Arguments (Get-PrefetchArgument -Folder $batch.Folder -OutputFolder $outputFolder) `
+            -WorkingFolder $Run.WorkingFolder -StandardOutputPath ($consolePath + '-output.txt') -StandardErrorPath ($consolePath + '-error.txt')
+        $console = Read-ToolConsole -ToolRun $toolRun -Patterns $patterns
+
+        $fileByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+        foreach ($file in $batch.Files) { $fileByPath[$file.ReadPath] = $file }
+        $ends = New-Object System.Collections.Hashtable -ArgumentList ([System.StringComparer]::Ordinal)
+        $lines = New-Object 'System.Collections.Generic.List[object]'
+        $outputFiles = @()
+        # Read whatever the process's end was (ADR 0009): what it wrote counts.
+        # Its folder holds this process's output alone, one JSON file where it
+        # read a file at all (inferred).
+        foreach ($path in @([System.IO.Directory]::GetFiles($extendedFolder, '*.json'))) {
+            $output = New-ToolOutput -File $null -Reading 'Prefetch file' -ToolRun $toolRun `
+                -OutputFile (Get-PathInRunFolder -RunFolder $Run.Folder -Path ([System.IO.Path]::Combine($outputFolder, [System.IO.Path]::GetFileName($path))))
+            $Run.ToolOutputs += $output
+            $outputFiles += $output.OutputFile
+            foreach ($line in (Read-PrefetchOutput -Path $path -Form $form)) {
+                $lines.Add($line)
+                $output.Lines++
+                if ($null -eq $line.Values) { $output.Problems += '{0}: {1}' -f $line.Line, $line.Problem; continue }
+                $sourcePath = $line.Values['SourceFilename']
+                if (-not $fileByPath.ContainsKey($sourcePath)) { $output.Problems += '{0}: it names no file PECmd was given' -f $line.Line; continue }
+                $output.Kept++
+                $records.Add((New-ToolRecord -Tool 'PECmd' -File $fileByPath[$sourcePath] -OutputFile $output.OutputFile -Line $line.Line -Values $line.Values -TimeKey 'LastRun'))
+                if (-not $ends.ContainsKey($sourcePath)) { $ends[$sourcePath] = Measure-PrefetchEnd -Path $sourcePath }
+            }
+        }
+        $zeroFiles = @(foreach ($file in $batch.Files) {
+            if ($ends.ContainsKey($file.ReadPath)) { continue }
+            # One that cannot be read is not shown to be of zeros: it fails.
+            try { if (Test-ZeroFile -Path $file.ReadPath) { $file.ReadPath } }
+            catch { Write-RunLogField 'Not looked at' ("{0}`nwhether it holds zeros alone: {1}" -f $file.InputPath, (Get-ErrorMessage $_.Exception)) }
+        })
+        Write-RunLogField 'Tool output' (@(Format-PrefetchOutput -OutputFiles $outputFiles -FileCount $batch.Files.Count -LineCount $lines.Count -Console $console) -join "`n")
+        $judged = Get-PrefetchJudgement -Files $batch.Files.ToArray() -Lines $lines.ToArray() -Console $console -ToolRun $toolRun -ZeroFiles $zeroFiles -Ends $ends
+        $Run.ToolJudgements += $judged.Judgements
+        $Run.ToolProblems += $judged.RunProblems
+    }
+    $Run.ToolRecords['PECmd'] = $records.ToArray()
+}
