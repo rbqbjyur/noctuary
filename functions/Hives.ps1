@@ -42,10 +42,11 @@ function Get-HiveArgument {
 function ConvertFrom-HiveConsole {
     # What RECmd's console lines show of the one hive it was given: how many
     # lines show each thing ($HiveConsoleLines), the counts, the log names and
-    # the sequence number after a replay they hold, and the lines not known.
-    # Pure.
-    param($Lines, [object[]]$Patterns)
-    $console = @{ Shown = @{}; Rows = $null; Hives = $null; LogsApplied = $null; Sequence = $null; NotKnown = @() }
+    # the sequence number after a replay they hold, where it stopped and the
+    # bytes it read, what is wrong with those (Get-HiveLengthProblem, which
+    # -BinsEnd is for), and the lines not known. Pure.
+    param($Lines, [object[]]$Patterns, $BinsEnd = $null)
+    $console = @{ Shown = @{}; Rows = $null; Hives = $null; LogsApplied = $null; Sequence = $null; StopsAt = $null; BytesRead = $null; LengthProblem = $null; NotKnown = @() }
     foreach ($pattern in $Patterns) { $console.Shown[$pattern['Shows']] = 0 }
     $console.NotKnown = @(foreach ($line in $Lines) {
         $known = $line -eq ''
@@ -59,11 +60,70 @@ function ConvertFrom-HiveConsole {
                 }
                 if ($Matches.ContainsKey('logs')) { $console.LogsApplied = $Matches['logs'] }
                 if ($Matches.ContainsKey('sequence') -and $null -eq $console.Sequence) { $console.Sequence = [Convert]::ToInt64($Matches['sequence'], 16) }
+                if ($Matches.ContainsKey('stop')) { $console.StopsAt = [Convert]::ToInt64($Matches['stop'], 16) }
+                if ($Matches.ContainsKey('read')) { $console.BytesRead = [Convert]::ToInt64($Matches['read'], 16) }
             }
         }
         if (-not $known) { $line }
     })
+    $console.LengthProblem = Get-HiveLengthProblem -Console $console -BinsEnd $BinsEnd -Patterns $Patterns
     return $console
+}
+
+function Read-HiveBinsEnd {
+    # Where a hive's bins end, a long: 4,096 bytes and the length its header
+    # gives at offset 40 (the knowledge base at f5323d48; after that there can
+    # be padding or remnants), but only where the bins, followed from the
+    # first by the size at offset 8 of each, reach that very offset. $null
+    # where they do not, as with an empty page among them, which RECmd steps
+    # over and counts as read, or where the file cannot be read.
+    param([string]$HivePath)
+    try {
+        $stream = [System.IO.File]::Open($HivePath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    } catch [System.IO.IOException], [System.UnauthorizedAccessException] {
+        return $null
+    }
+    try {
+        $reader = New-Object System.IO.BinaryReader -ArgumentList $stream
+        $header = $reader.ReadBytes(44)
+        if ($header.Length -lt 44) { return $null }
+        $end = 4096 + [long][BitConverter]::ToUInt32($header, 40)
+        $position = [long]4096
+        while ($position -lt $end) {
+            $stream.Position = $position
+            $bin = $reader.ReadBytes(12)
+            if ($bin.Length -lt 12 -or [System.Text.Encoding]::ASCII.GetString($bin, 0, 4) -cne 'hbin') { return $null }
+            $size = [long][BitConverter]::ToUInt32($bin, 8)
+            if ($size -eq 0) { return $null }
+            $position += $size
+        }
+        if ($position -eq $end) { return $end }
+        return $null
+    } finally {
+        $stream.Dispose()
+    }
+}
+
+function Get-HiveLengthProblem {
+    # What is wrong where RECmd says that the bytes it read are not the length
+    # in the hive's header; $null where it does not say so, or where all of
+    # the hive's bins were read all the same. RECmd counts each empty page it
+    # steps over, so of a hive with such pages after its last bin it reads
+    # more than the header gives (its code; run on one hive). That is so only
+    # where the end of the bins is known (-BinsEnd, Read-HiveBinsEnd), and it
+    # stopped there or after it, and read as many bytes as there are up to
+    # its stop: fewer, and a bin was not read whole. Never of a dirty hive:
+    # after a replay the header RECmd goes by is not the hive file's. Pure.
+    param([hashtable]$Console, $BinsEnd, [object[]]$Patterns)
+    if ($Console.Shown['bytes read not the length'] -eq 0) { return $null }
+    $dirty = $Console.Shown['sequence numbers differ'] -gt 0 -or
+        @($Patterns | Where-Object { $null -ne $_['Reading'] -and $Console.Shown[$_['Shows']] -gt 0 }).Count -gt 0
+    if (-not $dirty -and $null -ne $BinsEnd -and $null -ne $Console.StopsAt -and $Console.StopsAt -ge $BinsEnd -and
+        $Console.BytesRead -eq $Console.StopsAt) { return $null }
+    $offsets = @(foreach ($offset in @($Console.BytesRead, $Console.StopsAt, $BinsEnd)) {
+        if ($null -eq $offset) { 'not known' } else { '0x{0:X}' -f $offset }
+    })
+    return ('the bytes RECmd read are not the length in the hive''s header, so part of the hive may not be read: read {0}, stopped at {1}, the end of its bins {2}' -f $offsets)
 }
 
 function Get-HiveKind {
@@ -154,7 +214,7 @@ function Get-HiveState {
     $states = @($Patterns | Where-Object { $null -ne $_['Reading'] -and $shown[$_['Shows']] -gt 0 })
     if ($states.Count -gt 1) { return $notDetermined }
     if ($shown['sequence numbers differ'] -gt 0 -and ($states.Count -eq 0 -or $states[0]['Reading'] -eq 'replayed')) { return $notDetermined }
-    if ($states.Count -eq 0 -and $Console.NotKnown.Count -gt 0) { return $notDetermined }
+    if ($states.Count -eq 0 -and ($Console.NotKnown.Count -gt 0 -or $null -ne $Console.LengthProblem)) { return $notDetermined }
     if ($states.Count -eq 0) { return @{ Reading = 'clean'; Caveat = $null } }
     return @{ Reading = $states[0]['Reading']; Caveat = $states[0]['Caveat'] }
 }
@@ -179,6 +239,7 @@ function Get-HiveReadingProblem {
     if ($Console.NotKnown.Count -gt 0) {
         'RECmd''s console holds lines not known: {0}, so part of the hive may not be read; the first: {1}' -f $Console.NotKnown.Count, $Console.NotKnown[0]
     }
+    if ($null -ne $Console.LengthProblem) { $Console.LengthProblem }
     if ($null -ne $Console.Hives -and $Console.Hives -ne 1) { '1 hive was given, RECmd counts {0}' -f $Console.Hives }
     if ($null -ne $Console.Rows -and $Console.Rows -ne $Reading.Output.Lines) {
         'rows RECmd counts: {0}, lines in its output: {1}' -f $Console.Rows, $Reading.Output.Lines
@@ -299,10 +360,12 @@ function Complete-HiveReading {
     $Run.ToolOutputs += $Reading.Output
     Read-HiveOutput -Run $Run -Reading $Reading
     $consoleLines = @()
+    $binsEnd = $null
     if ($Reading.ToolRun.Outcome -ne 'not started') {
         $consoleLines = @(foreach ($path in @($Reading.ToolRun.StandardOutputPath, $Reading.ToolRun.StandardErrorPath)) { [System.IO.File]::ReadAllLines($path) })
+        if (@($consoleLines -cmatch $HivePatternOf['bytes read not the length']).Count -gt 0) { $binsEnd = Read-HiveBinsEnd -HivePath $Reading.HivePath }
     }
-    $console = ConvertFrom-HiveConsole -Lines $consoleLines -Patterns $HiveConsoleLines
+    $console = ConvertFrom-HiveConsole -Lines $consoleLines -Patterns $HiveConsoleLines -BinsEnd $binsEnd
     $kind = Get-HiveKind -Name $Reading.HivePath.Substring($Reading.HivePath.LastIndexOf('\') + 1)
     $shownRead = @($Reading.Records | Where-Object { $_.Values['Category'] -ceq $HiveReadFact -and $_.Values['HiveType'] -eq $kind }).Count -gt 0
     $state = Get-HiveState -Console $console -ShownRead $shownRead -Patterns $HiveConsoleLines

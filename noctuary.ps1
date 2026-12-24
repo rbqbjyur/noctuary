@@ -1505,10 +1505,12 @@ $HiveBatchEntries = @(
 # data was zeroed came out empty with no line (inferred, a run).
 # Data after the length in the header (one of ten collections had it, run),
 # which can itself be wrong: where the bytes RECmd counted are not that
-# length, it says so too (Hive length ..., run on a cut hive), which is not
-# here. The two lines without that one show that the lengths agree, not that
-# every bin was read (inferred). It checks that only with --recover true
-# (Get-HiveArgument).
+# length, it says so too ('bytes read not the length'), of a cut hive as of
+# one with empty pages after its last bin, which RECmd steps over and counts.
+# So that line is a problem unless the hive's own bins show the second
+# (Get-HiveLengthProblem). The two lines without that one show that the
+# lengths agree, not that every bin was read (inferred). It checks that only
+# with --recover true (Get-HiveArgument).
 # "Transaction logs applied" does not say that an entry was applied, and no
 # line says that a log is missing (the knowledge base at c8e0cc4f, inferred):
 # what the logs themselves show of that is Get-HiveLogPart's.
@@ -1519,7 +1521,8 @@ $HiveConsoleLines = @(
     @{ Shows = 'one log'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: (applied [0-9,]+ |its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
     @{ Shows = 'log with no entries'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: no log entries to apply$'; Reading = $null; Caveat = $null }
     @{ Shows = 'log not after the last'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: its entries are not after the last one applied$'; Reading = $null; Caveat = $null }
-    @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset 0x(?<stop>[0-9A-F]+)!!! |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'bytes read not the length'; Pattern = '^Hive length \(0x[0-9A-F]+\) does not equal bytes read \(0x(?<read>[0-9A-F]+)\)!! '; Reading = $null; Caveat = $null }
     @{ Shows = 'not processed'; Pattern = '^[0-9,]+ hive\(s\) could not be processed'; Reading = $null; Caveat = $null }
     @{ Shows = 'an error'; Pattern = '^There was an error processing |^Could not access '; Reading = $null; Caveat = $null }
     @{ Shows = 'in use'; Pattern = ' is in use\. Rerouting'; Reading = $null; Caveat = $null }
