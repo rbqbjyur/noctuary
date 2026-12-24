@@ -1079,10 +1079,11 @@ function Get-JoinLine {
     # -JoinRules by Name), the records left apart by reason, what could not be
     # settled outside the join rules (-NotSettled: an ordered dictionary, what
     # to how many; no line for a 0), the rows that have an account from SRUM
-    # (-SrumAccounts; no line for a 0), and the rows of
+    # (-SrumAccounts; no line for a 0) or values of their program's file
+    # (-FileValues: $Run's; no line for a 0), and the rows of
     # $ActionTraces not used since the host's release is not determined, or
     # (-ReleaseStated) is none of $ReadableReleases.
-    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled, [int]$SrumAccounts = 0)
+    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled, [int]$SrumAccounts = 0, $FileValues = @{})
     $lines = [System.Collections.Generic.List[object]]::new()
     foreach ($name in $JoinRuleCounts.Keys) {
         if ($JoinRuleCounts[$name] -eq 0) { continue }
@@ -1100,6 +1101,11 @@ function Get-JoinLine {
     if ($SrumAccounts -gt 0) {
         $lines.Add((New-OverviewLine -Section 'Joins' -Item 'account a program ran as, from SRUM' -Value 'rows given one, by the program''s file name only' -Count $SrumAccounts `
                     -RestsOn ($SrumUse['RestsOn'] + ' (' + $SrumUse['Grade'] + ')')))
+    }
+    foreach ($source in $FileValueSources) {
+        if (-not $FileValues.Contains($source['Name']) -or $FileValues[$source['Name']] -eq 0) { continue }
+        $lines.Add((New-OverviewLine -Section 'Joins' -Item ('values of a program''s file, from ' + $source['Name']) -Value 'rows given some, by the program''s path only' `
+                    -Count $FileValues[$source['Name']] -RestsOn ($source['RestsOn'] + ' (' + $source['Grade'] + ')')))
     }
     if ($TracesNotUsed -gt 0) {
         $why = 'not used: the host''s release was not determined'
@@ -1401,7 +1407,8 @@ function Invoke-OverviewOutput {
         'Indicators not tested' = Get-UntestedLine @untestedTables
         'Noise rules'           = Get-NoiseLine -NoiseRules $NoiseRules -NoiseCounts $Run.NoiseCounts -Folded $true
         'Joins'                 = Get-JoinLine -JoinRuleCounts $joinRuleCounts -JoinRules (Group-TableRow -Rows $JoinRules -Field 'Name') `
-            -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated -NotSettled $Run.NotSettled -SrumAccounts $Run.SrumAccounts
+            -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated -NotSettled $Run.NotSettled -SrumAccounts $Run.SrumAccounts `
+            -FileValues $Run.FileValues
         'Records'               = Get-RecordLine -RecordCounts $Run.RecordCounts
         'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false -Later $LaterKnowledge
         'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice

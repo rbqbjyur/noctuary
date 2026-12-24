@@ -33,9 +33,9 @@ function ConvertTo-CellObject {
 
 function Get-RecordLocator {
     # Where a record stands in the tool output, for Records: its file, from
-    # the run folder, and its line, from 1, since every tool output a row's
-    # record is read from is JSON Lines. 'cross-referenced' where the row only
-    # takes values from it. Pure.
+    # the run folder, and its line, from 1, of JSON Lines as of a CSV, whose
+    # header is line 1. 'cross-referenced' where the row only takes values from
+    # it. Pure.
     param($Record, [bool]$CrossReferenced)
     $locator = [ordered]@{ file = $Record['OutputFile']; line = $Record['Line'] }
     if ($CrossReferenced) { $locator['cross-referenced'] = $true }

@@ -1402,12 +1402,12 @@ $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
     @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path' }
     @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Columns = @('ExeInfo', 'Sid', 'EndTime', 'DurationMs'); UsedFor = 'the account a run ran as' }
-    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'older program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'database program files'; Columns = @('SHA1', 'FullPath'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'program files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; Columns = @('SHA1', 'FullPath', 'FileSize'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'older program files'; Columns = @('SHA1', 'FullPath', 'FileSize'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'database program files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
     @{ Tool = 'RECmd'; Table = 'UserAssist'; Columns = @(); UsedFor = 'launches asked for in the shell' }
     @{ Tool = 'RECmd'; Table = 'RecentApps'; Columns = @(); UsedFor = 'launches asked for in the shell' }
     @{ Tool = 'RECmd'; Table = 'MUICache'; Columns = @(); UsedFor = 'the look-up by path' }
@@ -2048,6 +2048,35 @@ $SrumUse = @{
     RecordKind = 'SRUM application timeline row'; SidField = 'Sid'; Via = 'SRUM, by file name only'
     ConnectionSid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'
     Grade = 'inferred'; RestsOn = 'knowledge base'
+}
+
+# Change r2-look-ups.
+# How a row cites what it has of its program's file (Invoke-FileValue), in the
+# order Details gives it. Like SRUM's, these records are of no kind in
+# $OtherRecordKinds. That each shows a file of that path was there, and not
+# that it ran, is the knowledge base's at e3cb202b, inferred.
+#   Name       - the source
+#   RecordKind - what the outputs call its record
+#   SourceKey  - of one in a registry hive, its key, which Source names
+#   Via        - what Details says of the value: nothing but the path ties it
+#   Fields     - the fields a row can take, Amcache's and the ShimCache's as in
+#                $ToolCsvForms, MUICache's as its values' names end
+#   Grade, RestsOn - of the rule, for the overview
+$FileValueSources = @(
+    @{ Name = 'Amcache'; RecordKind = 'Amcache file entry'; SourceKey = ''; Via = 'Amcache, by path only'
+       Fields = @('SHA1', 'OriginalFileName'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'ShimCache'; RecordKind = 'ShimCache entry'; SourceKey = 'AppCompatCache'; Via = 'ShimCache, by path only'
+       Fields = @('LastModifiedTimeUTC'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'MUICache'; RecordKind = 'MUICache value'; SourceKey = 'MuiCache'; Via = 'MUICache, by path only'
+       Fields = @('FriendlyAppName', 'ApplicationCompany'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+)
+# The first bytes of a file that Amcache's SHA-1 is of (there, inferred): of a
+# larger file it is no hash of the file, and is not given.
+$AmcacheHashedBytes = 31457280
+# The field that holds the path of the program a row is of, by kind of record.
+$ProgramPathFields = @{
+    'Security 4688' = 'NewProcessName'; 'Sysmon 1' = 'Image'; 'Prefetch run' = 'FullPath'; 'BAM value' = 'ValueName'
+    'UserAssist value' = 'Program'; 'RecentApps entry' = 'Program'
 }
 
 # Change 1-host-facts.
@@ -2975,6 +3004,11 @@ $FieldLabels = @(
     @{ Label = 'Launch asked for by'; Field = 'SID'; RecordKinds = @('UserAssist value', 'RecentApps entry') }
     @{ Label = 'Runs as SID'; Field = 'SID'; RecordKinds = @('BAM value') }
     @{ Label = 'Runs as SID'; Field = 'Sid'; RecordKinds = @('SRUM application timeline row') }
+    @{ Label = 'File SHA-1'; Field = 'SHA1'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'Original file name'; Field = 'OriginalFileName'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'File last modified'; Field = 'LastModifiedTimeUTC'; RecordKinds = @('ShimCache entry') }
+    @{ Label = 'Friendly name'; Field = 'FriendlyAppName'; RecordKinds = @('MUICache value') }
+    @{ Label = 'Company'; Field = 'ApplicationCompany'; RecordKinds = @('MUICache value') }
     @{ Label = 'Group SID history'; Field = 'SidHistory'; RecordKinds = @(
         'Security 4735', 'Security 4737', 'Security 4745', 'Security 4750', 'Security 4755', 'Security 4760'
     ) }
@@ -4033,6 +4067,7 @@ function New-RunState {
 
         # Stage 2: 2-logon-sessions/sessions
         SrumAccounts  = 0           # how many rows have the account a program ran as from SRUM (Invoke-SrumAccount)
+        FileValues    = [ordered]@{}   # each source of values of a program's file ($FileValueSources) to how many rows took some (Invoke-FileValue)
         NotSettled    = [ordered]@{}   # what the steps after the joins looked for, to how many times its order or distance could not be told
         LogonSessions = @()         # the logon sessions (New-LogonSession); a List[object] once made
 
@@ -5547,6 +5582,7 @@ try {
     # Stage 2: 2-cross-references
     Invoke-RunStep 'taking values from other actions' { Invoke-CrossReference -Run $Run }
     Invoke-RunStep 'taking accounts from SRUM' { Invoke-SrumAccount -Run $Run }
+    Invoke-RunStep 'taking values of the programs'' files' { Invoke-FileValue -Run $Run }
 
     # Stage 2: 2-host
     Invoke-RunStep 'naming the hosts' { Invoke-RowHost -Run $Run }

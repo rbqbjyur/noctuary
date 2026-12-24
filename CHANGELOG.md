@@ -56,6 +56,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   The row is not put down to that account. Nothing is taken where a SRUM
   database did not pass; `run.log` counts the starts that got no account, by
   reason.
+- The rows of a process start, a running program and a launch asked for in the
+  shell say in Details what else the input holds of the file at the program's
+  path: from Amcache its SHA-1 (`File SHA-1`) and, where it is another name
+  than the file's, its original name (`Original file name`); from the ShimCache
+  when the file was last modified (`File last modified`); and from MUICache,
+  only where Amcache has no entry of the file, its `Friendly name` and
+  `Company`. Each is labelled `by path only`: it shows that a file was at that
+  path, not that it ran, nor that it is the file that ran. Where a source holds
+  several values for the path, all are given. Amcache's SHA-1 is of a file's
+  first 31,457,280 bytes, so it is given only where the recorded size shows
+  that this was the whole file. On a host with a `Windows.old`, a row takes the
+  values of the installation that ran at its time, by the times of the two
+  installations' event logs, and none where these do not tell. A path of a
+  Prefetch file that its hash does not prove, and one on a network share, take
+  nothing. `run.log` counts the rows that took values and those that did not,
+  by reason.
 - A process start's row says in Details when the process exited (`Exited`),
   where the start's own log file holds the exit: a Sysmon 5 by ProcessGuid, a
   Security 4689 by process ID and only where the System log shows both records
@@ -163,8 +179,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   overview's kinds of record with none read name those that are no event's too.
 - The refusal of an input with nothing to read names every kind of file noctuary
   reads. 2.0.0's named event logs and registry hives.
-- RECmd also reads the values of BAM and the ShimCache. No row shows the
-  ShimCache's yet. Its batch file in `filters\` is now `RECmd-registry-values.reb`.
+- RECmd also reads the values of BAM and the ShimCache. Its batch file in
+  `filters\` is now `RECmd-registry-values.reb`.
 - Prefetch files are read with PECmd, those below `Windows.old` too.
   Processing is FAIL where PECmd does not read one, reads it only
   in part, or reads one whose end is lost; one that is zeros throughout is a
@@ -176,18 +192,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
   input with a SYSTEM hive needs. The entries it writes out are checked against
   those noctuary counts in the ShimCache itself: Processing is FAIL where they
-  differ, WARN where noctuary cannot count them. No row shows them yet.
+  differ, WARN where noctuary cannot count them.
 - `Amcache.hve` is read with AmcacheParser, below `Windows.old` too, with its
-  transaction logs and the `.db` files beside it. No row shows an entry of it
-  yet. An input that holds one needs AmcacheParser, as one with event logs needs
-  EvtxECmd. The Warnings and the overview say where the input holds none, and
-  where `InventoryApplicationFile.db`, which holds the details of its files, is
+  transaction logs and the `.db` files beside it. An input that holds one needs
+  AmcacheParser, as one with event logs needs EvtxECmd. The Warnings and the
+  overview say where the input holds none, and where
+  `InventoryApplicationFile.db`, which holds the details of its files, is
   missing or empty.
 - The `NTUSER.DAT` and `UsrClass.dat` of each folder of `Users`, below
   `Windows.old` too, are read for UserAssist, RecentApps and MUICache, and the
   SOFTWARE hive for the profile list and the folders of programs and shortcuts.
-  No row shows MUICache's values yet. The hives of Windows' own accounts are not
-  read, and the overview says so.
+  The hives of Windows' own accounts are not read, and the overview says so.
 - The JSON of EvtxECmd, RECmd, PECmd and RecentFileCacheParser is read in less
   time, and so are the knowledge tables.
 - No more RECmd processes run at once than the machine has logical processors.
