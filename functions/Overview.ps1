@@ -910,7 +910,7 @@ function Test-WindowsOldInInput {
 
 function Get-SearchedLine {
     # Searched: what the run looked at, and what it did not. -CollectorFiles:
-    # the listing rows of the collector's own two records, $null for none;
+    # the listing rows of the collector's own records, $null for none;
     # -Rules: $FilesToReadRules; -CollectorOutcomes: the collector's own words
     # for a place it failed on, by the line's Item; -KindsWithRecord and
     # -KindsRead: kinds of record; -KnownUtc: whether the event records' times
@@ -1363,7 +1363,7 @@ function Invoke-OverviewOutput {
 
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; LogsWithNoHive = $Run.LogsWithNoHive
-        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log']); Rules = $FilesToReadRules
+        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Context']); Rules = $FilesToReadRules
         CollectorOutcomes = @{} # Nothing in $Run holds the collector's own outcomes: none is quoted.
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
         KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc

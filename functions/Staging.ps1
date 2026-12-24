@@ -31,10 +31,31 @@
 #   zeros, which uploaded_size does not count, so later ranges' file_offset
 #   is wrong (inferred, code of 0.77.4 and 0.77.5: no run made one). Where
 #   the collection was cancelled, some or all of the zeros can be missing
-#   (inferred). No run made a cut upload with an index.
+#   (inferred). A cut upload with an index: stored as long as recorded, the
+#   ranges after the cut placed at its stored end (run, 0.77.6 on Linux over
+#   disk images with a time limit; the knowledge base at 6ec82b13).
+# - The last file copied before a collection was ended can end in zeros the
+#   file does not have, up to 1 MiB of them, whether or not its lengths agree
+#   (there: 1 of 12,448 files of full length, 5 of 10 cut ones with an index;
+#   for a live host not known). No line of log.json says that a limit ended a
+#   collection.
 
 $PaddingLogPhrase = 'Unable to fully copy range'
 $RangeIndexSuffix = '.idx'
+# The most the collector copies at once, 1 MiB: the most zeros a copy that was
+# ended can end in, and a plain copy recorded as stored in no more than this
+# can be whole (the knowledge base at 6ec82b13, inferred).
+$CollectorCopyBytes = 1048576
+# The sign that a time limit ended a collection: collection_context.json's
+# execution_duration, in nanoseconds, no further than this under a whole
+# second. In all of 29 collections a limit ended it lay 0 to 11.5 ms under; one
+# that ran to its end lies there by chance, about 1 in 50. A finding of
+# noctuary's own, not reviewed by the Librarian yet (0.77.6 on Linux, over disk
+# images; not known for a live host).
+$LimitSignNanoseconds = 20000000
+# With that sign, the last file copied is a part read where its stored bytes end
+# in at least this many zeros.
+$ZerosAtEndLeastBytes = 4096
 
 function ConvertFrom-StoredName {
     # A stored name with each part unescaped, '/' between parts: a run of
@@ -75,10 +96,13 @@ function ConvertTo-ByteCount {
 function ConvertFrom-UploadRecordText {
     # uploads.json's rows by the upload they name: Rows, a dictionary (case
     # kept) from the name ConvertFrom-StoredName gives to an array of
-    # @{ HostPath; FileSize; StoredSize }, an index's own rows left out; and
-    # Problems, one line for each line that could not be read. Pure.
+    # @{ HostPath; FileSize; StoredSize }, an index's own rows left out;
+    # LastName, the name of the last row, the last file copied, $null where
+    # that line could not be read; and Problems, one line for each line that
+    # could not be read. Pure.
     param([string]$Text)
     $rows = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    $lastName = $null
     $problems = @()
     $lineNumber = 0
     foreach ($line in $Text.Split("`n")) {
@@ -96,11 +120,30 @@ function ConvertFrom-UploadRecordText {
             }
             $name = @(Get-JsonField $record '_Components') -join '/'
             if ($rows.ContainsKey($name)) { $rows[$name] = @($rows[$name]) + $row } else { $rows[$name] = @($row) }
+            $lastName = $name
         } catch {
+            $lastName = $null
             $problems += ('uploads.json line {0} could not be read: {1}' -f $lineNumber, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
-    return @{ Rows = $rows; Problems = $problems }
+    return @{ Rows = $rows; LastName = $lastName; Problems = $problems }
+}
+
+function ConvertFrom-CollectionContextText {
+    # How long a collection ran, in nanoseconds, from collection_context.json's
+    # text. Throws, saying why, where it gives none. Pure.
+    param([string]$Text)
+    $runTime = Get-JsonField (ConvertFrom-Json -InputObject $Text) 'execution_duration'
+    if (($runTime -isnot [int] -and $runTime -isnot [long]) -or $runTime -le 0) { throw ('its execution_duration ''{0}'' is not known' -f $runTime) }
+    return [long]$runTime
+}
+
+function Test-EndedByLimit {
+    # Whether a run time shows the sign that a time limit ended the collection
+    # ($LimitSignNanoseconds). Pure.
+    param([long]$RunTimeNanoseconds)
+    $second = [long]1000000000
+    return (($second - $RunTimeNanoseconds % $second) % $second -le $LimitSignNanoseconds)
 }
 
 function Select-PaddingLogMessage {
@@ -166,6 +209,16 @@ function ConvertFrom-RangeIndexText {
     return ,$ranges
 }
 
+function Get-CutEndText {
+    # What is to be known of the end of a cut file, of which -StoredLength
+    # bytes are held; -LaidOut: whether zeros are put for the rest. Pure.
+    param([long]$StoredLength, [bool]$LaidOut)
+    $standing = ''
+    if ($LaidOut) { $standing = ' and stands as zeros' }
+    if ($StoredLength -eq 0) { return 'nothing of it was read' + $standing }
+    return ('the rest was not read{0}, and up to 1 MiB before it may be zeros not the file''s' -f $standing)
+}
+
 function Get-UploadDecision {
     # What is done with one stored upload, judged from lengths alone (ADR
     # 0002, 0003). With an index, S the stored bytes' length, L its ranges of
@@ -177,54 +230,87 @@ function Get-UploadDecision {
     #   anything else           not staged
     # S against R, since the padding zeros are stored and not counted in R;
     # R below L alone would not tell a padded file from a cut one. S = R
-    # below L: a copy cancelled in a range logs the line too, and none of
-    # the zeros were stored, so the bytes held are at their places (all
-    # inferred, the collector's code as read: no run made either).
-    # With no index nothing is laid out and no place can be wrong: a padded
-    # file is read as stored, zeros where the collector could not read. It is
-    # told by the log line, or by more stored than R where R is below the
-    # file's own length.
+    # below L: a copy cancelled in a range can log the line too, and none of
+    # the zeros were stored, so the bytes held are at their places (cut: run;
+    # padded: inferred, the collector's code as read).
+    # With no index nothing is laid out and no place can be wrong: each file is
+    # read as stored. F the file's length as its copy began:
+    #   S below F               cut. R is a plain copy's last read alone, so S
+    #                           above R shows no zeros without the log line
+    #   S = F, R below F        a range read short, zeros in its place; or, R
+    #                           no more than $CollectorCopyBytes, perhaps whole
+    #   S above F and above R   the file grew, its copy cut or read short:
+    #                           whether it is whole is not known
+    #   anything else           whole; with the log line, not known
+    # Zeros are told by the lengths; the log line stands for a cut as well (the
+    # knowledge base at 6ec82b13; the cut ones run, the others inferred).
     # -Records: uploads.json's rows for it (ConvertFrom-UploadRecordText);
     # -Ranges: its index's (ConvertFrom-RangeIndexText), $null with no index.
-    # Returns @{ Action; Cut; Padded; StoredLength; WholeLength; Reason }:
+    # Returns @{ Action; Cut; Padded; WholeNotKnown; StoredLength; WholeLength;
+    # Reason }:
     #   Action - 'read as stored', 'lay out' or 'not staged' (Processing FAIL)
     #   Cut    - $true where the collection holds less than the file was
     #            (Processing WARN); WholeLength then the length it falls
     #            short of, StoredLength what is held of it
-    #   Padded - $true where the collector padded with zeros a range it could
-    #            not read whole: a file read with them in it (Processing
-    #            WARN), or one with an index, not staged. Not Cut by itself:
-    #            the zeros can stand anywhere, so an event log's records are
-    #            counted as a whole log's
-    #   Reason - why, or $null for a whole file. On a file read and neither
-    #            cut nor padded, what is to be known of it: a Warnings line,
-    #            no grade
+    #   Padded - $true where the collector padded, or may have padded, with
+    #            zeros a range it could not read whole: a file read with them in
+    #            it (Processing WARN), or one with an index, not staged. Not Cut
+    #            by itself: the zeros can stand anywhere, so an event log's
+    #            records are counted as a whole log's
+    #   WholeNotKnown - $true where it is neither, and whether it is whole is
+    #            not known all the same (Processing WARN)
+    #   Reason - why, or $null for a whole file. On a file read and none of the
+    #            three, what is to be known of it: a Warnings line, no grade
     # Pure.
     param([long]$StoredLength, [object[]]$Records = @(), [object[]]$Ranges = $null, [bool]$PaddingLogged = $false)
-    $decision = @{ Action = 'not staged'; Cut = $false; Padded = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
+    $decision = @{ Action = 'not staged'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
     if ($Records.Count -gt 1) {
         $decision.Reason = 'the collector''s uploads.json holds {0} rows for it: which lengths are its own is not known' -f $Records.Count
         return $decision
     }
     if ($null -eq $Ranges) {
         $decision.Action = 'read as stored'
-        $decision.Padded = $PaddingLogged
         $reasons = @()
         if ($Records.Count -eq 0) {
             $reasons += 'the collector''s uploads.json holds no row for it: whether it is whole is not determined'
+            if ($PaddingLogged) {
+                $decision.Padded = $true
+                $reasons += 'the collector logged a range it could not read whole, and zeros may stand there'
+            }
         } else {
             $fileLength = $Records[0].FileSize
             $recordedLength = $Records[0].StoredSize
             $decision.WholeLength = $fileLength
             if ($StoredLength -lt $fileLength) {
                 $decision.Cut = $true
-                $reasons += 'stored shorter than the file: {0} of {1} bytes' -f (Format-Count $StoredLength), (Format-Count $fileLength)
-            } elseif ($StoredLength -ne $recordedLength) {
-                $reasons += 'stored in {0} bytes, the collector recorded {1}' -f (Format-Count $StoredLength), (Format-Count $recordedLength)
-                if ($recordedLength -lt $fileLength) { $decision.Padded = $true }
+                $reasons += 'stored shorter than the file: {0} of {1} bytes; {2}' -f (Format-Count $StoredLength), (Format-Count $fileLength),
+                    (Get-CutEndText -StoredLength $StoredLength -LaidOut $false)
+                if ($PaddingLogged -and $StoredLength -ne $recordedLength) {
+                    $decision.Padded = $true
+                    $reasons += 'the collector logged a range it could not read whole, and zeros may stand there'
+                }
+            } elseif ($StoredLength -gt $fileLength -and $StoredLength -gt $recordedLength) {
+                $decision.WholeNotKnown = $true
+                $reasons += ('stored in {0} bytes, more than the {1} the file had as its copy began and the {2} the collector recorded: ' +
+                    'it grew, and its copy was cut or read short, so whether it is whole is not known') -f (Format-Count $StoredLength),
+                    (Format-Count $fileLength), (Format-Count $recordedLength)
+            } else {
+                if ($StoredLength -ne $recordedLength) {
+                    $reasons += 'stored in {0} bytes, the collector recorded {1}' -f (Format-Count $StoredLength), (Format-Count $recordedLength)
+                }
+                if ($recordedLength -lt $StoredLength) {
+                    $decision.Padded = $true
+                    if ($recordedLength -le $CollectorCopyBytes) {
+                        $reasons += 'it may be whole, or hold zeros for a range the collector could not read whole'
+                    } else {
+                        $reasons += 'the collector could not read a range of it whole, and zeros stand there'
+                    }
+                } elseif ($PaddingLogged) {
+                    $decision.WholeNotKnown = $true
+                    $reasons += 'the collector logged a range it could not read whole, and its lengths show none: whether it is whole is not known'
+                }
             }
         }
-        if ($decision.Padded) { $reasons += 'the collector could not read a range of it whole, and zeros stand there' }
         if ($reasons.Count -gt 0) { $decision.Reason = $reasons -join '; ' }
         return $decision
     }
@@ -261,14 +347,14 @@ function Get-UploadDecision {
         $decision.WholeLength = $dataLength
         if ($cutWithNoPadding) {
             $decision.Cut = $true
-            $decision.Reason = 'stored by ranges, shorter than the file: {0} of {1} bytes of data; zeros stand for the rest' -f
-                (Format-Count $StoredLength), (Format-Count $dataLength)
+            $decision.Reason = 'stored by ranges, shorter than the file: {0} of {1} bytes of data; {2}' -f
+                (Format-Count $StoredLength), (Format-Count $dataLength), (Get-CutEndText -StoredLength $StoredLength -LaidOut $true)
         } elseif ($laidOutLength -lt $Records[0].FileSize) {
             $decision.Cut = $true
             $decision.StoredLength = $laidOutLength
             $decision.WholeLength = $Records[0].FileSize
-            $decision.Reason = 'stored by ranges that cover less than the file: {0} of {1} bytes' -f
-                (Format-Count $laidOutLength), (Format-Count $Records[0].FileSize)
+            $decision.Reason = 'stored by ranges that cover less than the file: {0} of {1} bytes; {2}' -f
+                (Format-Count $laidOutLength), (Format-Count $Records[0].FileSize), (Get-CutEndText -StoredLength $laidOutLength -LaidOut $false)
         } elseif (Test-GapInside -Ranges $Ranges) {
             $decision.Reason = 'rebuilt with a gap inside it, where the collector stored no data'
         }
@@ -371,7 +457,7 @@ function New-FileToRead {
         How          = $null            # 'in place', 'extracted', 'laid out', 'copied', 'not staged' (Processing
                                         # FAIL) or 'not needed' (none of its tools is run, at the analyst's request)
         ReadPath     = $null            # where a tool reads it (\\?\ form); $null where it is not read
-        Reason       = $null            # why it was not staged, is cut or padded, or what is to be known of it
+        Reason       = $null            # why it was not staged or is a part read, or what is to be known of it
     }
 }
 
@@ -454,11 +540,11 @@ function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
     # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
-    # Log }: the main files' records by role, in the order of -Roles
+    # Log; Context }: the main files' records by role, in the order of -Roles
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
-    # file beside them; the listing rows of the collector's uploads.json and
-    # log.json. -CollectionRoot: the folder of the input an extracted
+    # file beside them; the listing rows of the collector's uploads.json,
+    # log.json and collection_context.json. -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
     # are taken from there. -EventLogFiles: in a collection, the event logs
     # are those Test-EventLogToRead takes by it, and where it leaves one out,
@@ -549,6 +635,7 @@ function Select-FileToRead {
         Files = $chosen; NotRead = $notRead
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
+        Context = $collectorFiles[$VelociraptorCollectionRoot[0]['CollectionContext']]
     }
 }
 
@@ -561,7 +648,7 @@ function Invoke-FileChoice {
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
         -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] })
     $Run.FilesToRead = $chosen.Files
-    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
+    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Context = $chosen.Context }
     $Run.LogsWithNoHive = $chosen.NotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
     $counts = @(foreach ($role in $FileRoles) {
@@ -713,6 +800,49 @@ function Copy-StreamContent {
     while (($bytesRead = $Source.Read($piece, 0, $piece.Length)) -gt 0) { $Target.Write($piece, 0, $bytesRead) }
 }
 
+function Open-StoredFile {
+    # A file of the input opened as it is stored: @{ Stream; Crc32 }, Crc32 the
+    # zip's record of it where Open-InputSource was asked for them, else $null.
+    # The caller disposes of the stream.
+    param([hashtable]$Source, [string]$InputPath, [bool]$Beside)
+    if (Test-InZip -Intake $Source.Intake -Beside $Beside) {
+        $entry = $Source.Entries[$InputPath]
+        if ($null -eq $entry) { throw 'the zip holds two entries of its name' }
+        return @{ Stream = $entry.Entry.Open(); Crc32 = $entry.Crc32 }
+    }
+    return @{ Crc32 = $null; Stream = [System.IO.File]::Open((Get-InputFilePath -Intake $Source.Intake -InputPath $InputPath),
+            [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read) }
+}
+
+function Test-EndInZeros {
+    # Whether a file, as the input stores it, ends in at least
+    # $ZerosAtEndLeastBytes zeros. A zip's entry is read to there. Throws where
+    # it ends before its listed length. -File: its record (New-FileToRead).
+    param([hashtable]$Source, [hashtable]$File)
+    if ($File.Length -lt $ZerosAtEndLeastBytes) { return $false }
+    $stored = (Open-StoredFile -Source $Source -InputPath $File.InputPath -Beside $File.Beside).Stream
+    try {
+        $bytesBefore = $File.Length - $ZerosAtEndLeastBytes
+        if ($stored.CanSeek) { $stored.Position = $bytesBefore; $bytesBefore = [long]0 }
+        $piece = New-Object byte[] $CopyPieceBytes
+        while ($bytesBefore -gt 0) {
+            $read = $stored.Read($piece, 0, [int][Math]::Min([long]$piece.Length, $bytesBefore))
+            if ($read -le 0) { throw 'it ended before its listed length' }
+            $bytesBefore -= $read
+        }
+        $end = New-Object byte[] $ZerosAtEndLeastBytes
+        $filled = 0
+        while ($filled -lt $end.Length) {
+            $read = $stored.Read($end, $filled, $end.Length - $filled)
+            if ($read -le 0) { throw 'it ended before its listed length' }
+            $filled += $read
+        }
+    } finally {
+        $stored.Dispose()
+    }
+    return ((Get-UsedLength -Block $end) -eq 0)
+}
+
 function Copy-InputFile {
     # Copies one file of the input to -Target, laid out where -Ranges gives
     # its ranges, and throws where what was read is not the file as listed:
@@ -720,16 +850,9 @@ function Copy-InputFile {
     # (where Open-InputSource was asked for them). .NET Framework's zip
     # reader reports neither.
     param([hashtable]$Source, [string]$InputPath, [bool]$Beside, [long]$Length, [System.IO.Stream]$Target, [object[]]$Ranges = $null)
-    $crc32 = $null
-    if (Test-InZip -Intake $Source.Intake -Beside $Beside) {
-        $entry = $Source.Entries[$InputPath]
-        if ($null -eq $entry) { throw 'the zip holds two entries of its name' }
-        $crc32 = $entry.Crc32
-        $stored = $entry.Entry.Open()
-    } else {
-        $stored = [System.IO.File]::Open((Get-InputFilePath -Intake $Source.Intake -InputPath $InputPath),
-            [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
-    }
+    $opened = Open-StoredFile -Source $Source -InputPath $InputPath -Beside $Beside
+    $stored = $opened.Stream
+    $crc32 = $opened.Crc32
     try {
         $reader = $stored
         if ($null -ne $crc32) { $reader = New-Crc32Stream -Source $stored }
@@ -760,16 +883,20 @@ function Read-InputText {
 }
 
 function Read-UploadRecord {
-    # What the collector recorded of its uploads: @{ Rows; PaddingMessages;
-    # Problems }, from uploads.json and log.json (their listing rows, $null
-    # where the input is no collection). A file that cannot be read is a
-    # problem named, and what it records is not known.
+    # What the collector recorded of its uploads: @{ Rows; LastName;
+    # PaddingMessages; EndedByLimit; LimitText; Problems }, from uploads.json,
+    # log.json and collection_context.json (their listing rows, $null where the
+    # input is no collection). One of the first two that cannot be read is a
+    # problem named, and what it records is not known. EndedByLimit: whether the
+    # run time shows the sign of a time limit, $false too where it is not known;
+    # LimitText says which in run.log, $null where the input is no collection.
     param([hashtable]$Source, [hashtable]$CollectorRecords)
-    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @() }
+    $records = @{ Rows = @{}; LastName = $null; PaddingMessages = @(); EndedByLimit = $false; LimitText = $null; Problems = @() }
     if ($null -ne $CollectorRecords.Uploads) {
         try {
             $uploads = ConvertFrom-UploadRecordText -Text (Read-InputText -Source $Source -File $CollectorRecords.Uploads)
             $records.Rows = $uploads.Rows
+            $records.LastName = $uploads.LastName
             $records.Problems += $uploads.Problems
         } catch {
             $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, (Get-EvidenceErrorMessage $_.Exception))
@@ -782,24 +909,43 @@ function Read-UploadRecord {
             $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Log.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
+    if ($null -ne $CollectorRecords['Context']) {
+        try {
+            $runTime = ConvertFrom-CollectionContextText -Text (Read-InputText -Source $Source -File $CollectorRecords['Context'])
+            $records.EndedByLimit = Test-EndedByLimit -RunTimeNanoseconds $runTime
+            $milliseconds = Format-Count ([long][Math]::Floor($runTime / 1000000))
+            if ($records.EndedByLimit) {
+                $records.LimitText = "the collection seems to have been ended by one:`nit ran {0} ms, just under a whole second" -f $milliseconds
+            } else {
+                $records.LimitText = 'no sign that one ended the collection: it ran {0} ms' -f $milliseconds
+            }
+        } catch {
+            $records.LimitText = "whether one ended the collection is not known:`n{0}: {1}" -f $CollectorRecords['Context'].Path, (Get-EvidenceErrorMessage $_.Exception)
+        }
+    } elseif ($null -ne $CollectorRecords.Uploads) {
+        $records.LimitText = "whether one ended the collection is not known:`nit holds no {0}" -f $VelociraptorCollectionRoot[0]['CollectionContext']
+    }
     return $records
 }
 
 function Get-FileDecision {
     # What is done with one file to read, in Get-UploadDecision's form. A
     # loose file has no record to judge it by: read as stored, or, with an
-    # index beside it, not staged.
+    # index beside it, not staged. The last file copied by a collection that
+    # shows the sign of a time limit is a part read where its lengths make it
+    # whole and it ends in zeros: they may not be its own ($LimitSignNanoseconds,
+    # ADR 0002).
     param([hashtable]$Source, [hashtable]$File, [hashtable]$UploadRecords)
     $ranges = $null
     if ($null -ne $File.Index) {
         try {
             $ranges = ConvertFrom-RangeIndexText -Text (Read-InputText -Source $Source -File $File.Index)
         } catch {
-            return @{ Action = 'not staged'; Cut = $false; Padded = $false; StoredLength = $File.Length; WholeLength = $null
+            return @{ Action = 'not staged'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $File.Length; WholeLength = $null
                 Reason = 'stored by ranges, and its index cannot be followed: {0}' -f (Get-EvidenceErrorMessage $_.Exception) }
         }
     } elseif ($File.Beside -or -not $Source.Intake.Recognised) {
-        return @{ Action = 'read as stored'; Cut = $false; Padded = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
+        return @{ Action = 'read as stored'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
     }
     $rows = @()
     $name = ConvertFrom-StoredName -StoredName $File.StoredName
@@ -807,6 +953,21 @@ function Get-FileDecision {
     $paddingLogged = Test-PaddingLogged -Messages $UploadRecords.PaddingMessages -StoredName $File.StoredName
     $decision = Get-UploadDecision -StoredLength $File.Length -Records $rows -Ranges $ranges -PaddingLogged $paddingLogged
     $decision['Ranges'] = $ranges
+    $lastOfEnded = $UploadRecords['EndedByLimit'] -and -not $File.Beside -and $null -ne $name -and
+        [string]::Equals($name, $UploadRecords['LastName'], [StringComparison]::Ordinal)
+    if ($lastOfEnded -and $decision.Action -ne 'not staged' -and -not (Test-PartRead -Decision $decision)) {
+        try {
+            if (Test-EndInZeros -Source $Source -File $File) {
+                $decision.WholeNotKnown = $true
+                $reasons = @($decision.Reason | Where-Object { $null -ne $_ })
+                $reasons += 'the collection seems to have been ended while this file was copied: the zeros at its end may not be its own'
+                $decision.Reason = $reasons -join '; '
+            }
+        } catch {
+            $decision.Action = 'not staged'
+            $decision.Reason = Get-ErrorMessage $_.Exception
+        }
+    }
     return $decision
 }
 
@@ -833,7 +994,7 @@ function Set-FileDecision {
             $file.How = 'not needed'
             $file.Reason = 'its tool was not found and is not run, at the analyst''s request'
         } elseif ((Test-InZip -Intake $Run.Intake -Beside $file.Beside) -and $nameCounts[$file.StoredName] -gt 1) {
-            $file.Decision = @{ Action = 'not staged'; Cut = $false; Padded = $false; StoredLength = $file.Length; WholeLength = $null
+            $file.Decision = @{ Action = 'not staged'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $file.Length; WholeLength = $null
                 Reason = 'the zip holds {0} entries of this name, letter case aside' -f $nameCounts[$file.StoredName] }
         } else {
             $file.Decision = Get-FileDecision -Source $Source -File $file -UploadRecords $UploadRecords
@@ -1018,15 +1179,15 @@ function Invoke-Staging {
     } finally {
         Close-InputSource -Source $source
     }
-    Write-StagingRecord -Run $Run -Crc32Checked $checkCrc32 -PaddingMessages $uploadRecords.PaddingMessages
+    Write-StagingRecord -Run $Run -Crc32Checked $checkCrc32 -PaddingMessages $uploadRecords.PaddingMessages -LimitText $uploadRecords.LimitText
 }
 
 function Write-StagingRecord {
     # The run log's lines on staging: how many files were staged how, what
-    # was checked, each file cut, padded or not staged with its reason, and
-    # what is to be known of another, once for all the files it is said of.
+    # was checked, the sign of a time limit, each part read by staging and each
+    # file not staged with its reason, and what is to be known of another, once for all the files it is said of.
     # Each file not read also goes to not-read.csv.
-    param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages)
+    param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages, [string]$LimitText)
     $counts = @($Run.FilesToRead | Group-Object { $_.How } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
     if ($counts.Count -eq 0) { $counts = @('no file') }
     Write-RunLogField 'Staged' ($counts -join "`n")
@@ -1037,6 +1198,7 @@ function Write-StagingRecord {
     if ($null -ne $PaddingMessages -and $PaddingMessages.Count -gt 0) {
         Write-RunLogField 'Padded' ('{0} ranges of uploads the collector logged as not copied whole' -f (Format-Count $PaddingMessages.Count))
     }
+    if ($LimitText -ne '') { Write-RunLogField 'Time limit' $LimitText }
     $problems = @($Run.CollectorRecordProblems)
     if ($problems.Count -gt 0) {
         $shown = @($problems | Select-Object -First $CollectorRecordProblemsShown)
@@ -1051,7 +1213,7 @@ function Write-StagingRecord {
             if ($file.How -eq 'not staged') { Write-RunLogField 'Not staged' ("{0}`n{1}" -f $file.InputPath, $file.Reason) }
         } elseif ($file.Decision.Cut) {
             Write-RunLogField 'Cut' ("{0}`n{1}" -f $file.InputPath, $file.Reason)
-        } elseif ($file.Decision.Padded) {
+        } elseif (Test-PartRead -Decision $file.Decision) {
             Write-RunLogField 'Part read' ("{0}`n{1}" -f $file.InputPath, $file.Reason)
         } elseif ($null -ne $file.Reason) {
             if (-not $notKnown.Contains($file.Reason)) { $notKnown[$file.Reason] = @() }
