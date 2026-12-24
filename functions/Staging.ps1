@@ -34,11 +34,10 @@
 #   (inferred). A cut upload with an index: stored as long as recorded, the
 #   ranges after the cut placed at its stored end (run, 0.77.6 on Linux over
 #   disk images with a time limit; the knowledge base at 6ec82b13).
-# - The last file copied before a collection was ended can end in zeros the
-#   file does not have, up to 1 MiB of them, whether or not its lengths agree
-#   (there: 1 of 12,448 files of full length, 5 of 10 cut ones with an index;
-#   for a live host not known). No line of log.json says that a limit ended a
-#   collection.
+# - A copy that a time limit ended can end in up to 1 MiB of zeros the file
+#   does not have (there: 5 of 10 cut files with an index; for a live host not
+#   known). 1 of 12,448 files of full length did too, every length agreeing:
+#   that one is not looked for (ADR 0002).
 
 $PaddingLogPhrase = 'Unable to fully copy range'
 $RangeIndexSuffix = '.idx'
@@ -46,16 +45,6 @@ $RangeIndexSuffix = '.idx'
 # ended can end in, and a plain copy recorded as stored in no more than this
 # can be whole (the knowledge base at 6ec82b13, inferred).
 $CollectorCopyBytes = 1048576
-# The sign that a time limit ended a collection: collection_context.json's
-# execution_duration, in nanoseconds, no further than this under a whole
-# second. In all of 29 collections a limit ended it lay 0 to 11.5 ms under; one
-# that ran to its end lies there by chance, about 1 in 50. A finding of
-# noctuary's own, not reviewed by the Librarian yet (0.77.6 on Linux, over disk
-# images; not known for a live host).
-$LimitSignNanoseconds = 20000000
-# With that sign, the last file copied is a part read where its stored bytes end
-# in at least this many zeros.
-$ZerosAtEndLeastBytes = 4096
 
 function ConvertFrom-StoredName {
     # A stored name with each part unescaped, '/' between parts: a run of
@@ -97,12 +86,9 @@ function ConvertFrom-UploadRecordText {
     # uploads.json's rows by the upload they name: Rows, a dictionary (case
     # kept) from the name ConvertFrom-StoredName gives to an array of
     # @{ HostPath; FileSize; StoredSize }, an index's own rows left out;
-    # LastName, the name of the last row, the last file copied, $null where
-    # that line could not be read; and Problems, one line for each line that
-    # could not be read. Pure.
+    # and Problems, one line for each line that could not be read. Pure.
     param([string]$Text)
     $rows = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
-    $lastName = $null
     $problems = @()
     $lineNumber = 0
     foreach ($line in $Text.Split("`n")) {
@@ -120,30 +106,11 @@ function ConvertFrom-UploadRecordText {
             }
             $name = @(Get-JsonField $record '_Components') -join '/'
             if ($rows.ContainsKey($name)) { $rows[$name] = @($rows[$name]) + $row } else { $rows[$name] = @($row) }
-            $lastName = $name
         } catch {
-            $lastName = $null
             $problems += ('uploads.json line {0} could not be read: {1}' -f $lineNumber, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
-    return @{ Rows = $rows; LastName = $lastName; Problems = $problems }
-}
-
-function ConvertFrom-CollectionContextText {
-    # How long a collection ran, in nanoseconds, from collection_context.json's
-    # text. Throws, saying why, where it gives none. Pure.
-    param([string]$Text)
-    $runTime = Get-JsonField (ConvertFrom-Json -InputObject $Text) 'execution_duration'
-    if (($runTime -isnot [int] -and $runTime -isnot [long]) -or $runTime -le 0) { throw ('its execution_duration ''{0}'' is not known' -f $runTime) }
-    return [long]$runTime
-}
-
-function Test-EndedByLimit {
-    # Whether a run time shows the sign that a time limit ended the collection
-    # ($LimitSignNanoseconds). Pure.
-    param([long]$RunTimeNanoseconds)
-    $second = [long]1000000000
-    return (($second - $RunTimeNanoseconds % $second) % $second -le $LimitSignNanoseconds)
+    return @{ Rows = $rows; Problems = $problems }
 }
 
 function Select-PaddingLogMessage {
@@ -564,11 +531,11 @@ function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
     # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
-    # Log; Context; KindsNotRead }: the main files' records by role, in the order of -Roles
+    # Log; KindsNotRead }: the main files' records by role, in the order of -Roles
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
-    # file beside them; the listing rows of the collector's uploads.json,
-    # log.json and collection_context.json. -CollectionRoot: the folder of the input an extracted
+    # file beside them; the listing rows of the collector's uploads.json
+    # and log.json. -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
     # are taken from there. -EventLogFiles: in a collection, the event logs
     # are those Test-EventLogToRead takes by it, and where it leaves one out,
@@ -675,7 +642,6 @@ function Select-FileToRead {
         KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others -HivesRead $hivesRead)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
-        Context = $collectorFiles[$VelociraptorCollectionRoot[0]['CollectionContext']]
     }
 }
 
@@ -688,7 +654,7 @@ function Invoke-FileChoice {
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
         -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] })
     $Run.FilesToRead = $chosen.Files
-    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Context = $chosen.Context }
+    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
     $Run.LogsWithNoHive = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
@@ -855,35 +821,6 @@ function Open-StoredFile {
             [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read) }
 }
 
-function Test-EndInZeros {
-    # Whether a file, as the input stores it, ends in at least
-    # $ZerosAtEndLeastBytes zeros. A zip's entry is read to there. Throws where
-    # it ends before its listed length. -File: its record (New-FileToRead).
-    param([hashtable]$Source, [hashtable]$File)
-    if ($File.Length -lt $ZerosAtEndLeastBytes) { return $false }
-    $stored = (Open-StoredFile -Source $Source -InputPath $File.InputPath -Beside $File.Beside).Stream
-    try {
-        $bytesBefore = $File.Length - $ZerosAtEndLeastBytes
-        if ($stored.CanSeek) { $stored.Position = $bytesBefore; $bytesBefore = [long]0 }
-        $piece = New-Object byte[] $CopyPieceBytes
-        while ($bytesBefore -gt 0) {
-            $read = $stored.Read($piece, 0, [int][Math]::Min([long]$piece.Length, $bytesBefore))
-            if ($read -le 0) { throw 'it ended before its listed length' }
-            $bytesBefore -= $read
-        }
-        $end = New-Object byte[] $ZerosAtEndLeastBytes
-        $filled = 0
-        while ($filled -lt $end.Length) {
-            $read = $stored.Read($end, $filled, $end.Length - $filled)
-            if ($read -le 0) { throw 'it ended before its listed length' }
-            $filled += $read
-        }
-    } finally {
-        $stored.Dispose()
-    }
-    return ((Get-UsedLength -Block $end) -eq 0)
-}
-
 function Copy-InputFile {
     # Copies one file of the input to -Target, laid out where -Ranges gives
     # its ranges, and throws where what was read is not the file as listed:
@@ -924,20 +861,16 @@ function Read-InputText {
 }
 
 function Read-UploadRecord {
-    # What the collector recorded of its uploads: @{ Rows; LastName;
-    # PaddingMessages; EndedByLimit; LimitText; Problems }, from uploads.json,
-    # log.json and collection_context.json (their listing rows, $null where the
-    # input is no collection). One of the first two that cannot be read is a
-    # problem named, and what it records is not known. EndedByLimit: whether the
-    # run time shows the sign of a time limit, $false too where it is not known;
-    # LimitText says which in run.log, $null where the input is no collection.
+    # What the collector recorded of its uploads: @{ Rows; PaddingMessages;
+    # Problems }, from uploads.json and log.json (their listing rows, $null
+    # where the input is no collection). One of the two that cannot be read is
+    # a problem named, and what it records is not known.
     param([hashtable]$Source, [hashtable]$CollectorRecords)
-    $records = @{ Rows = @{}; LastName = $null; PaddingMessages = @(); EndedByLimit = $false; LimitText = $null; Problems = @() }
+    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @() }
     if ($null -ne $CollectorRecords.Uploads) {
         try {
             $uploads = ConvertFrom-UploadRecordText -Text (Read-InputText -Source $Source -File $CollectorRecords.Uploads)
             $records.Rows = $uploads.Rows
-            $records.LastName = $uploads.LastName
             $records.Problems += $uploads.Problems
         } catch {
             $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, (Get-EvidenceErrorMessage $_.Exception))
@@ -950,32 +883,13 @@ function Read-UploadRecord {
             $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Log.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
-    if ($null -ne $CollectorRecords['Context']) {
-        try {
-            $runTime = ConvertFrom-CollectionContextText -Text (Read-InputText -Source $Source -File $CollectorRecords['Context'])
-            $records.EndedByLimit = Test-EndedByLimit -RunTimeNanoseconds $runTime
-            $milliseconds = Format-Count ([long][Math]::Floor($runTime / 1000000))
-            if ($records.EndedByLimit) {
-                $records.LimitText = "the collection seems to have been ended by one:`nit ran {0} ms, just under a whole second" -f $milliseconds
-            } else {
-                $records.LimitText = 'no sign that one ended the collection: it ran {0} ms' -f $milliseconds
-            }
-        } catch {
-            $records.LimitText = "whether one ended the collection is not known:`n{0}: {1}" -f $CollectorRecords['Context'].Path, (Get-EvidenceErrorMessage $_.Exception)
-        }
-    } elseif ($null -ne $CollectorRecords.Uploads) {
-        $records.LimitText = "whether one ended the collection is not known:`nit holds no {0}" -f $VelociraptorCollectionRoot[0]['CollectionContext']
-    }
     return $records
 }
 
 function Get-FileDecision {
     # What is done with one file to read, in Get-UploadDecision's form. A
     # loose file has no record to judge it by: read as stored, or, with an
-    # index beside it, not staged. The last file copied by a collection that
-    # shows the sign of a time limit is a part read where its lengths make it
-    # whole and it ends in zeros: they may not be its own ($LimitSignNanoseconds,
-    # ADR 0002).
+    # index beside it, not staged.
     param([hashtable]$Source, [hashtable]$File, [hashtable]$UploadRecords)
     $ranges = $null
     if ($null -ne $File.Index) {
@@ -994,21 +908,6 @@ function Get-FileDecision {
     $paddingLogged = Test-PaddingLogged -Messages $UploadRecords.PaddingMessages -StoredName $File.StoredName
     $decision = Get-UploadDecision -StoredLength $File.Length -Records $rows -Ranges $ranges -PaddingLogged $paddingLogged
     $decision['Ranges'] = $ranges
-    $lastOfEnded = $UploadRecords['EndedByLimit'] -and -not $File.Beside -and $null -ne $name -and
-        [string]::Equals($name, $UploadRecords['LastName'], [StringComparison]::Ordinal)
-    if ($lastOfEnded -and $decision.Action -ne 'not staged' -and -not (Test-PartRead -Decision $decision)) {
-        try {
-            if (Test-EndInZeros -Source $Source -File $File) {
-                $decision.WholeNotKnown = $true
-                $reasons = @($decision.Reason | Where-Object { $null -ne $_ })
-                $reasons += 'the collection seems to have been ended while this file was copied: the zeros at its end may not be its own'
-                $decision.Reason = $reasons -join '; '
-            }
-        } catch {
-            $decision.Action = 'not staged'
-            $decision.Reason = Get-ErrorMessage $_.Exception
-        }
-    }
     return $decision
 }
 
@@ -1220,15 +1119,15 @@ function Invoke-Staging {
     } finally {
         Close-InputSource -Source $source
     }
-    Write-StagingRecord -Run $Run -Crc32Checked $checkCrc32 -PaddingMessages $uploadRecords.PaddingMessages -LimitText $uploadRecords.LimitText
+    Write-StagingRecord -Run $Run -Crc32Checked $checkCrc32 -PaddingMessages $uploadRecords.PaddingMessages
 }
 
 function Write-StagingRecord {
     # The run log's lines on staging: how many files were staged how, what
-    # was checked, the sign of a time limit, each part read by staging and each
+    # was checked, each part read by staging and each
     # file not staged with its reason, and what is to be known of another, once for all the files it is said of.
     # Each file not read also goes to not-read.csv.
-    param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages, [string]$LimitText)
+    param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages)
     $counts = @($Run.FilesToRead | Group-Object { $_.How } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
     if ($counts.Count -eq 0) { $counts = @('no file') }
     Write-RunLogField 'Staged' ($counts -join "`n")
@@ -1239,7 +1138,6 @@ function Write-StagingRecord {
     if ($null -ne $PaddingMessages -and $PaddingMessages.Count -gt 0) {
         Write-RunLogField 'Padded' ('{0} ranges of uploads the collector logged as not copied whole' -f (Format-Count $PaddingMessages.Count))
     }
-    if ($LimitText -ne '') { Write-RunLogField 'Time limit' $LimitText }
     $problems = @($Run.CollectorRecordProblems)
     if ($problems.Count -gt 0) {
         $shown = @($problems | Select-Object -First $CollectorRecordProblemsShown)

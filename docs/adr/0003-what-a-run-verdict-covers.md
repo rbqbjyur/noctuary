@@ -118,11 +118,9 @@ cannot be filled says so. The rule itself is unchanged.
     2026-12-24, ADR 0009); and where a cut file is read, since the
     collection holds only a part of it: a part read too, named in
     Warnings (added 2026-12-20, ADR 0002); so is a file with zeros where
-    the collector could not read a range of it, one whose lengths leave open
-    whether it is whole, and the last file of a collection that seems to
-    have been ended by its time limit, where it ends in zeros (added
-    2026-12-24, ADR 0002).
-    Dirty hives, such SRUM databases, cut files and these three
+    the collector could not read a range of it, and one whose lengths leave
+    open whether it is whole (added 2026-12-24, ADR 0002).
+    Dirty hives, such SRUM databases, cut files and these two
     are the only things a collection lacks that are graded, and a cut file
     whose records do not reconcile fails as any other file does. (Amended
     2026-12-16, ADR 0009: a file the tool reported damaged, and read in part
