@@ -119,8 +119,8 @@ function New-Row {
         Placement        = ''           # string: '' with no date window, else Inside or KeptOnMargin
         # By 2-cross-references:
         CrossReferences  = $NoObjects   # object[] of @{ Record; RecordKind; Via; Brings }: the records of other actions it
-                                        # takes values from; Via string, Brings string[]; of a process's exit or start Label
-                                        # string and Time (Get-RecordTime's form) too
+                                        # takes values from; Via string, Brings string[]; of one that brings its time, a process's
+                                        # exit or start among them, Label string and Time (Get-RecordTime's form) too
         TaskChangeNotTold = $false      # bool: a change of the row's task may have come before it, which was the last not told; read
                                         # of a task's run alone
         # By 2-host:

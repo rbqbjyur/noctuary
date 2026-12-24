@@ -731,7 +731,7 @@ $TableShapes = @{
     ProgramFields = @{
         Form   = 'clause rows'
         Fields = @{
-            RecordKind = 'string'; Field = 'string'; Holds = 'one of: path, name, text'; Shows = 'one of: match, unknown'; Where = 'clauses'
+            RecordKind = 'string'; Field = 'string'; Holds = 'one of: path, name, text, path and host'; Shows = 'one of: match, unknown'; Where = 'clauses'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -2053,7 +2053,7 @@ $StepStampSeconds = 1
 # at which: each goes to the nearest of Actions its join rules tie it to, and to
 # neither of two equally near. One that goes to none shows the action Otherwise.
 #   A BAM value is at a program's start or at its exit (the knowledge base at
-#   16129dc3, inferred).
+#   e3cb202b, inferred).
 $EitherActionRecords = @(
     @{ RecordKind = 'BAM value'; Actions = @('process created', 'process exited'); Otherwise = 'program running'; Grade = 'inferred'
        RestsOn = 'the record that shows the action' }
@@ -3182,6 +3182,11 @@ $PatternTimeLimit = 10000
 $PatternTimeOutsAllowed = 5
 
 # Stage 3: 3-indicators/match
+# What stands after a program's name in a field of $ProgramFields that holds a
+# path and host: the computer's name, in brackets.
+$HostAfterProgram = ' \([^\\()]+\)\z'
+# A text that ends in a character no file name can hold.
+$NotInFileName = '[<>:"/|?*\x00-\x1F]\z'
 # A field in the words of a caveat; one not here is given by its name.
 $FieldWords = @(
     @{ Field = 'CommandLine'; Words = 'command line' }

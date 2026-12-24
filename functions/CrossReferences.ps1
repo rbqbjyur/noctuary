@@ -8,7 +8,8 @@ function Get-CrossReference {
     # One cross-reference's entry for each row, $null where it has none: the
     # record of another action, -Reference's RightKind, that the row's first
     # record of its LeftKind leads to. The record stays no record of the row;
-    # the row takes the fields Brings names, and cites it. Paired by
+    # the row takes the fields Brings names, and cites it; a time is no field
+    # of the record, so it is given as an exit's is, under Via. Paired by
     # Find-PairedRecord, in one call for all rows: what ties nothing there,
     # and a pair whose order cannot be told, give no entry. Records outside
     # the date window count. -NotSettled, a List where given, takes each
@@ -43,6 +44,10 @@ function Get-CrossReference {
         $entries[$seedRows[$i]] = @{
             Record = $partners[0]; RecordKind = $Reference['RightKind']
             Via = $Reference['Via']; Brings = [string[]]$Reference['Brings']
+        }
+        if ($Reference['Brings'] -ccontains 'TimeCreated' -and $null -ne $partners[0]['Time']) {
+            $entries[$seedRows[$i]]['Label'] = $Reference['Via'].Substring(0, 1).ToUpperInvariant() + $Reference['Via'].Substring(1)
+            $entries[$seedRows[$i]]['Time'] = Get-RecordTime -Record $partners[0] -RecordKind $Reference['RightKind'] -Field 'TimeCreated' -UtcFields $HostClock['UtcFields']
         }
     }
     return ,$entries
