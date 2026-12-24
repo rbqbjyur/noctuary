@@ -597,7 +597,9 @@ searching, not reading, so it takes no time on row heights or colour
       determined" token or a time of unknown zone in those columns
       stays text. The overview's Count is a number. Every other cell
       is text, and no cell is a formula or a link, bar the name of a
-      long value's file in Details, a link to it (amended 2026-12-23).
+      long value's file in Details, a link to it (amended 2026-12-23),
+      relative to the run folder, so that it holds as long as the
+      workbook and `values\` stay in one folder (added 2026-12-24).
     - Rows: on the Overview, Timeline and Accounts sheets, a row is as
       high as its Details' lines, wrapped at the column's width, up to
       four lines, its height written in the file; the full value is in

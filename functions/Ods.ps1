@@ -130,6 +130,7 @@ $OdsNamespaces = -join @(
     ' xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0"'
     ' xmlns:meta="urn:oasis:names:tc:opendocument:xmlns:meta:1.0"'
     ' xmlns:dc="http://purl.org/dc/elements/1.1/"'
+    ' xmlns:xlink="http://www.w3.org/1999/xlink"'
     ' xmlns:ooo="http://openoffice.org/2004/office"'
     ' office:version="1.3"'
 )
@@ -159,7 +160,8 @@ function Add-OdsSheet {
 function New-OdsRowText {
     # The compiled helper OdsRowText for a sheet's columns, rows of
     # $OdsColumnForms: its Of gives a row's cells, as the CSV holds them, as one
-    # table:table-row on one line. Not -Styled: a cell has no style but a
+    # table:table-row on one line, the name of each long value's file a link to
+    # it. Not -Styled: a cell has no style but a
     # time's, and every row is one line high.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes an object in memory; changes nothing outside it.')]
