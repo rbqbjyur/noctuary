@@ -141,11 +141,9 @@ time on provenance alone.
   tool, says "its files are not read, at the analyst's request", and
   gives their count and the first one's path; `not-read.csv` lists them
   all (amended 2026-12-23: it said that the Warnings section and the
-  console name every file). 2.0.0 finds the tools, and stops for a
-  missing one, after the intake check and before anything is extracted,
-  so where the check hashes a zip, a missing tool shows only after that;
-  finding them before the hash is for a later release (added
-  2026-12-23).
+  console name every file). An input that holds no file the release
+  reads stops there too. 2.0.0 did both only after the intake check
+  (amended 2026-12-24).
 - **The output's form.** Each tool output's form is checked against the
   form tested: a CSV's header exactly, a JSON record's keys each one of
   those tested (some tools leave out an empty key). JSON is judged line

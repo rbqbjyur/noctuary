@@ -322,7 +322,8 @@ file; the ODS form does so for the timeline alone. The Tactics colour is that of
   seen.
 - **A log cut short** by the collector is reported where the collector recorded
   the file's size or the log itself shows it. Where neither does, a cut can go
-  unseen.
+  unseen. Where a time limit seems to have ended the collection, a last file
+  that ends in zeros is reported too: they may not be its own.
 - **No match does not mean clean.** noctuary gives the host no verdict. Logs
   that were not enabled, had rolled over or were not collected leave no rows.
   The overview gives one time span for each folder of logs, and names those that

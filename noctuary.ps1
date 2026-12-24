@@ -17,14 +17,14 @@
     and on what), lists the input, recognising a Velociraptor
     Windows.Triage.Targets collection (zipped, split over zip parts, or
     extracted) or else reading it by the loose fallback, writes
-    not-read.csv, checks a zip, or a split zip's parts read in order as one,
-    against the SHA-256 in its collector's log (the zip's name with .log for
-    .zip, in its folder), chooses the files it reads (event logs; the
-    SYSTEM, SOFTWARE and SECURITY hives and each user's NTUSER.DAT and
-    UsrClass.dat, with their transaction logs; Amcache.hve with its
-    transaction logs and databases; Prefetch files; RecentFileCache.bcf;
-    SRUDB.dat with the files beside it), finds the tools those need and
-    records them, stages the files, and ends with an exit code.
+    not-read.csv, chooses the files it reads (event logs; the SYSTEM,
+    SOFTWARE and SECURITY hives and each user's NTUSER.DAT and UsrClass.dat,
+    with their transaction logs; Amcache.hve with its transaction logs and
+    databases; Prefetch files; RecentFileCache.bcf; SRUDB.dat with the files
+    beside it), finds the tools those need and records them, checks a zip,
+    or a split zip's parts read in order as one, against the SHA-256 in its
+    collector's log (the zip's name with .log for .zip, in its folder),
+    stages the files, and ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
     analysed: the steps after the check do not run, and the run ends FAIL.
@@ -1505,10 +1505,12 @@ $HiveBatchEntries = @(
 # data was zeroed came out empty with no line (inferred, a run).
 # Data after the length in the header (one of ten collections had it, run),
 # which can itself be wrong: where the bytes RECmd counted are not that
-# length, it says so too (Hive length ..., run on a cut hive), which is not
-# here. The two lines without that one show that the lengths agree, not that
-# every bin was read (inferred). It checks that only with --recover true
-# (Get-HiveArgument).
+# length, it says so too ('bytes read not the length'), of a cut hive as of
+# one with empty pages after its last bin, which RECmd steps over and counts.
+# So that line is a problem unless the hive's own bins show the second
+# (Get-HiveLengthProblem). The two lines without that one show that the
+# lengths agree, not that every bin was read (inferred). It checks that only
+# with --recover true (Get-HiveArgument).
 # "Transaction logs applied" does not say that an entry was applied, and no
 # line says that a log is missing (the knowledge base at c8e0cc4f, inferred):
 # what the logs themselves show of that is Get-HiveLogPart's.
@@ -1519,7 +1521,8 @@ $HiveConsoleLines = @(
     @{ Shows = 'one log'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: (applied [0-9,]+ |its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
     @{ Shows = 'log with no entries'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: no log entries to apply$'; Reading = $null; Caveat = $null }
     @{ Shows = 'log not after the last'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: its entries are not after the last one applied$'; Reading = $null; Caveat = $null }
-    @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset 0x(?<stop>[0-9A-F]+)!!! |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'bytes read not the length'; Pattern = '^Hive length \(0x[0-9A-F]+\) does not equal bytes read \(0x(?<read>[0-9A-F]+)\)!! '; Reading = $null; Caveat = $null }
     @{ Shows = 'not processed'; Pattern = '^[0-9,]+ hive\(s\) could not be processed'; Reading = $null; Caveat = $null }
     @{ Shows = 'an error'; Pattern = '^There was an error processing |^Could not access '; Reading = $null; Caveat = $null }
     @{ Shows = 'in use'; Pattern = ' is in use\. Rerouting'; Reading = $null; Caveat = $null }
@@ -3486,7 +3489,7 @@ $GapStatements = @(
     @{ Items = @('idx-rebuild-rule', 'vr-sparse-which-files'); Met = @()
        Statement = 'A file rebuilt from the collector''s index may lack data that the live host had not yet written to its volume.' }
     @{ Items = @('sparse-padding-line', 'vr-padded-range', 'vr-stored-vs-listed-size'); Met = @('a padded file')
-       Statement = 'A file stored by ranges of which the collector could not read one is not read and fails Processing, though part of it may be sound: the collection still holds it. One stored whole is read, with zeros in that range.' }
+       Statement = 'A file stored by ranges of which the collector could not read one is not read and fails Processing, though part of it may be sound: the collection still holds it. One with no index is read, and can hold zeros in that range.' }
     @{ Items = @('evtx-resized-log-gap'); Met = @('an event log not passed')
        Statement = 'An event log whose maximum size was changed after it filled may fail Processing with nothing lost.' }
     # Not shown: a run claims a clearing only from a record of it, and no step keeps where a log's numbers start.
@@ -3892,8 +3895,8 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null } # the listing rows of the collector's uploads.json and log.json
-        CollectorRecordProblems = @() # each line, or file, of those two that could not be read
+        CollectorRecords = @{ Uploads = $null; Log = $null; Context = $null } # the listing rows of the collector's uploads.json, log.json and collection_context.json
+        CollectorRecordProblems = @() # each line, or file, of the first two that could not be read
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
         WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
         WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
@@ -4806,6 +4809,13 @@ function Get-ProcessingFailureRow {
     }
 }
 
+function Test-PartRead {
+    # Whether a file read is a part read by its lengths, or by the end of its
+    # collection: Processing WARN. -Decision: Get-UploadDecision's form. Pure.
+    param([hashtable]$Decision)
+    return ($Decision['Cut'] -or $Decision['Padded'] -or $Decision['WholeNotKnown'])
+}
+
 function Get-StageWarning {
     # Stage 1's entries of $Run.Warnings, from what the steps kept in $Run,
     # as far as the run got (ADR 0002, 0003, 0009): why each check is no PASS,
@@ -4831,7 +4841,10 @@ function Get-StageWarning {
     }
     if (-not $ProcessingGrade.Judged) { ConvertTo-WarningEntry -Item 'FAIL: processing' -Value $ProcessingGrade.Detail }
     Group-FileReason -NamedIn 'run.log' -Rows @(Get-ProcessingFailureRow -Run $Run)
-    foreach ($toolName in $Run.ToolsGoneWithout) {
+    # After a mismatch no file is read, whatever tools there are.
+    $toolsGoneWithout = @()
+    if ($null -eq $Run.LaterStepsNotRunCause) { $toolsGoneWithout = @($Run.ToolsGoneWithout) }
+    foreach ($toolName in $toolsGoneWithout) {
         # A side file is not counted, as in the result block. The files no
         # tool is left for are told by their tools, not by How, which is not
         # set yet in a run that stopped before staging.
@@ -4867,7 +4880,7 @@ function Get-StageWarning {
             foreach ($note in $outcome.Notes) { @{ Item = 'note, {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $note } }
         }
         foreach ($file in $Run.FilesToRead) {
-            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or $file.Decision.Cut -or $file.Decision.Padded) { continue }
+            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or (Test-PartRead -Decision $file.Decision)) { continue }
             @{ Item = 'read, {0}' -f $file.Role; File = $file; Path = $file.InputPath; Reason = $file.Reason }
         }
     )
@@ -5421,13 +5434,14 @@ try {
         Write-NotReadFile -Path $Run.NotReadPath -Rows $Run.Intake.NotRead
         Write-IntakeRecord -Intake $Run.Intake -IndexLimit $Run.IndexLimit
     }
+    # Before the tools: only a tool that reads a file of the input is needed.
+    Invoke-RunStep 'choosing the files to read' { Invoke-FileChoice -Run $Run }
+    # Before the input is checked: hashing a large zip takes minutes, and a
+    # missing tool stops the run, or is asked about, before them (ADR 0009).
+    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     # On a mismatch no step below runs but the grading and the last
     # (Invoke-RunStep), and the run ends FAIL.
     Invoke-RunStep 'checking the input' { Invoke-IntakeCheck -Run $Run }
-    # Before the tools: a missing one stops the run before anything is
-    # extracted, and only a tool that reads a file of the input is needed.
-    Invoke-RunStep 'choosing the files to read' { Invoke-FileChoice -Run $Run }
-    Invoke-RunStep 'finding the tools' { Find-RunTool -Run $Run -Files $Run.FilesToRead }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
     # After the hives, whose reading gives the caches its rows are held against.

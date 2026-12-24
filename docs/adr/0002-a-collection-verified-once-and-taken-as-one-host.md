@@ -191,7 +191,9 @@ inside it, as the analyst's own retrieval.
   `c2d47083`), so none of those shows the cut. The size compared is the
   one recorded for the copy, never a size the host's file reached
   later. Such a file is read and never reported as whole: Warnings
-  names it as stored shorter than the file, with both lengths, and
+  names it as stored shorter than the file, with both lengths, says that
+  the rest was not read and that up to 1 MiB before it may be zeros not
+  the file's (below; added 2026-12-24), and
   processing gives WARN (ADR 0003) (added 2026-12-20; amended
   2026-12-21: the sign was read as showing that the collector was
   stopped, and only with no index beside the file, and a cut file was
@@ -245,14 +247,45 @@ inside it, as the analyst's own retrieval.
   missing. Where the stored length matches the recorded size but both
   end before the index's ranges do, the file is a cut file, whether or
   not that line was logged: it is laid out as far as its bytes go, zeros
-  after them, and read (added 2026-12-21). A file with no index beside it
-  can hold such zeros too. It shows by that log line, or by more bytes
-  stored than the collector recorded as stored where it recorded fewer than
-  the file had. Nothing is laid out, so no place is wrong: it is read as
-  stored, named in Warnings, and processing gives WARN (ADR 0003). The
-  zeros can stand anywhere in it, so the records of such an event log are
-  counted as a whole log's, not as a cut file's (the knowledge base,
-  inferred, at `c8e0cc4f`; none was seen) (added 2026-12-24). A whole file
+  after them, and read (added 2026-12-21).
+- A file with no index beside it can hold such zeros too. Nothing is laid
+  out, so no place is wrong: each is read as stored. What its lengths
+  leave open is named in Warnings, and processing gives WARN (ADR 0003).
+  The zeros are told by the lengths, not by the log line, which the
+  collector writes for a cut file as well (the knowledge base, at
+  `6ec82b13`: cut files, run; the rest inferred, none seen):
+  - as long as the file was, with fewer bytes recorded as stored: zeros
+    stand for a range that could not be read whole. With 1 MiB or less
+    recorded it may be whole instead: a plain copy records its last read
+    alone;
+  - longer than the file was, with fewer bytes recorded than stored: the
+    file grew and its copy was cut or read short, so whether it is whole
+    is not known;
+  - the log line with lengths that show no zeros, or with no lengths
+    recorded: whether it is whole is not known.
+
+  The zeros can stand anywhere in it, so the records of such an event log
+  are counted as a whole log's, not as a cut file's (added 2026-12-24;
+  amended the same day: the log line alone was taken to show zeros, and a
+  file that grew was graded only where fewer bytes were recorded than it
+  had).
+- The last file copied before a collection was ended can end in up to
+  1 MiB of zeros that are not its own, with every length agreeing: 1 of
+  12,448 files of full length, and 5 of the 10 cut files with an index, in
+  collections over disk images. For a live host it is not known (the
+  knowledge base, run, at `6ec82b13`). No record says that a time limit
+  ended a collection. The analyser takes one sign of it: the run time in
+  `collection_context.json` lies no more than 20 ms under a whole second.
+  It lay 0 to 11.5 ms under in each of 29 collections a limit ended; one
+  that ran to its end falls there by chance, about 1 in 50 (a finding of
+  this project's, not yet reviewed for the knowledge base; collections
+  over disk images, none of a live host). Where a collection shows it, the
+  last file in the collector's records, if its lengths make it whole and
+  its stored bytes end in 4,096 zeros or more, is read, named in Warnings,
+  and processing gives WARN. A whole file whose own end is zeros is named
+  too: the two cannot be told apart. A run time that is missing or cannot
+  be read shows no sign, and the run log says so (added 2026-12-24).
+- A whole file
   laid out with a range of no data before data, and not only at its end, is
   read, and Warnings says so with no grade: each rebuilt file that was
   compared with the host's own lacked only its end (added 2026-12-24).

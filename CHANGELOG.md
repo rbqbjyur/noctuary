@@ -65,6 +65,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   long value's file is a link to it.
 
 ### Changed
+- A missing tool is told, and in a prompted run asked about, before a zip is
+  hashed for the intake check, no longer after it. An input that holds no file
+  noctuary reads stops the run before the hash too, so that such a zip is
+  STOPPED (exit code 3) without being checked against its reference hash.
 - `-O` alone is no longer enough for `-OutputPath`, since `-Ods` begins with it
   too.
 - noctuary is several files in one folder. `noctuary.ps1` is still the one to
@@ -257,7 +261,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   longer keeps a loose System log from being taken as the host's own.
 - A file the collector could not read a range of, and stored whole with zeros
   there, is Processing WARN, and named in the Warnings and as `Part read` in
-  `run.log`. 2.0.0 read it and could give PASS.
+  `run.log`. So is a file that grew while it was copied and whose copy was cut or
+  read short. 2.0.0 read both and could give PASS.
+- The last file copied is Processing WARN too where the collection seems to have
+  been ended by its time limit and the file ends in 4,096 zeros or more: the zeros
+  may not be its own, though every recorded length agrees. The sign is a run time
+  just under a whole second, which `run.log` gives as `Time limit`. 2.0.0 could
+  give PASS for an event log that had lost records this way. A whole file whose
+  own end is zeros is named too.
+- The line on a cut file says that the rest was not read, and that up to 1 MiB
+  before it may be zeros that are not the file's.
 - A file rebuilt from the collector's index with a gap inside it, not only at its
   end, is named in the Warnings and in `run.log`, with no grade.
 - A value made up only of characters that Windows' text comparison passes over,
@@ -271,6 +284,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Details gives the process ID of a permitted network connection (Security 5156)
   from Windows 11 25H2 too, whose records spell the field `ProcessId`. 2.0.0 left
   it out without a word.
+- A hive with empty pages after its last bin, and other data after them, no
+  longer makes Processing FAIL. RECmd counts such pages as read and says that the
+  bytes read are not the hive's length. That line is no failure where the hive is
+  not dirty, its bins follow one another up to the end its header gives, and
+  RECmd read each of them; anywhere else it still is, and the problem gives the
+  offsets.
 
 ## 2.0.0 - 2026-12-23
 
