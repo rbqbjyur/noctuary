@@ -51,8 +51,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   intruder can make the same values.
 - The row of a Windows Error Reporting report names the crash (Application Error
   1000) or the hang (Application Hang 1002) it is of, by the report's ID, and
-  gives its time in Details (`Application error`, `Application hang`). Not where
-  the values of the 1000 or the 1002 have no names, as on Windows 10 21H2.
+  gives its time in Details (`Application error`, `Application hang`). Where the
+  values of the 1000 or the 1002 have no names, the ID is taken from their text
+  and stands in the Details of the crash's or the hang's row.
 - Where an indicator matches only by a pattern that may have read across lines,
   the row says so in one caveat, with the titles. EvtxECmd writes line breaks in
   a script or a command line as a comma and a space, so a pattern meant for one
