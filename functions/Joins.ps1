@@ -37,7 +37,8 @@ function ConvertTo-ComparedValue {
 
 function Get-PairingKey {
     # What each record is looked up by: object[], a string for each of
-    # -Records, equal for two the rule's values and boot allow to tie; $null
+    # -Records, equal for two the rule's values and boot allow to tie, both of
+    # one installation of Windows, whatever the rule asks; $null
     # for one that ties nothing: a field left out, empty or repeated, a value
     # that names nothing or recurs (-NothingValues, as written and as numbers),
     # or, where the rule asks for one boot, no boot span. Pure.
@@ -65,6 +66,8 @@ function Get-PairingKey {
             if ($null -eq $compared) { continue }
         }
         if ($sameBoot) { $keys[$i] = '{0}|{1}' -f $record['BootSpan'], $compared } else { $keys[$i] = $compared }
+        # The line break sets it apart: no key of the current installation begins with one.
+        if ($record['Installation'] -ceq 'previous') { $keys[$i] = "`nprevious|" + $keys[$i] }
     }
     return ,$keys
 }
@@ -77,7 +80,7 @@ function Get-PairingPlace {
     $several = $HostClock['Several']
     for ($i = 0; $i -lt $Records.Count; $i++) {
         $record = $Records[$i]
-        if ($Field -cne 'TimeCreated') {
+        if ($Field -cne $record['TimeField']) {
             $places = Get-RecordPlace -Record $record -RecordKind $record['Kinds'][0] -Field $Field -HostClock $HostClock
             if ($null -ne $places) { $places = [long[]]$places }
             if ($null -ne $places -and $places.Count -gt 0) { $placesOfEach[$i] = $places }
@@ -748,8 +751,8 @@ function Get-EarliestPlace {
     $earliest = $Occurrence['OrderTicks']
     for ($i = 0; $i -lt $Occurrence['Records'].Count; $i++) {
         $field = $Occurrence['Traces'][$i]['TimeField']
-        if ($field -ceq '' -or $field -ceq 'TimeCreated') { continue }
         $record = $Occurrence['Records'][$i]
+        if ($field -ceq '' -or $field -ceq $record['TimeField']) { continue }
         foreach ($place in (Get-RecordPlace -Record $record -RecordKind $record['Kinds'][0] -Field $field -HostClock $HostClock)) {
             if ($place -lt $earliest) { $earliest = $place }
         }

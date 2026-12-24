@@ -3828,7 +3828,7 @@ function New-RunState {
         # Stage 2, an anchor a piece in the order the steps run. A step that has
         # not run leaves its fields as here.
         # Stage 2: 2-row-values/reading
-        Records       = @()         # the event records of a kind a run reads (New-EventRecord), each at its Id; a List[object] once made
+        Records       = @()         # the event records of a kind a run reads (New-KeptRecord), each at its Id; a List[object] once made
         RecordsByKind = $null       # each kind's name to its records in clock order, Dictionary[string, List[object]]
         NoKindRecords = 0           # how many records were of no kind, and are not in Records
         NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the

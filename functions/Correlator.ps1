@@ -10,8 +10,8 @@ function Find-ConditionGroup {
     # that key whose first and last lie within WithinSeconds on the host's
     # clock; runs that share a row are one group. A row's key is the one value
     # it holds of each of KeyFields in its RecordKind records, compared as
-    # written. A field left out, written empty, with a value that means none
-    # or with two values makes no key. A row is of Action where one of its
+    # written, and its installation of Windows. A field left out, written empty,
+    # with a value that means none or with two values makes no key. A row is of Action where one of its
     # kinds is it or a narrower one; one with no place on the clock is in no
     # group. A row's places are its Time's where OrderTicks is one of them
     # (several where the clock was set back over it), else OrderTicks alone. A
@@ -43,7 +43,7 @@ function Find-ConditionGroup {
     $byKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($row in $Rows) {
         if ($row['OrderTicks'] -eq -1 -or -not $meeting.Overlaps([string[]]$row['Actions'])) { continue }
-        $key = ''
+        $key = $row['Records'][0]['Installation'] + '|'
         foreach ($field in $Condition['KeyFields']) {
             $values = Get-RowValue -Row $row -RecordKind $Condition['RecordKind'] -Field $field
             $none = $values.Count -ne 1 -or $values[0]['Value'] -ceq ''
