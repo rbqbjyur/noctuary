@@ -157,3 +157,143 @@ function Invoke-SrumReading {
     }
     $Run.ToolRecords['SrumECmd'] = $records.ToArray()
 }
+
+# Change r2-srum: the account a program ran as, from SRUM's application
+# timeline, on a start whose own records do not say. The rule is the knowledge
+# base's (at e3cb202b, inferred; Windows 10 1709 to Windows 11).
+
+function Get-StartFileName {
+    # The file name of the program a Prefetch run is of, from its record's
+    # fields; '' where the file does not settle it. Prefetch keeps 29
+    # characters of a name, so one that long may be cut, and is taken from the
+    # path instead, where the file's hash proves that. Pure.
+    param([System.Collections.Generic.Dictionary[string, object]]$Fields)
+    $name = ''
+    $path = ''
+    $null = $Fields.TryGetValue('ExecutableName', [ref]$name)
+    if (-not $Fields.ContainsKey('NameAtLimit')) { return [string]$name }
+    if (-not $Fields.TryGetValue('FullPath', [ref]$path) -or $Fields['PathValidated'] -cne 'True') { return '' }
+    return $path.Substring($path.LastIndexOf('\') + 1)
+}
+
+function Get-SrumUseByProgram {
+    # The application timeline's rows of each program of -Names, any letter
+    # case: a Dictionary of its name to @{ Sid; Several; Uses }. Uses holds
+    # each row (New-ToolRecord) that names an account, in the table's order;
+    # Sid is the first one's, and Several says that another has another. A row
+    # names its program by its file name alone or, an app package's, in six
+    # parts, the third being the file's name; the services svchost.exe runs can
+    # follow it, each in square brackets. One with no SID is left out. Pure.
+    param([object[]]$Records, [System.Collections.Generic.HashSet[string]]$Names)
+    $useOf = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
+    # No call a row: a table holds twenty thousand.
+    foreach ($record in $Records) {
+        $values = $record['Values']
+        $name = $values['ExeInfo']
+        if ($name.IndexOf('!') -ge 0) {
+            $parts = $name.Split('!')
+            if ($parts.Length -eq 6) { $name = $parts[2] }
+        } elseif ($name.EndsWith(']', [StringComparison]::Ordinal)) {
+            $end = $name.IndexOf('.exe [', [StringComparison]::OrdinalIgnoreCase)
+            if ($end -gt 0) { $name = $name.Substring(0, $end + 4) }
+        }
+        if ($values['Sid'].Length -eq 0 -or -not $Names.Contains($name)) { continue }
+        if (-not $useOf.ContainsKey($name)) {
+            $useOf[$name] = @{ Sid = $values['Sid']; Several = $false; Uses = [System.Collections.Generic.List[object]]::new() }
+        }
+        $use = $useOf[$name]
+        $use['Uses'].Add($record)
+        if (-not [string]::Equals($use['Sid'], $values['Sid'], [StringComparison]::OrdinalIgnoreCase)) { $use['Several'] = $true }
+    }
+    return ,$useOf
+}
+
+function Find-SrumUseAt {
+    # The first of -Uses (Get-SrumUseByProgram) whose period, DurationMs before
+    # its EndTime to its EndTime, holds -Time; $null for none. A row whose end
+    # or duration cannot be read holds no time. Pure.
+    param($Uses, [DateTime]$Time)
+    foreach ($use in $Uses) {
+        $duration = [long]0
+        if ($null -eq $use['TimeUtc'] -or $use['TimeUtc'] -lt $Time) { continue }
+        if (-not [long]::TryParse($use['Values']['DurationMs'], [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$duration)) { continue }
+        if (($use['TimeUtc'] - $Time).TotalMilliseconds -le $duration) { return $use }
+    }
+    return $null
+}
+
+function Invoke-SrumAccount {
+    # The step 'taking accounts from SRUM': on each row of a process's start
+    # that no event or BAM value is part of, so that nothing says what account
+    # the program ran as, the SID SRUM's application timeline gives, as a
+    # cross-reference to the row of SRUM's it is from. Only where one row's
+    # period holds the start and every row of that program, in every database
+    # of the input, is of that one account: SRUM names a program by its file
+    # name alone, and the period by itself gave wrong accounts. So a database
+    # that did not pass ends the step: a row it lost could be another account's.
+    # It is never the account the row is put down to. What was given, and why
+    # not, is in the run log.
+    param([hashtable]$Run)
+    $databases = @($Run.FilesToRead | Where-Object { $_.Role -ceq 'SRUM database' })
+    if ($databases.Count -eq 0) { return }
+    $notPassed = @($databases | Where-Object {
+            $database = $_
+            @($Run.FileOutcomes | Where-Object { [object]::ReferenceEquals($_.File, $database) -and $_.Status -ceq 'PASS' }).Count -eq 0
+        })
+    if ($notPassed.Count -gt 0) {
+        Write-RunLogField 'SRUM accounts' (@("none taken: a row SrumECmd lost could be another account's",
+                ('databases not passed: {0} of {1}' -f (Format-Count $notPassed.Count), (Format-Count $databases.Count))) -join "`n")
+        return
+    }
+
+    $starts = [System.Collections.Generic.List[object]]::new() # each @{ Row; Name }
+    $names = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $counts = [ordered]@{
+        'given one, by its file name alone' = 0
+        'not given, its file name or its time in UTC not known' = 0
+        'not given, no row of it in SRUM names an account' = 0
+        'not given, its rows in SRUM are of several accounts' = 0
+        'not given, its rows in SRUM are of an OpenSSH connection''s own account' = 0
+        'not given, no row''s period holds the start' = 0
+    }
+    foreach ($row in $Run['Rows']) {
+        if ($row['Actions'] -cnotcontains 'process created') { continue }
+        $prefetchRun = $null
+        $isSaid = $false
+        foreach ($record in $row['Records']) {
+            if ($record['EventId'] -ge 0 -or $record['Kinds'] -ccontains 'BAM value') { $isSaid = $true }
+            elseif ($null -eq $prefetchRun -and $record['Kinds'] -ccontains 'Prefetch run') { $prefetchRun = $record }
+        }
+        if ($isSaid -or $null -eq $prefetchRun) { continue }
+        $name = Get-StartFileName -Fields $prefetchRun['Fields']
+        if ($name.Length -eq 0 -or $null -eq $row['Time'] -or -not $row['TimeKnownUtc']) { $name = '' } else { $null = $names.Add($name) }
+        $starts.Add(@{ Row = $row; Name = $name })
+    }
+
+    $useOf = Get-SrumUseByProgram -Records $Run.ToolRecords['SrumECmd'] -Names $names
+    foreach ($start in $starts) {
+        if ($start['Name'].Length -eq 0) { $counts['not given, its file name or its time in UTC not known']++; continue }
+        if (-not $useOf.ContainsKey($start['Name'])) { $counts['not given, no row of it in SRUM names an account']++; continue }
+        $program = $useOf[$start['Name']]
+        if ($program['Several']) { $counts['not given, its rows in SRUM are of several accounts']++; continue }
+        if ($program['Sid'].StartsWith($SrumUse['ConnectionSid'], [StringComparison]::OrdinalIgnoreCase)) {
+            $counts['not given, its rows in SRUM are of an OpenSSH connection''s own account']++
+            continue
+        }
+        $use = Find-SrumUseAt -Uses $program['Uses'] -Time $start['Row']['Time']
+        if ($null -eq $use) { $counts['not given, no row''s period holds the start']++; continue }
+        $fields = [System.Collections.Generic.Dictionary[string, object]]::new()
+        $fields[$SrumUse['SidField']] = $use['Values']['Sid']
+        # No record of $Run.Records, so it has no place there.
+        $record = New-KeptRecord -Id -1 -Kinds $SrumUse['RecordKind'] -Fields $fields -File $use['File'] -OutputFile $use['OutputFile'] -Line $use['Line']
+        Add-RowCrossReference -Row $start['Row'] -Entry @{
+            Record = $record; RecordKind = $SrumUse['RecordKind']; Via = $SrumUse['Via']; Brings = [string[]]@($SrumUse['SidField'])
+        }
+        $counts['given one, by its file name alone']++
+    }
+
+    $Run.SrumAccounts = $counts['given one, by its file name alone']
+    $lines = @('starts whose records give no account they ran as: {0}' -f (Format-Count $starts.Count))
+    foreach ($count in $counts.GetEnumerator()) { if ($count.Value -gt 0) { $lines += '{0}: {1}' -f $count.Key, (Format-Count $count.Value) } }
+    Write-RunLogField 'SRUM accounts' ($lines -join "`n")
+}

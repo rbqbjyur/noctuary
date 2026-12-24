@@ -2002,6 +2002,22 @@ $SrumTables = @(
     @{ Name = 'SruDbIdMapTable'; Id = 'SruDbIdMapTable'; CountLine = $null; Read = $false }
 )
 
+# Change r2-srum.
+# How a row cites the application timeline's row it has an account from
+# (Invoke-SrumAccount). It is of no kind in $OtherRecordKinds: a row of SRUM's
+# is looked up, makes no row and is not accounted for as a record.
+#   RecordKind    - what the outputs call that record
+#   SidField      - its field, as in $ToolCsvForms
+#   Via           - what Details says of the value: SRUM gives no path
+#   ConnectionSid - how the SID begins of the account the OpenSSH server makes
+#                   for each connection (as in $WindowsOwnSids): never given
+#   Grade, RestsOn - of the rule, for the overview
+$SrumUse = @{
+    RecordKind = 'SRUM application timeline row'; SidField = 'Sid'; Via = 'SRUM, by file name only'
+    ConnectionSid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'
+    Grade = 'inferred'; RestsOn = 'knowledge base'
+}
+
 # Change 1-host-facts.
 # The first build of Windows 11, whose ProductName says Windows 10 (the
 # knowledge base at 1c513dcc, inferred: 22000 is Windows 11 21H2).
@@ -2895,6 +2911,7 @@ $FieldLabels = @(
     ) }
     @{ Label = 'WinRM shell ID'; Field = 'shellId'; RecordKinds = @('WinRM 91') }
     @{ Label = 'Runs as SID'; Field = 'SID'; RecordKinds = @('BAM value') }
+    @{ Label = 'Runs as SID'; Field = 'Sid'; RecordKinds = @('SRUM application timeline row') }
     @{ Label = 'Group SID history'; Field = 'SidHistory'; RecordKinds = @(
         'Security 4735', 'Security 4737', 'Security 4745', 'Security 4750', 'Security 4755', 'Security 4760'
     ) }
@@ -3947,6 +3964,7 @@ function New-RunState {
         # Stage 2: 2-host
 
         # Stage 2: 2-logon-sessions/sessions
+        SrumAccounts  = 0           # how many rows have the account a program ran as from SRUM (Invoke-SrumAccount)
         NotSettled    = [ordered]@{}   # what the steps after the joins looked for, to how many times its order or distance could not be told
         LogonSessions = @()         # the logon sessions (New-LogonSession); a List[object] once made
 
@@ -5460,6 +5478,7 @@ try {
 
     # Stage 2: 2-cross-references
     Invoke-RunStep 'taking values from other actions' { Invoke-CrossReference -Run $Run }
+    Invoke-RunStep 'taking accounts from SRUM' { Invoke-SrumAccount -Run $Run }
 
     # Stage 2: 2-host
     Invoke-RunStep 'naming the hosts' { Invoke-RowHost -Run $Run }

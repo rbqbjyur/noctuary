@@ -33,6 +33,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   deletion has a caveat.
 - A run time of a Prefetch file or a time of BAM's not known to be UTC on the
   host's release is joined to nothing, and its row is `not determined`.
+- A process start that only Prefetch shows has in Details the account the
+  program ran as, `Runs as SID (via SRUM, by file name only)`, where SRUM's
+  application timeline settles it: a period of that file name holds the start,
+  and all of that name's rows in the input's SRUM databases are of one account.
+  The row is not put down to that account. Nothing is taken where a SRUM
+  database did not pass; `run.log` counts the starts that got no account, by
+  reason.
 - A process start's row says in Details when the process exited (`Exited`),
   where the start's own log file holds the exit: a Sysmon 5 by ProcessGuid, a
   Security 4689 by process ID and only where the System log shows both records
