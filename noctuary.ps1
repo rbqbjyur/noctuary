@@ -33,8 +33,10 @@
     collection, loose files) is unverified, "no reference hash", and is not
     hashed; run.log says why and names it by path, size and times.
 
-    A file on disk is read where it is. A zip's entries are extracted into
-    a working folder in %TEMP%, removed as the run ends, each checked
+    A file on disk is read where it is, bar an extracted collection's event
+    logs: where some hold no event noctuary reads, the others are copied
+    into a working folder in %TEMP%, removed as the run ends. A zip's
+    entries are extracted into that folder, each checked
     against its CRC-32 in the zip unless the zip matched its reference hash;
     an upload the collector stored by ranges is laid out there. A file that
     fails a check, or that the collector padded, is not read: run.log and
@@ -874,7 +876,7 @@ $TableShapes = @{
 # inferred; its sources disagree on whether later servers come to have one).
 # SrumECmd's: at c8e0cc4f, inferred.
 $ToolTable = @(
-    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs'; LastBuild = $null
+    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs this release reads'; LastBuild = $null
         PassCounted = 'event logs: {0}, each record they hold written out' }
     @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null
         PassCounted = 'hives: {0}, RECmd reported no damage' }
@@ -1061,7 +1063,9 @@ $FileRoles = @(
 # The files a run reads: the event logs, the hives with their transaction
 # logs, the Amcache hives with theirs and their databases, the SRUM databases
 # with their logs, the Prefetch files and the other tools' files. One row a
-# role and place; the first that matches a file is its rule:
+# role and place; the first that matches a file is its rule. Of a
+# collection's event logs, only those an event read can be written to, by
+# $EventLogs (Test-EventLogToRead):
 #   Role        - what the file is, as $FileRoles names it
 #   Tools       - the tools that read it, as $ToolTable names them; @() for a
 #                 side file, which its main file's tools read
@@ -3472,7 +3476,7 @@ $GapStatements = @(
     @{ Items = @('ovr-log-folder-old'); Met = @()
        Statement = 'It concerns the .evt logs of Windows before Vista, whose releases are not read.' }
     @{ Items = @('ovr-log-file-names-open'); Met = @()
-       Statement = 'Every .evtx file in the event logs'' folder is read, whatever its name.' }
+       Statement = 'An event log of a collection is left out only where its file''s name shows that it is a log with no event this release reads.' }
 )
 # What a caveat means for the rows that carry it, in one clause, for the
 # overview's Warnings: Holds, a part of the caveat's text; the first row whose

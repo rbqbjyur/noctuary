@@ -325,7 +325,8 @@ function New-FileToRead {
         Beside       = $Beside          # whether it is a loose file beside a collection
         Index        = $null            # its index's listing row, where it is stored by ranges
         SetCopied    = $false           # a main file, for its side files too: whether it is not read in place, one of
-                                        # them stored by ranges, or a side file not staged (Set-FileDecision)
+                                        # them stored by ranges, a side file not staged (Set-FileDecision), or an event
+                                        # log where another is left out (Select-FileToRead)
         Decision     = $null            # what is done with it, and why (Get-UploadDecision's form, and its Ranges)
         # Set by staging:
         ToolsGoneWithout = [string[]]@() # those of Tools the run goes on without, at the analyst's request
@@ -394,6 +395,23 @@ function Get-StoredHostPath {
     return $Matches['path'].Replace('/', '\')
 }
 
+function Test-EventLogToRead {
+    # Whether an event log of a collection is read, by its file's name on the
+    # host. Not read: one whose name shows that it is another log than those
+    # of -LogFiles (the File of each of $EventLogs), so that no event read is
+    # written to it. A name shows its log where it holds %4, which stands for
+    # the / in the log's name; it is one of -LogFiles where it holds the name
+    # of one that has %4 too, as an archive's (Archive-<log>-<time>.evtx) or a
+    # copy's does. Any other name tells nothing, and its log is read. Pure.
+    param([string]$Name, [string[]]$LogFiles)
+    if (-not $Name.Contains('%4')) { return $true }
+    foreach ($logFile in $LogFiles) {
+        $logName = $logFile.Substring(0, $logFile.LastIndexOf('.'))
+        if ($logName.Contains('%4') -and $Name.IndexOf($logName, [StringComparison]::OrdinalIgnoreCase) -ge 0) { return $true }
+    }
+    return $false
+}
+
 function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
@@ -404,14 +422,20 @@ function Select-FileToRead {
     # file beside them; the listing rows of the collector's uploads.json and
     # log.json. -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
-    # are taken from there. Pure.
-    param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [object[]]$Roles = $FileRoles, [string]$CollectionRoot = '')
+    # are taken from there. -EventLogFiles: in a collection, the event logs
+    # are those Test-EventLogToRead takes by it, and where it leaves one out,
+    # none is read in place: EvtxECmd takes a folder whole or one file, and a
+    # process for each log takes longer than copying them (measured). Every
+    # one where it is not given, and every loose one, whose name may not be
+    # its log's. Pure.
+    param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [object[]]$Roles = $FileRoles, [string]$CollectionRoot = '', [string[]]$EventLogFiles = $null)
     $byRole = @{}
     foreach ($role in $Roles) { $byRole[$role['Role']] = New-Object 'System.Collections.Generic.List[object]' }
     $rootPrefix = "$CollectionRoot".Replace('\', '/').TrimEnd('/')
     if ($rootPrefix -ne '') { $rootPrefix += '/' }
     $indexes = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
     $collectorFiles = @{}
+    $logLeftOut = $false
     foreach ($file in $Files) {
         $storedName = $file.Path.Replace('\', '/')
         $inCollection = $Recognised -and -not $file.ContainsKey('Beside') -and
@@ -431,12 +455,15 @@ function Select-FileToRead {
                 $hostPath = Get-StoredHostPath -StoredName $storedName
                 if ($null -ne $hostPath) { $installation = Get-RuleInstallation -HostPath $hostPath -Rule $rule }
                 if ($null -eq $installation) { continue }
+                if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles -and
+                    -not (Test-EventLogToRead -Name $hostPath.Substring($hostPath.LastIndexOf('\') + 1) -LogFiles $EventLogFiles)) { $logLeftOut = $true; break }
             }
             $byRole[$rule['Role']].Add((New-FileToRead -File $file -StoredName $storedName -Tools $rule['Tools'] -Role $rule['Role'] -HostPath $hostPath `
                 -Beside ($Recognised -and -not $inCollection) -Installation $installation))
             break
         }
     }
+    if ($logLeftOut) { foreach ($file in $byRole['event log']) { if (-not $file.Beside) { $file.SetCopied = $true } } }
     $sideRoles = @($Roles | Where-Object { $null -ne $_['Main'] })
     $sideFilesByKey = @{}   # a side role's name to its files by what they share with their main file
     foreach ($role in $sideRoles) {
@@ -494,7 +521,7 @@ function Invoke-FileChoice {
     param([hashtable]$Run)
     # CollectionRoot may be absent from the intake: $null is then taken as ''.
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
-        -CollectionRoot $Run.Intake['CollectionRoot']
+        -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] })
     $Run.FilesToRead = $chosen.Files
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
     $Run.LogsWithNoHive = $chosen.NotRead
@@ -886,14 +913,16 @@ function Get-FreeSpaceWarning {
 
 function Invoke-Staging {
     # The step 'staging the files': gives each of $Run.FilesToRead the path a
-    # tool reads it at. A file on disk is read where it is; a zip's entries
-    # are extracted into the working folder, and an upload stored by ranges
-    # is laid out there, its hive or its hive logs with it. A hive with a log
-    # that is not staged is copied there too, without that log: RECmd looks
-    # for a hive's logs in the hive's own folder (the knowledge base at
-    # 1c513dcc, inferred from its code, 2026.11.0), and a symbolic link there
-    # was not used as a log (inferred, a run, 2026.11.0). A file that fails is
-    # named and not read, and the run goes on; a full volume stops it.
+    # tool reads it at. A file on disk is read where it is, bar the event logs
+    # of a collection one of whose logs is left out, which are copied into the
+    # working folder; a zip's entries are extracted into it, and an upload
+    # stored by ranges is laid out there, its hive or its hive logs with it. A
+    # hive with a log that is not staged is copied there too, without that
+    # log: RECmd looks for a hive's logs in the hive's own folder (the
+    # knowledge base at 1c513dcc, inferred from its code, 2026.11.0), and a
+    # symbolic link there was not used as a log (inferred, a run, 2026.11.0).
+    # A file that fails is named and not read, and the run goes on; a full
+    # volume stops it.
     # With little free space a prompted run asks whether to go on; an
     # unprompted one goes on, with the warning.
     param([hashtable]$Run)

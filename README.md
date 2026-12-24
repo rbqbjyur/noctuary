@@ -76,8 +76,9 @@ or is another version, so replace the two together.
 - [EvtxECmd and RECmd](https://ericzimmerman.github.io/), the .NET builds, on
   `PATH` or in a folder given with `-ToolsFolder`. Tested with EvtxECmd
   2026.11.0 and 2026.12.0, and RECmd 2026.11.0.
-- Free space in `%TEMP%` for the event logs and hives extracted from a zip, and
-  in the output folder for the tools' output. Below 5 GiB free on either
+- Free space in `%TEMP%` for the event logs and hives extracted from a zip, or
+  the event logs copied from an extracted collection, and in the output folder
+  for the tools' output. Below 5 GiB free on either
   volume, a run warns.
 
 ## Usage
@@ -153,7 +154,8 @@ From these it reads:
   Defender, AppLocker, Sysmon, software installation, starts, stops and sleep,
   clock changes, and cleared logs, among others. In a collection, these are the
   logs in `Windows\System32\winevt\Logs`, and in the same folder under
-  `Windows.old`; among loose files, any `.evtx`;
+  `Windows.old`; those whose file name shows a log that none of these events
+  is written to are not read. Among loose files, any `.evtx`;
 - records EvtxECmd recovers from an event log's unused space, marked as
   recovered;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
@@ -161,7 +163,8 @@ From these it reads:
 
 `not-read.csv` lists files that were to be read and were not, and what could not
 be listed, with the reason. Every other file not read is only counted, in the
-overview, an event log from any other folder of a collection among them.
+overview, a log with none of these events and an event log from any other folder
+of a collection among them.
 
 ## What a run writes
 

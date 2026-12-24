@@ -16,7 +16,9 @@ zip or the zip parts of its split zip with the collector's log, an
 extracted collection, a Velociraptor or KAPE collection, a mounted
 image, or loose files. It runs Eric Zimmerman's tools over the files
 they need: those on disk where they are, a zip's entries extracted into
-a working folder of its own (amended 2026-12-12).
+a working folder of its own (amended 2026-12-12), and an extracted
+collection's event logs copied there where some are left out (ADR 0004;
+amended 2026-12-24).
 
 Two questions decide what intake costs and what an analyst can rely
 on afterwards:
