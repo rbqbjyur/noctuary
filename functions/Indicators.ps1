@@ -161,6 +161,55 @@ function Get-UndecidedTest {
     return ,$reasons.ToArray()
 }
 
+function Get-FieldsOnLines {
+    # A record's fields with each comma and space in a text read as the line
+    # break it may have been, or $null where no text has one. EvtxECmd writes a
+    # run of line breaks and tabs in a value that is one text so (the knowledge
+    # base at e3cb202b, runs of 2026.12.0). Data is left as it is: its texts
+    # keep their line breaks, and are joined by a comma and a space. Pure.
+    param($Fields)
+    $onLines = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    $isOther = $false
+    foreach ($name in $Fields.Keys) {
+        $value = $Fields[$name]
+        if ($name -cne 'Data' -and ($value -is [string] -or $value -is [string[]])) {
+            if (([string[]]$value -join '').Contains(', ')) {
+                $isOther = $true
+                if ($value -is [string]) { $value = $value.Replace(', ', "`n") }
+                else { $value = [string[]]@(foreach ($text in $value) { $text.Replace(', ', "`n") }) }
+            }
+        }
+        $onLines[$name] = $value
+    }
+    if (-not $isOther) { return $null }
+    return $onLines
+}
+
+function Test-MatchWithinLines {
+    # Whether an indicator that matches a record does so with no pattern
+    # reading across a line break: whether one of its ways still holds where
+    # its patterns are put to -OnLines (Get-FieldsOnLines) and its other tests
+    # to -Fields. An exclusion (not-matches) is not looked at: it is put to
+    # -Fields too. -Ways: the indicator's. Pure.
+    param([object[]]$Ways, [string]$RecordKind, $Fields, $OnLines, [hashtable]$Reading)
+    foreach ($way in $Ways) {
+        if ($way['Kinds'] -cnotcontains $RecordKind) { continue }
+        $holds = $true
+        foreach ($clause in $way['Clauses']) {
+            $isMet = $false
+            foreach ($test in $clause) {
+                $readFields = $Fields
+                if ($test['Test'] -ceq 'matches') { $readFields = $OnLines }
+                $ready = New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading
+                if ((Test-ReadyTest -Ready $ready -Fields $readFields -LeftOut $way['LeftOut']) -eq 1) { $isMet = $true; break }
+            }
+            if (-not $isMet) { $holds = $false; break }
+        }
+        if ($holds) { return $true }
+    }
+    return $false
+}
+
 function Get-RowIndicator {
     # What a row's own records give of the indicators, each once:
     #   Matched    string[]: the keys of those matched, whatever another
@@ -172,6 +221,8 @@ function Get-RowIndicator {
     #              that is no match (Find-ProgramName), the first field alone
     #   TimedOut   object[] of @{ Field; Indicator; Value }: a pattern not
     #              tested to its end, on that value
+    #   AcrossLines  string[]: the keys of those matched that no record matches
+    #              but by a pattern that may have read across a line break
     #   Kinds      string[]: the kinds of its records that were tested
     # A further part of an event written in parts is not tested: the first
     # holds the text whole. Rows whose records give the same share one object,
@@ -192,7 +243,7 @@ function Get-RowIndicator {
         $fields = $record['Fields']
         foreach ($kind in $record['Kinds']) {
             $partKey = ''
-            $part = @{ RecordKind = $kind; Fields = $fields; Found = $null; Names = $null; Places = $null }
+            $part = @{ RecordKind = $kind; Fields = $fields; IsEvent = $record['EventId'] -ne -1; Found = $null; Names = $null; Places = $null }
             if ($Store.Kinds.ContainsKey($kind)) {
                 # One object for the kind's records of the same values, so its
                 # number stands for them.
@@ -238,6 +289,19 @@ function Get-RowIndicator {
             foreach ($name in $part[$from]['Matched']) { if ($isMatched.Add($name)) { $matched.Add($name) } }
         }
     }
+    $withinLines = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($part in $parts) {
+        if ($null -ne $part['Names']) { $withinLines.UnionWith([string[]]$part['Names']['Matched']) }
+        if ($null -eq $part['Found'] -or $part['Found']['Matched'].Count -eq 0) { continue }
+        $onLines = $null
+        if ($part['IsEvent']) { $onLines = Get-FieldsOnLines -Fields $part['Fields'] }
+        foreach ($name in $part['Found']['Matched']) {
+            if ($null -eq $onLines -or (Test-MatchWithinLines -Ways $Ways[$name] -RecordKind $part['RecordKind'] -Fields $part['Fields'] -OnLines $onLines -Reading $Reading)) {
+                $null = $withinLines.Add($name)
+            }
+        }
+    }
+    $acrossLines = [string[]]@(foreach ($name in $matched) { if (-not $withinLines.Contains($name)) { $name } })
     $undecided = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $timedOut = [System.Collections.Generic.List[object]]::new()
     $mayName = [System.Collections.Generic.List[object]]::new()
@@ -284,7 +348,7 @@ function Get-RowIndicator {
     }
     $result = @{
         Matched = $matched.ToArray(); Undecided = [object[]]@($undecided.Values); MayName = $mayName.ToArray()
-        TimedOut = $timedOut.ToArray(); Kinds = $kinds.ToArray()
+        TimedOut = $timedOut.ToArray(); AcrossLines = $acrossLines; Kinds = $kinds.ToArray()
     }
     $Remembered['Results'][$key] = $result
     return $result
@@ -322,7 +386,8 @@ function Get-IndicatorCaveat {
     # each field's words, whatever kinds of record hold it, with how many
     # different indicators it leaves untested; then one for each field with a
     # program's name that is no match, or a pattern not tested to its end,
-    # with the titles.
+    # with the titles; and one, whatever their number, for the matches that may
+    # rest on a pattern read across lines, with theirs.
     # -Indicators: by Indicator. Pure.
     param([hashtable]$Result, $Indicators, $FieldWords)
     $caveats = [System.Collections.Generic.List[string]]::new()
@@ -347,6 +412,11 @@ function Get-IndicatorCaveat {
         $null = $titlesOf[$said].Add($Indicators[$entry['Indicator']][0]['Title'])
     }
     foreach ($pair in $titlesOf.GetEnumerator()) { $caveats.Add($pair.Key + ' (' + ($pair.Value -join ', ') + ')') }
+    if ($Result['AcrossLines'].Count -gt 0) {
+        $titles = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+        foreach ($name in $Result['AcrossLines']) { $null = $titles.Add($Indicators[$name][0]['Title']) }
+        $caveats.Add('a pattern may have read across lines: EvtxECmd writes a line break as ", " (' + ($titles -join ', ') + ')')
+    }
     return ,$caveats.ToArray()
 }
 
