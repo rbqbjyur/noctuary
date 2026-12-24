@@ -536,11 +536,35 @@ function Test-EventLogToRead {
     return $false
 }
 
+function Get-KindNotRead {
+    # What the input holds of each of -Kinds ($KindsNotRead), a file counted
+    # for the first that matches it and a kind with nothing left out:
+    # @{ Kind; Tool; InHivesRead; Count; IndexCount }.
+    # -Others: the files no rule chose, each @{ Name; HostPath; HasIndex },
+    # HostPath $null for a loose file. -HivesRead: the names of the hives
+    # chosen. IndexCount: the range indexes of the files counted. Pure.
+    param([object[]]$Kinds, $Others, [string[]]$HivesRead)
+    $counts = @(foreach ($kind in $Kinds) { @{ Kind = $kind['Kind']; Tool = $kind['Tool']; InHivesRead = $kind['InHivesRead']; Count = 0; IndexCount = 0 } })
+    foreach ($file in $Others) {
+        for ($i = 0; $i -lt $Kinds.Count; $i++) {
+            if ($Kinds[$i]['InHivesRead'] -or $file['Name'] -notmatch $Kinds[$i]['NamePattern']) { continue }
+            if ($null -ne $file['HostPath'] -and ($file['HostPath'].Substring(3) -replace '^Windows\.old\\', '') -notmatch $Kinds[$i]['HostPattern']) { continue }
+            $counts[$i]['Count']++
+            if ($file['HasIndex']) { $counts[$i]['IndexCount']++ }
+            break
+        }
+    }
+    for ($i = 0; $i -lt $Kinds.Count; $i++) {
+        if ($Kinds[$i]['InHivesRead']) { $counts[$i]['Count'] = @($HivesRead | Where-Object { $_ -match $Kinds[$i]['NamePattern'] }).Count }
+        if ($counts[$i]['Count'] -gt 0) { $counts[$i] }
+    }
+}
+
 function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
     # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
-    # Log; Context }: the main files' records by role, in the order of -Roles
+    # Log; Context; KindsNotRead }: the main files' records by role, in the order of -Roles
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
     # file beside them; the listing rows of the collector's uploads.json,
@@ -551,8 +575,10 @@ function Select-FileToRead {
     # none is read in place: EvtxECmd takes a folder whole or one file, and a
     # process for each log takes longer than copying them (measured). Every
     # one where it is not given, and every loose one, whose name may not be
-    # its log's. Pure.
-    param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [object[]]$Roles = $FileRoles, [string]$CollectionRoot = '', [string[]]$EventLogFiles = $null)
+    # its log's. -Kinds: what Get-KindNotRead tells of the files not chosen.
+    # Pure.
+    param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [object[]]$Roles = $FileRoles, [string]$CollectionRoot = '', [string[]]$EventLogFiles = $null,
+        [object[]]$Kinds = $KindsNotRead)
     $byRole = @{}
     foreach ($role in $Roles) { $byRole[$role['Role']] = New-Object 'System.Collections.Generic.List[object]' }
     $rootPrefix = "$CollectionRoot".Replace('\', '/').TrimEnd('/')
@@ -560,6 +586,8 @@ function Select-FileToRead {
     $indexes = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
     $collectorFiles = @{}
     $logLeftOut = $false
+    $others = New-Object 'System.Collections.Generic.List[object]'   # files no rule chose, whose name is one of a kind not read
+    $kindPatterns = @($Kinds | Where-Object { -not $_['InHivesRead'] } | ForEach-Object { '(?:' + $_['NamePattern'] + ')' }) -join '|'
     foreach ($file in $Files) {
         $storedName = $file.Path.Replace('\', '/')
         $inCollection = $Recognised -and -not $file.ContainsKey('Beside') -and
@@ -571,6 +599,7 @@ function Select-FileToRead {
         }
         if ($inCollection -and -not $storedName.Contains('/')) { $collectorFiles[$storedName] = $file; continue }
         $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
+        $ruled = $false
         foreach ($rule in $Rules) {
             if ($name -notmatch $rule['NamePattern']) { continue }
             $hostPath = $null
@@ -580,13 +609,22 @@ function Select-FileToRead {
                 if ($null -ne $hostPath) { $installation = Get-RuleInstallation -HostPath $hostPath -Rule $rule }
                 if ($null -eq $installation) { continue }
                 if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles -and
-                    -not (Test-EventLogToRead -Name $hostPath.Substring($hostPath.LastIndexOf('\') + 1) -LogFiles $EventLogFiles)) { $logLeftOut = $true; break }
+                    -not (Test-EventLogToRead -Name $hostPath.Substring($hostPath.LastIndexOf('\') + 1) -LogFiles $EventLogFiles)) { $logLeftOut = $true; $ruled = $true; break }
             }
             $byRole[$rule['Role']].Add((New-FileToRead -File $file -StoredName $storedName -Tools $rule['Tools'] -Role $rule['Role'] -HostPath $hostPath `
                 -Beside ($Recognised -and -not $inCollection) -Installation $installation))
+            $ruled = $true
             break
         }
+        if ($ruled -or $kindPatterns -eq '' -or $name -notmatch $kindPatterns) { continue }
+        $hostPath = $null
+        if ($inCollection) {
+            $hostPath = Get-StoredHostPath -StoredName $storedName
+            if ($null -eq $hostPath) { continue }
+        }
+        $others.Add(@{ Name = $name; HostPath = $hostPath; IndexKey = ('{0}|{1}{2}' -f $inCollection, $storedName, $RangeIndexSuffix); HasIndex = $false })
     }
+    foreach ($other in $others) { $other['HasIndex'] = $indexes.ContainsKey($other['IndexKey']) }
     if ($logLeftOut) { foreach ($file in $byRole['event log']) { if (-not $file.Beside) { $file.SetCopied = $true } } }
     $sideRoles = @($Roles | Where-Object { $null -ne $_['Main'] })
     $sideFilesByKey = @{}   # a side role's name to its files by what they share with their main file
@@ -631,8 +669,10 @@ function Select-FileToRead {
             New-NotReadRow -Path $sideFile.InputPath -SourcePath (Get-SourcePathText $sideFile) -Artefact $role['Artefact'] -Reason $role['NoMain']
         }
     })
+    $hivesRead = @($chosen | Where-Object { $_.Role -ceq 'hive' } | ForEach-Object { $_.StoredName.Substring($_.StoredName.LastIndexOf('/') + 1) })
     return @{
         Files = $chosen; NotRead = $notRead
+        KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others -HivesRead $hivesRead)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
         Context = $collectorFiles[$VelociraptorCollectionRoot[0]['CollectionContext']]
@@ -650,6 +690,7 @@ function Invoke-FileChoice {
     $Run.FilesToRead = $chosen.Files
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Context = $chosen.Context }
     $Run.LogsWithNoHive = $chosen.NotRead
+    $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
     $counts = @(foreach ($role in $FileRoles) {
         $ofRole = @($chosen.Files | Where-Object { $_.Role -ceq $role['Role'] })

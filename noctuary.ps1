@@ -358,6 +358,10 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Role = 'string'; Tools = 'string-list'; HostFolder = 'string'; NamePattern = 'string'; BelowWindowsOld = 'boolean' }
     }
+    KindsNotRead = @{
+        Form   = 'rows'
+        Fields = @{ Kind = 'string'; Tool = 'string'; NamePattern = 'string'; HostPattern = 'string'; InHivesRead = 'boolean' }
+    }
     # Change 1-prompts
     MissingToolChoices = @{
         Form   = 'rows'
@@ -1123,6 +1127,34 @@ $FilesToReadRules = @(
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*'; NamePattern = '^NTUSER\.DAT\.LOG[12]?$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
+)
+# What the input holds that a Zimmerman tool reads and this release does not
+# run: the overview gives each kind found a line. A release that reads one
+# takes its row out. Of other files not read (an event log with no event read,
+# a hive not read, what none of these tools reads) there is only a count. The
+# first row that matches a file is its kind: a deleted shortcut's $I file is
+# the Recycle Bin's.
+#   Kind        - its words in the overview
+#   Tool        - the tool that reads it
+#   NamePattern - the file's name as stored, a regular expression, letter case
+#                 aside; a loose file is of the kind by it alone
+#   HostPattern - in a collection, the file's host path below its drive, and
+#                 below Windows.old; '' where its name is enough
+#   InHivesRead - whether it lies in hives read for other keys: the line then
+#                 counts those hives, since whether one holds any is not known
+# Which tool reads which files, and their places: the knowledge base at
+# e3cb202b, run, but documented for SQLECmd.
+$KindsNotRead = @(
+    @{ Kind = 'Recycle Bin $I files'; Tool = 'RBCmd'; NamePattern = '^\$I(?!30$)'; HostPattern = '^\$Recycle\.Bin\\([^\\]+\\)?[^\\]+$'; InHivesRead = $false }
+    @{ Kind = 'shortcut files (.lnk)'; Tool = 'LECmd'; NamePattern = '\.lnk$'; HostPattern = ''; InHivesRead = $false }
+    @{ Kind = 'Jump Lists'; Tool = 'JLECmd'; NamePattern = '\.(automatic|custom)Destinations-ms$'; HostPattern = ''; InHivesRead = $false }
+    @{ Kind = 'ShellBags, in user hives'; Tool = 'SBECmd'; NamePattern = '^(NTUSER|UsrClass)\.DAT$'; HostPattern = ''; InHivesRead = $true }
+    @{ Kind = 'NTFS files ($MFT, $J, $LogFile, $Boot, $Secure:$SDS)'; Tool = 'MFTECmd'; NamePattern = '(^\$(MFT|LogFile|Boot)|\$J|\$SDS)$'
+        HostPattern = '^(\$MFT|\$LogFile|\$Boot|\$Extend\\\$UsnJrnl:\$J|\$Secure:\$SDS)$'; InHivesRead = $false }
+    @{ Kind = 'browser history databases'; Tool = 'SQLECmd'; NamePattern = '^(History|places\.sqlite)$'
+        HostPattern = '\\(User Data[^\\]*\\[^\\]+|Opera Software\\Opera Stable(\\[^\\]+)?)\\History$|\\Mozilla\\Firefox\\Profiles\\[^\\]+\\places\.sqlite$'; InHivesRead = $false }
+    @{ Kind = 'Windows Timeline databases'; Tool = 'WxTCmd'; NamePattern = '^ActivitiesCache\.db$'; HostPattern = '\\AppData\\Local\\ConnectedDevicesPlatform\\'; InHivesRead = $false }
+    @{ Kind = 'User Access Logging databases'; Tool = 'SumECmd'; NamePattern = '^(Current|SystemIdentity|\{[0-9a-f-]{36}\})\.mdb$'; HostPattern = '^Windows\\System32\\LogFiles\\Sum\\'; InHivesRead = $false }
 )
 # Less free space than this on the working folder's or the run folder's
 # volume is a warning. Provisional (5 GiB): the test runs set it.
@@ -4049,6 +4081,7 @@ function New-RunState {
 
         # Stage 3: 5-overview
         # (none: $Run.Warnings is stage 1's, each entry added with +=)
+        KindsNotRead = @()          # what the input holds that a tool not run by this release reads (Get-KindNotRead)
         LogsWithNoHive = @()        # not-read.csv's rows of the side files, hive logs, with no main file beside them (Invoke-FileChoice)
     }
 }
