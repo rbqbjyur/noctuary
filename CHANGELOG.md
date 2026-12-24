@@ -129,7 +129,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A value of Details over 1,000 characters, such as a script block, goes to a
   text file of its own in the run folder's `values\`. In every form of the
   outputs the field gives its length and the file's name instead. Before, the
-  cell held it whole, past what LibreOffice Calc shows of one.
+  cell held it whole, past what LibreOffice Calc shows of one. The Descriptor
+  gives the length alone, no longer the value's first 300 characters.
 - The run reads those files again at its end. One that is gone or cannot be
   read, as an antivirus product may block or remove a script, makes Processing
   a WARN, named in Warnings and `run.log`.

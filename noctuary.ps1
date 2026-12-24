@@ -2192,8 +2192,8 @@ $ValueFileLabelLength = 60
 # Stage 2: 2-row-values/order
 
 # Stage 2: 2-descriptors
-# The most characters of one value a Descriptor takes; Details has it whole,
-# or names the file that does.
+# The most characters of one value a Descriptor takes; Details has it whole.
+# Of one over $LongValueLength it takes none, only its length.
 $DescriptorValueLength = 300
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
