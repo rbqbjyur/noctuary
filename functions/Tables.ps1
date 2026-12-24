@@ -257,7 +257,7 @@ function Get-TableRowProblem {
     $names = @($Fields.Keys | Sort-Object)
     $types = @(foreach ($name in $names) {
         if ($Fields[$name] -like 'one of: *') { 'one of' }
-        elseif ('string', 'string-or-null', 'integer', 'boolean', 'string-list' -ccontains $Fields[$name]) { $Fields[$name] }
+        elseif ('string', 'string-or-null', 'integer', 'integer-or-null', 'boolean', 'string-list' -ccontains $Fields[$name]) { $Fields[$name] }
         elseif ($StatesConditions -and $Fields[$name] -ceq 'clauses') { 'clauses' }
         else { throw ('$TableShapes names a field type it does not define: ''{0}''' -f $Fields[$name]) }
     })
@@ -287,6 +287,7 @@ function Get-TableRowProblem {
             elseif ($type -ceq 'one of') { $right = $value -is [string] -and $words[$i].Contains($value) }
             elseif ($type -ceq 'string-or-null') { $right = $null -eq $value -or $value -is [string] }
             elseif ($type -ceq 'integer') { $right = $value -is [int] -or $value -is [long] }
+            elseif ($type -ceq 'integer-or-null') { $right = $null -eq $value -or $value -is [int] -or $value -is [long] }
             elseif ($type -ceq 'boolean') { $right = $value -is [bool] }
             else {
                 $right = $value -is [array]
@@ -356,6 +357,7 @@ function Test-FieldValue {
     if ($FieldType -eq 'string') { return ($Value -is [string]) }
     if ($FieldType -eq 'string-or-null') { return ($null -eq $Value -or $Value -is [string]) }
     if ($FieldType -eq 'integer') { return ($Value -is [int] -or $Value -is [long]) }
+    if ($FieldType -eq 'integer-or-null') { return ($null -eq $Value -or $Value -is [int] -or $Value -is [long]) }
     if ($FieldType -eq 'boolean') { return ($Value -is [bool]) }
     if ($FieldType -eq 'string-list') { return (Test-StringList -Value $Value) }
     if ($FieldType -like 'one of: *') {

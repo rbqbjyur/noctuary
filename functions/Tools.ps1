@@ -51,11 +51,13 @@ function Find-ToolProgram {
 }
 
 function Select-NeededTool {
-    # The tools an input needs: each whose kind of input file the input
-    # holds. -KindsInInput $null (not known) needs every tool. Pure.
-    param([hashtable[]]$Tools, [string[]]$KindsInInput)
+    # The tools of -Tools ($ToolTable) an input needs: each that reads one of
+    # -Files ($Run.FilesToRead). -Files $null (not known) needs every tool.
+    # Pure.
+    param([hashtable[]]$Tools, [object[]]$Files)
+    $named = @(foreach ($file in $Files) { $file.Tools })
     foreach ($tool in $Tools) {
-        if ($null -eq $KindsInInput -or $KindsInInput -contains $tool['Reads']) { $tool }
+        if ($null -eq $Files -or $named -contains $tool['Name']) { $tool }
     }
 }
 
@@ -130,11 +132,11 @@ function Find-RunTool {
     # The step 'finding the tools': finds each tool the input needs, records
     # each in run.log, and stops the run (a throw) for one it lacks unless
     # the analyst chose to go on without it.
-    param([hashtable]$Run, [string[]]$KindsInInput)
+    param([hashtable]$Run, [object[]]$Files)
     $toolsFolder = $Run.ToolsFolder
     $namedToGoWithout = @($Run.ToolsNamedToGoWithout)
 
-    $needed = @(Select-NeededTool -Tools $ToolTable -KindsInInput $KindsInInput)
+    $needed = @(Select-NeededTool -Tools $ToolTable -Files $Files)
     $found = @{}
     $lookedIn = @(Get-RunToolLookupFolder -ToolsFolder $toolsFolder)
     $placeLookedIn = 'the folders on PATH'   # as a prompted run's question names it

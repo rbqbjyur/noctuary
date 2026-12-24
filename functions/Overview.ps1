@@ -957,19 +957,27 @@ function Get-SearchedLine {
     }
 
     foreach ($rule in $Rules) {
-        $found = $false
-        foreach ($file in $FilesToRead) {
-            if ($file['Kind'] -cne $rule['Kind']) { continue }
-            # A loose file has no path on the host: it is of its kind alone,
-            # but beside a collection it is not the collection's.
-            if ($null -eq $file['HostPath']) { if ($file['Beside']) { continue }; $found = $true; break }
-            if ($file['HostPath'].Substring(3).StartsWith($rule['HostFolder'] + '\', [StringComparison]::OrdinalIgnoreCase)) { $found = $true; break }
+        if ($null -ne (Get-FileRole -Name $rule['Role'])['Main']) { continue }   # a side file is said with its main file
+        $places = [ordered]@{ current = $rule['HostFolder'] }
+        if ($rule['BelowWindowsOld']) { $places['previous'] = 'Windows.old\' + $rule['HostFolder'] }
+        $reads = @($ToolTable | Where-Object { $_['Name'] -ceq $rule['Tools'][0] })[0]['Reads']
+        foreach ($installation in $places.Keys) {
+            $found = $false
+            foreach ($file in $FilesToRead) {
+                if ($file['Role'] -cne $rule['Role']) { continue }
+                # A loose file has no path on the host: it is of its role alone,
+                # but beside a collection it is not the collection's.
+                if ($null -eq $file['HostPath']) { if ($file['Beside']) { continue }; $found = $true; break }
+                # A folder whose name -eq alone takes for the place's (a soft
+                # hyphen in it) is not the place.
+                if ((Get-RuleInstallation -HostPath $file['HostPath'] -Rule $rule -Comparison OrdinalIgnoreCase) -ceq $installation) { $found = $true; break }
+            }
+            if ($found) { continue }
+            $place = $reads + ' in ' + $places[$installation]
+            $value = 'not in the input'
+            if ($CollectorOutcomes.ContainsKey($place)) { $value += '; the collector''s record: "' + $CollectorOutcomes[$place] + '"' }
+            & $add $place $value $null ''
         }
-        if ($found) { continue }
-        $place = $rule['Kind'] + ' in ' + $rule['HostFolder']
-        $value = 'not in the input'
-        if ($CollectorOutcomes.ContainsKey($place)) { $value += '; the collector''s record: "' + $CollectorOutcomes[$place] + '"' }
-        & $add $place $value $null ''
     }
 
     $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)

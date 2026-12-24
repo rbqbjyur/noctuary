@@ -385,7 +385,8 @@ function Add-HiveOutcome {
 
 function Add-StagingOutcome {
     # What staging left of a file: not staged is a problem, cut or not needed
-    # a part read. A hive log's goes to its hive's outcome, -Prefix naming it.
+    # a part read. A side file's goes to its main file's outcome, -Prefix
+    # naming it.
     param([hashtable]$Outcome, [hashtable]$File, [string]$Prefix = '')
     if ($File.How -eq 'not needed') {
         $Outcome.PartsRead.Add(('{0}not read: {1}' -f $Prefix, $File.Reason))
@@ -487,7 +488,7 @@ function Invoke-ProcessingCheck {
     $outcomes = New-Object 'System.Collections.Generic.List[object]'
     $outcomeByFile = New-Object 'System.Collections.Generic.Dictionary[object,object]'   # by the record itself: two files can share an InputPath
     $logOutcomeByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
-    foreach ($file in @($Run.FilesToRead | Where-Object { $_.Role -ne 'hive log' })) {
+    foreach ($file in @($Run.FilesToRead | Where-Object { $null -eq $_.Main })) {
         $outcome = New-FileOutcome -File $file
         $outcomes.Add($outcome)
         $outcomeByFile.Add($file, $outcome)
@@ -496,8 +497,8 @@ function Invoke-ProcessingCheck {
         if ($file.Role -eq 'event log') { $logOutcomeByPath.Add($file.ReadPath, $outcome) }
         else { Add-HiveOutcome -Outcome $outcome -Readings @($Run.HiveReadings | Where-Object { [object]::ReferenceEquals($_.File, $file) }) }
     }
-    foreach ($file in @($Run.FilesToRead | Where-Object { $_.Role -eq 'hive log' })) {
-        Add-StagingOutcome -Outcome $outcomeByFile[$file.Hive] -File $file -Prefix ('its log {0}: ' -f $file.InputPath)
+    foreach ($file in @($Run.FilesToRead | Where-Object { $null -ne $_.Main })) {
+        Add-StagingOutcome -Outcome $outcomeByFile[$file.Main] -File $file -Prefix ('its {0} {1}: ' -f (Get-FileRole -Name $file.Role)['Called'], $file.InputPath)
     }
     $elapsed = [System.Diagnostics.Stopwatch]::StartNew()
     foreach ($output in $Run.EventLogOutputs) { Add-EventLogOutputOutcome -Output $output -OutcomeByPath $logOutcomeByPath -RunProblems $runProblems }
