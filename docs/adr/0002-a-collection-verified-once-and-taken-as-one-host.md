@@ -213,9 +213,13 @@ inside it, as the analyst's own retrieval.
   the cut's (ADR 0009) (amended 2026-12-21: the rule for event logs was
   to be settled on real collections).
   Where a log is cut inside a record, that record is left out of what the
-  run reads, of the log's first time and record count, and of the channels
-  that tell a loose System log (amended 2026-12-24: its time, its place in
-  the count and its channel were still taken). EvtxECmd reads its missing
+  run reads, of the log's record count, and of the channels that tell a
+  loose System log (amended 2026-12-24: its time, its place in the count and
+  its channel were still taken). The log's first and last time are those of
+  its records' headers, which the cut leaves whole in a record EvtxECmd reads
+  (the knowledge base, by its code; inferred). Where the event ID the cut
+  leaves is not one the analyser reads, no line is written out for it (ADR
+  0004). EvtxECmd reads its missing
   bytes as zeros. It can write such a record out with values empty, zero or
   cut short and no error, so a value of it may not be the record's own; the
   run log names it by its record number, which was right each time and is
@@ -241,7 +245,17 @@ inside it, as the analyst's own retrieval.
   missing. Where the stored length matches the recorded size but both
   end before the index's ranges do, the file is a cut file, whether or
   not that line was logged: it is laid out as far as its bytes go, zeros
-  after them, and read (added 2026-12-21).
+  after them, and read (added 2026-12-21). A file with no index beside it
+  can hold such zeros too. It shows by that log line, or by more bytes
+  stored than the collector recorded as stored where it recorded fewer than
+  the file had. Nothing is laid out, so no place is wrong: it is read as
+  stored, named in Warnings, and processing gives WARN (ADR 0003). The
+  zeros can stand anywhere in it, so the records of such an event log are
+  counted as a whole log's, not as a cut file's (the knowledge base,
+  inferred, at `c8e0cc4f`; none was seen) (added 2026-12-24). A whole file
+  laid out with a range of no data before data, and not only at its end, is
+  read, and Warnings says so with no grade: each rebuilt file that was
+  compared with the host's own lacked only its end (added 2026-12-24).
 - The host's name comes from the first host basis present: a SYSTEM
   hive inside the collection (or on the mounted image's Windows disk
   volume); a SYSTEM hive placed beside it, when the folder holding the
@@ -268,7 +282,10 @@ inside it, as the analyst's own retrieval.
   the file is called; an archived one, told by its name, is not taken.
   Of several, the one whose records reach the highest EventRecordID is
   taken: the number in a record's header can start from 1 again in an
-  exported log (added 2026-12-23).
+  exported log (added 2026-12-23). Its channels and that number are those
+  of the records of an event the analyser reads, the others not being
+  written out (ADR 0004; amended 2026-12-24: of every record). Of two that
+  reach the same, the one that holds more records of any event is taken.
 
 ### Consequences
 

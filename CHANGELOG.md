@@ -122,6 +122,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Warning and not graded, `not read` in `run.log`, and Processing is FAIL where
   the run read no other file. A run whose input has Prefetch files needs PECmd,
   or `-WithoutTool PECmd`.
+  A `.pf` file in a folder below the Prefetch folder is not read; `run.log` names
+  it where PECmd wrote it out all the same.
 - A SYSTEM hive is also read by AppCompatCacheParser, now one of the tools an
   input with a SYSTEM hive needs. The entries it writes out are checked against
   those noctuary counts in the ShimCache itself: Processing is FAIL where they
@@ -155,6 +157,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Archives and copies of the logs it reads, logs whose file name tells nothing
   and loose logs are read as before. Where the input holds none it reads, the
   overview and the Warnings say `event logs this release reads`, not `event logs`.
+- EvtxECmd is given the event IDs noctuary reads (`--inc`), so `native\EvtxECmd`
+  holds the records of those alone. 2.0.0 had every record written out and left
+  the others out itself. A log's check is made on totals: the records noctuary
+  counts in it, those EvtxECmd says it read, and those it wrote out or dropped. A
+  log that fails says how many of its records were not read, no longer which is
+  the first.
+- Of several loose System logs, the one taken as the host's own is that whose
+  records of an event noctuary reads reach the highest number; 2.0.0 went by
+  every record.
 - Where such logs are left out of an extracted collection, the others are copied
   into the working folder and read there, which is faster. 2.0.0 read them where
   they are.
@@ -221,6 +232,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   1601-01-01, the overview showed the log as starting then. It is no longer
   counted among the log's records either, and a channel that only it names no
   longer keeps a loose System log from being taken as the host's own.
+- A file the collector could not read a range of, and stored whole with zeros
+  there, is Processing WARN, and named in the Warnings and as `Part read` in
+  `run.log`. 2.0.0 read it and could give PASS.
+- A file rebuilt from the collector's index with a gap inside it, not only at its
+  end, is named in the Warnings and in `run.log`, with no grade.
 
 ## 2.0.0 - 2026-12-23
 

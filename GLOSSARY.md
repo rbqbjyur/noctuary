@@ -518,8 +518,8 @@ reason. It is never a pass.
 **Processing**:
 The second of the two checks a run's verdict rests on, after intake:
 that everything the run read went through its tool and into the
-outputs without error, the records each event log holds written out by
-its tool, no damage reported in a hive, each tool's output read, every
+outputs without error, the records each event log holds read by its
+tool, no damage reported in a hive, each tool's output read, every
 event record, every run time of a Prefetch file and every value of BAM
 accounted for, and the outputs written. It says nothing of what the
 collection holds.

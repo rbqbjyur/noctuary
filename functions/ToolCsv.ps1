@@ -53,15 +53,18 @@ function Read-ToolCsv {
     #   Problems - what is not of the form, in the order met
     #   Form     - the one of -Forms whose Header the file has, letter case
     #              included; $null for none, and then no row is read
+    #   Times    - each time column to its texts met, each to Get-ToolTime's
+    #              result, for the records made of the rows (New-ToolRecord)
     # A record with another number of fields, or with a time of another form,
     # is left out and the rest read. A last record with no line end is left
     # out: the file may be cut there. The file is held in memory whole, so
     # that a record costs a few steps and not some for each character; and
-    # each text of a time column is held to its form once.
+    # each text of a time column is worked out once.
     param([string]$Path, [object[]]$Forms)
     $rows = New-Object 'System.Collections.Generic.List[object]'
     $problems = New-Object 'System.Collections.Generic.List[string]'
     $form = $null
+    $times = @{}
     # $false: a file is never taken for UTF-16 or UTF-32 by its first bytes.
     $reader = New-Object System.IO.StreamReader -ArgumentList (ConvertTo-ExtendedLengthPath $Path), ([System.Text.Encoding]::UTF8), $false
     try {
@@ -86,11 +89,10 @@ function Read-ToolCsv {
         $columns = $form['Keep']
         $places = @(foreach ($column in $columns) { [Array]::IndexOf($form['Header'], $column) })
         if ($places -contains -1) { throw ('$ToolCsvForms: a column of Keep is not in the Header of {0} {1}' -f $form['Tool'], $form['Table']) }
-        $timeProblems = @{}   # each time column to its texts met so far, each to its problem, $null for none
         foreach ($column in $columns) {
-            if ($form['Times'].ContainsKey($column)) { $timeProblems[$column] = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal) }
+            if ($form['Times'].ContainsKey($column)) { $times[$column] = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal) }
         }
-        $timeColumns = @($columns | Where-Object { $timeProblems.ContainsKey($_) })
+        $timeColumns = @($columns | Where-Object { $times.ContainsKey($_) })
         $fieldCount = $form['Header'].Count
         $record = Read-CsvTextRecord -Text $text -Position $header.NextPosition -Line $header.NextLine
         while ($null -ne $record) {
@@ -105,10 +107,10 @@ function Read-ToolCsv {
                 for ($i = 0; $i -lt $columns.Count; $i++) { $values[$columns[$i]] = $fields[$places[$i]] }
                 foreach ($column in $timeColumns) {
                     $timeText = $values[$column]
-                    if (-not $timeProblems[$column].ContainsKey($timeText)) {
-                        $timeProblems[$column][$timeText] = (Get-ToolTime -Text $timeText -Form $form['Times'][$column] -NoTime $form['NoTime']).Problem
+                    if (-not $times[$column].ContainsKey($timeText)) {
+                        $times[$column][$timeText] = Get-ToolTime -Text $timeText -Form $form['Times'][$column] -NoTime $form['NoTime']
                     }
-                    $timeProblem = $timeProblems[$column][$timeText]
+                    $timeProblem = $times[$column][$timeText].Problem
                     if ($null -ne $timeProblem) { $problem = 'its {0} is {1}' -f $column, $timeProblem; break }
                 }
             }
@@ -117,7 +119,7 @@ function Read-ToolCsv {
             $record = Read-CsvTextRecord -Text $text -Position $record.NextPosition -Line $record.NextLine
         }
     }
-    return @{ Rows = $rows.ToArray(); Problems = $problems.ToArray(); Form = $form }
+    return @{ Rows = $rows.ToArray(); Problems = $problems.ToArray(); Form = $form; Times = $times }
 }
 
 function Read-CsvTextRecord {

@@ -86,7 +86,9 @@ cannot be filled says so. The rule itself is unchanged.
     analysis, naming the zip part, as any other refusal.
 - Processing: every file read went through its tool, each tool's
   output was read, the records each event log holds were reconciled
-  against the records its tool wrote out (amended 2026-12-16, ADR 0009;
+  against those its tool read, and those against the records it wrote out
+  or dropped as of no event the analyser reads (amended 2026-12-16, ADR
+  0009; amended 2026-12-24: against those written out;
   amended 2026-12-23: it said so of every file; a hive's records are not
   counted, and its PASS says only that RECmd reported no damage; amended
   2026-12-24: the entries of a SYSTEM hive's ShimCache are, ADR 0009; a
@@ -114,12 +116,13 @@ cannot be filled says so. The rule itself is unchanged.
     its transaction logs, or from a copy it repaired without them (added
     2026-12-24, ADR 0009); and where a cut file is read, since the
     collection holds only a part of it: a part read too, named in
-    Warnings (added 2026-12-20, ADR 0002). Dirty hives,
-    such SRUM databases and cut files are the only things a collection
-    lacks that are graded, and a cut file whose records do not reconcile
-    fails as any other file does. (Amended 2026-12-16,
-    ADR 0009: a file the tool reported damaged, and read in part or not
-    at all, was WARN.)
+    Warnings (added 2026-12-20, ADR 0002); so is a file with zeros where
+    the collector could not read a range of it (added 2026-12-24, ADR 0002).
+    Dirty hives, such SRUM databases, cut files and files with such zeros
+    are the only things a collection lacks that are graded, and a cut file
+    whose records do not reconcile fails as any other file does. (Amended
+    2026-12-16, ADR 0009: a file the tool reported damaged, and read in part
+    or not at all, was WARN.)
   - WARN too where the file of a long value (ADR 0011) could not be
     written, or at the run's end is gone, cannot be read or has another
     length: the value is still in the tool output, and Warnings and the

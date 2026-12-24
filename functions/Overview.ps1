@@ -800,13 +800,12 @@ function Get-AccountsLine {
 
 function Get-EventLogSpan {
     # The reach of each event log that gave a row: @{ Path; First; Last;
-    # Records }, by every record its tool wrote out, of an event this release
-    # reads or not and whatever the date window: a log that starts inside the
-    # window shows nothing of the time before. Records recovered or hidden, and
-    # those with no time that can be read, are left out; so is a log judged a
-    # FAIL (-FileOutcomes), whose first and last record are not known. The
-    # record a cut log ends in gives no First and is not in Records
-    # (Remove-CutRecord). Path: on the examined host, or in the input where
+    # Records }, by what EvtxECmd's console says of every record it read, of an
+    # event this release reads or not and whatever the date window: a log that
+    # starts inside the window shows nothing of the time before. Recovered
+    # records are left out, and of Records hidden ones and the one a cut log
+    # ends in (Add-EventLogOutcome); so is a log judged a FAIL (-FileOutcomes),
+    # whose first and last record are not known. Path: on the examined host, or in the input where
     # that is not known. In the order of -EventLogOutputs ($Run's). Pure.
     param($EventLogOutputs, $FileOutcomes, $Rows)
     $gaveRow = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
@@ -819,7 +818,7 @@ function Get-EventLogSpan {
                 if ($null -eq $first -or $null -eq $last -or -not $gaveRow.Contains($file['InputPath'])) { continue }
                 $shown = $file['HostPath']
                 if ($null -eq $shown) { $shown = $file['InputPath'] }
-                @{ Path = $shown; First = $first; Last = $last; Records = $fileOutput['LiveLines'] }
+                @{ Path = $shown; First = $first; Last = $last; Records = $fileOutput['Records'] }
             }
         })
 }

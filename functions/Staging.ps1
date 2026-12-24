@@ -180,35 +180,51 @@ function Get-UploadDecision {
     # below L: a copy cancelled in a range logs the line too, and none of
     # the zeros were stored, so the bytes held are at their places (all
     # inferred, the collector's code as read: no run made either).
+    # With no index nothing is laid out and no place can be wrong: a padded
+    # file is read as stored, zeros where the collector could not read. It is
+    # told by the log line, or by more stored than R where R is below the
+    # file's own length.
     # -Records: uploads.json's rows for it (ConvertFrom-UploadRecordText);
     # -Ranges: its index's (ConvertFrom-RangeIndexText), $null with no index.
-    # Returns @{ Action; Cut; StoredLength; WholeLength; Reason }:
+    # Returns @{ Action; Cut; Padded; StoredLength; WholeLength; Reason }:
     #   Action - 'read as stored', 'lay out' or 'not staged' (Processing FAIL)
     #   Cut    - $true where the collection holds less than the file was
     #            (Processing WARN); WholeLength then the length it falls
     #            short of, StoredLength what is held of it
-    #   Reason - why, or $null for a whole file. On a file read and not cut,
-    #            what is not known of it: a Warnings line, no grade
+    #   Padded - $true where a file is read with the collector's zeros in it
+    #            (Processing WARN). Not Cut by itself: the zeros can stand
+    #            anywhere, so an event log's records are counted as a whole
+    #            log's
+    #   Reason - why, or $null for a whole file. On a file read and neither
+    #            cut nor padded, what is to be known of it: a Warnings line,
+    #            no grade
     # Pure.
     param([long]$StoredLength, [object[]]$Records = @(), [object[]]$Ranges = $null, [bool]$PaddingLogged = $false)
-    $decision = @{ Action = 'not staged'; Cut = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
+    $decision = @{ Action = 'not staged'; Cut = $false; Padded = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
     if ($Records.Count -gt 1) {
         $decision.Reason = 'the collector''s uploads.json holds {0} rows for it: which lengths are its own is not known' -f $Records.Count
         return $decision
     }
     if ($null -eq $Ranges) {
         $decision.Action = 'read as stored'
+        $decision.Padded = $PaddingLogged
+        $reasons = @()
         if ($Records.Count -eq 0) {
-            $decision.Reason = 'the collector''s uploads.json holds no row for it: whether it is whole is not determined'
-            return $decision
+            $reasons += 'the collector''s uploads.json holds no row for it: whether it is whole is not determined'
+        } else {
+            $fileLength = $Records[0].FileSize
+            $recordedLength = $Records[0].StoredSize
+            $decision.WholeLength = $fileLength
+            if ($StoredLength -lt $fileLength) {
+                $decision.Cut = $true
+                $reasons += 'stored shorter than the file: {0} of {1} bytes' -f (Format-Count $StoredLength), (Format-Count $fileLength)
+            } elseif ($StoredLength -ne $recordedLength) {
+                $reasons += 'stored in {0} bytes, the collector recorded {1}' -f (Format-Count $StoredLength), (Format-Count $recordedLength)
+                if ($recordedLength -lt $fileLength) { $decision.Padded = $true }
+            }
         }
-        $decision.WholeLength = $Records[0].FileSize
-        if ($StoredLength -lt $Records[0].FileSize) {
-            $decision.Cut = $true
-            $decision.Reason = 'stored shorter than the file: {0} of {1} bytes' -f (Format-Count $StoredLength), (Format-Count $Records[0].FileSize)
-        } elseif ($StoredLength -ne $Records[0].StoredSize) {
-            $decision.Reason = 'stored in {0} bytes, the collector recorded {1}' -f (Format-Count $StoredLength), (Format-Count $Records[0].StoredSize)
-        }
+        if ($decision.Padded) { $reasons += 'the collector could not read a range of it whole, and zeros stand there' }
+        if ($reasons.Count -gt 0) { $decision.Reason = $reasons -join '; ' }
         return $decision
     }
     if ($Records.Count -eq 0) {
@@ -250,9 +266,28 @@ function Get-UploadDecision {
             $decision.WholeLength = $Records[0].FileSize
             $decision.Reason = 'stored by ranges that cover less than the file: {0} of {1} bytes' -f
                 (Format-Count $laidOutLength), (Format-Count $Records[0].FileSize)
+        } elseif (Test-GapInside -Ranges $Ranges) {
+            $decision.Reason = 'rebuilt with a gap inside it, where the collector stored no data'
         }
     }
     return $decision
+}
+
+function Test-GapInside {
+    # Whether data follows a range with none. One at the file's end alone is
+    # ordinary: every rebuilt file that was compared with the host's own lacked
+    # no more than its end, and was right (the knowledge base at c8e0cc4f,
+    # inferred, 346 files). Pure.
+    param([object[]]$Ranges)
+    $gapBefore = $false
+    foreach ($range in $Ranges) {
+        if ($range.FileLength -gt 0) {
+            if ($gapBefore) { return $true }
+        } elseif ($range.Length -gt 0) {
+            $gapBefore = $true
+        }
+    }
+    return $false
 }
 
 function Get-RangeOffsetProblem {
@@ -333,7 +368,7 @@ function New-FileToRead {
         How          = $null            # 'in place', 'extracted', 'laid out', 'copied', 'not staged' (Processing
                                         # FAIL) or 'not needed' (none of its tools is run, at the analyst's request)
         ReadPath     = $null            # where a tool reads it (\\?\ form); $null where it is not read
-        Reason       = $null            # why it was not staged, is cut, or what is not known of it
+        Reason       = $null            # why it was not staged, is cut or padded, or what is to be known of it
     }
 }
 
@@ -757,11 +792,11 @@ function Get-FileDecision {
         try {
             $ranges = ConvertFrom-RangeIndexText -Text (Read-InputText -Source $Source -File $File.Index)
         } catch {
-            return @{ Action = 'not staged'; Cut = $false; StoredLength = $File.Length; WholeLength = $null
+            return @{ Action = 'not staged'; Cut = $false; Padded = $false; StoredLength = $File.Length; WholeLength = $null
                 Reason = 'stored by ranges, and its index cannot be followed: {0}' -f (Get-EvidenceErrorMessage $_.Exception) }
         }
     } elseif ($File.Beside -or -not $Source.Intake.Recognised) {
-        return @{ Action = 'read as stored'; Cut = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
+        return @{ Action = 'read as stored'; Cut = $false; Padded = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
     }
     $rows = @()
     $name = ConvertFrom-StoredName -StoredName $File.StoredName
@@ -795,7 +830,7 @@ function Set-FileDecision {
             $file.How = 'not needed'
             $file.Reason = 'its tool was not found and is not run, at the analyst''s request'
         } elseif ((Test-InZip -Intake $Run.Intake -Beside $file.Beside) -and $nameCounts[$file.StoredName] -gt 1) {
-            $file.Decision = @{ Action = 'not staged'; Cut = $false; StoredLength = $file.Length; WholeLength = $null
+            $file.Decision = @{ Action = 'not staged'; Cut = $false; Padded = $false; StoredLength = $file.Length; WholeLength = $null
                 Reason = 'the zip holds {0} entries of this name, letter case aside' -f $nameCounts[$file.StoredName] }
         } else {
             $file.Decision = Get-FileDecision -Source $Source -File $file -UploadRecords $UploadRecords
@@ -985,9 +1020,9 @@ function Invoke-Staging {
 
 function Write-StagingRecord {
     # The run log's lines on staging: how many files were staged how, what
-    # was checked, each file cut or not staged with its reason, and what is
-    # not known, once for all the files it is not known of. Each file not
-    # read also goes to not-read.csv.
+    # was checked, each file cut, padded or not staged with its reason, and
+    # what is to be known of another, once for all the files it is said of.
+    # Each file not read also goes to not-read.csv.
     param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages)
     $counts = @($Run.FilesToRead | Group-Object { $_.How } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
     if ($counts.Count -eq 0) { $counts = @('no file') }
@@ -1013,6 +1048,8 @@ function Write-StagingRecord {
             if ($file.How -eq 'not staged') { Write-RunLogField 'Not staged' ("{0}`n{1}" -f $file.InputPath, $file.Reason) }
         } elseif ($file.Decision.Cut) {
             Write-RunLogField 'Cut' ("{0}`n{1}" -f $file.InputPath, $file.Reason)
+        } elseif ($file.Decision.Padded) {
+            Write-RunLogField 'Part read' ("{0}`n{1}" -f $file.InputPath, $file.Reason)
         } elseif ($null -ne $file.Reason) {
             if (-not $notKnown.Contains($file.Reason)) { $notKnown[$file.Reason] = @() }
             $notKnown[$file.Reason] += $file.InputPath

@@ -116,24 +116,24 @@ function New-ToolOutput {
         ToolRun         = $ToolRun    # the process that wrote it: its record in $Run.ToolRuns
         Lines           = 0           # this file's lines in it
         Kept            = 0           # of those: kept as records
-        LeftOutByEvent  = 0           # of those: left out by noctuary, not an event it reads
         LeftOutByWindow = 0           # of those: left out by noctuary, outside the date window
         Problems        = @()         # of those: not of the form tested, '<line>: <why>'
+        LeftOutByEvent  = 0           # its records the tool itself left out, of no event noctuary reads: no line
     }
 }
 
 function New-ToolRecord {
     # One record a tool wrote, as every later step reads it. Its own time is
-    # in the form of the tools' JSON, or in -TimeForm, with -NoTime the texts
-    # that stand for none (Get-ToolTime); there an empty text is no time text.
+    # in the form of the tools' JSON; a CSV's was worked out as the file was
+    # read, and is taken from -Times (Read-ToolCsv's), where an empty text is
+    # no time text.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$Tool, [hashtable]$File, [string]$OutputFile, [long]$Line, [hashtable]$Values, [string]$TimeKey,
-        [string]$TimeForm, [string[]]$NoTime = @())
+    param([string]$Tool, [hashtable]$File, [string]$OutputFile, [long]$Line, [hashtable]$Values, [string]$TimeKey, [hashtable]$Times = $null)
     $timeText = $Values[$TimeKey]
     $timeUtc = $null
-    if ($TimeForm -cne '') {
-        $timeUtc = (Get-ToolTime -Text $timeText -Form $TimeForm -NoTime $NoTime).Utc
+    if ($null -ne $Times) {
+        $timeUtc = $Times[$TimeKey][$timeText].Utc
         if ([string]::IsNullOrEmpty($timeText)) { $timeText = $null }
     } elseif ($null -ne $timeText) {
         $timeUtc = ConvertFrom-ToolTimeText -Text $timeText

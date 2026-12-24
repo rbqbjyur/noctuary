@@ -166,7 +166,24 @@ time on provenance alone.
 - **Processing judged per input file.** Each tool's console is read as
   the tool runs, by rules in the script alone (no judgement outside
   them), and the records each file holds are reconciled against the
-  records the tool wrote out for it (added 2026-12-16). A file fails,
+  records the tool wrote out for it (added 2026-12-16). An event log's
+  are reconciled on totals, since EvtxECmd is given the event IDs the
+  analyser reads (ADR 0004) and writes out no other record (amended
+  2026-12-24: each record was looked for among those written out). The
+  records the analyser counts in the log must be as many as EvtxECmd
+  says it read, bar those it warns of as hidden and the one the file is
+  cut in; those it read and those it recovered must be as many as it
+  says it wrote out and dropped; it must have written out as many as it
+  says; and each written out, bar those recovered or hidden, must be one
+  the log's chunks show, once. That its counts take in the records it
+  drops, recovered ones too, is its code (the knowledge base), and was
+  so in each of 146 logs read with the filter and without. Which record
+  is missing is no longer known, only how many; that a record counted as
+  dropped was of an event not read rests on EvtxECmd's word. In a log
+  cut inside a record, where no line of that record is written out, one
+  whole record too few read could not be told from the cut one not read;
+  EvtxECmd reports a record it cannot read as an error (its code), and
+  such a log is a WARN in any case. A file fails,
   named in the run's records: where the tool wrote out fewer of its
   records than it holds, whatever the reason, damage included, since
   the run cannot tell records lost to damage from records the tool
@@ -181,7 +198,7 @@ time on provenance alone.
   each chunk's header numbers, and a walk of them. It never takes the
   number from the file's header, whose chunk count can be out of date in
   a log not closed cleanly, nor from the tool's console, whose count is of the
-  records the tool itself found (the knowledge base, research and
+  records the tool itself found, and is what this number is set against (the knowledge base, research and
   inferred, at `c2d47083`). A chunk header gives its first and last
   record twice, as record numbers and as identifiers, which can differ
   in a log not closed cleanly (the knowledge base, research, at

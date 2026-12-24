@@ -244,8 +244,10 @@ function Find-ConsolePath {
 function ConvertFrom-EventLogConsole {
     # What one EvtxECmd process's console shows: @{ Logs; Problems }. Logs:
     # by each path given (-Paths), its number of 'counts' lines, its records
-    # included, its errors, the events dropped at it, and its lines not
-    # known, by their number and the first. Problems: the lines not known
+    # included, its errors, the events dropped at it; the records found in it,
+    # hidden ones among them, the hidden and the recovered; its first and last
+    # time in the form of the tools' JSON, $null where not given; and its lines
+    # not known, by their number and the first. Problems: the lines not known
     # that name no log, and a count of files that is not the number given.
     # A line belongs to the log it names (by its path as given, else by
     # Find-ConsolePath), else to the one in hand. Pure.
@@ -260,7 +262,10 @@ function ConvertFrom-EventLogConsole {
         Logs     = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
         Problems = New-Object 'System.Collections.Generic.List[string]'
     }
-    foreach ($path in $Paths) { $console.Logs.Add($path, @{ Counts = 0; Included = [long]0; Errors = [long]0; Dropped = [long]0; NotKnown = 0; FirstNotKnown = $null }) }
+    foreach ($path in $Paths) {
+        $console.Logs.Add($path, @{ Counts = 0; Included = [long]0; Errors = [long]0; Dropped = [long]0; Found = $null; Hidden = [long]0; Recovered = $null
+                FirstTimeText = $null; LastTimeText = $null; NotKnown = 0; FirstNotKnown = $null })
+    }
     $log = $null
     $droppedBefore = [long]0
     $filesLines = 0
@@ -281,6 +286,14 @@ function ConvertFrom-EventLogConsole {
             $dropped = [long]$Matches['dropped'].Replace(',', '')
             $log.Dropped = $dropped - $droppedBefore
             $droppedBefore = $dropped
+            continue
+        } elseif ($shows -cin @('records found', 'records recovered', 'first time', 'last time', 'a hidden record')) {
+            # Of a log not given: its 'counts' line is the one problem.
+            if ($null -eq $log) { continue }
+            # A time is that of a record's header (the knowledge base, by its code).
+            if ($shows -ceq 'a hidden record') { $log.Hidden++ }
+            elseif ($Matches['records']) { $log[@{ 'records found' = 'Found'; 'records recovered' = 'Recovered' }[$shows]] = [long]$Matches['records'].Replace(',', '') }
+            elseif ($Matches['day']) { $log[@{ 'first time' = 'FirstTimeText'; 'last time' = 'LastTimeText' }[$shows]] = '{0}T{1}Z' -f $Matches['day'], $Matches['time'] }
             continue
         } elseif ($shows -eq 'files') {
             $log = $null
@@ -312,60 +325,81 @@ function ConvertFrom-EventLogConsole {
 }
 
 function Add-EventLogOutcome {
-    # Judges one event log's records: those it holds (-Count) against the
-    # lines written out for it (-FileOutput), record by record, so that a
-    # line too many never makes up for one too few; then EvtxECmd's own
-    # figures for it (-ConsoleLog, $null where there are none) against the
-    # same lines. Recovered and hidden records are no part of the first.
-    # RecordNumber is the identifier the walk reads (inferred). -Judgement:
-    # EvtxECmd's of the log, which gets each text too; the caller adds it to
-    # the outcome's judgements.
+    # Judges one event log's records by their totals (ADR 0009): those it holds
+    # (-Count) against those EvtxECmd says it read, and those against the lines
+    # written out for it (-FileOutput) and the records its filter dropped, by
+    # its console (-ConsoleLog, $null where there is none). It counts a hidden
+    # record among those read, and warns of each; -Count has none. A recovered
+    # record is counted apart, dropped or not (the knowledge base, by its
+    # code, and 146 logs read with the filter and without). Each live line must
+    # be of a record its chunks show, once: RecordNumber is the identifier the
+    # walk reads (inferred). Leaves in -FileOutput what the console gives of
+    # the log as a whole. -Judgement: EvtxECmd's of the log, which gets each
+    # text too; the caller adds it to the outcome's judgements.
     param([hashtable]$Outcome, [hashtable]$Count, [hashtable]$FileOutput, $ConsoleLog, [hashtable]$Judgement = (New-ToolJudgement -Tool 'EvtxECmd'))
     $Outcome.RecordsHeld = $Count.Records
     if (-not $Outcome.File.Decision.Cut) { foreach ($sign in $Count.CutSigns) { $Judgement.PartsRead.Add(('it may be cut: {0}' -f $sign)) } }
     foreach ($problem in $Count.Problems) { $Judgement.Problems.Add($problem) }
     foreach ($problem in $FileOutput.Problems) { $Judgement.Problems.Add(('line {0}' -f $problem)) }
-    $missing = [long]0
-    $firstMissing = $null
-    foreach ($run in $Count.Runs) {
-        for ($i = 0; $i -lt $run.Count; $i++) {
-            if ($FileOutput.LiveNumbers.Contains($run.First + $i)) { continue }
-            $missing++
-            if ($null -eq $firstMissing) { $firstMissing = $run.First + $i }
+
+    $counted = $null -ne $ConsoleLog -and $ConsoleLog.Counts -eq 1 -and $null -ne $ConsoleLog.Found -and $null -ne $ConsoleLog.Recovered
+    # A record the file is cut in: read or not is known by the count alone.
+    $cutRecordRead = $Count.CutInRecord
+    if ($counted) {
+        $recordsRead = $ConsoleLog.Found - $ConsoleLog.Hidden
+        $cutRecordRead = $Count.CutInRecord -and $recordsRead -eq $Count.Records + 1
+        if ($cutRecordRead) { $recordsRead-- }
+        $FileOutput.Records = $recordsRead
+        $FileOutput.LeftOutByEvent = $ConsoleLog.Dropped
+        $FileOutput.FirstTimeText = $ConsoleLog.FirstTimeText
+        $FileOutput.LastTimeText = $ConsoleLog.LastTimeText
+        if ($recordsRead -lt $Count.Records) {
+            $Judgement.Problems.Add(('records it holds, not read by EvtxECmd: {0} of {1}' -f (Format-Count ($Count.Records - $recordsRead)), (Format-Count $Count.Records)))
+        } elseif ($recordsRead -gt $Count.Records) {
+            $Judgement.Problems.Add(('records EvtxECmd read that its chunks do not show: {0}' -f (Format-Count ($recordsRead - $Count.Records))))
         }
     }
-    if ($missing -gt 0) {
-        $Judgement.Problems.Add(('records it holds, not written out: {0} of {1}, the first with identifier {2}' -f
-            (Format-Count $missing), (Format-Count $Count.Records), $firstMissing))
+
+    # The chunks' runs of identifiers, in order, those that run on made one: a
+    # sound log has one, whatever its number of chunks.
+    $ranges = New-Object 'System.Collections.Generic.List[object]'
+    foreach ($run in $Count.Runs) {
+        if ($ranges.Count -gt 0 -and $ranges[$ranges.Count - 1].End -eq $run.First) { $ranges[$ranges.Count - 1].End += $run.Count }
+        else { $ranges.Add(@{ First = $run.First; End = $run.First + $run.Count }) }
     }
-    $extra = $FileOutput.LiveLines - ($Count.Records - $missing)
-    $numbersOfNoRecord = @()
-    if ($extra -eq 1 -and $Count.CutInRecord) {
-        $left = New-Object 'System.Collections.Generic.HashSet[long]' -ArgumentList (, $FileOutput.LiveNumbers)
-        foreach ($run in $Count.Runs) { for ($i = 0; $i -lt $run.Count; $i++) { $null = $left.Remove($run.First + $i) } }
-        $numbersOfNoRecord = @($left)
+    $numbersOfNoRecord = New-Object 'System.Collections.Generic.List[long]'
+    foreach ($number in $FileOutput.LiveNumbers) {
+        $shown = $false
+        foreach ($range in $ranges) { if ($number -ge $range.First -and $number -lt $range.End) { $shown = $true; break } }
+        if (-not $shown) { $numbersOfNoRecord.Add($number) }
     }
-    if ($numbersOfNoRecord.Count -eq 1) {
+    $linesOfNoRecord = $FileOutput.LiveLines - $FileOutput.LiveNumbers.Count + $numbersOfNoRecord.Count
+    if ($cutRecordRead -and $linesOfNoRecord -eq 1 -and $numbersOfNoRecord.Count -eq 1) {
         # EvtxECmd reads the bytes missing from a record as zeros. It can write
         # such a record out with values empty, zero or cut short and no error:
-        # this case. Or it gives an error and no line for it, which fails the
-        # file below. The record's number, right each time, is the one no whole
+        # this case. Or it drops it, by the event ID it then has, and no line
+        # is there to leave out. Or it gives an error, which fails the file
+        # below. The record's number, right each time, is the one no whole
         # record has (the knowledge base, inferred, at c8e0cc4f).
         $Outcome.CutRecordNumber = $numbersOfNoRecord[0]
         $Judgement.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
-    } elseif ($extra -gt 0) {
-        $Judgement.Problems.Add(('lines of no record its chunks show: {0}' -f (Format-Count $extra)))
+    } elseif ($linesOfNoRecord -gt 0) {
+        $Judgement.Problems.Add(('lines of no record its chunks show: {0}' -f (Format-Count $linesOfNoRecord)))
     }
-    if ($null -eq $ConsoleLog -or $ConsoleLog.Counts -ne 1) {
+
+    if (-not $counted) {
         $Judgement.Problems.Add('EvtxECmd''s console does not give its counts for it once')
     } else {
         if ($ConsoleLog.Included -ne $FileOutput.Lines) {
             $Judgement.Problems.Add(('records EvtxECmd counts as included: {0}, lines of it in its output: {1}' -f
                 (Format-Count $ConsoleLog.Included), (Format-Count $FileOutput.Lines)))
         }
+        # A record with an error can be in none of its other counts.
         if ($ConsoleLog.Errors -ne 0) { $Judgement.Problems.Add(('errors EvtxECmd counts: {0}' -f (Format-Count $ConsoleLog.Errors))) }
-        # EvtxECmd is given no filter (Get-EvtxECmdArgument), so it drops none.
-        if ($ConsoleLog.Dropped -ne 0) { $Judgement.Problems.Add(('events EvtxECmd counts as dropped by itself: {0}' -f (Format-Count $ConsoleLog.Dropped))) }
+        elseif ($ConsoleLog.Included + $ConsoleLog.Dropped -ne $ConsoleLog.Found + $ConsoleLog.Recovered) {
+            $Judgement.Problems.Add(('records EvtxECmd read or recovered: {0}, included or dropped by its counts: {1}' -f
+                (Format-Count ($ConsoleLog.Found + $ConsoleLog.Recovered)), (Format-Count ($ConsoleLog.Included + $ConsoleLog.Dropped))))
+        }
     }
     if ($null -ne $ConsoleLog -and $ConsoleLog.NotKnown -gt 0) {
         $Judgement.Problems.Add(('console lines of EvtxECmd''s that noctuary does not know: {0}, the first: {1}' -f
@@ -399,15 +433,15 @@ function Add-HiveOutcome {
 }
 
 function Add-StagingOutcome {
-    # What staging left of a file: not staged is a problem, cut or not needed
-    # a part read. A side file's goes to its main file's outcome, -Prefix
+    # What staging left of a file: not staged is a problem; cut, padded or not
+    # needed a part read. A side file's goes to its main file's outcome, -Prefix
     # naming it.
     param([hashtable]$Outcome, [hashtable]$File, [string]$Prefix = '')
     if ($File.How -eq 'not needed') {
         $Outcome.PartsRead.Add(('{0}not read: {1}' -f $Prefix, $File.Reason))
     } elseif ($null -eq $File.ReadPath) {
         $Outcome.Problems.Add(('{0}not read: {1}' -f $Prefix, $File.Reason))
-    } elseif ($File.Decision.Cut) {
+    } elseif ($File.Decision.Cut -or $File.Decision.Padded) {
         $Outcome.PartsRead.Add(('{0}{1}' -f $Prefix, $File.Reason))
     }
 }
@@ -450,7 +484,7 @@ function Add-EventLogOutputOutcome {
         if ($paths.Count -eq 1) { foreach ($problem in $shared) { $besideRecords.Problems.Add($problem) } }
         Add-JudgementText -Outcome $outcome -Judgement $besideRecords
         foreach ($problem in $besideRecords.Problems) { $judgement.Problems.Add($problem) }
-        if ($judgement.Problems.Count -eq 0) { $judgement.Pass = 'records held: {0}, each written out' -f (Format-Count $outcome.RecordsHeld) }
+        if ($judgement.Problems.Count -eq 0) { $judgement.Pass = 'records held: {0}, each read' -f (Format-Count $outcome.RecordsHeld) }
         # Its texts are in the outcome already.
         $outcome.Judgements.Add($judgement)
         $outcome.JudgedBy.Add($judgement.Tool)
@@ -460,14 +494,13 @@ function Add-EventLogOutputOutcome {
 
 function Remove-CutRecord {
     # Takes the record a cut event log ends in out of $Run.EventRecords,
-    # where noctuary reads its event, and, read or not, out of its log's first
-    # time, live lines and other channel (New-EventLogOutput): values that may
+    # and out of its log's other channel (New-EventLogOutput): values that may
     # not be the record's own are never shown as if they were (ADR 0002). Its
     # line is the last of its log's (the knowledge base, inferred, at
-    # c8e0cc4f), so the first time before it is that of the others, and a
-    # channel it was the first to name is named by no other. The last time is
-    # left: a time the cut shortened reads earlier, never later, and a whole
-    # one is right (inferred).
+    # c8e0cc4f), so a channel it was the first to name is named by no other.
+    # The log's first and last time are left: EvtxECmd takes them from the
+    # records' headers, and gives a record cut inside its header no line (the
+    # knowledge base, by its code; inferred).
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Changes records in memory; nothing outside them.')]
     param([hashtable]$Run, [hashtable]$Outcome)
@@ -482,9 +515,7 @@ function Remove-CutRecord {
     }
     foreach ($fileOutput in @($Run.EventLogOutputs | ForEach-Object { $_.FileOutputs })) {
         if (-not [object]::ReferenceEquals($fileOutput.File, $Outcome.File)) { continue }
-        if ($fileOutput.FirstTimeNumber -eq $Outcome.CutRecordNumber) { $fileOutput.FirstTimeText = $fileOutput.FirstTimeBefore }
         if ($fileOutput.OtherChannelLiveLine -eq $fileOutput.LiveLines) { $fileOutput.HoldsOtherChannel = $false }
-        $fileOutput.LiveLines--
     }
 }
 
@@ -558,6 +589,9 @@ function Invoke-ProcessingCheck {
     if ($status -ceq 'PASS' -and @($outcomes | Where-Object { Test-FileJudged -Outcome $_ }).Count -eq 0) { $status = 'not judged' }
     $lines = @($status, ('files: {0}' -f (Format-Count $outcomes.Count))) + @(Format-StatusCount -Counts $counts)
     foreach ($problem in $runProblems) { $lines += 'problem: {0}' -f $problem }
+    $leftOut = [long]0
+    foreach ($output in $Run.EventLogOutputs) { foreach ($fileOutput in $output.FileOutputs) { $leftOut += $fileOutput.LeftOutByEvent } }
+    $lines += 'records EvtxECmd left out, of no event noctuary reads: {0}' -f (Format-Count $leftOut)
     $lines += 'event logs counted and judged in {0} s' -f $elapsed.Elapsed.TotalSeconds.ToString('0.0', [Globalization.CultureInfo]::InvariantCulture)
     Write-RunLogField 'Processing' ($lines -join "`n")
     $Run.FileOutcomes = $outcomes

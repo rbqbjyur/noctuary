@@ -1192,8 +1192,9 @@ function Find-LooseSystemLog {
     # records, then the first read. Not RecordNumber, which starts from 1
     # again in an exported log (seen in one export of Security and System
     # logs; whether every export does so is not held).
-    # -EventLogOutputs: $Run's, whose files' outputs rest on every record
-    # (Add-LooseLogRecord), not only on those kept for the timeline. Pure.
+    # -EventLogOutputs: $Run's. The number reached and the channels are those of
+    # the records written out, of an event noctuary reads (Add-LooseLogRecord),
+    # inside the date window or not; the number of records, of all. Pure.
     param($EventLogOutputs)
     $found = $null
     foreach ($output in $EventLogOutputs) {
@@ -1202,7 +1203,7 @@ function Find-LooseSystemLog {
             if ((Get-SourceFileName -File $fileOutput['File']) -like 'Archive-*') { continue }
             if ($null -ne $found) {
                 if ($fileOutput['HighestSystemRecordId'] -lt $found['HighestSystemRecordId']) { continue }
-                if ($fileOutput['HighestSystemRecordId'] -eq $found['HighestSystemRecordId'] -and $fileOutput['LiveLines'] -le $found['LiveLines']) { continue }
+                if ($fileOutput['HighestSystemRecordId'] -eq $found['HighestSystemRecordId'] -and $fileOutput['Records'] -le $found['Records']) { continue }
             }
             $found = $fileOutput
         }
