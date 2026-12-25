@@ -683,7 +683,8 @@ function Test-TableReference {
     foreach ($row in $Tables['NoiseContext']) {
         # Which of Field, RecordKind and RecordField each word of Needs reads.
         $given = @($row['Field'], $row['RecordKind'], $row['RecordField'] | ForEach-Object { [int]($_ -cne '') }) -join ''
-        $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon beside' = @('111'); 'a dropped logon' = @('100'); 'the service''s own file' = @('100') }
+        $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon beside' = @('111'); 'a dropped logon' = @('100'); 'the service''s own file' = @('100')
+            'its place in the Windows folder' = @('100', '110') }
         if ($read[$row['Needs']] -cnotcontains $given) {
             $problems.Add(('table NoiseContext: ''{0}'' of ''{1}'': a Field, a RecordKind or a RecordField missing, or given where it says nothing' -f $row['Needs'], $row['Rule']))
         }

@@ -815,7 +815,7 @@ $TableShapes = @{
     NoiseContext = @{
         Form   = 'clause rows'
         Fields = @{
-            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon beside, a dropped logon, the service''s own file'; Field = 'string'
+            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon beside, a dropped logon, the service''s own file, its place in the Windows folder'; Field = 'string'
             RecordKind = 'string'; RecordField = 'string'
             Clauses = 'clauses'; SecondsBefore = 'integer'; SecondsAfter = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -2275,6 +2275,7 @@ $WindowsOwnSids = @(
 # Commit; Of: what rests on it.
 $LaterKnowledge = @(
     @{ Commit = '7d4c6870'; Of = 'that soffice.bin of OpenOffice or LibreOffice in its usual folder is ordinary' } # $KnownNormalCases
+    @{ Commit = '865e9a7a'; Of = 'that Windows starts and runs the listed programs of its own, and svchost.exe, as a matter of course' } # $NoiseRules
 )
 
 # Stage 2: 2-correlator

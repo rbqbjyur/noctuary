@@ -107,6 +107,22 @@ reach.
   tells the settings at the collection, not at the event, and not
   whether the file was replaced in place. Without the hive the list
   alone decides, and the rule's line says so (added 2026-12-25).
+- A rule can rest on records that are no events. A start or a run that
+  Prefetch and BAM alone show, of a program Windows itself starts as a
+  matter of course, is dropped by the program's path: a listed program
+  below the Windows folder of the installation the record is of, on that
+  folder's volume. The folder is read from the registry, never taken to
+  be on C:, and its volume from the paths in Prefetch and BAM that are
+  proved; where either is not known, or two volumes could be it, the row
+  stays. These records name no parent, command line or service, and
+  Prefetch no account, so a start by an intruder, an intruder's code or
+  service in the program, or a file put in its place cannot be told from
+  an ordinary one, and is dropped with the rest; the rule's caveat says
+  so on each row. A row that also holds an event, or a launch asked for
+  in the shell, stays, since it says more. A path that a Prefetch file's
+  hash does not prove counts too, and its row says so in Details. The
+  knowledge base has seen these records with Windows on C: alone; on
+  another drive the row's caveat says it (added 2026-12-25).
 - The privileges assigned to SYSTEM's own logon session (logon ID
   `0x3e7`, which its service logons share) are noise even beside a logon
   of SYSTEM that stays: an analyst learns nothing more from them than

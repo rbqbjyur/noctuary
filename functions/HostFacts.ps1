@@ -789,3 +789,16 @@ function Get-HostSystemRoot {
     param([hashtable]$Software)
     return (Get-ValueData -Hive $Software -Place 'Microsoft\Windows NT\CurrentVersion|SystemRoot')
 }
+
+function Get-PreviousSystemRoot {
+    # The Windows folder that the installation before an upgrade (Windows.old)
+    # had, by its own SOFTWARE hive; '' where none was read, or two do not
+    # agree. -Readings and -Records: $Run's of the hives. Pure.
+    param([object[]]$Readings, [object[]]$Records)
+    $folders = @(foreach ($reading in $Readings) {
+        if ($reading.Alone -or $reading.File.Installation -cne 'previous' -or $reading.File.StoredName -notmatch '(\A|/)SOFTWARE\z') { continue }
+        [string](Get-HostSystemRoot -Software (Get-HostHive -Reading $reading -Records $Records))
+    })
+    if (@($folders | Sort-Object -Unique).Count -ne 1) { return '' }
+    return $folders[0]
+}

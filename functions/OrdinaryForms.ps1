@@ -19,9 +19,10 @@ function Test-ProvedPath {
 function Get-WindowsVolume {
     # What the records of Prefetch and BAM call the volume of the Windows
     # folder: a HashSet[string] of at most one name of each form, a device's
-    # and an ID, that a program in that folder is on. None of a form where
-    # programs in a folder of that path are on two volumes, or with no Windows
-    # folder known. A path not proved (Test-ProvedPath) shows no volume.
+    # and an ID, that a program in that folder is on. None at all where, by
+    # either form, programs in a folder of that path are on two volumes, or with
+    # no Windows folder known. A path not proved (Test-ProvedPath) shows no
+    # volume.
     # -RecordsByKind: $Run's.
     param($RecordsByKind, [string]$WindowsFolder)
     $volumes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -38,7 +39,8 @@ function Get-WindowsVolume {
                 if ($split['Path'].StartsWith($folder, [StringComparison]::OrdinalIgnoreCase)) { $null = $found.Add($split['Volume']) }
             }
         }
-        if ($found.Count -eq 1) { $volumes.UnionWith($found) }
+        if ($found.Count -gt 1) { $volumes.Clear(); break }
+        $volumes.UnionWith($found)
     }
     return ,$volumes
 }

@@ -102,6 +102,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   drive cannot be told. A program that someone with an administrator's rights put
   at one of these paths loses the match too. `run.log` and the overview count the
   rows.
+- A start or a run that Prefetch and BAM alone show, of `svchost.exe` (Prefetch
+  only) or one of 44 other programs Windows starts as a matter of course, goes to
+  the noise file. The program is told by its path in the host's own Windows
+  folder, whatever its drive; on another path, or where the folder or its volume
+  is not known, the row stays. So does a row with an event, a UserAssist or
+  RecentApps entry, or an indicator match. Prefetch and BAM do not say who or
+  what started a program, so a start by an intruder, or an intruder's service in
+  `svchost.exe`, is dropped too where nothing else recorded it: each such row
+  says so. The overview and `run.log` count the rows by rule.
 - A file's SHA-1 can be given as a case indicator (`-IndicatorPath`). It matches
   the rows that have it from Amcache as `File SHA-1`. A hash that is only a part
   of a record's value is not compared.
@@ -150,8 +159,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The shape of the knowledge tables is checked by the project's tests and no
   longer at the start of a run.
 - The knowledge tables are taken from a later state of the knowledge base, which
-  `run.log` names, with the later one still that `soffice.bin` as ordinary
-  software is taken from.
+  `run.log` names, with the two later ones still that `soffice.bin` as ordinary
+  software and the programs Windows starts as a matter of course are taken from.
 - A process start or exit that Sysmon alone recorded stands at the time Sysmon
   gives for the action, not at the time the record was written.
 - A Sysmon record of a process start or exit is joined to the Security log's by
