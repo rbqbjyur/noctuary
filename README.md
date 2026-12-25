@@ -44,7 +44,7 @@ Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
   accounts active on the host at the time; else `not determined`, with the
   reason. The active windows behind this are an output of their own.
 - **Known bad raised.** Rows are tested against 2,245 detection rules from
-  SigmaHQ and Hayabusa and 54 further indicators, and against a list of your
+  SigmaHQ and Hayabusa and 55 further indicators, and against a list of your
   own for the case. Another 2 rules are shipped and not used: `run.log` names
   each with the reason.
 - **Known normal set aside.** Rows that fit a noise rule go to a noise file,

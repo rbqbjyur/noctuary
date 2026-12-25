@@ -56,7 +56,7 @@ Hayabusa: 60 rules
 
 The rules are licensed under the Detection Rule License (DRL) 1.1, below.
 noctuary holds them changed: converted to its own form, in
-noctuary-rules.json. The file's other 54 indicators come from neither set.
+noctuary-rules.json. The file's other 55 indicators come from neither set.
 
 # Detection Rule License (DRL) 1.1
 

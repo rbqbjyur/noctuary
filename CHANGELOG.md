@@ -99,6 +99,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   host itself by its full name, its short name or its computer account's, or
   where either account is a computer's. Where the target is an address the
   examined host held at some time the match stands, with a caveat.
+- A start of `PsExec64.exe` is an indicator, at level medium, as one of
+  `PsExec.exe` was already. It is told by the file's name alone, from Prefetch,
+  BAM, UserAssist and RecentApps too. Administrators use it, so the match does
+  not tell an intruder. Where Sysmon gives the file's original name, the row has
+  both matches.
 - A start of `soffice.bin` in the folder OpenOffice 4 or LibreOffice installs to
   (`C:\Program Files (x86)\OpenOffice 4\program`,
   `C:\Program Files\LibreOffice\program`) is ordinary and no match of `Proc Exec
@@ -164,9 +169,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The shape of the knowledge tables is checked by the project's tests and no
   longer at the start of a run.
 - The knowledge tables are taken from a later state of the knowledge base, which
-  `run.log` names, with the three later ones still that `soffice.bin` as ordinary
-  software, the programs Windows starts as a matter of course, and the indicator
-  on explicit credentials are taken from.
+  `run.log` names, with the four later ones still that `soffice.bin` as ordinary
+  software, the programs Windows starts as a matter of course, and the indicators
+  on explicit credentials and `PsExec64.exe` are taken from.
 - A process start or exit that Sysmon alone recorded stands at the time Sysmon
   gives for the action, not at the time the record was written.
 - A Sysmon record of a process start or exit is joined to the Security log's by
