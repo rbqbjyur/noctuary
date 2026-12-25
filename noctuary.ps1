@@ -2277,6 +2277,7 @@ $LaterKnowledge = @(
     @{ Commit = '7d4c6870'; Of = 'that soffice.bin of OpenOffice or LibreOffice in its usual folder is ordinary' } # $KnownNormalCases
     @{ Commit = '865e9a7a'; Of = 'that Windows starts and runs the listed programs of its own, and svchost.exe, as a matter of course' } # $NoiseRules
     @{ Commit = '1a193deb'; Of = 'that detection rules of level informational are no sign of anything, and that explicit credentials given for another host are one' } # $Indicators
+    @{ Commit = '69da77b0'; Of = 'that PsExec64.exe started is a sign, as PsExec.exe is' } # $Indicators
 )
 
 # Stage 2: 2-correlator
