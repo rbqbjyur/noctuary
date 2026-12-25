@@ -17,7 +17,8 @@ function Get-NoiseWay {
 function Get-NoiseContext {
     # What the rows of $NoiseContext (-Context) ask for, looked up once in
     # every record of the input, those outside the date window too. By the
-    # rule's name: @{ Needs; Field; Beside; Starts; Usual; DroppedLogons }.
+    # rule's name: @{ Needs; Field; Beside; Starts; Usual; DroppedLogons;
+    # ServicesAsSet; ServiceOf }.
     # Beside: for each row @{ Records; Field; Places; Stayed; Before; After }:
     # the records that meet it; their field that is to hold what the rule's
     # record holds in Field; their places by it (Get-NoisePlace), of 'a dropped
@@ -26,8 +27,10 @@ function Get-NoiseContext {
     # log to the record numbers a start of Windows begins at. Usual: each start
     # (Get-NoiseStart) to the value more than half of the rule's records there
     # hold. DroppedLogons: the keys of logon sessions, empty until
-    # Get-DroppedLogonKey. -RecordsByKind: $Run's.
-    param([object[]]$Context, [object[]]$Rules, $RecordsByKind, [hashtable]$Reading)
+    # Get-DroppedLogonKey. ServicesAsSet: -HostFacts' own, $null where the hive
+    # does not tell; ServiceOf: a record's bytes to the service they name, as
+    # Test-NoiseContext meets them. -RecordsByKind: $Run's.
+    param([object[]]$Context, [object[]]$Rules, $RecordsByKind, [hashtable]$Reading, [hashtable]$HostFacts = @{})
     $byRule = [System.Collections.Generic.Dictionary[string, object]]::new()
     $ruleOf = Group-TableRow -Rows $Rules -Field 'Name'
     $ways = [System.Collections.Generic.List[object]]::new()
@@ -40,6 +43,7 @@ function Get-NoiseContext {
                 Needs = $row['Needs']; Field = $row['Field']; Beside = [System.Collections.Generic.List[object]]::new()
                 Starts = [System.Collections.Generic.Dictionary[string, object]]::new(); Usual = [System.Collections.Generic.Dictionary[string, string]]::new()
                 DroppedLogons = [System.Collections.Generic.HashSet[string]]::new()
+                ServicesAsSet = $HostFacts['ServicesAsSet']; ServiceOf = [System.Collections.Generic.Dictionary[string, string]]::new()
             }
         }
         if ($row['Needs'] -cin @('a record beside', 'a dropped logon beside')) { $way = @{ Owner = $i; Kinds = @($row['RecordKind']); Clauses = $row['Clauses']; LeftOut = 'fails' } }
@@ -154,10 +158,21 @@ function Get-NoiseStart {
     return $log + '|' + [string]$before
 }
 
+function ConvertFrom-ServiceStateByte {
+    # The key name of the service in the bytes of a System 7036, as EvtxECmd
+    # writes them: '<key name>/<state>' in UTF-16; '' where they hold no such
+    # text. Pure.
+    param([string]$Text)
+    $bytes = ConvertFrom-HexText $Text
+    if ($null -eq $bytes) { return '' }
+    $said = [System.Text.Encoding]::Unicode.GetString($bytes)
+    return $said.Substring(0, [Math]::Max(0, $said.LastIndexOf('/')))
+}
+
 function Test-NoiseContext {
     # Whether a record has what its rule asks beyond its own values (-Needed,
     # an entry of Get-NoiseContext): 1 where it has, 0 where not, -1 where it
-    # left out the field asked for. Pure.
+    # left out the field asked for. Changes nothing but ServiceOf there.
     param([hashtable]$Record, [hashtable]$Needed)
     $value = ''
     if ($Needed['Field'] -cne '') {
@@ -170,6 +185,12 @@ function Test-NoiseContext {
             if ((Test-NoisePlace -Places $beside['Places'] @near) -and -not (Test-NoisePlace -Places $beside['Stayed'] @near)) { return 1 }
         }
         return 0
+    }
+    if ($Needed['Needs'] -ceq 'the service''s own file') {
+        # With no hive that tells, the rule's own list alone.
+        if ($null -eq $Needed['ServicesAsSet']) { return 1 }
+        if (-not $Needed['ServiceOf'].ContainsKey($value)) { $Needed['ServiceOf'][$value] = ConvertFrom-ServiceStateByte -Text $value }
+        return [int]($Needed['ServicesAsSet'] -ccontains $Needed['ServiceOf'][$value])
     }
     if ($Needed['Needs'] -ceq 'the usual value') {
         $usual = ''
@@ -303,6 +324,15 @@ function Get-NoiseRecordCount {
     return @{ Dropped = $dropped.Count; ByRule = $byRule }
 }
 
+function Get-NoiseContextText {
+    # What comes before the number of rows a rule kept for what it asks beyond
+    # a record's own values. -Counts: an entry of $Run.NoiseCounts; -Rule: what
+    # the line calls the rule. Pure.
+    param([hashtable]$Counts, [string]$Rule)
+    if (@($Counts['ServicesKept'] | Where-Object { $null -ne $_ }).Count -eq 0) { return 'kept, what ' + $Rule + ' asks of other records not met: ' }
+    return 'kept, no key of the service in the SYSTEM hive or another file than Windows sets for it (' + ($Counts['ServicesKept'] -join ', ') + '): '
+}
+
 function Get-NoiseRuleText {
     # One rule's entry in the run log: its name and its counts, one a line.
     # -Counts: its entry of $Run.NoiseCounts. Pure.
@@ -316,7 +346,8 @@ function Get-NoiseRuleText {
     $lines.Add('kept for an indicator match: ' + (Format-Count $Counts['KeptByMatch']))
     $lines.Add('kept, a tested value not recorded: ' + (Format-Count $Counts['KeptForValue']))
     $lines.Add('kept, the row also shows an action the rule does not name: ' + (Format-Count $Counts['KeptForAction']))
-    $lines.Add('kept, what the rule asks of other records not met: ' + (Format-Count $Counts['KeptForContext']))
+    $lines.Add((Get-NoiseContextText -Counts $Counts -Rule 'the rule') + (Format-Count $Counts['KeptForContext']))
+    if ([string]$Counts['NotChecked'] -cne '') { $lines.Add('the services'' files not checked: ' + $Counts['NotChecked']) }
     return $lines.ToArray() -join "`n"
 }
 
@@ -333,7 +364,7 @@ function Invoke-NoiseRule {
     foreach ($rule in $NoiseRules) { foreach ($kind in $rule['Kinds']) { $null = $recordKinds.Add($kind) } }
     $reading = New-RunFieldReading -HostFacts $facts
     $store = New-ClauseStore -Ways (Get-NoiseWay -Rules $NoiseRules) -RecordKinds $recordKinds -Reading $reading
-    $context = Get-NoiseContext -Context $NoiseContext -Rules $NoiseRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading
+    $context = Get-NoiseContext -Context $NoiseContext -Rules $NoiseRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading -HostFacts $facts
 
     $Run.NoiseCounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $ruleOf = [System.Collections.Generic.Dictionary[string, object]]::new()
@@ -344,6 +375,7 @@ function Invoke-NoiseRule {
         if (-not $applied) { $why = [string]$facts['RoleText'] }
         $Run.NoiseCounts[$rule['Name']] = @{
             Rows = 0; Records = 0; ByOutput = $null; KeptByMatch = 0; KeptForValue = 0; KeptForAction = 0; KeptForContext = 0; Applied = $applied; Why = $why
+            NotChecked = ''; ServicesKept = [string[]]@()
             Caveats = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
         }
     }
@@ -400,6 +432,13 @@ function Invoke-NoiseRule {
                 $counts['Caveats'][$caveat] = 1 + $counts['Caveats'][$caveat]
             }
         }
+    }
+
+    foreach ($name in $context.Keys) {
+        $needed = $context[$name]
+        if ($needed['Needs'] -cne 'the service''s own file') { continue }
+        if ($null -eq $needed['ServicesAsSet']) { $Run.NoiseCounts[$name]['NotChecked'] = [string]$facts['ServicesReason'] }
+        else { $Run.NoiseCounts[$name]['ServicesKept'] = [string[]]@($needed['ServiceOf'].Values | Where-Object { $needed['ServicesAsSet'] -cnotcontains $_ } | Sort-Object -Unique) }
     }
 
     $outputs = [string[]]@(foreach ($output in $Run['EventLogOutputs']) { $output['OutputFile'] })

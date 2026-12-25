@@ -79,8 +79,9 @@ reach.
   2026-12-12, ADR 0008), one for an address within a network, one for a
   SID of Windows' own accounts, and two that compare a value with the
   host facts, the examined host's own account name and the addresses it
-  held (the last four added 2026-12-22); no other program's rule
-  language is emulated.
+  held (the last four added 2026-12-22), and one that compares a value
+  with another field of the same record (added 2026-12-25); no other
+  program's rule language is emulated.
   (Amended 2026-12-15: it read "a closed list of literal forms" and "no
   pattern language is used"; amended 2026-12-22: the forms listed had "a
   number at most or at least", and neither "contains" nor the
@@ -93,6 +94,19 @@ reach.
   dropped; a logon of SYSTEM in a form no rule describes, one from a
   public address among them, stays, since nothing says that it is
   ordinary (added 2026-12-22).
+- A rule on a program tests its full path and the account it ran as; one
+  on a service, the key name in the record's own bytes, never the name
+  shown, which is in the host's language and can be given to any service.
+  What such a rule cannot tell apart, its line in the overview and the
+  caveat on each row it drops say: a listed service started or stopped
+  by a person or an intruder, whom the record does not name, or an
+  intruder's code inside a listed program (added 2026-12-25).
+- A rule on a service also asks the host's SYSTEM hive whether the
+  service is set to run the file Windows sets for it, each value whole;
+  one that is not, or has no key there, stays on the timeline. The hive
+  tells the settings at the collection, not at the event, and not
+  whether the file was replaced in place. Without the hive the list
+  alone decides, and the rule's line says so (added 2026-12-25).
 - The privileges assigned to SYSTEM's own logon session (logon ID
   `0x3e7`, which its service logons share) are noise even beside a logon
   of SYSTEM that stays: an analyst learns nothing more from them than

@@ -47,6 +47,14 @@ function Get-HostFactSet {
     if ($role.Roles -cnotcontains 'workstation') {
         $facts['Host role'].Notes = @($sets | ForEach-Object { $_.Facts['Host role'].Notes } | Select-Object -Unique)
     }
+    # Of several hives of equal standing, what each that tells gives.
+    $services = $null
+    foreach ($set in $sets) {
+        if ($null -eq $set.ServicesAsSet) { continue }
+        if ($null -eq $services) { $services = $set.ServicesAsSet } else { $services = @($services | Where-Object { $set.ServicesAsSet -ccontains $_ }) }
+    }
+    $servicesReason = ''
+    if ($null -eq $services) { $servicesReason = $sets[0].ServicesReason }
     $systemRoot = $sets[0].SystemRoot
     foreach ($set in $sets) { if ($set.SystemRoot -ne $systemRoot) { $systemRoot = $null } }
 
@@ -71,6 +79,8 @@ function Get-HostFactSet {
         RoleText   = $facts['Host role'].Text            # the role as an output shows it
         RoleRestsOn = $role.RestsOn                      # string[], the statements of $HostRoleTests that held
         SystemRoot = $systemRoot                         # its Windows folder, or $null where not read or not alike
+        ServicesAsSet = $services                        # each service of $ServiceFiles that runs the file Windows sets for it, or $null
+        ServicesReason = $servicesReason                 # why ServicesAsSet is $null, else ''
         Domain     = $facts['Host domain'].Data          # @{ Joined; DnsName; ShortName; Sid }, or $null
         Addresses  = [string[]]@($facts['Host addresses'].Data | Where-Object { $null -ne $_ }) # IPv4, each held at some time
         Facts      = $facts                              # each fact whole, by its label in $HostFactLabels
@@ -184,7 +194,8 @@ function Join-HostFact {
 function Get-HostFactOfHive {
     # The facts one SYSTEM hive gives, with the SOFTWARE and SECURITY hives
     # that go with it: those in its folder, else the only one of the input.
-    # Returns @{ Facts; HivePaths; SystemRoot }. With no SYSTEM hive, or none
+    # Returns @{ Facts; HivePaths; SystemRoot; ServicesAsSet; ServicesReason },
+    # the last two as Get-HostFactSet gives them. With no SYSTEM hive, or none
     # of its control sets known to be the current one, what rests on one is
     # not determined. Pure.
     param([hashtable]$System, [object[]]$Hives)
@@ -199,18 +210,52 @@ function Get-HostFactOfHive {
     $why = $null
     if ($null -eq $System) { $why = 'no SYSTEM hive was read' } elseif ($null -eq $System.ControlSet) { $why = 'which control set was current is not known' }
     foreach ($label in $HostFactLabels) { $facts[$label] = New-HostFact -Reason $why }
+    $services = $null
     $facts['Host release'] = Get-HostReleaseFact -Software $companions['SOFTWARE']
+    $release = Get-ReadableReleaseName -Release $facts['Host release'].Data
     $facts['Host role'] = Get-HostRole -System $System -Security $companions['SECURITY'] -Tests $HostRoleTests `
-        -Release (Get-ReadableReleaseName -Release $facts['Host release'].Data)
+        -Release $release
     if ($null -eq $why) {
         $facts['Host name'] = Get-HostNameFact -System $System
         $facts['Host zone'] = Get-HostZoneFact -System $System -Software $companions['SOFTWARE']
         $facts['Host domain'] = Get-HostDomainFact -System $System -Security $companions['SECURITY']
         $facts['Host Entra ID'] = Get-EntraJoinFact -System $System
         $facts['Host addresses'] = Get-HostAddressFact -System $System
+        $services = @(Get-ServiceAsSet -System $System -Files $ServiceFiles -Release $release)
     }
     $used = @(@($System, $companions['SOFTWARE'], $companions['SECURITY']) | Where-Object { $null -ne $_ } | ForEach-Object { $_.InputPath })
-    return @{ Facts = $facts; HivePaths = $used; SystemRoot = (Get-HostSystemRoot -Software $companions['SOFTWARE']) }
+    return @{
+        Facts = $facts; HivePaths = $used; SystemRoot = (Get-HostSystemRoot -Software $companions['SOFTWARE'])
+        ServicesAsSet = $services; ServicesReason = [string]$why
+    }
+}
+
+function Get-ServiceAsSet {
+    # The services of -Files ($ServiceFiles) that a SYSTEM hive has as Windows
+    # sets them on -Release: ImagePath and ServiceDll, each whole and in its
+    # place, letter case aside. On a release no row names, '' too, the values of
+    # any release will do. A service with no key, or with any other value, is
+    # none of them. It is what the hive says of the current installation as it
+    # was collected; not that the file there is Windows' own. Pure.
+    param([hashtable]$System, [object[]]$Files, [string]$Release)
+    $rows = @($Files | Where-Object { $_['Releases'] -ccontains $Release })
+    if ($rows.Count -eq 0) { $rows = $Files }
+    foreach ($row in $rows) {
+        $key = '{0}\Services\{1}' -f $System.ControlSet, $row['Service']
+        if ((Test-ServiceValue -Hive $System -Place ($key + '|ImagePath') -Expected $row['ImagePath']) -and
+            (Test-ServiceValue -Hive $System -Place ($key + '\Parameters|ServiceDll') -Expected $row['ParametersDll']) -and
+            (Test-ServiceValue -Hive $System -Place ($key + '|ServiceDll') -Expected $row['KeyDll'])) { $row['Service'] }
+    }
+}
+
+function Test-ServiceValue {
+    # Whether a hive holds -Expected at a place, letter case aside; '': no value
+    # there. <version> in it stands for four numbers with a dot between two. Pure.
+    param([hashtable]$Hive, [string]$Place, [string]$Expected)
+    if ($Expected -ceq '') { return -not $Hive.Values.Contains($Place) }
+    if (-not $Hive.Values.Contains($Place)) { return $false }
+    $pattern = [regex]::Escape($Expected).Replace([regex]::Escape('<version>'), '[0-9]+(\.[0-9]+){3}')
+    return [regex]::IsMatch($Hive.Values[$Place], '\A' + $pattern + '\z', 'IgnoreCase, CultureInvariant')
 }
 
 function Get-HostNameFact {

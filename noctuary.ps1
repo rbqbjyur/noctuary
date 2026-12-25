@@ -456,7 +456,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Test = 'one of: equals, in, not-in, starts-with, not-starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
+            Test = 'one of: equals, equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
             Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -505,7 +505,8 @@ $TableShapes = @{
             Compare = 'one of: equal, none, number, account name, program path'
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every'
             BeforeLeftField = 'string'; NotAcross = 'string'
-            WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'; BothWays = 'boolean'; Candidate = 'boolean'
+            WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'
+            SoleCandidate = 'boolean'; LeftLogReachesBack = 'boolean'; BothWays = 'boolean'; Candidate = 'boolean'
             ShownOn = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -814,9 +815,16 @@ $TableShapes = @{
     NoiseContext = @{
         Form   = 'clause rows'
         Fields = @{
-            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon beside, a dropped logon'; Field = 'string'
+            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon beside, a dropped logon, the service''s own file'; Field = 'string'
             RecordKind = 'string'; RecordField = 'string'
             Clauses = 'clauses'; SecondsBefore = 'integer'; SecondsAfter = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    ServiceFiles = @{
+        Form   = 'rows'
+        Fields = @{
+            Service = 'string'; ImagePath = 'string'; ParametersDll = 'string'; KeyDll = 'string'; Releases = 'string-list'
+            Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
 
@@ -1144,7 +1152,7 @@ $FilesToReadRules = @(
 #   InHivesRead - whether it lies in hives read for other keys: the line then
 #                 counts those hives, since whether one holds any is not known
 # Which tool reads which files, and their places: the knowledge base at
-# c9a9dd6f, run, but documented for SQLECmd.
+# 11ee34ef, run, but documented for SQLECmd.
 $KindsNotRead = @(
     @{ Kind = 'Recycle Bin $I files'; Tool = 'RBCmd'; NamePattern = '^\$I(?!30$)'; HostPattern = '^\$Recycle\.Bin\\([^\\]+\\)?[^\\]+$'; InHivesRead = $false }
     @{ Kind = 'shortcut files (.lnk)'; Tool = 'LECmd'; NamePattern = '\.lnk$'; HostPattern = ''; InHivesRead = $false }
@@ -1464,7 +1472,9 @@ $HiveKinds = @(
 # users' keys, the folders and the profile list: the same (runs of RECmd on
 # Linux over the user hives of ten used hosts). RecentApps is read with what
 # lies below an entry, which for mstsc.exe holds where Remote Desktop went and
-# when. The folders and the profile list tell what a known folder's GUID in a
+# when. The files of every service are read, though $ServiceFiles names 41: an
+# entry for each of those took RECmd no less time (the project's own measure).
+# The folders and the profile list tell what a known folder's GUID in a
 # program's path stands for, and whose profile a user's hive is.
 $HiveReadFact = 'hive read'
 $HiveBatchEntries = @(
@@ -1502,6 +1512,9 @@ $HiveBatchEntries = @(
     @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\10'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\JoinInfo\*'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\TenantInfo\*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*'; ValueName = 'ImagePath'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*'; ValueName = 'ServiceDll'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*\Parameters'; ValueName = 'ServiceDll'; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\State\UserSettings\*'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\UserSettings\*'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'ShimCache'; KeyPath = 'ControlSet00*\Control\Session Manager\AppCompatCache'; ValueName = 'AppCompatCache'; Recursive = $false }
@@ -2055,7 +2068,7 @@ $SrumUse = @{
 # How a row cites what it has of its program's file (Invoke-FileValue), in the
 # order Details gives it. Like SRUM's, these records are of no kind in
 # $OtherRecordKinds. That each shows a file of that path was there, and not
-# that it ran, is the knowledge base's at c9a9dd6f, inferred.
+# that it ran, is the knowledge base's at 11ee34ef, inferred.
 #   Name       - the source
 #   RecordKind - what the outputs call its record
 #   SourceKey  - of one in a registry hive, its key, which Source names
@@ -2139,7 +2152,7 @@ $UnknownBootSeconds = 2
 # at which: each goes to the nearest of Actions its join rules tie it to, and to
 # neither of two equally near. One that goes to none shows the action Otherwise.
 #   A BAM value is at a program's start or at its exit (the knowledge base at
-#   c9a9dd6f, inferred).
+#   11ee34ef, inferred).
 #   A launch asked for in the shell is beside the program's start, or shows only
 #   that it was asked for (at d77b87b3, inferred). A shortcut's value is tied to
 #   no start itself, and goes with the launch that was made through it.
