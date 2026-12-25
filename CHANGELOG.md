@@ -148,11 +148,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   driver`) is described as a driver service's, at the level low. 2.0.0 gave it as
   any service's, at informational. Where a Security 4697 records the install too,
   the row takes the System 7045's time, and Details gives the service's type and
-  start type as each record writes them, in words and as a number.
+  start type as each record writes them, in words and as a number. An install in
+  the form of Microsoft Defender's own (`MpKslDrv.sys` in a folder of its
+  definition updates, by SYSTEM) is described as one, at informational: it comes
+  again and again where Defender runs, and an intruder's driver can take the same
+  form.
 - Details no longer gives a `-` that stands for no value in Security 4688: the
   domain of the Subject account, the name and domain of the Target account. Nor
   does it give the port in a Security 4648 of a logon to `localhost` from a
-  loopback address, or from none the record holds.
+  loopback address, or from none the record holds. In Security 4798 and 4799 the
+  `-` and `0x0` of a lookup whose program the record does not name are not given
+  either.
+- A user's groups looked up by `svchost.exe` as SYSTEM (Security 4798), and a
+  local group's members by `svchost.exe` or `VSSVC.exe` as SYSTEM (Security
+  4799), go to the noise file. The program's full path in `C:\Windows\System32`
+  and the account are both tested: a lookup by any other program or account, or
+  one whose record names no program, stays on the timeline.
 - Processing is WARN for a dirty SYSTEM, `NTUSER.DAT` or `UsrClass.dat` hive
   where a transaction log is missing or empty, gave no entry, or holds entries
   that were not applied. For SYSTEM 2.0.0 gave PASS where RECmd said that logs

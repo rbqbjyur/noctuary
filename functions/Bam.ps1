@@ -6,7 +6,7 @@
 # The values of BAM, the Background Activity Moderator, which RECmd gives with a
 # hive's others: each a program or an app package, the account it ran as and a
 # time at which it was running. What is said of them here is the knowledge
-# base's at e3cb202b, with its grade.
+# base's at c9a9dd6f, with its grade.
 
 function Get-BamValue {
     # What one of BAM's values says: @{ Fields; Time; TimeText }, or $null for
