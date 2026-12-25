@@ -19,8 +19,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   file holds several paths that may be the program's, Details gives each and the
   row names the program alone. A run time the file holds more than once is one
   row with a caveat. `NTOSBOOT` and the files of names beginning `Op-` are no
-  program's and make no row. No indicator is tested on a run that only Prefetch
-  shows.
+  program's and make no row.
 - Each program or app package BAM names in the SYSTEM hive, with the account it
   ran as and a time, is on the timeline. BAM does not say whether the time is a
   start's or an exit's. A value within 1 s of a start or an exit of the same
@@ -81,6 +80,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Prefetch file that its hash does not prove, and one on a network share, take
   nothing. `run.log` counts the rows that took values and those that did not,
   by reason.
+- A program made for attack, such as `mimikatz.exe`, is looked for by its name in
+  Prefetch, BAM, UserAssist and RecentApps too, so a row that only these show
+  can have the match. The match is on the file's name alone, which any file can
+  bear. Prefetch cuts a name to 29 characters; no name looked for is as long.
+  The other indicators are still tested on events alone.
 - A file's SHA-1 can be given as a case indicator (`-IndicatorPath`). It matches
   the rows that have it from Amcache as `File SHA-1`. A hash that is only a part
   of a record's value is not compared.
