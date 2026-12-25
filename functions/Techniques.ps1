@@ -27,7 +27,8 @@ function Find-TechniqueTie {
     # own records, one that a record of the kind meets, for every role the
     # host may be (-HostRoles) and, with FromOtherHost, where the action came
     # from another host the row names; and every tie of an indicator it
-    # matches (-IndicatorTies: those ties by Subject). -Store: of Get-TieWay's
+    # matches (-IndicatorTies: those ties by Subject), bar one of a start met
+    # by a launch asked for alone. -Store: of Get-TieWay's
     # ways. A tie that cannot be told, a field left out, is not given; where
     # it is for a pattern past its time, and no other tie of that technique and
     # kind holds, -NotTold, a HashSet of texts, gets its words. A further part
@@ -56,7 +57,7 @@ function Find-TechniqueTie {
         foreach ($tie in $held) { $null = $NotTold.Remove($tie['Technique'] + ' by ' + $tie['Subject']) }
     }
     foreach ($match in $Row['Matches']) {
-        if (-not $IndicatorTies.ContainsKey($match['Indicator'])) { continue }
+        if ($match['OfLaunch'] -or -not $IndicatorTies.ContainsKey($match['Indicator'])) { continue }
         foreach ($tie in $IndicatorTies[$match['Indicator']]) {
             if (-not $held.Contains($tie)) { $held.Add($tie) }
         }

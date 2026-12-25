@@ -84,7 +84,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Prefetch, BAM, UserAssist and RecentApps too, so a row that only these show
   can have the match. The match is on the file's name alone, which any file can
   bear. Prefetch cuts a name to 29 characters; no name looked for is as long.
-  The other indicators are still tested on events alone.
+- An indicator on a process start that the program's path alone can meet, such
+  as a `svchost.exe` outside `System32`, is tested on the path from Prefetch,
+  BAM, UserAssist and RecentApps too, where the row has no Security 4688 or
+  Sysmon 1. Prefetch and BAM give no drive letter, and some Prefetch files no
+  folder: a row matches only where every path its record can stand for does.
+  `run.log` counts the indicators that could not be told for that reason, and
+  those not tested there because they need other values, such as the command
+  line. On the row of a launch asked for alone the match reads `if it started,
+  sign of: ...`, its title ends with `(if it started)`, and it adds no
+  technique. All other indicators are still tested on events alone.
 - A file's SHA-1 can be given as a case indicator (`-IndicatorPath`). It matches
   the rows that have it from Amcache as `File SHA-1`. A hash that is only a part
   of a record's value is not compared.

@@ -156,7 +156,7 @@ function New-Match {
     # replaced by a copy with its Addition.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$Name, [string]$Indicator, [string]$Behaviour, [string]$Criticality, [string[]]$Techniques = @())
+    param([string]$Name, [string]$Indicator, [string]$Behaviour, [string]$Criticality, [string[]]$Techniques = @(), [bool]$OfLaunch = $false)
     return @{
         Name        = $Name        # string: what the cell shows: an indicator's title, 'case indicator: <value>', a condition's name
         Indicator   = $Indicator   # string: its key in $Indicators, since a title can stand on several; '' for the other two
@@ -166,6 +166,8 @@ function New-Match {
                                    # match alone
         Criticality = $Criticality # string: one of $CriticalityLevels
         Techniques  = $Techniques  # string[]: a condition's own, by ID; @() for an indicator, whose ties are found by Indicator
+        OfLaunch    = $OfLaunch    # bool: a sign of a start met by the path of a launch asked for, which may never have started:
+                                   # its Name and Addition say so, and it shows no technique
     }
 }
 

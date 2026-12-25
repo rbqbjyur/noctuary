@@ -313,10 +313,12 @@ _Avoid_: IoC, detection, alert, rule (for this)
 
 **Indicator match** *(knowledge base)*:
 A row's match on an indicator, or on a case indicator: matched, not
-matched, or unknown where a test reads a value the row's record does
-not hold, or cannot be told for another reason. It applies only to a row
-holding a record of a kind the
-indicator tests. Never a verdict that an action was malicious.
+matched, or unknown where a test reads a value the row's record does not
+hold, or cannot be told for another reason. It applies only to a row
+holding a record of a kind the indicator tests, or, for one that a
+started program's path alone can meet, a Prefetch, BAM, UserAssist or
+RecentApps record of a path. Never a verdict that an action was
+malicious.
 _Avoid_: known-bad, hit, detection, alert, finding
 
 **Criticality** *(knowledge base; the analyser's rules added)*:
@@ -980,7 +982,8 @@ extracted collection's event logs, where some are left out).
   level and those of its **Indicator matches**; a row matching a **Case
   indicator** has an indicator match and is critical
 - An **Indicator** applies only to a row holding a record of a kind it
-  tests
+  tests; one that a started program's path alone can meet also to a row
+  of Prefetch, BAM, UserAssist or RecentApps records
 
 ## Flagged ambiguities
 
