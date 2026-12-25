@@ -131,26 +131,41 @@ name on every row would not help an analyst read it (added
   (added 2026-12-22).
 - A match is matched, not matched or unknown, as the knowledge base
   reads an indicator on a row (added 2026-12-16). An indicator applies
-  only to a row holding a record of a kind it tests: a row of another
-  kind gets nothing from it. A test that reads a field the row's record
-  left out is unknown, never a no-match. An empty command line in a
-  Security 4688 record is read as left out, since Windows writes it
-  empty unless a policy fills it. An empty parent name there is tested
-  as it stands, read as naming no parent, which is inferred (amended
-  2.1.0). The exception is a converted rule's test that excludes a
-  value: it holds on a field left out, as the rule's own format reads it
-  (added 2026-12-22). The row then carries one
-  caveat for each such field, naming the field and how many indicators
-  it left untested (`parent name not recorded: indicators not tested
-  (4)`), never one for each indicator. In the JSON Lines form the row
-  names the set of indicators each such field left untested; the
-  Warnings section has a line for each kind of record, field and reason,
-  with its rows
-  and its number of indicators, and the overview's JSON Lines form one
-  for each set, with the titles; the run log
-  gives, for each field, the number of indicators and of rows (amended
-  2026-12-22: the overview counted, for each indicator, the rows it
-  could not be tested on).
+  only to a row holding a record of a kind it tests, bar the path of a
+  process's start, below: a row of another kind gets nothing from it. A
+  test that reads a field the row's record left out is unknown, never a
+  no-match. An empty command line in a Security 4688 record is read as
+  left out, since Windows writes it empty unless a policy fills it. An
+  empty parent name there is tested as it stands, read as naming no
+  parent, which is inferred (amended 2.1.0). The exception is a
+  converted rule's test that excludes a value: it holds on a field left
+  out, as the rule's own format reads it (added 2026-12-22). The row
+  then carries one caveat for each such field, naming the field and how
+  many indicators it left untested (`parent name not recorded:
+  indicators not tested (4)`), never one for each indicator. In the JSON
+  Lines form the row names the set of indicators each such field left
+  untested; the Warnings section has a line for each kind of record,
+  field and reason, with its rows and its number of indicators, and the
+  overview's JSON Lines form one for each set, with the titles; the run
+  log gives, for each field, the number of indicators and of rows
+  (amended 2026-12-22: the overview counted, for each indicator, the
+  rows it could not be tested on).
+- An indicator on a process's start whose tests can all be met by the new
+  process's path alone, exclusions included, is also put to the path that
+  Prefetch, BAM, UserAssist or RecentApps gives, on a row with no Security
+  4688 and no Sysmon 1 of the start: the knowledge base states that it is
+  read there too (inferred). Where such an indicator has other ways to
+  match, those are not looked at there. Prefetch and BAM name the volume by
+  an ID or a number, so the drive letter is open, and some Prefetch files
+  give a name with no folder: the row matches only where every path the
+  record can stand for does. An indicator that only some of them would
+  match is not told; it gives no caveat, since nearly all such rows are
+  Windows' own programs in the Windows folder, and the run log says once
+  how many there were. UserAssist and RecentApps show that a launch was
+  asked for, not that the program started, so a match on a row of such a
+  launch alone reads `if it started, sign of: ...`, its title ends with
+  `(if it started)`, and it puts no technique on the row; its criticality
+  stands (added 2.1.0).
 - Where Sysmon wrote that it could not name the parent of a process (`-`,
   or `?` in older logs), no indicator of the knowledge base's own takes
   that as another parent, and the row carries the caveat `parent name not
