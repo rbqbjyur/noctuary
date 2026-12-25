@@ -56,16 +56,19 @@ function Get-KnownFolder {
 
 function Add-UserKnownFolder {
     # A copy of -Folders with the user's own Start menu, as the hive -File
-    # gives it, the variable for the user's profile resolved from where the hive
-    # lies. As they are where the hive or its place does not give one. Pure.
-    param([hashtable]$Folders, [hashtable]$File, [object[]]$HiveRecords)
+    # gives it, the variable for the user's profile replaced by -ProfilePath
+    # (Get-HiveUser's), whose %SystemDrive% is the drive of the host's Windows
+    # folder. The variable stays where either is not known: the hive's own place
+    # has the drive the collection was taken from, not the host's. Pure.
+    param([hashtable]$Folders, [hashtable]$File, [object[]]$HiveRecords, [string]$ProfilePath)
     $own = $Folders.Clone()
+    if ([string]$Folders['Windows'] -match '\A(?<drive>[A-Za-z]:)\\') { $ProfilePath = $ProfilePath -replace '\A%SystemDrive%', $Matches['drive'] }
     foreach ($record in $HiveRecords) {
         $values = $record['Values']
         if ($values['Category'] -cne 'shortcut folders' -or $values['ValueName'] -cne 'Programs' -or $values['Deleted'] -or $record['File']['InputPath'] -cne $File['InputPath']) { continue }
         $path = ([string]$values['ValueData']).TrimEnd('\')
-        if ($path.StartsWith('%USERPROFILE%', [StringComparison]::OrdinalIgnoreCase) -and [string]$File['HostPath'] -match '\A(?<drive>[A-Za-z]:)(?:\\Windows\.old)?(?<profile>\\Users\\[^\\]+)\\') {
-            $path = $Matches['drive'] + $Matches['profile'] + $path.Substring('%USERPROFILE%'.Length)
+        if ($path.StartsWith('%USERPROFILE%', [StringComparison]::OrdinalIgnoreCase) -and $ProfilePath -match '\A[A-Za-z]:\\') {
+            $path = $ProfilePath + $path.Substring('%USERPROFILE%'.Length)
         }
         if ($path.Length -gt 0) { $own['Programs'] = $path }
     }
@@ -85,26 +88,30 @@ function Resolve-KnownFolder {
 }
 
 function Get-HiveUser {
-    # Whose hive a file is: @{ Folder; Sid }. Folder: the profile's folder name
-    # on the host, the same below Windows.old, so that two copies of one user's
-    # hive have one; of a loose file its path in the input. Sid: the one SID
-    # whose profile that folder is by the profile list of the same
-    # installation, '' where the input does not show one alone. Pure.
+    # Whose hive a file is: @{ Folder; Sid; ProfilePath }. Folder: the profile's
+    # folder name on the host, the same below Windows.old, so that two copies of
+    # one user's hive have one; of a loose file its path in the input. Sid: the
+    # one SID whose profile that folder is by the profile list of the same
+    # installation, '' where the input does not show one alone. ProfilePath: the
+    # folder's path as that list writes it, '' in the same way. Pure.
     param([hashtable]$File, [object[]]$HiveRecords)
-    if ([string]$File['HostPath'] -notmatch '\A[A-Za-z]:(?:\\Windows\.old)?(?<profile>\\Users\\(?<name>[^\\]+))\\') { return @{ Folder = $File['InputPath']; Sid = '' } }
-    $user = @{ Folder = $Matches['name']; Sid = '' }
+    if ([string]$File['HostPath'] -notmatch '\A[A-Za-z]:(?:\\Windows\.old)?(?<profile>\\Users\\(?<name>[^\\]+))\\') { return @{ Folder = $File['InputPath']; Sid = ''; ProfilePath = '' } }
+    $user = @{ Folder = $Matches['name']; Sid = ''; ProfilePath = '' }
     $profilePath = $Matches['profile']
     $sids = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $paths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($record in $HiveRecords) {
         $values = $record['Values']
         if ($values['Category'] -cne 'profiles' -or $values['Deleted']) { continue }
         if (($record['File']['Installation'] -ceq 'previous') -ne ($File['Installation'] -ceq 'previous')) { continue }
         # The drive is a letter or Windows' variable for the system's.
-        if ([string]$values['ValueData'] -notmatch '\A(?:[A-Za-z]:|%SystemDrive%)(?<listed>\\.*?)\\?\z') { continue }
+        if ([string]$values['ValueData'] -notmatch '\A(?<drive>[A-Za-z]:|%SystemDrive%)(?<listed>\\.*?)\\?\z') { continue }
         if (-not [string]::Equals($Matches['listed'], $profilePath, [StringComparison]::OrdinalIgnoreCase)) { continue }
-        if ([string]$values['KeyPath'] -match '\\(?<sid>S-1-[0-9-]+)\z') { $null = $sids.Add($Matches['sid']) }
+        $path = $Matches['drive'] + $Matches['listed']
+        if ([string]$values['KeyPath'] -match '\\(?<sid>S-1-[0-9-]+)\z') { $null = $sids.Add($Matches['sid']); $null = $paths.Add($path) }
     }
     if ($sids.Count -eq 1) { $user['Sid'] = @($sids)[0] }
+    if ($paths.Count -eq 1) { $user['ProfilePath'] = @($paths)[0] }
     return $user
 }
 
@@ -290,7 +297,7 @@ function Add-LaunchRecord {
             $path = $line['File']['InputPath']
             if ($userOfFile.ContainsKey($path)) { continue }
             $userOfFile[$path] = Get-HiveUser -File $line['File'] -HiveRecords $hiveRecords
-            $foldersOfFile[$path] = Add-UserKnownFolder -Folders $folders -File $line['File'] -HiveRecords $hiveRecords
+            $foldersOfFile[$path] = Add-UserKnownFolder -Folders $folders -File $line['File'] -HiveRecords $hiveRecords -ProfilePath $userOfFile[$path]['ProfilePath']
         }
         if ($table -ceq 'UserAssist') {
             $kind = 'UserAssist value'
