@@ -46,7 +46,7 @@ function New-KeptRecord {
         #   EventXML/@Name          an attribute, after @
         #   ProcessingErrorData/... what stands in place of the event's own data where it could not be rendered
         #   Header/ProcessId, Header/UserId   two values of the record's header;
-        #   Header/Level, Header/Keywords     two more, on the kinds $HeaderFields names
+        #   Header/Level, Header/Keywords, Header/Computer   more, on the kinds $HeaderFields names
         # A payload '', and one whose EventData is '', have no field.
         # A value is compared by its characters, with .Length and
         # [string]::Equals: -ceq, -cne, -ccontains and -cin follow the culture,

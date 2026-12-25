@@ -124,7 +124,18 @@ name on every row would not help an analyst read it (added
   run log names each with its reason, and the overview counts them by
   reason (added 2026-12-22). The knowledge base has since set aside most
   of those that only name an action, and all of the first steps: they
-  are no longer shipped, and no longer named (amended 2026-12-23).
+  are no longer shipped, and no longer named (amended 2026-12-23). It
+  has now set aside every converted rule of level informational, the
+  rest of those that only name an action among them; none is shipped
+  (amended 2026-12-25).
+- An indicator that another host is named in a record compares the field
+  with the name of the host that wrote the record. That name is often the
+  full one, so the match is also taken off the row where the field holds
+  the examined host's short name or its computer account's, as the host
+  facts give them. Where the host's name is not known the match stands.
+  Where the field holds an address the examined host held at some time
+  the match stands too, and the row carries the caveat on that address
+  (added 2026-12-25).
 - A converted rule that the knowledge base has not weighed itself raises
   a row's criticality as any other match does, for as long as the
   knowledge base is replacing such rules with statements of its own

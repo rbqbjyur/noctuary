@@ -47,16 +47,16 @@ TLEFileNoctuary-LICENSE.txt, given out with the plugin.
 ===============================================================================
 3. Detection rules
 
-SigmaHQ: 2191 rules
+SigmaHQ: 2187 rules
   https://github.com/SigmaHQ/sigma
   commit 05d1031f537e830b76da53bae2400c5814c89165
-Hayabusa: 65 rules
+Hayabusa: 60 rules
   https://github.com/Yamato-Security/hayabusa-rules
   commit 97b3fd90cb87ad7087ed4259151839b64eadb978
 
 The rules are licensed under the Detection Rule License (DRL) 1.1, below.
 noctuary holds them changed: converted to its own form, in
-noctuary-rules.json. The file's other 53 indicators come from neither set.
+noctuary-rules.json. The file's other 54 indicators come from neither set.
 
 # Detection Rule License (DRL) 1.1
 
@@ -1446,9 +1446,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       PUA - CSExec Default Named Pipe
     pipe_created_pua_remcom_default_pipe.yml
       PUA - RemCom Default Named Pipe
-  Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research)
-    pipe_created_powershell_execution_pipe.yml
-      New PowerShell Instance Created
   Roberto Rodriguez @Cyb3rWard0g
     pipe_created_adfs_namedpipe_connection_uncommon_tool.yml
       ADFS Database Named Pipe Connection By Uncommon Tool
@@ -1538,8 +1535,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     posh_pm_invoke_obfuscation_via_use_rundll32.yml
       Invoke-Obfuscation Via Use Rundll32 - PowerShell Module
   Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research)
-    posh_pm_decompress_commands.yml
-      PowerShell Decompress Commands
     posh_pm_get_clipboard.yml
       PowerShell Get Clipboard
   Roberto Rodriguez @Cyb3rWard0g
@@ -4387,8 +4382,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Potential Arbitrary File Download Via Cmdl32.EXE
     proc_creation_win_configsecuritypolicy_download_file.yml
       Arbitrary File Download Via ConfigSecurityPolicy.EXE
-    proc_creation_win_conhost_legacy_option.yml
-      Suspicious High IntegrityLevel Conhost Legacy Option
     proc_creation_win_defaultpack_uncommon_child_process.yml
       Uncommon Child Process Of Defaultpack.EXE
     proc_creation_win_dirlister_execution.yml
@@ -5137,8 +5130,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research)
     registry_set_dot_net_etw_tamper.yml
       ETW Logging Disabled In .NET Processes - Sysmon Registry
-    registry_set_new_application_appcompat.yml
-      New Application in AppCompat
     registry_set_wdigest_enable_uselogoncredential.yml
       Wdigest Enable UseLogonCredential
   Sajid Nawaz Khan
@@ -5352,9 +5343,6 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
   Yusuke Matsui, Zach Mathis
     PwShClassic_400_Med_PwShStarted_V2DowngradeAttack.yml
       PwSh 2.0 Downgrade Attack
-  Zach Mathis, Fukusuke Takahashi
-    PwShClassic_400_Info_PwShEngineStarted.yml
-      PwSh Engine Started
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/PowerShell_Op/
   Zach Mathis
@@ -5409,10 +5397,6 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/LogonLogoff/Logon/
   Zach Mathis
-    Sec_4624_Info_Logon-Type-8-NetworkCleartext.yml
-      Logon (NetworkCleartext)
-    Sec_4624_Info_Logon-Type-9-NewInteractive.yml
-      Logon (NewCredentials) *Creds in memory*
     Sec_4624_Med_Logon-Type9-NewInteractive_SuspProc.yml
       NewInteractive Logon (Suspicious Process)
     Sec_4625_Low_LogonFail_NonExistantUser.yml
@@ -5421,10 +5405,6 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
       Logon Failure (Unknown Reason)
     Sec_4625_Low_LogonFail_WrongPW.yml
       Logon Failure (Wrong Password)
-    Sec_4648_Info_ExplicitLogon.yml
-      Explicit Logon Attempt
-    Sec_4648_Info_ExplicitLogon_Noisy.yml
-      Explicit Logon Attempt (Noisy)
     Sec_4648_Med_ExplicitLogon_SuspProc.yml
       Explicit Logon Attempt (Susp Proc) - Possible Mimikatz PrivEsc
 

@@ -131,6 +131,35 @@ function Test-UnreadyTest {
     return $false
 }
 
+function Get-OtherHostTest {
+    # The tests that say a field names another host than the one that wrote the
+    # record, for Test-OtherHostNamed: object[] of @{ Owner; Kinds; Field }.
+    # -Ways: Get-IndicatorWay's. Pure.
+    param($Ways)
+    return ,[object[]]@(foreach ($way in $Ways) {
+            foreach ($clause in $way['Clauses']) {
+                if ($clause.Count -ne 1 -or $clause[0]['Test'] -cne 'not-equals-field' -or $clause[0]['Values'][0] -cne 'Header/Computer') { continue }
+                @{ Owner = $way['Owner']; Kinds = $way['Kinds']; Field = $clause[0]['Field'] }
+            }
+        })
+}
+
+function Test-OtherHostNamed {
+    # Whether a record of the row names, in the field of -Test (one of
+    # Get-OtherHostTest's), a host that is not the examined one by the host
+    # facts' name either: its Computer is often its full name, and the field
+    # can hold the short one, or its computer account's. -SpecialValues:
+    # $SpecialValues by RecordKind. Pure.
+    param([hashtable]$Row, [hashtable]$Test, $SpecialValues, $HostName)
+    foreach ($record in $Row['Records']) {
+        foreach ($kind in $record['Kinds']) {
+            if ($Test['Kinds'] -cnotcontains $kind) { continue }
+            if (Test-FieldNamesOtherHost -Record $record -Field $Test['Field'] -SpecialValues $SpecialValues -HostName $HostName) { return $true }
+        }
+    }
+    return $false
+}
+
 function Get-UndecidedTest {
     # Why an indicator is undecided on a record for another reason than a
     # field left out: object[] of @{ Field; Why }, a line each test that the
@@ -595,6 +624,8 @@ function Invoke-IndicatorTest {
     $ways = Get-IndicatorWay -Tests $IndicatorTests -Indicators $byKey -LeftOutNames $leftOutNames
     $store = New-ClauseStore -Ways $ways -RecordKinds ([System.Collections.Generic.HashSet[string]]::new([string[]]@($Run.RecordsByKind.Keys))) -Reading $reading
     $waysByKey = Group-TableRow -Rows $ways -Field 'Owner'
+    $otherHostTests = Group-TableRow -Rows (Get-OtherHostTest -Ways $ways) -Field 'Owner'
+    $specialValuesByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $pathSigns = New-PathSignSet -Ways $ways -Reading $reading
     $ordinaryForms = New-OrdinaryFormSet -Cases $KnownNormalCases -RecordsByKind $Run.RecordsByKind -Reading $reading
     $clearedSigns = [System.Collections.Generic.List[object]]::new()
@@ -625,11 +656,16 @@ function Invoke-IndicatorTest {
                 @{ RecordKind = $entry['RecordKind']; Field = $entry['Field']; Count = $entry['Indicators'].Count; Set = $name }
             })
             $given[$result] = @{ Matches = $found; Untested = $untested; Caveats = (Get-IndicatorCaveat -Result $result -Indicators $byKey -FieldWords $wordsByField); Rows = 0
-                Cases = [object[]]@(foreach ($name in $result['Matched']) { if ($casesByKey.ContainsKey($name)) { $casesByKey[$name] } }) }
+                Cases = [object[]]@(foreach ($name in $result['Matched']) { if ($casesByKey.ContainsKey($name)) { $casesByKey[$name] } })
+                OtherHost = [object[]]@(foreach ($name in $result['Matched']) { if ($otherHostTests.ContainsKey($name)) { $otherHostTests[$name] } }) }
         }
         $gives = $given[$result]
         $gives['Rows']++
         if ($gives['Matches'].Count -gt 0) { $row['Matches'] = $gives['Matches'] }
+        foreach ($test in $gives['OtherHost']) {
+            if (Test-OtherHostNamed -Row $row -Test $test -SpecialValues $specialValuesByKind -HostName $Run.HostFacts['Name']) { continue }
+            $row['Matches'] = [object[]]@(foreach ($match in $row['Matches']) { if ($match['Indicator'] -cne $test['Owner']) { $match } })
+        }
         $ofPath = $null
         foreach ($record in $row['Records']) {
             # Most rows are of events alone: the call is spared them.
@@ -770,8 +806,10 @@ function Find-CaseIndicator {
         $texts = [System.Collections.Generic.List[string]]::new()
         $textsOf.Add($texts)
         if ($null -eq $brings) {
-            # get_Values(): a record's field named Values would hide the property.
-            foreach ($value in $fields.get_Values()) {
+            # The host that wrote the record is no value of the action's.
+            foreach ($pair in $fields.GetEnumerator()) {
+                if ($pair.Key -ceq 'Header/Computer') { continue }
+                $value = $pair.Value
                 if ($value -is [string]) { $texts.Add($value) } else { $texts.AddRange([string[]]$value) }
             }
         } else {
