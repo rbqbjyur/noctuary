@@ -7620,6 +7620,12 @@ $HexadecimalFields = @(
 # the same values, and the row has the Caveat beside it ('' for one that
 # clears). The clauses are the knowledge base's, the words noctuary's.
 $KnownNormalCases = @(
+    @{ Indicator = 'Sysmon_1_High_ProcExec_NonExeProcExec'
+       Form = 'soffice.bin of OpenOffice 4 or LibreOffice in its usual folder'; Clears = $true
+       Kinds = @('Sysmon 1')
+       Clauses = @(, @(@{ Field = 'Image'; Test = 'equals'; Values = @('C:\Program Files (x86)\OpenOffice 4\program\soffice.bin', 'C:\Program Files\LibreOffice\program\soffice.bin') }))
+       Caveat = ''
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred, at 7d4c6870
     @{ Indicator = 'explorer.exe started by a parent other than userinit.exe'
        Form = 'Explorer started elevated with no shell running'; Clears = $false
        Kinds = @('Security 4688', 'Sysmon 1')
