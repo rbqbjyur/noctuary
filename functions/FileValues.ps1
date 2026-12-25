@@ -7,7 +7,7 @@
 # the rows of its starts, of its running and of its launches. Each shows that
 # a file of that path was there, not that it ran, nor that it is the file that
 # ran: it is looked up by path alone, and Details says so. What is said of
-# them here is the knowledge base's at e3cb202b, inferred.
+# them here is the knowledge base's at c9a9dd6f, inferred.
 
 function Get-InstallationBound {
     # Up to when the installation of Windows.old and from when the current one

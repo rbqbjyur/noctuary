@@ -344,7 +344,7 @@ function Invoke-PrefetchReading {
 
 # r1-prefetch: the runs of a Prefetch file as records of the starts of its
 # program. What is said of PECmd's values here is the knowledge base's at
-# e3cb202b, of 2026.11.0, read from its code (inferred).
+# c9a9dd6f, of 2026.11.0, read from its code (inferred).
 
 function Split-CandidatePath {
     # The paths in PECmd's FullPath where the file does not prove one

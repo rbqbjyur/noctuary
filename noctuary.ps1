@@ -1144,7 +1144,7 @@ $FilesToReadRules = @(
 #   InHivesRead - whether it lies in hives read for other keys: the line then
 #                 counts those hives, since whether one holds any is not known
 # Which tool reads which files, and their places: the knowledge base at
-# e3cb202b, run, but documented for SQLECmd.
+# c9a9dd6f, run, but documented for SQLECmd.
 $KindsNotRead = @(
     @{ Kind = 'Recycle Bin $I files'; Tool = 'RBCmd'; NamePattern = '^\$I(?!30$)'; HostPattern = '^\$Recycle\.Bin\\([^\\]+\\)?[^\\]+$'; InHivesRead = $false }
     @{ Kind = 'shortcut files (.lnk)'; Tool = 'LECmd'; NamePattern = '\.lnk$'; HostPattern = ''; InHivesRead = $false }
@@ -2055,7 +2055,7 @@ $SrumUse = @{
 # How a row cites what it has of its program's file (Invoke-FileValue), in the
 # order Details gives it. Like SRUM's, these records are of no kind in
 # $OtherRecordKinds. That each shows a file of that path was there, and not
-# that it ran, is the knowledge base's at e3cb202b, inferred.
+# that it ran, is the knowledge base's at c9a9dd6f, inferred.
 #   Name       - the source
 #   RecordKind - what the outputs call its record
 #   SourceKey  - of one in a registry hive, its key, which Source names
@@ -2138,7 +2138,7 @@ $UnknownBootSeconds = 2
 # at which: each goes to the nearest of Actions its join rules tie it to, and to
 # neither of two equally near. One that goes to none shows the action Otherwise.
 #   A BAM value is at a program's start or at its exit (the knowledge base at
-#   e3cb202b, inferred).
+#   c9a9dd6f, inferred).
 #   A launch asked for in the shell is beside the program's start, or shows only
 #   that it was asked for (the same, inferred).
 # The kinds choose in this order, each by the events and the first record of an
