@@ -420,28 +420,6 @@ function Get-IndicatorCaveat {
     return ,$caveats.ToArray()
 }
 
-function Get-KnownCaseCaveat {
-    # The caveats of those of -Cases, rows of $KnownNormalCases whose sign the
-    # row matched, that its records hold the values of: string[]. A case holds
-    # where the row has a record of one of its Kinds and every such record
-    # passes its Clauses; a test that cannot be told, as on a command line not
-    # recorded, is not passed. Pure.
-    param([hashtable]$Row, [object[]]$Cases, [hashtable]$Reading)
-    $caveats = $NoStrings
-    foreach ($case in $Cases) {
-        foreach ($kind in $case['Kinds']) {
-            $clauses = [object[]]@(foreach ($clause in $case['Clauses']) {
-                , [object[]]@(foreach ($test in $clause) { New-ReadyTest -Test $test -RecordKind $kind -Reading $Reading })
-            })
-            $results = @(foreach ($record in $Row['Records']) {
-                if ($record['Kinds'] -ccontains $kind) { (Get-ClauseResult -Clauses $clauses -Fields $record['Fields'] -LeftOut 'unknown')['Result'] }
-            })
-            if ($results.Count -gt 0 -and @($results -ne 1).Count -eq 0) { $caveats += $case['Caveat']; break }
-        }
-    }
-    return ,[string[]]$caveats
-}
-
 function Test-UnnamedParent {
     # Whether a row's process start has a parent that was not recorded: a
     # Sysmon 1 whose ParentImage is one of -NoParent, the values that name none,
@@ -530,10 +508,11 @@ function Get-IndicatorLogText {
     # each indicator left out and why, and each field for want of which some
     # were not tested, their titles in the overview's JSON Lines alone.
     # -Counts: Measure-IndicatorResult's; -PathSigns: Get-PathSignLogText's;
-    # -Indicators: by Indicator; -ProgramFields: by RecordKind; -LeftOut:
-    # $IndicatorsLeftOut; -RecordKinds: those the run read; -NarrowerKinds: of
-    # them, those that are another's too ($RecordKindTests). Pure.
-    param([hashtable]$Counts, [int]$RowsWithMatch, $Indicators, [object[]]$LeftOut, $ProgramFields, [string[]]$RecordKinds, [string[]]$NarrowerKinds, [string[]]$PathSigns = @())
+    # -ClearedSigns: $Run's; -Indicators: by Indicator; -ProgramFields: by
+    # RecordKind; -LeftOut: $IndicatorsLeftOut; -RecordKinds: those the run
+    # read; -NarrowerKinds: of them, those that are another's too
+    # ($RecordKindTests). Pure.
+    param([hashtable]$Counts, [int]$RowsWithMatch, $Indicators, [object[]]$LeftOut, $ProgramFields, [string[]]$RecordKinds, [string[]]$NarrowerKinds, [string[]]$PathSigns = @(), $ClearedSigns = @())
     $lines = [System.Collections.Generic.List[string]]::new()
     $tested = '{0} of {1} tested' -f (Format-Count ($Indicators.Count - $LeftOut.Count)), (Format-Count $Indicators.Count)
     if ($LeftOut.Count -gt 0) { $tested += '; {0} left out until the knowledge base answers' -f $LeftOut.Count }
@@ -564,6 +543,9 @@ function Get-IndicatorLogText {
     }
     $lines.Add('rows with such a name that is no match: ' + (Format-Count $Counts['Named']))
     foreach ($line in $PathSigns) { $lines.Add($line) }
+    foreach ($cleared in $ClearedSigns) {
+        $lines.Add(('known ordinary form, no match there: {0}: {1}: {2}' -f $Indicators[$cleared['Indicator']][0]['Title'], $cleared['Form'], (Format-RowCount $cleared['Rows'])))
+    }
     foreach ($row in $LeftOut) { $lines.Add(('left out: {0}: {1}' -f $Indicators[$row['Indicator']][0]['Title'], $row['Why'])) }
 
     foreach ($field in $Counts['Fields']) {
@@ -578,9 +560,11 @@ function Get-IndicatorLogText {
 function Invoke-IndicatorTest {
     # The step 'testing the indicators': each row's Matches, Untested and
     # caveats, of the indicators, those a program's path alone can meet among
-    # them (Get-RowPathSign), and of the case indicators; the run's
-    # CaseIndicatorRows, CaseIndicatorAttempts, UntestedSets, UntestedFields,
-    # UntestedIndicators and PatternsTimedOut; and run.log's account of them.
+    # them (Get-RowPathSign), bar the signs a known ordinary form takes off
+    # (Get-ClearedSign), and of the case indicators; the run's
+    # CaseIndicatorRows, CaseIndicatorAttempts, ClearedSigns, UntestedSets,
+    # UntestedFields, UntestedIndicators and PatternsTimedOut; and run.log's
+    # account of them.
     # With no row, the case indicators' rows and attempts alone, each 0.
     param([hashtable]$Run)
     $caseIndicators = $null
@@ -598,7 +582,8 @@ function Invoke-IndicatorTest {
     $leftOutNames = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($row in $IndicatorsLeftOut) { $null = $leftOutNames.Add($row['Indicator']) }
     $programs = New-ProgramNameSet -ProgramNames $ProgramNames -LeftOutNames $leftOutNames
-    $casesByKey = Group-TableRow -Rows $KnownNormalCases -Field 'Indicator'
+    # A known normal case that does not clear its sign gives the row a caveat.
+    $casesByKey = Group-TableRow -Rows @(foreach ($case in $KnownNormalCases) { if (-not $case['Clears']) { $case } }) -Field 'Indicator'
     # The signs on a parent leave these values out themselves, and so say nothing of it.
     $noParent = $NoStrings
     if ($Run.RecordsByKind.ContainsKey('Sysmon 1')) {
@@ -611,6 +596,8 @@ function Invoke-IndicatorTest {
     $store = New-ClauseStore -Ways $ways -RecordKinds ([System.Collections.Generic.HashSet[string]]::new([string[]]@($Run.RecordsByKind.Keys))) -Reading $reading
     $waysByKey = Group-TableRow -Rows $ways -Field 'Owner'
     $pathSigns = New-PathSignSet -Ways $ways -Reading $reading
+    $ordinaryForms = New-OrdinaryFormSet -Cases $KnownNormalCases -RecordsByKind $Run.RecordsByKind -Reading $reading
+    $clearedSigns = [System.Collections.Generic.List[object]]::new()
     $pathCounts = @{ Rows = 0; RowsNotSettled = 0; NameAlone = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
     $remembered = @{
         Numbers = [System.Collections.Generic.Dictionary[object, int]]::new()
@@ -669,7 +656,15 @@ function Invoke-IndicatorTest {
         foreach ($caveat in $gives['Caveats']) { Add-RowCaveat -Row $row -Caveat $caveat }
         # The row's own: its result is shared with rows of other values.
         if ($gives['Cases'].Count -gt 0) {
-            foreach ($caveat in (Get-KnownCaseCaveat -Row $row -Cases $gives['Cases'] -Reading $reading)) { Add-RowCaveat -Row $row -Caveat $caveat }
+            foreach ($case in $gives['Cases']) { if (Test-KnownCase -Row $row -Case $case -Reading $reading) { Add-RowCaveat -Row $row -Caveat $case['Caveat'] } }
+        }
+        if ($ordinaryForms['BySign'].Count -gt 0 -and $row['Matches'].Count -gt 0) {
+            $cleared = Get-ClearedSign -Row $row -Set $ordinaryForms -Reading $reading -OfPath ($null -ne $ofPath)
+            if ($cleared.Count -gt 0) {
+                $names = @(foreach ($case in $cleared) { $case['Indicator'] })
+                $row['Matches'] = [object[]]@(foreach ($match in $row['Matches']) { if ($names -cnotcontains $match['Indicator']) { $match } })
+                Add-ClearedSign -ClearedSigns $clearedSigns -Cases $cleared
+            }
         }
         if ($noParent.Count -gt 0 -and (Test-UnnamedParent -Row $row -NoParent $noParent)) { Add-RowCaveat -Row $row -Caveat 'parent name not recorded' }
         if ($null -ne $caseIndicators) {
@@ -709,13 +704,15 @@ function Invoke-IndicatorTest {
         foreach ($entry in $gives['Untested']) { $setsByName[$entry['Set']][0]['Rows'] += $gives['Rows'] }
     }
     $counts = Measure-IndicatorResult -Given $given
+    $Run.ClearedSigns = $clearedSigns
     $Run.UntestedSets = $sets
     $Run.UntestedFields = $counts['Fields']
     $Run.UntestedIndicators = $counts['Indicators']
     $Run.PatternsTimedOut = $counts['Patterns']
     Write-RunLogField 'Indicators' (Get-IndicatorLogText -Counts $counts -RowsWithMatch $rowsWithMatch -Indicators $byKey `
             -LeftOut $IndicatorsLeftOut -ProgramFields $programFieldsByKind -RecordKinds @($Run.RecordsByKind.Keys) `
-            -NarrowerKinds @(foreach ($test in $RecordKindTests) { $test['RecordKind'] }) -PathSigns @(Get-PathSignLogText -Counts $pathCounts -Set $pathSigns))
+            -NarrowerKinds @(foreach ($test in $RecordKindTests) { $test['RecordKind'] }) -PathSigns @(Get-PathSignLogText -Counts $pathCounts -Set $pathSigns) `
+            -ClearedSigns $clearedSigns)
 }
 
 # Stage 3: 3-indicators/case-and-order

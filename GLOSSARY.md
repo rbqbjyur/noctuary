@@ -317,9 +317,17 @@ matched, or unknown where a test reads a value the row's record does not
 hold, or cannot be told for another reason. It applies only to a row
 holding a record of a kind the indicator tests, or, for one that a
 started program's path alone can meet, a Prefetch, BAM, UserAssist or
-RecentApps record of a path. Never a verdict that an action was
-malicious.
+RecentApps record of a path. It is no match where a **Known ordinary
+form** of that indicator holds on the row. Never a verdict that an action
+was malicious.
 _Avoid_: known-bad, hit, detection, alert, finding
+
+**Known ordinary form**:
+A program told by its whole path, in a folder that a standard user cannot
+write to, that a named indicator matches and that the knowledge base holds
+as ordinary. It takes that indicator's match off the row, and no other; it
+is no **Noise rule**, and drops nothing.
+_Avoid_: exception, allowlist, false positive
 
 **Criticality** *(knowledge base; the analyser's rules added)*:
 How far a match, or a simple activity alone, calls for an analyst's

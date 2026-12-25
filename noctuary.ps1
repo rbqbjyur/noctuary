@@ -744,7 +744,7 @@ $TableShapes = @{
     KnownNormalCases = @{
         Form   = 'clause rows'
         Fields = @{
-            Indicator = 'string'; Kinds = 'string-list'; Clauses = 'clauses'; Caveat = 'string'
+            Indicator = 'string'; Form = 'string'; Clears = 'boolean'; Kinds = 'string-list'; Clauses = 'clauses'; Caveat = 'string'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -4126,6 +4126,8 @@ function New-RunState {
         CaseIndicatorRows = $null   # each value of -IndicatorPath to the rows it is on, 0 too, in the file's order: an ordered
                                     # dictionary; $null with no -IndicatorPath
         CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
+        ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
+                                    # List[object] once made
         UntestedSets  = @()         # the sets of indicators not tested for one field, @{ Name; RecordKind; Field; Why; Indicators;
                                     # Rows }: Name 'U1' on, Why 'left out', 'written empty', 'Windows folder not known' or
                                     # 'value of the test not readable'; a List[object] once made
