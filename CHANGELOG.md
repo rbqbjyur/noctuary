@@ -94,6 +94,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   line. On the row of a launch asked for alone the match reads `if it started,
   sign of: ...`, its title ends with `(if it started)`, and it adds no
   technique. All other indicators are still tested on events alone.
+- A start of `soffice.bin` in the folder OpenOffice 4 or LibreOffice installs to
+  (`C:\Program Files (x86)\OpenOffice 4\program`,
+  `C:\Program Files\LibreOffice\program`) is ordinary and no match of `Proc Exec
+  (Non-Exe Filetype)`. Every other match on such a row stands, and so does this
+  one for the same name in any other folder or on another drive, or where the
+  drive cannot be told. A program that someone with an administrator's rights put
+  at one of these paths loses the match too. `run.log` and the overview count the
+  rows.
 - A file's SHA-1 can be given as a case indicator (`-IndicatorPath`). It matches
   the rows that have it from Amcache as `File SHA-1`. A hash that is only a part
   of a record's value is not compared.
@@ -142,7 +150,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The shape of the knowledge tables is checked by the project's tests and no
   longer at the start of a run.
 - The knowledge tables are taken from a later state of the knowledge base, which
-  `run.log` names.
+  `run.log` names, with the later one still that `soffice.bin` as ordinary
+  software is taken from.
 - A process start or exit that Sysmon alone recorded stands at the time Sysmon
   gives for the action, not at the time the record was written.
 - A Sysmon record of a process start or exit is joined to the Security log's by

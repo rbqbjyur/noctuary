@@ -2272,8 +2272,10 @@ $WindowsOwnSids = @(
 
 # What rests on the knowledge base at a later commit than
 # $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
-# Commit; Of: what rests on it. None now.
-$LaterKnowledge = @()
+# Commit; Of: what rests on it.
+$LaterKnowledge = @(
+    @{ Commit = '7d4c6870'; Of = 'that soffice.bin of OpenOffice or LibreOffice in its usual folder is ordinary' } # $KnownNormalCases
+)
 
 # Stage 2: 2-correlator
 # Conditions over several actions (ADR 0012), each a count: AtLeast rows of
