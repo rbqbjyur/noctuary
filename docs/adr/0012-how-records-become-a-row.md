@@ -142,6 +142,15 @@ repeat on most rows and give the analyst nothing to act on.
   The 2 seconds are the analyser's own choice, those of the two joins
   before; a look-up of a value in another action's record, and a logon
   session's end, still need the boot (added 2026-12-24).
+- **The only candidate** (added 2026-12-25). Some records name nothing
+  that ties them to another, so only their time and order do. Where the
+  knowledge base holds such a join for the only candidate, a record that
+  could belong to two or more is joined to none, however near one of them
+  is; a candidate already joined to another record still counts. A join
+  may also ask that the log of the earlier record begins before the later
+  record: otherwise the one it belongs to may be gone from the log, and
+  the next would be taken for it. A log whose first time is not known
+  joins nothing by such a rule.
 - **An upgraded host** (added 2026-12-24). Records are joined by what
   they name and when, wherever their files lie, below `Windows.old` too:
   only one installation of Windows ran at a time, so their times already

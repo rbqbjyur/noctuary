@@ -567,7 +567,8 @@ function Get-NoiseLine {
             if ($counts['KeptByMatch'] -gt 0) { $value += '; kept for an indicator match: ' + (Format-Count $counts['KeptByMatch']) }
             if ($counts['KeptForAction'] -gt 0) { $value += '; kept for another action: ' + (Format-Count $counts['KeptForAction']) }
             if ($counts['KeptForValue'] -gt 0) { $value += '; kept, a value it tests not recorded: ' + (Format-Count $counts['KeptForValue']) }
-            if ($counts['KeptForContext'] -gt 0) { $value += '; kept, what it asks of other records not met: ' + (Format-Count $counts['KeptForContext']) }
+            if ($counts['KeptForContext'] -gt 0) { $value += '; ' + (Get-NoiseContextText -Counts $counts -Rule 'it') + (Format-Count $counts['KeptForContext']) }
+            if ($dropped -gt 0 -and [string]$counts['NotChecked'] -cne '') { $value += '; the services'' files not checked: ' + $counts['NotChecked'] }
             if (-not $counts['Applied']) { $value += '; not applied: ' + $counts['Why'] }
         } else {
             $value += '; not applied'

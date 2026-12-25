@@ -165,7 +165,7 @@ function Get-FieldsOnLines {
     # A record's fields with each comma and space in a text read as the line
     # break it may have been, or $null where no text has one. EvtxECmd writes a
     # run of line breaks and tabs in a value that is one text so (the knowledge
-    # base at c9a9dd6f, runs of 2026.12.0). Data is left as it is: its texts
+    # base at 11ee34ef, runs of 2026.12.0). Data is left as it is: its texts
     # keep their line breaks, and are joined by a comma and a space. Pure.
     param($Fields)
     $onLines = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
