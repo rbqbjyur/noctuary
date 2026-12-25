@@ -696,7 +696,8 @@ release can make rows from.
 The analyser's rule that keeps one known ordinary form of an action off
 the timeline, told by its record's values and, where these do not settle
 it, by its context: a record beside it, a value most such records share,
-or a dropped logon it belongs to. Written from a condition the knowledge
+a dropped logon it belongs to, or a program's place in the host's own
+Windows folder. Written from a condition the knowledge
 base holds or from an unreviewed test, never on an account alone.
 
 **Drop**:

@@ -9770,6 +9770,63 @@ $NoiseRules = @(
        Words = 'one of 15 providers by its path, started without an error'
        Caveat = 'that these records are routine is inferred by the knowledge base; whoever or whatever used the provider is not told'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'start of a listed program of Windows, by Prefetch'; Kinds = @('Prefetch run'); Roles = @()
+       Actions = @('process created')
+       Clauses = @(
+           , @(@{ Field = 'FullPath'; Test = 'ends-with'; Values = @(
+               '\Microsoft.NET\Framework64\v4.0.30319\ngentask.exe',
+               '\Microsoft.NET\Framework\v4.0.30319\ngentask.exe', '\servicing\TrustedInstaller.exe',
+               '\System32\audiodg.exe', '\System32\backgroundTaskHost.exe', '\System32\bdeuisrv.exe',
+               '\System32\ClipUp.exe', '\System32\Defrag.exe', '\System32\DeviceCensus.exe', '\System32\drvinst.exe',
+               '\System32\dwm.exe', '\System32\fontdrvhost.exe', '\System32\lpremove.exe', '\System32\mcbuilder.exe',
+               '\System32\netcfg.exe', '\System32\NetCfgNotifyObjectHost.exe', '\System32\oobe\FirstLogonAnim.exe',
+               '\System32\oobe\msoobe.exe', '\System32\oobe\oobeldr.exe', '\System32\oobe\UserOOBEBroker.exe',
+               '\System32\pcaui.exe', '\System32\PickerHost.exe', '\System32\poqexec.exe', '\System32\provtool.exe',
+               '\System32\RuntimeBroker.exe', '\System32\sessionmsg.exe', '\System32\sihost.exe',
+               '\System32\smartscreen.exe', '\System32\smss.exe', '\System32\sppsvc.exe', '\System32\SrTasks.exe',
+               '\System32\upfc.exe', '\System32\vds.exe', '\System32\vdsldr.exe', '\System32\wbem\unsecapp.exe',
+               '\System32\wbem\WMIADAP.exe', '\System32\wlanext.exe', '\System32\WUDFHost.exe',
+               '\SystemApps\Microsoft.LockApp_cw5n1h2txyewy\LockApp.exe',
+               '\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe',
+               '\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe',
+               '\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\TextInputHost.exe',
+               '\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe',
+               '\UUS\amd64\MoUsoCoreWorker.exe') }))
+       Words = 'one of 44 programs, by its path in the Windows folder, on a row with no event and no launch asked for'
+       Caveat = 'that these records are routine is inferred by the knowledge base; Prefetch names no parent, command line or account: a start by an intruder, a file put in the place of the program and an intruder''s code in it look the same'
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # at 865e9a7a
+    @{ Name = 'start of svchost.exe, by Prefetch'; Kinds = @('Prefetch run'); Roles = @()
+       Actions = @('process created')
+       Clauses = @(
+           , @(@{ Field = 'FullPath'; Test = 'ends-with'; Values = @('\System32\svchost.exe') }))
+       Words = 'svchost.exe in System32, by its path in the Windows folder, on a row with no event and no launch asked for'
+       Caveat = 'that these records are routine is inferred by the knowledge base; Prefetch names no service, parent, command line or account: an intruder''s service in it, a start of it by an intruder and a file put in its place look the same'
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # at 865e9a7a
+    @{ Name = 'listed program of Windows running, by BAM'; Kinds = @('BAM value'); Roles = @()
+       Actions = @('program running')
+       Clauses = @(
+           , @(@{ Field = 'ValueName'; Test = 'ends-with'; Values = @(
+               '\Microsoft.NET\Framework64\v4.0.30319\ngentask.exe',
+               '\Microsoft.NET\Framework\v4.0.30319\ngentask.exe', '\servicing\TrustedInstaller.exe',
+               '\System32\audiodg.exe', '\System32\backgroundTaskHost.exe', '\System32\bdeuisrv.exe',
+               '\System32\ClipUp.exe', '\System32\Defrag.exe', '\System32\DeviceCensus.exe', '\System32\drvinst.exe',
+               '\System32\dwm.exe', '\System32\fontdrvhost.exe', '\System32\lpremove.exe', '\System32\mcbuilder.exe',
+               '\System32\netcfg.exe', '\System32\NetCfgNotifyObjectHost.exe', '\System32\oobe\FirstLogonAnim.exe',
+               '\System32\oobe\msoobe.exe', '\System32\oobe\oobeldr.exe', '\System32\oobe\UserOOBEBroker.exe',
+               '\System32\pcaui.exe', '\System32\PickerHost.exe', '\System32\poqexec.exe', '\System32\provtool.exe',
+               '\System32\RuntimeBroker.exe', '\System32\sessionmsg.exe', '\System32\sihost.exe',
+               '\System32\smartscreen.exe', '\System32\smss.exe', '\System32\sppsvc.exe', '\System32\SrTasks.exe',
+               '\System32\upfc.exe', '\System32\vds.exe', '\System32\vdsldr.exe', '\System32\wbem\unsecapp.exe',
+               '\System32\wbem\WMIADAP.exe', '\System32\wlanext.exe', '\System32\WUDFHost.exe',
+               '\SystemApps\Microsoft.LockApp_cw5n1h2txyewy\LockApp.exe',
+               '\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe',
+               '\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe',
+               '\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\TextInputHost.exe',
+               '\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe',
+               '\UUS\amd64\MoUsoCoreWorker.exe') }))
+       Words = 'one of 44 programs, by its path in the Windows folder, on a row with no event and no launch asked for'
+       Caveat = 'that these records are routine is inferred by the knowledge base; BAM names no parent or command line: a start by an intruder, a file put in the place of the program and an intruder''s code in it look the same'
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # at 865e9a7a
 )
 
 # $NoiseContext: what a rule asks beyond the record's own values, for each of
@@ -9790,6 +9847,11 @@ $NoiseRules = @(
 #   'the service's own file'   the service that the bytes in Field name runs the
 #                       file Windows sets for it, by the host's SYSTEM hive
 #                       ($ServiceFiles); with no hive that tells, met by all
+#   'its place in the Windows folder'   the path in Field is one that the
+#                       rule's clause names, below the Windows folder of the
+#                       record's own installation and on that folder's volume,
+#                       and the row holds records of the rule's Kinds and of
+#                       RecordKind alone; not met where either is not known
 $NoiseContext = @(
     @{ Rule = 'service logon of SYSTEM, LOCAL SERVICE or NETWORK SERVICE'
        Needs = 'the usual value'; Field = 'ProcessId'; RecordKind = 'Security 4608'; RecordField = ''
@@ -9855,6 +9917,21 @@ $NoiseContext = @(
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'start of a listed program of Windows, by Prefetch'
+       Needs = 'its place in the Windows folder'; Field = 'FullPath'; RecordKind = 'BAM value'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # at 865e9a7a
+    @{ Rule = 'start of svchost.exe, by Prefetch'
+       Needs = 'its place in the Windows folder'; Field = 'FullPath'; RecordKind = 'BAM value'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # at 865e9a7a
+    @{ Rule = 'listed program of Windows running, by BAM'
+       Needs = 'its place in the Windows folder'; Field = 'ValueName'; RecordKind = ''; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # at 865e9a7a
 )
 
 # $ServiceFiles: which file Windows sets for each service whose starts and

@@ -18,7 +18,7 @@ function Get-NoiseContext {
     # What the rows of $NoiseContext (-Context) ask for, looked up once in
     # every record of the input, those outside the date window too. By the
     # rule's name: @{ Needs; Field; Beside; Starts; Usual; DroppedLogons;
-    # ServicesAsSet; ServiceOf }.
+    # ServicesAsSet; ServiceOf; RowKinds; Programs; WindowsPlaces }.
     # Beside: for each row @{ Records; Field; Places; Stayed; Before; After }:
     # the records that meet it; their field that is to hold what the rule's
     # record holds in Field; their places by it (Get-NoisePlace), of 'a dropped
@@ -29,8 +29,11 @@ function Get-NoiseContext {
     # hold. DroppedLogons: the keys of logon sessions, empty until
     # Get-DroppedLogonKey. ServicesAsSet: -HostFacts' own, $null where the hive
     # does not tell; ServiceOf: a record's bytes to the service they name, as
-    # Test-NoiseContext meets them. -RecordsByKind: $Run's.
-    param([object[]]$Context, [object[]]$Rules, $RecordsByKind, [hashtable]$Reading, [hashtable]$HostFacts = @{})
+    # Test-NoiseContext meets them. RowKinds: the kinds of record a row may
+    # hold; Programs: the rule's own paths below the Windows folder, in any
+    # case; WindowsPlaces: -WindowsPlaces, each installation's
+    # Get-WindowsPlace. -RecordsByKind: $Run's.
+    param([object[]]$Context, [object[]]$Rules, $RecordsByKind, [hashtable]$Reading, [hashtable]$HostFacts = @{}, [hashtable]$WindowsPlaces = @{})
     $byRule = [System.Collections.Generic.Dictionary[string, object]]::new()
     $ruleOf = Group-TableRow -Rows $Rules -Field 'Name'
     $ways = [System.Collections.Generic.List[object]]::new()
@@ -44,6 +47,12 @@ function Get-NoiseContext {
                 Starts = [System.Collections.Generic.Dictionary[string, object]]::new(); Usual = [System.Collections.Generic.Dictionary[string, string]]::new()
                 DroppedLogons = [System.Collections.Generic.HashSet[string]]::new()
                 ServicesAsSet = $HostFacts['ServicesAsSet']; ServiceOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+                RowKinds = @(); Programs = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase); WindowsPlaces = $WindowsPlaces
+            }
+            if ($row['Needs'] -ceq 'its place in the Windows folder') {
+                $rule = $ruleOf[$row['Rule']][0]
+                $byRule[$row['Rule']]['RowKinds'] = @($rule['Kinds']) + $row['RecordKind']
+                foreach ($clause in $rule['Clauses']) { foreach ($test in $clause) { $byRule[$row['Rule']]['Programs'].UnionWith([string[]]$test['Values']) } }
             }
         }
         if ($row['Needs'] -cin @('a record beside', 'a dropped logon beside')) { $way = @{ Owner = $i; Kinds = @($row['RecordKind']); Clauses = $row['Clauses']; LeftOut = 'fails' } }
@@ -169,11 +178,42 @@ function ConvertFrom-ServiceStateByte {
     return $said.Substring(0, [Math]::Max(0, $said.LastIndexOf('/')))
 }
 
+function Get-WindowsPlace {
+    # Where the Windows folder of one installation is, as its records of
+    # Prefetch and BAM name it: @{ Drive; Folder; Volumes }: 'C:'; the path
+    # after it, '\Windows'; Get-WindowsVolume's. $null where -WindowsFolder is
+    # no folder on a drive. -RecordsByKind: $Run's; those of -Installation
+    # alone tell. Pure.
+    param($RecordsByKind, [string]$Installation, [string]$WindowsFolder)
+    $split = Split-ProgramPath -Value $WindowsFolder.TrimEnd('\') -WindowsFolder ''
+    if ($null -eq $split -or $split['Form'] -cne 'drive') { return $null }
+    $ofOne = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($kind in 'Prefetch run', 'BAM value') {
+        if ($RecordsByKind.ContainsKey($kind)) { $ofOne[$kind] = @($RecordsByKind[$kind] | Where-Object { $_['Installation'] -ceq $Installation }) }
+    }
+    return @{ Drive = $split['Volume']; Folder = $split['Path']; Volumes = (Get-WindowsVolume -RecordsByKind $ofOne -WindowsFolder $WindowsFolder) }
+}
+
+function Test-WindowsProgram {
+    # Whether a path as Prefetch or BAM gives it is one of -Programs (paths
+    # below the Windows folder) in the folder -Place gives (Get-WindowsPlace),
+    # on its volume. No where the place, or its volume, is not known. Pure.
+    param([string]$Path, $Programs, [hashtable]$Place)
+    if ($null -eq $Place) { return $false }
+    $split = Split-ProgramPath -Value $Path -WindowsFolder ($Place['Drive'] + $Place['Folder'])
+    if ($null -eq $split) { return $false }
+    if ($split['Form'] -ceq 'drive') { if ($split['Volume'] -ne $Place['Drive']) { return $false } }
+    elseif (-not $Place['Volumes'].Contains($split['Volume'])) { return $false }
+    if (-not $split['Path'].StartsWith($Place['Folder'], [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    return $Programs.Contains($split['Path'].Substring($Place['Folder'].Length))
+}
+
 function Test-NoiseContext {
     # Whether a record has what its rule asks beyond its own values (-Needed,
     # an entry of Get-NoiseContext): 1 where it has, 0 where not, -1 where it
-    # left out the field asked for. Changes nothing but ServiceOf there.
-    param([hashtable]$Record, [hashtable]$Needed)
+    # left out the field asked for. -Row: the record's, which 'its place in
+    # the Windows folder' reads. Changes nothing but ServiceOf there.
+    param([hashtable]$Record, [hashtable]$Needed, [hashtable]$Row = @{})
     $value = ''
     if ($Needed['Field'] -cne '') {
         $value = $Record['Fields'][$Needed['Field']]
@@ -191,6 +231,10 @@ function Test-NoiseContext {
         if ($null -eq $Needed['ServicesAsSet']) { return 1 }
         if (-not $Needed['ServiceOf'].ContainsKey($value)) { $Needed['ServiceOf'][$value] = ConvertFrom-ServiceStateByte -Text $value }
         return [int]($Needed['ServicesAsSet'] -ccontains $Needed['ServiceOf'][$value])
+    }
+    if ($Needed['Needs'] -ceq 'its place in the Windows folder') {
+        foreach ($other in $Row['Records']) { if ($Needed['RowKinds'] -cnotcontains $other['Kinds'][0]) { return 0 } }
+        return [int](Test-WindowsProgram -Path $value -Programs $Needed['Programs'] -Place $Needed['WindowsPlaces'][$Record['Installation']])
     }
     if ($Needed['Needs'] -ceq 'the usual value') {
         $usual = ''
@@ -255,7 +299,7 @@ function Find-NoiseRule {
         if ($keptBy -ceq '' -and $result -eq -1) { $keptBy = 'value' }
         if ($keptBy -ceq '' -and $Context.ContainsKey($name)) {
             foreach ($record in $records) {
-                $has = Test-NoiseContext -Record $record -Needed $Context[$name]
+                $has = Test-NoiseContext -Record $record -Needed $Context[$name] -Row $Row
                 if ($has -eq 0) { $keptBy = 'context'; break }
                 if ($has -eq -1) { $keptBy = 'value' }
             }
@@ -270,8 +314,11 @@ function Find-NoiseRule {
 function Get-NoiseCaveat {
     # What a dropped row says of the knowledge its rule rests on (ADR 0005):
     # the rule's own caveat, and that of the kind of SID the row was told to
-    # be one of Windows' own accounts by; '' where all of it is settled. Pure.
-    param([hashtable]$Row, [hashtable]$Rule, [object[]]$OwnSids)
+    # be one of Windows' own accounts by; '' where all of it is settled. Of a
+    # rule on programs by their place (-Needed, its entry of Get-NoiseContext),
+    # a Windows folder on another drive than C: too; $null for a rule with none.
+    # Pure.
+    param([hashtable]$Row, [hashtable]$Rule, [object[]]$OwnSids, [hashtable]$Needed = $null)
     $caveats = [System.Collections.Generic.List[string]]::new()
     if ($Rule['Caveat'] -cne '') { $caveats.Add($Rule['Caveat']) }
     foreach ($clause in $Rule['Clauses']) {
@@ -283,6 +330,10 @@ function Get-NoiseCaveat {
                 if ($null -ne $own -and $own['Caveat'] -cne '' -and -not $caveats.Contains($own['Caveat'])) { $caveats.Add($own['Caveat']) }
             }
         }
+    }
+    if ($null -ne $Needed -and $Needed['Needs'] -ceq 'its place in the Windows folder') {
+        $drive = $Needed['WindowsPlaces'][$Row['Records'][0]['Installation']]['Drive']
+        if ($drive -ne 'C:') { $caveats.Add('the Windows folder is on ' + $drive + ', and the knowledge base has seen such records with it on C: alone') }
     }
     if ($caveats.Count -eq 0) { return '' }
     return 'noise rule: ' + ($caveats -join '; ')
@@ -329,6 +380,7 @@ function Get-NoiseContextText {
     # a record's own values. -Counts: an entry of $Run.NoiseCounts; -Rule: what
     # the line calls the rule. Pure.
     param([hashtable]$Counts, [string]$Rule)
+    if ($Counts['Needs'] -ceq 'its place in the Windows folder') { return 'kept, with another record on the row or not known to be in the host''s own Windows folder: ' }
     if (@($Counts['ServicesKept'] | Where-Object { $null -ne $_ }).Count -eq 0) { return 'kept, what ' + $Rule + ' asks of other records not met: ' }
     return 'kept, no key of the service in the SYSTEM hive or another file than Windows sets for it (' + ($Counts['ServicesKept'] -join ', ') + '): '
 }
@@ -364,7 +416,11 @@ function Invoke-NoiseRule {
     foreach ($rule in $NoiseRules) { foreach ($kind in $rule['Kinds']) { $null = $recordKinds.Add($kind) } }
     $reading = New-RunFieldReading -HostFacts $facts
     $store = New-ClauseStore -Ways (Get-NoiseWay -Rules $NoiseRules) -RecordKinds $recordKinds -Reading $reading
-    $context = Get-NoiseContext -Context $NoiseContext -Rules $NoiseRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading -HostFacts $facts
+    $context = Get-NoiseContext -Context $NoiseContext -Rules $NoiseRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading -HostFacts $facts -WindowsPlaces @{
+        current  = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' -WindowsFolder $facts['SystemRoot']
+        previous = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
+            -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+    }
 
     $Run.NoiseCounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $ruleOf = [System.Collections.Generic.Dictionary[string, object]]::new()
@@ -375,7 +431,7 @@ function Invoke-NoiseRule {
         if (-not $applied) { $why = [string]$facts['RoleText'] }
         $Run.NoiseCounts[$rule['Name']] = @{
             Rows = 0; Records = 0; ByOutput = $null; KeptByMatch = 0; KeptForValue = 0; KeptForAction = 0; KeptForContext = 0; Applied = $applied; Why = $why
-            NotChecked = ''; ServicesKept = [string[]]@()
+            Needs = ''; NotChecked = ''; ServicesKept = [string[]]@()
             Caveats = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
         }
     }
@@ -426,7 +482,7 @@ function Invoke-NoiseRule {
             $counts = $Run.NoiseCounts[$found['Rule']]
             $row['DroppedBy'] = $found['Rule']
             $counts['Rows']++
-            $caveat = Get-NoiseCaveat -Row $row -Rule $ruleOf[$found['Rule']] -OwnSids $WindowsOwnSids
+            $caveat = Get-NoiseCaveat -Row $row -Rule $ruleOf[$found['Rule']] -OwnSids $WindowsOwnSids -Needed $context[$found['Rule']]
             if ($caveat -cne '') {
                 Add-RowCaveat -Row $row -Caveat $caveat
                 $counts['Caveats'][$caveat] = 1 + $counts['Caveats'][$caveat]
@@ -436,6 +492,7 @@ function Invoke-NoiseRule {
 
     foreach ($name in $context.Keys) {
         $needed = $context[$name]
+        $Run.NoiseCounts[$name]['Needs'] = $needed['Needs']
         if ($needed['Needs'] -cne 'the service''s own file') { continue }
         if ($null -eq $needed['ServicesAsSet']) { $Run.NoiseCounts[$name]['NotChecked'] = [string]$facts['ServicesReason'] }
         else { $Run.NoiseCounts[$name]['ServicesKept'] = [string[]]@($needed['ServiceOf'].Values | Where-Object { $needed['ServicesAsSet'] -cnotcontains $_ } | Sort-Object -Unique) }
