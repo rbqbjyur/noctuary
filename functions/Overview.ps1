@@ -163,6 +163,17 @@ function Get-MatchLine {
     return ,$lines
 }
 
+function Get-ClearedSignLine {
+    # Indicator matches, after Get-MatchLine's: a line for each sign and the
+    # known ordinary form that took it off a row, with how many rows; none
+    # where no sign was. -ClearedSigns: $Run's; -Indicators by Indicator.
+    param($ClearedSigns, $Indicators)
+    foreach ($cleared in $ClearedSigns) {
+        New-OverviewLine -Section 'Indicator matches' -Item $Indicators[$cleared['Indicator']][0]['Title'] -Count $cleared['Rows'] `
+            -Value ('no match on these rows, a known ordinary form: ' + $cleared['Form']) -RestsOn ($cleared['RestsOn'] + ' (' + $cleared['Grade'] + ')')
+    }
+}
+
 function Get-RatedActionLine {
     # Actions rated high: a line a kind of action whose rows on the timeline
     # are critical or high with no match, so by the action's own level; ordered
@@ -1417,6 +1428,8 @@ function Invoke-OverviewOutput {
             -ProcessingGrade $Run['ProcessingGrade'] -Outcome (Get-RunOutcome -Stopped $false @statuses) -Outputs $Run.Outputs -Own $files `
             -DetailsCalcCuts $Run.DetailsCalcCuts.Count
     }
+
+    foreach ($line in (Get-ClearedSignLine -ClearedSigns $Run.ClearedSigns -Indicators $indicatorsByKey)) { $sections['Indicator matches'].Add($line) }
 
     # The further sheets the overview itself needs in its workbook, each named
     # in a line more of it.

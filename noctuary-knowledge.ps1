@@ -7610,13 +7610,18 @@ $HexadecimalFields = @(
     @{ RecordKind = 'Sysmon 10'; Field = 'GrantedAccess'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
 )
 
-# $KnownNormalCases: a start that Windows itself makes and that matches a sign
-# of $Indicators all the same. Indicator: the sign. Kinds, Clauses: a record of
-# one of these kinds that passes them holds the case's values, which an
-# intruder can make too: the match stands, and the row has the Caveat beside
-# it. The clauses are the knowledge base's, the Caveat's words noctuary's.
+# $KnownNormalCases: a start that is known to be ordinary and that matches a
+# sign of $Indicators all the same. Indicator: the sign. Form: what is ordinary.
+# Kinds, Clauses: a record of one of these kinds that passes them holds the
+# case's values. Clears: where $true the sign is no match on the row, and one
+# whose clauses test the program's path alone is also put to the path Prefetch,
+# BAM and launches give; only for a program in a folder that a standard user
+# cannot write to. Where $false the match stands, since an intruder can make
+# the same values, and the row has the Caveat beside it ('' for one that
+# clears). The clauses are the knowledge base's, the words noctuary's.
 $KnownNormalCases = @(
     @{ Indicator = 'explorer.exe started by a parent other than userinit.exe'
+       Form = 'Explorer started elevated with no shell running'; Clears = $false
        Kinds = @('Security 4688', 'Sysmon 1')
        Clauses = @(@(@{ Field = 'CommandLine'; Test = 'matches'; Values = @('\A"{SystemRoot}\\explorer\.exe" /NoUACCheck\z', '\A{SystemRoot}\\explorer\.exe /NoUACCheck\z') }),
            @(@{ Field = 'Image'; Test = 'matches'; Values = @('\A{SystemRoot}\\explorer\.exe\z') }),

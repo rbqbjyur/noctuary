@@ -172,10 +172,24 @@ name on every row would not help an analyst read it (added
   recorded`, unless the Security log's record of the start names it. A
   converted rule that does not leave these values out itself may match
   there (added 2.1.0).
-- Where the knowledge base holds the values of a start that Windows makes
-  itself and an indicator matches it, the match and its level stand, since
-  an intruder can make the same values. The row says so in a caveat, only
-  where its records hold them all (added 2.1.0).
+- Where the knowledge base holds the values of an ordinary start that an
+  indicator matches all the same, one of two things follows, set by hand for
+  each such form. By default the match and its level stand, since an
+  intruder can make the same values, and the row says so in a caveat, only
+  where its records hold them all: Explorer started by Windows itself. For a
+  known ordinary form, a program told by its whole path in a folder that a
+  standard user cannot write to, the indicator it names is no match on that
+  row: the specific wins over the generic. Every other match on the row
+  stands, a case indicator's too, and still keeps the row from every noise
+  rule; the row's descriptor, techniques and criticality follow the matches
+  left; and the indicator keeps its level on every other row. A form that
+  tests the path alone also holds on the path that Prefetch, BAM, UserAssist
+  or RecentApps gives, where each such record of the row gives it. The volume
+  Prefetch or BAM names is taken as the Windows folder's drive only where
+  programs in that folder are on it and on no other; any other volume and a
+  name with no folder hold no form. A path the Prefetch file's hash does not
+  prove holds none either, and shows no volume. The run log and the overview count the rows by indicator and form;
+  the rows themselves say nothing (added 2.1.0).
 - An indicator is unknown, with a caveat that says why, in four more
   cases: its test needs the examined host's Windows folder, which is not
   known; the value it tests for cannot be read; a pattern was not tested
