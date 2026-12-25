@@ -43,8 +43,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   <path> was asked for in the shell`, informational, put down to that user. One
   that both keys hold for one user is one launch. A folder written as a GUID is
   resolved from the host's own registry; one that cannot be is joined to
-  nothing. Launches of anything but an `.exe` (an app ID, a shortcut, a script)
-  have no row; `run.log` counts them.
+  nothing.
+- So is each launch that names no program: an app's ID (`Launch of <app ID> was
+  asked for in the shell`) or an `.msc`, `.bat` or `.cmd` file. It is joined to no
+  start by that name; a RecentApps entry that also gives the app's program is
+  joined by that path. A launch through a shortcut is one row with that of what
+  it opened, within 1 s in the same user's hive, and Details names the
+  `Shortcut`; a shortcut with no such launch has a row of its own, which does not
+  say what it opened. A launch of Microsoft Edge's or Teams' app ID within four
+  minutes of a new profile's creation is `not determined`, with a caveat: clean
+  installs hold one there that nobody need have asked for. A start that an event
+  shows keeps the account the event names.
 - A run time of a Prefetch file, a time of BAM's or a launch's time not known to
   be UTC on the host's release is joined to nothing, and has a caveat. The row of
   such a run time or time of BAM's is `not determined`; that of a launch is still

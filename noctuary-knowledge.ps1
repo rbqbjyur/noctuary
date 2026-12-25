@@ -1822,6 +1822,7 @@ $OtherRecordKinds = @(
     @{ Name = 'BAM value'; Tool = 'RECmd'; Table = 'BAM'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
     @{ Name = 'Prefetch run'; Tool = 'PECmd'; Table = ''; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
     @{ Name = 'RecentApps entry'; Tool = 'RECmd'; Table = 'RecentApps'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
+    @{ Name = 'UserAssist shortcut'; Tool = 'RECmd'; Table = 'UserAssist'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
     @{ Name = 'UserAssist value'; Tool = 'RECmd'; Table = 'UserAssist'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
 )
 
@@ -2138,6 +2139,8 @@ $TimeFields = @(
     @{ RecordKind = 'Prefetch run'; Field = 'RunTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'RecentApps entry'; Field = 'LastAccessedTime'; Verdict = 'shown'; Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'RecentApps entry'; Field = 'LastAccessedTime'; Verdict = 'extrapolated'; Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'UserAssist shortcut'; Field = 'LastRunTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'UserAssist shortcut'; Field = 'LastRunTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
     @{ RecordKind = 'UserAssist value'; Field = 'LastRunTime'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'UserAssist value'; Field = 'LastRunTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
 )
@@ -2726,6 +2729,7 @@ $ActionTraces = @(
     @{ Action = 'process permitted to listen'; RecordKind = 'Security 5154'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'program launch asked for'; RecordKind = 'UserAssist value'; Part = 'foundational'; Side = 'local'; TimeField = 'LastRunTime'; SeedPlace = 1; OwnTimePlace = 1; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'program launch asked for'; RecordKind = 'RecentApps entry'; Part = 'foundational'; Side = 'local'; TimeField = 'LastAccessedTime'; SeedPlace = 2; OwnTimePlace = 2; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'program launch asked for'; RecordKind = 'UserAssist shortcut'; Part = 'foundational'; Side = 'local'; TimeField = 'LastRunTime'; SeedPlace = 3; OwnTimePlace = 3; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'program running'; RecordKind = 'BAM value'; Part = 'foundational'; Side = 'local'; TimeField = 'ValueData'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'quarantine restore failed'; RecordKind = 'Defender 1010'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Sysmon is installed, and its configuration's RawAccessRead filter (its onmatch include or exclude
@@ -3469,9 +3473,30 @@ $JoinRules = @(
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
+    @{ Name = 'process created, Sysmon 1 and RecentApps entry by Image and AppPath'; Action = 'process created'
+       LeftKind = 'Sysmon 1'; LeftField = 'Image'; LeftTime = 'UtcTime'
+       RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
     @{ Name = 'process created, Sysmon 1 and RecentApps entry by Image'; Action = 'process created'
        LeftKind = 'Sysmon 1'; LeftField = 'Image'; LeftTime = 'UtcTime'
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process created, Prefetch run and RecentApps entry by FullPath and AppPath'; Action = 'process created'
+       LeftKind = 'Prefetch run'; LeftField = 'FullPath'; LeftTime = 'RunTime'
+       RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
+       Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'process created, Security 4688 and RecentApps entry by NewProcessName and AppPath'; Action = 'process created'
+       LeftKind = 'Security 4688'; LeftField = 'NewProcessName'; LeftTime = 'TimeCreated'
+       RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -3544,6 +3569,20 @@ $JoinRules = @(
        RightKind = 'Sysmon 5'; RightField = 'ProcessId'; RightTime = 'UtcTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'program launch asked for, UserAssist value and RecentApps entry by Launched'; Action = 'program launch asked for'
+       LeftKind = 'UserAssist value'; LeftField = 'Launched'; LeftTime = 'LastRunTime'
+       RightKind = 'RecentApps entry'; RightField = 'Launched'; RightTime = 'LastAccessedTime'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @('UserAssist value', 'UserFolder', 'RecentApps entry', 'UserFolder')
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'program launch asked for, UserAssist value and UserAssist shortcut by time'; Action = 'program launch asked for'
+       LeftKind = 'UserAssist value'; LeftField = ''; LeftTime = 'LastRunTime'
+       RightKind = 'UserAssist shortcut'; RightField = ''; RightTime = 'LastRunTime'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @('UserAssist value', 'UserFolder', 'UserAssist shortcut', 'UserFolder')
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'program launch asked for, UserAssist value and RecentApps entry by Program'; Action = 'program launch asked for'
@@ -4862,6 +4901,8 @@ $FieldRoles = @(
     # The user whose hive holds the launch, in whose shell it was asked for.
     @{ RecordKind = 'RecentApps entry'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     # The user whose hive holds the launch, in whose shell it was asked for.
+    @{ RecordKind = 'UserAssist shortcut'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    # The user whose hive holds the launch, in whose shell it was asked for.
     @{ RecordKind = 'UserAssist value'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
 )
 
@@ -4940,6 +4981,7 @@ $SpecialValues = @(
     @{ RecordKind = 'Sysmon 5'; Field = 'Image'; Value = '<unknown process>'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Sysmon 8'; Field = 'TargetImage'; Value = '<unknown process>'; Means = 'no value'; Grade = 'opinion'; RestsOn = 'what the value means' } # opinion
     @{ RecordKind = 'Sysmon 16'; Field = 'ConfigurationFileHash'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'UserAssist shortcut'; Field = 'LastRunTime'; Value = '0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'UserAssist value'; Field = 'LastRunTime'; Value = '0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
 )
 
@@ -5392,7 +5434,10 @@ $DescriptorPieces = @(
     @{ Action = 'process permitted to listen'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was permitted to listen on a network port'; FieldPlace = 1; RecordKind = 'Security 5154'; Field = 'Application'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'process permitted to listen'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Security 5154'; Field = 'SourcePort'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'program launch asked for'; Piece = 1; InsteadOfLabel = $true; Text = 'Launch of {} was asked for in the shell'; FieldPlace = 1; RecordKind = 'UserAssist value'; Field = 'Program'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'program launch asked for'; Piece = 1; InsteadOfLabel = $true; Text = 'Launch of {} was asked for in the shell'; FieldPlace = 2; RecordKind = 'RecentApps entry'; Field = 'Program'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'program launch asked for'; Piece = 1; InsteadOfLabel = $true; Text = 'Launch of {} was asked for in the shell'; FieldPlace = 2; RecordKind = 'UserAssist value'; Field = 'Launched'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'program launch asked for'; Piece = 1; InsteadOfLabel = $true; Text = 'Launch of {} was asked for in the shell'; FieldPlace = 3; RecordKind = 'UserAssist shortcut'; Field = 'Shortcut'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'program launch asked for'; Piece = 1; InsteadOfLabel = $true; Text = 'Launch of {} was asked for in the shell'; FieldPlace = 4; RecordKind = 'RecentApps entry'; Field = 'Program'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'program launch asked for'; Piece = 1; InsteadOfLabel = $true; Text = 'Launch of {} was asked for in the shell'; FieldPlace = 5; RecordKind = 'RecentApps entry'; Field = 'Launched'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'program running'; Piece = 1; InsteadOfLabel = $true; Text = 'Program {} was running'; FieldPlace = 1; RecordKind = 'BAM value'; Field = 'ValueName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'program running'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 1; RecordKind = 'BAM value'; Field = 'SID'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'quarantine restore failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Defender 1010'; Field = 'Threat Name'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6549,7 +6594,11 @@ $DetailFields = @(
     @{ Action = 'process permitted to listen'; RecordKind = 'Security 5154'; Field = 'SourceAddress'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process permitted to listen'; RecordKind = 'Security 5154'; Field = 'Protocol'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'program launch asked for'; RecordKind = 'UserAssist value'; Field = 'Program'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'program launch asked for'; RecordKind = 'UserAssist value'; Field = 'Launched'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'program launch asked for'; RecordKind = 'UserAssist shortcut'; Field = 'Shortcut'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'program launch asked for'; RecordKind = 'RecentApps entry'; Field = 'Program'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'program launch asked for'; RecordKind = 'RecentApps entry'; Field = 'Launched'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'program launch asked for'; RecordKind = 'RecentApps entry'; Field = 'AppPath'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'program running'; RecordKind = 'BAM value'; Field = 'ValueName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'program running'; RecordKind = 'BAM value'; Field = 'SID'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'quarantine restore failed'; RecordKind = 'Defender 1010'; Field = 'Error Code'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion

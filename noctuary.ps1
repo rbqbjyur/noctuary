@@ -2074,10 +2074,11 @@ $FileValueSources = @(
 # The first bytes of a file that Amcache's SHA-1 is of (there, inferred): of a
 # larger file it is no hash of the file, and is not given.
 $AmcacheHashedBytes = 31457280
-# The field that holds the path of the program a row is of, by kind of record.
+# The fields that hold the path of the program a row is of, by kind of record:
+# the first of them a record has.
 $ProgramPathFields = @{
-    'Security 4688' = 'NewProcessName'; 'Sysmon 1' = 'Image'; 'Prefetch run' = 'FullPath'; 'BAM value' = 'ValueName'
-    'UserAssist value' = 'Program'; 'RecentApps entry' = 'Program'
+    'Security 4688' = @('NewProcessName'); 'Sysmon 1' = @('Image'); 'Prefetch run' = @('FullPath'); 'BAM value' = @('ValueName')
+    'UserAssist value' = @('Program'); 'RecentApps entry' = @('Program', 'AppPath')
 }
 
 # Change 1-host-facts.
@@ -2140,7 +2141,8 @@ $UnknownBootSeconds = 2
 #   A BAM value is at a program's start or at its exit (the knowledge base at
 #   c9a9dd6f, inferred).
 #   A launch asked for in the shell is beside the program's start, or shows only
-#   that it was asked for (the same, inferred).
+#   that it was asked for (at d77b87b3, inferred). A shortcut's value is tied to
+#   no start itself, and goes with the launch that was made through it.
 # The kinds choose in this order, each by the events and the first record of an
 # action, never by one another. Those of one Otherwise that a join rule ties as
 # that action choose as one: a launch that both keys of a user's hive hold.
@@ -2150,6 +2152,8 @@ $EitherActionRecords = @(
     @{ RecordKind = 'UserAssist value'; Actions = @('process created'); Otherwise = 'program launch asked for'; Grade = 'inferred'
        RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'RecentApps entry'; Actions = @('process created'); Otherwise = 'program launch asked for'; Grade = 'inferred'
+       RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'UserAssist shortcut'; Actions = @('process created'); Otherwise = 'program launch asked for'; Grade = 'inferred'
        RestsOn = 'the record that shows the action' }
 )
 
@@ -2329,14 +2333,20 @@ $DescriptorValueLength = 300
 # 7045 has: the knowledge base ranks 4697's fields alone for that action.
 # And of a Prefetch run the paths that may be its program's, where the file
 # proves none of several, and the file's run count (Get-PrefetchRun).
-# And how often a launch was asked for, by each record of it.
+# And how often a launch was asked for, by each record of it, and on a start's
+# row what the launch names where that is no program, and the shortcut it was
+# launched through.
 $OwnDetailFields = @(
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'RecentApps entry'; Field = 'LaunchCount'; Rank = 93; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'process created'; RecordKind = 'UserAssist value'; Field = 'Launched'; Rank = 94; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'process created'; RecordKind = 'RecentApps entry'; Field = 'Launched'; Rank = 94; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'process created'; RecordKind = 'UserAssist shortcut'; Field = 'Shortcut'; Rank = 95; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'program launch asked for'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'program launch asked for'; RecordKind = 'RecentApps entry'; Field = 'LaunchCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program launch asked for'; RecordKind = 'UserAssist shortcut'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
@@ -2745,9 +2755,11 @@ $FieldLabels = @(
     ) }
     @{ Label = 'Language code'; Field = 'Language'; RecordKinds = @('MsiInstaller 1033') }
     @{ Label = 'Launch asked for'; Field = 'LastAccessedTime'; RecordKinds = @('RecentApps entry') }
-    @{ Label = 'Launch asked for'; Field = 'LastRunTime'; RecordKinds = @('UserAssist value') }
+    @{ Label = 'Launch asked for'; Field = 'LastRunTime'; RecordKinds = @('UserAssist value', 'UserAssist shortcut') }
     @{ Label = 'Launch count in RecentApps'; Field = 'LaunchCount'; RecordKinds = @('RecentApps entry') }
     @{ Label = 'Launch count in UserAssist'; Field = 'LaunchCount'; RecordKinds = @('UserAssist value') }
+    @{ Label = 'Launch count of the shortcut'; Field = 'LaunchCount'; RecordKinds = @('UserAssist shortcut') }
+    @{ Label = 'Launched'; Field = 'Launched'; RecordKinds = @('UserAssist value', 'RecentApps entry') }
     @{ Label = 'Adapter MAC address'; Field = 'LocalMac'; RecordKinds = @('WLAN-AutoConfig 11000') }
     @{ Label = 'Device location'; Field = 'LocationInformation'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
     @{ Label = 'Backup path'; Field = 'LogFileCleared/BackupPath'; RecordKinds = @('System 104') }
@@ -2915,6 +2927,7 @@ $FieldLabels = @(
     ) }
     @{ Label = 'Network profile'; Field = 'Profiles'; RecordKinds = @('Security 5031') }
     @{ Label = 'Program'; Field = 'Program'; RecordKinds = @('UserAssist value', 'RecentApps entry') }
+    @{ Label = 'Program'; Field = 'AppPath'; RecordKinds = @('RecentApps entry') }
     @{ Label = 'Programmed wake time AC'; Field = 'ProgrammedWakeTimeAc'; RecordKinds = @('Kernel-Power 107') }
     @{ Label = 'Programmed wake time DC'; Field = 'ProgrammedWakeTimeDc'; RecordKinds = @('Kernel-Power 107') }
     @{ Label = 'Properties'; Field = 'Properties'; RecordKinds = @('Security 4662') }
@@ -3002,7 +3015,8 @@ $FieldLabels = @(
         'Security 5140', 'Security 5142', 'Security 5143', 'Security 5144', 'Security 5145'
     ) }
     @{ Label = 'WinRM shell ID'; Field = 'shellId'; RecordKinds = @('WinRM 91') }
-    @{ Label = 'Launch asked for by'; Field = 'SID'; RecordKinds = @('UserAssist value', 'RecentApps entry') }
+    @{ Label = 'Launch asked for by'; Field = 'SID'; RecordKinds = @('UserAssist value', 'RecentApps entry', 'UserAssist shortcut') }
+    @{ Label = 'Shortcut'; Field = 'Shortcut'; RecordKinds = @('UserAssist shortcut') }
     @{ Label = 'Runs as SID'; Field = 'SID'; RecordKinds = @('BAM value') }
     @{ Label = 'Runs as SID'; Field = 'Sid'; RecordKinds = @('SRUM application timeline row') }
     @{ Label = 'File SHA-1'; Field = 'SHA1'; RecordKinds = @('Amcache file entry') }
@@ -4038,7 +4052,6 @@ function New-RunState {
         NoProgramBamValues = 0      # how many values under BAM's keys are no program's, and are not in Records
         RepeatedBamValues = 0       # how many repeat a BAM value that is in Records: the same program, SID and time
         NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
-        OtherLaunches = 0           # how many are a launch of anything but an .exe, and are not in Records
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
         NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
                                     # input's first and last record can be one of them, and bounds an active window
