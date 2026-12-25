@@ -7310,6 +7310,8 @@ $DetailFields = @(
 # program's name in a field with no row here is not looked for (run.log names
 # the fields it is looked for in, and the kinds of record that have none).
 $ProgramFields = @(
+    @{ RecordKind = 'BAM value'; Field = 'ValueName'; Holds = 'path'; Shows = 'match'
+       Where = @(, @(@{ Field = 'ValueName'; Test = 'contains'; Values = @('\') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'Defender 1000'; Field = 'Scan Resources'; Holds = 'text'; Shows = 'unknown'
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
     @{ RecordKind = 'Defender 1006'; Field = 'Path Found'; Holds = 'text'; Shows = 'unknown'
@@ -7362,6 +7364,14 @@ $ProgramFields = @(
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
     @{ RecordKind = 'PowerShell 4104'; Field = 'ScriptBlockText'; Holds = 'text'; Shows = 'unknown'
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
+    @{ RecordKind = 'Prefetch run'; Field = 'ExecutableName'; Holds = 'name'; Shows = 'match'
+       Where = @(@(@{ Field = 'ExecutableName'; Test = 'not-equals'; Values = @('NTOSBOOT'); Exact = $true }), @(@{ Field = 'ExecutableName'; Test = 'not-starts-with'; Values = @('Op-'); Exact = $true })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'Prefetch run'; Field = 'FullPath'; Holds = 'path'; Shows = 'match'
+       Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'RecentApps entry'; Field = 'AppPath'; Holds = 'path'; Shows = 'match'
+       Where = @(@(@{ Field = 'AppPath'; Test = 'contains'; Values = @('\') }), @(@{ Field = 'AppPath'; Test = 'ends-with'; Values = @('.exe') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'RecentApps entry'; Field = 'Program'; Holds = 'path'; Shows = 'match'
+       Where = @(@(@{ Field = 'Program'; Test = 'contains'; Values = @('\') }), @(@{ Field = 'Program'; Test = 'ends-with'; Values = @('.exe') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'Security 4616'; Field = 'ProcessName'; Holds = 'path'; Shows = 'match'
        Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'LogonProcessName'; Holds = 'name'; Shows = 'match'
@@ -7544,6 +7554,8 @@ $ProgramFields = @(
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
     @{ RecordKind = 'User32 1074'; Field = 'param1'; Holds = 'path and host'; Shows = 'match'
        Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ RecordKind = 'UserAssist value'; Field = 'Program'; Holds = 'path'; Shows = 'match'
+       Where = @(@(@{ Field = 'Program'; Test = 'contains'; Values = @('\') }), @(@{ Field = 'Program'; Test = 'ends-with'; Values = @('.exe') })); Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ RecordKind = 'UserPnp 20003'; Field = 'AddServiceID/DriverFileName'; Holds = 'text'; Shows = 'unknown'
        Where = @(); Grade = 'none'; RestsOn = 'knowledge base' } # none
     @{ RecordKind = 'WMI-Activity 5857'; Field = 'Operation_StartedOperational/HostProcess'; Holds = 'name'; Shows = 'match'
