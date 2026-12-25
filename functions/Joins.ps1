@@ -43,6 +43,18 @@ function Test-VolumeAgree {
     return $oneSplit['Form'] -cne 'shadow' -and $otherSplit['Form'] -cne 'shadow'
 }
 
+function Test-LogReachesBack {
+    # Whether the log of a tie's left record begins before the right record was
+    # written ($JoinRules, LeftLogReachesBack): one from before it may be of a
+    # left record the log no longer holds. Not where the log's first time is
+    # not known. -LogFirstTimes: Get-LogFirstTime's. Pure.
+    param([hashtable]$Left, [hashtable]$Right, $LogFirstTimes)
+    $first = $null
+    if ($null -eq $LogFirstTimes -or $null -eq $Right['Time']) { return $false }
+    if (-not $LogFirstTimes.TryGetValue($Left['File']['InputPath'], [ref]$first)) { return $false }
+    return $Right['Time'] -gt $first
+}
+
 function Get-AccountRunAs {
     # The SID a record gives of the account its process ran as, in -Field of
     # the records of -RecordKind; '' for one that gives none, S-1-0-0 (nobody)
@@ -247,8 +259,9 @@ function Find-PairedRecord {
     # List of records (Choice 'nearest' one, 'every' all, nearest first) or
     # $null; long[], ticks to the nearest partner (of several, the smallest),
     # -1 with none; bool[], whether an order or a distance that cannot be told
-    # kept a candidate out. BothWays, Candidate and ShownOn are not applied
-    # here. -WindowsFolder: the host's, '' where not known.
+    # kept a candidate out. BothWays, SoleCandidate, Candidate and ShownOn are
+    # not applied here. -WindowsFolder: the host's, '' where not known.
+    # -LogFirstTimes: Get-LogFirstTime's, for LeftLogReachesBack.
     # -UnknownBootSeconds: a rule that compares logon IDs in one boot also ties
     # two records of one file, in no boot span either, whose times as written
     # are no further apart than that; below 0, none. Pure.
@@ -258,7 +271,7 @@ function Find-PairedRecord {
     param(
         [System.Collections.Generic.List[object]]$Seeds, [System.Collections.Generic.List[object]]$Candidates, [hashtable]$Rule,
         [ValidateSet('left', 'right')][string]$SeedSide, [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]$IdentifierValues,
-        [hashtable]$HostClock, [string]$WindowsFolder, [int]$UnknownBootSeconds = -1
+        [hashtable]$HostClock, [string]$WindowsFolder, [int]$UnknownBootSeconds = -1, $LogFirstTimes = $null
     )
     $partners = [object[]]::new($Seeds.Count)
     $distances = [long[]]::new($Seeds.Count)
@@ -380,11 +393,12 @@ function Find-PairedRecord {
                 if ($candidate['Id'] -eq $seed['Id']) { continue }
                 if ($withoutBoot -and -not [object]::ReferenceEquals($candidate['File'], $seed['File'])) { continue }
                 if ($comparesPaths -and -not (Test-VolumeAgree -One $seed['Fields'][$seedField] -Other $candidate['Fields'][$candidateField] -WindowsFolder $WindowsFolder)) { continue }
-                if ($Rule['SameAccount']) {
+                if ($Rule['SameAccount'] -or $Rule['LeftLogReachesBack']) {
                     $left = $candidate
                     $right = $seed
                     if ($seedsLeft) { $left = $seed; $right = $candidate }
-                    if (-not (Test-AccountAgree -Left $left -Right $right -SameAccount $Rule['SameAccount'])) { continue }
+                    if ($Rule['SameAccount'] -and -not (Test-AccountAgree -Left $left -Right $right -SameAccount $Rule['SameAccount'])) { continue }
+                    if ($Rule['LeftLogReachesBack'] -and -not (Test-LogReachesBack -Left $left -Right $right -LogFirstTimes $LogFirstTimes)) { continue }
                 }
                 if ($distance -eq 0 -and $partnerComes -cne 'either') {
                     # At one place only one log's record numbers tell the order.
@@ -443,10 +457,11 @@ function Group-ActionRecord {
     #   3. A rule by an identifier ties to any member, until none adds more.
     # A record several would take goes to the nearest (Select-NearestClaim).
     # RuleCounts has each rule of the action, 0 where it tied nothing. A
-    # record outside the date window is taken only with -IncludeOutside. Pure.
+    # record outside the date window is taken only with -IncludeOutside.
+    # -LogFirstTimes: Get-LogFirstTime's. Pure.
     param(
         [string]$Action, $RecordsByKind, $Traces, $Rules, $IdentifierValues, $WrittenAt,
-        $LaterOccurrences, [string]$Release, [hashtable]$HostClock, [string]$WindowsFolder, [switch]$IncludeOutside
+        $LaterOccurrences, [string]$Release, [hashtable]$HostClock, [string]$WindowsFolder, $LogFirstTimes = $null, [switch]$IncludeOutside
     )
     # What the functions below share of this one call.
     $joining = @{
@@ -458,7 +473,8 @@ function Group-ActionRecord {
         RuleCounts       = [System.Collections.Generic.Dictionary[string, int]]::new()
         Undetermined     = [System.Collections.Generic.List[object]]::new()
         Ambiguous        = [System.Collections.Generic.List[object]]::new()
-        IdentifierValues = $IdentifierValues; HostClock = $HostClock; Release = $Release; WindowsFolder = $WindowsFolder
+        WithoutSoleLeft  = [System.Collections.Generic.Dictionary[string, object]]::new()  # Get-RecordWithoutSoleLeft's answer by the rule's name
+        IdentifierValues = $IdentifierValues; HostClock = $HostClock; Release = $Release; WindowsFolder = $WindowsFolder; LogFirstTimes = $LogFirstTimes
     }
     $occurrences = [System.Collections.Generic.List[object]]::new()
     $identifierRules = [System.Collections.Generic.List[object]]::new()
@@ -640,22 +656,32 @@ function Find-NearestPartner {
     # For each of -Askers, on -AskerSide of the rule, the nearest of
     # -Candidates it ties: object[], @{ Record; Distance } or $null. An asker
     # whose partner is in doubt has none, and is left apart: ambiguous where
-    # two records are equally near, else undetermined.
+    # two records are equally near, else undetermined. Of a rule with
+    # SoleCandidate, a right record that several left ones could be tied to has
+    # none either (Get-RecordWithoutSoleLeft).
     param($Askers, $Candidates, [hashtable]$Rule, [string]$AskerSide, [hashtable]$Joining)
     $given = @{
         IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock']; WindowsFolder = $Joining['WindowsFolder']
-        UnknownBootSeconds = $UnknownBootSeconds
+        UnknownBootSeconds = $UnknownBootSeconds; LogFirstTimes = $Joining['LogFirstTimes']
+    }
+    $withoutSoleLeft = [System.Collections.Generic.HashSet[int]]::new()
+    if ($Rule['SoleCandidate']) { $withoutSoleLeft = Get-RecordWithoutSoleLeft -Rule $Rule -Given $given -Joining $Joining }
+    $allowed = $Candidates
+    if ($AskerSide -ceq 'left' -and $withoutSoleLeft.Count -gt 0) {
+        $allowed = [System.Collections.Generic.List[object]]::new()
+        foreach ($candidate in $Candidates) { if (-not $withoutSoleLeft.Contains($candidate['Id'])) { $allowed.Add($candidate) } }
     }
     $nearestRule = $Rule.Clone()
     $nearestRule['Choice'] = 'nearest'
     if ($Rule['BothWays']) {
-        $answer = Find-PartnerBothWays -Askers $Askers -Candidates $Candidates -NearestRule $nearestRule -Given $given
+        $answer = Find-PartnerBothWays -Askers $Askers -Candidates $allowed -NearestRule $nearestRule -Given $given
     } else {
-        $answer = Find-PairedRecord -Seeds $Askers -Candidates $Candidates -Rule $nearestRule -SeedSide $AskerSide @given
+        $answer = Find-PairedRecord -Seeds $Askers -Candidates $allowed -Rule $nearestRule -SeedSide $AskerSide @given
     }
     $partners = [object[]]::new($Askers.Count)
     $inDoubt = [System.Collections.Generic.List[object]]::new()
     for ($i = 0; $i -lt $Askers.Count; $i++) {
+        if ($AskerSide -ceq 'right' -and $withoutSoleLeft.Contains($Askers[$i]['Id'])) { continue }
         if ($answer['Undetermined'][$i]) {
             $inDoubt.Add($Askers[$i])
         } elseif ($null -ne $answer['Partners'][$i]) {
@@ -666,7 +692,7 @@ function Find-NearestPartner {
         # Asked for every partner, only what cannot be told is undetermined.
         $everyRule = $Rule.Clone()
         $everyRule['Choice'] = 'every'
-        $answer = Find-PairedRecord -Seeds $inDoubt -Candidates $Candidates -Rule $everyRule -SeedSide $AskerSide @given
+        $answer = Find-PairedRecord -Seeds $inDoubt -Candidates $allowed -Rule $everyRule -SeedSide $AskerSide @given
         for ($i = 0; $i -lt $inDoubt.Count; $i++) {
             $list = 'Ambiguous'
             if ($answer['Undetermined'][$i]) { $list = 'Undetermined' }
@@ -674,6 +700,33 @@ function Find-NearestPartner {
         }
     }
     return ,$partners
+}
+
+function Get-RecordWithoutSoleLeft {
+    # The right records of a rule with SoleCandidate that it ties to nothing: a
+    # HashSet[int] of their Ids. The rule allows two left records or more for
+    # them, one in an occurrence already among them, or whether it allows one
+    # cannot be told. Each is left apart and listed, once for the rule: the
+    # answer is kept in -Joining. -Given: Find-PairedRecord's.
+    param([hashtable]$Rule, [hashtable]$Given, [hashtable]$Joining)
+    if ($Joining['WithoutSoleLeft'].ContainsKey($Rule['Name'])) { return ,$Joining['WithoutSoleLeft'][$Rule['Name']] }
+    $ids = [System.Collections.Generic.HashSet[int]]::new()
+    $Joining['WithoutSoleLeft'][$Rule['Name']] = $ids
+    $rights = $Joining['RecordsOfKind'][$Rule['RightKind']]
+    $everyRule = $Rule.Clone()
+    $everyRule['Choice'] = 'every'
+    $answer = Find-PairedRecord -Seeds $rights -Candidates $Joining['RecordsOfKind'][$Rule['LeftKind']] -Rule $everyRule -SeedSide 'right' @Given
+    for ($i = 0; $i -lt $rights.Count; $i++) {
+        $isSeveral = $null -ne $answer['Partners'][$i] -and $answer['Partners'][$i].Count -gt 1
+        if (-not $isSeveral -and -not $answer['Undetermined'][$i]) { continue }
+        $null = $ids.Add($rights[$i]['Id'])
+        if ($isSeveral) {
+            Add-RecordLeftApart -Record $rights[$i] -Rule $Rule -List 'Ambiguous' -Joining $Joining -Why 'more than one record it may belong to'
+        } else {
+            Add-RecordLeftApart -Record $rights[$i] -Rule $Rule -List 'Undetermined' -Joining $Joining
+        }
+    }
+    return ,$ids
 }
 
 function Find-PartnerBothWays {
@@ -712,11 +765,12 @@ function Find-PartnerBothWays {
 
 function Add-RecordLeftApart {
     # Lists a record in doubt, once a rule, and keeps it from any later tie.
-    param([hashtable]$Record, [hashtable]$Rule, [ValidateSet('Ambiguous', 'Undetermined')][string]$List, [hashtable]$Joining)
-    $why = 'two records equally near'
-    if ($List -ceq 'Undetermined') { $why = 'its order or distance cannot be told' }
+    # -Why: the reason run.log gives, where it is not the list's own.
+    param([hashtable]$Record, [hashtable]$Rule, [ValidateSet('Ambiguous', 'Undetermined')][string]$List, [hashtable]$Joining, [string]$Why = '')
+    $reason = $Why
+    if ($reason -ceq '') { $reason = @{ Ambiguous = 'two records equally near'; Undetermined = 'its order or distance cannot be told' }[$List] }
     $null = $Joining['LeftApart'].Add($Record['Id'])
-    $Joining[$List].Add(@{ Record = $Record; Rule = $Rule['Name']; Why = $why })
+    $Joining[$List].Add(@{ Record = $Record; Rule = $Rule['Name']; Why = $reason })
 }
 
 function Select-NearestClaim {
@@ -930,7 +984,7 @@ function Find-EveryClaim {
     # them, but not the nearest alone. A record with a tie that cannot be told
     # has none, and is listed.
     param([System.Collections.Generic.List[object]]$Records, $Members, $Rules, [hashtable]$Joining)
-    $given = @{ IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock']; WindowsFolder = $Joining['WindowsFolder'] }
+    $given = @{ IdentifierValues = $Joining['IdentifierValues']; HostClock = $Joining['HostClock']; WindowsFolder = $Joining['WindowsFolder']; LogFirstTimes = $Joining['LogFirstTimes'] }
     $claims = [System.Collections.Generic.List[object]]::new()
     foreach ($rule in $Rules) {
         $candidates = [System.Collections.Generic.List[object]]::new()
@@ -1254,6 +1308,21 @@ function Add-RecordPart {
     }
 }
 
+function Get-LogFirstTime {
+    # When each event log begins: a Dictionary, its path in the input to its
+    # first record's time, UTC, by EvtxECmd's console, so whatever events are
+    # read; a log whose first time that does not give is left out. Pure.
+    param($EventLogOutputs)
+    $firstTimes = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
+    foreach ($output in $EventLogOutputs) {
+        foreach ($fileOutput in $output['FileOutputs']) {
+            $first = ConvertFrom-ToolTimeText -Text $fileOutput['FirstTimeText']
+            if ($null -ne $first) { $firstTimes[$fileOutput['File']['InputPath']] = $first }
+        }
+    }
+    return ,$firstTimes
+}
+
 function Invoke-RecordJoin {
     # The step 'joining the records': each kind of action's occurrences in the
     # date window, those of Get-SpanAction over all records, and what each
@@ -1275,6 +1344,7 @@ function Invoke-RecordJoin {
         Release          = $Run.HostFacts['Release']
         HostClock        = $Run.HostClock
         WindowsFolder    = [string]$Run.HostFacts['SystemRoot']
+        LogFirstTimes    = Get-LogFirstTime -EventLogOutputs $Run.EventLogOutputs
     }
     $overAllRecords = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($row in $WrittenAt) {

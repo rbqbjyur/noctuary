@@ -160,7 +160,7 @@ function Invoke-SrumReading {
 
 # Change r2-srum: the account a program ran as, from SRUM's application
 # timeline, on a start whose own records do not say. The rule is the knowledge
-# base's (at c9a9dd6f, inferred; Windows 10 1709 to Windows 11).
+# base's (at 11ee34ef, inferred; Windows 10 1709 to Windows 11).
 
 function Get-StartFileName {
     # The file name of the program a Prefetch run is of, from its record's
