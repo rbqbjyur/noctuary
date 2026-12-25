@@ -75,7 +75,7 @@ function Read-HiveBinsEnd {
     # gives at offset 40 (the knowledge base at f5323d48; after that there can
     # be padding or remnants), but only where the bins, followed from the
     # first by the size at offset 8 of each, reach that very offset. $null
-    # where they do not, as with an empty page among them, which RECmd steps
+    # where they do not, as with a page of size 0 among them, which RECmd steps
     # over and counts as read, or where the file cannot be read.
     param([string]$HivePath)
     try {
@@ -107,7 +107,7 @@ function Read-HiveBinsEnd {
 function Get-HiveLengthProblem {
     # What is wrong where RECmd says that the bytes it read are not the length
     # in the hive's header; $null where it does not say so, or where all of
-    # the hive's bins were read all the same. RECmd counts each empty page it
+    # the hive's bins were read all the same. RECmd counts each page of size 0 it
     # steps over, so of a hive with such pages after its last bin it reads
     # more than the header gives (its code; run on one hive). That is so only
     # where the end of the bins is known (-BinsEnd, Read-HiveBinsEnd), and it

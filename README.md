@@ -6,16 +6,17 @@ command-line tools over it, and writes a UTC timeline of what happened on the
 host: a row for an action, not for each record, with the account behind it,
 matches against detection rules, and MITRE ATT&CK techniques.
 
-It does the repetitive part of reading Windows event logs (EVTX) in incident
-response: joining the records that belong to one action, working out who was
-logged on at the time, setting ordinary noise aside, and sorting what is left
-by how much it calls for review. The timeline opens in Timeline Explorer or a
-spreadsheet, and can also be written as LibreOffice Calc workbooks (ODS), and as
-JSON Lines for scripts and AI agents.
+It does the repetitive part of reading Windows event logs (EVTX) and program
+execution artefacts (artifacts) in incident response: joining the records that
+belong to one action, working out who was logged on at the time, setting
+ordinary noise aside, and sorting what is left by how much it calls for review.
+The timeline opens in Timeline Explorer or a spreadsheet, and can also be
+written as LibreOffice Calc workbooks (ODS), and as JSON Lines for scripts and
+AI agents.
 
-This release reads event logs, and the registry hives that identify the host.
-Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
-`EvtxAnalyser.bat`, last released as 1.0.6.
+This release reads event logs, Prefetch, BAM, UserAssist, RecentApps, SRUM,
+Amcache, the ShimCache and MUICache. Other artefacts follow in later 2.x
+releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
 
 ![Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured](docs/images/timeline.webp)
 
@@ -37,12 +38,19 @@ Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
 ## What it does
 
 - **Records joined into actions.** A start of Windows seen in System 12, System
-  6005 and Security 4608 is one row. Each row names the logs and event IDs it
-  rests on. Where no tie between two records is known, one action can stand as
-  two rows: the overview names those kinds.
+  6005 and Security 4608 is one row, and so is a program's start seen in Security
+  4688, Sysmon 1, Prefetch and UserAssist. Each row names the artefacts and event
+  IDs it rests on. Where no tie between two records is known, or their times lie
+  too far apart, one action can stand as two rows: the overview names the kinds
+  with no known tie.
 - **An account for each row, and why.** The account the records name; else the
   accounts active on the host at the time; else `not determined`, with the
   reason. The active windows behind this are an output of their own.
+- **What else is known of a program.** The row of a program's start can also
+  give, by the program's path, the file's SHA-1 and original name from Amcache,
+  when it was last modified from the ShimCache, and a friendly name and company
+  from MUICache. For a start that only Prefetch shows, SRUM can give, by the
+  program's file name alone, the account it ran as.
 - **Known bad raised.** Rows are tested against 2,245 detection rules from
   SigmaHQ and Hayabusa and 55 further indicators, and against a list of your
   own for the case. Another 2 rules are shipped and not used: `run.log` names
@@ -54,32 +62,47 @@ Other artefacts (artifacts) follow in later 2.x releases. noctuary replaces
   of the script and the tools, each tool's command line, and the outcome for
   each file read.
 - **A verdict on the run, never on the host.** PASS, WARN or FAIL says whether
-  the input was verified and the files in it were read without loss.
+  the input was verified, and whether a file read was found damaged or read only
+  in part. [What the output shows](#what-the-output-shows) says how far each
+  check sees.
 
 ## Install
 
-Download `noctuary.ps1` and `noctuary-rules.json` from the [latest
-release](https://github.com/rbqbjyur/noctuary/releases/latest) into one folder,
-and compare the script's SHA-256 with the one in the release notes:
+Download `noctuary-2.1.0.zip` from the [latest
+release](https://github.com/rbqbjyur/noctuary/releases/latest), compare its
+SHA-256 with the one in the release notes, and unpack it into a folder of its
+own:
 
 ```powershell
-Get-FileHash .\noctuary.ps1 -Algorithm SHA256
+Get-FileHash .\noctuary-2.1.0.zip -Algorithm SHA256
+Expand-Archive .\noctuary-2.1.0.zip
 ```
 
-The script holds the SHA-256 of its rules file and stops if the file is missing
-or is another version, so replace the two together.
+`noctuary.ps1` is the file to start; the others belong beside it. It checks each
+against `noctuary-files.sha256` and stops if one is missing or is another
+version, so replace the folder as a whole.
 
 ### Requirements
 
 - Windows with Windows PowerShell 5.1, in FullLanguage mode. Tested on
   Windows 11. No administrator rights and no modules needed.
-- [EvtxECmd and RECmd](https://ericzimmerman.github.io/), the .NET builds, on
-  `PATH` or in a folder given with `-ToolsFolder`. Tested with EvtxECmd
-  2026.11.0 and 2026.12.0, and RECmd 2026.11.0.
-- Free space in `%TEMP%` for the event logs and hives extracted from a zip, or
-  the event logs copied from an extracted collection, and in the output folder
-  for the tools' output. Below 5 GiB free on either
-  volume, a run warns.
+- Of [Eric Zimmerman's tools](https://ericzimmerman.github.io/), in the .NET
+  builds, those the input has files for, on `PATH` or in a folder given with
+  `-ToolsFolder`. Tested with version 2026.11.0 of each, and EvtxECmd 2026.12.0:
+
+  | Tool | Reads |
+  |---|---|
+  | EvtxECmd | event logs |
+  | RECmd | the SYSTEM, SOFTWARE and SECURITY hives, `NTUSER.DAT` and `UsrClass.dat` |
+  | AppCompatCacheParser | the ShimCache, in the SYSTEM hive |
+  | PECmd | Prefetch files |
+  | AmcacheParser | `Amcache.hve` |
+  | SrumECmd | the SRUM database |
+  | RecentFileCacheParser | `RecentFileCache.bcf` (Windows 7 and Server 2008 R2) |
+
+- Free space in `%TEMP%` for the files extracted from a zip, or the event logs
+  copied from an extracted collection, and in the output folder for the tools'
+  output. Below 5 GiB free on either volume, a run warns.
 
 ## Usage
 
@@ -100,12 +123,12 @@ or is another version, so replace the two together.
 | `-InputPath` | The collection or files to read (see [What it reads](#what-it-reads)). The only one that can be given by position. |
 | `-OutputPath` | Where the run folder is created. Default: the current directory, then the script's folder, then `%TEMP%`, passing over one that is inside the input or the Windows folder. |
 | `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. |
-| `-ToolsFolder` | A folder holding EvtxECmd and RECmd, used instead of `PATH`. |
-| `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account, a file's SHA-1, matched where Amcache holds it). `#` starts a comment line. |
+| `-ToolsFolder` | A folder holding the tools, used instead of `PATH`. |
+| `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account, a file's SHA-1). A file is found by its SHA-1 only where its row gives one from Amcache (see [What the output shows](#what-the-output-shows)). `#` starts a comment line. |
 | `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
 | `-JsonLines` | Also write each output as JSON Lines. |
 | `-NoCsv` | Write no CSV of the outputs; needs `-Ods` or `-JsonLines`. `not-read.csv` is still written. |
-| `-WithoutTool` | Go on without a missing tool, by name (`'RECmd'`). Its files are not read, and the run is WARN at best. |
+| `-WithoutTool` | Go on without missing tools, by name (`'PECmd,SrumECmd'`). Their files are not read, and the run is WARN at best. |
 | `-SkipIntakeCheck` | Do not hash the collection. The run is labelled not verified, and is WARN at best. |
 | `-IndexLimit` | The most files and folders indexed in an input that is no collection. Default: 100,000. |
 
@@ -158,13 +181,28 @@ From these it reads:
   is written to are not read. Among loose files, any `.evtx`;
 - records EvtxECmd recovers from an event log's unused space, marked as
   recovered;
+- Prefetch files, for the start of a program: up to eight run times each;
+- BAM, in the SYSTEM hive, for a program that was running, and the account it ran
+  as;
+- UserAssist and RecentApps, in each user's `NTUSER.DAT`, for a launch asked for
+  in the shell;
+- SRUM, `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows
+  of program starts, runs and launches. An entry for a program that no such row
+  names makes no row of its own;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
 
+`RecentFileCache.bcf` is read and checked; no row shows its entries yet. What lies
+below `Windows.old` is read as well, and the host's facts come from the current
+installation alone.
+
 `not-read.csv` lists files that were to be read and were not, and what could not
-be listed, with the reason. Every other file not read is only counted, in the
-overview, a log with none of these events and an event log from any other folder
-of a collection among them.
+be listed, with the reason. The overview counts the files this release does not
+read. It names those another Eric Zimmerman tool reads, by kind and with that
+tool: shortcut files, Jump Lists, ShellBags, Recycle Bin `$I` files, NTFS files
+such as `$MFT` and `$J`, browser history, Windows Timeline and User Access
+Logging. The rest are one number, a log with none of these events and an event
+log from any other folder of a collection among them.
 
 ## What a run writes
 
@@ -228,6 +266,13 @@ The aim is the account a responder would hold responsible, in this order:
   service's start is `not determined` in this release: its records do not say
   who set the service up. A process that a task or a service starts has the
   account its own record names, often the computer's.
+- A launch asked for in the shell is put down to the user whose hive holds it.
+  One of Microsoft Edge's or Teams' app ID within four minutes of the profile's
+  creation is `not determined`, where the hive still shows when that was: clean
+  installs hold one there that nobody need have asked for. A start that Prefetch alone shows, and a program BAM shows
+  running, go by active window: neither says who started the program. The account
+  a program ran as is given in Details (`Runs as`), and is not the one the row is
+  put down to.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
 - What Windows may have done by itself, such as an antimalware scan, is
@@ -256,13 +301,17 @@ succeeds directly after refused ones from its address says so on its own row.
   noise.
 - Where a record leaves out a field that rules need, such as the command line
   in Security 4688, the row says that they could not be tested.
+- A program's name or path is tested on Prefetch, BAM, UserAssist and RecentApps
+  too. Any file can bear a name, so such a match says less than one on an event.
 - Noise rules drop known ordinary forms of an action, such as SYSTEM's service
   logons, never an account as a whole. Some rest on knowledge that is not yet
-  confirmed: a run's Warnings say how many rows that concerns.
+  confirmed: a run's Warnings say how many rows that concerns. A program that
+  Windows starts as a matter of course goes there where Prefetch and BAM alone
+  show it; so would an intruder's start of that same program.
 
-What noctuary knows of events (what they mean, how they join, what is normal)
-is fixed for each release. `run.log` names its version, and the overview lists
-the gaps a run met.
+What noctuary knows of these artefacts (what they mean, how they join, what is
+normal) is fixed for each release. `run.log` names its version, and the overview
+lists the gaps a run met.
 
 ## Opening the output
 
@@ -296,14 +345,16 @@ Criticality cells of the timeline have the colours below.
 **Another spreadsheet.** Import the CSV as UTF-8 with every column as text: a cell
 that starts with `=` would otherwise be evaluated as a formula.
 
-**A script or an agent.** Use the JSON Lines form, which holds every value
-exactly. The CSV writes control characters as visible symbols (U+2400 to U+241F)
+**A script or an agent.** Use the JSON Lines form, which holds each value's
+characters exactly. A value of Details over 1,000 characters is not in it: the
+entry gives its length and the file in `values\` that holds it. The CSV writes control characters as visible symbols (U+2400 to U+241F)
 and line breaks in Details as CR LF.
 
 ### Colours
 
 The plugin's layouts fill two cells of a row, for the timeline and the noise
-file; the ODS form does so for the timeline alone. The Tactics colour is that of the first tactic in the cell.
+file; the ODS form does so for the timeline alone. The Tactics colour is that of
+the first tactic in the cell.
 
 ![Criticality cells: 1 critical, 2 high, 3 medium and 4 low from a strong to a very pale red, 5 informational white, 6 not stated grey](docs/images/colours-criticality.svg)
 
@@ -320,6 +371,23 @@ file; the ODS form does so for the timeline alone. The Tactics colour is that of
 - **Hives that pass** are ones RECmd reported no damage in. A hive has no
   checksum over its keys and values, so damage RECmd does not notice is not
   seen.
+- **Prefetch files that pass** are ones PECmd read with no error and whose ends
+  are there. An Amcache hive that passes is one AmcacheParser reported no damage
+  in, and a SRUM database one SrumECmd reported no lost row of in the table
+  noctuary reads. A Prefetch file that is zeros throughout is reported in Warnings
+  as not read, and changes no verdict unless the run read no other file.
+- **A Prefetch run or a BAM value** shows that a program ran, not who started it
+  or with what command line. A launch in UserAssist or RecentApps shows that it
+  was asked for in that user's shell, bar the two apps
+  [above](#who-a-row-is-put-down-to), not that it started. What Amcache, the ShimCache and
+  MUICache add is matched by path alone, and does not show that the file there is
+  the one that ran.
+- **A SHA-1 from Amcache** is on a row only where Amcache holds one for its
+  program's path and records the file's size, up to 30 MiB: Amcache hashes no
+  more than that of a file. A SHA-1 given as a case indicator is compared, as any
+  other, with each whole value of a row and the last part of a path, so it also
+  matches a file named by it, but never a hash inside a longer value, such as
+  Sysmon's `Hashes`. No match does not show that the file was not there.
 - **A log cut short** by the collector is reported where the collector recorded
   the file's size or the log itself shows it. Where neither does, a cut can go
   unseen.
@@ -335,8 +403,10 @@ file; the ODS form does so for the timeline alone. The Tactics colour is that of
 ## What it does not do
 
 - Collect, or read a live system. Collect first, then run it on the result.
-- Read artefacts other than event logs and the host's identity: no Prefetch,
-  Amcache, MFT, browser or user hives in this release.
+- Read artefacts other than those [above](#what-it-reads): no MFT, USN journal,
+  shortcut files, Jump Lists, ShellBags or browser history in this release.
+- List programs that only Amcache, the ShimCache, MUICache or SRUM names. Look
+  for those in the tools' output under `native\`.
 - Build a super-timeline. It holds the actions it knows, not every record: a
   Remote Desktop logon that only the Remote Desktop logs show has no row.
 - Correct a wrong clock on the host.

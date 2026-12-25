@@ -4,7 +4,7 @@
 
 <#
 .SYNOPSIS
-    noctuary 2.0.0: runs the EZ tools over one Windows host's triage
+    noctuary 2.1.0: runs the EZ tools over one Windows host's triage
     collection and writes a timeline of actions with attribution, indicator
     matches and ATT&CK techniques, an accounts output and an overview.
 .DESCRIPTION
@@ -223,8 +223,6 @@
 .EXAMPLE
     .\noctuary.ps1 D:\cases\WKS-07.zip -OutputPath E:\out -JsonLines
 #>
-[Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseDeclaredVarsMoreThanAssignments', 'KnowledgeGaps',
-    Justification = 'The table shape check reads $KnowledgeGaps through Get-Variable, by name.')]
 [CmdletBinding(PositionalBinding = $false)]
 param(
     # Change 1-command-line. No comment stands between the help above and
@@ -253,7 +251,7 @@ param(
 )
 
 #region CONFIG
-$NoctuaryVersion = '2.0.0'
+$NoctuaryVersion = '2.1.0'
 
 # The run's outcomes and their exit codes. The codes also rank the checks'
 # statuses, PASS < WARN < FAIL: the worst status is the one with the
@@ -877,7 +875,7 @@ $TableShapes = @{
     }
 }
 
-# Change 1-tools: the tools 2.0.0 runs (ADR 0009), one row a tool.
+# Change 1-tools: the tools a run starts (ADR 0009), one row a tool.
 #   Name        - the tool's name, as -WithoutTool takes it and the run log
 #                 gives it
 #   ProgramFile - the file a run starts, looked for in each folder

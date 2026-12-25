@@ -7,13 +7,48 @@ uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
 
-## Unreleased
+## 2.1.0 - 2026-12-25
+
+Program execution joins the timeline: Prefetch, BAM, UserAssist and RecentApps,
+with SRUM, Amcache, the ShimCache and MUICache looked up for their rows. The
+outputs can also be written as ODS workbooks. noctuary now comes as an archive of
+several files.
+
+### Known issues
+- A Security 4781 that writes an account's name again unchanged, as Windows does
+  at setup for its built-in groups and accounts, is described as a changed name,
+  with the same name twice.
+- Processing PASS for a registry hive means that RECmd reported no damage. A
+  hive damaged in part can lose values without RECmd printing a line.
+- A process start (Security 4688) that names a target account can be put down to
+  its creator account as `definitive` on every release of Windows. That reading
+  is held only for Windows 10 21H2 and later and for Windows Server 2019 and
+  2022.
+- A process start that only the Security log's event shows stands at the time its
+  record was written, which just after a restart can be some 10 s after the
+  start. Where Sysmon or Prefetch holds that start too, it then makes two rows.
+- A launch through a shortcut and the launch of what it opened are two rows where
+  the clock was set back over them or their time is of unknown zone. Each has a
+  caveat.
+- A record that two event logs' files hold makes two rows, each with a caveat.
+  In the accounts output it can give one boot a second running period, or end an
+  active window some seconds early.
+- On a host whose Windows is not on `C:`, the noise rules that test the path of a
+  program of Windows in an event drop nothing, so its ordinary rows stay on the
+  timeline. The rules for Prefetch and BAM go by the host's own Windows folder.
+- The loose fallback skips a subfolder that holds a file named as one at a
+  collection's root, such as `log.json`. `not-read.csv` names the subfolder;
+  given as the input, it is read.
+- Two event logs whose paths differ only in characters the console's code page
+  lacks both fail processing.
 
 ### Added
 - Each run time a Prefetch file keeps, up to eight, is on the timeline as a
   process start. It is joined to the nearest Security 4688 or Sysmon 1 of the
   same program path within 2 s, whose time and values the row then has, and has a
-  row of its own where there is none. Such a row is put down to the accounts
+  row of its own where there is none. Where a start or an exit has both a
+  Security and a Sysmon event, this join and those of BAM and of launches, below,
+  go by the Security event's time alone. Such a row is put down to the accounts
   active at the time. Details gives the file's run count on its latest run. A
   path the file's hash does not prove is labelled `by file name only`; where the
   file holds several paths that may be the program's, Details gives each and the
@@ -100,9 +135,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   where either account is a computer's. Where the target is an address the
   examined host held at some time the match stands, with a caveat.
 - A start of `PsExec64.exe` is an indicator, at level medium, as one of
-  `PsExec.exe` was already. It is told by the file's name alone, from Prefetch,
-  BAM, UserAssist and RecentApps too. Administrators use it, so the match does
-  not tell an intruder. Where Sysmon gives the file's original name, the row has
+  `PsExec.exe` was already. The file's name alone is tested, in Prefetch, BAM,
+  UserAssist and RecentApps too. Administrators use the program, so a match does
+  not show an intruder. Where Sysmon gives the file's original name, the row has
   both matches.
 - A start of `soffice.bin` in the folder OpenOffice 4 or LibreOffice installs to
   (`C:\Program Files (x86)\OpenOffice 4\program`,
@@ -150,7 +185,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   long value's file is a link to it.
 
 ### Changed
-- A missing tool is told, and in a prompted run asked about, before a zip is
+- A missing tool is reported, and in a prompted run asked about, before a zip is
   hashed for the intake check, no longer after it. An input that holds no file
   noctuary reads stops the run before the hash too, so that such a zip is
   STOPPED (exit code 3) without being checked against its reference hash.
@@ -161,17 +196,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `noctuary-knowledge.ps1`, and the indicators, as before, in
   `noctuary-rules.json`.
 - A file list, `noctuary-files.sha256`, names each of these with its SHA-256, in
-  place of the hash the script held of its rules file. A run stops if the list or
-  a file it names is missing, or a file is another, and `run.log` names the list
-  with its own SHA-256. In a clone, `build\Write-FileList.ps1` makes the list.
+  place of the hash the script held of its rules file. A run stops if the list is
+  missing, or if a file it names is missing or has another SHA-256, and `run.log`
+  names the list with its own SHA-256. In a clone, `build\Write-FileList.ps1`
+  makes the list.
 - Where a run stopped on an error in one of the files in `functions\`, the
   place given is the line in that file.
 - The shape of the knowledge tables is checked by the project's tests and no
   longer at the start of a run.
-- The knowledge tables are taken from a later state of the knowledge base, which
-  `run.log` names, with the four later ones still that `soffice.bin` as ordinary
-  software, the programs Windows starts as a matter of course, and the indicators
-  on explicit credentials and `PsExec64.exe` are taken from.
+- The knowledge tables are taken from a later state of the knowledge base. Four
+  things come from states later still: that `soffice.bin` is ordinary software,
+  the programs Windows starts as a matter of course, the indicator on explicit
+  credentials with the detection rules dropped beside it, and the one on
+  `PsExec64.exe`. `run.log` names each state.
 - A process start or exit that Sysmon alone recorded stands at the time Sysmon
   gives for the action, not at the time the record was written.
 - A Sysmon record of a process start or exit is joined to the Security log's by
@@ -271,9 +308,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Access Logging databases. The line for ShellBags counts the user hives, whether
   or not one holds any. These files are no longer among `other files in the input`.
 - `run.log` and the Processing check count records read, no longer event records
-  alone: the run times of Prefetch files, the values of BAM and the launches of UserAssist
-  and RecentApps are among them. The
-  overview's kinds of record with none read name those that are no event's too.
+  alone: the run times of Prefetch files, the values of BAM and the launches of
+  UserAssist and RecentApps are among them. The overview's kinds of record with
+  none read name those that are no event's too.
 - The refusal of an input with nothing to read names every kind of file noctuary
   reads. 2.0.0's named event logs and registry hives.
 - RECmd also reads the values of BAM and the ShimCache, and the file each service
@@ -310,7 +347,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   row shows its entries yet. Processing is FAIL where its checksum is not right
   or the tool could not read it whole.
 - SRUM databases (`SRUDB.dat`) are read with SrumECmd, those below `Windows.old`
-  too. No row shows anything of them yet. An input that holds one needs
+  too, for the account a start ran as. An input that holds one needs
   SrumECmd, unless `-WithoutTool` names it. Processing is FAIL where SrumECmd
   lost rows of a table noctuary reads, and WARN where it read the database
   without its transaction logs.
@@ -427,7 +464,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Details gives the process ID of a permitted network connection (Security 5156)
   from Windows 11 25H2 too, whose records spell the field `ProcessId`. 2.0.0 left
   it out without a word.
-- A hive with empty pages after its last bin, and other data after them, no
+- A hive with pages of size 0 after its last bin, and other data after them, no
   longer makes Processing FAIL. RECmd counts such pages as read and says that the
   bytes read are not the hive's length. That line is no failure where the hive is
   not dirty, its bins follow one another up to the end its header gives, and
