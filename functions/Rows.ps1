@@ -25,7 +25,7 @@ function New-KeptRecord {
         $Time = $null, [string]$TimeText = '', [string]$TimeField = 'TimeCreated', [string]$TimeLabel = 'EvtxECmd TimeCreated',
         [int]$EventId = -1, [long]$RecordNumber = -1,
         [hashtable]$File, [string]$SourceKey = '', [string]$OutputFile = '', [long]$Line, [string]$Recovered = '', [string]$Placement = '',
-        [string]$Caveat = ''
+        [string]$Caveat = '', [bool]$Unasked = $false
     )
     if ($null -eq $Fields) { $Fields = New-Object 'System.Collections.Generic.Dictionary[string, object]' }
     # A loose file is taken to be the examined host's own.
@@ -66,6 +66,7 @@ function New-KeptRecord {
         Line         = $Line         # long: and the line, from 1
         Recovered    = $Recovered    # string: the tool's word for how it was recovered, '' for any other record
         Caveat       = $Caveat       # string: what the record by itself leaves unsettled, for its row; '' for nothing
+        Unasked      = $Unasked      # bool: a launch that nobody need have asked for (Test-UnaskedLaunch): whose it was is not determined
         Placement    = $Placement    # string: '' with no date window, else Inside, KeptOnMargin, Outside or NoTime,
                                      # by the time of a row made from it alone (Get-RecordPlacement)
         # By 2-joins/engine:

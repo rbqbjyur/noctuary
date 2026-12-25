@@ -55,7 +55,8 @@ function Get-RowProgramPath {
     foreach ($record in $Row['Records']) {
         foreach ($kind in $record['Kinds']) {
             $path = $null
-            if (-not $ProgramPathFields.ContainsKey($kind) -or -not $record['Fields'].TryGetValue($ProgramPathFields[$kind], [ref]$path)) { continue }
+            if (-not $ProgramPathFields.ContainsKey($kind)) { continue }
+            foreach ($field in $ProgramPathFields[$kind]) { if ($record['Fields'].TryGetValue($field, [ref]$path)) { break } }
             if ($path -isnot [string] -or $path.Length -eq 0) { continue }
             if ($kind -ceq 'Prefetch run' -and -not [string]::Equals($record['Fields']['PathValidated'], 'True', [StringComparison]::Ordinal)) { continue }
             return $path

@@ -191,6 +191,33 @@ repeat on most rows and give the analyst nothing to act on.
   would leave out what the input shows. Its weak place: two users who
   start one program within 5 seconds of each other could be taken for one
   another where only Prefetch shows the starts, so Source names the hive.
+- **A launch that names no program** (added 2026-12-24). A value of
+  UserAssist or an entry of RecentApps can name an app's ID, or a file that
+  another program opens (`.msc`, `.bat`, `.cmd`). It is a row too, named for
+  what it names, and goes to no start by that name: a start's record gives a
+  program's path. An entry of an app that also gives its program's path goes
+  to a start by that path; its row is still named for the app, with the path
+  in Details. An app's ID in both keys of one user's hive within 5 seconds is
+  one launch. A launch through a shortcut leaves a value of the shortcut and,
+  mostly, one of what it opened, at nearly the same time. The two are one
+  launch, named for what was opened, with the shortcut in Details: the
+  shortcut's value goes to the nearest other value within 1 second in the same
+  user's hives, and to neither where two are equally near. The time alone ties
+  them, since the names often do not agree. A shortcut's value with none so
+  near is a row of its own, which does not say what it opened. All records of
+  one launch go together: where one of them is joined to a start, all are on
+  the start's row. Such a launch is its user's, as a program's is, bar one:
+  clean installs of some releases hold a launch of Microsoft Edge or Teams
+  that nobody need have asked for, some two to three minutes after the profile was
+  made, and nothing in it differs from a person's. A launch of either app
+  within four minutes of a new profile's creation is `not determined`, with a
+  caveat, though a user's own launch in those minutes then loses its user. The
+  creation is the time, finer than a millisecond, that two or more values of
+  the user's hive share. Where such a launch is joined to a start that an event
+  shows, the start keeps the account the event names, as any start does, and
+  has the caveat. Leaving these launches out, as before, hid every app and
+  console a user opened; a row for each shortcut beside its program's would
+  show one launch twice.
 - **The account from SRUM** (added 2026-12-24). A start that only Prefetch
   shows does not say what account the program ran as. SRUM's application
   timeline counts a program's use by account and period, and names the

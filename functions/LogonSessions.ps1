@@ -324,7 +324,9 @@ function Get-RowAccount {
     # nobody. A scheduled task's run is whose its creation or last change was
     # (Find-TaskChange), never an account of the run's own records; none,
     # where the input shows no such change or its order with the run cannot be
-    # told, each with its own note. None too, where every kind of
+    # told, each with its own note. Where a record of the row is a launch that
+    # nobody need have asked for (Unasked), only an event's record names who
+    # acted. None too, where every kind of
     # action of the row is in -NotDeterminedActions, by the nearest broader
     # one's note, and no record names who acted. Pure.
     param([hashtable]$Row, $AttributionFields, $BroaderActions, $NotDeterminedActions, $FieldRoles, $SpecialValues)
@@ -356,6 +358,8 @@ function Get-RowAccount {
     # cross-reference brings. A process start's creator brings nothing.
     $caveats = [System.Collections.Generic.List[string]]::new()
     $creator = $null
+    $isUnasked = $false
+    foreach ($record in $Row['Records']) { if ($record['Unasked']) { $isUnasked = $true; break } }
     $sources = [System.Collections.Generic.List[object]]::new()
     for ($i = 0; $i -lt $Row['Records'].Count; $i++) {
         if (-not $isTaskRun -and $Row['Traces'][$i]['Part'] -ceq 'foundational') { $sources.Add(@{ Record = $Row['Records'][$i]; OnlyFields = $null; Via = '' }) }
@@ -368,6 +372,7 @@ function Get-RowAccount {
     }
     foreach ($source in $sources) {
         $record = $source['Record']
+        if ($isUnasked -and $record['EventId'] -lt 0) { continue }
         # The one who asked for a logon acted in asking for it, never in what
         # the row shows: a logon beside an unlock names the computer's own.
         if (Test-RecordNamesRequester -Record $record -AttributionFields $AttributionFields) { continue }
@@ -387,7 +392,7 @@ function Get-RowAccount {
     if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' -Caveats $caveats.ToArray() }
 
     foreach ($record in $Row['Records']) {
-        if ($isTaskRun -or $record['EventId'] -ge 0) { continue }
+        if ($isTaskRun -or $isUnasked -or $record['EventId'] -ge 0) { continue }
         $account = Get-SideAccount -Record $record -Side 'acting' -FieldRoles $FieldRoles -SpecialValues $SpecialValues
         if ($null -ne $account) { $accounts.Add($account) }
     }
@@ -396,6 +401,7 @@ function Get-RowAccount {
     if (Test-UnreadRecordData -Row $Row) {
         return New-AccountAnswer -Basis 'not determined' -Note 'the record''s data could not be read'
     }
+    if ($isUnasked) { return New-AccountAnswer -Basis 'not determined' -Note 'whether a person''s act was behind it is not known' }
     if (-not $isLeftOpen) { return New-AccountAnswer -Basis 'not determined' -Note $notDetermined }
     if ($isTaskRun -and -not $taskChangeShown) {
         if ($Row['TaskChangeNotTold']) { return New-AccountAnswer -Basis 'not determined' -Note 'the order of the run and the task''s changes cannot be told' }

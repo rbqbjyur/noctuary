@@ -1000,6 +1000,8 @@ function Join-EitherActionRecord {
     # does, one with no event where its seed does; one that names another
     # account its program ran as is none of the record's. One that several
     # choose keeps the nearest. The kinds are on the right side of their rules.
+    # One of a kind that is no trace of the chosen action itself, as a
+    # shortcut's value of a start, goes along as one that only adds to it.
     # -Given: as there.
     param([object[]]$Rows, [hashtable]$Given, $Grouped)
     $otherwise = $Rows[0]['Otherwise']
@@ -1082,8 +1084,16 @@ function Join-EitherActionRecord {
         $chooser = $choosing[$claim['RecordId']]
         foreach ($record in $chooser['Records']) {
             $rule = $claim['Rule']
-            if (-not [object]::ReferenceEquals($record, $claim['Record'])) { $rule = $ownRules[$chooser['JoinRules'][0]] }
-            $joining['TraceOf'][$record['Id']] = $traceOf[$record['Kinds'][0] + "`n" + $chosen['Action']]
+            $kind = $record['Kinds'][0]
+            if (-not [object]::ReferenceEquals($record, $claim['Record'])) {
+                foreach ($name in $chooser['JoinRules']) { $rule = $ownRules[$name]; if (@($rule['LeftKind'], $rule['RightKind']) -ccontains $kind) { break } }
+            }
+            $trace = $traceOf[$kind + "`n" + $chosen['Action']]
+            if ($null -eq $trace) {
+                $trace = @($Given['Traces'][$otherwise] | Where-Object { $_['RecordKind'] -ceq $kind })[0].Clone()
+                $trace['Action'] = $chosen['Action']; $trace['Part'] = 'complementary'; $trace['OwnTimePlace'] = 0
+            }
+            $joining['TraceOf'][$record['Id']] = $trace
             Add-OccurrenceRecord -Occurrence $chosen -Record $record -Rule $rule -Joining $joining
         }
         $null = $tied.Add($claim['RecordId'])
