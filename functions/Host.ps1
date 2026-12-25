@@ -211,8 +211,9 @@ function Get-RowHost {
     if ($decidingAddress.Length -gt 0) {
         $caveats.Add('host: the examined host is taken to be the side of {}, which it held at some time'.Replace('{}', $decidingAddress))
     }
-    # One caveat a row, naming the first such address.
-    foreach ($address in $other['Addresses']) {
+    # One caveat a row, naming the first such address; a field for a host's name
+    # can hold one too.
+    foreach ($address in @($other['Addresses']) + @($other['Names'])) {
         if ($HostFacts['Addresses'] -contains $address) {
             $caveats.Add('host: the examined host held {} at some time; that side may be the examined host'.Replace('{}', $address))
             break

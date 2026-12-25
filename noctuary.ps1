@@ -694,7 +694,7 @@ $TableShapes = @{
     HostRoleWords = @{ Form = 'strings' }
     HeaderFields = @{
         Form   = 'rows'
-        Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+        Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords, Computer'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
 
     # Stage 3: 3-evaluator/tests
@@ -2276,6 +2276,7 @@ $WindowsOwnSids = @(
 $LaterKnowledge = @(
     @{ Commit = '7d4c6870'; Of = 'that soffice.bin of OpenOffice or LibreOffice in its usual folder is ordinary' } # $KnownNormalCases
     @{ Commit = '865e9a7a'; Of = 'that Windows starts and runs the listed programs of its own, and svchost.exe, as a matter of course' } # $NoiseRules
+    @{ Commit = '1a193deb'; Of = 'that detection rules of level informational are no sign of anything, and that explicit credentials given for another host are one' } # $Indicators
 )
 
 # Stage 2: 2-correlator
@@ -3312,6 +3313,7 @@ $HostRoleWords = @('workstation', 'member server', 'standalone server', 'domain 
 # name for it.
 $HeaderFields = @(
     @{ RecordKind = 'PowerShell 4104'; Value = 'Level'; Grade = 'none'; RestsOn = 'an indicator tests it' }
+    @{ RecordKind = 'Security 4648'; Value = 'Computer'; Grade = 'none'; RestsOn = 'an indicator tests it' }
     @{ RecordKind = 'Security 4673'; Value = 'Keywords'; Grade = 'none'; RestsOn = 'an indicator tests it' }
 )
 
@@ -3343,16 +3345,6 @@ $FieldWords = @(
 # The indicators not tested, and why: named in run.log, counted in the
 # overview, never a caveat on a row. Written by the indicators' table script.
 $IndicatorsLeftOut = @(
-    @{ Indicator = 'PwShClassic_400_Info_PwShEngineStarted'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-8-NetworkCleartext'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4624_Info_Logon-Type-9-NewInteractive'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4648_Info_ExplicitLogon'
-       Why = 'it names the action and says nothing against it' }
-    @{ Indicator = 'Sec_4648_Info_ExplicitLogon_Noisy'
-       Why = 'it names the action and says nothing against it' }
     @{ Indicator = 'Sys_7045_High_ServiceInstalled_SuspiciousServicePath'
        Why = 'it is met by ordinary services whose path is written with %SystemRoot%' }
     @{ Indicator = 'proc_creation_win_wmiprvse_spawning_process'

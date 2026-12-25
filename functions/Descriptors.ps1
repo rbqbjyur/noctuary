@@ -340,6 +340,7 @@ function Get-RowDetail {
             # Never .Keys, as in step 5.
             foreach ($field in $record['Fields'].GetEnumerator()) {
                 if ($field.Key -ceq 'ClockStep') { continue } # of two of these fields
+                if ($field.Key -ceq 'Header/Computer') { continue } # the host that wrote the record, no value of the action's
                 foreach ($value in $field.Value) {
                     $group++
                     $leading.Add(@{ Group = $group; Record = $record; Field = $field.Key; Value = $value })
