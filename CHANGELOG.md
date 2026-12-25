@@ -42,8 +42,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   <path> was asked for in the shell`, informational, put down to that user. One
   that both keys hold for one user is one launch. A folder written as a GUID is
   resolved from the host's own registry; one that cannot be is joined to
-  nothing. Launches of anything but an `.exe` (an app ID, a shortcut, a script)
-  have no row; `run.log` counts them.
+  nothing.
+- So is each launch that names no program: an app's ID (`Launch of <app ID> was
+  asked for in the shell`) or an `.msc`, `.bat` or `.cmd` file. It is joined to no
+  start by that name; a RecentApps entry that also gives the app's program is
+  joined by that path. A launch through a shortcut is one row with that of what
+  it opened, within 1 s in the same user's hive, and Details names the
+  `Shortcut`; a shortcut with no such launch has a row of its own, which does not
+  say what it opened. A launch of Microsoft Edge's or Teams' app ID within four
+  minutes of a new profile's creation is `not determined`, with a caveat: clean
+  installs hold one there that nobody need have asked for. A start that an event
+  shows keeps the account the event names.
 - A run time of a Prefetch file, a time of BAM's or a launch's time not known to
   be UTC on the host's release is joined to nothing, and has a caveat. The row of
   such a run time or time of BAM's is `not determined`; that of a launch is still
@@ -136,6 +145,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the service's path, within 1 s, where 2.0.0 took the name, within 10 s.
 - Details of a System 7045 begins with the service's path, and calls the name
   that record gives `Service display name`, no longer `Service name`.
+- An accepted remote desktop connection (RdpCoreTS 131) is one row with the
+  listener's record (RemoteConnectionManager 261) and the connection's name
+  (RdpCoreTS 65) only where it is the only one accepted over TCP in the second
+  before them, in a log that begins before them. 2.0.0 took the nearest, which on
+  a busy server could be another address's connection. The listener's record
+  then has a row of its own, with no address and a caveat that it may be the same
+  action as another row.
 - A logon of the OpenSSH server's own account, `sshd_<number>`, is described as
   one and no longer as any service's logon.
 - The account a scheduled task runs as is also read from a TaskScheduler 106 that
@@ -156,7 +172,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the form of Microsoft Defender's own (`MpKslDrv.sys` in a folder of its
   definition updates, by SYSTEM) is described as one, at informational: it comes
   again and again where Defender runs, and an intruder's driver can take the same
-  form.
+  form. Its Details leaves out the type and the start type, which that form has
+  fixed: `kernel mode driver` and `demand start`.
 - Details no longer gives a `-` that stands for no value in Security 4688: the
   domain of the Subject account, the name and domain of the Target account. Nor
   does it give the port in a Security 4648 of a logon to `localhost` from a
@@ -166,8 +183,32 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A user's groups looked up by `svchost.exe` as SYSTEM (Security 4798), and a
   local group's members by `svchost.exe` or `VSSVC.exe` as SYSTEM (Security
   4799), go to the noise file. The program's full path in `C:\Windows\System32`
-  and the account are both tested: a lookup by any other program or account, or
-  one whose record names no program, stays on the timeline.
+  and the account are both tested.
+- So do the lookups of more programs of Windows, by full path and account: a
+  user's groups by `taskhostw.exe`, `LogonUI.exe`, `CompatTelRunner.exe` or
+  `DeviceCensus.exe` as SYSTEM, and by `explorer.exe`, `taskhostw.exe`,
+  `PickerHost.exe`, `RuntimeBroker.exe` or `SettingSyncHost.exe` of the account
+  each runs as; a local group's members by `SearchIndexer.exe`, `srtasks.exe`,
+  `CompatTelRunner.exe`, `msoobe.exe` or the Windows Modules Installer's
+  `TiWorker.exe` as SYSTEM, and by `svchost.exe` as NETWORK SERVICE. A lookup by
+  any other program or account, or one whose record names no program, stays on
+  the timeline. One by an intruder's code inside such a process, or by a file put
+  in its place, goes to the noise file too.
+- The starts (System 7036) of 41 services that Windows starts and stops by itself
+  go to the noise file, and the stops of 38 of them: those of `BITS`, `wuauserv`
+  and `netprofm` stay. The service is told by the key name in the event's binary
+  data, not by the name shown. The event does not say who started or stopped it,
+  so a start or stop of such a service by a person or an intruder goes there too.
+  Every other service's stays. So does a listed one's that is not set to run the
+  file Windows sets for it on the host's release, by `ImagePath` and `ServiceDll`
+  in the SYSTEM hive as it was collected, or that has no key there: the rule's
+  line in the overview names it. On a release with no such values held, those of
+  any other release do. A file replaced at the same path does not show. With no
+  SYSTEM hive read the list alone decides, and the rule's line says so.
+- The starts without an error (WMI-Activity 5857) of 15 of Windows' own WMI
+  providers, told by path, go to the noise file. The event does not say what used
+  the provider, so an intruder's use of one goes there too. A start with an error,
+  and one of any other provider, `cimwin32.dll` among them, stays.
 - Processing is WARN for a dirty SYSTEM, `NTUSER.DAT` or `UsrClass.dat` hive
   where a transaction log is missing or empty, gave no entry, or holds entries
   that were not applied. For SYSTEM 2.0.0 gave PASS where RECmd said that logs
@@ -197,8 +238,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   overview's kinds of record with none read name those that are no event's too.
 - The refusal of an input with nothing to read names every kind of file noctuary
   reads. 2.0.0's named event logs and registry hives.
-- RECmd also reads the values of BAM and the ShimCache. Its batch file in
-  `filters\` is now `RECmd-registry-values.reb`.
+- RECmd also reads the values of BAM and the ShimCache, and the file each service
+  is set to run (`ImagePath`, `ServiceDll`). Its batch file in `filters\` is now
+  `RECmd-registry-values.reb`.
 - Prefetch files are read with PECmd, those below `Windows.old` too.
   Processing is FAIL where PECmd does not read one, reads it only
   in part, or reads one whose end is lost; one that is zeros throughout is a

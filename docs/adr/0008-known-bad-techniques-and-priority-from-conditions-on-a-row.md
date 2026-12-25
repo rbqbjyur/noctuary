@@ -170,7 +170,7 @@ name on every row would not help an analyst read it (added
   folder, not what ran (added 2026-12-22).
 - EvtxECmd writes the line breaks and tabs in a value that is one text as a
   comma and a space, and nothing in its output tells them from the text's own
-  (the knowledge base at `c9a9dd6f`, runs). A pattern that takes no line
+  (the knowledge base at `11ee34ef`, runs). A pattern that takes no line
   break may then have read on into the next line. Such a match stays, and its
   row has one caveat, whatever the number of such matches, with their titles:
   leaving the match out could hide a real one. A match is told so where it no

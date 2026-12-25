@@ -428,10 +428,10 @@ function Get-RecordCount {
     # run's reconciliation fails. -Traces: held traces by RecordKind;
     # -JoinRules: the table; -BroaderActions: table by Narrower;
     # -NoKindRecords, -NoProgramRuns, -NoProgramBamValues, -RepeatedBamValues,
-    # -NoLaunches, -OtherLaunches, -RepeatedLaunches: $Run's, records counted and not kept. Pure.
+    # -NoLaunches, -RepeatedLaunches: $Run's, records counted and not kept. Pure.
     param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$NoProgramRuns = 0,
         [int]$NoProgramBamValues = 0, [int]$RepeatedBamValues = 0,
-        [int]$NoLaunches = 0, [int]$OtherLaunches = 0, [int]$RepeatedLaunches = 0)
+        [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0)
     $inRows = New-Object 'System.Collections.Generic.HashSet[int]'
     foreach ($row in $Rows) {
         foreach ($record in $row['Records']) { $null = $inRows.Add($record['Id']) }
@@ -459,7 +459,6 @@ function Get-RecordCount {
         'a value under BAM''s keys that is no program''s'          = $NoProgramBamValues
         'the same BAM value held again'                           = $RepeatedBamValues
         'of UserAssist or RecentApps, with no launch''s time'      = $NoLaunches
-        'a launch asked for of something other than an .exe'      = $OtherLaunches
         'the same launch asked for held again'                    = $RepeatedLaunches
     }
     foreach ($record in $Records) {
@@ -493,7 +492,7 @@ function Get-RecordCount {
             $notInRows['no tie to its action is held']++
         }
     }
-    $handedOn = $Records.Count + $NoKindRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $OtherLaunches + $RepeatedLaunches
+    $handedOn = $Records.Count + $NoKindRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches
     return @{ HandedOn = $handedOn; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
 }
 
@@ -578,5 +577,5 @@ function Invoke-ActionRow {
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $made.Rows -Traces $tracesByKind -JoinRules $JoinRules `
         -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords -NoProgramRuns $Run.NoProgramRuns `
         -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
-        -NoLaunches $Run.NoLaunches -OtherLaunches $Run.OtherLaunches -RepeatedLaunches $Run.RepeatedLaunches
+        -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches
 }

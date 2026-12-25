@@ -25,7 +25,7 @@ function New-KeptRecord {
         $Time = $null, [string]$TimeText = '', [string]$TimeField = 'TimeCreated', [string]$TimeLabel = 'EvtxECmd TimeCreated',
         [int]$EventId = -1, [long]$RecordNumber = -1,
         [hashtable]$File, [string]$SourceKey = '', [string]$OutputFile = '', [long]$Line, [string]$Recovered = '', [string]$Placement = '',
-        [string]$Caveat = ''
+        [string]$Caveat = '', [bool]$Unasked = $false
     )
     if ($null -eq $Fields) { $Fields = New-Object 'System.Collections.Generic.Dictionary[string, object]' }
     # A loose file is taken to be the examined host's own.
@@ -66,6 +66,7 @@ function New-KeptRecord {
         Line         = $Line         # long: and the line, from 1
         Recovered    = $Recovered    # string: the tool's word for how it was recovered, '' for any other record
         Caveat       = $Caveat       # string: what the record by itself leaves unsettled, for its row; '' for nothing
+        Unasked      = $Unasked      # bool: a launch that nobody need have asked for (Test-UnaskedLaunch): whose it was is not determined
         Placement    = $Placement    # string: '' with no date window, else Inside, KeptOnMargin, Outside or NoTime,
                                      # by the time of a row made from it alone (Get-RecordPlacement)
         # By 2-joins/engine:
@@ -505,6 +506,9 @@ function Test-TableReference {
         if (($row['Test'] -clike 'is-*') -ne ($row['Values'].Count -eq 0)) {
             $problems.Add(('table RecordKindTests row {0} field Values: ''{1}'' has the wrong number of values' -f $rowNumber, $row['Test']))
         }
+        if ($row['Test'] -ceq 'equals-field' -and $row['Values'].Count -gt 1) {
+            $problems.Add(('table RecordKindTests row {0} field Values: ''equals-field'' names one field' -f $rowNumber))
+        }
     }
     foreach ($tableName in @('JoinRules', 'CrossReferences')) {
         $rowNumber = 0
@@ -677,7 +681,7 @@ function Test-TableReference {
     foreach ($row in $Tables['NoiseContext']) {
         # Which of Field, RecordKind and RecordField each word of Needs reads.
         $given = @($row['Field'], $row['RecordKind'], $row['RecordField'] | ForEach-Object { [int]($_ -cne '') }) -join ''
-        $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon beside' = @('111'); 'a dropped logon' = @('100') }
+        $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon beside' = @('111'); 'a dropped logon' = @('100'); 'the service''s own file' = @('100') }
         if ($read[$row['Needs']] -cnotcontains $given) {
             $problems.Add(('table NoiseContext: ''{0}'' of ''{1}'': a Field, a RecordKind or a RecordField missing, or given where it says nothing' -f $row['Needs'], $row['Rule']))
         }
@@ -951,7 +955,11 @@ function Add-ClockStep {
 function New-KindIndex {
     # $RecordKinds by '<Provider>|<EventId>', each to a list of @{ Name; Tests }
     # in the order a record is given its kinds: the event's own, which has no
-    # test, then the narrower ones in the table's order. Pure.
+    # test, then the narrower ones in the table's order. Tests: the table's
+    # rows, each with ValueSet, the Values of an equals, in or not-in test as a
+    # set that compares as the test does, $null for any other test: a list can
+    # be of 41 values, asked of every record of an event that a server writes by
+    # the ten thousand. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([object[]]$RecordKinds, [object[]]$RecordKindTests)
@@ -961,7 +969,16 @@ function New-KindIndex {
         $key = $row['Provider'] + '|' + $row['EventId']
         if (-not $index.ContainsKey($key)) { $index[$key] = New-Object 'System.Collections.Generic.List[object]' }
         if ($testsByKind.ContainsKey($row['Name'])) {
-            $index[$key].Add(@{ Name = $row['Name']; Tests = $testsByKind[$row['Name']].ToArray() })
+            $tests = [object[]]@(foreach ($test in $testsByKind[$row['Name']]) {
+                    $indexed = $test.Clone()
+                    $indexed['ValueSet'] = $null
+                    if ($test['Test'] -cin 'equals', 'in', 'not-in') {
+                        $comparer = if ($test['AnyCase']) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
+                        $indexed['ValueSet'] = [System.Collections.Generic.HashSet[string]]::new([string[]]$test['Values'], $comparer)
+                    }
+                    $indexed
+                })
+            $index[$key].Add(@{ Name = $row['Name']; Tests = $tests })
         } else {
             $index[$key].Insert(0, @{ Name = $row['Name']; Tests = $NoObjects })
         }
@@ -986,21 +1003,28 @@ function Test-FieldCondition {
     # Whether a record's field meets one test of $RecordKindTests. A field the
     # record left out fails every test; a repeated field's every text has to
     # meet it. Texts compare by their characters: exactly, or with -AnyCase a
-    # capital and its small letter alike. Pure.
+    # capital and its small letter alike. equals-field compares with the text of
+    # another field of the record, the one -Values names, and fails where the
+    # record left that out or has it more than once. Pure.
     param($Fields, [string]$Field, [string]$Test, [string[]]$Values, [bool]$AnyCase)
     $comparison = if ($AnyCase) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
     if (-not $Fields.ContainsKey($Field)) { return $false }
+    $comparedWith = $Values
+    if ($Test -ceq 'equals-field') {
+        if (-not $Fields.ContainsKey($Values[0]) -or $Fields[$Values[0]] -isnot [string]) { return $false }
+        $comparedWith = [string[]]@($Fields[$Values[0]])
+    }
     foreach ($text in $Fields[$Field]) {
         if ($Test -clike 'is-*') {
             $address = ConvertTo-IpAddress -Text $text
         } else {
             $found = $false
-            foreach ($value in $Values) {
+            foreach ($value in $comparedWith) {
                 $found = $found -or $(switch ($Test) {
                     { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
                     'ends-with' { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
-                    # equals, in, not-in. Not -eq, which passes over some characters.
+                    # equals, equals-field, in, not-in. Not -eq, which passes over some characters.
                     default { [string]::Equals($text, $value, $comparison) }
                 })
             }
@@ -1015,7 +1039,7 @@ function Test-FieldCondition {
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
             { $_ -cin 'not-in', 'not-starts-with' } { -not $found }
-            default { $found } # equals, in, starts-with, ends-with, contains
+            default { $found } # equals, equals-field, in, starts-with, ends-with, contains
         }
         if (-not $met) { return $false }
     }
@@ -1034,11 +1058,11 @@ function Get-RecordKind {
         $holds = $true
         foreach ($test in $kind['Tests']) {
             # No function call for a field left out, nor for the usual tests of
-            # one text, exact ones: a record of an event with many kinds has many.
+            # one text: a record of an event with many kinds has many.
             $text = $null
             if (-not $Fields.TryGetValue($test['Field'], [ref]$text)) { $holds = $false; break }
-            if ($text -is [string] -and -not $test['AnyCase'] -and $test['Test'] -cin 'equals', 'in', 'not-in') {
-                if (([Array]::IndexOf([string[]]$test['Values'], $text) -lt 0) -ne ($test['Test'] -ceq 'not-in')) { $holds = $false; break }
+            if ($text -is [string] -and $null -ne $test['ValueSet']) {
+                if ($test['ValueSet'].Contains($text) -eq ($test['Test'] -ceq 'not-in')) { $holds = $false; break }
                 continue
             }
             if (-not (Test-FieldCondition -Fields $Fields -Field $test['Field'] -Test $test['Test'] -Values $test['Values'] -AnyCase $test['AnyCase'])) {
