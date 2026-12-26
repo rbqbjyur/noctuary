@@ -227,6 +227,14 @@ function Read-LogBlock {
     while ($filled -lt $Block.Length -and ($bytesRead = $Stream.Read($Block, $filled, $Block.Length - $filled)) -gt 0) { $filled += $bytesRead }
 }
 
+function Get-ConsolePathPattern {
+    # The pattern of what a console can give for a path with characters outside
+    # ASCII: each run of them any text that ends no folder (Find-ConsolePath).
+    # Pure.
+    param([string]$Path)
+    return [regex]::Replace([regex]::Escape($Path), '[^\x00-\x7f]+', '[^\\/:*"<>|\x00-\x1f]+')
+}
+
 function Find-ConsolePath {
     # The path a console line names, of those with characters outside ASCII
     # (-Patterns: a pattern by path); $null where none fits, or more than one.
@@ -256,7 +264,7 @@ function ConvertFrom-EventLogConsole {
     param([string[]]$Lines, [string[]]$Paths, [object[]]$Patterns)
     $unsurePaths = New-Object hashtable -ArgumentList ([System.StringComparer]::Ordinal)
     foreach ($path in $Paths) {
-        if ($path -cmatch '[^\x00-\x7f]') { $unsurePaths[$path] = [regex]::Replace([regex]::Escape($path), '[^\x00-\x7f]+', '[^\\/:*"<>|\x00-\x1f]+') }
+        if ($path -cmatch '[^\x00-\x7f]') { $unsurePaths[$path] = Get-ConsolePathPattern -Path $path }
     }
     $console = @{
         Logs     = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
