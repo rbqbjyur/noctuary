@@ -347,7 +347,7 @@ function Invoke-TimelineOutput {
     $withOds = $Run.Arguments.ContainsKey('Ods')
     $piecesByAction = Group-TableRow -Rows (Join-OwnTableRow -Held $DescriptorPieces -Own $OwnDescriptorPieces -Order 'Piece') -Field 'Action'
     $kindsByName = Group-TableRow -Rows $ActionKinds -Field 'Name'
-    $ownDetails = @($OwnDetailFields; Get-OwnDetailRow -Order $OwnDetailOrder)
+    $ownDetails = @($OwnDetailFields; Get-OwnDetailRow -Order $OwnDetailOrder -Held $DetailFields)
     $detailFieldsByAction = Group-TableRow -Rows (Join-OwnTableRow -Held $DetailFields -Own $ownDetails -Order 'Rank') -Field 'Action'
     $timeFieldsByKind = Group-TableRow -Rows $TimeFields -Field 'RecordKind'
     $attributionByAction = Group-TableRow -Rows $AttributionFields -Field 'Action'

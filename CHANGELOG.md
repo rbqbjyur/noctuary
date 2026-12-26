@@ -30,6 +30,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     to Remote Desktop Users or Remote Management Users now match;
   - `Suspicious Service Name`, which ordinary services met, is gone. A service
     with the name or the program of a known tool matches.
+- Crashes, hangs, MSI installs and updates, service time-outs and PowerShell
+  engine starts and stops read in the knowledge base's words, and Details give its
+  values first, noctuary's others after them. So:
+  - a crash (Application 1000) reads `a.exe failed with an error in module m.dll,
+    exception c0000005`, a hang (1002) `a.exe stopped responding`. The program's
+    full path is in Details, no longer in Descriptor;
+  - a crash of `svchost.exe_SENS` reads `svchost.exe (read as service SENS)` in
+    Descriptor. Details keep the name as recorded;
+  - the program, module, exception, process ID and report ID of a crash or hang,
+    the product code of an MSI install (11707) and the account of a PowerShell 800
+    have labels of their own. The process ID is labelled as hexadecimal, which a
+    record can give without `0x`.
+- A PowerShell pipeline that a Windows PowerShell 800 shows is put down to the
+  account the record names, not to who was active.
 - A known issue of 2.1.0 is withdrawn: that a process start only the Security log
   shows can stand some 10 s late after a restart. The late record is Sysmon's, and
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
@@ -57,6 +71,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A Kerberos ticket record whose address is `::1` (4768, 4769, 4770) is read as a
   request from the domain controller itself. It is no longer listed as from
   another host, and its row is attributed as any other local action is.
+- A crash or hang whose record gives its values without names now names its
+  program, module and exception, where the text can be read in one way only. The
+  text itself is left out of Details where every value of it stands there under a
+  name. An error report of a program's crash, hang or leak gives that program as
+  `P1`.
+- A crash for which Windows names no module is no longer described as "in module
+  unknown".
 - The overview says that the account a TaskScheduler 106 or 140 names can be the
   one the task runs as or another, which the record does not tell.
 

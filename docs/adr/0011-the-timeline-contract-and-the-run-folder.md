@@ -500,8 +500,9 @@ searching, not reading, so it takes no time on row heights or colour
   (`wrong password (0xC000006A)`), bar a logon
   type that the action's own words give already; any other code is given
   as it stands. A text that packs several unnamed values is given as its
-  parts where the analyser can tell them apart, else whole. `Time label`
-  alone names
+  parts where the analyser can tell them apart, else whole; where it can
+  tell only some of them, those and the whole text (added 2026-12-26).
+  `Time label` alone names
   the tool and its column, since it says where the row's time was read.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
