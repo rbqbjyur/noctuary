@@ -67,11 +67,11 @@
     Warnings, before the result, name that, with each file or check that is
     no PASS. The console and run.log end with the same Warnings and result.
 
-    A prompted run is one given no parameter bar -Ods, -JsonLines and
-    -NoCsv. It asks for the input (a path, in double quotes or not) and the
-    date window, and asks again after an answer it does not accept. An input
-    refused for where it is or what it holds ends the run and is not asked
-    for again. Later it asks only where a tool the input needs is missing
+    A prompted run is one given no parameter bar -Ods, -JsonLines, -NoCsv
+    and -LineMode. It asks for the input (a path, in double quotes or not)
+    and the date window, and asks again after an answer it does not accept.
+    An input refused for where it is or what it holds ends the run and is not
+    asked for again. Later it asks only where a tool the input needs is missing
     (a folder to look in, stop, or go on without it: its files are not
     read, and processing is WARN) and where the working folder's or the
     run folder's volume has little free space (go on, or stop). run.log
@@ -95,8 +95,7 @@
     Every value is taken as text and checked by the script. A refusal
     declines the run before any analysis and exits 3 (STOPPED), naming
     what was refused; nothing is written:
-      - an argument noctuary does not take (-LineMode among them in this
-        release), or a second bare argument;
+      - an argument noctuary does not take, or a second bare argument;
       - -NoCsv without -Ods or -JsonLines (no output format left);
       - -StartUtc or -EndUtc not in an accepted form, or an end before the
         start; -IndexLimit not a whole number of at least 100000;
@@ -207,6 +206,9 @@
     Also write the outputs in the JSON Lines form.
 .PARAMETER NoCsv
     Write no CSV; refused unless -Ods or -JsonLines is given.
+.PARAMETER LineMode
+    Show the run in line mode, as lines that scroll, whatever the console
+    can show.
 .PARAMETER WithoutTool
     Go on without the named missing tools, comma-separated in one quoted
     value ('RECmd,EvtxECmd'): their files are not read, and processing is
@@ -243,6 +245,7 @@ param(
     [switch]$Ods,
     [switch]$JsonLines,
     [switch]$NoCsv,
+    [switch]$LineMode,
     [string]$WithoutTool,
     [switch]$SkipIntakeCheck,
     # Every other argument lands here and is refused.
@@ -891,7 +894,8 @@ $DisplayRows = @(
             'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
             'reading the functions' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
             'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
-            'compiling the helpers' = ''; 'clearing QuickEdit' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
+            'compiling the helpers' = ''; 'choosing how the run is shown' = ''; 'clearing QuickEdit' = ''
+            'checking where the input leads' = ''; 'choosing the output parent' = ''
             'creating the run folder' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
             'recording the helpers' = ''; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
     @{ Name = 'Intake check'; Steps = @{ 'checking the input' = 'bytes' } }
@@ -1030,6 +1034,7 @@ $CommandLineParameters = @(
     @{ Name = 'Ods'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'other-format'; CheckedBy = '1-command-line' }
     @{ Name = 'JsonLines'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'other-format'; CheckedBy = '1-command-line' }
     @{ Name = 'NoCsv'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'no-csv'; CheckedBy = '1-command-line' }
+    @{ Name = 'LineMode'; Value = 'switch'; Run = 'keeps-prompted'; Format = 'none'; CheckedBy = '1-command-line' }
     @{ Name = 'WithoutTool'; Value = 'text'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-tools' }
     @{ Name = 'SkipIntakeCheck'; Value = 'switch'; Run = 'unprompted'; Format = 'none'; CheckedBy = '1-intake-verify' }
 )
@@ -1234,6 +1239,11 @@ $FreeSpaceChoices = @(
 # state.
 $ConsoleModeQuickEdit = 0x40
 $ConsoleModeExtendedFlags = 0x80
+# Change d-detect: the flag of a console's output mode that has it act on VT
+# sequences (ENABLE_VIRTUAL_TERMINAL_PROCESSING), and how long the answer to a
+# VT query is waited for: 30 to 47 ms where one came (workshop display-1).
+$ConsoleModeVirtualTerminal = 0x4
+$CursorPositionLimitMilliseconds = 1000
 # How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
 $StopWaitSeconds = 5
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
@@ -4082,6 +4092,8 @@ function New-RunState {
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
         WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
         WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
+        # Change d-detect
+        LineModeCause = $null       # why the run goes in line mode; $null where the display can run, or not yet asked (Set-DisplayChoice)
         # Change 1-prompts
         ConsoleModeFound = $null    # the console's input mode as found, while QuickEdit is cleared; else $null
         FieldsBeforeRunLog = @()    # run-log fields from before run.log is open, @{ Label; Value }, for Write-RunRecord
@@ -4487,6 +4499,7 @@ namespace HELPER_NAMESPACE {
 
     public static class ConsoleWindow {
         private const int StandardInput = -10;   // STD_INPUT_HANDLE
+        private const int StandardOutput = -11;  // STD_OUTPUT_HANDLE
 
         // What a Ctrl+C or Ctrl+Break cancels; null while none is watched for.
         private static volatile CancellationTokenSource stop;
@@ -4521,6 +4534,13 @@ namespace HELPER_NAMESPACE {
 
         public static void SetInputMode(int mode) {
             if (!SetConsoleMode(GetStdHandle(StandardInput), (uint)mode)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+        }
+
+        // The console's output mode. Throws where standard output is no console.
+        public static int GetOutputMode() {
+            uint mode;
+            if (!GetConsoleMode(GetStdHandle(StandardOutput), out mode)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+            return (int)mode;
         }
 
         // How many processes are attached to the console, this one included
@@ -5725,6 +5745,10 @@ try {
         $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Name })
         $Run.CompiledHelpers += Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -notin $compiledBefore })
         Enable-ControlCCancelling -Run $Run
+    }
+    Invoke-RunStep 'choosing how the run is shown' {
+        # A prompted run's was chosen before its first question.
+        if (-not $Run.Prompted) { Set-DisplayChoice -Run $Run }
     }
     Invoke-RunStep 'clearing QuickEdit' {
         # A prompted run's was cleared after its last answer.
