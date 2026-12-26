@@ -35,13 +35,26 @@ function Get-CollectionRootFile {
 
 function Test-HoldsCollectionRootFile {
     # Whether names (a folder's children, or a zip's root entries) hold any
-    # root file of a collection: such a folder or zip is a collection, whole
-    # or not, never loose files. Pure.
+    # root file of a collection: the folder or zip holds part of a root at
+    # least, and is matched against the whole root (Get-CollectionRootMatch).
+    # Pure.
     param([string[]]$Names)
     foreach ($name in (Get-CollectionRootFile)) {
         if ($Names -contains $name) { return $true }
     }
     return $false
+}
+
+function Test-HoldsEveryRootFile {
+    # Whether names (a folder's children) hold every root file of a
+    # collection: such a folder is a collection, of whatever artefact, and
+    # one without them all cannot match the root (Get-CollectionRootMatch).
+    # Pure.
+    param([string[]]$Names)
+    foreach ($name in (Get-CollectionRootFile)) {
+        if ($Names -notcontains $name) { return $false }
+    }
+    return $true
 }
 
 function Get-CollectionRootMatch {
@@ -169,8 +182,8 @@ function Get-FolderListing {
     # cannot be listed goes to NotRead and Unlisted, and the walk goes on.
     # -Loose, the loose fallback's walk: every file and folder counts
     # against -IndexLimit, one past it throws (STOPPED, ADR 0003); a folder
-    # holding a collection's root file, a zip and a zip part are never read
-    # into (ticket "Collections", question 2): each goes to NotRead.
+    # holding every root file of a collection, a zip and a zip part are never
+    # read into (ticket "Collections", question 2): each goes to NotRead.
     param([string]$Folder, [switch]$Loose, [long]$IndexLimit, [string]$ShownFolder)
     $files = New-Object 'System.Collections.Generic.List[object]'
     $notRead = New-Object 'System.Collections.Generic.List[object]'
@@ -192,7 +205,7 @@ function Get-FolderListing {
             $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason ('its folder could not be listed: {0}' -f (Get-ErrorMessage $_.Exception))))
             continue
         }
-        if ($Loose -and $relativeFolder -ne '' -and (Test-HoldsCollectionRootFile -Names @($children | ForEach-Object { $_.Name }))) {
+        if ($Loose -and $relativeFolder -ne '' -and (Test-HoldsEveryRootFile -Names @($children | ForEach-Object { $_.Name }))) {
             $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason 'a collection, not read by the loose fallback: give this path'))
             continue
         }
@@ -357,7 +370,7 @@ function Read-InputListing {
                 continue   # named by the rows beside a collection or the loose fallback's walk
             }
             $files = @($children | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
-            if (Test-HoldsCollectionRootFile -Names @($files | ForEach-Object { $_.Name })) {
+            if (Test-HoldsEveryRootFile -Names @($files | ForEach-Object { $_.Name })) {
                 $subListing = Get-FolderListing -Folder $subfolder.FullName
                 if ((Get-CollectionRootMatch -Paths @($subListing.Files | ForEach-Object { $_.Path })).Recognised) {
                     $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Root = $subfolder.Name; Listing = $subListing
