@@ -419,7 +419,7 @@ function Get-RowPlacement {
 
 function Get-RecordCount {
     # Each record the reader handed on, counted once (ADR 0003): @{ HandedOn;
-    # InRows; NotInRows; Dropped }, NotInRows each of twelve reasons to its count,
+    # InRows; NotInRows; Dropped }, NotInRows each of its reasons to its count,
     # Dropped 0: of InRows, those whose every row a noise rule then drops. A record
     # in no row takes the first reason that fits. The first two, for one that
     # only adds to an action, part by whether a join rule of the action's group
@@ -427,9 +427,9 @@ function Get-RecordCount {
     # fits none is counted nowhere, so that the counts do not add up and the
     # run's reconciliation fails. -Traces: held traces by RecordKind;
     # -JoinRules: the table; -BroaderActions: table by Narrower;
-    # -NoKindRecords, -NoProgramRuns, -NoProgramBamValues, -RepeatedBamValues,
-    # -NoLaunches, -RepeatedLaunches: $Run's, records counted and not kept. Pure.
-    param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$NoProgramRuns = 0,
+    # -NoKindRecords, -RepeatedEventRecords, -NoProgramRuns,
+    # -NoProgramBamValues, -RepeatedBamValues, -NoLaunches, -RepeatedLaunches: $Run's, records counted and not kept. Pure.
+    param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$RepeatedEventRecords = 0, [int]$NoProgramRuns = 0,
         [int]$NoProgramBamValues = 0, [int]$RepeatedBamValues = 0,
         [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0)
     $inRows = New-Object 'System.Collections.Generic.HashSet[int]'
@@ -455,6 +455,7 @@ function Get-RecordCount {
         'left apart from another record, with no row of its own'  = 0
         'outside the date window'                                 = 0
         'of no kind this release reads'                           = $NoKindRecords
+        'the same event record held again'                        = $RepeatedEventRecords
         'of a Prefetch file that is no program''s'                = $NoProgramRuns
         'a value under BAM''s keys that is no program''s'          = $NoProgramBamValues
         'the same BAM value held again'                           = $RepeatedBamValues
@@ -492,7 +493,7 @@ function Get-RecordCount {
             $notInRows['no tie to its action is held']++
         }
     }
-    $handedOn = $Records.Count + $NoKindRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches
+    $handedOn = $Records.Count + $NoKindRecords + $RepeatedEventRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches
     return @{ HandedOn = $handedOn; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
 }
 
@@ -575,7 +576,7 @@ function Invoke-ActionRow {
     }
     $Run.Rows = $made.Rows
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $made.Rows -Traces $tracesByKind -JoinRules $JoinRules `
-        -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords -NoProgramRuns $Run.NoProgramRuns `
-        -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
+        -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords `
+        -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
         -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches
 }

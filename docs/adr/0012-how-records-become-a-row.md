@@ -356,10 +356,31 @@ repeat on most rows and give the analyst nothing to act on.
   the knowledge base states that an absence is itself a tell, it is
   tested as a condition over several records and marks the row.
 - **A record read twice**, such as the two readings of a dirty hive, is
-  one record before any join, wherever the two agree (ADR 0009). An
-  event record met in two files, such as a log and a copy of it, is
-  kept twice, each row with a caveat, until the knowledge base says
-  which fields make the two one record (added 2026-12-21).
+  one record before any join, wherever the two agree (ADR 0009). So is
+  an event record that several files hold, such as a log and an older
+  export of it, or a log and another log's file a copy was recovered
+  from: records with the same computer, channel, EventRecordID and time
+  are one where every other value of the event is the same too (the
+  knowledge base, at `37a023e4`, inferred from the copies and exports
+  read; no source says it). It is counted once, and the row cites every
+  place (ADR 0011). The number in the record's header is no part of it,
+  since an export can count it anew. A live copy stays before a
+  recovered one; of several, that of the loose file taken as the host's
+  own System log (ADR 0002), else that of the log whose records reach
+  the highest EventRecordID, then of the one with more records, then
+  the first read. The host's clock is read from the System log by the
+  same order. Where one value differs, both stay, and a row on each says
+  in a caveat that it may repeat the other's record where their header
+  numbers are the same. An event's parts are put together across files
+  that hold a record of its kind in common. Any other tie that needs its
+  records in one file, such as a process's start with its exit, is not
+  made where an older log alone holds the one and the other is kept from
+  the log that reaches further: neither row then names the other, though
+  the older log holds both. Not known: whether the four also tell a
+  record in an export made with a query or by Event Viewer, in an export
+  beside the live file of the same log, or in a log of forwarded events
+  (amended 2026-12-26: both were kept, each row with a caveat, until the
+  knowledge base said which fields make the two one record).
 - **Prior art.** plaso writes one timeline entry for each time of a
   record and joins none; its separation of a record's values from its
   times is the same split as row values and row time. Sigma's correlation rules

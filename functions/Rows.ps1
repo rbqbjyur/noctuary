@@ -17,7 +17,9 @@ $NoObjects = [object[]]@()
 function New-KeptRecord {
     # One record as stage 2 keeps it, an event or any other, made once from the
     # reader's (New-ToolRecord), which is then let go. All by
-    # 2-row-values/reading bar the last three.
+    # 2-row-values/reading bar the last three. An event record that several
+    # files hold has one key more, HeldAt (Join-RepeatedEventRecord), so that
+    # no other record pays for it.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param(
@@ -1250,6 +1252,165 @@ function Find-LooseSystemLog {
     return $found['File']
 }
 
+function Get-EventLogReach {
+    # How far each event log's file reaches, by the records the reader handed
+    # on: a Dictionary, the file to @{ Highest; Records; First }: the highest
+    # EventRecordID of its live records (neither recovered nor hidden), -1 with
+    # none, how many those are, and the place in -Records of its first record,
+    # live or not. Pure.
+    param($Records)
+    $reach = [System.Collections.Generic.Dictionary[object, hashtable]]::new()
+    $number = [long]0
+    for ($i = 0; $i -lt $Records.Count; $i++) {
+        $file = $Records[$i]['File']
+        if (-not $reach.ContainsKey($file)) { $reach[$file] = @{ Highest = [long]-1; Records = 0; First = $i } }
+        $values = $Records[$i]['Values']
+        if ($values.ContainsKey('Recovered') -or $values['HiddenRecord']) { continue }
+        $ofFile = $reach[$file]
+        $ofFile['Records']++
+        if (-not [long]::TryParse([string]$values['EventRecordId'], [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)) { continue }
+        if ($number -gt $ofFile['Highest']) { $ofFile['Highest'] = $number }
+    }
+    return ,$reach
+}
+
+function Select-FurthestLog {
+    # Of -Files, several files of one event log, the one whose live records
+    # reach the highest EventRecordID; of those that reach the same, the one
+    # with more of them, then the first read. The one order for the copy that
+    # stays of a record that several files hold and for the System log the
+    # host's clock is read from; Find-LooseSystemLog has the same. -LogReach:
+    # Get-EventLogReach's. Pure.
+    param([object[]]$Files, $LogReach)
+    $furthest = $Files[0]
+    foreach ($file in $Files) {
+        $one = $LogReach[$file]
+        $other = $LogReach[$furthest]
+        if ($one['Highest'] -ne $other['Highest']) {
+            if ($one['Highest'] -gt $other['Highest']) { $furthest = $file }
+        } elseif ($one['Records'] -ne $other['Records']) {
+            if ($one['Records'] -gt $other['Records']) { $furthest = $file }
+        } elseif ($one['First'] -lt $other['First']) {
+            $furthest = $file
+        }
+    }
+    return $furthest
+}
+
+function Test-SameEventRecord {
+    # Whether two lines of EvtxECmd have the same in each of
+    # $EventRecordValues; a key left out is the same only as one left out.
+    # -One, -Other: the lines' Values. Pure.
+    param([hashtable]$One, [hashtable]$Other)
+    foreach ($key in $EventRecordValues) { if (-not [object]::Equals($One[$key], $Other[$key])) { return $false } }
+    return $true
+}
+
+function Group-EventRecordCopy {
+    # The records of one time that may be one event record: of those at
+    # -Places in -Records, each set of two or more with the same computer,
+    # channel and EventRecordID, its places as an int[] in the order given; a
+    # List of these. A record with no EventRecordID is in none. Pure.
+    param($Records, [int[]]$Places)
+    $byIdentity = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[int]]]::new()
+    foreach ($place in $Places) {
+        $values = $Records[$place]['Values']
+        if (-not $values.ContainsKey('EventRecordId')) { continue }
+        $identity = [string]$values['Computer'] + "`n" + [string]$values['Channel'] + "`n" + $values['EventRecordId']
+        if (-not $byIdentity.ContainsKey($identity)) { $byIdentity[$identity] = [System.Collections.Generic.List[int]]::new() }
+        $byIdentity[$identity].Add($place)
+    }
+    $sets = [System.Collections.Generic.List[int[]]]::new()
+    foreach ($set in $byIdentity.Values) { if ($set.Count -gt 1) { $sets.Add($set.ToArray()) } }
+    return ,$sets
+}
+
+function Select-KeptCopy {
+    # Which copy of one event record stays, of those at -Places in
+    # $Run.EventRecords, its place: a live one before one recovered or hidden;
+    # of several the one of the loose file taken as the host's System log
+    # ($Run.LooseSystemLog), else, of live ones, that of the log that
+    # reaches furthest (Select-FurthestLog), else the first read. Makes
+    # $Run.LogReach the first time it is asked for.
+    param([hashtable]$Run, [int[]]$Places)
+    $records = $Run.EventRecords
+    $live = [int[]]@(foreach ($place in $Places) {
+            $values = $records[$place]['Values']
+            if (-not $values.ContainsKey('Recovered') -and -not $values['HiddenRecord']) { $place }
+        })
+    if ($live.Length -eq 1) { return $live[0] }
+    $among = $live
+    if ($live.Length -eq 0) { $among = $Places }
+    foreach ($place in $among) { if ([object]::ReferenceEquals($records[$place]['File'], $Run.LooseSystemLog)) { return $place } }
+    if ($live.Length -eq 0) { return $among[0] }
+    if ($null -eq $Run.LogReach) { $Run.LogReach = Get-EventLogReach -Records $records }
+    $furthest = Select-FurthestLog -Files @(foreach ($place in $live) { $records[$place]['File'] }) -LogReach $Run.LogReach
+    foreach ($place in $live) { if ([object]::ReferenceEquals($records[$place]['File'], $furthest)) { return $place } }
+}
+
+function New-HeldPlace {
+    # Where one copy of an event record is, for HeldAt: what Source and Records
+    # say of a record. -Read: the reader's record. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$Read)
+    return @{ File = $Read['File']; EventId = [int]$Read['Values']['EventId']; SourceKey = ''; OutputFile = $Read['OutputFile']; Line = $Read['Line'] }
+}
+
+function Join-RepeatedEventRecord {
+    # Makes one of an event record that several files hold: of those in
+    # $Run.EventRecords with the same time, computer, channel and
+    # EventRecordID, the copy Select-KeptCopy gives stays, and each other that
+    # is of another file and the same in every other value of the event
+    # (Test-SameEventRecord) is left out: its place is $null, and it is counted
+    # in $Run.RepeatedEventRecords. The one that stays then has the key HeldAt,
+    # every place it is held at (New-HeldPlace), an object[], its own first. A
+    # record with no time is compared with none.
+    param([hashtable]$Run)
+    $records = $Run.EventRecords
+    $count = $records.Count
+    # Sorted by time rather than kept in a dictionary: few records share one.
+    $ticks = [long[]]::new($count)
+    $places = [int[]]::new($count)
+    for ($i = 0; $i -lt $count; $i++) {
+        $time = $records[$i]['TimeUtc']
+        $ticks[$i] = -1
+        if ($null -ne $time) { $ticks[$i] = $time.Ticks }
+        $places[$i] = $i
+    }
+    [Array]::Sort($ticks, $places)
+    $leftOut = [System.Collections.Generic.List[int]]::new()
+    $next = 0
+    while ($next -lt $count) {
+        $first = $next
+        $file = $records[$places[$first]]['File']
+        $severalFiles = $false
+        do {
+            if (-not [object]::ReferenceEquals($records[$places[$next]]['File'], $file)) { $severalFiles = $true }
+            $next++
+        } while ($next -lt $count -and $ticks[$next] -eq $ticks[$first])
+        if (-not $severalFiles -or $ticks[$first] -lt 0) { continue }
+        $ofOneTime = [int[]]$places[$first..($next - 1)]
+        [Array]::Sort($ofOneTime)   # the order read
+        foreach ($copies in (Group-EventRecordCopy -Records $records -Places $ofOneTime)) {
+            $kept = $records[(Select-KeptCopy -Run $Run -Places $copies)]
+            $heldAt = [System.Collections.Generic.List[object]]::new()
+            $heldAt.Add((New-HeldPlace -Read $kept))
+            foreach ($place in $copies) {
+                $copy = $records[$place]
+                if ([object]::ReferenceEquals($copy['File'], $kept['File'])) { continue }
+                if (-not (Test-SameEventRecord -One $kept['Values'] -Other $copy['Values'])) { continue }
+                $heldAt.Add((New-HeldPlace -Read $copy))
+                $leftOut.Add($place)
+            }
+            if ($heldAt.Count -gt 1) { $kept['HeldAt'] = $heldAt.ToArray() }
+        }
+    }
+    # Last, so that $Run.LogReach is of every record whenever it is made.
+    foreach ($place in $leftOut) { $records[$place] = $null }
+    $Run.RepeatedEventRecords = $leftOut.Count
+}
+
 function Add-OtherRecord {
     # Puts a record that is no event's, just made, in -Records and under its
     # kind in -RecordsByKind, with its placement in the date window. A time of
@@ -1271,7 +1432,8 @@ function Add-OtherRecord {
 function Invoke-RecordKind {
     # The step 'giving the records their kinds': each record the reader handed
     # on becomes an event record (New-KeptRecord) with its payload's fields,
-    # its kinds and its placement in the date window, and is let go. One of no
+    # its kinds and its placement in the date window, and is let go; first, one
+    # that several files hold is made one (Join-RepeatedEventRecord). One of no
     # kind a run reads is counted, its TimeCreated kept for the input's first
     # and last. After them come the runs of the Prefetch files
     # (Add-PrefetchRecord), then BAM's values (Add-BamRecord), then the launches
@@ -1309,8 +1471,12 @@ function Invoke-RecordKind {
     $noKindLast = [long]-1
     $handedOn = $Run.EventRecords.Count
     $Run.LooseSystemLog = Find-LooseSystemLog -EventLogOutputs $Run['EventLogOutputs']
+    # For Get-SystemLogFile, which asks when the records are let go.
+    if (Test-SystemLogTwice -Files $Run.FilesToRead) { $Run.LogReach = Get-EventLogReach -Records $Run.EventRecords }
+    Join-RepeatedEventRecord -Run $Run
     for ($i = 0; $i -lt $handedOn; $i++) {
         $read = $Run.EventRecords[$i]
+        if ($null -eq $read) { continue }   # a copy left out
         $Run.EventRecords[$i] = $null
         $values = $read['Values']
         $provider = [string]$values['Provider']
@@ -1342,6 +1508,7 @@ function Invoke-RecordKind {
             -Kinds (Get-RecordKind -Provider $provider -EventId $eventId -Fields $fields -KindIndex $ofRecord) `
             -Time $read['TimeUtc'] -TimeText $read['TimeText'] -File $read['File'] -OutputFile $read['OutputFile'] `
             -Line $read['Line'] -Recovered $values['Recovered']
+        if ($null -ne $read['HeldAt']) { $record['HeldAt'] = $read['HeldAt'] }
         if ($null -ne $Run.DateWindow) {
             $record['Placement'] = Get-RecordPlacement -Record $record -Traces $tracesByKind -UtcFields $Run.UtcFields -DateWindow $Run.DateWindow
         }
@@ -1405,7 +1572,9 @@ function Get-SourceFileName {
 function Get-RowSource {
     # The Source cell (ADR 0011): each file, with an event's ID or a registry
     # value's key, the row rests on, once, in the order of the row's records
-    # (foundational first), then of those it takes values from, joined by '; '. A file is given by its name
+    # (foundational first), then of those it takes values from, joined by '; ';
+    # of a record that several files hold (HeldAt) each of them, the one it was
+    # kept from first. A file is given by its name
     # where one file of the input has it (-FileNames, Get-FileNameCount's) and
     # it sits in its usual place, else by its path on the host; with no such
     # path by its name. Pure.
@@ -1413,6 +1582,7 @@ function Get-RowSource {
     $entries = [System.Collections.Generic.List[string]]::new()
     $seen = [System.Collections.Generic.HashSet[string]]::new()
     $records = @($Row['Records']; foreach ($reference in $Row['CrossReferences']) { $reference['Record'] })
+    $records = @(foreach ($record in $records) { if ($null -ne $record['HeldAt']) { $record['HeldAt'] } else { $record } })
     foreach ($record in $records) {
         $file = $record['File']
         # Get-SourceFileName's name, without a call a record.

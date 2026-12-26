@@ -382,6 +382,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Tool = 'string'; Key = 'string'; Type = 'string'; Always = 'boolean' }
     }
+    EventRecordValues = @{ Form = 'strings' }
     # Change t-judging
     ToolConsoleLines = @{
         Form   = 'rows'
@@ -1356,6 +1357,14 @@ $ToolOutputKeys = @(
     @{ Tool = 'RecentFileCacheParser'; Key = 'ParseErrors'; Type = 'list-of-text'; Always = $true }
     @{ Tool = 'RecentFileCacheParser'; Key = 'ParsingError'; Type = 'true-or-false'; Always = $true }
 )
+# The other values of an event in such a line, by key, for telling a record
+# that two files hold: two records of two files with the same Computer, Channel,
+# EventRecordId and TimeCreated are one read twice where each of these is the
+# same too, and two where one differs (the knowledge base at 37a023e4, inferred
+# from the copies and exports read). Not among them: RecordNumber,
+# ChunkNumber, ExtraDataOffset, HiddenRecord, Recovered and SourceFile, which
+# say where the record lay, and the keys a map makes from the payload.
+$EventRecordValues = @('Provider', 'EventId', 'Level', 'Keywords', 'ProcessId', 'ThreadId', 'UserId', 'Payload', 'RenderingInfo')
 
 # Change t-csv.
 # The CSV files the tools write, as tested: a file with another header is not
@@ -2337,8 +2346,10 @@ $WindowsOwnSids = @(
 
 # What rests on the knowledge base at a later commit than
 # $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
-# Commit; Of: what rests on it. None in this release.
-$LaterKnowledge = @()
+# Commit; Of: what rests on it.
+$LaterKnowledge = @(
+    @{ Commit = '37a023e4'; Of = 'which values make event records read from two files one record' } # $EventRecordValues
+)
 
 # Stage 2: 2-correlator
 # Conditions over several actions (ADR 0012), each a count: AtLeast rows of
@@ -3619,7 +3630,7 @@ $GapStatements = @(
     @{ Items = @('task-run-joins', 'powershell-joins', 'identifier-bounds-others'); Met = @('a join caveat')
        Statement = 'A row with the caveat join: rests on an identifier not known to be unique, or join: not shown on this release, may hold a record of another run of the same task or script block.' }
     @{ Items = @('record-identity-across-inputs'); Met = @('a record that may repeat')
-       Statement = 'A record that is in two of the files read gives two rows, each with a caveat: they may be one action.' }
+       Statement = 'Two records of two files with the same number and time, but not the same in every value, stand on two rows, each with a caveat: they may be one record.' }
     @{ Items = @('task-registration-writes-140'); Met = @('scheduled task created')
        Statement = 'Creating a scheduled task can also write a record of an update (140): an update within moments of the creation may be no second change.' }
     @{ Items = @('service-ties-without-partner'); Met = @('Security 4697', 'System 7045')
@@ -4111,6 +4122,7 @@ function New-RunState {
         NoKindRecords = 0           # how many event records were of no kind, and are not in Records
         NoProgramRuns = 0           # how many run times are of a Prefetch file that is no program's, and are not in Records
         NoProgramBamValues = 0      # how many values under BAM's keys are no program's, and are not in Records
+        RepeatedEventRecords = 0    # how many event records are a copy, in another file, of one that stays, and are not in Records (Join-RepeatedEventRecord)
         RepeatedBamValues = 0       # how many repeat a BAM value that is in Records: the same program, SID and time
         NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
@@ -4120,6 +4132,7 @@ function New-RunState {
         UtcFields     = $null       # '<kind>|<field>' of each time held in UTC on this host's release (Get-UtcField)
         HeldTraces    = @()         # the rows of $ActionTraces that stand on this host's release (Get-HeldTrace)
         LooseSystemLog = $null      # the loose file taken as the host's own System log, its record in FilesToRead (Find-LooseSystemLog)
+        LogReach      = $null       # how far each event log's file reaches (Get-EventLogReach), made only where two hold one record or are one log
 
         # Stage 2: 2-joins/clock
         HostClock     = $null       # the host's clock (New-EmptyHostClock's form)

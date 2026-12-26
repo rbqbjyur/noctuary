@@ -47,13 +47,18 @@ function Get-RecordLocator {
 function Get-RowSourceEntry {
     # The entries the Source cell joins, apart, in its order: -Source as it
     # stands where it holds no separator, else asked of Get-RowSource record by
-    # record, since a file's path may hold one too. Pure.
+    # record, and place by place of one that several files hold (HeldAt), since
+    # a file's path may hold one too. Pure.
     param([hashtable]$Row, [string]$Source, $FileNames)
     if (-not $Source.Contains('; ')) { return ,[string[]]@($Source) }
     $entries = [System.Collections.Generic.List[string]]::new()
     foreach ($record in @($Row['Records']; foreach ($reference in $Row['CrossReferences']) { $reference['Record'] })) {
-        $entry = Get-RowSource -Row @{ Records = @($record); CrossReferences = $NoObjects } -FileNames $FileNames
-        if (-not $entries.Contains($entry)) { $entries.Add($entry) }
+        $places = $record
+        if ($null -ne $record['HeldAt']) { $places = $record['HeldAt'] }
+        foreach ($place in $places) {
+            $entry = Get-RowSource -Row @{ Records = @($place); CrossReferences = $NoObjects } -FileNames $FileNames
+            if (-not $entries.Contains($entry)) { $entries.Add($entry) }
+        }
     }
     return ,$entries.ToArray()
 }
@@ -65,7 +70,8 @@ function Get-RowExact {
     # that has one alone, its set's titles being in the overview; then
     # 'Attempts', on a row of several alone, or 'Refused before', on a logon
     # that got in directly after refused ones alone; then Records, each place
-    # in the tool output once, the row's own first.
+    # in the tool output once, the row's own first, and of a record that
+    # several files hold (HeldAt) every one of its places.
     # -Details: Get-RowDetail's list, given in the cell's order
     # (Format-DetailsCell), a long value's entry with its file and its length
     # (Move-LongValue); -Source: Get-RowSourceEntry's. Pure.
@@ -127,11 +133,18 @@ function Get-RowExact {
     $places = [System.Collections.Generic.HashSet[string]]::new()
     $locators = [System.Collections.Generic.List[object]]::new()
     foreach ($record in $Row['Records']) {
-        if ($places.Add([string]$record['Line'] + ' ' + $record['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $record -CrossReferenced $false)) }
+        $heldAt = $record
+        if ($null -ne $record['HeldAt']) { $heldAt = $record['HeldAt'] }
+        foreach ($place in $heldAt) {
+            if ($places.Add([string]$place['Line'] + ' ' + $place['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $place -CrossReferenced $false)) }
+        }
     }
     foreach ($reference in $Row['CrossReferences']) {
-        $record = $reference['Record']
-        if ($places.Add([string]$record['Line'] + ' ' + $record['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $record -CrossReferenced $true)) }
+        $heldAt = $reference['Record']
+        if ($null -ne $heldAt['HeldAt']) { $heldAt = $heldAt['HeldAt'] }
+        foreach ($place in $heldAt) {
+            if ($places.Add([string]$place['Line'] + ' ' + $place['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $place -CrossReferenced $true)) }
+        }
     }
     $exact['Records'] = $locators
     return $exact

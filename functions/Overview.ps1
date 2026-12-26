@@ -817,7 +817,8 @@ function Get-AccountsLine {
 }
 
 function Get-EventLogSpan {
-    # The reach of each event log that gave a row: @{ Path; First; Last;
+    # The reach of each event log that gave a row, or holds a copy of a record
+    # of one (HeldAt): @{ Path; First; Last;
     # Records }, by what EvtxECmd's console says of every record it read, of an
     # event this release reads or not and whatever the date window: a log that
     # starts inside the window shows nothing of the time before. Recovered
@@ -827,7 +828,12 @@ function Get-EventLogSpan {
     # that is not known. In the order of -EventLogOutputs ($Run's). Pure.
     param($EventLogOutputs, $FileOutcomes, $Rows)
     $gaveRow = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
-    foreach ($row in $Rows) { foreach ($record in $row['Records']) { $null = $gaveRow.Add($record['File']['InputPath']) } }
+    foreach ($row in $Rows) {
+        foreach ($record in $row['Records']) {
+            $null = $gaveRow.Add($record['File']['InputPath'])
+            if ($null -ne $record['HeldAt']) { foreach ($place in $record['HeldAt']) { $null = $gaveRow.Add($place['File']['InputPath']) } }
+        }
+    }
     foreach ($outcome in $FileOutcomes) { if ($outcome['Status'] -ceq 'FAIL') { $null = $gaveRow.Remove($outcome['File']['InputPath']) } }
     return ,[object[]]@(foreach ($output in $EventLogOutputs) {
             foreach ($fileOutput in $output['FileOutputs']) {

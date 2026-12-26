@@ -1213,6 +1213,27 @@ function Format-NumberRun {
     return $runs -join ', '
 }
 
+function Get-OneLogPath {
+    # Which files are one event log read more than once: those that hold a
+    # record of -Records in common (HeldAt). A Dictionary, each such file's
+    # path in the input to one path for them all; no other file is in it. Pure.
+    param($Records)
+    $oneOf = [System.Collections.Generic.Dictionary[string, string]]::new([System.StringComparer]::Ordinal)
+    foreach ($record in $Records) {
+        if ($null -eq $record['HeldAt']) { continue }
+        $one = $record['File']['InputPath']
+        if ($oneOf.ContainsKey($one)) { $one = $oneOf[$one] }
+        foreach ($place in $record['HeldAt']) {
+            $path = $place['File']['InputPath']
+            $joined = @($path)
+            # All that were one with this file are one with the others now.
+            if ($oneOf.ContainsKey($path)) { $joined = @(foreach ($known in $oneOf.Keys) { if ([string]::Equals($oneOf[$known], $oneOf[$path], [StringComparison]::Ordinal)) { $known } }) }
+            foreach ($known in $joined) { $oneOf[$known] = $one }
+        }
+    }
+    return ,$oneOf
+}
+
 function Join-RecordPart {
     # Makes one record of each event written in parts ($RecordParts), before
     # anything reads the records' values: the lowest-numbered part there
@@ -1221,13 +1242,15 @@ function Join-RecordPart {
     # one record has it, and each part's own stays in the tool's output, at
     # its OutputFile and Line. The other parts keep neither that field nor,
     # like the first, their number, and fall against the date window as the
-    # first does. The parts of one event are of one file and one process
-    # (Header/ProcessId), so a log and its copy are two events. Of a number
-    # met twice the first record gives the text. A record without the
-    # fields, or whose event has no total over 1, is left as it is. Returns a
-    # Dictionary[int, object], the first part's Id to @{ Others; Caveat }:
-    # the other parts' records, object[], for Add-RecordPart, and '' where
-    # each part is there once.
+    # first does. The parts of one event are of one log and one process
+    # (Header/ProcessId): one file, or files that hold a record of the kind
+    # in common (Get-OneLogPath), so that an event is whole whose parts lie
+    # in two partly overlapping copies of a log. Of a number met twice the
+    # first record gives the text. A record without the fields, or whose
+    # event has no total over 1, is left as it is. Returns a Dictionary[int,
+    # object], the first part's Id to @{ Others; Caveat }: the other parts'
+    # records, object[], for Add-RecordPart, and '' where each part is there
+    # once.
     param($RecordsByKind, [object[]]$RecordParts)
     $joined = [System.Collections.Generic.Dictionary[int, object]]::new()
     $laterParts = [System.Collections.Generic.HashSet[int]]::new()
@@ -1236,6 +1259,7 @@ function Join-RecordPart {
         if (-not $RecordsByKind.ContainsKey($row['RecordKind'])) { continue }
         # Each event's parts: their numbers, ascending, to their records.
         $partsOf = [System.Collections.Generic.Dictionary[string, object]]::new()
+        $oneLog = Get-OneLogPath -Records $RecordsByKind[$row['RecordKind']]
         foreach ($record in $RecordsByKind[$row['RecordKind']]) {
             $fields = $record['Fields']
             $values = @(foreach ($name in @($row['WholeBy'], $row['Number'], $row['Total'], $row['Joined'])) {
@@ -1245,7 +1269,9 @@ function Join-RecordPart {
             if ($values[1] -cnotmatch '^[0-9]{1,9}\z' -or $values[2] -cnotmatch '^[0-9]{1,9}\z') { continue }
             $process = ''
             if ($fields.ContainsKey('Header/ProcessId')) { $process = $fields['Header/ProcessId'] }
-            $key = @($record['File']['InputPath'], $process, $values[0]) -join "`n"
+            $log = $record['File']['InputPath']
+            if ($oneLog.ContainsKey($log)) { $log = $oneLog[$log] }
+            $key = @($log, $process, $values[0]) -join "`n"
             if (-not $partsOf.ContainsKey($key)) {
                 $partsOf[$key] = @{
                     ByNumber = [System.Collections.Generic.SortedDictionary[int, System.Collections.Generic.List[object]]]::new()

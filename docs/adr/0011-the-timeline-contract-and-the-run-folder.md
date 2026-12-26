@@ -458,8 +458,10 @@ searching, not reading, so it takes no time on row heights or colour
   event ID, table or key its records come from where the file holds
   more than one (`Security.evtx [4624]`), one entry for each event ID,
   table or key (`System.evtx [13]; System.evtx [6006]`, added
-  2026-12-21). Where each record sits in the kept tool output is given
-  in the JSON Lines form, never in the CSV.
+  2026-12-21). An event record that several files hold (ADR 0012) names
+  each of them, the one it was kept from first; two shown by the same
+  name are one entry (added 2026-12-26). Where each record sits in the
+  kept tool output is given in the JSON Lines form, never in the CSV.
 - **Formats.** CSV in UTF-8 without a byte order mark, CRLF, every cell
   quoted, the header too. Criticality's values start with one digit and
   a space, so that an ascending text sort puts "not stated" after the
@@ -578,9 +580,11 @@ searching, not reading, so it takes no time on row heights or colour
     number, `value` being the cell's text (added 2026-12-23); one of
     `Records` has `file` and `line`, and
     `cross-referenced`, true, where the row only takes values from that
-    record, the row's own records first and each place once. A row that
-    left indicators untested for a field (ADR 0008) has one key more,
-    `Indicators not tested`: for each such field `record` (the kind of
+    record, the row's own records first and each place once, every
+    place of an event record that several files hold among them (added
+    2026-12-26). A row that left indicators untested for a field (ADR
+    0008) has one key more, `Indicators not tested`: for each such
+    field `record` (the kind of
     record), `field`, `count` and `set`, the set's name in the overview.
     A row of several refused logons has `Attempts`, with `count`,
     `first` and `last`, and its `Records` give every attempt's place; a
