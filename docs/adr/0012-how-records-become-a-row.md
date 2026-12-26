@@ -127,7 +127,15 @@ repeat on most rows and give the analyst nothing to act on.
   and the run counts them. A time of unknown zone is ordered
   against, and measured from, no time but one of the same field: so a run
   in a Prefetch file, a value of BAM's or a launch asked for in the shell
-  whose time is not held in UTC on the host's release joins nothing (example added 2026-12-24). A
+  whose time is not held in UTC on the host's release joins nothing but
+  such a one (example added 2026-12-24; amended 2026-12-26: it read
+  "joins nothing"). Where a join measures one field of a record that is no
+  event's from the same field of another, as a shortcut's launch from
+  that of what it opened, the distance is that of the times as written,
+  whatever their zone and also where the clock was set back over them:
+  both were read off one clock. It is wrong only where the clock was
+  changed between the two, which the times cannot show (added
+  2026-12-26). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's

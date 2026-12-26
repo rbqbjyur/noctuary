@@ -169,12 +169,24 @@ function Get-NothingValue {
     return ,$values
 }
 
+function Test-RuleOfOneField {
+    # Whether both times of a rule are one field of a record that is no event's,
+    # read off one clock, so that the distance is taken as written, whatever
+    # their zone and also where the clock was set back over them (ADR 0012,
+    # 'Order and distance'). Not TimeCreated: record numbers and boots say more
+    # of an event's. Pure.
+    param([hashtable]$Rule)
+    return $Rule['LeftTime'] -ceq $Rule['RightTime'] -and $Rule['LeftTime'] -cne 'TimeCreated'
+}
+
 function Get-PairingPlace {
     # The places of one time of each of -Records: object[] of long[], $null
     # for a time with no place, which nothing is ordered against.
-    # -WrittenWithoutBoot: of a record in no boot span, its own time as it was
-    # written, in place of the places it can have. Pure.
-    param([System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$HostClock, [switch]$WrittenWithoutBoot)
+    # -AsWritten: of a record's own time, the time as it was written, in place
+    # of the places it can have, also where it has none; another field as
+    # without it. -WrittenWithoutBoot: the same as -AsWritten, of a record in no
+    # boot span alone, and only where it has a place. Pure.
+    param([System.Collections.Generic.List[object]]$Records, [string]$Field, [hashtable]$HostClock, [switch]$WrittenWithoutBoot, [switch]$AsWritten)
     $placesOfEach = [object[]]::new($Records.Count)
     $several = $HostClock['Several']
     for ($i = 0; $i -lt $Records.Count; $i++) {
@@ -183,6 +195,8 @@ function Get-PairingPlace {
             $places = Get-RecordPlace -Record $record -RecordKind $record['Kinds'][0] -Field $Field -HostClock $HostClock
             if ($null -ne $places) { $places = [long[]]$places }
             if ($null -ne $places -and $places.Count -gt 0) { $placesOfEach[$i] = $places }
+        } elseif ($AsWritten -and $null -ne $record['Time']) {
+            $placesOfEach[$i] = [long[]]@($record['Time'].Ticks)
         } elseif ($WrittenWithoutBoot -and $record['BootSpan'] -eq -1 -and $record['OrderTicks'] -ge 0) {
             $placesOfEach[$i] = [long[]]@($record['Time'].Ticks)
         } elseif ($several.ContainsKey($record['Id'])) {
@@ -264,7 +278,8 @@ function Find-PairedRecord {
     # -LogFirstTimes: Get-LogFirstTime's, for LeftLogReachesBack.
     # -UnknownBootSeconds: a rule that compares logon IDs in one boot also ties
     # two records of one file, in no boot span either, whose times as written
-    # are no further apart than that; below 0, none. Pure.
+    # are no further apart than that; below 0, none. A rule of one field
+    # (Test-RuleOfOneField) measures its times as written. Pure.
     #
     # Candidates are looked up by compared value (Get-PairingKey), then by
     # place, and taken outwards from the seed's: never every one for each seed.
@@ -291,6 +306,7 @@ function Find-PairedRecord {
     $comparesPaths = $Rule['Compare'] -ceq 'program path'
     $window = [long]$Rule['WindowSeconds'] * 10000000 # below 0: no limit
     $tiesWithoutBoot = $UnknownBootSeconds -ge 0 -and $Rule['SameBoot'] -and $Rule['Identifier'] -ceq 'logon ID'
+    $ofOneField = Test-RuleOfOneField -Rule $Rule
     $windowWithoutBoot = [long]$UnknownBootSeconds * 10000000
     if ($window -ge 0 -and $window -lt $windowWithoutBoot) { $windowWithoutBoot = $window }
     $splits = [long[]]@()
@@ -303,9 +319,9 @@ function Find-PairedRecord {
     $nothingValues = Get-NothingValue -Identifier $Rule['Identifier'] -IdentifierValues $IdentifierValues
 
     $seedKeys = Get-PairingKey -Records $Seeds -Field $seedField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder -WithoutBoot:$tiesWithoutBoot
-    $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock -WrittenWithoutBoot:$tiesWithoutBoot
+    $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock -WrittenWithoutBoot:$tiesWithoutBoot -AsWritten:$ofOneField
     $candidateKeys = Get-PairingKey -Records $Candidates -Field $candidateField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder -WithoutBoot:$tiesWithoutBoot
-    $candidatePlaces = Get-PairingPlace -Records $Candidates -Field $Rule[$candidateSide + 'Time'] -HostClock $HostClock -WrittenWithoutBoot:$tiesWithoutBoot
+    $candidatePlaces = Get-PairingPlace -Records $Candidates -Field $Rule[$candidateSide + 'Time'] -HostClock $HostClock -WrittenWithoutBoot:$tiesWithoutBoot -AsWritten:$ofOneField
     # The left record's field that the right one's time must be before.
     $limits = $null
     if ($Rule['BeforeLeftField'] -cne '') {
@@ -630,8 +646,8 @@ function Find-JoinClaim {
                 if (-not $membersAsk) { $member = $record; $record = $askers[$i] }
                 if ($Joining['OccurrenceOf'].ContainsKey($record['Id']) -or $Joining['LeftApart'].Contains($record['Id'])) { continue }
                 $occurrence = $Joining['OccurrenceOf'][$member['Id']]
-                # A tie in no boot is by the times as written, so its distance is known.
-                $open = $clockWasSet -and -not ($rule['SameBoot'] -and $record['BootSpan'] -eq -1) -and
+                # A tie in no boot, or of one field, is by the times as written, so its distance is known.
+                $open = $clockWasSet -and -not (Test-RuleOfOneField -Rule $rule) -and -not ($rule['SameBoot'] -and $record['BootSpan'] -eq -1) -and
                     ((Test-SeveralPlace -Record $member -Field $rule[$memberSide + 'Time'] -HostClock $Joining['HostClock']) -or
                         (Test-SeveralPlace -Record $record -Field $rule[$otherSide + 'Time'] -HostClock $Joining['HostClock']))
                 $claims.Add(@{

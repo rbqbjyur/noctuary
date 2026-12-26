@@ -7,6 +7,18 @@ uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
 
+## Unreleased
+
+### Changed
+- A known issue of 2.1.0 is withdrawn: that a process start only the Security log
+  shows can stand some 10 s late after a restart. The late record is Sysmon's, and
+  2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
+  the 2.1.0 entry below; it was true of 2.0.0.
+
+### Fixed
+- A launch through a shortcut and the launch of what it opened are one row also
+  where the host's clock was set back over them or their time is of unknown zone.
+
 ## 2.1.0 - 2026-12-26
 
 Program execution joins the timeline: Prefetch, BAM, UserAssist and RecentApps,
