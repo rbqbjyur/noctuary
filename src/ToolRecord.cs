@@ -19,5 +19,8 @@ namespace HELPER_NAMESPACE {
         public DateTime? TimeUtc;      // the same as a time; null where none was written, or not in the form tested
         public string WindowPlacement; // "Inside" or "Outside" the date window by that time, "NoTime" where it has none; null with no date window,
                                        // and for PECmd's
+        // By Join-RepeatedEventRecord, of an event record alone; null for any other:
+        public object[] HeldAt;        // every place it is held at (New-HeldPlace), its own first, where several files hold the same record
+        public object[] AlikeIn;       // the other files that hold a record like it but not the same (Get-AlikeFile)
     }
 }

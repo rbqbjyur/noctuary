@@ -19,10 +19,7 @@ $NoObjects = [object[]]@()
 function New-KeptRecord {
     # One record as stage 2 keeps it, an event or any other, made once from the
     # reader's (New-ToolRecord), which is then let go. All by
-    # 2-row-values/reading bar the last three. An event record that several
-    # files hold has one key more, HeldAt, and one like a record of another
-    # file but not the same AlikeIn (Join-RepeatedEventRecord), so that no
-    # other record pays for them.
+    # 2-row-values/reading bar the last three.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes an object in memory; changes nothing outside it.')]
     param(
@@ -1324,10 +1321,10 @@ function Join-RepeatedEventRecord {
     # EventRecordID, the copy Select-KeptCopy gives stays, and each other that
     # is of another file and the same in every other value of the event
     # (Test-SameEventRecord) is left out: its place is $null, and it is counted
-    # in $Run.RepeatedEventRecords. The one that stays then has the key HeldAt,
+    # in $Run.RepeatedEventRecords. The one that stays then has HeldAt set,
     # every place it is held at (New-HeldPlace), an object[], its own first.
     # What is left of them is gone through the same way; of several that stay
-    # each has the key AlikeIn, the other files that hold one (Get-AlikeFile).
+    # each has AlikeIn set, the other files that hold one (Get-AlikeFile).
     # A record with no time is compared with none.
     param([hashtable]$Run)
     $records = $Run.EventRecords
