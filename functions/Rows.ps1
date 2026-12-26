@@ -5,12 +5,14 @@
 
 # Stage 2 turns the event records the reader hands on into the timeline's
 # rows: event records, then occurrences (one action's records), then rows.
-# The forms every step shares are made here and nowhere else, each with every
-# key from the start. Each comment gives a field's type, the piece that
-# writes it and its empty form; a step writes its own fields alone.
+# The forms every step shares are the classes src\KeptRecord.cs,
+# src\Occurrence.cs, src\Row.cs and src\RowMatch.cs, made here and nowhere else;
+# each class gives its fields, their types and the piece that writes each. A
+# step writes its own fields alone. In PowerShell each reads and is written as
+# a hashtable is (src\FieldsByName.cs).
 
-# Every empty list of a record or a row is one of these two objects. A step
-# replaces a list, never changes one in place.
+# Every empty list a step gives a record or a row is one of these two objects.
+# A step replaces a list, never changes one in place.
 $NoStrings = [string[]]@()
 $NoObjects = [object[]]@()
 
@@ -19,7 +21,7 @@ function New-KeptRecord {
     # reader's (New-ToolRecord), which is then let go. All by
     # 2-row-values/reading bar the last three.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
     param(
         [int]$Id, [string[]]$Kinds, [System.Collections.Generic.Dictionary[string, object]]$Fields,
         $Time = $null, [string]$TimeText = '', [string]$TimeField = 'TimeCreated', [string]$TimeLabel = 'EvtxECmd TimeCreated',
@@ -31,144 +33,67 @@ function New-KeptRecord {
     # A loose file is taken to be the examined host's own.
     $installation = 'current'
     if ($null -ne $File -and $File['Installation'] -ceq 'previous') { $installation = 'previous' }
-    return @{
-        Id           = $Id           # int: its place in $Run.Records, from 0
-        Kinds        = $Kinds        # string[]: every kind it is ($RecordKinds), an event's own first; never empty
-        # Dictionary[string, object], ordinal: a field's name as the event
-        # writes it to its text, a string, or a string[] in document order
-        # where the event repeats the name; nothing trimmed, cased or
-        # converted. No key: the record left the field out. '': written with
-        # no text, or null. The names (ConvertFrom-EventPayload):
-        #   TargetUserName          a named Data item of EventData; its own Name attribute gives no field
-        #   Data                    the unnamed Data list, one text as the tool joins it
-        #   Binary                  EventData's Binary, its hexadecimal text as written
-        #   EventXML/User           nested user data, the path below the user data's root;
-        #   EventXML/@Name          an attribute, after @
-        #   ProcessingErrorData/... what stands in place of the event's own data where it could not be rendered
-        #   Header/ProcessId, Header/UserId   two values of the record's header;
-        #   Header/Level, Header/Keywords, Header/Computer   more, on the kinds $HeaderFields names
-        # A payload '', and one whose EventData is '', have no field.
-        # A value is compared by its characters, with .Length and
-        # [string]::Equals: -ceq, -cne, -ccontains and -cin follow the culture,
-        # which passes over a NUL, a soft hyphen and others.
-        # Of a Prefetch run: Get-PrefetchRun. Of a BAM value: Get-BamValue. Of a launch: Add-LaunchRecord.
-        Fields       = $Fields
-        Time         = $Time         # DateTime (Utc) or $null: the record's own time, of an event TimeCreated, when it was written
-        TimeText     = $TimeText     # string: the same as the tool wrote it, '' where it wrote none
-        TimeField    = $TimeField    # string: what the tables call that time
-        TimeLabel    = $TimeLabel    # string: and its time label: the tool and the tool's name for it
-        EventId      = $EventId      # int: -1 for a record that is no event
-        RecordNumber = $RecordNumber # long: -1 where the tool gave none, and for a record that is no event
-        File         = $File         # hashtable: the file it is from, its record in $Run.FilesToRead, never a copy
-        SourceKey    = $SourceKey    # string: of a registry value, the key Source names after the file; '' for any other record
-        Installation = $installation # string: 'current' or 'previous' (Windows.old), its file's; joins go by time, bar what an upgrade ends (Invoke-HostClock)
-        OutputFile   = $OutputFile   # string: its place in the kept tool output, the file
-        Line         = $Line         # long: and the line, from 1
-        Recovered    = $Recovered    # string: the tool's word for how it was recovered, '' for any other record
-        Caveat       = $Caveat       # string: what the record by itself leaves unsettled, for its row; '' for nothing
-        Unasked      = $Unasked      # bool: a launch that nobody need have asked for (Test-UnaskedLaunch): whose it was is not determined
-        Placement    = $Placement    # string: '' with no date window, else Inside, KeptOnMargin, Outside or NoTime,
-                                     # by the time of a row made from it alone (Get-RecordPlacement)
-        # By 2-joins/engine:
-        PartOf       = -1            # int: of a further part of an event written in parts ($RecordParts), its first part's Id
-        # By 2-joins/clock:
-        OrderTicks   = [long]-1      # long: its own time's place on the host's clock; of several, the smallest; -1 with no time
-        BootSpan     = -1            # int: the span in which a logon ID names one logon session, -1 where not established
-    }
+    $record = $CompiledHelperTypes['KeptRecord']::new()
+    $record['Id'] = $Id
+    $record['Kinds'] = $Kinds
+    $record['Fields'] = $Fields
+    $record['Time'] = $Time
+    $record['TimeText'] = $TimeText
+    $record['TimeField'] = $TimeField
+    $record['TimeLabel'] = $TimeLabel
+    $record['EventId'] = $EventId
+    $record['RecordNumber'] = $RecordNumber
+    $record['File'] = $File
+    $record['SourceKey'] = $SourceKey
+    $record['Installation'] = $installation
+    $record['OutputFile'] = $OutputFile
+    $record['Line'] = $Line
+    $record['Recovered'] = $Recovered
+    $record['Caveat'] = $Caveat
+    $record['Unasked'] = $Unasked
+    $record['Placement'] = $Placement
+    return $record
 }
 
 function New-Occurrence {
     # One action found: its records, before it is a row. By 2-joins/engine.
+    # The three given are never empty.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([string]$Action, [object[]]$Records, [object[]]$Traces)
-    return @{
-        Action     = $Action     # string: the kind of action ($ActionKinds)
-        Records    = $Records    # object[]: its event records, foundational first, the seed first of them; never empty
-        Traces     = $Traces     # object[]: for each of Records the row of $ActionTraces it was taken by
-        Shown      = $false      # bool: whether it holds a foundational record; one that does not makes no row
-        OrderTicks = [long]-1    # long: the smallest OrderTicks of its records; of one written later its place
-                                 # just before that later action, -1 where unplaced
-        WrittenLater = $false    # bool: whether it was written at a later action ($WrittenAt), so that OrderTicks is that place
-        JoinRules  = $NoStrings  # string[]: the names of the rules that tied it, each once
-        Caveats    = $NoStrings  # string[]: what its ties leave unsettled, for its row
-    }
+    $occurrence = $CompiledHelperTypes['Occurrence']::new()
+    $occurrence['Action'] = $Action
+    $occurrence['Records'] = $Records
+    $occurrence['Traces'] = $Traces
+    return $occurrence
 }
 
 function New-Row {
-    # One row of the timeline. The three given are never empty. Two kinds of
-    # row have one key more, never both: one of several attempts Attempts
-    # (Join-AttemptRun), and of a logon that got in directly after refused
-    # ones RefusedBefore (Add-RefusedBefore). So a run of 180,000 rows does not
-    # pay for them: a hashtable of more than 26 keys takes twice the memory
-    # (measured in PowerShell 7).
+    # One row of the timeline. The three given are never empty.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([string[]]$Actions, [object[]]$Records, [object[]]$Traces)
-    return @{
-        # By 2-joins/rows:
-        Actions          = $Actions     # string[]: its kinds of action, none with a narrower one here, by Place; the first names the row
-        Records          = $Records     # object[]: its event records, foundational first, the seed first of them
-        Traces           = $Traces      # object[]: for each of Records its row of $ActionTraces, the first of Actions' that has one
-        JoinRules        = $NoStrings   # string[]: the names of the rules that tied it, each once
-        Time             = $null        # DateTime or $null: the row's time; of kind Utc where TimeKnownUtc, else Unspecified
-        TimeKnownUtc     = $false       # bool
-        TimeLabel        = ''           # string: 'EvtxECmd TimeCreated', 'EvtxECmd Payload StartTime'; never '' once written
-        TimeNote         = ''           # string: why Time is $null, else ''
-        OtherTimes       = $NoObjects   # object[] of @{ Time; KnownUtc; Label }: the records' other times, for Details
-        OrderTicks       = [long]-1     # long: Time's place on the host's clock; of an action written later that action's; -1 for none
-        Placement        = ''           # string: '' with no date window, else Inside or KeptOnMargin
-        # By 2-cross-references:
-        CrossReferences  = $NoObjects   # object[] of @{ Record; RecordKind; Via; Brings }: the records of other actions it
-                                        # takes values from; Via string, Brings string[]; of one that brings its time, a process's
-                                        # exit or start among them, Label string and Time (Get-RecordTime's form) too
-        TaskChangeNotTold = $false      # bool: a change of the row's task may have come before it, which was the last not told; read
-                                        # of a task's run alone
-        # By 2-host:
-        ExaminedSide     = ''           # string: 'source' or 'destination'; '' where the action does not cross hosts
-        OtherSide        = ''           # string: the other host as Host gives it, '?' where not named, '' where ExaminedSide is ''
-        # By 2-logon-sessions/accounts, then, where it left AttributionBasis '', by 2-active-windows/attribution:
-        Accounts         = $NoStrings   # string[]: the accounts the action is put down to
-        AttributionBasis = ''           # string: 'definitive', 'active window' or 'not determined'; never '' when written
-        AttributionNote  = ''           # string: the reason of 'not determined', without its brackets, else ''
-        ActiveWindows    = $NoStrings   # string[]: the active windows' names, W1 on
-        # By 3-indicators/match and 2-correlator, then put in order by 3-indicators/case-and-order:
-        Matches          = $NoObjects   # object[] (New-Match), the strongest first
-        # By 3-indicators/match:
-        Untested         = $NoObjects   # object[] of @{ RecordKind; Field; Count; Set }: the fields for which, most often left out,
-                                        # indicators were not tested, how many, and their set in $Run.UntestedSets, 'U1' on
-        # By 3-techniques:
-        Techniques       = $NoStrings   # string[]: the cell's parts, 'T1021.001 Remote Services: Remote Desktop Protocol'
-        Tactics          = $NoStrings   # string[]: the cell's parts, 'TA0008 Lateral Movement'
-        # By 3-criticality:
-        Criticality      = '6 not stated' # string: one of $CriticalityLevels
-        # By 3-noise:
-        DroppedBy        = ''           # string: the noise rule that sends it to the noise file, else ''
-        # By every step, through Add-RowCaveat alone:
-        Caveats          = $NoStrings   # string[]
-    }
+    $row = $CompiledHelperTypes['Row']::new()
+    $row['Actions'] = $Actions
+    $row['Records'] = $Records
+    $row['Traces'] = $Traces
+    return $row
 }
 
 function New-Match {
     # What a row says of one indicator, case indicator or condition over
-    # several actions that it met. One object a run for each, shared by every
-    # row that has it, so never changed after: the first of a row's matches is
-    # replaced by a copy with its Addition.
+    # several actions that it met.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([string]$Name, [string]$Indicator, [string]$Behaviour, [string]$Criticality, [string[]]$Techniques = @(), [bool]$OfLaunch = $false)
-    return @{
-        Name        = $Name        # string: what the cell shows: an indicator's title, 'case indicator: <value>', a condition's name
-        Indicator   = $Indicator   # string: its key in $Indicators, since a title can stand on several; '' for the other two
-        Behaviour   = $Behaviour   # string: what the knowledge base says it is a sign of, '' where it states nothing; a condition's
-                                   # own name; '' for a case indicator
-        Addition    = ''           # string: what it adds to the row's Descriptor, by 3-indicators/case-and-order: on a row's first
-                                   # match alone
-        Criticality = $Criticality # string: one of $CriticalityLevels
-        Techniques  = $Techniques  # string[]: a condition's own, by ID; @() for an indicator, whose ties are found by Indicator
-        OfLaunch    = $OfLaunch    # bool: a sign of a start met by the path of a launch asked for, which may never have started:
-                                   # its Name and Addition say so, and it shows no technique
-    }
+    $match = $CompiledHelperTypes['RowMatch']::new()
+    $match['Name'] = $Name
+    $match['Indicator'] = $Indicator
+    $match['Behaviour'] = $Behaviour
+    $match['Criticality'] = $Criticality
+    $match['Techniques'] = $Techniques
+    $match['OfLaunch'] = $OfLaunch
+    return $match
 }
 
 function New-EmptyHostClock {
@@ -834,7 +759,7 @@ function Add-PayloadNode {
 
 function ConvertFrom-EventPayload {
     # An event's own fields by name, from the JSON of the Payload the tool
-    # writes: the names are in New-KeptRecord's comment on Fields. A name met
+    # writes: the names are in src\KeptRecord.cs, at Fields. A name met
     # more than once keeps every text, in document order; nothing is trimmed,
     # cased or converted. -Serializer: New-PayloadSerializer's. Pure.
     # Forms of EvtxECmd 2026.10.2 and 2026.11.0, carried to 2026.12.0.
