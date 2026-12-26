@@ -1816,10 +1816,10 @@ $OtherRecordKinds = @(
 
 # $RecordKindTests: the tests a narrower kind of record adds, or one that is
 # no event's rests on, all of a kind's holding together. A field the record
-# left out fails every test. Values is empty for the four address tests, names
-# another field of the same record for equals-field, and holds what the others
-# compare with: exactly, or where AnyCase is $true with a capital and its small
-# letter alike.
+# left out meets not-exists and fails every other test. Values is empty for
+# that one and the four address tests, names another field of the same record
+# for equals-field, and holds what the others compare with: exactly, or where
+# AnyCase is $true with a capital and its small letter alike.
 $RecordKindTests = @(
     @{ RecordKind = 'Kernel-Boot 27 where BootType is 1'; Field = 'BootType'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Kernel-Boot 27 where BootType is 2'; Field = 'BootType'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2161,9 +2161,10 @@ $IdentifierValues = @(
 # $ActionTraces: which kind of record shows which kind of action. Part:
 # 'foundational' shows it alone, 'complementary' only adds to it. Side: the
 # examined host's in the action; 'domain controller or local', the first where
-# the host is one. TimeField: the field that dates the action
-# by this record; '' where the record gives it no time (one written at a
-# later action, $WrittenAt). SeedPlace: the order in which kinds of record
+# the host is one; 'no domain controller', local, the row used only where the
+# host's release or role tells that it is none. TimeField: the field that dates
+# the action by this record; '' where the record gives it no time (one written
+# at a later action, $WrittenAt). SeedPlace: the order in which kinds of record
 # start an occurrence, from 1. OwnTimePlace: the order in which their fields
 # date the row, from 1; 0 where the knowledge base ranks none. Releases: those
 # it is held on, @() for every one.

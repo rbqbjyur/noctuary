@@ -508,7 +508,7 @@ function Test-TableReference {
     $rowNumber = 0
     foreach ($row in $Tables['RecordKindTests']) {
         $rowNumber++
-        if (($row['Test'] -clike 'is-*') -ne ($row['Values'].Count -eq 0)) {
+        if (($row['Test'] -clike 'is-*' -or $row['Test'] -ceq 'not-exists') -ne ($row['Values'].Count -eq 0)) {
             $problems.Add(('table RecordKindTests row {0} field Values: ''{1}'' has the wrong number of values' -f $rowNumber, $row['Test']))
         }
         if ($row['Test'] -cin 'equals-field', 'not-equals-field' -and $row['Values'].Count -gt 1) {
@@ -1014,14 +1014,15 @@ function ConvertTo-IpAddress {
 
 function Test-FieldCondition {
     # Whether a record's field meets one test of $RecordKindTests. A field the
-    # record left out fails every test; a repeated field's every text has to
-    # meet it. Texts compare by their characters: exactly, or with -AnyCase a
-    # capital and its small letter alike. equals-field and not-equals-field
-    # compare with the text of another field of the record, the one -Values
-    # names, and both fail where the record left that out or has it more than
-    # once. Pure.
+    # record left out meets not-exists and fails every other test; a repeated
+    # field's every text has to meet it. Texts compare by their characters:
+    # exactly, or with -AnyCase a capital and its small letter alike.
+    # equals-field and not-equals-field compare with the text of another field
+    # of the record, the one -Values names, and both fail where the record left
+    # that out or has it more than once. Pure.
     param($Fields, [string]$Field, [string]$Test, [string[]]$Values, [bool]$AnyCase)
     $comparison = if ($AnyCase) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
+    if ($Test -ceq 'not-exists') { return -not $Fields.ContainsKey($Field) }
     if (-not $Fields.ContainsKey($Field)) { return $false }
     $comparedWith = $Values
     if ($Test -cin 'equals-field', 'not-equals-field') {
@@ -1074,7 +1075,11 @@ function Get-RecordKind {
             # No function call for a field left out, nor for the usual tests of
             # one text: a record of an event with many kinds has many.
             $text = $null
-            if (-not $Fields.TryGetValue($test['Field'], [ref]$text)) { $holds = $false; break }
+            if (-not $Fields.TryGetValue($test['Field'], [ref]$text)) {
+                if ($test['Test'] -ceq 'not-exists') { continue }
+                $holds = $false
+                break
+            }
             if ($text -is [string] -and $null -ne $test['ValueSet']) {
                 if ($test['ValueSet'].Contains($text) -eq ($test['Test'] -ceq 'not-in')) { $holds = $false; break }
                 continue
@@ -1142,11 +1147,15 @@ function Get-UtcField {
 }
 
 function Get-HeldTrace {
-    # The rows of $ActionTraces that stand on the host's release: those held
-    # on every release (no Releases), and those held on the host's. Pure.
-    param([object[]]$Traces, [string]$Release, [string[]]$ReadableReleases)
+    # The rows of $ActionTraces that stand on the host: those held on every
+    # release (no Releases), and those held on the host's; those of a host that
+    # is no domain controller only where its release or its role tells that it
+    # is none. -HostRoles: every role it may have. Pure.
+    param([object[]]$Traces, [string]$Release, [string[]]$ReadableReleases, [string[]]$HostRoles = @())
+    $isNoController = (Test-ClientRelease -Release $Release) -or ($HostRoles.Count -gt 0 -and $HostRoles -cnotcontains 'domain controller')
     $held = New-Object 'System.Collections.Generic.List[object]'
     foreach ($trace in $Traces) {
+        if ($trace['Side'] -ceq 'no domain controller' -and -not $isNoController) { continue }
         if ($trace['Releases'].Count -eq 0 -or
             (Test-HeldOnRelease -Releases $trace['Releases'] -Release $Release -ReadableReleases $ReadableReleases)) {
             $held.Add($trace)
@@ -1480,7 +1489,7 @@ function Invoke-RecordKind {
     param([hashtable]$Run)
     $release = $Run.HostFacts['Release']
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
-    $Run.HeldTraces = Get-HeldTrace -Traces $ActionTraces -Release $release -ReadableReleases $ReadableReleases
+    $Run.HeldTraces = Get-HeldTrace -Traces $ActionTraces -Release $release -ReadableReleases $ReadableReleases -HostRoles $Run.HostFacts['Roles']
     $tracesByKind = Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind'
     $kindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $Run.HostFacts['SystemRoot'])
     # A record of Windows.old is given its kinds by its own installation's folder.
@@ -1544,11 +1553,15 @@ function Invoke-RecordKind {
         $ofRecord = $kindIndex
         if ($null -ne $previousKindIndex -and $read['File']['Installation'] -ceq 'previous') { $ofRecord = $previousKindIndex }
         $record = New-KeptRecord -Id $records.Count -Fields $fields -EventId $eventId -RecordNumber $recordNumber `
-            -Kinds (Get-RecordKind -Provider $provider -EventId $eventId -Fields $fields -KindIndex $ofRecord) `
             -Time $read['TimeUtc'] -TimeText $read['TimeText'] -File $read['File'] -OutputFile $read['OutputFile'] `
             -Line $read['Line'] -Recovered $values['Recovered']
         if ($null -ne $read['HeldAt']) { $record['HeldAt'] = $read['HeldAt'] }
         if ($null -ne $read['AlikeIn']) { $record['AlikeIn'] = $read['AlikeIn'] }
+        # The values made of others come first: a kind can be told by one.
+        $ownKind = $ofRecord[$provider + '|' + $eventId][0]['Name']
+        if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $fields -Parts $dataParts[$ownKind][0] }
+        if ($clockFields.ContainsKey($ownKind)) { Add-ClockStep -Record $record -ClockField $clockFields[$ownKind][0] }
+        $record['Kinds'] = [string[]](Get-RecordKind -Provider $provider -EventId $eventId -Fields $fields -KindIndex $ofRecord)
         if ($null -ne $Run.DateWindow) {
             $record['Placement'] = Get-RecordPlacement -Record $record -Traces $tracesByKind -UtcFields $Run.UtcFields -DateWindow $Run.DateWindow
         }
@@ -1561,9 +1574,6 @@ function Invoke-RecordKind {
                 if ($values.ContainsKey($row['Value'])) { $fields['Header/' + $row['Value']] = [string]$values[$row['Value']] }
             }
         }
-        $ownKind = $record['Kinds'][0]
-        if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $fields -Parts $dataParts[$ownKind][0] }
-        if ($clockFields.ContainsKey($ownKind)) { Add-ClockStep -Record $record -ClockField $clockFields[$ownKind][0] }
         if (-not $payloadTimes.ContainsKey($ownKind)) { continue }
         foreach ($field in $payloadTimes[$ownKind]) {
             if (-not $fields.ContainsKey($field)) { continue }

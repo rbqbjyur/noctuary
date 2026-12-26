@@ -463,7 +463,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
+            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, not-exists, is-address, is-not-address, is-not-loopback, is-not-multicast'
             Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -497,7 +497,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Action = 'string'; RecordKind = 'string'; Part = 'one of: foundational, complementary'
-            Side = 'one of: local, source, destination, domain controller, domain controller or local, either'
+            Side = 'one of: local, no domain controller, source, destination, domain controller, domain controller or local, either'
             TimeField = 'string'; SeedPlace = 'integer'; OwnTimePlace = 'integer'; Releases = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -4130,7 +4130,7 @@ function New-RunState {
                                     # input's first and last record can be one of them, and bounds an active window
         TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]
         UtcFields     = $null       # '<kind>|<field>' of each time held in UTC on this host's release (Get-UtcField)
-        HeldTraces    = @()         # the rows of $ActionTraces that stand on this host's release (Get-HeldTrace)
+        HeldTraces    = @()         # the rows of $ActionTraces that stand on this host's release and role (Get-HeldTrace)
         LooseSystemLog = $null      # the loose file taken as the host's own System log, its record in FilesToRead (Find-LooseSystemLog)
         LogReach      = $null       # how far each event log's file reaches (Get-EventLogReach), made only where two hold one record or are one log
 
