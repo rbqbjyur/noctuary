@@ -100,7 +100,7 @@ function Get-RowDescriptor {
     # 'from there' where the phrase gives the address, else from what the Host
     # cell gives. Each match's addition goes on the end. An account given by
     # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name before
-    # it, where -NameOfSid holds one.
+    # it, where -NameOfSid holds one. A return code is in hexadecimal.
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # Pure.
     param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null)
@@ -139,6 +139,10 @@ function Get-RowDescriptor {
             # service's name after it.
             if ($field['RecordKind'] -ceq 'Application Error 1000' -and $field['Field'] -ceq 'AppName' -and $value -imatch '\A(svchost\.exe)_(.+)\z') {
                 $value = $Matches[1] + ' (read as service ' + $Matches[2] + ')'
+            }
+            if ($field['Field'] -ceq $ReturnCode['Field'] -and $field['RecordKind'] -ceq $ReturnCode['RecordKind']) {
+                $hexadecimal = ConvertTo-HexadecimalCode -Value $value
+                if ($hexadecimal -cne '') { $value = $hexadecimal }
             }
             if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
             $filled[$number] = @{ Place = $field['FieldPlace']; Replaces = $field['InsteadOfLabel']; Text = $field['Text'].Replace('{}', $value) }
@@ -275,6 +279,11 @@ function Get-RowDetail {
     # A record's one text whose every value has a name (Add-DataPart) is left out.
     # A code whose meaning is held has it before it: "<meaning> (<code>)"; the
     # code of a logon type stands alone where the action's own label says both.
+    # A return code that is not 0 is followed by the same in hexadecimal; a
+    # reference to a message the record does not hold (-MessageReferences,
+    # Get-MessageReferenceTable's), by those words; the logon type of a 4634
+    # by its logon's where that is another (-LogonTypeOfLogoff,
+    # Get-LogonTypeOfLogoff's).
     # A time stands under its time label in the timeline's form, at its rank
     # too; one whose text gives no time, as its text under that label. A value
     # that says nothing (Test-DetailValue) is left out. The tables:
@@ -283,7 +292,7 @@ function Get-RowDetail {
     # $TimeFields and $RecordKindTests by RecordKind, $ActionKinds by Name. An
     # account given by its SID alone has its name before it, as in the
     # Descriptor (-NameOfSid, -LoneSidFields). -OpenValueLabels: the table. Pure.
-    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null, $ValueMeanings = @{}, $ActionKinds = @{}, $NameOfSid = $null, $LoneSidFields = $null, $OpenValueLabels = @())
+    param([hashtable]$Row, $DetailFields, $Pieces, $AttributionFields, $BroaderActions, $FieldRoles, $SpecialValues, $TimeFields, $KindTests = @{}, $FieldLabels = $null, $ValueMeanings = @{}, $ActionKinds = @{}, $NameOfSid = $null, $LoneSidFields = $null, $OpenValueLabels = @(), $MessageReferences = $null, $LogonTypeOfLogoff = $null)
     $details = [System.Collections.Generic.List[object]]::new()
     $said = [System.Collections.Generic.HashSet[string]]::new()
 
@@ -523,20 +532,38 @@ function Get-RowDetail {
         }
     }
 
+    $logonsType = $null
+    if ($null -ne $LogonTypeOfLogoff -and $LogonTypeOfLogoff.Count -gt 0) {
+        foreach ($record in $Row['Records']) { if ($LogonTypeOfLogoff.TryGetValue($record['Id'], [ref]$logonsType)) { break } }
+    }
+
     # Each value's label in noctuary's words. Two fields can have one label:
     # a value both give stands once. A payload time's Field is the field's own
     # name from here on, not its time label.
     foreach ($detail in $details) {
         if ($detail['Field'].StartsWith('EvtxECmd Payload ', [System.StringComparison]::Ordinal)) { $detail['Field'] = $detail['Field'].Substring(17) }
         $meaning = $null
+        $typeInLogon = ''
+        if (-not [string]::IsNullOrEmpty($logonsType) -and $detail['Field'] -ceq 'LogonType' -and $detail['Via'] -ceq '' -and $detail['RecordKind'] -ceq 'Security 4634') {
+            $words = $null
+            $typeInLogon = '; ' + $logonsType + ' in its logon'
+            if ($ValueMeanings.Count -gt 0 -and $ValueMeanings.TryGetValue("Security 4624`nLogonType`n" + $logonsType, [ref]$words)) { $typeInLogon = '; ' + $words + ' (' + $logonsType + ') in its logon' }
+        }
         if ($ValueMeanings.Count -gt 0 -and $ValueMeanings.TryGetValue($detail['RecordKind'] + "`n" + $detail['Field'] + "`n" + $detail['Value'], [ref]$meaning)) {
             if ($detail['Field'] -ceq 'LogonType' -and $ActionKinds.ContainsKey($Row['Actions'][0]) -and
                 $ActionKinds[$Row['Actions'][0]][0]['Label'].Contains('(logon type ' + $detail['Value'] + ')')) { continue }
             $detail['Value'] = $meaning + ' (' + $detail['Value'] + ')'
+        } elseif ($detail['Field'] -ceq $ReturnCode['Field'] -and $detail['RecordKind'] -ceq $ReturnCode['RecordKind']) {
+            $hexadecimal = ConvertTo-HexadecimalCode -Value $detail['Value']
+            if ($hexadecimal -cne '' -and $hexadecimal -cne '0x0') { $detail['Value'] += ' (' + $hexadecimal + ')' }
+        } elseif ($null -ne $MessageReferences -and $detail['Value'].StartsWith('%%', [System.StringComparison]::Ordinal) -and $detail['Value'] -cmatch '\A%%[0-9]+\z' -and
+            $MessageReferences.Contains($detail['RecordKind'] + "`n" + $detail['Field'])) {
+            $detail['Value'] += ' (message not in the record)'
         } elseif ($null -ne $NameOfSid -and $NameOfSid.ContainsKey($detail['Value']) -and $LoneSidFields.Contains($detail['RecordKind'] + "`n" + $detail['Field'])) {
             $detail['Sid'] = $detail['Value']
             $detail['Value'] = $NameOfSid[$detail['Value']] + ' (' + $detail['Value'] + ')'
         }
+        $detail['Value'] += $typeInLogon
     }
     if ($null -eq $FieldLabels -or $FieldLabels.Count -eq 0) { return ,$details }
     # The labels that say what a record leaves open. No event has one.
@@ -647,6 +674,15 @@ function Get-WrittenDetail {
     return ,$all
 }
 
+function ConvertTo-HexadecimalCode {
+    # A decimal number of 32 bits as Windows writes such a code, '0x8007052E';
+    # '' for any other text. Pure.
+    param([string]$Value)
+    $number = [uint32]0
+    if ($Value -cnotmatch '\A[0-9]{1,10}\z' -or -not [uint32]::TryParse($Value, [ref]$number)) { return '' }
+    return '0x' + $number.ToString('X', [cultureinfo]::InvariantCulture)
+}
+
 function Get-FieldLabelTable {
     # $FieldLabels as Get-RowDetail looks a label up: a Dictionary of
     # "<kind of record>`n<field>" to the label, the kind '' for any. Pure.
@@ -663,4 +699,13 @@ function Get-ValueMeaningTable {
     $meaningOf = [System.Collections.Generic.Dictionary[string, string]]::new()
     foreach ($row in $Rows) { $meaningOf[$row['RecordKind'] + "`n" + $row['Field'] + "`n" + $row['Value']] = $row['Meaning'] }
     return ,$meaningOf
+}
+
+function Get-MessageReferenceTable {
+    # $MessageReferences as Get-RowDetail looks a value up: a HashSet of
+    # "<kind of record>`n<field>". Pure.
+    param($Rows)
+    $references = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $Rows) { $null = $references.Add($row['RecordKind'] + "`n" + $row['Field']) }
+    return ,$references
 }

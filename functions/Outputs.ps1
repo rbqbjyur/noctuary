@@ -365,6 +365,7 @@ function Invoke-TimelineOutput {
         FieldRoles = $rolesByKind; SpecialValues = $specialByKind; TimeFields = $timeFieldsByKind
         KindTests = (Group-TableRow -Rows $RecordKindTests -Field 'RecordKind'); FieldLabels = (Get-FieldLabelTable -Rows $FieldLabels)
         ValueMeanings = (Get-ValueMeaningTable -Rows $ValueMeanings); ActionKinds = $kindsByName; OpenValueLabels = $OpenValueLabels
+        MessageReferences = (Get-MessageReferenceTable -Rows $MessageReferences); LogonTypeOfLogoff = (Get-LogonTypeOfLogoff -Sessions $Run.LogonSessions)
     }
     $detailTables += $sidTables
     # The two texts a row was sorted by, kept until it is written, so that

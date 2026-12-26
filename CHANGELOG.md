@@ -44,10 +44,28 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     record can give without `0x`.
 - A PowerShell pipeline that a Windows PowerShell 800 shows is put down to the
   account the record names, not to who was active.
+- The indicators on a process's command line are now tested on the start of a
+  PowerShell engine too (Windows PowerShell 400), whose `HostApplication` is the
+  command line of the process it started in. An encoded command or a download
+  shows there also where process creation was not logged with its command line.
+  `HostApplication` can lack the line's double quotes, so an indicator that rests
+  on one may not match; the overview says so where it matters.
 - A known issue of 2.1.0 is withdrawn: that a process start only the Security log
   shows can stand some 10 s late after a restart. The late record is Sysmon's, and
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
   the 2.1.0 entry below; it was true of 2.0.0.
+- More codes have words before them in Details: the Kerberos results of a 4768,
+  4769 or 4771 (`no error (0x0)`), the encryption type of a renewed ticket
+  (`AES256-CTS-HMAC-SHA1-96 (0x12)`), eight error codes of a failed update of
+  Defender's (`network timeout (0x80072ee2)`), and a refused logon's sub-status
+  0xC0000380, `wrong PIN, a smart card's or another`.
+- The return code of a scheduled task's run is in hexadecimal in the Descriptor
+  (`, return code 0x8007052E`) and both ways in Details
+  (`2147943726 (0x8007052E)`).
+- A Defender value that is only a reference to a message, such as `%%827`, says so
+  in Details: `%%827 (message not in the record)`.
+- A Defender 5013 is described as `A change to an antimalware setting was blocked,
+  ignored or reverted by tamper protection`.
 
 ### Fixed
 - A launch through a shortcut and the launch of what it opened are one row also
@@ -68,6 +86,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   that, informational, and no longer as a changed name.
 - A scheduled task's run whose records give `(NONE)` for the account is no longer
   described as "ran as (NONE)".
+- A logoff whose Security 4634 gives another logon type than its session's 4624
+  did, as after a cached interactive logon, has both in Details:
+  `interactive (2); cached interactive (11) in its logon`. In the accounts output
+  a session known from a logoff of type 2 alone is `interactive or cached
+  interactive (logon type 2, from the Security 4634)`.
 - A Kerberos ticket record whose address is `::1` (4768, 4769, 4770) is read as a
   request from the domain controller itself. It is no longer listed as from
   another host, and its row is attributed as any other local action is.

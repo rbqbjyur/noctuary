@@ -1153,10 +1153,11 @@ function Get-MetCondition {
     # HashSet[string]. -ConditionValues: $GapConditionValues, the kind of
     # record, field or folder that two of the words read. -OwnPieces: the rows
     # of $OwnDescriptorPieces by Action, of the kinds of action and of record
-    # the knowledge base has no piece for. Pure.
-    param($HostFacts, $Intake, $FilesToRead, $HiveReadings, $Tools, $FileOutcomes, $Rows, $ConditionValues, $OwnPieces)
+    # the knowledge base has no piece for. -EngineSignRows: $Run's. Pure.
+    param($HostFacts, $Intake, $FilesToRead, $HiveReadings, $Tools, $FileOutcomes, $Rows, $ConditionValues, $OwnPieces, [int]$EngineSignRows = 0)
     $met = [System.Collections.Generic.HashSet[string]]::new()
     $null = $met.Add('always')
+    if ($EngineSignRows -gt 0) { $null = $met.Add('a sign read on an engine start') }
 
     $roles = $NoStrings
     if ($null -ne $HostFacts) { $roles = $HostFacts['Roles'] }
@@ -1380,7 +1381,7 @@ function Invoke-OverviewOutput {
     $heldKinds = Get-HeldKind -Held $DescriptorPieces
     $ownPieces = Group-TableRow -Rows @(foreach ($piece in $OwnDescriptorPieces) { if (-not $heldKinds.Contains($piece['Action'] + "`n" + $piece['RecordKind'])) { $piece } }) -Field 'Action'
     $met = Get-MetCondition -HostFacts $Run.HostFacts -Intake $Run.Intake -FilesToRead $Run.FilesToRead -HiveReadings $Run.HiveReadings -Tools $Run.Tools `
-        -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows -ConditionValues $GapConditionValues -OwnPieces $ownPieces
+        -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows -ConditionValues $GapConditionValues -OwnPieces $ownPieces -EngineSignRows $Run.EngineSignRows
 
     $hostName = ''
     if ($null -ne $Run.HostFacts) { $hostName = $Run.HostFacts['Name'] }
