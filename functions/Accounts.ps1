@@ -82,13 +82,17 @@ function Get-SpanCaveat {
 function Get-SpanSource {
     # Each file and event ID a span rests on, once, by Get-RowSource's rule:
     # of the record at its start, then of the one at its end, where there is
-    # one. Pure.
+    # one, each file of a record that several hold (HeldAt). Pure.
     param([hashtable]$Span, [System.Collections.Generic.Dictionary[string, int]]$FileNames)
     $entries = [System.Collections.Generic.List[string]]::new()
     foreach ($record in $Span['StartRecord'], $Span['EndRecord']) {
         if ($null -eq $record) { continue }
-        $entry = Get-RowSource -Row @{ Records = @($record); CrossReferences = $NoObjects } -FileNames $FileNames
-        if (-not $entries.Contains($entry)) { $entries.Add($entry) }
+        $places = $record
+        if ($null -ne $record['HeldAt']) { $places = $record['HeldAt'] }
+        foreach ($place in $places) {
+            $entry = Get-RowSource -Row @{ Records = @($place); CrossReferences = $NoObjects } -FileNames $FileNames
+            if (-not $entries.Contains($entry)) { $entries.Add($entry) }
+        }
     }
     return ,$entries.ToArray()
 }
@@ -158,16 +162,21 @@ function Get-SpanExact {
     # A span as JSON Lines holds it: each of -Columns with its text in -Cells
     # (Get-SpanCell's), bar Caveats and Source, arrays always; then Records,
     # where the records at its two ends stand in the tool output, one where
-    # both are one record, none where neither end has one. Pure.
+    # both are one record, none where neither end has one, and every place of a
+    # record that several files hold (HeldAt). Pure.
     param([hashtable]$Span, [string[]]$Columns, [string[]]$Cells, [System.Collections.Generic.Dictionary[string, int]]$FileNames)
     $exact = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     for ($i = 0; $i -lt $Columns.Length; $i++) { $exact[$Columns[$i]] = $Cells[$i] }
     $exact['Caveats'] = Get-SpanCaveat -Span $Span
     $exact['Source'] = Get-SpanSource -Span $Span -FileNames $FileNames
     $locators = [System.Collections.Generic.List[object]]::new()
-    if ($null -ne $Span['StartRecord']) { $locators.Add((Get-RecordLocator -Record $Span['StartRecord'] -CrossReferenced $false)) }
-    if ($null -ne $Span['EndRecord'] -and -not [object]::ReferenceEquals($Span['StartRecord'], $Span['EndRecord'])) {
-        $locators.Add((Get-RecordLocator -Record $Span['EndRecord'] -CrossReferenced $false))
+    $ends = @($Span['StartRecord'])
+    if (-not [object]::ReferenceEquals($Span['StartRecord'], $Span['EndRecord'])) { $ends += $Span['EndRecord'] }
+    foreach ($record in $ends) {
+        if ($null -eq $record) { continue }
+        $places = $record
+        if ($null -ne $record['HeldAt']) { $places = $record['HeldAt'] }
+        foreach ($place in $places) { $locators.Add((Get-RecordLocator -Record $place -CrossReferenced $false)) }
     }
     $exact['Records'] = $locators.ToArray()
     return $exact

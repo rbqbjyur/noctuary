@@ -11,7 +11,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 
 ### Changed
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names; nothing rests on a second one any more.
+  `run.log` names. One rule rests on a later one still, named beside it: which
+  values make event records read from two files one record.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 60 indicators of the knowledge base's own are new, most of
@@ -78,8 +79,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Where the Windows folder of an installation is not known, as with loose event logs
   and no SOFTWARE hive, a file's whole path in it meets no noise rule on that
   installation's records: ordinary rows that 2.1.0 dropped stay on the timeline. The overview says so.
+- Where a collection holds the System log twice, the host's clock is read from the
+  one that reaches the highest EventRecordID, then the one with more records. It
+  went by the number in the records' headers, which an export can count anew.
 
 ### Fixed
+- An event record that two event logs' files hold, such as an older export of a log
+  beside the log itself, or a record recovered from another log's file, is one
+  record. It made two rows, could give one boot a second running period in the
+  accounts output and could end an active window early. The row's Source names each
+  file, Records in JSON Lines gives each place, and `run.log` counts the copies as
+  `the same event record held again`. Two records are one only where every value of
+  the event is the same; two that differ stay on two rows, each with a caveat.
+- A PowerShell script block whose parts lie in two overlapping copies of a log is one
+  row with the whole text.
 - The noise rules on Windows' own programs go by the host's own Windows folder, and
   for a record of `Windows.old` by that installation's, no longer by `C:\Windows`;
   so does the narrower description of a group look-up. On a host with Windows

@@ -126,12 +126,15 @@ function Join-Occurrence {
 function Find-RepeatedRecord {
     # The records that may repeat a record of another file: a record's Id to
     # the files, other than its own, that hold one of its event's own kind,
-    # record number and time as written. A record with no number or no time is
-    # compared with none. Pure.
+    # record number and time as written, or one like it by its EventRecordID
+    # (AlikeIn), whatever the number in its header. A record with no number or
+    # no time is compared with none. Pure.
     param($Occurrences)
+    $repeats = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
     $alikeByKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($occurrence in $Occurrences) {
         foreach ($record in $occurrence['Records']) {
+            if ($null -ne $record['AlikeIn']) { $repeats[$record['Id']] = [System.Collections.Generic.List[object]]::new([object[]]$record['AlikeIn']) }
             if ($record['RecordNumber'] -lt 0 -or $record['TimeText'].Length -eq 0) { continue }
             $key = $record['Kinds'][0] + "`n" + $record['RecordNumber'] + "`n" + $record['TimeText']
             $alike = $null
@@ -143,7 +146,6 @@ function Find-RepeatedRecord {
             if (-not $alike.Contains($record)) { $alike.Add($record) }
         }
     }
-    $repeats = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
     foreach ($alike in $alikeByKey.Values) {
         if ($alike.Count -lt 2) { continue }
         foreach ($record in $alike) {
@@ -419,7 +421,7 @@ function Get-RowPlacement {
 
 function Get-RecordCount {
     # Each record the reader handed on, counted once (ADR 0003): @{ HandedOn;
-    # InRows; NotInRows; Dropped }, NotInRows each of twelve reasons to its count,
+    # InRows; NotInRows; Dropped }, NotInRows each of its reasons to its count,
     # Dropped 0: of InRows, those whose every row a noise rule then drops. A record
     # in no row takes the first reason that fits. The first two, for one that
     # only adds to an action, part by whether a join rule of the action's group
@@ -427,9 +429,9 @@ function Get-RecordCount {
     # fits none is counted nowhere, so that the counts do not add up and the
     # run's reconciliation fails. -Traces: held traces by RecordKind;
     # -JoinRules: the table; -BroaderActions: table by Narrower;
-    # -NoKindRecords, -NoProgramRuns, -NoProgramBamValues, -RepeatedBamValues,
-    # -NoLaunches, -RepeatedLaunches: $Run's, records counted and not kept. Pure.
-    param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$NoProgramRuns = 0,
+    # -NoKindRecords, -RepeatedEventRecords, -NoProgramRuns,
+    # -NoProgramBamValues, -RepeatedBamValues, -NoLaunches, -RepeatedLaunches: $Run's, records counted and not kept. Pure.
+    param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$RepeatedEventRecords = 0, [int]$NoProgramRuns = 0,
         [int]$NoProgramBamValues = 0, [int]$RepeatedBamValues = 0,
         [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0)
     $inRows = New-Object 'System.Collections.Generic.HashSet[int]'
@@ -455,6 +457,7 @@ function Get-RecordCount {
         'left apart from another record, with no row of its own'  = 0
         'outside the date window'                                 = 0
         'of no kind this release reads'                           = $NoKindRecords
+        'the same event record held again'                        = $RepeatedEventRecords
         'of a Prefetch file that is no program''s'                = $NoProgramRuns
         'a value under BAM''s keys that is no program''s'          = $NoProgramBamValues
         'the same BAM value held again'                           = $RepeatedBamValues
@@ -492,7 +495,7 @@ function Get-RecordCount {
             $notInRows['no tie to its action is held']++
         }
     }
-    $handedOn = $Records.Count + $NoKindRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches
+    $handedOn = $Records.Count + $NoKindRecords + $RepeatedEventRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches
     return @{ HandedOn = $handedOn; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
 }
 
@@ -575,7 +578,7 @@ function Invoke-ActionRow {
     }
     $Run.Rows = $made.Rows
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $made.Rows -Traces $tracesByKind -JoinRules $JoinRules `
-        -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords -NoProgramRuns $Run.NoProgramRuns `
-        -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
+        -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords `
+        -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
         -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches
 }

@@ -264,35 +264,44 @@ function Get-ShownPlace {
     return ,(Get-WrittenPlaceOf -Record $Record -HostClock $HostClock)
 }
 
+function Get-SystemLogDrive {
+    # The drive letter, in upper case, of a file that is a System log at its
+    # usual place on the host (inferred: every channel's log is there), '' for
+    # any other: one kept from an earlier installation (Windows.old), an
+    # archived one, since whether record numbers run on from one log into
+    # another is not held, or a loose one. Pure.
+    param([hashtable]$File)
+    $path = $File['HostPath']
+    if ($path -notlike '?:\Windows\System32\winevt\logs\System.evtx') { return '' }
+    return [string][char]::ToUpperInvariant($path[0])
+}
+
+function Test-SystemLogTwice {
+    # Whether -Files ($Run.FilesToRead) hold two System logs of one usual
+    # place, one log taken twice. Pure.
+    param([object[]]$Files)
+    $seen = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($file in $Files) {
+        $drive = Get-SystemLogDrive -File $file
+        if ($drive.Length -gt 0 -and -not $seen.Add($drive)) { return $true }
+    }
+    return $false
+}
+
 function Get-SystemLogFile {
     # The files of -RecordsByKind (as in $Run) that are a System log at its
-    # usual place (inferred: every channel's log is there), a List[object],
-    # one a drive letter. Of one log taken twice, the file whose records of
-    # any kind reach the highest record number, the first read if equal.
-    # Not one kept from an earlier installation (Windows.old), nor an
-    # archived one: whether record numbers run on from one log into another
-    # is not held. Pure.
-    param($RecordsByKind)
-    $highest = [System.Collections.Generic.Dictionary[object, long]]::new()
-    $firstId = [System.Collections.Generic.Dictionary[object, long]]::new()
-    foreach ($records in $RecordsByKind.Values) {
-        foreach ($record in $records) {
-            $file = $record['File']
-            if (-not $highest.ContainsKey($file) -or $record['RecordNumber'] -gt $highest[$file]) { $highest[$file] = $record['RecordNumber'] }
-            if (-not $firstId.ContainsKey($file) -or $record['Id'] -lt $firstId[$file]) { $firstId[$file] = $record['Id'] }
-        }
-    }
-    $byDrive = [System.Collections.Generic.Dictionary[char, object]]::new()
-    foreach ($entry in $highest.GetEnumerator()) {
-        $path = $entry.Key['HostPath']
-        if ($path -notlike '?:\Windows\System32\winevt\logs\System.evtx') { continue }
-        $drive = [char]::ToUpperInvariant($path[0])
-        if ($byDrive.ContainsKey($drive)) {
-            $other = $byDrive[$drive]
-            if ($entry.Value -lt $highest[$other]) { continue }
-            if ($entry.Value -eq $highest[$other] -and $firstId[$entry.Key] -gt $firstId[$other]) { continue }
-        }
-        $byDrive[$drive] = $entry.Key
+    # usual place (Get-SystemLogDrive), a List[object], one a drive letter. Of
+    # one log taken twice, the file that reaches furthest
+    # (Select-FurthestLog), by -LogReach, $Run's, asked for there alone. Pure.
+    param($RecordsByKind, $LogReach)
+    $met = [System.Collections.Generic.HashSet[object]]::new()
+    foreach ($records in $RecordsByKind.Values) { foreach ($record in $records) { $null = $met.Add($record['File']) } }
+    $byDrive = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($file in $met) {
+        $drive = Get-SystemLogDrive -File $file
+        if ($drive.Length -eq 0) { continue }
+        if ($byDrive.ContainsKey($drive)) { $file = Select-FurthestLog -Files $byDrive[$drive], $file -LogReach $LogReach }
+        $byDrive[$drive] = $file
     }
     $files = [System.Collections.Generic.List[object]]::new()
     foreach ($file in $byDrive.Values) { $files.Add($file) }
@@ -318,20 +327,20 @@ function New-HostClock {
     # $ActionTraces; -Rules $JoinRules; -WrittenAt $WrittenAt; -UtcFields
     # Get-UtcField's; -MostSetBackHours: how far before the System log's first
     # record a later one's time can place that log's beginning;
-    # -LooseSystemLog: $Run's, $null in a collection. Pure: the records' own
-    # OrderTicks are neither read nor written.
+    # -LooseSystemLog: $Run's, $null in a collection; -LogReach: $Run's. Pure:
+    # the records' own OrderTicks are neither read nor written.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]$RecordsByKind,
         $Traces, [object[]]$Rules, [object[]]$WrittenAt, [System.Collections.Generic.HashSet[string]]$UtcFields, [int]$MostSetBackHours,
-        [hashtable]$LooseSystemLog = $null)
+        [hashtable]$LooseSystemLog = $null, $LogReach = $null)
     $clock = New-EmptyHostClock
     $clock['UtcFields'] = $UtcFields
     $clock['WrittenKnownUtc'] = $UtcFields.Contains('|TimeCreated')
 
     # The host's own System log is one file. With one on each of two drives
     # nothing here says which is the examined host's, so neither is read.
-    $systemLogs = Get-SystemLogFile -RecordsByKind $RecordsByKind
+    $systemLogs = Get-SystemLogFile -RecordsByKind $RecordsByKind -LogReach $LogReach
     $systemLog = $LooseSystemLog
     if ($systemLogs.Count -eq 1) { $systemLog = $systemLogs[0] }
 
@@ -493,7 +502,7 @@ function Invoke-HostClock {
     # The most a wrong time zone can be out: from the one end of the offsets to the other.
     $mostSetBackHours = $DateWindowMarginLatestOffsetHours - $DateWindowMarginEarliestOffsetHours
     $clock = New-HostClock -RecordsByKind $byKind -Traces $Run['HeldTraces'] -Rules $JoinRules -WrittenAt $WrittenAt -UtcFields $utcFields `
-        -MostSetBackHours $mostSetBackHours -LooseSystemLog $Run['LooseSystemLog']
+        -MostSetBackHours $mostSetBackHours -LooseSystemLog $Run['LooseSystemLog'] -LogReach $Run['LogReach']
     $Run['HostClock'] = $clock
 
     Write-RunLogField 'Host clock' $clock['Statement']

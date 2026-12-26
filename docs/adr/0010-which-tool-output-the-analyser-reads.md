@@ -146,8 +146,12 @@ see.
   A recovered record's row says that it was recovered and how, as the
   tool reports it (its Recovered value; amended 2026-12-16: it listed
   the ways as "from a cleared chunk, from slack, or after an
-  error"). What it costs is measured; it is not left out to save time
-  (the analyser has no timed target: ADR 0007, amended 2026-12-12).
+  error"). One that is a copy of a live record of another log's file is
+  on that record's row, which names both files and does not say that it
+  was recovered, since it rests on the live one (ADR 0012, "A record
+  read twice"; added 2026-12-26). What it costs is measured; it is not
+  left out to save time (the analyser has no timed target: ADR 0007,
+  amended 2026-12-12).
 - **Console logs.** A tool's own console-log file is not part of its
   tool output: ADR 0009 turns it off where the tool allows, and it is
   never read.
