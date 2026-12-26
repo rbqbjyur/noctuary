@@ -1359,9 +1359,10 @@ function New-HeldPlace {
 }
 
 function Get-AlikeFile {
-    # The files, other than -Record's own, that hold another of -Stay, the
-    # records of one identity that stay beside each other: of one held at
-    # several places (HeldAt) each of them. An object[], none for none. Pure.
+    # The files that hold another of -Stay, the records of one identity that
+    # stay beside each other: of one held at several places (HeldAt) each of
+    # them. -Record's own file is one only where another file holds it too: two
+    # of one file alone repeat nothing. An object[], none for none. Pure.
     param([hashtable]$Record, $Stay)
     $files = [System.Collections.Generic.List[object]]::new()
     foreach ($other in $Stay) {
@@ -1369,8 +1370,8 @@ function Get-AlikeFile {
         $heldAt = @($other) # Each has a File, a record as a place it is held at.
         if ($null -ne $other['HeldAt']) { $heldAt = $other['HeldAt'] }
         foreach ($held in $heldAt) {
-            if ([object]::ReferenceEquals($held['File'], $Record['File']) -or $files.Contains($held['File'])) { continue }
-            $files.Add($held['File'])
+            if ($null -eq $Record['HeldAt'] -and [object]::ReferenceEquals($held['File'], $Record['File'])) { continue }
+            if (-not $files.Contains($held['File'])) { $files.Add($held['File']) }
         }
     }
     return ,$files.ToArray()
