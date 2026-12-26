@@ -310,7 +310,8 @@ name on every row would not help an analyst read it (added
   others; `Indicator match` names them all (added 2026-12-22). Where what
   an indicator is a sign of is over 101 characters, the descriptor gives the
   indicator's title in its place, `matches: ...`, as for one that states no
-  behaviour (added 2.2.0).
+  behaviour, and the overview the whole text once, on the indicator's line
+  (added 2.2.0).
   The descriptor is what an analyst reads first on a row, so the match
   shows there and not only in a column of
   its own. It is not repeated in the Warnings section: a match is a lead

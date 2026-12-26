@@ -105,7 +105,9 @@ function Get-MatchLine {
     # fewest rows first, so that many rows of one never hide a rare other. The
     # one place that names a matched rule's author (ADR 0008). It counts the
     # attempts that meet it, where a row stands for several, says on how many
-    # rows where those are fewer, and gives those attempts' times.
+    # rows where those are fewer, and gives those attempts' times. Last, all
+    # that a sign is of where the Descriptor has only its title for it
+    # ($DescriptorSignLength).
     # -Indicators by Indicator, -DetectionRules by Rule, -RuleSets by Set.
     param($Rows, $Indicators, $DetectionRules, $RuleSets)
     $titles = [System.Collections.Generic.Dictionary[string, object]]::new()
@@ -124,10 +126,12 @@ function Get-MatchLine {
                     MetBy = [System.Collections.Generic.List[object]]::new() # the rows, or their attempts, it is dated by
                     Count = 0 # the attempts, a row that stands for one being one
                     Keys = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
+                    Signs = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal) # what it is a sign of, too long for a Descriptor
                 }
             }
             $title = $titles[$name]
             $null = $title['Keys'].Add($match['Indicator'])
+            if ($match['Behaviour'].Length -gt $DescriptorSignLength) { $null = $title['Signs'].Add($match['Behaviour']) }
             if ([string]::CompareOrdinal($match['Criticality'], $title['Level']) -lt 0) { $title['Level'] = $match['Criticality'] }
             $isCounted = $counted.ContainsKey($name)
             if (-not $isCounted) { $title['Rows'].Add($row); $counted[$name] = $null }
@@ -149,6 +153,7 @@ function Get-MatchLine {
         $title = $pair.Value
         $fact = Get-RowGroupFact -Rows $title['MetBy']
         $value = $title['Level'] + '; ' + (Format-AttemptCount -Counted $title['Count'] -Rows $title['Rows'].Count) + $fact['Times']
+        foreach ($sign in $title['Signs']) { $value += '; sign of: ' + $sign }
         $origin = Get-IndicatorOrigin -Keys $title['Keys'] -Indicators $Indicators -DetectionRules $DetectionRules -RuleSets $RuleSets
         $sorted[$title['Level'] + $title['Rows'].Count.ToString('D10') + $pair.Key] = New-OverviewLine -Section 'Indicator matches' -Item $pair.Key `
             -Value $value -Count $title['Count'] -RestsOn $origin -Keys (New-LevelKey -Level $title['Level'] -Fact $fact)
