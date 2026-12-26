@@ -679,9 +679,7 @@ function New-Crc32Stream {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a stream that reads; changes nothing outside it.')]
     param([System.IO.Stream]$Source)
-    $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq 'Crc32Stream' })[0]
-    $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
-    return (New-Object -TypeName $typeName -ArgumentList $Source)
+    return (New-Object -TypeName (Get-CompiledHelperType -Name 'Crc32Stream').FullName -ArgumentList $Source)
 }
 
 function Read-StreamPart {

@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: 0BSD
+// Copyright (C) 2026 by outis
+//
+// One row of the timeline (New-Row).
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.Collections;
+
+    public sealed class Row : FieldsByName<Row> {
+        // By 2-joins/rows:
+        public string[] Actions;       // its kinds of action, none with a narrower one here, by Place; the first names the row; never empty
+        public object[] Records;       // its event records, each a KeptRecord, foundational first, the seed first of them;
+                                       // never empty
+        public object[] Traces;        // for each of Records its row of $ActionTraces, the first of Actions' that has one
+        public string[] JoinRules = Empty.Texts; // the names of the rules that tied it, each once
+        public DateTime? Time;         // the row's time, or null; of kind Utc where TimeKnownUtc, else Unspecified
+        public bool TimeKnownUtc;
+        public string TimeLabel = "";  // "EvtxECmd TimeCreated", "EvtxECmd Payload StartTime"; never "" once written
+        public string TimeNote = "";   // why Time is null, else ""
+        public object[] OtherTimes = Empty.Objects; // of @{ Time; KnownUtc; Label }: the records' other times, for Details
+        public long OrderTicks = -1;   // Time's place on the host's clock; of an action written later that action's; -1 for none
+        public string Placement = "";  // "" with no date window, else Inside or KeptOnMargin
+        // By 2-cross-references:
+        public object[] CrossReferences = Empty.Objects; // of @{ Record; RecordKind; Via; Brings }: the records of other actions it
+                                       // takes values from; Via string, Brings string[]; of one that brings its time, a process's
+                                       // exit or start among them, Label string and Time (Get-RecordTime's form) too
+        public bool TaskChangeNotTold; // a change of the row's task may have come before it, which was the last not told; read
+                                       // of a task's run alone
+        // By 2-host:
+        public string ExaminedSide = ""; // "source" or "destination"; "" where the action does not cross hosts
+        public string OtherSide = "";  // the other host as Host gives it, "?" where not named, "" where ExaminedSide is ""
+        // By 2-logon-sessions/accounts, then, where it left AttributionBasis "", by 2-active-windows/attribution:
+        public string[] Accounts = Empty.Texts; // the accounts the action is put down to
+        public string AttributionBasis = ""; // "definitive", "active window" or "not determined"; never "" when written
+        public string AttributionNote = "";  // the reason of "not determined", without its brackets, else ""
+        public string[] ActiveWindows = Empty.Texts; // the active windows' names, W1 on
+        // By 3-indicators/match and 2-correlator, then put in order by 3-indicators/case-and-order:
+        public object[] Matches = Empty.Objects; // each a RowMatch, the strongest first
+        // By 3-indicators/match:
+        public object[] Untested = Empty.Objects; // of @{ RecordKind; Field; Count; Set }: the fields for which, most often left out,
+                                       // indicators were not tested, how many, and their set in $Run.UntestedSets, "U1" on
+        // By 3-techniques:
+        public string[] Techniques = Empty.Texts; // the cell's parts, "T1021.001 Remote Services: Remote Desktop Protocol"
+        public string[] Tactics = Empty.Texts;    // the cell's parts, "TA0008 Lateral Movement"
+        // By 3-criticality:
+        public string Criticality = "6 not stated"; // one of $CriticalityLevels
+        // By 3-noise:
+        public string DroppedBy = "";  // the noise rule that sends it to the noise file, else ""
+        // By every step, through Add-RowCaveat alone:
+        public string[] Caveats = Empty.Texts;
+        // By 2-refused-logons, on two kinds of row, never both on one:
+        public Hashtable Attempts;     // of one of several attempts (Join-AttemptRun), else null
+        public Hashtable RefusedBefore; // of a logon that got in directly after refused ones (Add-RefusedBefore), else null
+    }
+}

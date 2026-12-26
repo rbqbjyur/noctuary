@@ -349,7 +349,7 @@ $TableShapes = @{
     }
     CompiledHelpers = @{
         Form   = 'rows'
-        Fields = @{ Name = 'string'; Source = 'string' }
+        Fields = @{ Name = 'string'; Namespace = 'string-or-null'; Source = 'string' }
     }
     # Change 1-staging
     FileRoles = @{
@@ -3825,8 +3825,8 @@ $AttackNotice = [string][char]0xA9 + ' 2026 The MITRE Corporation. This work is 
 
 #region FILES
 # noctuary's files beside this one, in its own folder (ADR 0007). The files of
-# functions, functions\<X>.ps1: function definitions, the few values only they
-# use, and rows added to $CompiledHelpers. The knowledge file: the knowledge
+# functions, functions\<X>.ps1: function definitions and the few values only they
+# use. The C# source, src\<X>.cs ($CompiledHelpers). The knowledge file: the knowledge
 # tables, '$Name = <literal>' statements and comments. The rules file:
 # $RulesFile, below. The file list names each, and this script, with its
 # SHA-256. It is made when the files are put together for a release or a test,
@@ -4147,7 +4147,7 @@ function New-RunState {
         ToolWarnings     = @()  # lines for the Warnings section: a tool's signature not Valid, or not its vendor's
         ToolRuns         = @()  # each tool process started, or tried: its record (Invoke-ToolProcess)
         # Change 1-intake-forms.
-        CompiledHelpers = @()       # one record a compiled helper (Initialize-CompiledHelper)
+        CompiledHelpers = @()       # one record a namespace of compiled helpers (Initialize-CompiledHelper)
         IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
         Intake        = $null       # the input's form and listing (Read-InputListing)
         NotReadPath   = $null       # not-read.csv's path, once written; later steps add rows to it
@@ -4477,8 +4477,8 @@ function Read-FileList {
     # The file list, checked: @{ Sha256 = the list's own; Sha256Of = each
     # file's name to its SHA-256, in the list's order }. Its form is what
     # sha256sum writes, a file a line, a slash in a name. Throws unless it
-    # names -ScriptSha256 for this script, the knowledge file, the rules file
-    # and a file of functions; the others are checked as each is read.
+    # names -ScriptSha256 for this script, the knowledge file, the rules file,
+    # a file of functions and one of C# source; the others are checked as each is read.
     param([string]$Folder, [string]$ScriptSha256)
     try {
         $list = Read-FileContent -Path (Join-Path $Folder $FileListName)
@@ -4486,7 +4486,7 @@ function Read-FileList {
         $lineNumber = 0
         foreach ($line in (($list.Text -replace '\n\z', '') -split '\n')) {
             $lineNumber++
-            if ($line -cnotmatch '\A(?<sha256>[0-9a-f]{64})  (?<name>(functions/)?[A-Za-z0-9-]+\.(ps1|json))\z' -or $sha256Of.Contains($Matches['name'])) {
+            if ($line -cnotmatch '\A(?<sha256>[0-9a-f]{64})  (?<name>(functions/)?[A-Za-z0-9-]+\.(ps1|json)|src/[A-Za-z0-9]+\.cs)\z' -or $sha256Of.Contains($Matches['name'])) {
                 throw ('line {0} could not be read' -f $lineNumber)
             }
             $sha256Of[$Matches['name']] = $Matches['sha256']
@@ -4495,6 +4495,7 @@ function Read-FileList {
             if (-not $sha256Of.Contains($name)) { throw ('it does not name {0}' -f $name) }
         }
         if (@($sha256Of.Keys -like 'functions/*').Count -eq 0) { throw 'it names no file of functions' }
+        if (@($sha256Of.Keys -like 'src/*').Count -eq 0) { throw 'it names no file of C# source' }
         if ($sha256Of['noctuary.ps1'] -cne $ScriptSha256) {
             throw ("the SHA-256 it gives noctuary.ps1 is`n{0}`nthis script's is`n{1}" -f $sha256Of['noctuary.ps1'], $ScriptSha256)
         }
@@ -4553,24 +4554,43 @@ function Read-FunctionFile {
         if ($name -like 'functions/*') { Read-ScriptFile -Folder $Folder -Name $name -What 'a file of functions' }
     }
 }
+
+function Read-SourceFile {
+    # The rows of $CompiledHelpers for the files of C# source the file list
+    # names, in its order, all in one namespace (Get-CompiledHelperNamespace).
+    param([string]$Folder)
+    $helpers = @(foreach ($name in $FileList.Sha256Of.Keys) {
+        if ($name -notlike 'src/*') { continue }
+        try {
+            @{ Name = $name.Substring(4, $name.Length - 7); Namespace = $null; Source = (Read-FileContent -Path (Join-Path $Folder $name) -Sha256 $FileList.Sha256Of[$name]).Text }
+        } catch {
+            throw ("a file of C# source cannot be used:`n{0}`nfile: {1}`nfolder: {2}`n{3}" -f (Get-ErrorMessage $_.Exception), $name, $Folder, $FilesBelongTogether)
+        }
+    })
+    $namespace = Get-CompiledHelperNamespace -Sources @($helpers | ForEach-Object { $_['Source'] })
+    foreach ($helper in $helpers) { $helper['Namespace'] = $namespace }
+    return $helpers
+}
 #endregion FUNCTIONS: Files
 
 #region FUNCTIONS: CompiledHelpers
-# The C# helpers (ADR 0007): C# 5 source kept as text, in-box assemblies only,
-# each added only where a measurement showed PowerShell falls short. At the
-# run's start every helper not already loaded in this PowerShell process
-# from the same source is compiled, all in one Add-Type call, timed; a
-# failure stops the run, and there is no PowerShell fallback.
+# The C# helpers (ADR 0007): C# 5 source, in-box assemblies only, each added
+# only where a measurement showed PowerShell falls short. At the run's start
+# every helper not already loaded in this PowerShell process from the same
+# source is compiled, all in one Add-Type call, timed; a failure stops the
+# run, and there is no PowerShell fallback.
 #
-# $CompiledHelpers: one row a helper; the other rows are added by the files of
-# functions (functions\HelperSources.ps1).
-#   Name   - the class's name. Its full type name is
-#            Noctuary.Helpers.S<SHA-256 of Source>.<Name>
-#            (Get-CompiledHelperTypeName), so a type already loaded is
-#            reused only for the same source.
-#   Source - C# 5: one namespace block named HELPER_NAMESPACE, which the
-#            compile replaces with the hashed name, its using directives
-#            inside the block, so that every source joins into one call.
+# $CompiledHelpers: one row a source. ConsoleWindow's stands here, since a run
+# needs it to end; the others are the files src\<Name>.cs (Read-SourceFile).
+#   Name      - the class PowerShell asks for by it (Get-CompiledHelperType).
+#   Namespace - of a file of src\: the one they share, which holds the SHA-256
+#               of them all, so that they can use each other's classes and a type
+#               already loaded is reused only for the same source; they are
+#               compiled together or not at all. $null: one of its own, by
+#               its Source alone.
+#   Source    - C# 5: one namespace block named HELPER_NAMESPACE, which the
+#               compile replaces with the hashed name, its using directives
+#               inside the block, so that every source joins into one call.
 $CompiledHelperNamespaceToken = 'HELPER_NAMESPACE'
 $CompiledHelpers = @(
     @{
@@ -4579,8 +4599,9 @@ $CompiledHelpers = @(
         # counts a console's processes or tells whether its window shows.
         # And a Ctrl+C while a .NET call runs, which no PowerShell handler
         # sees before the call returns.
-        Name   = 'ConsoleWindow'
-        Source = @'
+        Name      = 'ConsoleWindow'
+        Namespace = $null
+        Source    = @'
 namespace HELPER_NAMESPACE {
     using System;
     using System.ComponentModel;
@@ -4681,37 +4702,46 @@ namespace HELPER_NAMESPACE {
     }
 )
 
-function Get-CompiledHelperTypeName {
-    # A helper's full type name: Noctuary.Helpers.S<the SHA-256 of its
-    # source as the script holds it, lower-case hex>.<Name>. Pure.
-    param([string]$Name, [string]$Source)
+function Get-CompiledHelperNamespace {
+    # The namespace of sources compiled together: Noctuary.Helpers.S<the
+    # SHA-256 of them, one after another as the files hold them, lower-case
+    # hex>. Pure.
+    param([string[]]$Sources)
     $sha256 = [System.Security.Cryptography.SHA256]::Create()
     try {
-        $digest = $sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Source))
+        $digest = $sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(-join $Sources))
     } finally {
         $sha256.Dispose()
     }
-    $hex = -join ($digest | ForEach-Object { $_.ToString('x2') })
-    return 'Noctuary.Helpers.S{0}.{1}' -f $hex, $Name
+    return 'Noctuary.Helpers.S' + (-join ($digest | ForEach-Object { $_.ToString('x2') }))
 }
 
+$CompiledHelperTypes = @{} # a class's name to its loaded type (Initialize-CompiledHelper)
+
 function Initialize-CompiledHelper {
-    # Compiles, in one Add-Type call, every helper whose type is not loaded
-    # in this process, and returns one record a helper: Name, TypeName,
-    # Loaded (already loaded by an earlier run) and Seconds (the one call's
-    # time for a helper it compiled, $null for one already loaded). A
-    # compile that fails throws, naming the compiler's first error.
+    # Compiles, in one Add-Type call, every helper given that is not loaded in
+    # this process, each with all it shares a namespace with; puts the classes
+    # their names give in $CompiledHelperTypes (a source may hold none of its
+    # name, only what the others use); and returns one record a namespace:
+    # Names, its helpers'; Namespace; Loaded (already loaded by an earlier run)
+    # and Seconds (the one call's time, $null where it was loaded). A compile
+    # that fails throws, naming the compiler's first error.
     param([object[]]$Helpers)
     $records = @()
     $sourcesToCompile = @()
     foreach ($helper in $Helpers) {
-        $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
-        $loaded = $null -ne ($typeName -as [type])
-        if (-not $loaded) {
-            $namespace = $typeName.Substring(0, $typeName.LastIndexOf('.'))
-            $sourcesToCompile += $helper['Source'].Replace($CompiledHelperNamespaceToken, $namespace)
+        $namespace = $helper['Namespace']
+        if ($null -ne $namespace) {
+            $together = @($CompiledHelpers | Where-Object { $_['Namespace'] -ceq $namespace })
+        } else {
+            $namespace = Get-CompiledHelperNamespace -Sources $helper['Source']
+            $together = @($helper)
         }
-        $records += @{ Name = $helper['Name']; TypeName = $typeName; Loaded = $loaded; Seconds = $null }
+        if (@($records | Where-Object { $_.Namespace -ceq $namespace }).Count -gt 0) { continue }
+        $names = @($together | ForEach-Object { $_['Name'] })
+        $loaded = @($names | Where-Object { $null -ne (($namespace + '.' + $_) -as [type]) }).Count -gt 0
+        if (-not $loaded) { $sourcesToCompile += @($together | ForEach-Object { $_['Source'].Replace($CompiledHelperNamespaceToken, $namespace) }) }
+        $records += @{ Names = $names; Namespace = $namespace; Loaded = $loaded; Seconds = $null }
     }
     if ($sourcesToCompile.Count -gt 0) {
         $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -4721,19 +4751,23 @@ function Initialize-CompiledHelper {
             throw ("the compiled helpers could not be compiled:`n{0}" -f (Get-ErrorMessage $_.Exception))
         }
         $stopwatch.Stop()
-        foreach ($record in ($records | Where-Object { -not $_.Loaded })) {
-            if ($null -eq ($record.TypeName -as [type])) {
-                throw ("the compiled helpers were compiled, but this is not loaded:`n{0}" -f $record.TypeName)
-            }
-            $record.Seconds = $stopwatch.Elapsed.TotalSeconds
+    }
+    foreach ($record in $records) {
+        if (-not $record.Loaded) { $record.Seconds = $stopwatch.Elapsed.TotalSeconds }
+        $found = 0
+        foreach ($name in $record.Names) {
+            $type = ($record.Namespace + '.' + $name) -as [type]
+            if ($null -ne $type) { $CompiledHelperTypes[$name] = $type; $found++ }
         }
+        if ($found -eq 0) { throw ("the compiled helpers were compiled, but these are not loaded:`n{0}" -f $record.Namespace) }
     }
     return ,$records
 }
 
 function Write-CompiledHelperRecord {
-    # One run-log line a helper: compiled with the one call's time, or
-    # already loaded in this process by an earlier run; its type name.
+    # One run-log line a namespace: its helper, or how many files of src\,
+    # compiled with the one call's time or already loaded in this process by
+    # an earlier run; and its name, which holds the source's SHA-256.
     param([object[]]$Records)
     foreach ($record in $Records) {
         if ($record.Loaded) {
@@ -4742,21 +4776,17 @@ function Write-CompiledHelperRecord {
             $how = 'compiled in one call, {0} s' -f
                 $record.Seconds.ToString('0.000', [Globalization.CultureInfo]::InvariantCulture)
         }
-        Write-RunLogField 'Helper' ("{0}: {1}`n{2}" -f $record.Name, $how, $record.TypeName)
+        $what = $record.Names[0]
+        if ($record.Names.Count -gt 1) { $what = '{0} files of src\' -f $record.Names.Count }
+        Write-RunLogField 'Helper' ("{0}: {1}`n{2}" -f $what, $how, $record.Namespace)
     }
 }
 
-$CompiledHelperTypes = @{} # a helper's name to its loaded type (Get-CompiledHelperType)
-
 function Get-CompiledHelperType {
     # The loaded type of the helper of that name in $CompiledHelpers; throws
-    # where it has not been compiled (Initialize-CompiledHelper). Found once
-    # and kept in $CompiledHelperTypes, since some are asked for every row.
+    # where it has not been compiled (Initialize-CompiledHelper).
     param([string]$Name)
-    if (-not $CompiledHelperTypes.ContainsKey($Name)) {
-        $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq $Name })[0]
-        $CompiledHelperTypes[$Name] = [type](Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source'])
-    }
+    if (-not $CompiledHelperTypes.ContainsKey($Name)) { throw ('the compiled helper {0} is not loaded' -f $Name) }
     return $CompiledHelperTypes[$Name]
 }
 #endregion FUNCTIONS: CompiledHelpers
@@ -5846,6 +5876,7 @@ if ($MyInvocation.InvocationName -eq '.') {
     $FileList = Read-FileList -Folder $PSScriptRoot -ScriptSha256 (Get-FileSha256 -Path $PSCommandPath)
     $FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot)
     foreach ($functionFile in $FunctionFiles) { . $functionFile }
+    $CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
     $KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
     . $KnowledgeTables
     return
@@ -5873,7 +5904,10 @@ try {
     # Up to the last file of functions, a step calls nothing that is not in this
     # file; nor does the run's end, so that a run can stop at any of them.
     Invoke-RunStep 'reading the file list' { $script:FileList = Read-FileList -Folder $PSScriptRoot -ScriptSha256 $Run.ScriptSha256 }
-    Invoke-RunStep 'reading the functions' { $script:FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot) }
+    Invoke-RunStep 'reading the functions' {
+        $script:FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot)
+        $script:CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
+    }
     # Here, not in the step: a step's script block has a scope of its own.
     foreach ($functionFile in $FunctionFiles) { . $functionFile }
     Invoke-RunStep 'reading the knowledge file' {
@@ -5894,7 +5928,7 @@ try {
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
     Invoke-RunStep 'compiling the helpers' {
         # A prompted run has compiled one of them already, before its questions.
-        $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Name })
+        $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Names })
         $Run.CompiledHelpers += Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -notin $compiledBefore })
         Enable-ControlCCancelling -Run $Run
     }

@@ -35,8 +35,12 @@ compiles C#.
 - The form of the tables in the script: PowerShell literals; CSV text
   read at load.
 - Work PowerShell falls short on: PowerShell only; C# compiled at run
-  time from source in the script; a precompiled library shipped with
+  time from source in the script; the same from source in `.cs` files
+  beside it (added 2026-12-26); a precompiled library shipped with
   the script.
+- The form of the records and rows the steps hand on (added 2026-12-26):
+  PowerShell hashtables; classes read by their fields alone, every step
+  rewritten with them; classes that PowerShell still reads as hashtables.
 - When compiled code is built, and what happens if it can't be: at
   the start of every run, stopping the run on failure; when first
   needed; with a PowerShell fallback.
@@ -44,15 +48,17 @@ compiles C#.
 ## Decision Outcome
 
 Chosen option: one script to start, `noctuary.ps1`, with files beside it:
-most of its functions, a file for each part of the work; its knowledge
-tables, as PowerShell literals; the indicators and the detection rules,
+most of its functions, a file for each part of the work; its C# source;
+its knowledge tables, as PowerShell literals; the indicators and the
+detection rules,
 read as data; and a file list that names each of these and the script
 with its SHA-256, made when the files are put together (amended
 2026-12-23: the functions and the knowledge tables were in the script,
 which held the SHA-256 of the rules file; amended 2026-12-22: every table
 was in the script);
-C# compiled at run time with Add-Type from source kept in
-those files, only where a measurement shows PowerShell falls short;
+C# compiled at run time with Add-Type from the `.cs` files, one helper's
+source in the script (amended 2026-12-26: it was text in a file of
+functions), only where a measurement shows PowerShell falls short;
 every helper built at the start of a run unless the same source is
 already loaded, a failure stopping the run, with no PowerShell
 fallback. Because an examiner still starts one script, and one hash, the
@@ -89,10 +95,27 @@ Windows 11 with Windows PowerShell 5.1:
 | Compiled stream over a 4.25 GiB split zip | 15.952 s, its compile included; nothing written to disk |
 | Compiled JSON reader that parses every line, against PowerShell's | 12.6 % faster (9.8 % with its compile) |
 
+A row's form, on the same kind of machine, medians of several passes; the
+time of the loop around each, 0.6 us, is in the first two (added
+2026-12-26):
+
+| Measured | Hashtable | Class read as a hashtable |
+|---|---|---|
+| Reading a text by its name, in PowerShell | 1.2 us | 0.8 us |
+| Setting a text by its name, in PowerShell | 1.1 us | 0.7 us |
+| Making a row | 118 us | 17 us |
+| Memory a row takes | 1,208 bytes | 376 bytes |
+
+The steps still in PowerShell take as long with either form: over one
+collection, five runs of each, 328 s of processor time with hashtables and
+319 s with the classes, where runs of one form differ by more than that
+(added 2026-12-26).
+
 - A run reads its own files and no others of noctuary's: the script, the
-  file list, the files of functions, the knowledge file and the rules
-  file (amended 2026-12-23: the script and the rules file; amended
-  2026-12-22: the script alone). The script's own SHA-256 is compared
+  file list, the files of functions, the C# source, the knowledge file and
+  the rules file (amended 2026-12-26: without the C# source; amended
+  2026-12-23: the script and the rules file; amended 2026-12-22: the script
+  alone). The script's own SHA-256 is compared
   with the file list's as the run starts; each other file is read once,
   and compared before anything of it is used. A list or a file that is
   missing, or a file that is another, stops the run before any input is
@@ -106,12 +129,26 @@ Windows 11 with Windows PowerShell 5.1:
   which `run.log` records, against the one published with the release.
   (Added 2026-12-23.)
 - The files of functions, `functions/<part>.ps1`, hold function
-  definitions, the few values only those functions use, and the helpers'
-  source. The files loaded are the ones the list names, in its order: one
-  in the folder that the list does not name is not read. What a run needs
+  definitions and the few values only those functions use (amended
+  2026-12-26: and the helpers' source). The files loaded are the ones the
+  list names, in its order: one in the folder that the list does not name
+  is not read. What a run needs
   before its files are read, and to end, stays in the script, so that a run
   with a file missing still ends STOPPED with the reason. (Added
   2026-12-23.)
+- The C# source, `src/<name>.cs`, each file named for its main class, is
+  read as the files of functions are: by the list, once, compared with its
+  SHA-256, and compiled from the bytes that were hashed. As files of their own, a reader's editor
+  and a diff show it as C#. The files are compiled together, so that one can
+  use another's class. The console window's helper stays in the script,
+  which needs it before those files are read and where one of them is
+  missing. (Added 2026-12-26.)
+- A tool's record, a kept record, an occurrence, a row and a match are each a
+  class in that source, which gives its fields, their types and what each
+  holds. A step in C# reads a field as such; a step in PowerShell reads and
+  sets it by its name, as in a hashtable, so that a step can move to C# by
+  itself while the others stay as they are. A step that sets a name the class
+  does not have stops the run, where a hashtable took it. (Added 2026-12-26.)
 - In the other decision records, "the script" means these files together,
   except where one is named. (Added 2026-12-23.)
 - The rules file, `noctuary-rules.json`, holds the indicators, their
@@ -150,8 +187,10 @@ Windows 11 with Windows PowerShell 5.1:
 - Compiled helpers are C# 5, the language the compiler in the .NET
   Framework that Windows ships takes, and use only assemblies Windows
   ships; nothing is installed for them (shown on Windows 11; other
-  releases not yet tested). Each helper's type name carries a hash of
-  its source. At the start of the run, every helper not already loaded
+  releases not yet tested). The namespace of the `.cs` files carries a hash
+  of them all, that of the console window's helper one of its source
+  (amended 2026-12-26: each helper's type name carried a hash of its own).
+  At the start of the run, every helper not already loaded
   in the PowerShell process from the same source (by an earlier run)
   is compiled, all in one call, and each compile is logged with its
   time; the run log says which were compiled and which were already
@@ -174,7 +213,9 @@ Windows 11 with Windows PowerShell 5.1:
   PowerShell 7 alone (added 2026-12-22). The text of an ODS sheet's row is
   a third: about 0.30 ms a row in PowerShell and 0.03 ms compiled, on
   Windows 11 with Windows PowerShell 5.1, and one real timeline has
-  180,246 rows (added 2026-12-23). Reading the tools' JSON output stays in
+  180,246 rows (added 2026-12-23). The records and rows are a fourth
+  (second table above; added 2026-12-26). Reading the tools' JSON output
+  stays in
   PowerShell: a compiled reader that parses every line was 12.6 %
   faster (table above); one that filters lines before parsing them
   has not been measured.

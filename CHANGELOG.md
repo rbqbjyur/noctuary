@@ -31,6 +31,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     to Remote Desktop Users or Remote Management Users now match;
   - `Suspicious Service Name`, which ordinary services met, is gone. A service
     with the name or the program of a known tool matches.
+- The C# source noctuary compiles as a run starts is in files of its own,
+  `src\*.cs`, which the file list names; it was text in a file of functions. They
+  are compiled together, so `run.log` has one `Helper` entry for them all and one
+  for the console window's, where it had one a helper.
+- A run's records and rows are kept in typed objects of that source in place of
+  PowerShell hashtables. The outputs are the same.
 - Crashes, hangs, MSI installs and updates, service time-outs and PowerShell
   engine starts and stops read in the knowledge base's words, and Details give its
   values first, noctuary's others after them. So:
