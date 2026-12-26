@@ -58,7 +58,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     result of an intelligence update. A step of the clean-up of its parts stays;
   - the registration of Windows' own permanent WMI event consumer (5861, `SCM Event
     Log Consumer`), by its namespace, filter, consumer and definition together;
-  - a change of the clock by up to a minute in the form of the Windows Time service
+  - a change of the clock by less than a minute in the form of the Windows Time service
     (Kernel-General 1, Security 4616). A larger one stays, as does one where a
     record names another account or program.
 - An anonymous network logon with no address goes to the noise file only on a

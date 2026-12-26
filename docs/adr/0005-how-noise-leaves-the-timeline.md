@@ -152,11 +152,12 @@ reach.
   is left out of its form, since it can be a sign that Defender was shut
   down (added 2026-12-26).
 - Where the values of a report have no names, who asked is taken from its
-  place in the text only when every value before it has its own form; else
-  the row stays (added 2026-12-26).
+  place in the text only when every value before it has its own form and
+  what follows it is what a report has there; else the row stays (added
+  2026-12-26).
 - A change of the clock in the form of the Windows Time service is
-  dropped up to a minute. The bound is the analyser's own, and nobody
-  has reviewed it (added 2026-12-26).
+  dropped where it is less than a minute. The bound is the analyser's own,
+  and nobody has reviewed it (added 2026-12-26).
 - The privileges assigned to SYSTEM's own logon session (logon ID
   `0x3e7`, which its service logons share) are noise even beside a logon
   of SYSTEM that stays: an analyst learns nothing more from them than

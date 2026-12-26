@@ -10353,19 +10353,19 @@ $NoiseRules = @(
        Clauses = @()
        Words = 'one of nine values set to its own default data or taken back from it, that the service began to run, a step of its start or the result of an intelligence update; a step of the clean-up of its parts stays'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody, and whoever can write these values can write one of them; a record that the service began to run goes too, and so does a failed intelligence update where the log has no 2001 of it'
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
+       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
     @{ Name = 'registration of Windows'' own permanent WMI event consumer'; Kinds = @('WMI-Activity 5861'); Roles = @(); Releases = @()
        Actions = @('Windows own WMI consumer registered')
        Clauses = @()
        Words = 'the namespace, filter, consumer and definition of Windows'' own SCM Event Log Consumer, each whole'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record comes again and again and dates no registration; one registered again after it was removed looks the same'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Name = 'clock set by up to a minute, in the form of the Windows Time service'; Kinds = @('Kernel-General 1', 'Security 4616'); Roles = @(); Releases = @()
+    @{ Name = 'clock set by less than a minute, in the form of the Windows Time service'; Kinds = @('Kernel-General 1', 'Security 4616'); Roles = @(); Releases = @()
        Actions = @('system time changed by Windows time')
        Clauses = @(
            , @(@{ Field = 'ClockStep'; Test = 'matches'; Values = @(
-               '\A(clock not moved|set (forward|back) by (less than 1 ms|00:00:[0-9]{2}\.[0-9]{3}|00:01:00\.000))\z') }))
-       Words = 'by svchost.exe in System32 as LOCAL SERVICE, or as LOCAL SERVICE by a program the record does not name, up to 00:01:00.000 forward or back'
+               '\A(clock not moved|set (forward|back) by (less than 1 ms|00:00:[0-9]{2}\.[0-9]{3}))\z') }))
+       Words = 'by svchost.exe in System32 as LOCAL SERVICE, or as LOCAL SERVICE by a program the record does not name, less than 00:01:00 forward or back'
        Caveat = 'that these records are routine is inferred by the knowledge base; a time server that somebody named, a correction that somebody asked for and other code in a svchost.exe as LOCAL SERVICE look the same, as does another program as LOCAL SERVICE where only a record that names no program tells of it'
        Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
     @{ Name = 'start of a listed program of Windows, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @()
