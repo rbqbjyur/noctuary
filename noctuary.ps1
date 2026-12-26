@@ -2399,6 +2399,10 @@ $ValueFileLabelLength = 60
 # The most characters of one value a Descriptor takes; Details has it whole.
 # Of one over $LongValueLength it takes none, only its length.
 $DescriptorValueLength = 300
+# The most characters of what an indicator is a sign of that a Descriptor
+# takes; of a longer one, its title. The longest of 2.1.0 had as many, and read
+# well in the cell; later ones have up to three times that.
+$DescriptorSignLength = 101
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account.
@@ -3487,6 +3491,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            'record: may repeat a record of'
 #   'a record on several rows'  one record among the Records of two rows
 #   'rows in the noise file' a row whose DroppedBy is not ''
+#   'a sign read on an engine start'  EngineSignRows is over 0
 #   'a phrase of our own'    a row with a value for a piece of its first kind of
 #                            action, the Descriptor's, in $OwnDescriptorPieces,
 #                            where $DescriptorPieces has none for that action
@@ -3498,7 +3503,7 @@ $GapConditionWords = @(
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
     'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record on several rows'
-    'rows in the noise file', 'a phrase of our own'
+    'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
 # What the two words of $GapConditionWords read that name a kind of record with
 # its field, or a folder of the input ('/' between folders).
@@ -3565,6 +3570,8 @@ $GapStatements = @(
        Statement = 'A 4647 with no 4634 after it is not known to be unusual: the logon session is taken as ended at the first of the two.' }
 
     # Indicators, techniques and levels
+    @{ Items = @(); Met = @('a sign read on an engine start')
+       Statement = 'Some signs on a PowerShell engine''s start (Windows PowerShell 400) are signs of a command line, read from its HostApplication. The double quotes of the line can be missing there, so a sign that rests on one may not show.' }
     @{ Items = @('ordinary-count-4625', 'ordinary-counts-other', 'tie-failed-logons-guessing-spraying', 'tie-kerberos-failures-in-number', 'noise-ordinary-counts', 'noise-ordinary-count-4776-4771', 'noise-ordinary-count-logons'); Met = @('Security 4625', 'Security 4768', 'Security 4771', 'Security 4776')
        Statement = 'How many failed logons or Kerberos failures are ordinary is not known, so no row is marked as password guessing, spraying or account enumeration for their number: judge it from the counts under Other hosts and the rows themselves.' }
     @{ Items = @('conditions-over-several-actions', 'concurrent-process-count', 'crt-composite', 'crt-case-composite'); Met = @('always')
@@ -4176,6 +4183,8 @@ function New-RunState {
         CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
         ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
                                     # List[object] once made
+        EngineSignRows = 0          # the rows of a PowerShell engine's start with a sign of its HostApplication
+                                    # (Get-RowCommandLineSign)
         UntestedSets  = @()         # the sets of indicators not tested for one field, @{ Name; RecordKind; Field; Why; Indicators;
                                     # Rows }: Name 'U1' on, Why 'left out', 'written empty', 'Windows folder not known' or
                                     # 'value of the test not readable'; a List[object] once made
