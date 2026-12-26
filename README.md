@@ -137,7 +137,7 @@ than `-Ods`, `-JsonLines` and `-NoCsv` never prompts, so it can be scripted.
 
 A prompted run, its questions answered:
 
-![Console: noctuary 2.0.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window](docs/images/prompts.webp)
+![Console: noctuary 2.1.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window](docs/images/prompts.webp)
 
 | Exit code | Result | Meaning |
 |---|---|---|
@@ -148,14 +148,14 @@ A prompted run, its questions answered:
 
 The end of a run:
 
-![Console: the end of the run: five Warnings; 97 timeline rows, 50 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder](docs/images/end-of-run.webp)
+![Console: the end of the run: five Warnings; 96 timeline rows, 35 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder](docs/images/end-of-run.webp)
 
 One run each on a Windows 11 virtual machine, to give an idea of the time:
 
-| Collection | Zip | Event records | Timeline rows | Time |
-|---|---|---|---|---|
-| Workstation, 320 event logs | 374 MiB | 158,154 | 9,465 | 5 min 29 s |
-| Server | 378 MiB | 948,805 | 78,267 | 39 min 41 s |
+| Collection | Zip | Files read | Records read | Timeline rows | Time |
+|---|---|---|---|---|---|
+| Workstation | 374 MiB | 837 | 17,677 | 5,004 | 3 min 57 s |
+| Server | 378 MiB | 45 | 262,758 | 39,188 | 22 min 32 s |
 
 ## What it reads
 

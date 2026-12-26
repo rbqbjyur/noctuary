@@ -489,15 +489,15 @@ searching, not reading, so it takes no time on row heights or colour
 - **Labels** (added 2026-12-22). A value is as its source wrote it; what
   it is called is noctuary's own wherever the source's field name is
   inaccurate, vague or open to two readings: the words an analyst would
-  use for what the value is in that action. The account a scheduled task
-  runs as is `Runs as`, where Windows writes `UserContext` for a task
-  created and `UserName` for one changed; the times other records of the
-  action were written are `Record written`. A label says no more than
-  the knowledge base holds of the field: an account whose part is not
-  known is labelled as one given, never as one that acted. A field
-  noctuary has no label for keeps its own name. A code whose meaning
-  the knowledge base states, and noctuary has short words for, has them
-  before it, in every form (`wrong password (0xC000006A)`), bar a logon
+  use for what the value is in that action. The account a scheduled task's
+  run ran as is `Runs as`, where Windows writes `UserContext`; the times
+  other records of the action were written are `Record written`. A label
+  says no more than the knowledge base holds of the field: an account
+  whose part is not known is labelled as one given, never as one that
+  acted. A field noctuary has no label for keeps its own name. A code
+  whose meaning the knowledge base states, and noctuary has short words
+  for, has them before it, in every form
+  (`wrong password (0xC000006A)`), bar a logon
   type that the action's own words give already; any other code is given
   as it stands. A text that packs several unnamed values is given as its
   parts where the analyser can tell them apart, else whole. `Time label`

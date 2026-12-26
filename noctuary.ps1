@@ -3270,11 +3270,13 @@ $FieldLabels = @(
         'Defender 1013', 'Defender 2003', 'Sysmon 3', 'Sysmon 5'
     ) }
     @{ Label = 'UserAccountControl changes'; Field = 'UserAccountControl'; RecordKinds = @('Security 4720', 'Security 4738') }
-    @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 106') }
+    @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102') }
+    # The record does not tell whose account it is: the one the task runs as, or another.
+    @{ Label = 'User given'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 106') }
     @{ Label = 'User given'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Acting account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 141') }
     @{ Label = 'Logged-on account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 119') }
-    @{ Label = 'Runs as'; Field = 'UserName'; RecordKinds = @('TaskScheduler 140') }
+    @{ Label = 'User given'; Field = 'UserName'; RecordKinds = @('TaskScheduler 140') }
     @{ Label = 'User principal name'; Field = 'UserPrincipalName'; RecordKinds = @(
         'Security 4720', 'Security 4738', 'Security 4741', 'Security 4742'
     ) }
