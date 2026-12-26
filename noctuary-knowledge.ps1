@@ -4223,7 +4223,7 @@ $ActionKinds = @(
     @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'Tamper protection reported a change to an antimalware setting'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
@@ -5142,6 +5142,14 @@ $SpecialValues = @(
 # $ValueMeanings: what a field's value given as a code means, in short. A code
 # with no row is shown as it stands.
 $ValueMeanings = @(
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x8024402c'; Meaning = 'proxy''s or server''s name not resolved'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80072f8f'; Meaning = 'response not decoded, a wrong clock the likely cause'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80072efd'; Meaning = 'no connection made'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80240016'; Meaning = 'another installation in progress or a restart pending'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80072ee7'; Meaning = 'update server''s name not resolved'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80072ee2'; Meaning = 'network timeout'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80070102'; Meaning = 'a wait timed out'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80240438'; Meaning = 'server''s name resolved, server not reached'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '0'; Meaning = 'system'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '9'; Meaning = 'new credentials'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '8'; Meaning = 'network cleartext'; Grade = 'documented'; RestsOn = 'what the code means' }
@@ -5194,6 +5202,7 @@ $ValueMeanings = @(
     @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000015B'; Meaning = 'logon type not granted on this host'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000193'; Meaning = 'account expired'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC000006E'; Meaning = 'account restriction'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000380'; Meaning = 'wrong PIN, a smart card''s or another'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000064'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000413'; Meaning = 'account not allowed by the authentication firewall'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4625'; Field = 'SubStatus'; Value = '0xC0000234'; Meaning = 'account locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
@@ -5214,18 +5223,144 @@ $ValueMeanings = @(
     @{ RecordKind = 'Security 4688'; Field = 'TokenElevationType'; Value = '%%1936'; Meaning = 'full token, type 1'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4688'; Field = 'TokenElevationType'; Value = '%%1937'; Meaning = 'elevated token, type 2'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x7'; Meaning = 'server not found in the Kerberos database'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x11'; Meaning = 'KDC has no support for transited type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x34'; Meaning = 'too much data'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x2E'; Meaning = 'mutual authentication failed'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x20'; Meaning = 'ticket expired'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x25'; Meaning = 'clocks of client and server too far apart'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x28'; Meaning = 'message type is unsupported'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x3'; Meaning = 'requested Kerberos version number not supported'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0xC'; Meaning = 'refused by policy, usually a logon restriction on the account'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x1D'; Meaning = 'KDC is unavailable'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x3C'; Meaning = 'generic error'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x31'; Meaning = 'incorrect sequence number in message'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x8'; Meaning = 'multiple principal entries in KDC database'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x44'; Meaning = 'incorrect domain or principal'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x33'; Meaning = 'desired path is unreachable'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x2A'; Meaning = 'message out of order (possible tampering)'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x21'; Meaning = 'the ticket is not yet valid'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x29'; Meaning = 'message stream modified and checksum didn''t match'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x1F'; Meaning = 'integrity check on decrypted field failed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x22'; Meaning = 'the request is a replay'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x0'; Meaning = 'no error'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x13'; Meaning = 'credentials for server have been revoked'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x26'; Meaning = 'network address is not the one in the ticket'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x24'; Meaning = 'the ticket and authenticator do not match'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0xD'; Meaning = 'KDC cannot accommodate requested option'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0xA'; Meaning = 'ticket (TGT) not eligible for postdating'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x23'; Meaning = 'the ticket is not for us'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0xE'; Meaning = 'KDC has no support for encryption type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x3F'; Meaning = 'the KDC server trust failed or could not be verified'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x2F'; Meaning = 'incorrect message direction'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x19'; Meaning = 'additional pre-authentication required'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x40'; Meaning = 'the signature is invalid'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x4'; Meaning = 'client''s key encrypted in old master key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0xF'; Meaning = 'KDC has no support for checksum type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x27'; Meaning = 'protocol version numbers don''t match (PVNO)'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x2C'; Meaning = 'specified version of key isn''t available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x10'; Meaning = 'KDC has no support for the pre-authentication type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x43'; Meaning = 'no TGT was presented or available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x30'; Meaning = 'alternative authentication method required'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x3D'; Meaning = 'field is too long for this implementation'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x15'; Meaning = 'client not yet valid, try again later'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x6'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0xB'; Meaning = 'requested start time is later than end time'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x12'; Meaning = 'account disabled, expired or locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x5'; Meaning = 'server''s key encrypted in old master key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x18'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x2'; Meaning = 'server''s entry in KDC database has expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x2D'; Meaning = 'service key not available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x3E'; Meaning = 'the client trust failed or isn''t implemented'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x14'; Meaning = 'TGT has been revoked'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x9'; Meaning = 'client or server has no key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x16'; Meaning = 'server not yet valid, try again later'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x41'; Meaning = 'a higher encryption level is needed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x1'; Meaning = 'client''s entry in KDC database has expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x32'; Meaning = 'inappropriate type of checksum in message'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x42'; Meaning = 'user-to-user authorisation is required'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x1A'; Meaning = 'KDC does not know about the requested server'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0x17'; Meaning = 'RC4-HMAC'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0x18'; Meaning = 'RC4-HMAC-EXP'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0x1'; Meaning = 'DES-CBC-CRC'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0xFFFFFFFF'; Meaning = 'no encryption type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0x12'; Meaning = 'AES256-CTS-HMAC-SHA1-96'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0x3'; Meaning = 'DES-CBC-MD5'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0x11'; Meaning = 'AES128-CTS-HMAC-SHA1-96'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x31'; Meaning = 'incorrect sequence number in message'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x3F'; Meaning = 'the KDC server trust failed or could not be verified'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0xF'; Meaning = 'KDC has no support for checksum type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x19'; Meaning = 'additional pre-authentication required'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x34'; Meaning = 'too much data'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x27'; Meaning = 'protocol version numbers don''t match (PVNO)'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x9'; Meaning = 'client or server has no key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x2C'; Meaning = 'specified version of key is not available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x13'; Meaning = 'credentials for server have been revoked'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x10'; Meaning = 'KDC has no support for the pre-authentication type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x5'; Meaning = 'server''s key encrypted in old master key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x2F'; Meaning = 'incorrect message direction'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x6'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x18'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x2E'; Meaning = 'mutual authentication failed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x4'; Meaning = 'client''s key encrypted in old master key'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x43'; Meaning = 'no TGT was presented or available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x1F'; Meaning = 'integrity check on decrypted field failed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x25'; Meaning = 'clocks of client and server too far apart'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x3E'; Meaning = 'the client trust failed or is not implemented'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x15'; Meaning = 'client not yet valid, try again later'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x22'; Meaning = 'the request is a replay'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0xA'; Meaning = 'ticket (TGT) not eligible for postdating'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x24'; Meaning = 'the ticket and authenticator do not match'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x7'; Meaning = 'server not found in the Kerberos database'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x14'; Meaning = 'TGT has been revoked'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x3D'; Meaning = 'field is too long for this implementation'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x16'; Meaning = 'server not yet valid, try again later'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x20'; Meaning = 'ticket expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x21'; Meaning = 'the ticket is not yet valid'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x41'; Meaning = 'a higher encryption level is needed'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x1'; Meaning = 'client''s entry in KDC database has expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x0'; Meaning = 'no error'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x30'; Meaning = 'alternative authentication method required'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x8'; Meaning = 'multiple principal entries in KDC database'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x1B'; Meaning = 'server principal valid for user2user only'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x42'; Meaning = 'user-to-user authorisation is required'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x3'; Meaning = 'requested Kerberos version number not supported'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x2'; Meaning = 'server''s entry in KDC database has expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x3C'; Meaning = 'generic error'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x23'; Meaning = 'the ticket is not for us'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x40'; Meaning = 'the signature is invalid'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x33'; Meaning = 'desired path is unreachable'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x29'; Meaning = 'message stream modified and checksum didn''t match'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0xC'; Meaning = 'refused by policy, usually a logon restriction on the account'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x12'; Meaning = 'account disabled, expired or locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0xE'; Meaning = 'KDC has no support for encryption type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x28'; Meaning = 'message type is unsupported'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x2A'; Meaning = 'message out of order (possible tampering)'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0xB'; Meaning = 'requested start time is later than end time'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x44'; Meaning = 'incorrect domain or principal'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0xD'; Meaning = 'KDC cannot accommodate requested option'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x1A'; Meaning = 'KDC does not know about the requested server'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x11'; Meaning = 'KDC has no support for transited type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x2D'; Meaning = 'service key not available'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x26'; Meaning = 'network address is not the one in the ticket'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'Status'; Value = '0x32'; Meaning = 'inappropriate type of checksum in message'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x3'; Meaning = 'DES-CBC-MD5'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x17'; Meaning = 'RC4-HMAC'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0xFFFFFFFF'; Meaning = 'no encryption type'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x11'; Meaning = 'AES128-CTS-HMAC-SHA1-96'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x1'; Meaning = 'DES-CBC-CRC'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x18'; Meaning = 'RC4-HMAC-EXP'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Value = '0x12'; Meaning = 'AES256-CTS-HMAC-SHA1-96'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x3'; Meaning = 'DES-CBC-MD5'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x18'; Meaning = 'RC4-HMAC-EXP'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x1'; Meaning = 'DES-CBC-CRC'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x11'; Meaning = 'AES128-CTS-HMAC-SHA1-96'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x12'; Meaning = 'AES256-CTS-HMAC-SHA1-96'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0xFFFFFFFF'; Meaning = 'no encryption type'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4770'; Field = 'TicketEncryptionType'; Value = '0x17'; Meaning = 'RC4-HMAC'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x6'; Meaning = 'user name does not exist'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x10'; Meaning = 'KDC has no support for the pre-authentication type'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x25'; Meaning = 'clocks of client and server too far apart'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x9'; Meaning = 'client or server has no key'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0xC'; Meaning = 'refused by policy'; Grade = 'documented'; RestsOn = 'what the code means' }
@@ -5245,6 +5380,44 @@ $ValueMeanings = @(
     @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0x0'; Meaning = 'success'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC0000193'; Meaning = 'account expired'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4776'; Field = 'Status'; Value = '0xC000006A'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
+)
+
+# $MessageReferences: the fields whose value can be %% and a number of a
+# message that the record does not hold, by the kind of record.
+$MessageReferences = @(
+    @{ RecordKind = 'Defender 1000'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1000'; Field = 'Scan Parameters'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1000'; Field = 'Scan Type'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1001'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1001'; Field = 'Scan Parameters'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1001'; Field = 'Scan Type'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1002'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1002'; Field = 'Scan Parameters'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1002'; Field = 'Scan Type'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1013'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Action Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Execution Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Origin Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Source Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Type Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Action Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Execution Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Origin Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Source Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Type Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Signature Type'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Update Source'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Update State'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Update Type'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 5001'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 5004'; Field = 'Feature Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 5004'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 5007'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 5010'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 5012'; Field = 'Product Name'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
 )
 
 # $WindowEdges: the kinds of action that open and close active windows (ADR
