@@ -22,6 +22,7 @@ function Read-PromptedRunInput {
     # Compiled before the first question, so that nothing but a call stands
     # between the last answer and QuickEdit cleared.
     $Run.CompiledHelpers = Initialize-ConsoleWindowHelper
+    Set-DisplayChoice -Run $Run
     Write-ConsoleSection -Title 'Input'
     $Run.InputFullPath = Read-AcceptedAnswer -Run $Run -Subject 'Input' -Question @(
         'The path of the input, with no default: a collection''s zip, the folder of a'
