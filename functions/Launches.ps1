@@ -7,7 +7,7 @@
 # entries of RecentApps, which RECmd gives with the others of a user's
 # NTUSER.DAT. Each names what was launched and when it was last asked for; not
 # that the program started. What is said of them here is the knowledge base's
-# at 11ee34ef, inferred.
+# at 2473a56c, inferred.
 
 # The GUIDs that stand for a folder in front of a path. Of: whose path the
 # folder's is, a Name of Get-KnownFolder; Below: the rest of it. That of a

@@ -250,8 +250,9 @@ function Get-RowDetail {
     #      nearest broader action's (Get-DetailRank), or with none those of its
     #      phrase; after every action's, those ranked from 90 on (our own
     #      choice: Binary, a header's, a logon's privileges); where none but
-    #      those last gives a value, every field of the row's records, in the
-    #      records' order; then a value of its phrase that the Descriptor cuts;
+    #      those last and a logon ID gives a value, every field of the row's
+    #      records, in the records' order; then a value of its phrase that the
+    #      Descriptor cuts;
     #   2. the account that requested the action ($AttributionFields), of the
     #      action or a broader one;
     #   3. the row's other times, and each record's own that cannot be read;
@@ -329,6 +330,8 @@ function Get-RowDetail {
                     foreach ($special in $nothingIn[$record['Id']]) {
                         if ($special['Field'] -ceq $name -and [string]::Equals($special['Value'], $value, [StringComparison]::Ordinal)) { $given = $false }
                     }
+                    if (-not $given -or -not $FieldRoles.ContainsKey($kind)) { continue }
+                    foreach ($role in $FieldRoles[$kind]) { if ($role['Field'] -ceq $name -and $role['Form'] -ceq 'logon ID') { $given = $false } }
                 }
             }
         }

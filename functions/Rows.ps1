@@ -508,8 +508,8 @@ function Test-TableReference {
         if (($row['Test'] -clike 'is-*') -ne ($row['Values'].Count -eq 0)) {
             $problems.Add(('table RecordKindTests row {0} field Values: ''{1}'' has the wrong number of values' -f $rowNumber, $row['Test']))
         }
-        if ($row['Test'] -ceq 'equals-field' -and $row['Values'].Count -gt 1) {
-            $problems.Add(('table RecordKindTests row {0} field Values: ''equals-field'' names one field' -f $rowNumber))
+        if ($row['Test'] -cin 'equals-field', 'not-equals-field' -and $row['Values'].Count -gt 1) {
+            $problems.Add(('table RecordKindTests row {0} field Values: ''{1}'' names one field' -f $rowNumber, $row['Test']))
         }
     }
     foreach ($tableName in @('JoinRules', 'CrossReferences')) {
@@ -1006,14 +1006,15 @@ function Test-FieldCondition {
     # Whether a record's field meets one test of $RecordKindTests. A field the
     # record left out fails every test; a repeated field's every text has to
     # meet it. Texts compare by their characters: exactly, or with -AnyCase a
-    # capital and its small letter alike. equals-field compares with the text of
-    # another field of the record, the one -Values names, and fails where the
-    # record left that out or has it more than once. Pure.
+    # capital and its small letter alike. equals-field and not-equals-field
+    # compare with the text of another field of the record, the one -Values
+    # names, and both fail where the record left that out or has it more than
+    # once. Pure.
     param($Fields, [string]$Field, [string]$Test, [string[]]$Values, [bool]$AnyCase)
     $comparison = if ($AnyCase) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
     if (-not $Fields.ContainsKey($Field)) { return $false }
     $comparedWith = $Values
-    if ($Test -ceq 'equals-field') {
+    if ($Test -cin 'equals-field', 'not-equals-field') {
         if (-not $Fields.ContainsKey($Values[0]) -or $Fields[$Values[0]] -isnot [string]) { return $false }
         $comparedWith = [string[]]@($Fields[$Values[0]])
     }
@@ -1027,7 +1028,7 @@ function Test-FieldCondition {
                     { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
                     'ends-with' { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
-                    # equals, equals-field, in, not-in. Not -eq, which passes over some characters.
+                    # equals, equals-field, not-equals-field, in, not-in. Not -eq, which passes over some characters.
                     default { [string]::Equals($text, $value, $comparison) }
                 })
             }
@@ -1041,7 +1042,7 @@ function Test-FieldCondition {
                 $null -ne $address -and -not ($address.IsIPv6Multicast -or ($address.AddressFamily -eq 'InterNetwork' -and
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
-            { $_ -cin 'not-in', 'not-starts-with' } { -not $found }
+            { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with' } { -not $found }
             default { $found } # equals, equals-field, in, starts-with, ends-with, contains
         }
         if (-not $met) { return $false }

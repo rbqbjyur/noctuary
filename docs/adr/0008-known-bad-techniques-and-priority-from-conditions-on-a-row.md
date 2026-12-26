@@ -127,7 +127,10 @@ name on every row would not help an analyst read it (added
   are no longer shipped, and no longer named (amended 2026-12-23). It
   has now set aside every converted rule of level informational, the
   rest of those that only name an action among them; none is shipped
-  (amended 2026-12-25).
+  (amended 2026-12-25). It has also set aside the rule that ordinary
+  services met by the way their path is written, which leaves one rule
+  shipped and not tested, the one with a test value that cannot be read
+  (amended 2.2.0).
 - An indicator that another host is named in a record compares the field
   with the name of the host that wrote the record. That name is often the
   full one, so the match is also taken off the row where the field holds
@@ -210,7 +213,7 @@ name on every row would not help an analyst read it (added
   folder, not what ran (added 2026-12-22).
 - EvtxECmd writes the line breaks and tabs in a value that is one text as a
   comma and a space, and nothing in its output tells them from the text's own
-  (the knowledge base at `11ee34ef`, runs). A pattern that takes no line
+  (the knowledge base at `2473a56c`, runs). A pattern that takes no line
   break may then have read on into the next line. Such a match stays, and its
   row has one caveat, whatever the number of such matches, with their titles:
   leaving the match out could hide a real one. A match is told so where it no

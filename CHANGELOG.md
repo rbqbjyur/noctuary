@@ -10,6 +10,26 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Changed
+- The knowledge tables are taken from one later state of the knowledge base, which
+  `run.log` names; nothing rests on a second one any more.
+- The detection rules on logons, credentials, accounts, groups, services, scheduled
+  tasks and Defender's settings have been weighed one by one. 124 of the converted
+  rules are gone and 60 indicators of the knowledge base's own are new, most of
+  them in a rule's place. So on their rows:
+  - that an account was created, a password changed or reset, a password wrong or
+    malware found by Defender matches no rule by itself any more. The row's level
+    is that of its action: a malware alert is high, not critical. A reset of the
+    built-in Administrator's password, a change of another account's password and
+    an account named to pass for a computer's do match;
+  - a member added to the local Administrators group is medium, not high, and is
+    no longer tied to T1098;
+  - a network logon from a public address matches as that, and no longer as an SMB
+    logon. It stays high;
+  - a service of Defender's or the event log set not to start with Windows, a
+    Defender setting that makes it scan, block or report less, and a member added
+    to Remote Desktop Users or Remote Management Users now match;
+  - `Suspicious Service Name`, which ordinary services met, is gone. A service
+    with the name or the program of a known tool matches.
 - A known issue of 2.1.0 is withdrawn: that a process start only the Security log
   shows can stand some 10 s late after a restart. The late record is Sysmon's, and
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
@@ -30,6 +50,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The loose fallback skips a subfolder as a collection only where it holds all
   seven files of a collection's root, by their names. One that holds some of them,
   such as a `log.json` alone, is read like any other folder.
+- A Security 4781 that writes an account's name again unchanged is described as
+  that, informational, and no longer as a changed name.
+- A scheduled task's run whose records give `(NONE)` for the account is no longer
+  described as "ran as (NONE)".
+- A Kerberos ticket record whose address is `::1` (4768, 4769, 4770) is read as a
+  request from the domain controller itself. It is no longer listed as from
+  another host, and its row is attributed as any other local action is.
+- The overview says that the account a TaskScheduler 106 or 140 names can be the
+  one the task runs as or another, which the record does not tell.
 
 ## 2.1.0 - 2026-12-26
 
