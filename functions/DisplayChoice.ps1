@@ -34,8 +34,6 @@ function Get-LineModeCause {
     # console that takes VT sequences is sent one.
     param([hashtable]$Run)
     if ($Run.Arguments.ContainsKey('LineMode')) { return '-LineMode was given' }
-    # Until piece d-questions: the display has no questions yet.
-    if ($Run.Prompted) { return 'this build asks a prompted run its questions in lines' }
     if ($Host.Name -ne 'ConsoleHost') { return 'PowerShell''s host is no console: {0}' -f $Host.Name }
     $nobodyBecause = Get-NobodyToAnswerCause -InputRedirected ([Console]::IsInputRedirected) `
         -OutputRedirected ([Console]::IsOutputRedirected) -ProcessArguments ([System.Environment]::GetCommandLineArgs()) -ScriptPath $Run.ScriptPath
