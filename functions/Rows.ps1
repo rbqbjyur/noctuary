@@ -18,8 +18,9 @@ function New-KeptRecord {
     # One record as stage 2 keeps it, an event or any other, made once from the
     # reader's (New-ToolRecord), which is then let go. All by
     # 2-row-values/reading bar the last three. An event record that several
-    # files hold has one key more, HeldAt (Join-RepeatedEventRecord), so that
-    # no other record pays for it.
+    # files hold has one key more, HeldAt, and one like a record of another
+    # file but not the same AlikeIn (Join-RepeatedEventRecord), so that no
+    # other record pays for them.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param(
@@ -1357,6 +1358,24 @@ function New-HeldPlace {
     return @{ File = $Read['File']; EventId = [int]$Read['Values']['EventId']; SourceKey = ''; OutputFile = $Read['OutputFile']; Line = $Read['Line'] }
 }
 
+function Get-AlikeFile {
+    # The files, other than -Record's own, that hold another of -Stay, the
+    # records of one identity that stay beside each other: of one held at
+    # several places (HeldAt) each of them. An object[], none for none. Pure.
+    param([hashtable]$Record, $Stay)
+    $files = [System.Collections.Generic.List[object]]::new()
+    foreach ($other in $Stay) {
+        if ([object]::ReferenceEquals($other, $Record)) { continue }
+        $heldAt = @($other) # Each has a File, a record as a place it is held at.
+        if ($null -ne $other['HeldAt']) { $heldAt = $other['HeldAt'] }
+        foreach ($held in $heldAt) {
+            if ([object]::ReferenceEquals($held['File'], $Record['File']) -or $files.Contains($held['File'])) { continue }
+            $files.Add($held['File'])
+        }
+    }
+    return ,$files.ToArray()
+}
+
 function Join-RepeatedEventRecord {
     # Makes one of an event record that several files hold: of those in
     # $Run.EventRecords with the same time, computer, channel and
@@ -1365,8 +1384,9 @@ function Join-RepeatedEventRecord {
     # (Test-SameEventRecord) is left out: its place is $null, and it is counted
     # in $Run.RepeatedEventRecords. The one that stays then has the key HeldAt,
     # every place it is held at (New-HeldPlace), an object[], its own first.
-    # What is left of them is gone through the same way. A record with no time
-    # is compared with none.
+    # What is left of them is gone through the same way; of several that stay
+    # each has the key AlikeIn, the other files that hold one (Get-AlikeFile).
+    # A record with no time is compared with none.
     param([hashtable]$Run)
     $records = $Run.EventRecords
     $count = $records.Count
@@ -1394,10 +1414,12 @@ function Join-RepeatedEventRecord {
         $ofOneTime = [int[]]$places[$first..($next - 1)]
         [Array]::Sort($ofOneTime)   # the order read
         foreach ($copies in (Group-EventRecordCopy -Records $records -Places $ofOneTime)) {
+            $stay = [System.Collections.Generic.List[object]]::new()
             $left = $copies
             while ($left.Length -gt 0) {
                 $keptPlace = Select-KeptCopy -Run $Run -Places $left
                 $kept = $records[$keptPlace]
+                $stay.Add($kept)
                 $heldAt = [System.Collections.Generic.List[object]]::new()
                 $heldAt.Add((New-HeldPlace -Read $kept))
                 $apart = [System.Collections.Generic.List[int]]::new()
@@ -1413,6 +1435,10 @@ function Join-RepeatedEventRecord {
                 }
                 if ($heldAt.Count -gt 1) { $kept['HeldAt'] = $heldAt.ToArray() }
                 $left = $apart.ToArray()
+            }
+            foreach ($one in $stay) {
+                $alikeIn = Get-AlikeFile -Record $one -Stay $stay
+                if ($alikeIn.Length -gt 0) { $one['AlikeIn'] = $alikeIn }
             }
         }
     }
@@ -1519,6 +1545,7 @@ function Invoke-RecordKind {
             -Time $read['TimeUtc'] -TimeText $read['TimeText'] -File $read['File'] -OutputFile $read['OutputFile'] `
             -Line $read['Line'] -Recovered $values['Recovered']
         if ($null -ne $read['HeldAt']) { $record['HeldAt'] = $read['HeldAt'] }
+        if ($null -ne $read['AlikeIn']) { $record['AlikeIn'] = $read['AlikeIn'] }
         if ($null -ne $Run.DateWindow) {
             $record['Placement'] = Get-RecordPlacement -Record $record -Traces $tracesByKind -UtcFields $Run.UtcFields -DateWindow $Run.DateWindow
         }
