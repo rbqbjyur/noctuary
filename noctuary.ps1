@@ -1255,6 +1255,9 @@ $ConsoleModeVirtualTerminal = 0x4
 $CursorPositionLimitMilliseconds = 1000
 # Change d-frame: the file of functions the display's module is made from.
 $DisplayFile = 'Display.ps1'
+# The smallest window it is drawn in, and reads an answer in.
+$DisplayLeastWidth = 80
+$DisplayLeastHeight = 24
 # How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
 $StopWaitSeconds = 5
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
@@ -3884,9 +3887,10 @@ $RuleSets = @()
 # display is shown it stands in for the console's lines, and none is written.
 
 # The display on its own thread, or $null where none runs. Start-Display makes
-# it: @{ Shell; Runspace; Stopping, set to end it; Ended, its thread's handle;
-# UpdateText, Update-DisplayText, which is in no run that stops before the
-# files of functions are read }.
+# it: @{ Shell; Runspace; Stopping, set to end it; Changed, set to have it draw
+# at once; Ended, its thread's handle; KeysTyped, the keys read and not yet
+# taken by a question (Read-PanelLine); UpdateText, Update-DisplayText, which is
+# in no run that stops before the files of functions are read }.
 $DisplayShown = $null
 
 function Test-DisplayShown {
@@ -4335,6 +4339,10 @@ function New-RunProgress {
         StartUtc    = $null
         StartedText = ''
         Shown       = $null # its other parts as text, made anew once a row that Tells is done (Update-DisplayText)
+        Answers     = @()   # the answers to the questions asked while the run works, @{ Label; Value } each (Add-DisplayAnswer)
+        Question    = $null # the question that waits, replaced whole at every key: @{ Title; Lines; Invalid; Typed; Caret } (Read-PanelLine)
+        LeastWidth  = $DisplayLeastWidth
+        LeastHeight = $DisplayLeastHeight
     }
 }
 
@@ -4591,6 +4599,7 @@ $CompiledHelpers = @(
         Source    = @'
 namespace HELPER_NAMESPACE {
     using System;
+    using System.Collections.Generic;
     using System.ComponentModel;
     using System.Runtime.InteropServices;
     using System.Threading;
@@ -4598,6 +4607,8 @@ namespace HELPER_NAMESPACE {
     public static class ConsoleWindow {
         private const int StandardInput = -10;   // STD_INPUT_HANDLE
         private const int StandardOutput = -11;  // STD_OUTPUT_HANDLE
+        private const ushort KeyEvent = 1;       // KEY_EVENT
+        private const ushort AltKey = 0x12;      // VK_MENU
 
         // What a Ctrl+C or Ctrl+Break cancels; null while none is watched for.
         private static volatile CancellationTokenSource stop;
@@ -4662,6 +4673,54 @@ namespace HELPER_NAMESPACE {
                 if (!WriteConsoleW(GetStdHandle(StandardOutput), text, (uint)text.Length, out written, IntPtr.Zero)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
                 text = text.Substring((int)written);
             }
+        }
+
+        // INPUT_RECORD, with the fields of a KEY_EVENT_RECORD.
+        [StructLayout(LayoutKind.Explicit, CharSet = CharSet.Unicode)]
+        private struct InputRecord {
+            [FieldOffset(0)] public ushort EventType;
+            [FieldOffset(4)] public int KeyDown;
+            [FieldOffset(8)] public ushort RepeatCount;
+            [FieldOffset(10)] public ushort VirtualKeyCode;
+            [FieldOffset(14)] public char Character;
+            [FieldOffset(16)] public uint ControlKeyState;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ReadConsoleInputW(IntPtr console, [Out] InputRecord[] records, uint length, out uint read);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool FlushConsoleInputBuffer(IntPtr console);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
+
+        // The keys typed since the last call, waited for no longer than given;
+        // none is written to the console. A character put in by its Alt code
+        // comes with the release of the Alt key.
+        public static ConsoleKeyInfo[] ReadKeys(int milliseconds) {
+            List<ConsoleKeyInfo> keys = new List<ConsoleKeyInfo>();
+            IntPtr console = GetStdHandle(StandardInput);
+            if (WaitForSingleObject(console, (uint)milliseconds) != 0) { return keys.ToArray(); }
+            InputRecord[] records = new InputRecord[256];
+            uint read;
+            if (!ReadConsoleInputW(console, records, (uint)records.Length, out read)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+            for (int i = 0; i < read; i++) {
+                InputRecord record = records[i];
+                if (record.EventType != KeyEvent) { continue; }
+                if (record.KeyDown == 0 && !(record.VirtualKeyCode == AltKey && record.Character != 0)) { continue; }
+                for (int j = 0; j < Math.Max(1, (int)record.RepeatCount); j++) {
+                    keys.Add(new ConsoleKeyInfo(record.Character, (ConsoleKey)record.VirtualKeyCode, false, false, false));
+                }
+            }
+            return keys.ToArray();
+        }
+
+        // Drops what was typed and not yet read.
+        public static void DropKeys() {
+            if (!FlushConsoleInputBuffer(GetStdHandle(StandardInput))) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
         }
 
         public static bool IsVisible() { return IsWindowVisible(GetConsoleWindow()); }
@@ -5920,9 +5979,12 @@ try {
         Enable-ControlCCancelling -Run $Run
     }
     Invoke-RunStep 'choosing how the run is shown' {
-        # A prompted run's was chosen before its first question.
-        if (-not $Run.Prompted) { Set-DisplayChoice -Run $Run }
-        if ($null -eq $Run.LineModeCause) { Start-Display -Run $Run }
+        # A prompted run's was chosen, and its display started, before its
+        # first question.
+        if (-not $Run.Prompted) {
+            Set-DisplayChoice -Run $Run
+            if ($null -eq $Run.LineModeCause) { Start-Display -Run $Run }
+        }
     }
     Invoke-RunStep 'clearing QuickEdit' {
         # A prompted run's was cleared after its last answer.

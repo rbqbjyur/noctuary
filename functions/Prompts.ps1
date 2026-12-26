@@ -23,6 +23,7 @@ function Read-PromptedRunInput {
     # between the last answer and QuickEdit cleared.
     $Run.CompiledHelpers = Initialize-ConsoleWindowHelper
     Set-DisplayChoice -Run $Run
+    if ($null -eq $Run.LineModeCause) { Start-Display -Run $Run }
     Write-ConsoleSection -Title 'Input'
     $Run.InputFullPath = Read-AcceptedAnswer -Run $Run -Subject 'Input' -Question @(
         'The path of the input, with no default: a collection''s zip, the folder of a'
@@ -30,8 +31,10 @@ function Read-PromptedRunInput {
     ) -Expected @('the path of a file or folder that is there and can be reached') `
         -GetMeaning { param($Text) ConvertFrom-InputAnswer -Text $Text }
     Write-ConsoleField 'Input' $Run.InputFullPath
+    if (Test-DisplayShown) { Update-DisplayText -Run $Run }
     Write-ConsoleSection -Title 'Date window'
     $Run.DateWindow = Read-DateWindowAnswer -Run $Run
+    if (Test-DisplayShown) { Update-DisplayText -Run $Run }
     Disable-QuickEdit -Run $Run
     Write-ConsoleField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
 }
@@ -54,12 +57,20 @@ function Read-AcceptedAnswer {
     # what follows "Invalid input: ". -GetMeaning: a script block that is
     # given the text typed and returns @{ Accepted; Value }, Value a text or
     # $null for none. The question goes to the run log once, and every answer
-    # under -Subject, as typed and as taken.
-    param([hashtable]$Run, [string]$Subject, [string[]]$Question, [string[]]$Expected, [scriptblock]$GetMeaning)
+    # under -Subject, as typed and as taken. For the display's panel alone:
+    # -PanelTitle, and -Invalid, what was wrong with the answers before, which
+    # line mode has printed already.
+    param([hashtable]$Run, [string]$Subject, [string[]]$Question, [string[]]$Expected, [scriptblock]$GetMeaning,
+        [string]$PanelTitle = $Subject, [string[]]$Invalid = @())
     Add-RunLogField -Run $Run -Label 'Question' -Value ($Question -join "`n")
     while ($true) {
-        foreach ($line in $Question) { Write-ConsoleLine $line }
-        $typed = Read-PromptLine
+        $typed = $null
+        if (Test-DisplayShown) { $typed = Read-PanelLine -Run $Run -Title $PanelTitle -Question $Question -Invalid $Invalid }
+        # In lines: line mode, or a display that ended while the question waited.
+        if ($null -eq $typed) {
+            foreach ($line in $Question) { Write-ConsoleLine $line }
+            $typed = Read-PromptLine
+        }
         $meaning = & $GetMeaning $typed
         if ($meaning.Accepted) {
             if ($null -eq $meaning.Value) { $taken = 'none' } else { $taken = $meaning.Value }
@@ -67,7 +78,8 @@ function Read-AcceptedAnswer {
             return $meaning.Value
         }
         Add-RunLogField -Run $Run -Label 'Answer' -Value ("{0}: '{1}'`nnot accepted, asked again" -f $Subject, $typed)
-        foreach ($line in (('Invalid input: ' + ($Expected -join "`n  ")) -split "`n")) { Write-ConsoleLine $line }
+        $Invalid = ('Invalid input: ' + ($Expected -join "`n  ")) -split "`n"
+        foreach ($line in $Invalid) { Write-ConsoleLine $line }
     }
 }
 
@@ -115,11 +127,14 @@ function Read-DateWindowAnswer {
     # The date window from a prompted run's two answers (New-DateWindow), or
     # $null for none. An end before the start asks for both again.
     param([hashtable]$Run)
+    $invalid = @()
     while ($true) {
-        $startText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, start' -Expected $DateWindowBoundForms `
+        $startText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, start' -Expected $DateWindowBoundForms -Invalid $invalid `
             -Question (@('The first time to keep (default: none):') + @($DateWindowBoundForms | ForEach-Object { '  ' + $_ })) `
             -GetMeaning { param($Text) ConvertFrom-DateWindowBoundAnswer -Text $Text -ParameterName 'StartUtc' }
+        if ($null -eq $startText) { $startShown = 'none' } else { $startShown = $startText }
         $endText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, end' -Expected $DateWindowBoundForms `
+            -PanelTitle ('Date window, end (start: {0})' -f $startShown) `
             -Question @('The last time to keep, in the same forms (default: none); a day, minute or', '  second is kept whole') `
             -GetMeaning { param($Text) ConvertFrom-DateWindowBoundAnswer -Text $Text -ParameterName 'EndUtc' }
         try {
@@ -127,7 +142,8 @@ function Read-DateWindowAnswer {
         } catch {
             # Each bound was accepted by itself: what is left is their order.
             Add-RunLogField -Run $Run -Label 'Answer' -Value "Date window: its end is before its start`nnot accepted, both asked again"
-            Write-ConsoleLine 'Invalid input: an end that is not before the start; both are asked again'
+            $invalid = @('Invalid input: an end that is not before the start; both are asked again')
+            Write-ConsoleLine $invalid[0]
         }
     }
 }
@@ -173,13 +189,25 @@ function ConvertFrom-ChoiceAnswer {
     return @{ Accepted = $false; Value = $null }
 }
 
+function Open-QuestionInRun {
+    # What comes before a question asked while the run works: the console as it
+    # was found, and the section's opening. On the display what was typed until
+    # now is dropped: an Enter pressed while a tool ran would take the default.
+    param([hashtable]$Run, [string]$Title)
+    Restore-QuickEdit -Run $Run
+    if (Test-DisplayShown) {
+        (Get-CompiledHelperType -Name 'ConsoleWindow')::DropKeys()
+        $script:DisplayShown.KeysTyped.Clear()
+    }
+    Write-ConsoleSection -Title $Title
+}
+
 function Read-MissingToolChoice {
     # A prompted run's question for the tools still missing (ADR 0009): give
     # a folder, stop, or go on without them. Returns @{ Choice = 'folder',
     # 'stop' or 'continue'; Folder = the folder given, else $null }.
     param([hashtable]$Run, [string[]]$MissingNames, [string]$PlaceLookedIn)
-    Restore-QuickEdit -Run $Run
-    Write-ConsoleSection -Title 'Tools'
+    Open-QuestionInRun -Run $Run -Title 'Tools'
     $folder = $null
     do {
         $choice = Read-Choice -Run $Run -Subject 'Missing tools' -Choices $MissingToolChoices -DefaultAnswer 'stop' -Question @(
@@ -193,8 +221,14 @@ function Read-MissingToolChoice {
                 -GetMeaning { param($Text) ConvertFrom-ToolsFolderAnswer -Text $Text }
         }
     } while ($choice -eq 'folder' -and $null -eq $folder)
-    if ($choice -eq 'folder') { Write-ConsoleField 'Tools folder' $folder }
-    if ($choice -eq 'continue') { Write-ConsoleField 'Going without' ($MissingNames -join ', ') }
+    if ($choice -eq 'folder') {
+        Write-ConsoleField 'Tools folder' $folder
+        Add-DisplayAnswer -Run $Run -Label 'Tools folder' -Value $folder
+    }
+    if ($choice -eq 'continue') {
+        Write-ConsoleField 'Going without' ($MissingNames -join ', ')
+        Add-DisplayAnswer -Run $Run -Label 'Going without' -Value ($MissingNames -join ', ')
+    }
     Disable-QuickEdit -Run $Run
     return @{ Choice = $choice; Folder = $folder }
 }
@@ -219,8 +253,7 @@ function Confirm-LittleFreeSpace {
     # -Places: those short of it, rows as Get-FreeSpaceWarning's. Throws
     # where the answer is to stop.
     param([hashtable]$Run, [object[]]$Places)
-    Restore-QuickEdit -Run $Run
-    Write-ConsoleSection -Title 'Free space'
+    Open-QuestionInRun -Run $Run -Title 'Free space'
     $question = @('Less than {0} bytes free for:' -f (Format-Count $FreeSpaceLeastBytes))
     foreach ($place in $Places) {
         $question += '  {0}: {1} bytes' -f $place.Name, (Format-Count $place.FreeBytes)
@@ -228,5 +261,6 @@ function Confirm-LittleFreeSpace {
     }
     $choice = Read-Choice -Run $Run -Subject 'Free space' -Question ($question + 'What next?') -Choices $FreeSpaceChoices -DefaultAnswer 'stop'
     if ($choice -eq 'stop') { throw "stopped at the question whether to go on`nwith little free space" }
+    Add-DisplayAnswer -Run $Run -Label 'Free space' -Value 'little; going on'
     Disable-QuickEdit -Run $Run
 }

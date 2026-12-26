@@ -3,10 +3,10 @@
 #
 # Functions of noctuary, read by noctuary.ps1; not a script to run.
 
-# Change d-frame: what the run's own thread does for the display: starts it and
-# gives it its text in $Run.Progress, the one thing the two threads share. This
-# thread alone changes it. Stop-Display is in noctuary.ps1: every ending calls
-# it.
+# Change d-frame: what the run's own thread does for the display: starts it,
+# gives it its text in $Run.Progress, the one thing the two threads share, and
+# reads the answers typed in it (change d-questions). This thread alone changes
+# it. Stop-Display is in noctuary.ps1: every ending calls it.
 
 function Start-Display {
     # Shows the run as the display from here to Stop-Display: a module made in
@@ -29,12 +29,16 @@ function Start-Display {
         $runspace.Open()
         $shell = [System.Management.Automation.PowerShell]::Create()
         $shell.Runspace = $runspace
-        $null = $shell.AddScript('param($Text, $Progress, $Console, $Coloured, $Stopping)
+        $null = $shell.AddScript('param($Text, $Progress, $Console, $Coloured, $Stopping, $Changed)
             $null = New-Module -Name NoctuaryDisplay -ScriptBlock ([scriptblock]::Create($Text)) -Function Show-Display
-            Show-Display -Progress $Progress -Console $Console -Coloured $Coloured -Stopping $Stopping')
+            Show-Display -Progress $Progress -Console $Console -Coloured $Coloured -Stopping $Stopping -Changed $Changed')
         $stopping = [System.Threading.ManualResetEvent]::new($false)
-        foreach ($argument in $text, $progress, (Get-CompiledHelperType -Name 'ConsoleWindow'), (-not $env:NO_COLOR), $stopping) { $null = $shell.AddArgument($argument) }
-        $script:DisplayShown = @{ Shell = $shell; Runspace = $runspace; Stopping = $stopping; UpdateText = ${function:Update-DisplayText}; Ended = $shell.BeginInvoke() }
+        $changed = [System.Threading.AutoResetEvent]::new($false)
+        foreach ($argument in $text, $progress, (Get-CompiledHelperType -Name 'ConsoleWindow'), (-not $env:NO_COLOR), $stopping, $changed) { $null = $shell.AddArgument($argument) }
+        $script:DisplayShown = @{
+            Shell = $shell; Runspace = $runspace; Stopping = $stopping; Changed = $changed; UpdateText = ${function:Update-DisplayText}
+            KeysTyped = [System.Collections.Generic.Queue[ConsoleKeyInfo]]::new(); Ended = $shell.BeginInvoke()
+        }
     } catch {
         $Run.LineModeCause = "the display could not be started:`n{0}" -f (Get-ErrorMessage $_.Exception)
         Add-RunLogField -Run $Run -Label 'Shown as' -Value ('line mode: ' + $Run.LineModeCause)
@@ -84,11 +88,78 @@ function Set-DisplayText {
     Set-RowVerdict -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade
 }
 
+function Read-PanelLine {
+    # The text typed in the display's panel for a question, up to Enter; $null
+    # where the display ended while it waited. The keys are read on this
+    # thread, so that a Ctrl+C stops the run here as anywhere, and none is read
+    # in a window too small to show the question.
+    param([hashtable]$Run, [string]$Title, [string[]]$Question, [string[]]$Invalid)
+    $console = Get-CompiledHelperType -Name 'ConsoleWindow'
+    $progress = $Run.Progress
+    $keys = $script:DisplayShown.KeysTyped
+    $line = @{ Typed = ''; Caret = 0; Entered = $false }
+    try {
+        while (-not $line['Entered']) {
+            $progress.Question = @{ Title = $Title; Lines = $Question; Invalid = $Invalid; Typed = $line['Typed']; Caret = $line['Caret'] }
+            $null = $script:DisplayShown.Changed.Set()
+            while ($keys.Count -eq 0) {
+                if (-not (Test-DisplayShown)) { return $null }
+                if ([Console]::WindowWidth -lt $progress.LeastWidth -or [Console]::WindowHeight -lt $progress.LeastHeight) {
+                    [System.Threading.Thread]::Sleep(100)
+                    continue
+                }
+                foreach ($key in $console::ReadKeys(100)) { $keys.Enqueue($key) }
+            }
+            while ($keys.Count -gt 0 -and -not $line['Entered']) { $line = Edit-TypedLine -Line $line -Key $keys.Dequeue() }
+        }
+    } finally {
+        $progress.Question = $null
+        $null = $script:DisplayShown.Changed.Set()
+    }
+    return $line['Typed']
+}
+
+function Edit-TypedLine {
+    # A line being typed, @{ Typed; Caret; Entered }, after one more key: a
+    # character goes in at the caret, Esc clears the line, Enter ends it. A key
+    # with no meaning here changes nothing. Pure.
+    param([hashtable]$Line, [ConsoleKeyInfo]$Key)
+    $typed = $Line['Typed']
+    $caret = $Line['Caret']
+    $entered = $false
+    switch ($Key.Key) {
+        'Enter' { $entered = $true }
+        'Escape' { $typed = ''; $caret = 0 }
+        'Backspace' { if ($caret -gt 0) { $caret--; $typed = $typed.Remove($caret, 1) } }
+        'Delete' { if ($caret -lt $typed.Length) { $typed = $typed.Remove($caret, 1) } }
+        'LeftArrow' { $caret = [Math]::Max(0, $caret - 1) }
+        'RightArrow' { $caret = [Math]::Min($typed.Length, $caret + 1) }
+        'Home' { $caret = 0 }
+        'End' { $caret = $typed.Length }
+        default {
+            if (-not [char]::IsControl($Key.KeyChar)) {
+                $typed = $typed.Insert($caret, [string]$Key.KeyChar)
+                $caret++
+            }
+        }
+    }
+    return @{ Typed = $typed; Caret = $caret; Entered = $entered }
+}
+
+function Add-DisplayAnswer {
+    # Puts the answer to a question asked while the run works among the
+    # display's settings, in place of an earlier one to the same question.
+    param([hashtable]$Run, [string]$Label, [string]$Value)
+    $Run.Progress.Answers = @($Run.Progress.Answers | Where-Object { $_['Label'] -cne $Label }) + @{ Label = $Label; Value = $Value }
+    if (Test-DisplayShown) { Update-DisplayText -Run $Run }
+}
+
 function Get-DisplaySetting {
     # The run's settings as given and in force, @{ Label; Value } each: the
     # input first, which the smallest window keeps. Pure.
     param([hashtable]$Run)
-    @{ Label = 'Input'; Value = $Run.InputFullPath }
+    if ($null -eq $Run.InputFullPath) { @{ Label = 'Input'; Value = 'not given yet' } }
+    else { @{ Label = 'Input'; Value = $Run.InputFullPath } }
     if ($null -ne $Run['HostFacts']) { @{ Label = 'Examined host'; Value = (Get-ExaminedHostText -Run $Run) } }
     if ($null -ne $Run.Folder) { @{ Label = 'Run folder'; Value = $Run.Folder } }
     if ($null -ne $Run.DateWindow) { @{ Label = 'Date window'; Value = ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] } }
@@ -97,6 +168,7 @@ function Get-DisplaySetting {
         @{ Label = 'Without'; Value = '{0}: gone without where not found, at the analyst''s request' -f ($Run.ToolsNamedToGoWithout -join ', ') }
     }
     if ($null -ne $Run.ToolsFolder) { @{ Label = 'Tools folder'; Value = $Run.ToolsFolder } }
+    foreach ($answer in $Run.Progress.Answers) { $answer }
 }
 
 function Get-DisplayContent {
