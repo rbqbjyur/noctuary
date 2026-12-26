@@ -11,9 +11,10 @@
 
 function Show-Display {
     # Draws -Progress on the console's alternate screen until -Stopping is set:
-    # at once, then once a second. -Console: the ConsoleWindow helper's type.
-    # Leaves the screen and the cursor as they were, whatever ends it.
-    param([hashtable]$Progress, [type]$Console, [bool]$Coloured, [System.Threading.ManualResetEvent]$Stopping)
+    # at once, then once a second and whenever -Changed is set. -Console: the
+    # ConsoleWindow helper's type. Leaves the screen and the cursor as they
+    # were, whatever ends it.
+    param([hashtable]$Progress, [type]$Console, [bool]$Coloured, [System.Threading.ManualResetEvent]$Stopping, [System.Threading.AutoResetEvent]$Changed)
     Set-StrictMode -Version 2.0
     $ErrorActionPreference = 'Stop'
     $escape = [string][char]27
@@ -24,7 +25,7 @@ function Show-Display {
         do {
             $lines = @(Get-FrameLine -Progress $Progress -Width ([Console]::WindowWidth) -Height ([Console]::WindowHeight) -NowUtc ([DateTime]::UtcNow))
             $Console::WriteText((Format-Frame -Lines $lines -Coloured $Coloured))
-        } until ($Stopping.WaitOne(1000))
+        } until ([System.Threading.WaitHandle]::WaitAny(@($Stopping, $Changed), 1000) -eq 0)
     } finally {
         $Console::WriteText($escape + '[?7h' + $escape + '[?25h' + $escape + '[?1049l')
     }
@@ -33,18 +34,26 @@ function Show-Display {
 function Format-Frame {
     # A frame's lines as the text that draws them over the frame before: each
     # line, then the rest of it and of the screen cleared, so that nothing
-    # blinks. Colour on the status words alone. Pure.
+    # blinks. Colour on the status words alone. The cursor is shown where a
+    # line has a Caret and hidden in any other frame: the terminal keeps the
+    # place as it writes (ESC 7) and goes back to it (ESC 8), since only it
+    # knows which characters are two cells wide. Pure.
     param([hashtable[]]$Lines, [bool]$Coloured)
     $escape = [string][char]27
+    $cursor = $escape + '[?25l'
     $colours = @{ PASS = '32'; WARN = '33'; FAIL = '31'; STOPPED = '31' }   # as $StatusColours has them
     $texts = foreach ($line in $Lines) {
         $text = $line['Text']
         if ($Coloured -and $line['Word'] -ne '' -and $text.Length -ge $line['At'] + $line['Word'].Length) {
             $text = $text.Insert($line['At'] + $line['Word'].Length, $escape + '[0m').Insert($line['At'], $escape + '[' + $colours[$line['Word']] + 'm')
         }
+        if ($line.ContainsKey('Caret')) {
+            $text = $text.Insert($line['Caret'], $escape + '7')
+            $cursor = $escape + '8' + $escape + '[?25h'
+        }
         $text + $escape + '[K'
     }
-    return $escape + '[H' + ($texts -join "`r`n") + $escape + '[J'
+    return $escape + '[H' + ($texts -join "`r`n") + $escape + '[J' + $cursor
 }
 
 function Get-FrameLine {
@@ -54,11 +63,20 @@ function Get-FrameLine {
     # failures keep their place, and the rest is left out from the end of the
     # list below ("The display", A10). Pure.
     param([hashtable]$Progress, [int]$Width, [int]$Height, [DateTime]$NowUtc)
-    if ($Width -lt 80 -or $Height -lt 24) {
-        return (New-FrameLine -Text ('The window is {0} x {1}; the display needs 80 x 24 (the run goes on).' -f $Width, $Height) -Width $Width)
+    $question = $Progress['Question']   # read once: the run's thread replaces it
+    if ($Width -lt $Progress['LeastWidth'] -or $Height -lt $Progress['LeastHeight']) {
+        if ($null -eq $question) { $meanwhile = 'the run goes on' } else { $meanwhile = 'a question waits' }
+        return (New-FrameLine -Text ('The window is {0} x {1}; the display needs {2} x {3} ({4}).' -f $Width, $Height, $Progress['LeastWidth'], $Progress['LeastHeight'], $meanwhile) -Width $Width)
     }
+    $title = '{0}   started {1}, {2} ago' -f $Progress['Title'], $Progress['StartedText'], (Format-Elapsed -Elapsed ($NowUtc - $Progress['StartUtc']))
     $shown = $Progress['Shown']
     $settings = @(Format-FrameField -Fields $shown['Settings'] -Width $Width)
+    if ($null -ne $question) {
+        New-FrameLine -Text $title -Width $Width
+        Get-QuestionFrameLine -Question $question -Settings $settings -Progress $Progress -Width $Width -LinesLeft ($Height - 3) -NowUtc $NowUtc
+        New-FrameLine -Text 'Enter answers, Esc clears, Ctrl+C stops the run' -Width $Width
+        return
+    }
     $contents = @(Format-FrameField -Fields $shown['Contents'] -Width $Width)
     $counts = @(Format-FrameField -Fields $shown['Counts'] -Width $Width)
     $failures = @(foreach ($text in $shown['Failures']) { New-FrameLine -Text ('  ' + $text) -Width $Width -Word 'FAIL' -At 2 })
@@ -90,7 +108,6 @@ function Get-FrameLine {
     }
 
     $blank = New-FrameLine -Text '' -Width $Width
-    $title = '{0}   started {1}, {2} ago' -f $Progress['Title'], $Progress['StartedText'], (Format-Elapsed -Elapsed ($NowUtc - $Progress['StartUtc']))
     New-FrameLine -Text $title -Width $Width
     Get-FirstLine -Lines $settings -Count $take['Settings']
     if ($take['Blank'] -ge 1) { $blank }
@@ -111,6 +128,60 @@ function Get-FrameLine {
         Get-FirstLine -Lines $warnings -Count $take['Warnings']
     }
     New-FrameLine -Text 'Ctrl+C stops the run' -Width $Width
+}
+
+function Get-QuestionFrameLine {
+    # What a frame has between its title and its last line while a question
+    # waits, in no more than -LinesLeft lines: the settings, the question's
+    # panel, and as many of the rows as then have room, those left out counted.
+    # The rest of the frame comes back with the answer. A question's line wider
+    # than the window is broken, or cut where the panel had no room then. Pure.
+    param([hashtable]$Question, [hashtable[]]$Settings, [hashtable]$Progress, [int]$Width, [int]$LinesLeft, [DateTime]$NowUtc)
+    $texts = @(foreach ($text in $Question['Lines']) { Split-PanelText -Text $text -Width $Width })
+    if ($texts.Count + $Question['Invalid'].Count + 3 -gt $LinesLeft) { $texts = $Question['Lines'] }
+    $panel = @(
+        New-FrameLine -Text ('-' * ($Width - 1)) -Width $Width
+        New-FrameLine -Text $Question['Title'] -Width $Width
+        foreach ($text in $texts) { New-FrameLine -Text $text -Width $Width }
+        foreach ($text in $Question['Invalid']) { New-FrameLine -Text $text -Width $Width }
+        Format-TypedLine -Typed $Question['Typed'] -Caret $Question['Caret'] -Width $Width
+    )
+    $settingsShown = [Math]::Min($Settings.Count, $LinesLeft - $panel.Count)
+    Get-FirstLine -Lines $Settings -Count $settingsShown
+    $panel
+    $rows = $Progress['Rows']
+    $left = $LinesLeft - $settingsShown - $panel.Count - 1   # a blank line before the rows
+    $rowsShown = $rows.Count
+    if ($left -lt $rowsShown) { $rowsShown = $left - 1 }   # a line for how many are left out
+    if ($rowsShown -lt 1) { return }
+    New-FrameLine -Text '' -Width $Width
+    for ($i = 0; $i -lt $rowsShown; $i++) { Format-ProgressRow -Row $rows[$i] -Step $Progress['Step'] -Width $Width -NowUtc $NowUtc }
+    if ($rowsShown -lt $rows.Count) { New-FrameLine -Text ('  {0} more, not shown while the question waits' -f ($rows.Count - $rowsShown)) -Width $Width }
+}
+
+function Split-PanelText {
+    # -Text in parts that fit the window, each but the first four columns in:
+    # broken at a space, a longer word (a path) where the window ends. Pure.
+    param([string]$Text, [int]$Width)
+    $room = $Width - 1
+    while ($Text.Length -gt $room) {
+        $at = $Text.LastIndexOf(' ', $room)
+        if ($at -lt 4) { $at = $room }
+        $Text.Substring(0, $at)
+        $Text = '    ' + $Text.Substring($at).TrimStart(' ')
+    }
+    $Text
+}
+
+function Format-TypedLine {
+    # The line an answer is typed on, '> ' before it, with where the cursor
+    # stands: of a text wider than the window the part up to the caret. Pure.
+    param([string]$Typed, [int]$Caret, [int]$Width)
+    $room = $Width - 4   # the '> ', the cursor after the last character, and the column left free
+    $first = [Math]::Max(0, $Caret - $room)
+    $line = New-FrameLine -Text ('> ' + $Typed.Substring($first, [Math]::Min($room, $Typed.Length - $first))) -Width $Width
+    $line['Caret'] = 2 + $Caret - $first
+    return $line
 }
 
 function Get-FirstLine {
