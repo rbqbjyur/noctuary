@@ -108,8 +108,7 @@ reach.
   other path is not applied, and its line in the overview says so,
   where the folder of no installation in the input is known. Where one
   of the two is, the rule counts as applied, and one line of the
-  overview says that the rules which name such a path were not applied
-  to the other's records. On another drive than C: the row's caveat
+  overview says that such a path met no rule on the other's records. On another drive than C: the row's caveat
   says it, since the knowledge base has seen such records with Windows
   on C: alone. The narrower kinds of record that name such a path are
   told the same way; a path written with `%SystemRoot%` or `%windir%`
