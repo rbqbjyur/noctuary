@@ -439,6 +439,7 @@ $TableShapes = @{
     # fields' meaning is above each table (the knowledge file, CONFIG).
     # Stage 2: 2-row-values/reading
     ReadableReleases = @{ Form = 'strings' }
+    CreatorSubjectReleases = @{ Form = 'strings' }
     RecordKinds = @{
         Form   = 'rows'
         Fields = @{
@@ -2113,6 +2114,16 @@ $ReadableReleases = @(
     'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016'
     'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'
 )
+# The releases on which a 4688 whose Target is set is shown to name, as its
+# Subject, whoever started the process, where the Subject is in its creator's
+# session (the knowledge base at b65aaefe, inferred: shown on Windows 10 20H2,
+# Windows 11 25H2 and Windows Server 2019, carried to the others here; not
+# known on an earlier release).
+$CreatorSubjectReleases = @(
+    'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2'
+    'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2'
+    'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'
+)
 
 # Stage 2: 2-joins/clock
 # How far behind any record numbered before it in its log a record's time can
@@ -3710,6 +3721,7 @@ $CaveatMeanings = @(
     @{ Holds = 'time: the host''s clock was set back over it'; Means = 'the time was on the clock more than once: the accounts put forward were active at any of the times it can be' }
     @{ Holds = 'account: active when the task was created or last changed'; Means = 'the accounts put forward are those who can have set the task up, not those active when it ran' }
     @{ Holds = 'account: not every one put forward was active at every attempt'; Means = 'the row stands for several attempts: an account put forward was active at one of them at least' }
+    @{ Holds = 'account: named as the process''s creator'; Means = 'whom a process start with a Target account names as its creator is known from other releases of Windows alone' }
     @{ Holds = 'active window: its account is not recorded'; Means = 'an account active then has no name in the records, so it is not among those put forward' }
     @{ Holds = 'active window: its start is not recorded'; Means = 'an account put forward may not have been active yet' }
     @{ Holds = 'active window: its end is not recorded'; Means = 'an account put forward may no longer have been active' }
