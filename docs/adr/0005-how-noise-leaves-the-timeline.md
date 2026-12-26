@@ -101,6 +101,19 @@ reach.
   caveat on each row it drops say: a listed service started or stopped
   by a person or an intruder, whom the record does not name, or an
   intruder's code inside a listed program (added 2026-12-25).
+- Where such a path is in the Windows folder, the folder is the host's
+  own, read from its registry, never taken to be on C:, and a record of
+  `Windows.old` goes by that installation's own. Where it is not known,
+  the rule is not met on that installation's records. A rule with no
+  other path is not applied, and its line in the overview says so,
+  where the folder of no installation in the input is known. Where one
+  of the two is, the rule counts as applied, and one line of the
+  overview says that the rules which name such a path were not applied
+  to the other's records. On another drive than C: the row's caveat
+  says it, since the knowledge base has seen such records with Windows
+  on C: alone. The narrower kinds of record that name such a path are
+  told the same way; a path written with `%SystemRoot%` or `%windir%`
+  is compared as the record writes it (added 2026-12-26).
 - A rule on a service also asks the host's SYSTEM hive whether the
   service is set to run the file Windows sets for it, each value whole;
   one that is not, or has no key there, stays on the timeline. The hive

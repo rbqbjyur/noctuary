@@ -32,11 +32,16 @@ function Get-NoiseContext {
     # Test-NoiseContext meets them. RowKinds: the kinds of record a row may
     # hold; Programs: the rule's own paths below the Windows folder, in any
     # case; WindowsPlaces: -WindowsPlaces, each installation's
-    # Get-WindowsPlace. -RecordsByKind: $Run's.
-    param([object[]]$Context, [object[]]$Rules, $RecordsByKind, [hashtable]$Reading, [hashtable]$HostFacts = @{}, [hashtable]$WindowsPlaces = @{})
+    # Get-WindowsPlace. -RecordsByKind: $Run's. -PreviousRules: the rules a
+    # record of Windows.old meets the usual value by, $null where -Rules.
+    param([object[]]$Context, [object[]]$Rules, $RecordsByKind, [hashtable]$Reading, [hashtable]$HostFacts = @{}, [hashtable]$WindowsPlaces = @{},
+        [object[]]$PreviousRules = $null)
     $byRule = [System.Collections.Generic.Dictionary[string, object]]::new()
     $ruleOf = Group-TableRow -Rows $Rules -Field 'Name'
+    $previousRuleOf = $ruleOf
+    if ($null -ne $PreviousRules) { $previousRuleOf = Group-TableRow -Rows $PreviousRules -Field 'Name' }
     $ways = [System.Collections.Generic.List[object]]::new()
+    $previousWays = [System.Collections.Generic.List[object]]::new()
     $kinds = [System.Collections.Generic.HashSet[string]]::new()
     # An Owner is the row's position in -Context.
     for ($i = 0; $i -lt $Context.Count; $i++) {
@@ -55,20 +60,28 @@ function Get-NoiseContext {
                 foreach ($clause in $rule['Clauses']) { foreach ($test in $clause) { $byRule[$row['Rule']]['Programs'].UnionWith([string[]]$test['Values']) } }
             }
         }
-        if ($row['Needs'] -cin @('a record beside', 'a dropped logon beside')) { $way = @{ Owner = $i; Kinds = @($row['RecordKind']); Clauses = $row['Clauses']; LeftOut = 'fails' } }
-        elseif ($row['Needs'] -ceq 'the usual value') {
+        if ($row['Needs'] -cin @('a record beside', 'a dropped logon beside')) {
+            $way = @{ Owner = $i; Kinds = @($row['RecordKind']); Clauses = $row['Clauses']; LeftOut = 'fails' }
+            $previousWay = $way
+        } elseif ($row['Needs'] -ceq 'the usual value') {
             $rule = $ruleOf[$row['Rule']][0]
             $way = @{ Owner = $i; Kinds = $rule['Kinds']; Clauses = $rule['Clauses']; LeftOut = 'fails' }
+            $previousWay = @{ Owner = $i; Kinds = $rule['Kinds']; Clauses = $previousRuleOf[$row['Rule']][0]['Clauses']; LeftOut = 'fails' }
         } else { continue }
         $ways.Add($way)
+        $previousWays.Add($previousWay)
         foreach ($kind in $way['Kinds']) { if ($null -ne $RecordsByKind -and $RecordsByKind.ContainsKey($kind)) { $null = $kinds.Add($kind) } }
     }
     $met = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
     foreach ($way in $ways) { $met[$way['Owner']] = [System.Collections.Generic.List[object]]::new() }
     $store = New-ClauseStore -Ways $ways -RecordKinds $kinds -Reading $Reading
+    $previousStore = $store
+    if ($null -ne $PreviousRules) { $previousStore = New-ClauseStore -Ways $previousWays -RecordKinds $kinds -Reading $Reading }
     foreach ($kind in $kinds) {
         foreach ($record in $RecordsByKind[$kind]) {
-            foreach ($owner in (Find-ClauseMatch -Store $store -RecordKind $kind -Fields $record['Fields'])['Matched']) { $met[$owner].Add($record) }
+            $ofRecord = $store
+            if ($record['Installation'] -ceq 'previous') { $ofRecord = $previousStore }
+            foreach ($owner in (Find-ClauseMatch -Store $ofRecord -RecordKind $kind -Fields $record['Fields'])['Matched']) { $met[$owner].Add($record) }
         }
     }
     foreach ($i in $met.Keys) {
@@ -267,15 +280,20 @@ function Find-NoiseRule {
     #   'match'     the row has an indicator match, of whatever level
     # Every record of the row of the rule's Kinds must meet it, bar the further
     # parts of one written in parts. -Store: made of Get-NoiseWay's;
-    # -Context: Get-NoiseContext's.
-    param([hashtable]$Row, [object[]]$Rules, $Store, [string[]]$HostRoles, $Context)
+    # -PreviousStore: that for the records of Windows.old, $null where -Store;
+    # -Context: Get-NoiseContext's. A rule with NoFolder (Get-HostNoiseRule) is
+    # not left undecided: it is not met.
+    param([hashtable]$Row, [object[]]$Rules, $Store, [string[]]$HostRoles, $Context, $PreviousStore = $null)
+    if ($null -eq $PreviousStore) { $PreviousStore = $Store }
     $answer = @{ Rule = ''; KeptBy = ''; Would = '' }
     # Each record of a kind some rule tests, with what the store gives of it.
     $tested = @(foreach ($record in $Row['Records']) {
         if ($record['PartOf'] -ne -1) { continue }
+        $ofRecord = $Store
+        if ($record['Installation'] -ceq 'previous') { $ofRecord = $PreviousStore }
         foreach ($kind in $record['Kinds']) {
-            if ($Store.Kinds.ContainsKey($kind)) {
-                @{ Record = $record; Kind = $kind; Found = (Find-ClauseMatch -Store $Store -RecordKind $kind -Fields $record['Fields']) }
+            if ($ofRecord.Kinds.ContainsKey($kind)) {
+                @{ Record = $record; Kind = $kind; Found = (Find-ClauseMatch -Store $ofRecord -RecordKind $kind -Fields $record['Fields']) }
             }
         }
     })
@@ -292,7 +310,7 @@ function Find-NoiseRule {
             if ($result -eq -2 -or $given -eq 0 -or ($given -eq -1 -and $result -eq 1)) { $result = $given }
             $one['Record']
         })
-        if ($result -eq -2 -or $result -eq 0) { continue }
+        if ($result -eq -2 -or $result -eq 0 -or ($result -eq -1 -and $rule['NoFolder'])) { continue }
         if (-not (Test-RoleApplies -Roles $rule['Roles'] -HostRoles $HostRoles)) { continue }
         $keptBy = ''
         foreach ($action in $Row['Actions']) { if ($rule['Actions'] -cnotcontains $action) { $keptBy = 'action' } }
@@ -309,6 +327,49 @@ function Find-NoiseRule {
         if ($answer['KeptBy'] -ceq '') { $answer = @{ Rule = ''; KeptBy = $keptBy; Would = $name } }
     }
     return $answer
+}
+
+function Get-OtherDriveCaveat {
+    # What a row says where a rule went by a Windows folder on -Drive ('D:'),
+    # not the C: the knowledge base has seen its records with. Pure.
+    param([string]$Drive)
+    return 'the Windows folder is on ' + $Drive + ', and the knowledge base has seen such records with it on C: alone'
+}
+
+function Get-HostNoiseRule {
+    # -Rules ($NoiseRules) for a host whose Windows folder is -WindowsFolder, ''
+    # where not known, in their order. A rule with no value under C:\Windows\,
+    # and every rule where the folder is C:\Windows, is the same object. Any
+    # other is a copy whose Clauses name the host's folder (ConvertTo-HostTest),
+    # with NoFolder: true where the folder is not known and some test has no
+    # value but such paths. Where the folder is known, its Words name it, and on
+    # another drive than C: its Caveat says so. Pure.
+    param([object[]]$Rules, [string]$WindowsFolder)
+    $root = $WindowsFolder.TrimEnd('\')
+    foreach ($rule in $Rules) {
+        $changed = $false
+        $noFolder = $false
+        $clauses = @(foreach ($clause in $rule['Clauses']) {
+                , [object[]]@(foreach ($test in $clause) {
+                        $hostTest = ConvertTo-HostTest -Test $test -WindowsFolder $root
+                        if (-not [object]::ReferenceEquals($hostTest, $test)) {
+                            $changed = $true
+                            if ($root -eq '' -and @($test['Values'] | Where-Object { $_ -notlike 'C:\Windows\*' }).Count -eq 0) { $noFolder = $true }
+                        }
+                        $hostTest
+                    })
+            })
+        if (-not $changed) { $rule; continue }
+        $hostRule = $rule.Clone()
+        $hostRule['Clauses'] = $clauses
+        $hostRule['NoFolder'] = $noFolder
+        if ($root -ne '') {
+            $hostRule['Words'] = $rule['Words'].Replace('C:\Windows', $root)
+            $drive = $root.Substring(0, 2)
+            if ($drive -ne 'C:') { $hostRule['Caveat'] = $rule['Caveat'] + '; ' + (Get-OtherDriveCaveat -Drive $drive) }
+        }
+        $hostRule
+    }
 }
 
 function Get-NoiseCaveat {
@@ -333,7 +394,7 @@ function Get-NoiseCaveat {
     }
     if ($null -ne $Needed -and $Needed['Needs'] -ceq 'its place in the Windows folder') {
         $drive = $Needed['WindowsPlaces'][$Row['Records'][0]['Installation']]['Drive']
-        if ($drive -ne 'C:') { $caveats.Add('the Windows folder is on ' + $drive + ', and the knowledge base has seen such records with it on C: alone') }
+        if ($drive -ne 'C:') { $caveats.Add((Get-OtherDriveCaveat -Drive $drive)) }
     }
     if ($caveats.Count -eq 0) { return '' }
     return 'noise rule: ' + ($caveats -join '; ')
@@ -391,7 +452,8 @@ function Get-NoiseRuleText {
     param([string]$Name, [hashtable]$Counts)
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add($Name)
-    if (-not $Counts['Applied']) { $lines.Add('not applied, the host''s role: ' + $Counts['Why']) }
+    if ($Counts['NoFolder']) { $lines.Add('not applied, ' + $Counts['Why']) }
+    elseif (-not $Counts['Applied']) { $lines.Add('not applied, the host''s role: ' + $Counts['Why']) }
     $lines.Add('rows dropped: ' + (Format-Count $Counts['Rows']))
     $lines.Add('records dropped: ' + (Format-Count $Counts['Records']))
     foreach ($output in $Counts['ByOutput'].Keys) { $lines.Add('of ' + $output + ': ' + (Format-Count $Counts['ByOutput'][$output])) }
@@ -412,11 +474,19 @@ function Invoke-NoiseRule {
     $facts = $Run['HostFacts']
     if ($null -eq $facts) { $facts = @{} }
     $hostRoles = [string[]]@($facts['Roles'] | Where-Object { $null -ne $_ })
+    # The rules by the host's Windows folder, and, where the input holds files of
+    # Windows.old, by that installation's own for its records.
+    $hostRules = [object[]]@(Get-HostNoiseRule -Rules $NoiseRules -WindowsFolder $facts['SystemRoot'])
+    $previousFolder = Get-PreviousWindowsFolder -Run $Run
+    $previousRules = $null
+    if ($null -ne $previousFolder) { $previousRules = [object[]]@(Get-HostNoiseRule -Rules $NoiseRules -WindowsFolder $previousFolder) }
     $recordKinds = [System.Collections.Generic.HashSet[string]]::new()
-    foreach ($rule in $NoiseRules) { foreach ($kind in $rule['Kinds']) { $null = $recordKinds.Add($kind) } }
+    foreach ($rule in $hostRules) { foreach ($kind in $rule['Kinds']) { $null = $recordKinds.Add($kind) } }
     $reading = New-RunFieldReading -HostFacts $facts
-    $store = New-ClauseStore -Ways (Get-NoiseWay -Rules $NoiseRules) -RecordKinds $recordKinds -Reading $reading
-    $context = Get-NoiseContext -Context $NoiseContext -Rules $NoiseRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading -HostFacts $facts -WindowsPlaces @{
+    $store = New-ClauseStore -Ways (Get-NoiseWay -Rules $hostRules) -RecordKinds $recordKinds -Reading $reading
+    $previousStore = $null
+    if ($null -ne $previousRules) { $previousStore = New-ClauseStore -Ways (Get-NoiseWay -Rules $previousRules) -RecordKinds $recordKinds -Reading $reading }
+    $context = Get-NoiseContext -Context $NoiseContext -Rules $hostRules -PreviousRules $previousRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading -HostFacts $facts -WindowsPlaces @{
         current  = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' -WindowsFolder $facts['SystemRoot']
         previous = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
             -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
@@ -424,14 +494,20 @@ function Invoke-NoiseRule {
 
     $Run.NoiseCounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $ruleOf = [System.Collections.Generic.Dictionary[string, object]]::new()
-    foreach ($rule in $NoiseRules) {
+    $previousRuleOf = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($rule in $previousRules) { $previousRuleOf[$rule['Name']] = $rule }
+    foreach ($rule in $hostRules) {
         $ruleOf[$rule['Name']] = $rule
         $applied = Test-RoleApplies -Roles $rule['Roles'] -HostRoles $hostRoles
         $why = ''
         if (-not $applied) { $why = [string]$facts['RoleText'] }
+        # Not where the folder is known neither for the host nor, where the
+        # input holds any, for Windows.old.
+        $noFolder = [bool]($applied -and $rule['NoFolder'] -and ($null -eq $previousRules -or $previousRuleOf[$rule['Name']]['NoFolder']))
+        if ($noFolder) { $applied = $false; $why = 'the Windows folder is not known' }
         $Run.NoiseCounts[$rule['Name']] = @{
             Rows = 0; Records = 0; ByOutput = $null; KeptByMatch = 0; KeptForValue = 0; KeptForAction = 0; KeptForContext = 0; Applied = $applied; Why = $why
-            Needs = ''; NotChecked = ''; ServicesKept = [string[]]@()
+            NoFolder = $noFolder; Needs = ''; NotChecked = ''; ServicesKept = [string[]]@()
             Caveats = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
         }
     }
@@ -445,7 +521,7 @@ function Invoke-NoiseRule {
     # The rules on a dropped logon come last, once the logons are dropped.
     $first = [System.Collections.Generic.List[object]]::new()
     $afterLogons = [System.Collections.Generic.List[object]]::new()
-    foreach ($rule in $NoiseRules) {
+    foreach ($rule in $hostRules) {
         if ($context.ContainsKey($rule['Name']) -and $context[$rule['Name']]['Needs'] -clike 'a dropped logon*') { $afterLogons.Add($rule) } else { $first.Add($rule) }
     }
     $keptKey = @{ match = 'KeptByMatch'; value = 'KeptForValue'; action = 'KeptForAction'; context = 'KeptForContext' }
@@ -458,7 +534,7 @@ function Invoke-NoiseRule {
             foreach ($session in $Run['LogonSessions']) {
                 $row = $session['LogonRow']
                 if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside' -or $row['DroppedBy'] -cne '') { continue }
-                $row['DroppedBy'] = (Find-NoiseRule -Row $row -Rules $first -Store $store -HostRoles $hostRoles -Context $context)['Rule']
+                $row['DroppedBy'] = (Find-NoiseRule -Row $row -Rules $first -Store $store -PreviousStore $previousStore -HostRoles $hostRoles -Context $context)['Rule']
                 $withOutside.Add($row)
             }
             $keys = Get-DroppedLogonKey -Sessions $Run['LogonSessions']
@@ -474,7 +550,7 @@ function Invoke-NoiseRule {
         }
         foreach ($row in $rows) {
             if ($row['DroppedBy'] -cne '') { continue }
-            $found = Find-NoiseRule -Row $row -Rules $rules -Store $store -HostRoles $hostRoles -Context $context
+            $found = Find-NoiseRule -Row $row -Rules $rules -Store $store -PreviousStore $previousStore -HostRoles $hostRoles -Context $context
             if ($found['Rule'] -ceq '') {
                 if ($found['KeptBy'] -cne '') { $Run.NoiseCounts[$found['Would']][$keptKey[$found['KeptBy']]]++ }
                 continue
@@ -482,7 +558,9 @@ function Invoke-NoiseRule {
             $counts = $Run.NoiseCounts[$found['Rule']]
             $row['DroppedBy'] = $found['Rule']
             $counts['Rows']++
-            $caveat = Get-NoiseCaveat -Row $row -Rule $ruleOf[$found['Rule']] -OwnSids $WindowsOwnSids -Needed $context[$found['Rule']]
+            $ofRow = $ruleOf
+            if ($null -ne $previousRules -and $row['Records'][0]['Installation'] -ceq 'previous') { $ofRow = $previousRuleOf }
+            $caveat = Get-NoiseCaveat -Row $row -Rule $ofRow[$found['Rule']] -OwnSids $WindowsOwnSids -Needed $context[$found['Rule']]
             if ($caveat -cne '') {
                 Add-RowCaveat -Row $row -Caveat $caveat
                 $counts['Caveats'][$caveat] = 1 + $counts['Caveats'][$caveat]
@@ -499,7 +577,7 @@ function Invoke-NoiseRule {
     }
 
     $outputs = [string[]]@(foreach ($output in $Run['EventLogOutputs']) { $output['OutputFile'] })
-    $records = Get-NoiseRecordCount -Rows $Run['Rows'] -Rules $NoiseRules -Outputs $outputs
+    $records = Get-NoiseRecordCount -Rows $Run['Rows'] -Rules $hostRules -Outputs $outputs
     if ($null -ne $Run['RecordCounts']) { $Run.RecordCounts['Dropped'] = $records['Dropped'] }
     foreach ($name in $Run.NoiseCounts.Keys) {
         $counts = $Run.NoiseCounts[$name]

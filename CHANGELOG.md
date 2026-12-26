@@ -34,8 +34,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   shows can stand some 10 s late after a restart. The late record is Sysmon's, and
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
   the 2.1.0 entry below; it was true of 2.0.0.
+- Where the Windows folder of an installation is not known, as with loose event logs
+  and no SOFTWARE hive, the noise rules that name a program in it do not apply to
+  that installation's records: ordinary rows that 2.1.0 dropped stay on the
+  timeline. The overview says so.
 
 ### Fixed
+- The noise rules on Windows' own programs go by the host's own Windows folder, and
+  for a record of `Windows.old` by that installation's, no longer by `C:\Windows`;
+  so does the narrower description of a group look-up. On a host with Windows
+  elsewhere these ordinary rows now go to the noise file, and a program under
+  `C:\Windows` there is no longer taken for Windows' own.
 - A launch through a shortcut and the launch of what it opened are one row also
   where the host's clock was set back over them or their time is of unknown zone.
 - A process start (Security 4688) that names a target account and is put down to

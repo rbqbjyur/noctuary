@@ -802,3 +802,12 @@ function Get-PreviousSystemRoot {
     if (@($folders | Sort-Object -Unique).Count -ne 1) { return '' }
     return $folders[0]
 }
+
+function Get-PreviousWindowsFolder {
+    # The Windows folder that the records of Windows.old go by, where the input
+    # holds a file of Windows.old's: Get-PreviousSystemRoot's, '' where not
+    # known. $null where it holds none. -Run: $Run. Pure.
+    param([hashtable]$Run)
+    if (@($Run['FilesToRead'] | Where-Object { $_['Installation'] -ceq 'previous' }).Count -eq 0) { return $null }
+    return (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+}

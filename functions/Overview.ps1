@@ -563,8 +563,10 @@ function Get-NoiseLine {
     # why where it was not applied. -NoiseRules: the table; -NoiseCounts:
     # $Run's. A rule not counted there has no Count, never 0. -Folded, for the
     # CSV: the rules applied that dropped no row and kept none are one last
-    # line that names them.
-    param($NoiseRules, $NoiseCounts, [bool]$Folded = $false)
+    # line that names them. -NotCovered: the one installation of two whose
+    # Windows folder is not known, '' for none: a line says that the rules
+    # which go by it were not applied to its records.
+    param($NoiseRules, $NoiseCounts, [bool]$Folded = $false, [string]$NotCovered = '')
     $lines = [System.Collections.Generic.List[object]]::new()
     $noRow = [System.Collections.Generic.List[string]]::new()
     foreach ($rule in $NoiseRules) {
@@ -588,6 +590,10 @@ function Get-NoiseLine {
     }
     if ($noRow.Count -gt 0) {
         $lines.Add((New-OverviewLine -Section 'Noise rules' -Item ((Format-Count $noRow.Count) + ' more') -Value ('applied, and dropped no row: ' + ($noRow -join '; ')) -Count 0))
+    }
+    if ($NotCovered -cne '') {
+        $lines.Add((New-OverviewLine -Section 'Noise rules' -Item $NotCovered -Value ('the rules that name a program in the Windows folder, not applied ' +
+                    'to its records: its Windows folder is not known')))
     }
     return ,$lines
 }
@@ -1400,6 +1406,16 @@ function Invoke-OverviewOutput {
         HostRelease = $null; KindsNotRead = $Run.KindsNotRead
     }
     if ($null -ne $Run.HostFacts) { $searched['HostRelease'] = $Run.HostFacts['Facts']['Host release']['Data'] }
+    # The noise rules in the words of the host's own Windows folder.
+    $systemRoot = ''
+    if ($null -ne $Run.HostFacts) { $systemRoot = $Run.HostFacts['SystemRoot'] }
+    $hostRules = [object[]]@(Get-HostNoiseRule -Rules $NoiseRules -WindowsFolder $systemRoot)
+    $previousFolder = Get-PreviousWindowsFolder -Run $Run
+    $notCovered = ''
+    if ($null -ne $previousFolder) {
+        if ($previousFolder -eq '' -and $systemRoot) { $notCovered = 'Windows.old' }
+        if ($previousFolder -ne '' -and -not $systemRoot) { $notCovered = 'the current installation' }
+    }
     $untestedTables = @{
         Sets = $Run.UntestedSets; UntestedIndicators = $Run.UntestedIndicators; LeftOut = $IndicatorsLeftOut
         Indicators = $indicatorsByKey; FieldWords = $fieldWordsByField
@@ -1417,7 +1433,7 @@ function Invoke-OverviewOutput {
             -AccountNames (Get-AccountName -Sessions $Run.LogonSessions) -KnownUtc $knownUtc
         'Searched'              = Get-SearchedLine @searched -EachLog $false
         'Indicators not tested' = Get-UntestedLine @untestedTables
-        'Noise rules'           = Get-NoiseLine -NoiseRules $NoiseRules -NoiseCounts $Run.NoiseCounts -Folded $true
+        'Noise rules'           = Get-NoiseLine -NoiseRules $hostRules -NoiseCounts $Run.NoiseCounts -Folded $true -NotCovered $notCovered
         'Joins'                 = Get-JoinLine -JoinRuleCounts $joinRuleCounts -JoinRules (Group-TableRow -Rows $JoinRules -Field 'Name') `
             -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated -NotSettled $Run.NotSettled -SrumAccounts $Run.SrumAccounts `
             -FileValues $Run.FileValues
@@ -1450,7 +1466,7 @@ function Invoke-OverviewOutput {
     foreach ($file in $files) {
         if ($file['Form'] -ceq 'jsonl') {
             $sections['Results'] = Get-ResultLine -Counts $counts -Levels $CriticalityLevels -ConditionCounts $Run.ConditionCounts
-            $sections['Noise rules'] = Get-NoiseLine -NoiseRules $NoiseRules -NoiseCounts $Run.NoiseCounts
+            $sections['Noise rules'] = Get-NoiseLine -NoiseRules $hostRules -NoiseCounts $Run.NoiseCounts -NotCovered $notCovered
             $sections['Other hosts'] = Get-OtherHostLine @hostTables -Shown ([int]::MaxValue)
             $sections['Knowledge'] = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $true -Later $LaterKnowledge
             $sections['Searched'] = Get-SearchedLine @searched -EachLog $true
