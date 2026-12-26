@@ -1310,13 +1310,13 @@ function Group-EventRecordCopy {
     # The records of one time that may be one event record: of those at
     # -Places in -Records, each set of two or more with the same computer,
     # channel and EventRecordID, its places as an int[] in the order given; a
-    # List of these. A record with no EventRecordID is in none. Pure.
+    # List of these. A record that lacks one of the three is in none. Pure.
     param($Records, [int[]]$Places)
     $byIdentity = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[int]]]::new()
     foreach ($place in $Places) {
         $values = $Records[$place]['Values']
-        if (-not $values.ContainsKey('EventRecordId')) { continue }
-        $identity = [string]$values['Computer'] + "`n" + [string]$values['Channel'] + "`n" + $values['EventRecordId']
+        if ($null -eq $values['Computer'] -or $null -eq $values['Channel'] -or $null -eq $values['EventRecordId']) { continue }
+        $identity = $values['Computer'] + "`n" + $values['Channel'] + "`n" + $values['EventRecordId']
         if (-not $byIdentity.ContainsKey($identity)) { $byIdentity[$identity] = [System.Collections.Generic.List[int]]::new() }
         $byIdentity[$identity].Add($place)
     }
