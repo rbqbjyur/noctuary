@@ -316,6 +316,10 @@ $TableShapes = @{
             CheckedBy = 'string'
         }
     }
+    DisplayRows = @{
+        Form   = 'rows'
+        Fields = @{ Name = 'string'; Steps = 'string-table' }
+    }
     # Change 1-tools
     ToolTable = @{
         Form   = 'rows'
@@ -875,6 +879,46 @@ $TableShapes = @{
     }
 }
 
+# The rows of the run's progress, in the order the work happens ("The display").
+#   Name  - what the row is called
+#   Steps - MAIN's steps under it, each to the unit its counts are in, '' for a
+#           step with nothing to count. Every step of MAIN is under one row, and
+#           a row's steps follow one another there; a Pester test holds both.
+# New-RunState reads it, before the shape check.
+$DisplayRows = @(
+    @{ Name = 'Start and input'; Steps = @{
+            'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
+            'reading the functions' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
+            'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
+            'compiling the helpers' = ''; 'clearing QuickEdit' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
+            'creating the run folder' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
+            'recording the helpers' = ''; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
+    @{ Name = 'Intake check'; Steps = @{ 'checking the input' = 'bytes' } }
+    @{ Name = 'Staging'; Steps = @{ 'staging the files' = 'files' } }
+    @{ Name = 'Registry hives'; Steps = @{ 'reading the hives' = 'files' } }
+    @{ Name = 'ShimCaches'; Steps = @{ 'reading the ShimCaches' = 'files' } }
+    @{ Name = 'Amcache hives'; Steps = @{ 'reading the Amcache hives' = 'files' } }
+    @{ Name = 'Prefetch files'; Steps = @{ 'reading the Prefetch files' = 'files' } }
+    @{ Name = 'RecentFileCache files'; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
+    @{ Name = 'SRUM databases'; Steps = @{ 'reading the SRUM databases' = 'files' } }
+    @{ Name = 'Event logs'; Steps = @{ 'reading the event logs' = 'files' } }
+    @{ Name = 'Processing check'; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
+    @{ Name = 'Joining'; Steps = @{
+            'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
+            'making the rows' = 'rows'; 'accounting for the records' = 'records' } }
+    @{ Name = 'Attribution'; Steps = @{
+            'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
+            'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
+            'finding the active windows' = ''; 'folding the refused logons' = 'rows' } }
+    @{ Name = 'Indicators and noise'; Steps = @{
+            'testing the indicators' = 'rows'; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
+            'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
+            'attributing by active window' = 'rows'; 'counting the rows' = 'rows' } }
+    @{ Name = 'Outputs'; Steps = @{
+            'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'checking the value files' = 'files'
+            'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
+)
+
 # Change 1-tools: the tools a run starts (ADR 0009), one row a tool.
 #   Name        - the tool's name, as -WithoutTool takes it and the run log
 #                 gives it
@@ -1189,6 +1233,8 @@ $FreeSpaceChoices = @(
 # state.
 $ConsoleModeQuickEdit = 0x40
 $ConsoleModeExtendedFlags = 0x80
+# How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
+$StopWaitSeconds = 5
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 
 # Change 1-tool-output.
@@ -3982,6 +4028,7 @@ function New-RunState {
     return @{
         ScriptPath    = $ScriptPath # this script's own file
         Step          = 'starting'  # the step in hand (Invoke-RunStep)
+        Progress      = New-RunProgress # how far the run is, for a display on another thread to read
         StartUtc      = $null       # [DateTime] in UTC, once the language mode passed
         ScriptSha256  = $null       # this script's own SHA-256, lower-case hex
         OutputParent  = $null       # the folder the run folder is made in
@@ -4171,20 +4218,96 @@ function New-RunState {
     }
 }
 
+function New-RunProgress {
+    # $Run.Progress before the first step. Only the thread that runs the steps
+    # changes it, bar a row's counts, which a step's compiled code adds to; a
+    # reader on another thread sees each value whole, since no key is added
+    # and no row replaced. Written to run in any language mode.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param()
+    $rows = @(foreach ($displayRow in $DisplayRows) {
+        @{
+            Name   = $displayRow['Name']
+            Steps  = $displayRow['Steps']
+            Status = 'waiting'         # then 'running' and 'done'; STOPPED or NOT RUN where the run ends before
+            Unit   = ''                # the unit of Counts, the step in hand's
+            Counts = [long[]]@(0, 0)   # of the step in hand, or the row's last: done, and the total, 0 where not known
+        }
+    })
+    return @{
+        Rows      = $rows
+        RowInHand = $null   # the row of the step in hand, once there is one
+        Counts    = $null   # that row's Counts, for the step to pass on
+        Stop      = $null   # the CancellationTokenSource a Ctrl+C cancels, once 'compiling the helpers' has made it
+    }
+}
+
+function Set-ProgressStep {
+    # The step MAIN has come to, on its row of -Progress: the row before it is
+    # done, and its own is running, its counts at 0 for this step; or, with
+    # -NotRun, NOT RUN where no step of it has run. A step of no row changes
+    # nothing. Written to run in any language mode.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Progress, [string]$Step, [switch]$NotRun)
+    $row = $Progress.Rows | Where-Object { $_['Steps'].ContainsKey($Step) } | Select-Object -First 1
+    if ($null -eq $row) { return }
+    $before = $Progress.RowInHand
+    if ($null -ne $before -and $before['Name'] -cne $row['Name']) { $before['Status'] = 'done' }
+    if ($NotRun) {
+        if ($row['Status'] -ceq 'waiting') { $row['Status'] = 'NOT RUN' }
+        return
+    }
+    # The total first: a count is never shown against another step's.
+    $row['Counts'][1] = 0
+    $row['Counts'][0] = 0
+    $row['Unit'] = $row['Steps'][$Step]
+    $row['Status'] = 'running'
+    $Progress.Counts = $row['Counts']
+    $Progress.RowInHand = $row
+}
+
+function Set-ProgressEnded {
+    # A run that came to its end, on its last row, which no later step makes
+    # done: done, or NOT RUN where the run left its writing steps out after a
+    # mismatch. Written to run in any language mode.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets a field of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Run)
+    if ($null -eq $Run.Progress.RowInHand) { return }
+    $status = 'done'
+    if ($null -ne $Run.LaterStepsNotRunCause) { $status = 'NOT RUN' }
+    $Run.Progress.RowInHand['Status'] = $status
+}
+
+function Set-ProgressStopped {
+    # A run that stopped, on its rows: the one in hand STOPPED, those still
+    # waiting NOT RUN. Written to run in any language mode.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Progress)
+    if ($null -ne $Progress.RowInHand) { $Progress.RowInHand['Status'] = 'STOPPED' }
+    foreach ($row in $Progress.Rows) { if ($row['Status'] -ceq 'waiting') { $row['Status'] = 'NOT RUN' } }
+}
+
 function Invoke-RunStep {
-    # Runs one step of MAIN: records its name in $script:Run.Step, then runs
-    # it. A step keeps what it finds in $Run; anything it leaves on the
-    # pipeline is discarded, so that nothing reaches the console unformatted.
+    # Runs one step of MAIN: records its name in $script:Run.Step and its row
+    # in $script:Run.Progress, then runs it. A step keeps what it finds in
+    # $Run; anything it leaves on the pipeline is discarded, so that nothing
+    # reaches the console unformatted.
     # Once a step has set $Run.LaterStepsNotRunCause (the input does not
     # match its reference hash: FAIL, not STOPPED, ADR 0003), no later step
     # runs: each is named in run.log instead. -EndsRun: a step the run's end
     # needs, its grading or the ending itself, which runs all the same.
     param([string]$Step, [scriptblock]$Action, [switch]$EndsRun)
     if ($null -ne $script:Run.LaterStepsNotRunCause -and -not $EndsRun) {
+        Set-ProgressStep -Progress $script:Run.Progress -Step $Step -NotRun
         Write-RunLogField 'Not run' ('{0}: {1}' -f $Step, $script:Run.LaterStepsNotRunCause)
         return
     }
     $script:Run.Step = $Step
+    Set-ProgressStep -Progress $script:Run.Progress -Step $Step
     $null = & $Action
 }
 
@@ -4213,6 +4336,7 @@ function Set-RunStopped {
         if ($ScriptName.StartsWith($folder, [StringComparison]::OrdinalIgnoreCase)) { $ScriptName = $ScriptName.Substring($folder.Length) }
         $Run.StopFile = $ScriptName
     }
+    Set-ProgressStopped -Progress $Run.Progress
 }
 #endregion FUNCTIONS: Run
 
@@ -4339,15 +4463,21 @@ $CompiledHelpers = @(
         # Change 1-prompts: this process's own console window. Nothing in
         # PowerShell 5.1 or the .NET Framework reads or sets QuickEdit,
         # counts a console's processes or tells whether its window shows.
+        # And a Ctrl+C while a .NET call runs, which no PowerShell handler
+        # sees before the call returns.
         Name   = 'ConsoleWindow'
         Source = @'
 namespace HELPER_NAMESPACE {
     using System;
     using System.ComponentModel;
     using System.Runtime.InteropServices;
+    using System.Threading;
 
     public static class ConsoleWindow {
         private const int StandardInput = -10;   // STD_INPUT_HANDLE
+
+        // What a Ctrl+C or Ctrl+Break cancels; null while none is watched for.
+        private static volatile CancellationTokenSource stop;
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr GetStdHandle(int which);
@@ -4391,6 +4521,24 @@ namespace HELPER_NAMESPACE {
         }
 
         public static bool IsVisible() { return IsWindowVisible(GetConsoleWindow()); }
+
+        // From here a Ctrl+C or Ctrl+Break cancels the source, then goes on to
+        // PowerShell's own handler, which stops the script as without this.
+        public static void CancelOnControlC(CancellationTokenSource source) {
+            bool watched = stop != null;
+            stop = source;
+            if (!watched) { Console.CancelKeyPress += CancelStop; }
+        }
+
+        public static void LeaveControlC() {
+            Console.CancelKeyPress -= CancelStop;
+            stop = null;
+        }
+
+        private static void CancelStop(object sender, ConsoleCancelEventArgs e) {
+            CancellationTokenSource source = stop;
+            if (source != null) { source.Cancel(); }
+        }
     }
 }
 '@
@@ -4590,6 +4738,23 @@ function Restore-QuickEdit {
     # A run log that cannot be written is told of as its ending is written.
     try { Add-RunLogField -Run $Run -Label 'QuickEdit' -Value $outcome } catch { }
     $Run.ConsoleModeFound = $null
+}
+
+function Enable-ControlCCancelling {
+    # Makes $Run.Progress.Stop, which a Ctrl+C cancels from here on. PowerShell
+    # acts on one only between two calls; a .NET call that is given the
+    # source's token ends by itself, with an OperationCanceledException.
+    param([hashtable]$Run)
+    $Run.Progress.Stop = [System.Threading.CancellationTokenSource]::new()
+    (Get-CompiledHelperType -Name 'ConsoleWindow')::CancelOnControlC($Run.Progress.Stop)
+}
+
+function Disable-ControlCCancelling {
+    # Takes Enable-ControlCCancelling's handler off this process, whose shell
+    # can outlive the run. The source is kept: it tells whether it was cancelled.
+    param([hashtable]$Run)
+    if ($null -eq $Run.Progress.Stop) { return }
+    (Get-CompiledHelperType -Name 'ConsoleWindow')::LeaveControlC()
 }
 
 function Test-ShellEndsWithScript {
@@ -5289,13 +5454,15 @@ function Write-ConsoleEnd {
 }
 
 function Complete-Run {
-    # The one exit path: removes the working folder, restores the console's
-    # QuickEdit, removes a stopped run's outputs, grades the checks where no
-    # step has, or the run has stopped, derives the outcome, ends the run log once it is open, ends the
-    # console, and returns the exit code for MAIN's exit. A run log that
-    # cannot be ended stops the run (a failed write).
+    # The one exit path: removes the working folder, stops watching for a
+    # Ctrl+C, restores the console's QuickEdit, removes a stopped run's
+    # outputs, grades the checks where no step has, or the run has stopped,
+    # derives the outcome, ends the run log once it is open, sets the last row
+    # of the progress, ends the console, and returns the exit code for MAIN's
+    # exit. A run log that cannot be ended stops the run (a failed write).
     param([hashtable]$Run)
     Remove-WorkingFolder -Run $Run
+    Disable-ControlCCancelling -Run $Run
     Restore-QuickEdit -Run $Run
     # ADR 0011: the analyser's outputs are those of a run that reached its end.
     $removed = 0
@@ -5320,6 +5487,8 @@ function Complete-Run {
             if ($removed -gt 0) { Write-ConsoleField 'Outputs' ($removedText -f $removed) }
         }
     }
+    # A stopped run's rows are Set-RunStopped's.
+    if ($null -eq $Run.StopCause) { Set-ProgressEnded -Run $Run }
     Write-ConsoleEnd -Run $Run -Outcome $outcome -Finished $finished
     return $outcome.ExitCode
 }
@@ -5543,6 +5712,7 @@ try {
         # A prompted run has compiled one of them already, before its questions.
         $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Name })
         $Run.CompiledHelpers += Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -notin $compiledBefore })
+        Enable-ControlCCancelling -Run $Run
     }
     Invoke-RunStep 'clearing QuickEdit' {
         # A prompted run's was cleared after its last answer.
@@ -5677,7 +5847,13 @@ try {
     # A Ctrl+C at a question could arrive here first, as the error of the
     # read it cut short; it is left to the finally, since 'exit' would lose
     # its code. By name, not type, to run in any language mode.
-    if ($_.CategoryInfo.Reason -ne 'PipelineStoppedException') {
+    if ($null -ne $Run.Progress.Stop -and $Run.Progress.Stop.IsCancellationRequested) {
+        # A Ctrl+C whose cancelled .NET call came back before PowerShell's own
+        # stop, which follows at once and would cut an ending begun here short:
+        # it is waited for, and takes the run to the finally. Without it the
+        # finally ends the run the same.
+        Start-Sleep -Seconds $StopWaitSeconds
+    } elseif ($_.CategoryInfo.Reason -ne 'PipelineStoppedException') {
         Set-RunStopped -Run $Run -Cause (Get-ErrorMessage $_.Exception) -ScriptLine $_.InvocationInfo.ScriptLineNumber -ScriptName $_.InvocationInfo.ScriptName
         $Run.ExitCode = Complete-Run -Run $Run
     }
