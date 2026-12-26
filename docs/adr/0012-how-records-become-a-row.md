@@ -370,9 +370,8 @@ repeat on most rows and give the analyst nothing to act on.
   the highest EventRecordID, then of the one with more records, then
   the first read. The host's clock is read from the System log by the
   same order. Where one value differs, both stay, and a row on each says
-  in a caveat that it may repeat the other's record; so does one with no
-  EventRecordID whose header number and time a record of another file
-  has. An event's parts are put together across files
+  in a caveat that it may repeat the other's record where their header
+  numbers are the same. An event's parts are put together across files
   that hold a record of its kind in common. Any other tie that needs its
   records in one file, such as a process's start with its exit, is not
   made where an older log alone holds the one and the other is kept from

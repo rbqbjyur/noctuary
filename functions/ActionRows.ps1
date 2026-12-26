@@ -126,15 +126,12 @@ function Join-Occurrence {
 function Find-RepeatedRecord {
     # The records that may repeat a record of another file: a record's Id to
     # the files, other than its own, that hold one of its event's own kind,
-    # record number and time as written, or one like it by its EventRecordID
-    # (AlikeIn), whatever the number in its header. A record with no number or
-    # no time is compared with none. Pure.
+    # record number and time as written. A record with no number or no time is
+    # compared with none. Pure.
     param($Occurrences)
-    $repeats = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
     $alikeByKey = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($occurrence in $Occurrences) {
         foreach ($record in $occurrence['Records']) {
-            if ($null -ne $record['AlikeIn']) { $repeats[$record['Id']] = [System.Collections.Generic.List[object]]::new([object[]]$record['AlikeIn']) }
             if ($record['RecordNumber'] -lt 0 -or $record['TimeText'].Length -eq 0) { continue }
             $key = $record['Kinds'][0] + "`n" + $record['RecordNumber'] + "`n" + $record['TimeText']
             $alike = $null
@@ -146,6 +143,7 @@ function Find-RepeatedRecord {
             if (-not $alike.Contains($record)) { $alike.Add($record) }
         }
     }
+    $repeats = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
     foreach ($alike in $alikeByKey.Values) {
         if ($alike.Count -lt 2) { continue }
         foreach ($record in $alike) {
