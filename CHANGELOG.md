@@ -36,9 +36,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
   the 2.1.0 entry below; it was true of 2.0.0.
 - Where the Windows folder of an installation is not known, as with loose event logs
-  and no SOFTWARE hive, the noise rules that name a program in it do not apply to
-  that installation's records: ordinary rows that 2.1.0 dropped stay on the
-  timeline. The overview says so.
+  and no SOFTWARE hive, a file's whole path in it meets no noise rule on that
+  installation's records: ordinary rows that 2.1.0 dropped stay on the timeline. The overview says so.
 
 - Where a collection holds the System log twice, the host's clock is read from the
   one that reaches the highest EventRecordID, then the one with more records. It

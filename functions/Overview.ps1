@@ -564,8 +564,9 @@ function Get-NoiseLine {
     # $Run's. A rule not counted there has no Count, never 0. -Folded, for the
     # CSV: the rules applied that dropped no row and kept none are one last
     # line that names them. -NotCovered: the one installation of two whose
-    # Windows folder is not known, '' for none: a line says that the rules
-    # which go by it were not applied to its records.
+    # Windows folder is not known, '' for none: a line says that no rule went
+    # by it on its records. One can still have met another form of the path
+    # (%systemroot%), so the line names no rule as not applied.
     param($NoiseRules, $NoiseCounts, [bool]$Folded = $false, [string]$NotCovered = '')
     $lines = [System.Collections.Generic.List[object]]::new()
     $noRow = [System.Collections.Generic.List[string]]::new()
@@ -592,8 +593,8 @@ function Get-NoiseLine {
         $lines.Add((New-OverviewLine -Section 'Noise rules' -Item ((Format-Count $noRow.Count) + ' more') -Value ('applied, and dropped no row: ' + ($noRow -join '; ')) -Count 0))
     }
     if ($NotCovered -cne '') {
-        $lines.Add((New-OverviewLine -Section 'Noise rules' -Item $NotCovered -Value ('the rules that name a program in the Windows folder, not applied ' +
-                    'to its records: its Windows folder is not known')))
+        $lines.Add((New-OverviewLine -Section 'Noise rules' -Item $NotCovered -Value ('a file''s whole path in the Windows folder met no rule ' +
+                    'on its records: its Windows folder is not known')))
     }
     return ,$lines
 }
