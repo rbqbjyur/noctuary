@@ -24,9 +24,6 @@ several files.
   its creator account as `definitive` on every release of Windows. That reading
   is held only for Windows 10 21H2 and later and for Windows Server 2019 and
   2022.
-- A process start that only the Security log's event shows stands at the time its
-  record was written, which just after a restart can be some 10 s after the
-  start. Where Sysmon or Prefetch holds that start too, it then makes two rows.
 - A launch through a shortcut and the launch of what it opened are two rows where
   the clock was set back over them or their time is of unknown zone. Each has a
   caveat.
