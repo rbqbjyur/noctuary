@@ -222,6 +222,7 @@ function New-LogonSession {
         EndTicks   = [long]-1  # long: End's place; -1 where not EndKnown
         StartKnown = $false    # bool
         EndKnown   = $false    # bool
+        LogoffsOfOtherType = [System.Collections.Generic.List[int]]::new() # the Id of each 4634 of the same SID that gives another LogonType than Logon does
         EndNotTold = $false    # bool: the input holds an end that may be its own, and which one or whether it came after the logon cannot be told
     }
 }
@@ -336,7 +337,7 @@ function Test-TableReference {
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
         @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
-        @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value')
+        @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value'), @('MessageReferences', 'RecordKind', 'Field')
     )
     foreach ($unique in $uniqueFields) {
         $tableName = $unique[0]
@@ -434,7 +435,7 @@ function Test-TableReference {
         @('OwnDescriptorPieces', 'Action', 'kind of action', $false), @('OwnDescriptorPieces', 'RecordKind', 'record kind', $false),
         @('OwnDetailOrder', 'Action', 'kind of action', $false), @('OwnDetailOrder', 'RecordKind', 'record kind', $false),
         @('DataParts', 'RecordKind', 'own record kind', $false), @('ClockFields', 'RecordKind', 'own record kind', $false),
-        @('ValueMeanings', 'RecordKind', 'record kind', $false),
+        @('ValueMeanings', 'RecordKind', 'record kind', $false), @('MessageReferences', 'RecordKind', 'record kind', $false),
         @('AttemptRuns', 'Action', 'kind of action', $false), @('AttemptRuns', 'RecordKind', 'record kind', $false), @('AttemptRuns', 'EndedBy', 'record kind', $false),
         @('AttemptRuns', 'Anonymous', 'record kind', $false),
         @('AttemptLabels', 'Action', 'kind of action', $false),
@@ -774,7 +775,7 @@ function Assert-TableReference {
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields
-        ValueMeanings = $ValueMeanings
+        ValueMeanings = $ValueMeanings; MessageReferences = $MessageReferences
         AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; OpenValueLabels = $OpenValueLabels
         # Stage 3: 3-evaluator/forms
         CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; KnowledgeGaps = $KnowledgeGaps
@@ -876,13 +877,16 @@ function ConvertFrom-EventPayload {
 
 function Add-DataPart {
     # The values a record's one unnamed text holds, each put with its fields
-    # under a name of its own; the text stays. -Parts: a row of $DataParts.
-    # Nothing is added where the text does not parse whole, where it does so in
-    # two ways, or where the record has a field of such a name.
+    # under a name of its own; the text stays, and where no value of it is left
+    # without a name the record has the field DataAllNamed too, with no value:
+    # Details leaves that text out. -Parts: a row of $DataParts. Nothing is
+    # added where the text does not parse whole, where it does so in two ways,
+    # or where the record has a field of such a name.
     param($Fields, [hashtable]$Parts)
     if (-not $Fields.ContainsKey('Data') -or $Fields['Data'] -isnot [string]) { return }
     $text = $Fields['Data']
     $found = [System.Collections.Generic.List[object]]::new() # @(name, value)
+    $isAllNamed = $true
     if ($Parts['Names'].Count -gt 0) {
         $from = [System.Collections.Generic.List[int]]::new()
         foreach ($name in $Parts['Names']) {
@@ -914,23 +918,33 @@ function Add-DataPart {
             $found.Add(@($Parts['After'], $rest.Substring(2)))
         } elseif (-not [string]::Equals($ahead, ($found[0][1] + ', ' + $found[1][1] + ', '), [StringComparison]::Ordinal)) { return }
     } else {
-        # Read from either end, a text of one meaning gives the same values.
+        # Read from either end, a text of one meaning gives the same values; the
+        # first form that does so is the text's.
         $options = [System.Text.RegularExpressions.RegexOptions]'CultureInvariant, Singleline'
         $limit = [TimeSpan]::FromMilliseconds($PatternTimeLimit)
-        try {
-            $match = [regex]::Match($text, $Parts['Pattern'], $options, $limit)
-            if (-not $match.Success) { return }
-            $other = [regex]::Match($text, $Parts['Pattern'], ($options -bor [System.Text.RegularExpressions.RegexOptions]::RightToLeft), $limit)
-        } catch [System.Text.RegularExpressions.RegexMatchTimeoutException] { return }
-        foreach ($name in [regex]::new($Parts['Pattern']).GetGroupNames()) {
-            if ($name -ceq '0') { continue }
-            if (-not $match.Groups[$name].Success -and -not $other.Groups[$name].Success) { continue }
-            if (-not [string]::Equals($match.Groups[$name].Value, $other.Groups[$name].Value, [StringComparison]::Ordinal)) { return }
-            $found.Add(@($name, $match.Groups[$name].Value))
+        foreach ($pattern in $Parts['Patterns']) {
+            $found.Clear()
+            try {
+                $match = [regex]::Match($text, $pattern, $options, $limit)
+                if (-not $match.Success) { continue }
+                $other = [regex]::Match($text, $pattern, ($options -bor [System.Text.RegularExpressions.RegexOptions]::RightToLeft), $limit)
+            } catch [System.Text.RegularExpressions.RegexMatchTimeoutException] { continue }
+            $isAllNamed = -not $match.Groups['Rest'].Success
+            $isOneWay = $true
+            foreach ($name in [regex]::new($pattern).GetGroupNames()) {
+                if ($name -ceq '0' -or $name -ceq 'Rest') { continue }
+                if (-not $match.Groups[$name].Success -and -not $other.Groups[$name].Success) { continue }
+                if (-not [string]::Equals($match.Groups[$name].Value, $other.Groups[$name].Value, [StringComparison]::Ordinal)) { $isOneWay = $false; break }
+                $found.Add(@($name, $match.Groups[$name].Value))
+            }
+            if ($isOneWay) { break }
+            $found.Clear()
         }
+        if ($found.Count -eq 0) { return }
     }
     foreach ($pair in $found) { if ($Fields.ContainsKey($pair[0])) { return } }
     foreach ($pair in $found) { $Fields[$pair[0]] = $pair[1] }
+    if ($isAllNamed) { $Fields['DataAllNamed'] = '' }
 }
 
 function Add-ClockStep {

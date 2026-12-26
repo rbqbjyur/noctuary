@@ -1,0 +1,219 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Functions of noctuary, read by noctuary.ps1; not a script to run.
+
+# Change d-frame: what the run's own thread does for the display: starts it and
+# gives it its text in $Run.Progress, the one thing the two threads share. This
+# thread alone changes it. Stop-Display is in noctuary.ps1: every ending calls
+# it.
+
+function Start-Display {
+    # Shows the run as the display from here to Stop-Display: a module made in
+    # memory from the text of $DisplayFile whose SHA-256 was checked as the
+    # run read it, in a runspace of its own. A display that cannot be started
+    # leaves the run in line mode, the reason in $Run.LineModeCause and
+    # run.log.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Shows the run on its own console; there is nothing to confirm.')]
+    param([hashtable]$Run)
+    $progress = $Run.Progress
+    $progress.Title = 'noctuary {0}' -f $NoctuaryVersion
+    $progress.StartUtc = $Run.StartUtc
+    $progress.StartedText = Format-UtcTime $Run.StartUtc
+    $runspace = $null
+    try {
+        Set-DisplayText -Run $Run
+        $text = @($FunctionFiles | Where-Object { [System.IO.Path]::GetFileName($_.Ast.Extent.File) -ceq $DisplayFile })[0].Ast.Extent.Text
+        $runspace = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspace([System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault2())
+        $runspace.Open()
+        $shell = [System.Management.Automation.PowerShell]::Create()
+        $shell.Runspace = $runspace
+        $null = $shell.AddScript('param($Text, $Progress, $Console, $Coloured, $Stopping)
+            $null = New-Module -Name NoctuaryDisplay -ScriptBlock ([scriptblock]::Create($Text)) -Function Show-Display
+            Show-Display -Progress $Progress -Console $Console -Coloured $Coloured -Stopping $Stopping')
+        $stopping = [System.Threading.ManualResetEvent]::new($false)
+        foreach ($argument in $text, $progress, (Get-CompiledHelperType -Name 'ConsoleWindow'), (-not $env:NO_COLOR), $stopping) { $null = $shell.AddArgument($argument) }
+        $script:DisplayShown = @{ Shell = $shell; Runspace = $runspace; Stopping = $stopping; UpdateText = ${function:Update-DisplayText}; Ended = $shell.BeginInvoke() }
+    } catch {
+        $Run.LineModeCause = "the display could not be started:`n{0}" -f (Get-ErrorMessage $_.Exception)
+        Add-RunLogField -Run $Run -Label 'Shown as' -Value ('line mode: ' + $Run.LineModeCause)
+        if ($null -ne $runspace) { $runspace.Dispose() }
+    }
+}
+
+function Update-DisplayText {
+    # The display's text as the run now stands. Never throws: a display whose
+    # text cannot be made is ended, and the run goes on in line mode.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets a field of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Run)
+    try {
+        Set-DisplayText -Run $Run
+    } catch {
+        $problem = Get-ErrorMessage $_.Exception
+        Stop-Display -Run $Run
+        Add-RunLogField -Run $Run -Label 'Display' -Value ("ended, its text could not be made:`n{0}" -f $problem)
+    }
+}
+
+function Set-DisplayText {
+    # $Run.Progress.Shown, whole and at once, and what stands beside each row.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets a field of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Run)
+    # Before a check has run there is no grade, and nothing to say of it.
+    $intakeGrade = New-CheckGrade -Status 'NOT RUN' -Covers '' -Detail ''
+    $processingGrade = $intakeGrade
+    if ($null -ne $Run.IntakeCheck) { $intakeGrade = Get-RunIntakeGrade -Run $Run }
+    if ($null -ne $Run.ProcessingStatus) { $processingGrade = Get-RunProcessingGrade -Run $Run }
+    $warnings = $Run.Warnings
+    if ($null -eq $Run.IntakeGrade) { $warnings = @(Get-RunWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade) }
+    $texts = @(foreach ($entry in $warnings) {
+        $count = ''
+        if ($null -ne $entry.Count) { $count = ' ({0})' -f (Format-Count $entry.Count) }
+        '{0}{1}: {2}' -f $entry.Item, $count, $entry.Value
+    })
+    $Run.Progress.Shown = @{
+        Settings = @(Get-DisplaySetting -Run $Run)
+        Contents = @(Get-DisplayContent -Run $Run)
+        Counts   = @(Get-DisplayCount -Counts $Run.RowCounts)
+        Failures = @($texts -clike 'FAIL: *')
+        Warnings = @($texts -cnotlike 'FAIL: *')
+    }
+    Set-RowVerdict -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade
+}
+
+function Get-DisplaySetting {
+    # The run's settings as given and in force, @{ Label; Value } each: the
+    # input first, which the smallest window keeps. Pure.
+    param([hashtable]$Run)
+    @{ Label = 'Input'; Value = $Run.InputFullPath }
+    if ($null -ne $Run['HostFacts']) { @{ Label = 'Examined host'; Value = (Get-ExaminedHostText -Run $Run) } }
+    if ($null -ne $Run.Folder) { @{ Label = 'Run folder'; Value = $Run.Folder } }
+    if ($null -ne $Run.DateWindow) { @{ Label = 'Date window'; Value = ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] } }
+    if ($Run.Arguments.ContainsKey('SkipIntakeCheck')) { @{ Label = 'Intake'; Value = 'not checked, at the analyst''s request: not verified' } }
+    if ($Run.ToolsNamedToGoWithout.Count -gt 0) {
+        @{ Label = 'Without'; Value = '{0}: gone without where not found, at the analyst''s request' -f ($Run.ToolsNamedToGoWithout -join ', ') }
+    }
+    if ($null -ne $Run.ToolsFolder) { @{ Label = 'Tools folder'; Value = $Run.ToolsFolder } }
+}
+
+function Get-DisplayContent {
+    # What the collection holds, @{ Label; Value } each, once the files to read
+    # are chosen: those, by role; what a tool reads that is not in the input;
+    # and what this release does not read. Side files are not counted. Pure.
+    param([hashtable]$Run)
+    if ($Run.FilesToRead.Count -eq 0) { return }
+    $counts = @{}
+    foreach ($file in $Run.FilesToRead) { $counts[$file.Role] = 1 + $counts[$file.Role] }
+    $toRead = @(foreach ($role in $FileRoles) {
+        if ($null -eq $role['Main'] -and $counts.ContainsKey($role['Role'])) { '{0}s {1}' -f $role['Role'], (Format-Count $counts[$role['Role']]) }
+    })
+    @{ Label = 'Files to read'; Value = $toRead -join ', ' }
+    $notInInput = @(Get-FilesNotInInput -Run $Run)
+    if ($notInInput.Count -gt 0) { @{ Label = 'Not in the input'; Value = $notInInput -join ', ' } }
+    $notRead = @(foreach ($kind in $Run.KindsNotRead) { '{0} {1}' -f $kind['Kind'], (Format-Count $kind['Count']) })
+    if ($notRead.Count -gt 0) { @{ Label = 'Not read'; Value = 'by this release: ' + ($notRead -join ', ') } }
+}
+
+function Get-DisplayCount {
+    # The run's counts, @{ Label; Value } each, as Write-ConsoleCount has them;
+    # nothing before the rows are counted. Pure.
+    param([hashtable]$Counts)
+    if ($null -eq $Counts) { return }
+    @{ Label = 'Timeline'; Value = Get-TimelineCountText -Counts $Counts }
+    @{ Label = 'Criticality'; Value = @(Get-LevelCountText -Counts $Counts) -join ', ' }
+    @{ Label = 'Noise file'; Value = Format-RowCount $Counts['Dropped'] }
+}
+
+function Set-RowVerdict {
+    # Each row's Verdict and Note, as far as its work is judged: the intake
+    # check and the processing check by their grades, a tool's row by its files.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Run, [hashtable]$IntakeGrade, [hashtable]$ProcessingGrade)
+    $filesOfTool = @{}   # side files left out: they are counted with their main file
+    foreach ($file in $Run.FilesToRead) {
+        if ($null -eq $file.Main) { foreach ($tool in $file.Tools) { $filesOfTool[$tool] = 1 + $filesOfTool[$tool] } }
+    }
+    foreach ($row in $Run.Progress.Rows) {
+        if ($row['Name'] -ceq 'Intake check' -and $null -ne $Run.IntakeCheck) { $row['Verdict'] = $IntakeGrade.Status }
+        if ($row['Name'] -ceq 'Processing check' -and $null -ne $Run.ProcessingStatus) {
+            # What later steps find can still lower a PASS (records not
+            # accounted for, a long value's file gone): none before the grade.
+            $row['Verdict'] = $ProcessingGrade.Status
+            $row['Note'] = ''
+            if ($ProcessingGrade.Status -ceq 'PASS' -and $null -eq $Run.ProcessingGrade) {
+                $row['Verdict'] = $null
+                $row['Note'] = 'no problem found so far; graded as the run ends'
+            }
+        }
+        if ($null -eq $row['Tool'] -or $Run.FilesToRead.Count -eq 0) { continue }
+        if ($Run.ToolsGoneWithout -ccontains $row['Tool']) {
+            $row['Note'] = 'gone on without {0}' -f $row['Tool']
+            $row['Verdict'] = 'NOT RUN'
+        } elseif (-not $filesOfTool.ContainsKey($row['Tool'])) {
+            $row['Note'] = 'no file to read'
+        } else {
+            $row['Note'] = 'files: {0}' -f (Format-Count $filesOfTool[$row['Tool']])
+            if ($null -ne $Run.ProcessingStatus) {
+                $notRead = 0
+                foreach ($outcome in $Run.FileOutcomes) { if ((Get-ToolWord -Tool $row['Tool'] -Outcome $outcome) -ceq 'not read') { $notRead++ } }
+                if ($notRead -gt 0) { $row['Note'] += ', not read: {0}' -f (Format-Count $notRead) }
+                $row['Verdict'] = Get-ToolVerdict -Tool $row['Tool'] -FileOutcomes $Run.FileOutcomes -ProblemsOfNoFile $Run.ProcessingProblems.Count
+            }
+        }
+    }
+}
+
+function Get-ToolVerdict {
+    # What the files a tool is to read were judged, the worst of them: by what
+    # the tool shows of each and what no tool's judgement holds, which is the
+    # file's own (it or a side file not staged, or read in part). What another
+    # tool shows of a file is left to that tool's row. $null where no PASS can
+    # be said: a file has not the tool's words for one, or a problem put to no
+    # one file may be this tool's. A file not read is left out, as Processing's
+    # grade leaves it out, and gives no PASS. Pure.
+    param([string]$Tool, [object[]]$FileOutcomes, [int]$ProblemsOfNoFile)
+    $passed = 0
+    $withoutPass = $ProblemsOfNoFile
+    $partRead = $false
+    foreach ($outcome in $FileOutcomes) {
+        if ($outcome.File.Tools -cnotcontains $Tool) { continue }
+        # Each text of a judgement is in the outcome once more (Add-JudgementText).
+        $problems = $outcome.Problems.Count
+        $parts = $outcome.PartsRead.Count
+        foreach ($judgement in $outcome.Judgements) {
+            if ($judgement.Tool -ceq $Tool) { continue }
+            $problems -= $judgement.Problems.Count
+            $parts -= $judgement.PartsRead.Count
+        }
+        # Nor is it this row's that the run went on without another tool.
+        if ($outcome.File.How -ne 'not needed') { $parts -= @($outcome.File.ToolsGoneWithout).Count }
+        if ($problems -gt 0) { return 'FAIL' }
+        if ($parts -gt 0) { $partRead = $true }
+        else {
+            switch (Get-ToolWord -Tool $Tool -Outcome $outcome) {
+                'passed' { $passed++ }
+                'none' { $withoutPass++ }
+            }
+        }
+    }
+    if ($partRead) { return 'WARN' }
+    if ($passed -gt 0 -and $withoutPass -eq 0) { return 'PASS' }
+    return $null
+}
+
+function Get-ToolWord {
+    # What the tool's judgement has for a file against which nothing is held:
+    # 'passed', 'not read' where the file holds nothing the tool could read,
+    # else 'none'. Pure.
+    param([string]$Tool, [hashtable]$Outcome)
+    foreach ($judgement in $Outcome.Judgements) {
+        if ($judgement.Tool -cne $Tool) { continue }
+        if ($judgement.NotRead) { return 'not read' }
+        if ($null -ne $judgement.Pass) { return 'passed' }
+    }
+    return 'none'
+}
