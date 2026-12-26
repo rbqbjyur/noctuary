@@ -321,7 +321,7 @@ $TableShapes = @{
     }
     DisplayRows = @{
         Form   = 'rows'
-        Fields = @{ Name = 'string'; Steps = 'string-table' }
+        Fields = @{ Name = 'string'; Tool = 'string-or-null'; Tells = 'boolean'; Steps = 'string-table' }
     }
     # Change 1-tools
     ToolTable = @{
@@ -349,7 +349,7 @@ $TableShapes = @{
     }
     CompiledHelpers = @{
         Form   = 'rows'
-        Fields = @{ Name = 'string'; Source = 'string' }
+        Fields = @{ Name = 'string'; Namespace = 'string-or-null'; Source = 'string' }
     }
     # Change 1-staging
     FileRoles = @{
@@ -666,7 +666,7 @@ $TableShapes = @{
     }
     DataParts = @{
         Form   = 'rows'
-        Fields = @{ RecordKind = 'string'; Names = 'string-list'; After = 'string'; Pattern = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+        Fields = @{ RecordKind = 'string'; Names = 'string-list'; After = 'string'; Patterns = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
     ClockFields = @{
         Form   = 'rows'
@@ -675,6 +675,10 @@ $TableShapes = @{
     ValueMeanings = @{
         Form   = 'rows'
         Fields = @{ RecordKind = 'string'; Field = 'string'; Value = 'string'; Meaning = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
+    MessageReferences = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Field = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
     FieldLabels = @{
         Form   = 'rows'
@@ -885,12 +889,17 @@ $TableShapes = @{
 
 # The rows of the run's progress, in the order the work happens ("The display").
 #   Name  - what the row is called
+#   Tool  - the tool whose files the row is on, as $ToolTable names it, $null
+#           for none: once they are judged, the row has their status
+#   Tells - whether its steps find what the display shows beside the rows (the
+#           collection's contents, Warnings, verdicts, counts), which is then
+#           made anew once the row is done: some of it walks every file
 #   Steps - MAIN's steps under it, each to the unit its counts are in, '' for a
 #           step with nothing to count. Every step of MAIN is under one row, and
 #           a row's steps follow one another there; a Pester test holds both.
 # New-RunState reads it, before the shape check.
 $DisplayRows = @(
-    @{ Name = 'Start and input'; Steps = @{
+    @{ Name = 'Start and input'; Tool = $null; Tells = $true; Steps = @{
             'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
             'reading the functions' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
             'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
@@ -898,28 +907,28 @@ $DisplayRows = @(
             'checking where the input leads' = ''; 'choosing the output parent' = ''
             'creating the run folder' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
             'recording the helpers' = ''; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
-    @{ Name = 'Intake check'; Steps = @{ 'checking the input' = 'bytes' } }
-    @{ Name = 'Staging'; Steps = @{ 'staging the files' = 'files' } }
-    @{ Name = 'Registry hives'; Steps = @{ 'reading the hives' = 'files' } }
-    @{ Name = 'ShimCaches'; Steps = @{ 'reading the ShimCaches' = 'files' } }
-    @{ Name = 'Amcache hives'; Steps = @{ 'reading the Amcache hives' = 'files' } }
-    @{ Name = 'Prefetch files'; Steps = @{ 'reading the Prefetch files' = 'files' } }
-    @{ Name = 'RecentFileCache files'; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
-    @{ Name = 'SRUM databases'; Steps = @{ 'reading the SRUM databases' = 'files' } }
-    @{ Name = 'Event logs'; Steps = @{ 'reading the event logs' = 'files' } }
-    @{ Name = 'Processing check'; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
-    @{ Name = 'Joining'; Steps = @{
+    @{ Name = 'Intake check'; Tool = $null; Tells = $true; Steps = @{ 'checking the input' = 'bytes' } }
+    @{ Name = 'Staging'; Tool = $null; Tells = $true; Steps = @{ 'staging the files' = 'files' } }
+    @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $false; Steps = @{ 'reading the hives' = 'files' } }
+    @{ Name = 'ShimCaches'; Tool = 'AppCompatCacheParser'; Tells = $false; Steps = @{ 'reading the ShimCaches' = 'files' } }
+    @{ Name = 'Amcache hives'; Tool = 'AmcacheParser'; Tells = $false; Steps = @{ 'reading the Amcache hives' = 'files' } }
+    @{ Name = 'Prefetch files'; Tool = 'PECmd'; Tells = $false; Steps = @{ 'reading the Prefetch files' = 'files' } }
+    @{ Name = 'RecentFileCache files'; Tool = 'RecentFileCacheParser'; Tells = $false; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
+    @{ Name = 'SRUM databases'; Tool = 'SrumECmd'; Tells = $false; Steps = @{ 'reading the SRUM databases' = 'files' } }
+    @{ Name = 'Event logs'; Tool = 'EvtxECmd'; Tells = $false; Steps = @{ 'reading the event logs' = 'files' } }
+    @{ Name = 'Processing check'; Tool = $null; Tells = $true; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
+    @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
             'making the rows' = 'rows'; 'accounting for the records' = 'records' } }
-    @{ Name = 'Attribution'; Steps = @{
+    @{ Name = 'Attribution'; Tool = $null; Tells = $false; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
             'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
             'finding the active windows' = ''; 'folding the refused logons' = 'rows' } }
-    @{ Name = 'Indicators and noise'; Steps = @{
+    @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
             'testing the indicators' = 'rows'; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
             'attributing by active window' = 'rows'; 'counting the rows' = 'rows' } }
-    @{ Name = 'Outputs'; Steps = @{
+    @{ Name = 'Outputs'; Tool = $null; Tells = $false; Steps = @{
             'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'checking the value files' = 'files'
             'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
 )
@@ -1244,6 +1253,8 @@ $ConsoleModeExtendedFlags = 0x80
 # VT query is waited for: 30 to 47 ms where one came (workshop display-1).
 $ConsoleModeVirtualTerminal = 0x4
 $CursorPositionLimitMilliseconds = 1000
+# Change d-frame: the file of functions the display's module is made from.
+$DisplayFile = 'Display.ps1'
 # How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
 $StopWaitSeconds = 5
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
@@ -2399,6 +2410,10 @@ $ValueFileLabelLength = 60
 # The most characters of one value a Descriptor takes; Details has it whole.
 # Of one over $LongValueLength it takes none, only its length.
 $DescriptorValueLength = 300
+# The most characters of what an indicator is a sign of that a Descriptor
+# takes; of a longer one, its title. The longest of 2.1.0 had as many, and read
+# well in the cell; later ones have up to three times that.
+$DescriptorSignLength = 101
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account.
@@ -2450,47 +2465,61 @@ $OwnDetailFields = @(
 # (Add-DataPart). Names: the pairs <name>=<value> the text holds, in their
 # order, the values of the first two standing before them all. After: the name
 # of what follows the pairs; there the last pair's value alone stands before
-# them. Pattern: the text's form, a group a value. An 11707 names the product
-# after a word in the language of Windows, so any word is taken there. A 1001's
-# report ID is the GUID with a number each side of it that at most a hash or a
-# number and a cabinet's ID follow: none where the text does not end so. The
-# event's name is the value before the response, known by its English words. A
-# 1000's and a 1002's is the one GUID that stands alone in the text, none where
-# two do (the knowledge base, inferred from every such record read); one all
-# zeros is not counted.
+# them. Patterns: the forms the text can have, tried in this order, a group a
+# value; a group Rest that takes part says that the text holds more than its
+# groups name. An 11707 names the product after a word in the language of
+# Windows, so any word is taken there. A 1000 and a 1002 have their values in
+# the order of the names later releases of Windows give them (the knowledge
+# base, inferred), told by the form of those that have one; of a text of
+# another form the report's ID alone is taken, the one GUID that stands alone
+# in it, none where two do; one all zeros is not counted. A 1001's report ID is
+# the GUID with a number each side of it that at most a hash or a number and a
+# cabinet's ID follow: none where the text does not end so. The event's name is
+# the value before the response, known by its English words. The first
+# parameter follows the cabinet's ID, and is taken for the events whose first
+# parameter names a program, which its version follows.
 $DataParts = @(
-    @{ RecordKind = 'Windows PowerShell 400'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 400'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 403'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 403'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 600'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 600'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'ProviderName', 'NewProviderState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication', 'EngineVersion',
            'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 800'; After = 'CommandInvocations'; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 800'; After = 'CommandInvocations'; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'DetailSequence', 'DetailTotal', 'SequenceNumber', 'UserId', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'ScriptName', 'CommandLine'
        ) }
     @{ RecordKind = 'MsiInstaller 1022'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A(?<Product>(?:[^,]|,(?! ))+), (?<Update>(?:[^,]|,(?! ))+)(?:, \(NULL\))+\z' }
+       Patterns = @(, '\A(?<Product>(?:[^,]|,(?! ))+), (?<Update>(?:[^,]|,(?! ))+)(?:, \(NULL\))+\z') }
     @{ RecordKind = 'MsiInstaller 1033'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z' }
+       Patterns = @(, '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z') }
     @{ RecordKind = 'MsiInstaller 11707'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z' }
-    @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
-       Pattern = '\A(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
-    @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
-       Pattern = '\A(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
-    @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z' }
+       Patterns = @(, '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z') }
+    @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<Rest>)(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
+       ) }
+    @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<ProcessId>[0-9A-Fa-f]+), (?<StartTime>[0-9A-Fa-f]{16}), (?<TerminationTime>\d+), (?<ExeFileName>.+?), (?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<Rest>)(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
+       ) }
+    @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(
+           '\A(?<Rest>)(?:.*?, )?(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
+           '\A(?<Rest>)(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z'
+       ) }
 )
 # The host's clock before and after a change, by the record's fields: the row
 # value ClockStep is made of the two (Add-ClockStep).
@@ -2498,6 +2527,11 @@ $ClockFields = @(
     @{ RecordKind = 'Kernel-General 1'; Before = 'OldTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
     @{ RecordKind = 'Security 4616'; Before = 'PreviousTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
 )
+# The return code of a task's action, a decimal number in its record: the
+# Descriptor gives it in hexadecimal, as Windows' own lists of codes do, and
+# Details both ways (ConvertTo-HexadecimalCode). Never a meaning: a program's
+# own exit status can be the same number. By the record's kind and field.
+$ReturnCode = @{ RecordKind = 'TaskScheduler 201'; Field = 'ResultCode' }
 # The phrases of our own choice, in $DescriptorPieces' form. A row stands
 # where the knowledge base has no piece for its action and kind of record, one
 # from Piece 90 on beside its pieces too, after them, and one from FieldPlace 90
@@ -2505,8 +2539,6 @@ $ClockFields = @(
 # (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
 $OwnDescriptorPieces = @(
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell engine started'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 400'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell engine stopped'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 403'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ' changed to {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'NewProviderState'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell provider state changed'; Piece = 3; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -2515,53 +2547,44 @@ $OwnDescriptorPieces = @(
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 2; RecordKind = 'TaskScheduler 201'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 91; InsteadOfLabel = $false; Text = ', return code {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 201'; Field = 'ResultCode'; NoValue = @('0'); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application error'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} failed with an error'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'AppPath'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application error'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} failed with an error'; FieldPlace = 2; RecordKind = 'Application Error 1000'; Field = 'AppName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application error'; Piece = 2; InsteadOfLabel = $false; Text = ' in module {}'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'ModuleName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application hang'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} stopped responding'; FieldPlace = 1; RecordKind = 'Application Hang 1002'; Field = 'ExeFileName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application hang'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} stopped responding'; FieldPlace = 2; RecordKind = 'Application Hang 1002'; Field = 'AppName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows error report created'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows Error Reporting 1001'; Field = 'EventName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'software update installed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1022'; Field = 'Update'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'software update installed'; Piece = 2; InsteadOfLabel = $false; Text = ', for {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1022'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'software installed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 11707'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'file system filter loaded'; Piece = 1; InsteadOfLabel = $true; Text = 'File system filter driver {} was loaded'; FieldPlace = 1; RecordKind = 'FilterManager 6'; Field = 'DeviceName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'service connect timed out'; Piece = 1; InsteadOfLabel = $true; Text = 'A timeout was reached waiting for service {} to connect'; FieldPlace = 1; RecordKind = 'System 7009'; Field = 'param2'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by application'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time adjusted to time zone'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time synchronised with hardware clock'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
 )
-# The fields Details gives, in this order, for an action with a phrase of our
-# own, the record's header last. A row stands where the knowledge base ranks no
-# field but the header's for its action and kind of record (Get-OwnDetailRow,
-# Join-OwnTableRow).
+# The fields Details gives, in this order, for these records, the record's
+# header last; a text that $DataParts splits (Data) only where it holds more
+# than its parts. Where the knowledge base ranks a field other than the
+# header's for the action and kind of record, its order comes first, and of
+# these the ones it does not rank follow (Get-OwnDetailRow).
 $OwnDetailOrder = @(
     @{ Action = 'PowerShell engine started'; RecordKind = 'Windows PowerShell 400'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'HostApplication', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath', 'HostName', 'HostVersion',
-           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Data', 'Binary',
            'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'PowerShell engine stopped'; RecordKind = 'Windows PowerShell 403'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'HostApplication', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath', 'HostName', 'HostVersion',
-           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Data', 'Binary',
            'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'PowerShell provider state changed'; RecordKind = 'Windows PowerShell 600'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'HostApplication', 'ProviderName', 'NewProviderState', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath',
-           'HostName', 'HostVersion', 'EngineVersion', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'HostName', 'HostVersion', 'EngineVersion', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Data', 'Binary',
            'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'PowerShell pipeline executed'; RecordKind = 'Windows PowerShell 800'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'CommandLine', 'ScriptName', 'CommandInvocations', 'UserId', 'HostApplication', 'HostName', 'HostVersion', 'EngineVersion', 'HostId',
-           'RunspaceId', 'PipelineId', 'SequenceNumber', 'DetailSequence', 'DetailTotal', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'RunspaceId', 'PipelineId', 'SequenceNumber', 'DetailSequence', 'DetailTotal', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'application error'; RecordKind = 'Application Error 1000'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
@@ -2582,15 +2605,15 @@ $OwnDetailOrder = @(
        ) }
     @{ Action = 'software update installed'; RecordKind = 'MsiInstaller 1022'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
-           'Product', 'Update', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'Product', 'Update', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
-           'Product', 'Version', 'Status', 'Manufacturer', 'Language', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'Product', 'Version', 'Status', 'Manufacturer', 'Language', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'software installed'; RecordKind = 'MsiInstaller 11707'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
-           'Product', 'Message', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'Product', 'Message', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'file system filter loaded'; RecordKind = 'FilterManager 6'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
@@ -2633,6 +2656,8 @@ $FieldLabels = @(
     @{ Label = 'Driver file name'; Field = 'AddServiceID/DriverFileName'; RecordKinds = @('UserPnp 20003') }
     @{ Label = 'Service name'; Field = 'AddServiceID/ServiceName'; RecordKinds = @('UserPnp 20003') }
     @{ Label = 'Allowed to delegate to'; Field = 'AllowedToDelegateTo'; RecordKinds = @('Security 4738', 'Security 4742') }
+    @{ Label = 'Program name'; Field = 'AppName'; RecordKinds = @('Application Error 1000', 'Application Hang 1002') }
+    @{ Label = 'Program path'; Field = 'AppPath'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Process path'; Field = 'Application'; RecordKinds = @(
         'Security 5031', 'Security 5152', 'Security 5154', 'Security 5155', 'Security 5156', 'Security 5157', 'Security 5158', 'Security 5159'
     ) }
@@ -2647,6 +2672,7 @@ $FieldLabels = @(
     @{ Label = 'Authentication failure message'; Field = 'authFailureMessage'; RecordKinds = @('WinRM 161') }
     @{ Label = 'Host last known running'; Field = 'Binary'; RecordKinds = @('EventLog 6008') }
     @{ Label = 'Two GUIDs, as bytes'; Field = 'Binary'; RecordKinds = @('MsiInstaller 1022') }
+    @{ Label = 'Product code, as bytes'; Field = 'Binary'; RecordKinds = @('MsiInstaller 11707') }
     @{ Label = 'Boot type'; Field = 'BootType'; RecordKinds = @('Kernel-Boot 27') }
     @{ Label = 'Host last known running, the host''s local time'; Field = 'Data'; RecordKinds = @('EventLog 6008') }
     @{ Label = 'Boot mode'; Field = 'BootMode'; RecordKinds = @('Kernel-General 12') }
@@ -2755,7 +2781,9 @@ $FieldLabels = @(
         'LocalSessionManager 21', 'LocalSessionManager 22', 'LocalSessionManager 41'
     ) }
     @{ Label = 'Session account'; Field = 'EventXML/User'; RecordKinds = @('LocalSessionManager 24', 'LocalSessionManager 25') }
+    @{ Label = 'Exception code'; Field = 'ExceptionCode'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Program name'; Field = 'ExecutableName'; RecordKinds = @('Prefetch run') }
+    @{ Label = 'Program path'; Field = 'ExeFileName'; RecordKinds = @('Application Hang 1002') }
     @{ Label = 'Status code'; Field = 'FailureId'; RecordKinds = @('Security 4693') }
     @{ Label = 'Failure reason'; Field = 'FailureReason'; RecordKinds = @('WLAN-AutoConfig 8002') }
     @{ Label = 'Status code'; Field = 'FailureReason'; RecordKinds = @('Security 4692', 'Security 4694', 'Security 4695') }
@@ -2804,6 +2832,7 @@ $FieldLabels = @(
     @{ Label = 'Setup class'; Field = 'InstallDeviceID/SetupClass'; RecordKinds = @('UserPnp 20001') }
     @{ Label = 'Runspace pool instance ID'; Field = 'InstanceId'; RecordKinds = @('PowerShell 8194') }
     @{ Label = 'Task instance ID'; Field = 'InstanceId'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 119') }
+    @{ Label = 'Error report ID'; Field = 'IntegratorReportId'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Integrity level'; Field = 'IntegrityLevel'; RecordKinds = @('Sysmon 1') }
     @{ Label = 'Network adapter'; Field = 'InterfaceDescription'; RecordKinds = @(
         'WLAN-AutoConfig 8001', 'WLAN-AutoConfig 8002', 'WLAN-AutoConfig 8003'
@@ -2861,6 +2890,8 @@ $FieldLabels = @(
     @{ Label = 'Script block part count'; Field = 'MessageTotal'; RecordKinds = @('PowerShell 4104') }
     @{ Label = 'Minor version'; Field = 'MinorVersion'; RecordKinds = @('Kernel-General 12') }
     @{ Label = 'Min runspaces given'; Field = 'MinRunspaces'; RecordKinds = @('PowerShell 8194') }
+    @{ Label = 'Module name'; Field = 'ModuleName'; RecordKinds = @('Application Error 1000') }
+    @{ Label = 'Module path'; Field = 'ModulePath'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Removed naming context'; Field = 'NamingContext'; RecordKinds = @('Security 4929') }
     @{ Label = 'New configuration value'; Field = 'New Value'; RecordKinds = @('Defender 5007') }
     @{ Label = 'New time zone bias'; Field = 'NewBias'; RecordKinds = @('Kernel-General 22') }
@@ -2976,6 +3007,7 @@ $FieldLabels = @(
         'Security 4616', 'Security 4649', 'Security 4656', 'Security 4657', 'Security 4658', 'Security 4660', 'Security 4663', 'Security 4670'
         'Security 5152', 'Security 5154', 'Security 5155', 'Security 5156', 'Security 5158', 'Security 5159'
     ) }
+    @{ Label = 'Process ID (hexadecimal)'; Field = 'ProcessId'; RecordKinds = @('Application Error 1000', 'Application Hang 1002') }
     @{ Label = 'Process name'; Field = 'ProcessName'; RecordKinds = @('Security 4649') }
     @{ Label = 'Process path'; Field = 'ProcessName'; RecordKinds = @(
         'Kernel-General 1', 'Security 4616', 'Security 4624', 'Security 4648', 'Security 4656', 'Security 4657', 'Security 4658', 'Security 4660'
@@ -3019,6 +3051,7 @@ $FieldLabels = @(
     @{ Label = 'Recovery server given'; Field = 'RecoveryServer'; RecordKinds = @('Security 4693') }
     @{ Label = 'Path within share'; Field = 'RelativeTargetName'; RecordKinds = @('Security 5145') }
     @{ Label = 'User given for remediation'; Field = 'Remediation User'; RecordKinds = @('Defender 1117') }
+    @{ Label = 'Error report ID'; Field = 'ReportId'; RecordKinds = @('Application Hang 1002') }
     @{ Label = 'Request ticket hash'; Field = 'RequestTicketHash'; RecordKinds = @('Security 4770') }
     @{ Label = 'Request type'; Field = 'RequestType'; RecordKinds = @('Security 4649') }
     @{ Label = 'Resource attributes'; Field = 'ResourceAttributes'; RecordKinds = @('Security 4663') }
@@ -3321,7 +3354,7 @@ $FieldLabels = @(
     @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102') }
     # The record does not tell whose account it is: the one the task runs as, or another.
     @{ Label = 'User given'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 106') }
-    @{ Label = 'User given'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
+    @{ Label = 'Acting account'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Acting account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 141') }
     @{ Label = 'Logged-on account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 119') }
     @{ Label = 'User given'; Field = 'UserName'; RecordKinds = @('TaskScheduler 140') }
@@ -3487,6 +3520,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            'record: may repeat a record of'
 #   'a record on several rows'  one record among the Records of two rows
 #   'rows in the noise file' a row whose DroppedBy is not ''
+#   'a sign read on an engine start'  EngineSignRows is over 0
 #   'a phrase of our own'    a row with a value for a piece of its first kind of
 #                            action, the Descriptor's, in $OwnDescriptorPieces,
 #                            where $DescriptorPieces has none for that action
@@ -3498,7 +3532,7 @@ $GapConditionWords = @(
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
     'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record on several rows'
-    'rows in the noise file', 'a phrase of our own'
+    'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
 # What the two words of $GapConditionWords read that name a kind of record with
 # its field, or a folder of the input ('/' between folders).
@@ -3541,8 +3575,8 @@ $GapStatements = @(
        Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, whose SID that is is not known.' }
-    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504')
-       Statement = 'A PowerShell row is put down to the account in its record''s header, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
+    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 800')
+       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
@@ -3565,6 +3599,8 @@ $GapStatements = @(
        Statement = 'A 4647 with no 4634 after it is not known to be unusual: the logon session is taken as ended at the first of the two.' }
 
     # Indicators, techniques and levels
+    @{ Items = @(); Met = @('a sign read on an engine start')
+       Statement = 'Some signs on a PowerShell engine''s start (Windows PowerShell 400) are signs of a command line, read from its HostApplication. The double quotes of the line can be missing there, so a sign that rests on one may not show.' }
     @{ Items = @('ordinary-count-4625', 'ordinary-counts-other', 'tie-failed-logons-guessing-spraying', 'tie-kerberos-failures-in-number', 'noise-ordinary-counts', 'noise-ordinary-count-4776-4771', 'noise-ordinary-count-logons'); Met = @('Security 4625', 'Security 4768', 'Security 4771', 'Security 4776')
        Statement = 'How many failed logons or Kerberos failures are ordinary is not known, so no row is marked as password guessing, spraying or account enumeration for their number: judge it from the counts under Other hosts and the rows themselves.' }
     @{ Items = @('conditions-over-several-actions', 'concurrent-process-count', 'crt-composite', 'crt-case-composite'); Met = @('always')
@@ -3593,7 +3629,7 @@ $GapStatements = @(
 
     # The words of a row
     @{ Items = @(); Met = @('a phrase of our own')
-       Statement = 'For some kinds of action, such as a PowerShell engine started or software installed, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own, not the knowledge base''s: Details has the values the phrase was made of.' }
+       Statement = 'For some kinds of action, such as a PowerShell pipeline run or a software installation finished, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own, not the knowledge base''s: Details has the values the phrase was made of.' }
 
     # Noise
     @{ Items = @('noise-case-service-logon', 'noise-case-system-logon', 'noise-case-system-privileges'); Met = @('service logon of a built-in account', 'system logon', 'special privileges assigned to a System logon')
@@ -3778,8 +3814,8 @@ $AttackNotice = [string][char]0xA9 + ' 2026 The MITRE Corporation. This work is 
 
 #region FILES
 # noctuary's files beside this one, in its own folder (ADR 0007). The files of
-# functions, functions\<X>.ps1: function definitions, the few values only they
-# use, and rows added to $CompiledHelpers. The knowledge file: the knowledge
+# functions, functions\<X>.ps1: function definitions and the few values only they
+# use. The C# source, src\<X>.cs ($CompiledHelpers). The knowledge file: the knowledge
 # tables, '$Name = <literal>' statements and comments. The rules file:
 # $RulesFile, below. The file list names each, and this script, with its
 # SHA-256. It is made when the files are put together for a release or a test,
@@ -3844,13 +3880,53 @@ $RuleSets = @()
 #region FUNCTIONS: Messages
 # Every line the script prints or writes to run.log goes through these, the
 # text first. The console and the run log differ: run.log is the record,
-# the console the run's own lines (the frame is change 1-verdict's).
+# the console the run's own lines (the frame is change 1-verdict's). While the
+# display is shown it stands in for the console's lines, and none is written.
+
+# The display on its own thread, or $null where none runs. Start-Display makes
+# it: @{ Shell; Runspace; Stopping, set to end it; Ended, its thread's handle;
+# UpdateText, Update-DisplayText, which is in no run that stops before the
+# files of functions are read }.
+$DisplayShown = $null
+
+function Test-DisplayShown {
+    # Whether the display has the console. One that ended by itself, by an
+    # error, no longer has it. Written to run in any language mode, where there
+    # is no display.
+    return ($null -ne $script:DisplayShown -and -not $script:DisplayShown.Ended.IsCompleted)
+}
+
+function Stop-Display {
+    # Ends the display and gives the console back to the run's lines; every
+    # ending of a run goes through here first (Complete-Run). An error that
+    # ended it before goes to run.log and changes no outcome. It is forgotten
+    # last, so that where an interruption cuts this short, the ending that
+    # follows it ends the display.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Ends the run''s own display; there is nothing to confirm.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'A run log that cannot be written is told of as its ending is written.')]
+    param([hashtable]$Run)
+    $display = $script:DisplayShown
+    $null = $display.Stopping.Set()
+    # In slices: a stop of the script is acted on between two calls only.
+    while (-not $display.Ended.AsyncWaitHandle.WaitOne(100)) { }
+    try {
+        $null = $display.Shell.EndInvoke($display.Ended)
+    } catch {
+        try { Add-RunLogField -Run $Run -Label 'Display' -Value ("ended before the run, which went on in line mode:`n{0}" -f (Get-ErrorMessage $_.Exception.GetBaseException())) } catch { }
+    }
+    $display.Shell.Dispose()
+    $display.Runspace.Dispose()
+    $script:DisplayShown = $null
+}
 
 function Write-ConsoleLine {
     # One line on the console (the host), never on the pipeline.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
         Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param([string]$Text = '')
+    if (Test-DisplayShown) { return }
     Write-Host $Text
 }
 
@@ -3863,6 +3939,7 @@ function Write-ConsoleStatusLine {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
         Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param([string]$Text)
+    if (Test-DisplayShown) { return }
     if ($env:NO_COLOR -or $Text -cnotmatch '^(?<before>  RESULT: |    \|-[^:]+: |  )(?<status>PASS|WARN|FAIL|STOPPED|INFO)(?<after>\W.*)$') {
         Write-ConsoleLine $Text
         return
@@ -4059,7 +4136,7 @@ function New-RunState {
         ToolWarnings     = @()  # lines for the Warnings section: a tool's signature not Valid, or not its vendor's
         ToolRuns         = @()  # each tool process started, or tried: its record (Invoke-ToolProcess)
         # Change 1-intake-forms.
-        CompiledHelpers = @()       # one record a compiled helper (Initialize-CompiledHelper)
+        CompiledHelpers = @()       # one record a namespace of compiled helpers (Initialize-CompiledHelper)
         IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
         Intake        = $null       # the input's form and listing (Read-InputListing)
         NotReadPath   = $null       # not-read.csv's path, once written; later steps add rows to it
@@ -4176,6 +4253,8 @@ function New-RunState {
         CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
         ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
                                     # List[object] once made
+        EngineSignRows = 0          # the rows of a PowerShell engine's start with a sign of its HostApplication
+                                    # (Get-RowCommandLineSign)
         UntestedSets  = @()         # the sets of indicators not tested for one field, @{ Name; RecordKind; Field; Why; Indicators;
                                     # Rows }: Name 'U1' on, Why 'left out', 'written empty', 'Windows folder not known' or
                                     # 'value of the test not readable'; a List[object] once made
@@ -4236,6 +4315,11 @@ function New-RunProgress {
             Name   = $displayRow['Name']
             Steps  = $displayRow['Steps']
             Status = 'waiting'         # then 'running' and 'done'; STOPPED or NOT RUN where the run ends before
+            Since  = $null             # [DateTime] in UTC, when the row began to run
+            Verdict = $null            # what its work was judged, once it is: PASS, WARN, FAIL or NOT RUN (Set-RowVerdict)
+            Note   = ''                # what the display says beside it
+            Tool   = $displayRow['Tool']
+            Tells  = $displayRow['Tells']
             Unit   = ''                # the unit of Counts, the step in hand's
             Counts = [long[]]@(0, 0)   # of the step in hand, or the row's last: done, and the total, 0 where not known
         }
@@ -4243,8 +4327,14 @@ function New-RunProgress {
     return @{
         Rows      = $rows
         RowInHand = $null   # the row of the step in hand, once there is one
+        Step      = ''      # the step in hand
         Counts    = $null   # that row's Counts, for the step to pass on
         Stop      = $null   # the CancellationTokenSource a Ctrl+C cancels, once 'compiling the helpers' has made it
+        # For the display alone, set where a run is shown as one (Start-Display).
+        Title       = ''
+        StartUtc    = $null
+        StartedText = ''
+        Shown       = $null # its other parts as text, made anew once a row that Tells is done (Update-DisplayText)
     }
 }
 
@@ -4268,6 +4358,8 @@ function Set-ProgressStep {
     $row['Counts'][1] = 0
     $row['Counts'][0] = 0
     $row['Unit'] = $row['Steps'][$Step]
+    $Progress.Step = $Step
+    if ($row['Status'] -cne 'running') { $row['Since'] = [DateTime]::UtcNow }
     $row['Status'] = 'running'
     $Progress.Counts = $row['Counts']
     $Progress.RowInHand = $row
@@ -4312,7 +4404,11 @@ function Invoke-RunStep {
         return
     }
     $script:Run.Step = $Step
+    $rowBefore = $script:Run.Progress.RowInHand
     Set-ProgressStep -Progress $script:Run.Progress -Step $Step
+    if ((Test-DisplayShown) -and $null -ne $rowBefore -and $rowBefore['Tells'] -and -not [object]::ReferenceEquals($rowBefore, $script:Run.Progress.RowInHand)) {
+        & $script:DisplayShown.UpdateText -Run $script:Run
+    }
     $null = & $Action
 }
 
@@ -4368,8 +4464,8 @@ function Read-FileList {
     # The file list, checked: @{ Sha256 = the list's own; Sha256Of = each
     # file's name to its SHA-256, in the list's order }. Its form is what
     # sha256sum writes, a file a line, a slash in a name. Throws unless it
-    # names -ScriptSha256 for this script, the knowledge file, the rules file
-    # and a file of functions; the others are checked as each is read.
+    # names -ScriptSha256 for this script, the knowledge file, the rules file,
+    # a file of functions and one of C# source; the others are checked as each is read.
     param([string]$Folder, [string]$ScriptSha256)
     try {
         $list = Read-FileContent -Path (Join-Path $Folder $FileListName)
@@ -4377,7 +4473,7 @@ function Read-FileList {
         $lineNumber = 0
         foreach ($line in (($list.Text -replace '\n\z', '') -split '\n')) {
             $lineNumber++
-            if ($line -cnotmatch '\A(?<sha256>[0-9a-f]{64})  (?<name>(functions/)?[A-Za-z0-9-]+\.(ps1|json))\z' -or $sha256Of.Contains($Matches['name'])) {
+            if ($line -cnotmatch '\A(?<sha256>[0-9a-f]{64})  (?<name>(functions/)?[A-Za-z0-9-]+\.(ps1|json)|src/[A-Za-z0-9]+\.cs)\z' -or $sha256Of.Contains($Matches['name'])) {
                 throw ('line {0} could not be read' -f $lineNumber)
             }
             $sha256Of[$Matches['name']] = $Matches['sha256']
@@ -4386,6 +4482,7 @@ function Read-FileList {
             if (-not $sha256Of.Contains($name)) { throw ('it does not name {0}' -f $name) }
         }
         if (@($sha256Of.Keys -like 'functions/*').Count -eq 0) { throw 'it names no file of functions' }
+        if (@($sha256Of.Keys -like 'src/*').Count -eq 0) { throw 'it names no file of C# source' }
         if ($sha256Of['noctuary.ps1'] -cne $ScriptSha256) {
             throw ("the SHA-256 it gives noctuary.ps1 is`n{0}`nthis script's is`n{1}" -f $sha256Of['noctuary.ps1'], $ScriptSha256)
         }
@@ -4444,24 +4541,43 @@ function Read-FunctionFile {
         if ($name -like 'functions/*') { Read-ScriptFile -Folder $Folder -Name $name -What 'a file of functions' }
     }
 }
+
+function Read-SourceFile {
+    # The rows of $CompiledHelpers for the files of C# source the file list
+    # names, in its order, all in one namespace (Get-CompiledHelperNamespace).
+    param([string]$Folder)
+    $helpers = @(foreach ($name in $FileList.Sha256Of.Keys) {
+        if ($name -notlike 'src/*') { continue }
+        try {
+            @{ Name = $name.Substring(4, $name.Length - 7); Namespace = $null; Source = (Read-FileContent -Path (Join-Path $Folder $name) -Sha256 $FileList.Sha256Of[$name]).Text }
+        } catch {
+            throw ("a file of C# source cannot be used:`n{0}`nfile: {1}`nfolder: {2}`n{3}" -f (Get-ErrorMessage $_.Exception), $name, $Folder, $FilesBelongTogether)
+        }
+    })
+    $namespace = Get-CompiledHelperNamespace -Sources @($helpers | ForEach-Object { $_['Source'] })
+    foreach ($helper in $helpers) { $helper['Namespace'] = $namespace }
+    return $helpers
+}
 #endregion FUNCTIONS: Files
 
 #region FUNCTIONS: CompiledHelpers
-# The C# helpers (ADR 0007): C# 5 source kept as text, in-box assemblies only,
-# each added only where a measurement showed PowerShell falls short. At the
-# run's start every helper not already loaded in this PowerShell process
-# from the same source is compiled, all in one Add-Type call, timed; a
-# failure stops the run, and there is no PowerShell fallback.
+# The C# helpers (ADR 0007): C# 5 source, in-box assemblies only, each added
+# only where a measurement showed PowerShell falls short. At the run's start
+# every helper not already loaded in this PowerShell process from the same
+# source is compiled, all in one Add-Type call, timed; a failure stops the
+# run, and there is no PowerShell fallback.
 #
-# $CompiledHelpers: one row a helper; the other rows are added by the files of
-# functions (functions\HelperSources.ps1).
-#   Name   - the class's name. Its full type name is
-#            Noctuary.Helpers.S<SHA-256 of Source>.<Name>
-#            (Get-CompiledHelperTypeName), so a type already loaded is
-#            reused only for the same source.
-#   Source - C# 5: one namespace block named HELPER_NAMESPACE, which the
-#            compile replaces with the hashed name, its using directives
-#            inside the block, so that every source joins into one call.
+# $CompiledHelpers: one row a source. ConsoleWindow's stands here, since a run
+# needs it to end; the others are the files src\<Name>.cs (Read-SourceFile).
+#   Name      - the class PowerShell asks for by it (Get-CompiledHelperType).
+#   Namespace - of a file of src\: the one they share, which holds the SHA-256
+#               of them all, so that they can use each other's classes and a type
+#               already loaded is reused only for the same source; they are
+#               compiled together or not at all. $null: one of its own, by
+#               its Source alone.
+#   Source    - C# 5: one namespace block named HELPER_NAMESPACE, which the
+#               compile replaces with the hashed name, its using directives
+#               inside the block, so that every source joins into one call.
 $CompiledHelperNamespaceToken = 'HELPER_NAMESPACE'
 $CompiledHelpers = @(
     @{
@@ -4470,8 +4586,9 @@ $CompiledHelpers = @(
         # counts a console's processes or tells whether its window shows.
         # And a Ctrl+C while a .NET call runs, which no PowerShell handler
         # sees before the call returns.
-        Name   = 'ConsoleWindow'
-        Source = @'
+        Name      = 'ConsoleWindow'
+        Namespace = $null
+        Source    = @'
 namespace HELPER_NAMESPACE {
     using System;
     using System.ComponentModel;
@@ -4533,6 +4650,20 @@ namespace HELPER_NAMESPACE {
             return (int)count;
         }
 
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool WriteConsoleW(IntPtr console, string text, uint length, out uint written, IntPtr reserved);
+
+        // Writes to the console in Unicode, whatever its code page, which
+        // Console.Out keeps to: a name outside it would come out as '?'.
+        public static void WriteText(string text) {
+            while (text.Length > 0) {
+                uint written;
+                if (!WriteConsoleW(GetStdHandle(StandardOutput), text, (uint)text.Length, out written, IntPtr.Zero)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+                text = text.Substring((int)written);
+            }
+        }
+
         public static bool IsVisible() { return IsWindowVisible(GetConsoleWindow()); }
 
         // From here a Ctrl+C or Ctrl+Break cancels the source, then goes on to
@@ -4558,37 +4689,46 @@ namespace HELPER_NAMESPACE {
     }
 )
 
-function Get-CompiledHelperTypeName {
-    # A helper's full type name: Noctuary.Helpers.S<the SHA-256 of its
-    # source as the script holds it, lower-case hex>.<Name>. Pure.
-    param([string]$Name, [string]$Source)
+function Get-CompiledHelperNamespace {
+    # The namespace of sources compiled together: Noctuary.Helpers.S<the
+    # SHA-256 of them, one after another as the files hold them, lower-case
+    # hex>. Pure.
+    param([string[]]$Sources)
     $sha256 = [System.Security.Cryptography.SHA256]::Create()
     try {
-        $digest = $sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($Source))
+        $digest = $sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(-join $Sources))
     } finally {
         $sha256.Dispose()
     }
-    $hex = -join ($digest | ForEach-Object { $_.ToString('x2') })
-    return 'Noctuary.Helpers.S{0}.{1}' -f $hex, $Name
+    return 'Noctuary.Helpers.S' + (-join ($digest | ForEach-Object { $_.ToString('x2') }))
 }
 
+$CompiledHelperTypes = @{} # a class's name to its loaded type (Initialize-CompiledHelper)
+
 function Initialize-CompiledHelper {
-    # Compiles, in one Add-Type call, every helper whose type is not loaded
-    # in this process, and returns one record a helper: Name, TypeName,
-    # Loaded (already loaded by an earlier run) and Seconds (the one call's
-    # time for a helper it compiled, $null for one already loaded). A
-    # compile that fails throws, naming the compiler's first error.
+    # Compiles, in one Add-Type call, every helper given that is not loaded in
+    # this process, each with all it shares a namespace with; puts the classes
+    # their names give in $CompiledHelperTypes (a source may hold none of its
+    # name, only what the others use); and returns one record a namespace:
+    # Names, its helpers'; Namespace; Loaded (already loaded by an earlier run)
+    # and Seconds (the one call's time, $null where it was loaded). A compile
+    # that fails throws, naming the compiler's first error.
     param([object[]]$Helpers)
     $records = @()
     $sourcesToCompile = @()
     foreach ($helper in $Helpers) {
-        $typeName = Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source']
-        $loaded = $null -ne ($typeName -as [type])
-        if (-not $loaded) {
-            $namespace = $typeName.Substring(0, $typeName.LastIndexOf('.'))
-            $sourcesToCompile += $helper['Source'].Replace($CompiledHelperNamespaceToken, $namespace)
+        $namespace = $helper['Namespace']
+        if ($null -ne $namespace) {
+            $together = @($CompiledHelpers | Where-Object { $_['Namespace'] -ceq $namespace })
+        } else {
+            $namespace = Get-CompiledHelperNamespace -Sources $helper['Source']
+            $together = @($helper)
         }
-        $records += @{ Name = $helper['Name']; TypeName = $typeName; Loaded = $loaded; Seconds = $null }
+        if (@($records | Where-Object { $_.Namespace -ceq $namespace }).Count -gt 0) { continue }
+        $names = @($together | ForEach-Object { $_['Name'] })
+        $loaded = @($names | Where-Object { $null -ne (($namespace + '.' + $_) -as [type]) }).Count -gt 0
+        if (-not $loaded) { $sourcesToCompile += @($together | ForEach-Object { $_['Source'].Replace($CompiledHelperNamespaceToken, $namespace) }) }
+        $records += @{ Names = $names; Namespace = $namespace; Loaded = $loaded; Seconds = $null }
     }
     if ($sourcesToCompile.Count -gt 0) {
         $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
@@ -4598,19 +4738,23 @@ function Initialize-CompiledHelper {
             throw ("the compiled helpers could not be compiled:`n{0}" -f (Get-ErrorMessage $_.Exception))
         }
         $stopwatch.Stop()
-        foreach ($record in ($records | Where-Object { -not $_.Loaded })) {
-            if ($null -eq ($record.TypeName -as [type])) {
-                throw ("the compiled helpers were compiled, but this is not loaded:`n{0}" -f $record.TypeName)
-            }
-            $record.Seconds = $stopwatch.Elapsed.TotalSeconds
+    }
+    foreach ($record in $records) {
+        if (-not $record.Loaded) { $record.Seconds = $stopwatch.Elapsed.TotalSeconds }
+        $found = 0
+        foreach ($name in $record.Names) {
+            $type = ($record.Namespace + '.' + $name) -as [type]
+            if ($null -ne $type) { $CompiledHelperTypes[$name] = $type; $found++ }
         }
+        if ($found -eq 0) { throw ("the compiled helpers were compiled, but these are not loaded:`n{0}" -f $record.Namespace) }
     }
     return ,$records
 }
 
 function Write-CompiledHelperRecord {
-    # One run-log line a helper: compiled with the one call's time, or
-    # already loaded in this process by an earlier run; its type name.
+    # One run-log line a namespace: its helper, or how many files of src\,
+    # compiled with the one call's time or already loaded in this process by
+    # an earlier run; and its name, which holds the source's SHA-256.
     param([object[]]$Records)
     foreach ($record in $Records) {
         if ($record.Loaded) {
@@ -4619,21 +4763,17 @@ function Write-CompiledHelperRecord {
             $how = 'compiled in one call, {0} s' -f
                 $record.Seconds.ToString('0.000', [Globalization.CultureInfo]::InvariantCulture)
         }
-        Write-RunLogField 'Helper' ("{0}: {1}`n{2}" -f $record.Name, $how, $record.TypeName)
+        $what = $record.Names[0]
+        if ($record.Names.Count -gt 1) { $what = '{0} files of src\' -f $record.Names.Count }
+        Write-RunLogField 'Helper' ("{0}: {1}`n{2}" -f $what, $how, $record.Namespace)
     }
 }
 
-$CompiledHelperTypes = @{} # a helper's name to its loaded type (Get-CompiledHelperType)
-
 function Get-CompiledHelperType {
     # The loaded type of the helper of that name in $CompiledHelpers; throws
-    # where it has not been compiled (Initialize-CompiledHelper). Found once
-    # and kept in $CompiledHelperTypes, since some are asked for every row.
+    # where it has not been compiled (Initialize-CompiledHelper).
     param([string]$Name)
-    if (-not $CompiledHelperTypes.ContainsKey($Name)) {
-        $helper = @($CompiledHelpers | Where-Object { $_['Name'] -eq $Name })[0]
-        $CompiledHelperTypes[$Name] = [type](Get-CompiledHelperTypeName -Name $helper['Name'] -Source $helper['Source'])
-    }
+    if (-not $CompiledHelperTypes.ContainsKey($Name)) { throw ('the compiled helper {0} is not loaded' -f $Name) }
     return $CompiledHelperTypes[$Name]
 }
 #endregion FUNCTIONS: CompiledHelpers
@@ -4965,6 +5105,37 @@ function Get-ProcessingGrade {
     return (New-CheckGrade -Status $status -Covers $covers -Detail ($detail + '; see Warnings'))
 }
 
+function Get-RunIntakeGrade {
+    # Intake's grade from what the run holds of its check, once that has run. Pure.
+    param([hashtable]$Run)
+    $zipParts = 0
+    if ($null -ne $Run.Intake) { $zipParts = @($Run.Intake.ZipParts).Count }
+    $looseFilesRead = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead)
+    return (Get-IntakeGrade -IntakeCheck $Run.IntakeCheck -ZipParts $zipParts -LooseFilesRead $looseFilesRead.Count)
+}
+
+function Get-RunProcessingGrade {
+    # Processing's grade from what the run holds of it by now; -NotRunCause as
+    # Get-ProcessingGrade's. Pure.
+    param([hashtable]$Run, [string]$NotRunCause = '')
+    $recordsAccounted = -1
+    if ($null -ne $Run['RecordCounts']) { $recordsAccounted = $Run.RecordCounts['HandedOn'] }
+    return (Get-ProcessingGrade -ProcessingStatus $Run.ProcessingStatus -FileOutcomes $Run.FileOutcomes -RecordsAccounted $recordsAccounted `
+        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $NotRunCause `
+        -ValueFilesGone $Run.ValueFilesGone.Count)
+}
+
+function Get-RunWarning {
+    # The Warnings as the run stands: stage 1's entries by these grades, then
+    # those later steps have added. None twice, where an interruption came
+    # after stage 1's were kept and before the grades. Pure.
+    param([hashtable]$Run, [hashtable]$IntakeGrade, [hashtable]$ProcessingGrade)
+    $entries = @(Get-StageWarning -Run $Run -IntakeGrade $IntakeGrade -ProcessingGrade $ProcessingGrade)
+    $held = @($entries | ForEach-Object { '{0}|{1}' -f $_.Item, $_.Value })
+    $entries
+    $Run.Warnings | Where-Object { $held -cnotcontains ('{0}|{1}' -f $_.Item, $_.Value) }
+}
+
 function Invoke-CheckGrading {
     # The step 'grading the checks', before the outputs that give the grades:
     # both checks graded into $Run.IntakeGrade and $Run.ProcessingGrade, and
@@ -4984,22 +5155,10 @@ function Invoke-CheckGrading {
         if ($Run.StopStep -ceq 'checking the input') { $detail = 'not finished: the run stopped during it' }
         $intakeGrade = New-CheckGrade -Status 'NOT RUN' -Covers 'intake not run' -Detail $detail
     } else {
-        $zipParts = 0
-        if ($null -ne $Run.Intake) { $zipParts = @($Run.Intake.ZipParts).Count }
-        $looseFilesRead = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead)
-        $intakeGrade = Get-IntakeGrade -IntakeCheck $Run.IntakeCheck -ZipParts $zipParts -LooseFilesRead $looseFilesRead.Count
+        $intakeGrade = Get-RunIntakeGrade -Run $Run
     }
-    $recordsAccounted = -1
-    if ($null -ne $Run['RecordCounts']) { $recordsAccounted = $Run.RecordCounts['HandedOn'] }
-    $processingGrade = Get-ProcessingGrade -ProcessingStatus $Run.ProcessingStatus -FileOutcomes $Run.FileOutcomes -RecordsAccounted $recordsAccounted `
-        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $notRunCause `
-        -ValueFilesGone $Run.ValueFilesGone.Count
-    if ($null -eq $Run.IntakeGrade) {
-        # Not twice, where an interruption came after this and before the grades.
-        $entries = @(Get-StageWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade)
-        $held = @($entries | ForEach-Object { '{0}|{1}' -f $_.Item, $_.Value })
-        $Run.Warnings = $entries + @($Run.Warnings | Where-Object { $held -cnotcontains ('{0}|{1}' -f $_.Item, $_.Value) })
-    }
+    $processingGrade = Get-RunProcessingGrade -Run $Run -NotRunCause $notRunCause
+    if ($null -eq $Run.IntakeGrade) { $Run.Warnings = @(Get-RunWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade) }
     $Run.ProcessingGrade = $processingGrade
     $Run.IntakeGrade = $intakeGrade
 }
@@ -5122,6 +5281,23 @@ function Test-PartRead {
     return ($Decision['Cut'] -or $Decision['Padded'] -or $Decision['WholeNotKnown'])
 }
 
+function Get-FilesNotInInput {
+    # The files a tool reads that the input has none of, in $ToolTable's words;
+    # those of LastBuild only where the examined host's release is known to
+    # have them. Pure.
+    param([hashtable]$Run)
+    $toolsOfInput = @($Run.FilesToRead | ForEach-Object { $_.Tools })
+    foreach ($tool in $ToolTable) {
+        if ($toolsOfInput -contains $tool['Name']) { continue }
+        if ($null -ne $tool['LastBuild']) {
+            $release = $null   # the examined host's, where known
+            if ($null -ne $Run['HostFacts']) { $release = $Run['HostFacts']['Facts']['Host release'].Data }
+            if ($null -eq $release -or $release.Build -gt $tool['LastBuild']) { continue }
+        }
+        $tool['Reads']
+    }
+}
+
 function Get-StageWarning {
     # Stage 1's entries of $Run.Warnings, from what the steps kept in $Run,
     # as far as the run got (ADR 0002, 0003, 0009): why each check is no PASS,
@@ -5200,16 +5376,7 @@ function Get-StageWarning {
         ConvertTo-WarningEntry -Item 'the collector''s records' -Value $value -Count $Run.CollectorRecordProblems.Count
     }
     if ($null -ne $Run.ProcessingStatus) {
-        $toolsOfInput = @($Run.FilesToRead | ForEach-Object { $_.Tools })
-        foreach ($tool in $ToolTable) {
-            if ($toolsOfInput -contains $tool['Name']) { continue }
-            if ($null -ne $tool['LastBuild']) {
-                $release = $null   # the examined host's, where known
-                if ($null -ne $Run['HostFacts']) { $release = $Run['HostFacts']['Facts']['Host release'].Data }
-                if ($null -eq $release -or $release.Build -gt $tool['LastBuild']) { continue }
-            }
-            ConvertTo-WarningEntry -Item 'not in the input' -Value $tool['Reads']
-        }
+        foreach ($files in (Get-FilesNotInInput -Run $Run)) { ConvertTo-WarningEntry -Item 'not in the input' -Value $files }
     }
     if ($null -ne $Run.Intake) {
         if ($Run.Intake.RootMembersAbsent.Count -gt 0) {
@@ -5300,6 +5467,17 @@ function Get-ConsoleWarningLine {
     }
 }
 
+function Get-ExaminedHostText {
+    # The examined host's name and what it is from, or why there is none. Pure.
+    param([hashtable]$Run)
+    $hostFacts = $Run['HostFacts']
+    if ($null -eq $hostFacts) { $text = 'not determined: no host facts were read' }
+    elseif ($null -eq $hostFacts['Name']) { $text = 'not determined: {0}' -f $hostFacts['NameReason'] }
+    else { $text = '{0}, from {1}' -f $hostFacts['Name'], $hostFacts['Basis'] }
+    if ($null -ne $Run.Intake -and -not $Run.Intake.Recognised) { $text += '; one host assumed, not checked (the loose fallback)' }
+    return $text
+}
+
 function Get-ResultBlockLine {
     # The result block's lines: the verdict and what it covers, a row a check,
     # the host, the number of entries in the Warnings and the finish. Pure.
@@ -5324,11 +5502,7 @@ function Get-ResultBlockLine {
         @{ Name = 'Processing'; Status = $Run.ProcessingGrade.Status; Detail = $Run.ProcessingGrade.Detail }
     )
     if (-not $stopped) {
-        if ($null -eq $hostFacts) { $detail = 'not determined: no host facts were read' }
-        elseif ($null -eq $hostFacts['Name']) { $detail = 'not determined: {0}' -f $hostFacts['NameReason'] }
-        else { $detail = '{0}, from {1}' -f $hostName, $hostFacts['Basis'] }
-        if ($null -ne $Run.Intake -and -not $Run.Intake.Recognised) { $detail += '; one host assumed, not checked (the loose fallback)' }
-        $rows += @{ Name = 'Host'; Status = 'INFO'; Detail = $detail }
+        $rows += @{ Name = 'Host'; Status = 'INFO'; Detail = (Get-ExaminedHostText -Run $Run) }
     }
     $failures = @($Run.Warnings | Where-Object { $_.Item -clike 'FAIL: *' }).Count
     $entries = @(foreach ($number in @((@($Run.Warnings).Count - $failures), $failures)) { if ($number -eq 0) { 'none' } else { Format-Count $number } })
@@ -5467,13 +5641,14 @@ function Write-ConsoleEnd {
 }
 
 function Complete-Run {
-    # The one exit path: removes the working folder, stops watching for a
+    # The one exit path: ends the display, removes the working folder, stops watching for a
     # Ctrl+C, restores the console's QuickEdit, removes a stopped run's
     # outputs, grades the checks where no step has, or the run has stopped,
     # derives the outcome, ends the run log once it is open, sets the last row
     # of the progress, ends the console, and returns the exit code for MAIN's
     # exit. A run log that cannot be ended stops the run (a failed write).
     param([hashtable]$Run)
+    if ($null -ne $script:DisplayShown) { Stop-Display -Run $Run }
     Remove-WorkingFolder -Run $Run
     Disable-ControlCCancelling -Run $Run
     Restore-QuickEdit -Run $Run
@@ -5584,6 +5759,19 @@ function Set-InterruptedExitCode {
     }
 }
 
+function Get-TimelineCountText {
+    # How many rows the timeline has, and how many with a match, from
+    # $Run.RowCounts. Pure.
+    param([hashtable]$Counts)
+    return (Format-RowCount $Counts['Rows']) + '; with an indicator match: ' + (Format-Count $Counts['WithMatch'])
+}
+
+function Get-LevelCountText {
+    # '<level> <rows>' for each level of criticality, 0 too, a text each. Pure.
+    param([hashtable]$Counts)
+    foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$Counts['ByCriticality'][$level])) }
+}
+
 function Write-ConsoleCount {
     # The run's counts on the console, just before the result block, in every
     # mode (ADR 0003), all six levels always, and each output that goes on in
@@ -5592,8 +5780,8 @@ function Write-ConsoleCount {
     param([hashtable]$Run)
     $counts = $Run.RowCounts
     if ($null -eq $counts) { return }
-    $levels = @(foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$counts['ByCriticality'][$level])) })
-    Write-ConsoleLine ('Timeline'.PadRight(15) + (Format-RowCount $counts['Rows']) + '; with an indicator match: ' + (Format-Count $counts['WithMatch']))
+    $levels = @(Get-LevelCountText -Counts $counts)
+    Write-ConsoleLine ('Timeline'.PadRight(15) + (Get-TimelineCountText -Counts $counts))
     foreach ($line in (Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels)) { Write-ConsoleLine $line }
     Write-ConsoleLine ('Noise file'.PadRight(15) + (Format-RowCount $counts['Dropped']))
     foreach ($split in $Run.OutputsSplitOverSheets) {
@@ -5675,6 +5863,7 @@ if ($MyInvocation.InvocationName -eq '.') {
     $FileList = Read-FileList -Folder $PSScriptRoot -ScriptSha256 (Get-FileSha256 -Path $PSCommandPath)
     $FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot)
     foreach ($functionFile in $FunctionFiles) { . $functionFile }
+    $CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
     $KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
     . $KnowledgeTables
     return
@@ -5702,7 +5891,10 @@ try {
     # Up to the last file of functions, a step calls nothing that is not in this
     # file; nor does the run's end, so that a run can stop at any of them.
     Invoke-RunStep 'reading the file list' { $script:FileList = Read-FileList -Folder $PSScriptRoot -ScriptSha256 $Run.ScriptSha256 }
-    Invoke-RunStep 'reading the functions' { $script:FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot) }
+    Invoke-RunStep 'reading the functions' {
+        $script:FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot)
+        $script:CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
+    }
     # Here, not in the step: a step's script block has a scope of its own.
     foreach ($functionFile in $FunctionFiles) { . $functionFile }
     Invoke-RunStep 'reading the knowledge file' {
@@ -5723,13 +5915,14 @@ try {
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
     Invoke-RunStep 'compiling the helpers' {
         # A prompted run has compiled one of them already, before its questions.
-        $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Name })
+        $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Names })
         $Run.CompiledHelpers += Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -notin $compiledBefore })
         Enable-ControlCCancelling -Run $Run
     }
     Invoke-RunStep 'choosing how the run is shown' {
         # A prompted run's was chosen before its first question.
         if (-not $Run.Prompted) { Set-DisplayChoice -Run $Run }
+        if ($null -eq $Run.LineModeCause) { Start-Display -Run $Run }
     }
     Invoke-RunStep 'clearing QuickEdit' {
         # A prompted run's was cleared after its last answer.

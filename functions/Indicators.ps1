@@ -537,11 +537,11 @@ function Get-IndicatorLogText {
     # each indicator left out and why, and each field for want of which some
     # were not tested, their titles in the overview's JSON Lines alone.
     # -Counts: Measure-IndicatorResult's; -PathSigns: Get-PathSignLogText's;
-    # -ClearedSigns: $Run's; -Indicators: by Indicator; -ProgramFields: by
-    # RecordKind; -LeftOut: $IndicatorsLeftOut; -RecordKinds: those the run
-    # read; -NarrowerKinds: of them, those that are another's too
-    # ($RecordKindTests). Pure.
-    param([hashtable]$Counts, [int]$RowsWithMatch, $Indicators, [object[]]$LeftOut, $ProgramFields, [string[]]$RecordKinds, [string[]]$NarrowerKinds, [string[]]$PathSigns = @(), $ClearedSigns = @())
+    # -CommandLineSigns: Get-CommandLineSignLogText's; -ClearedSigns: $Run's;
+    # -Indicators: by Indicator; -ProgramFields: by RecordKind; -LeftOut:
+    # $IndicatorsLeftOut; -RecordKinds: those the run read; -NarrowerKinds: of
+    # them, those that are another's too ($RecordKindTests). Pure.
+    param([hashtable]$Counts, [int]$RowsWithMatch, $Indicators, [object[]]$LeftOut, $ProgramFields, [string[]]$RecordKinds, [string[]]$NarrowerKinds, [string[]]$PathSigns = @(), [string[]]$CommandLineSigns = @(), $ClearedSigns = @())
     $lines = [System.Collections.Generic.List[string]]::new()
     $tested = '{0} of {1} tested' -f (Format-Count ($Indicators.Count - $LeftOut.Count)), (Format-Count $Indicators.Count)
     if ($LeftOut.Count -gt 0) { $tested += '; {0} left out until the knowledge base answers' -f $LeftOut.Count }
@@ -572,6 +572,7 @@ function Get-IndicatorLogText {
     }
     $lines.Add('rows with such a name that is no match: ' + (Format-Count $Counts['Named']))
     foreach ($line in $PathSigns) { $lines.Add($line) }
+    foreach ($line in $CommandLineSigns) { $lines.Add($line) }
     foreach ($cleared in $ClearedSigns) {
         $lines.Add(('known ordinary form, no match there: {0}: {1}: {2}' -f $Indicators[$cleared['Indicator']][0]['Title'], $cleared['Form'], (Format-RowCount $cleared['Rows'])))
     }
@@ -590,10 +591,11 @@ function Invoke-IndicatorTest {
     # The step 'testing the indicators': each row's Matches, Untested and
     # caveats, of the indicators, those a program's path alone can meet among
     # them (Get-RowPathSign), bar the signs a known ordinary form takes off
-    # (Get-ClearedSign), and of the case indicators; the run's
-    # CaseIndicatorRows, CaseIndicatorAttempts, ClearedSigns, UntestedSets,
-    # UntestedFields, UntestedIndicators and PatternsTimedOut; and run.log's
-    # account of them.
+    # (Get-ClearedSign), then of those that the command line of a PowerShell
+    # engine's start meets (Get-RowCommandLineSign), and of the case
+    # indicators; the run's CaseIndicatorRows, CaseIndicatorAttempts,
+    # ClearedSigns, EngineSignRows, UntestedSets, UntestedFields,
+    # UntestedIndicators and PatternsTimedOut; and run.log's account of them.
     # With no row, the case indicators' rows and attempts alone, each 0.
     param([hashtable]$Run)
     $caseIndicators = $null
@@ -627,9 +629,13 @@ function Invoke-IndicatorTest {
     $otherHostTests = Group-TableRow -Rows (Get-OtherHostTest -Ways $ways) -Field 'Owner'
     $specialValuesByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $pathSigns = New-PathSignSet -Ways $ways -Reading $reading
+    $lineSigns = $null
+    if ($Run.RecordsByKind.ContainsKey('Windows PowerShell 400')) { $lineSigns = New-CommandLineSignSet -Ways $ways -Reading $reading }
     $ordinaryForms = New-OrdinaryFormSet -Cases $KnownNormalCases -RecordsByKind $Run.RecordsByKind -Reading $reading
     $clearedSigns = [System.Collections.Generic.List[object]]::new()
     $pathCounts = @{ Rows = 0; RowsNotSettled = 0; NameAlone = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
+    $lineCounts = @{ Rows = 0; RowsNotSettled = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
+    $engineSignRows = 0
     $remembered = @{
         Numbers = [System.Collections.Generic.Dictionary[object, int]]::new()
         Results = [System.Collections.Generic.Dictionary[string, object]]::new()
@@ -666,11 +672,14 @@ function Invoke-IndicatorTest {
             if (Test-OtherHostNamed -Row $row -Test $test -SpecialValues $specialValuesByKind -HostName $Run.HostFacts['Name']) { continue }
             $row['Matches'] = [object[]]@(foreach ($match in $row['Matches']) { if ($match['Indicator'] -cne $test['Owner']) { $match } })
         }
-        $ofPath = $null
+        # Most rows have neither a record that is no event nor a 400: the calls are spared them.
+        $asksPath = $false
+        $asksLine = $false
         foreach ($record in $row['Records']) {
-            # Most rows are of events alone: the call is spared them.
-            if ($record['EventId'] -eq -1) { $ofPath = Get-RowPathSign -Row $row -Set $pathSigns; break }
+            if ($record['EventId'] -eq -1) { $asksPath = $true } elseif ($record['EventId'] -eq 400) { $asksLine = $true }
         }
+        $ofPath = $null
+        if ($asksPath) { $ofPath = Get-RowPathSign -Row $row -Set $pathSigns }
         if ($null -ne $ofPath) {
             $pathCounts['Rows']++
             if ($ofPath['NotSettled'].Count -gt 0) { $pathCounts['RowsNotSettled']++; $pathCounts['NotSettled'].UnionWith($ofPath['NotSettled']) }
@@ -701,6 +710,23 @@ function Invoke-IndicatorTest {
                 $row['Matches'] = [object[]]@(foreach ($match in $row['Matches']) { if ($names -cnotcontains $match['Indicator']) { $match } })
                 Add-ClearedSign -ClearedSigns $clearedSigns -Cases $cleared
             }
+        }
+        # After the known normal cases: none is read for these, and none takes one off.
+        $ofLine = $null
+        if ($asksLine) { $ofLine = Get-RowCommandLineSign -Row $row -Set $lineSigns }
+        if ($null -ne $ofLine) {
+            $lineCounts['Rows']++
+            if ($ofLine['NotSettled'].Count -gt 0) { $lineCounts['RowsNotSettled']++; $lineCounts['NotSettled'].UnionWith($ofLine['NotSettled']) }
+            $held = @(foreach ($match in $row['Matches']) { $match['Indicator'] })
+            $new = @(foreach ($name in $ofLine['Matched']) {
+                if ($held -ccontains $name) { continue }
+                if (-not $matchOf.ContainsKey($name)) {
+                    $indicator = $byKey[$name][0]
+                    $matchOf[$name] = New-Match -Name $indicator['Title'] -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality']
+                }
+                $matchOf[$name]
+            })
+            if ($new.Count -gt 0) { $row['Matches'] = [object[]]($row['Matches'] + $new); $engineSignRows++ }
         }
         if ($noParent.Count -gt 0 -and (Test-UnnamedParent -Row $row -NoParent $noParent)) { Add-RowCaveat -Row $row -Caveat 'parent name not recorded' }
         if ($null -ne $caseIndicators) {
@@ -741,6 +767,7 @@ function Invoke-IndicatorTest {
     }
     $counts = Measure-IndicatorResult -Given $given
     $Run.ClearedSigns = $clearedSigns
+    $Run.EngineSignRows = $engineSignRows
     $Run.UntestedSets = $sets
     $Run.UntestedFields = $counts['Fields']
     $Run.UntestedIndicators = $counts['Indicators']
@@ -748,7 +775,7 @@ function Invoke-IndicatorTest {
     Write-RunLogField 'Indicators' (Get-IndicatorLogText -Counts $counts -RowsWithMatch $rowsWithMatch -Indicators $byKey `
             -LeftOut $IndicatorsLeftOut -ProgramFields $programFieldsByKind -RecordKinds @($Run.RecordsByKind.Keys) `
             -NarrowerKinds @(foreach ($test in $RecordKindTests) { $test['RecordKind'] }) -PathSigns @(Get-PathSignLogText -Counts $pathCounts -Set $pathSigns) `
-            -ClearedSigns $clearedSigns)
+            -CommandLineSigns @(Get-CommandLineSignLogText -Counts $lineCounts -Set $lineSigns) -ClearedSigns $clearedSigns)
 }
 
 # Stage 3: 3-indicators/case-and-order
@@ -888,9 +915,10 @@ function Get-OrderedMatch {
     # by the criticality cell, then by title, each as text by its UTF-16
     # units, two of one title by their indicator's key. The first is a copy
     # whose Addition says what the row's Descriptor gets: what it is a sign
-    # of, else its title, or the case indicator, and how many other titles
-    # there are; of a launch asked for, only if the program started. The
-    # matches given are not changed. object[]. Pure.
+    # of, or its title where nothing states that or it is over
+    # $DescriptorSignLength characters, or the case indicator, and how many
+    # other titles there are; of a launch asked for, only if the program
+    # started. The matches given are not changed. object[]. Pure.
     param([Alias('Matches')][object[]]$Found)
     if ($null -eq $Found -or $Found.Count -eq 0) { return ,$NoObjects }
     $ordered = [object[]]::new($Found.Count)
@@ -910,7 +938,12 @@ function Get-OrderedMatch {
     foreach ($match in $ordered) { $null = $titles.Add($match['Name']) }
     $more = ''
     if ($titles.Count -gt 1) { $more = '; and {0} more' -f ($titles.Count - 1) }
-    if ($first['Behaviour'] -cne '') { $said = 'sign of: ' + $first['Behaviour']; if ($first['OfLaunch']) { $said = 'if it started, ' + $said } }
+    if ($first['Behaviour'].Length -gt $DescriptorSignLength) {
+        $said = 'matches: ' + $first['Name']
+        # The title of a launch's ends so: said once, in front as below.
+        if ($first['OfLaunch']) { $said = 'if it started, ' + $said.Replace(' (if it started)', '') }
+    }
+    elseif ($first['Behaviour'] -cne '') { $said = 'sign of: ' + $first['Behaviour']; if ($first['OfLaunch']) { $said = 'if it started, ' + $said } }
     elseif ($first['Indicator'] -ceq '') { $said = $first['Name'] } # 'case indicator: <value>'
     else { $said = 'matches: ' + $first['Name'] }
     $spoken = $first.Clone()
