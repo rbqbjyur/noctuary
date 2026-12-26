@@ -676,6 +676,10 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ RecordKind = 'string'; Field = 'string'; Value = 'string'; Meaning = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
+    MessageReferences = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Field = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
     FieldLabels = @{
         Form   = 'rows'
         Fields = @{ Label = 'string'; Field = 'string'; RecordKinds = 'string-list' }
@@ -2498,6 +2502,11 @@ $ClockFields = @(
     @{ RecordKind = 'Kernel-General 1'; Before = 'OldTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
     @{ RecordKind = 'Security 4616'; Before = 'PreviousTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
 )
+# The return code of a task's action, a decimal number in its record: the
+# Descriptor gives it in hexadecimal, as Windows' own lists of codes do, and
+# Details both ways (ConvertTo-HexadecimalCode). Never a meaning: a program's
+# own exit status can be the same number. By the record's kind and field.
+$ReturnCode = @{ RecordKind = 'TaskScheduler 201'; Field = 'ResultCode' }
 # The phrases of our own choice, in $DescriptorPieces' form. A row stands
 # where the knowledge base has no piece for its action and kind of record, one
 # from Piece 90 on beside its pieces too, after them, and one from FieldPlace 90

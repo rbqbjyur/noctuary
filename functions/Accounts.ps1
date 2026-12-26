@@ -120,7 +120,12 @@ function Get-SpanCell {
         }
         if ($logonType.Length -gt 0) {
             $logonKind = 'logon type ' + $logonType + $givenBy
-            if ($LogonTypes.ContainsKey($logonType)) { $logonKind = $LogonTypes[$logonType][0]['Words'] + ' (' + $logonKind + ')' }
+            if ($LogonTypes.ContainsKey($logonType)) {
+                $words = $LogonTypes[$logonType][0]['Words']
+                # The logoff of a cached interactive logon (11) can give 2.
+                if ($null -eq $session['Logon'] -and [string]::Equals($logonType, '2', [StringComparison]::Ordinal)) { $words += ' or ' + $LogonTypes['11'][0]['Words'] }
+                $logonKind = $words + ' (' + $logonKind + ')'
+            }
         } elseif ($null -eq $session['Logon']) {
             $logonKind = $noLogon
         } else {

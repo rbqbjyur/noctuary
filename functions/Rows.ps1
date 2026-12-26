@@ -219,6 +219,7 @@ function New-LogonSession {
         EndTicks   = [long]-1  # long: End's place; -1 where not EndKnown
         StartKnown = $false    # bool
         EndKnown   = $false    # bool
+        LogoffsOfOtherType = [System.Collections.Generic.List[int]]::new() # the Id of each 4634 of the same SID that gives another LogonType than Logon does
         EndNotTold = $false    # bool: the input holds an end that may be its own, and which one or whether it came after the logon cannot be told
     }
 }
@@ -333,7 +334,7 @@ function Test-TableReference {
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
         @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
-        @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value')
+        @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value'), @('MessageReferences', 'RecordKind', 'Field')
     )
     foreach ($unique in $uniqueFields) {
         $tableName = $unique[0]
@@ -431,7 +432,7 @@ function Test-TableReference {
         @('OwnDescriptorPieces', 'Action', 'kind of action', $false), @('OwnDescriptorPieces', 'RecordKind', 'record kind', $false),
         @('OwnDetailOrder', 'Action', 'kind of action', $false), @('OwnDetailOrder', 'RecordKind', 'record kind', $false),
         @('DataParts', 'RecordKind', 'own record kind', $false), @('ClockFields', 'RecordKind', 'own record kind', $false),
-        @('ValueMeanings', 'RecordKind', 'record kind', $false),
+        @('ValueMeanings', 'RecordKind', 'record kind', $false), @('MessageReferences', 'RecordKind', 'record kind', $false),
         @('AttemptRuns', 'Action', 'kind of action', $false), @('AttemptRuns', 'RecordKind', 'record kind', $false), @('AttemptRuns', 'EndedBy', 'record kind', $false),
         @('AttemptRuns', 'Anonymous', 'record kind', $false),
         @('AttemptLabels', 'Action', 'kind of action', $false),
@@ -771,7 +772,7 @@ function Assert-TableReference {
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields
-        ValueMeanings = $ValueMeanings
+        ValueMeanings = $ValueMeanings; MessageReferences = $MessageReferences
         AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; OpenValueLabels = $OpenValueLabels
         # Stage 3: 3-evaluator/forms
         CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; KnowledgeGaps = $KnowledgeGaps
