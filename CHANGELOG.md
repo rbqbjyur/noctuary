@@ -7,7 +7,7 @@ uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
 
-## 2.1.0 - 2026-12-25
+## 2.1.0 - 2026-12-26
 
 Program execution joins the timeline: Prefetch, BAM, UserAssist and RecentApps,
 with SRUM, Amcache, the ShimCache and MUICache looked up for their rows. The
