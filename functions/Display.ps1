@@ -134,12 +134,15 @@ function Get-QuestionFrameLine {
     # What a frame has between its title and its last line while a question
     # waits, in no more than -LinesLeft lines: the settings, the question's
     # panel, and as many of the rows as then have room, those left out counted.
-    # The rest of the frame comes back with the answer. Pure.
+    # The rest of the frame comes back with the answer. A question's line wider
+    # than the window is broken, or cut where the panel had no room then. Pure.
     param([hashtable]$Question, [hashtable[]]$Settings, [hashtable]$Progress, [int]$Width, [int]$LinesLeft, [DateTime]$NowUtc)
+    $texts = @(foreach ($text in $Question['Lines']) { Split-PanelText -Text $text -Width $Width })
+    if ($texts.Count + $Question['Invalid'].Count + 3 -gt $LinesLeft) { $texts = $Question['Lines'] }
     $panel = @(
         New-FrameLine -Text ('-' * ($Width - 1)) -Width $Width
         New-FrameLine -Text $Question['Title'] -Width $Width
-        foreach ($text in $Question['Lines']) { New-FrameLine -Text $text -Width $Width }
+        foreach ($text in $texts) { New-FrameLine -Text $text -Width $Width }
         foreach ($text in $Question['Invalid']) { New-FrameLine -Text $text -Width $Width }
         Format-TypedLine -Typed $Question['Typed'] -Caret $Question['Caret'] -Width $Width
     )
@@ -154,6 +157,20 @@ function Get-QuestionFrameLine {
     New-FrameLine -Text '' -Width $Width
     for ($i = 0; $i -lt $rowsShown; $i++) { Format-ProgressRow -Row $rows[$i] -Step $Progress['Step'] -Width $Width -NowUtc $NowUtc }
     if ($rowsShown -lt $rows.Count) { New-FrameLine -Text ('  {0} more, not shown while the question waits' -f ($rows.Count - $rowsShown)) -Width $Width }
+}
+
+function Split-PanelText {
+    # -Text in parts that fit the window, each but the first four columns in:
+    # broken at a space, a longer word (a path) where the window ends. Pure.
+    param([string]$Text, [int]$Width)
+    $room = $Width - 1
+    while ($Text.Length -gt $room) {
+        $at = $Text.LastIndexOf(' ', $room)
+        if ($at -lt 4) { $at = $room }
+        $Text.Substring(0, $at)
+        $Text = '    ' + $Text.Substring($at).TrimStart(' ')
+    }
+    $Text
 }
 
 function Format-TypedLine {
