@@ -249,6 +249,7 @@ function Invoke-RowAccount {
     $specialValuesByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $valuesByIdentifier = Group-TableRow -Rows $IdentifierValues -Field 'Identifier'
     $isRefusedLogon = [System.Collections.Generic.Dictionary[string, bool]]::new() # by kind of action, each asked once
+    $creatorShown = Test-HeldOnRelease -Releases $CreatorSubjectReleases -Release $Run.HostFacts['Release'] -ReadableReleases $ReadableReleases
     $nameOfSid = Get-NameOfSid -Sessions $Run.LogonSessions -WindowsOwnSids $WindowsOwnSids -RecordsByKind $Run.RecordsByKind
     $Run.NameOfSid = $nameOfSid
     foreach ($row in $Run.Rows) {
@@ -260,7 +261,7 @@ function Invoke-RowAccount {
             $account = Get-RefusedLogonAccount -Row $row -FieldRoles $fieldRolesByKind -SpecialValues $specialValuesByKind -IdentifierValues $valuesByIdentifier
         } else {
             $account = Get-RowAccount -Row $row -AttributionFields $attributionFieldsByAction -BroaderActions $broaderActionsByNarrower `
-                -NotDeterminedActions $notDeterminedByAction -FieldRoles $fieldRolesByKind -SpecialValues $specialValuesByKind
+                -NotDeterminedActions $notDeterminedByAction -FieldRoles $fieldRolesByKind -SpecialValues $specialValuesByKind -CreatorShown $creatorShown
         }
         $row['Accounts'] = $account['Accounts']
         # A record that gives an account's SID alone: its name, once.
@@ -328,8 +329,11 @@ function Get-RowAccount {
     # nobody need have asked for (Unasked), only an event's record names who
     # acted. None too, where every kind of
     # action of the row is in -NotDeterminedActions, by the nearest broader
-    # one's note, and no record names who acted. Pure.
-    param([hashtable]$Row, $AttributionFields, $BroaderActions, $NotDeterminedActions, $FieldRoles, $SpecialValues)
+    # one's note, and no record names who acted. -CreatorShown: whether, on the
+    # host's release, a 4688 whose Target is set is shown to name who started
+    # the process ($CreatorSubjectReleases); where not, an account taken so has
+    # a caveat that says it. Pure.
+    param([hashtable]$Row, $AttributionFields, $BroaderActions, $NotDeterminedActions, $FieldRoles, $SpecialValues, [bool]$CreatorShown)
     $accounts = [System.Collections.Generic.List[object]]::new()
     $isTaskRun = $false
     $notDetermined = ''
@@ -388,6 +392,7 @@ function Get-RowAccount {
         if ($null -eq $account) { continue }
         $accounts.Add($account)
         if ($usedFrom -cne '' -and $usedRecord['Placement'] -ceq 'Outside') { $caveats.Add('record: outside the date window, used for ' + $usedFrom) }
+        if ($usedFrom -ceq 'creator' -and -not $CreatorShown) { $caveats.Add('account: named as the process''s creator, a reading not shown on this release') }
     }
     if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' -Caveats $caveats.ToArray() }
 

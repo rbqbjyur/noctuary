@@ -18,6 +18,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ### Fixed
 - A launch through a shortcut and the launch of what it opened are one row also
   where the host's clock was set back over them or their time is of unknown zone.
+- A process start (Security 4688) that names a target account and is put down to
+  its creator account now says so in Caveats where that reading is not shown on the
+  host's release, or the release is not determined: `account: named as the
+  process's creator, a reading not shown on this release`. It is shown from
+  Windows 10 20H2 and Windows Server 2019 on, not from 21H2 as the 2.1.0 entry
+  says.
 
 ## 2.1.0 - 2026-12-26
 
