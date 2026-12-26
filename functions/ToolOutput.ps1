@@ -142,12 +142,12 @@ function New-ToolOutput {
 }
 
 function New-ToolRecord {
-    # One record a tool wrote, as every later step reads it. Its own time is
-    # in the form of the tools' JSON; a CSV's was worked out as the file was
-    # read, and is taken from -Times (Read-ToolCsv's), where an empty text is
-    # no time text.
+    # One record a tool wrote, as every later step reads it (src\ToolRecord.cs).
+    # Its own time is in the form of the tools' JSON; a CSV's was worked out as
+    # the file was read, and is taken from -Times (Read-ToolCsv's), where an
+    # empty text is no time text.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([string]$Tool, [hashtable]$File, [string]$OutputFile, [long]$Line, [hashtable]$Values, [string]$TimeKey, [hashtable]$Times = $null)
     $timeText = $Values[$TimeKey]
     $timeUtc = $null
@@ -157,16 +157,13 @@ function New-ToolRecord {
     } elseif ($null -ne $timeText) {
         $timeUtc = ConvertFrom-ToolTimeText -Text $timeText
     }
-    return @{
-        Tool            = $Tool       # the tool that wrote it
-        File            = $File       # the file it is from: its record in $Run.FilesToRead
-        OutputFile      = $OutputFile # its place in the tool output: the file, from the run folder,
-        Line            = $Line       # and the line, from 1
-        AlsoAt          = $null       # its place in the other reading of a dirty hive, @{ OutputFile; Line }, where that holds it too
-        ValueSource     = $null       # a registry value's: which reading of its hive holds it (change 1-recmd); $null for an event record
-        Values          = $Values     # the tool's keys to their values, as written; a key the tool left out is not in it
-        TimeText        = $timeText   # the record's own time as the tool wrote it, or $null
-        TimeUtc         = $timeUtc    # the same as a DateTime; $null where none was written, or not in the form tested
-        WindowPlacement = $null       # 'Inside' or 'Outside' the date window by that time, 'NoTime' where it has none; $null with no date window, and for PECmd's
-    }
+    $record = $CompiledHelperTypes['ToolRecord']::new()
+    $record['Tool'] = $Tool
+    $record['File'] = $File
+    $record['OutputFile'] = $OutputFile
+    $record['Line'] = $Line
+    $record['Values'] = $Values
+    $record['TimeText'] = $timeText
+    $record['TimeUtc'] = $timeUtc
+    return $record
 }
