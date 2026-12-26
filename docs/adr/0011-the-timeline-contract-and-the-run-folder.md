@@ -504,9 +504,10 @@ searching, not reading, so it takes no time on row heights or colour
   (`2147943726 (0x8007052E)`); a value that only refers to a message the
   record does not hold is followed by those words (`%%827 (message not in
   the record)`); a logoff's logon type that is not its logon's is followed
-  by the logon's (added 2026-12-26). A text that packs several unnamed values is given as its
-  parts where the analyser can tell them apart, else whole. `Time label`
-  alone names
+  by the logon's (added 2026-12-26). A text that packs several unnamed
+  values is given as its parts where the analyser can tell them apart, else
+  whole; where it can tell only some of them, those and the whole text
+  (added 2026-12-26). `Time label` alone names
   the tool and its column, since it says where the row's time was read.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says

@@ -666,7 +666,7 @@ $TableShapes = @{
     }
     DataParts = @{
         Form   = 'rows'
-        Fields = @{ RecordKind = 'string'; Names = 'string-list'; After = 'string'; Pattern = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+        Fields = @{ RecordKind = 'string'; Names = 'string-list'; After = 'string'; Patterns = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
     ClockFields = @{
         Form   = 'rows'
@@ -2465,47 +2465,61 @@ $OwnDetailFields = @(
 # (Add-DataPart). Names: the pairs <name>=<value> the text holds, in their
 # order, the values of the first two standing before them all. After: the name
 # of what follows the pairs; there the last pair's value alone stands before
-# them. Pattern: the text's form, a group a value. An 11707 names the product
-# after a word in the language of Windows, so any word is taken there. A 1001's
-# report ID is the GUID with a number each side of it that at most a hash or a
-# number and a cabinet's ID follow: none where the text does not end so. The
-# event's name is the value before the response, known by its English words. A
-# 1000's and a 1002's is the one GUID that stands alone in the text, none where
-# two do (the knowledge base, inferred from every such record read); one all
-# zeros is not counted.
+# them. Patterns: the forms the text can have, tried in this order, a group a
+# value; a group Rest that takes part says that the text holds more than its
+# groups name. An 11707 names the product after a word in the language of
+# Windows, so any word is taken there. A 1000 and a 1002 have their values in
+# the order of the names later releases of Windows give them (the knowledge
+# base, inferred), told by the form of those that have one; of a text of
+# another form the report's ID alone is taken, the one GUID that stands alone
+# in it, none where two do; one all zeros is not counted. A 1001's report ID is
+# the GUID with a number each side of it that at most a hash or a number and a
+# cabinet's ID follow: none where the text does not end so. The event's name is
+# the value before the response, known by its English words. The first
+# parameter follows the cabinet's ID, and is taken for the events whose first
+# parameter names a program, which its version follows.
 $DataParts = @(
-    @{ RecordKind = 'Windows PowerShell 400'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 400'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 403'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 403'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 600'; After = ''; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 600'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'ProviderName', 'NewProviderState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication', 'EngineVersion',
            'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 800'; After = 'CommandInvocations'; Pattern = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 800'; After = 'CommandInvocations'; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'DetailSequence', 'DetailTotal', 'SequenceNumber', 'UserId', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'ScriptName', 'CommandLine'
        ) }
     @{ RecordKind = 'MsiInstaller 1022'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A(?<Product>(?:[^,]|,(?! ))+), (?<Update>(?:[^,]|,(?! ))+)(?:, \(NULL\))+\z' }
+       Patterns = @(, '\A(?<Product>(?:[^,]|,(?! ))+), (?<Update>(?:[^,]|,(?! ))+)(?:, \(NULL\))+\z') }
     @{ RecordKind = 'MsiInstaller 1033'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z' }
+       Patterns = @(, '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z') }
     @{ RecordKind = 'MsiInstaller 11707'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z' }
-    @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
-       Pattern = '\A(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
-    @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds the report''s ID'
-       Pattern = '\A(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z' }
-    @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
-       Pattern = '\A(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z' }
+       Patterns = @(, '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z') }
+    @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<Rest>)(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
+       ) }
+    @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<ProcessId>[0-9A-Fa-f]+), (?<StartTime>[0-9A-Fa-f]{16}), (?<TerminationTime>\d+), (?<ExeFileName>.+?), (?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<Rest>)(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
+       ) }
+    @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(
+           '\A(?<Rest>)(?:.*?, )?(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
+           '\A(?<Rest>)(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z'
+       ) }
 )
 # The host's clock before and after a change, by the record's fields: the row
 # value ClockStep is made of the two (Add-ClockStep).
@@ -2525,8 +2539,6 @@ $ReturnCode = @{ RecordKind = 'TaskScheduler 201'; Field = 'ResultCode' }
 # (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
 $OwnDescriptorPieces = @(
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell engine started'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 400'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell engine stopped'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 403'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ' changed to {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'NewProviderState'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell provider state changed'; Piece = 3; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -2535,53 +2547,44 @@ $OwnDescriptorPieces = @(
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 2; RecordKind = 'TaskScheduler 201'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 91; InsteadOfLabel = $false; Text = ', return code {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 201'; Field = 'ResultCode'; NoValue = @('0'); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application error'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} failed with an error'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'AppPath'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application error'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} failed with an error'; FieldPlace = 2; RecordKind = 'Application Error 1000'; Field = 'AppName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application error'; Piece = 2; InsteadOfLabel = $false; Text = ' in module {}'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'ModuleName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application hang'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} stopped responding'; FieldPlace = 1; RecordKind = 'Application Hang 1002'; Field = 'ExeFileName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'application hang'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} stopped responding'; FieldPlace = 2; RecordKind = 'Application Hang 1002'; Field = 'AppName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows error report created'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows Error Reporting 1001'; Field = 'EventName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'software update installed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1022'; Field = 'Update'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'software update installed'; Piece = 2; InsteadOfLabel = $false; Text = ', for {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1022'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'software installed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 11707'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'file system filter loaded'; Piece = 1; InsteadOfLabel = $true; Text = 'File system filter driver {} was loaded'; FieldPlace = 1; RecordKind = 'FilterManager 6'; Field = 'DeviceName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'service connect timed out'; Piece = 1; InsteadOfLabel = $true; Text = 'A timeout was reached waiting for service {} to connect'; FieldPlace = 1; RecordKind = 'System 7009'; Field = 'param2'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by application'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time adjusted to time zone'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time synchronised with hardware clock'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
 )
-# The fields Details gives, in this order, for an action with a phrase of our
-# own, the record's header last. A row stands where the knowledge base ranks no
-# field but the header's for its action and kind of record (Get-OwnDetailRow,
-# Join-OwnTableRow).
+# The fields Details gives, in this order, for these records, the record's
+# header last; a text that $DataParts splits (Data) only where it holds more
+# than its parts. Where the knowledge base ranks a field other than the
+# header's for the action and kind of record, its order comes first, and of
+# these the ones it does not rank follow (Get-OwnDetailRow).
 $OwnDetailOrder = @(
     @{ Action = 'PowerShell engine started'; RecordKind = 'Windows PowerShell 400'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'HostApplication', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath', 'HostName', 'HostVersion',
-           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Data', 'Binary',
            'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'PowerShell engine stopped'; RecordKind = 'Windows PowerShell 403'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'HostApplication', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath', 'HostName', 'HostVersion',
-           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'EngineVersion', 'NewEngineState', 'PreviousEngineState', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Data', 'Binary',
            'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'PowerShell provider state changed'; RecordKind = 'Windows PowerShell 600'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'HostApplication', 'ProviderName', 'NewProviderState', 'ScriptName', 'CommandLine', 'CommandName', 'CommandType', 'CommandPath',
-           'HostName', 'HostVersion', 'EngineVersion', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Binary',
+           'HostName', 'HostVersion', 'EngineVersion', 'HostId', 'RunspaceId', 'PipelineId', 'SequenceNumber', 'Data', 'Binary',
            'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'PowerShell pipeline executed'; RecordKind = 'Windows PowerShell 800'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'CommandLine', 'ScriptName', 'CommandInvocations', 'UserId', 'HostApplication', 'HostName', 'HostVersion', 'EngineVersion', 'HostId',
-           'RunspaceId', 'PipelineId', 'SequenceNumber', 'DetailSequence', 'DetailTotal', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'RunspaceId', 'PipelineId', 'SequenceNumber', 'DetailSequence', 'DetailTotal', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'application error'; RecordKind = 'Application Error 1000'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
@@ -2602,15 +2605,15 @@ $OwnDetailOrder = @(
        ) }
     @{ Action = 'software update installed'; RecordKind = 'MsiInstaller 1022'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
-           'Product', 'Update', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'Product', 'Update', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
-           'Product', 'Version', 'Status', 'Manufacturer', 'Language', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'Product', 'Version', 'Status', 'Manufacturer', 'Language', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'software installed'; RecordKind = 'MsiInstaller 11707'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
-           'Product', 'Message', 'Binary', 'Header/ProcessId', 'Header/UserId'
+           'Product', 'Message', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'file system filter loaded'; RecordKind = 'FilterManager 6'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
@@ -2653,6 +2656,8 @@ $FieldLabels = @(
     @{ Label = 'Driver file name'; Field = 'AddServiceID/DriverFileName'; RecordKinds = @('UserPnp 20003') }
     @{ Label = 'Service name'; Field = 'AddServiceID/ServiceName'; RecordKinds = @('UserPnp 20003') }
     @{ Label = 'Allowed to delegate to'; Field = 'AllowedToDelegateTo'; RecordKinds = @('Security 4738', 'Security 4742') }
+    @{ Label = 'Program name'; Field = 'AppName'; RecordKinds = @('Application Error 1000', 'Application Hang 1002') }
+    @{ Label = 'Program path'; Field = 'AppPath'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Process path'; Field = 'Application'; RecordKinds = @(
         'Security 5031', 'Security 5152', 'Security 5154', 'Security 5155', 'Security 5156', 'Security 5157', 'Security 5158', 'Security 5159'
     ) }
@@ -2667,6 +2672,7 @@ $FieldLabels = @(
     @{ Label = 'Authentication failure message'; Field = 'authFailureMessage'; RecordKinds = @('WinRM 161') }
     @{ Label = 'Host last known running'; Field = 'Binary'; RecordKinds = @('EventLog 6008') }
     @{ Label = 'Two GUIDs, as bytes'; Field = 'Binary'; RecordKinds = @('MsiInstaller 1022') }
+    @{ Label = 'Product code, as bytes'; Field = 'Binary'; RecordKinds = @('MsiInstaller 11707') }
     @{ Label = 'Boot type'; Field = 'BootType'; RecordKinds = @('Kernel-Boot 27') }
     @{ Label = 'Host last known running, the host''s local time'; Field = 'Data'; RecordKinds = @('EventLog 6008') }
     @{ Label = 'Boot mode'; Field = 'BootMode'; RecordKinds = @('Kernel-General 12') }
@@ -2775,7 +2781,9 @@ $FieldLabels = @(
         'LocalSessionManager 21', 'LocalSessionManager 22', 'LocalSessionManager 41'
     ) }
     @{ Label = 'Session account'; Field = 'EventXML/User'; RecordKinds = @('LocalSessionManager 24', 'LocalSessionManager 25') }
+    @{ Label = 'Exception code'; Field = 'ExceptionCode'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Program name'; Field = 'ExecutableName'; RecordKinds = @('Prefetch run') }
+    @{ Label = 'Program path'; Field = 'ExeFileName'; RecordKinds = @('Application Hang 1002') }
     @{ Label = 'Status code'; Field = 'FailureId'; RecordKinds = @('Security 4693') }
     @{ Label = 'Failure reason'; Field = 'FailureReason'; RecordKinds = @('WLAN-AutoConfig 8002') }
     @{ Label = 'Status code'; Field = 'FailureReason'; RecordKinds = @('Security 4692', 'Security 4694', 'Security 4695') }
@@ -2824,6 +2832,7 @@ $FieldLabels = @(
     @{ Label = 'Setup class'; Field = 'InstallDeviceID/SetupClass'; RecordKinds = @('UserPnp 20001') }
     @{ Label = 'Runspace pool instance ID'; Field = 'InstanceId'; RecordKinds = @('PowerShell 8194') }
     @{ Label = 'Task instance ID'; Field = 'InstanceId'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 119') }
+    @{ Label = 'Error report ID'; Field = 'IntegratorReportId'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Integrity level'; Field = 'IntegrityLevel'; RecordKinds = @('Sysmon 1') }
     @{ Label = 'Network adapter'; Field = 'InterfaceDescription'; RecordKinds = @(
         'WLAN-AutoConfig 8001', 'WLAN-AutoConfig 8002', 'WLAN-AutoConfig 8003'
@@ -2881,6 +2890,8 @@ $FieldLabels = @(
     @{ Label = 'Script block part count'; Field = 'MessageTotal'; RecordKinds = @('PowerShell 4104') }
     @{ Label = 'Minor version'; Field = 'MinorVersion'; RecordKinds = @('Kernel-General 12') }
     @{ Label = 'Min runspaces given'; Field = 'MinRunspaces'; RecordKinds = @('PowerShell 8194') }
+    @{ Label = 'Module name'; Field = 'ModuleName'; RecordKinds = @('Application Error 1000') }
+    @{ Label = 'Module path'; Field = 'ModulePath'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Removed naming context'; Field = 'NamingContext'; RecordKinds = @('Security 4929') }
     @{ Label = 'New configuration value'; Field = 'New Value'; RecordKinds = @('Defender 5007') }
     @{ Label = 'New time zone bias'; Field = 'NewBias'; RecordKinds = @('Kernel-General 22') }
@@ -2996,6 +3007,7 @@ $FieldLabels = @(
         'Security 4616', 'Security 4649', 'Security 4656', 'Security 4657', 'Security 4658', 'Security 4660', 'Security 4663', 'Security 4670'
         'Security 5152', 'Security 5154', 'Security 5155', 'Security 5156', 'Security 5158', 'Security 5159'
     ) }
+    @{ Label = 'Process ID (hexadecimal)'; Field = 'ProcessId'; RecordKinds = @('Application Error 1000', 'Application Hang 1002') }
     @{ Label = 'Process name'; Field = 'ProcessName'; RecordKinds = @('Security 4649') }
     @{ Label = 'Process path'; Field = 'ProcessName'; RecordKinds = @(
         'Kernel-General 1', 'Security 4616', 'Security 4624', 'Security 4648', 'Security 4656', 'Security 4657', 'Security 4658', 'Security 4660'
@@ -3039,6 +3051,7 @@ $FieldLabels = @(
     @{ Label = 'Recovery server given'; Field = 'RecoveryServer'; RecordKinds = @('Security 4693') }
     @{ Label = 'Path within share'; Field = 'RelativeTargetName'; RecordKinds = @('Security 5145') }
     @{ Label = 'User given for remediation'; Field = 'Remediation User'; RecordKinds = @('Defender 1117') }
+    @{ Label = 'Error report ID'; Field = 'ReportId'; RecordKinds = @('Application Hang 1002') }
     @{ Label = 'Request ticket hash'; Field = 'RequestTicketHash'; RecordKinds = @('Security 4770') }
     @{ Label = 'Request type'; Field = 'RequestType'; RecordKinds = @('Security 4649') }
     @{ Label = 'Resource attributes'; Field = 'ResourceAttributes'; RecordKinds = @('Security 4663') }
@@ -3341,7 +3354,7 @@ $FieldLabels = @(
     @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102') }
     # The record does not tell whose account it is: the one the task runs as, or another.
     @{ Label = 'User given'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 106') }
-    @{ Label = 'User given'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
+    @{ Label = 'Acting account'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Acting account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 141') }
     @{ Label = 'Logged-on account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 119') }
     @{ Label = 'User given'; Field = 'UserName'; RecordKinds = @('TaskScheduler 140') }
@@ -3562,8 +3575,8 @@ $GapStatements = @(
        Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, whose SID that is is not known.' }
-    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504')
-       Statement = 'A PowerShell row is put down to the account in its record''s header, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
+    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 800')
+       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
@@ -3616,7 +3629,7 @@ $GapStatements = @(
 
     # The words of a row
     @{ Items = @(); Met = @('a phrase of our own')
-       Statement = 'For some kinds of action, such as a PowerShell engine started or software installed, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own, not the knowledge base''s: Details has the values the phrase was made of.' }
+       Statement = 'For some kinds of action, such as a PowerShell pipeline run or a software installation finished, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own, not the knowledge base''s: Details has the values the phrase was made of.' }
 
     # Noise
     @{ Items = @('noise-case-service-logon', 'noise-case-system-logon', 'noise-case-system-privileges'); Met = @('service logon of a built-in account', 'system logon', 'special privileges assigned to a System logon')

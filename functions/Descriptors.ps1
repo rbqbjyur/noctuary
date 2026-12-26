@@ -34,13 +34,21 @@ function Join-OwnTableRow {
 
 function Get-OwnDetailRow {
     # $OwnDetailOrder in $DetailFields' form: a row a field, ranked from 1; from
-    # 90 Binary and the record's header, which do not say what happened. Pure.
-    param([object[]]$Order)
+    # 90 Binary and the record's header, which do not say what happened. Where
+    # the knowledge base ranks fields of the action and kind of record (-Held,
+    # Get-HeldKind), only those it does not rank, from 90 on, after its. Pure.
+    param([object[]]$Order, [object[]]$Held = @())
+    $heldFor = Get-HeldKind -Held $Held
+    $heldFields = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $Held) { $null = $heldFields.Add($row['Action'] + "`n" + $row['RecordKind'] + "`n" + $row['Field']) }
     foreach ($row in $Order) {
         $rank = 0
         $lastRank = 89
+        $kind = $row['Action'] + "`n" + $row['RecordKind']
+        $isHeld = $heldFor.Contains($kind)
         foreach ($field in $row['Fields']) {
-            if ($field -ceq 'Binary' -or $field.StartsWith('Header/', [System.StringComparison]::Ordinal)) { $lastRank++; $place = $lastRank } else { $rank++; $place = $rank }
+            if ($isHeld -and $heldFields.Contains($kind + "`n" + $field)) { continue }
+            if ($isHeld -or $field -ceq 'Binary' -or $field.StartsWith('Header/', [System.StringComparison]::Ordinal)) { $lastRank++; $place = $lastRank } else { $rank++; $place = $rank }
             @{ Action = $row['Action']; RecordKind = $row['RecordKind']; Field = $field; Rank = $place; Grade = $row['Grade']; RestsOn = $row['RestsOn'] }
         }
     }
@@ -126,6 +134,11 @@ function Get-RowDescriptor {
             if ($null -eq $value) { continue }
             if ($null -ne $NameOfSid -and $NameOfSid.ContainsKey($value) -and $LoneSidFields.Contains($field['RecordKind'] + "`n" + $field['Field'])) {
                 $value = $NameOfSid[$value] + ' (' + $value + ')'
+            }
+            # A crash's program that is a service host, with what is read as the
+            # service's name after it.
+            if ($field['RecordKind'] -ceq 'Application Error 1000' -and $field['Field'] -ceq 'AppName' -and $value -imatch '\A(svchost\.exe)_(.+)\z') {
+                $value = $Matches[1] + ' (read as service ' + $Matches[2] + ')'
             }
             if ($field['Field'] -ceq $ReturnCode['Field'] -and $field['RecordKind'] -ceq $ReturnCode['RecordKind']) {
                 $hexadecimal = ConvertTo-HexadecimalCode -Value $value
@@ -263,6 +276,7 @@ function Get-RowDetail {
     #   4. what its cross-references bring, and the time of one that has a Label;
     #   5. what is left that names a host, a port or an account not in
     #      Account.
+    # A record's one text whose every value has a name (Add-DataPart) is left out.
     # A code whose meaning is held has it before it: "<meaning> (<code>)"; the
     # code of a logon type stands alone where the action's own label says both.
     # A return code that is not 0 is followed by the same in hexadecimal; a
@@ -328,6 +342,7 @@ function Get-RowDetail {
             $seen = $null
             foreach ($record in $Row['Records']) {
                 if ($record['Kinds'] -cnotcontains $kind -or -not $record['Fields'].ContainsKey($name)) { continue }
+                if ($name -ceq 'Data' -and $record['Fields'].ContainsKey('DataAllNamed')) { continue }
                 if ($null -eq $seen) { $seen = [System.Collections.Generic.HashSet[string]]::new() }
                 foreach ($value in $record['Fields'][$name]) {
                     if (-not $seen.Add($value)) { continue }
@@ -353,6 +368,7 @@ function Get-RowDetail {
             foreach ($field in $record['Fields'].GetEnumerator()) {
                 if ($field.Key -ceq 'ClockStep') { continue } # of two of these fields
                 if ($field.Key -ceq 'Header/Computer') { continue } # the host that wrote the record, no value of the action's
+                if ($field.Key -ceq 'Data' -and $record['Fields'].ContainsKey('DataAllNamed')) { continue }
                 foreach ($value in $field.Value) {
                     $group++
                     $leading.Add(@{ Group = $group; Record = $record; Field = $field.Key; Value = $value })
