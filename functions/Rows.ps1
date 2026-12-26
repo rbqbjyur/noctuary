@@ -928,6 +928,13 @@ function New-KindIndex {
     return $index
 }
 
+function Get-HostKindTest {
+    # The rows of $RecordKindTests (-Tests) for a host whose Windows folder is
+    # -WindowsFolder, '' where not known (ConvertTo-HostTest). Pure.
+    param([object[]]$Tests, [string]$WindowsFolder)
+    return , [object[]]@(foreach ($test in $Tests) { ConvertTo-HostTest -Test $test -WindowsFolder $WindowsFolder })
+}
+
 function ConvertTo-IpAddress {
     # The address a text writes, or $null where it writes none: what .NET
     # takes as one and that holds a ':' or three '.', so that 1234 is none. An
@@ -1213,7 +1220,13 @@ function Invoke-RecordKind {
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
     $Run.HeldTraces = Get-HeldTrace -Traces $ActionTraces -Release $release -ReadableReleases $ReadableReleases
     $tracesByKind = Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind'
-    $kindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests
+    $kindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $Run.HostFacts['SystemRoot'])
+    # A record of Windows.old is given its kinds by its own installation's folder.
+    $previousFolder = Get-PreviousWindowsFolder -Run $Run
+    $previousKindIndex = $null
+    if ($null -ne $previousFolder) {
+        $previousKindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $previousFolder)
+    }
     # Each kind's payload fields that hold a time, each once: a field can have
     # several rows of $TimeFields, one a verdict.
     $payloadTimes = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]'
@@ -1262,8 +1275,10 @@ function Invoke-RecordKind {
         if ($values.ContainsKey('UserId')) { $fields['Header/UserId'] = [string]$values['UserId'] }
         $recordNumber = [long]-1
         if ($values.ContainsKey('RecordNumber')) { $recordNumber = [long]$values['RecordNumber'] }
+        $ofRecord = $kindIndex
+        if ($null -ne $previousKindIndex -and $read['File']['Installation'] -ceq 'previous') { $ofRecord = $previousKindIndex }
         $record = New-KeptRecord -Id $records.Count -Fields $fields -EventId $eventId -RecordNumber $recordNumber `
-            -Kinds (Get-RecordKind -Provider $provider -EventId $eventId -Fields $fields -KindIndex $kindIndex) `
+            -Kinds (Get-RecordKind -Provider $provider -EventId $eventId -Fields $fields -KindIndex $ofRecord) `
             -Time $read['TimeUtc'] -TimeText $read['TimeText'] -File $read['File'] -OutputFile $read['OutputFile'] `
             -Line $read['Line'] -Recovered $values['Recovered']
         if ($null -ne $Run.DateWindow) {
