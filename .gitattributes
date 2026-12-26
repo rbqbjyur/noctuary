@@ -3,3 +3,4 @@ noctuary-rules.json -text
 noctuary-knowledge.ps1 -text
 noctuary.ps1 -text
 functions/*.ps1 -text
+src/*.cs -text
