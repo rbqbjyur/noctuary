@@ -1421,7 +1421,12 @@ function Join-RepeatedEventRecord {
             foreach ($one in $stay) {
                 $files = [System.Collections.Generic.List[object]]::new()
                 foreach ($other in $stay) {
-                    if (-not [object]::ReferenceEquals($other['File'], $one['File']) -and -not $files.Contains($other['File'])) { $files.Add($other['File']) }
+                    if ([object]::ReferenceEquals($other, $one)) { continue }
+                    $places = @($other) # Each has a File, a record as a place it is held at.
+                    if ($null -ne $other['HeldAt']) { $places = $other['HeldAt'] }
+                    foreach ($place in $places) {
+                        if (-not [object]::ReferenceEquals($place['File'], $one['File']) -and -not $files.Contains($place['File'])) { $files.Add($place['File']) }
+                    }
                 }
                 if ($files.Count -gt 0) { $one['AlikeIn'] = $files.ToArray() }
             }
