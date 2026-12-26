@@ -41,6 +41,11 @@ several files.
   given as the input, it is read.
 - Two event logs whose paths differ only in characters the console's code page
   lacks both fail processing.
+- A network logon from a public address is matched by "External Remote SMB Logon
+  from Public IP" at high, though nothing on the row shows SMB. Most are the first
+  half of a Remote Desktop logon, which has a row of its own.
+- A scheduled task's run whose records give `(NONE)` for the account is described
+  as "ran as (NONE)": the records do not name the account.
 
 ### Added
 - Each run time a Prefetch file keeps, up to eight, is on the timeline as a
@@ -229,8 +234,9 @@ several files.
   action as another row.
 - A logon of the OpenSSH server's own account, `sshd_<number>`, is described as
   one and no longer as any service's logon.
-- The account a scheduled task runs as is also read from a TaskScheduler 106 that
-  gives it as a SID.
+- The account in a TaskScheduler 106 or 140 is labelled `User given`, no longer
+  `Runs as`: the record does not tell whose account it is. A 106 that gives it as
+  a SID is now read too.
 - In a System 1074, the computer's name in brackets after the program's is taken
   off before an indicator on a program's name is tested. 2.0.0 matched such a name
   anywhere in the value, the computer's own included. Where other text stands
