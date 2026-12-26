@@ -321,7 +321,7 @@ $TableShapes = @{
     }
     DisplayRows = @{
         Form   = 'rows'
-        Fields = @{ Name = 'string'; Steps = 'string-table' }
+        Fields = @{ Name = 'string'; Tool = 'string-or-null'; Tells = 'boolean'; Steps = 'string-table' }
     }
     # Change 1-tools
     ToolTable = @{
@@ -885,12 +885,17 @@ $TableShapes = @{
 
 # The rows of the run's progress, in the order the work happens ("The display").
 #   Name  - what the row is called
+#   Tool  - the tool whose files the row is on, as $ToolTable names it, $null
+#           for none: once they are judged, the row has their status
+#   Tells - whether its steps find what the display shows beside the rows (the
+#           collection's contents, Warnings, verdicts, counts), which is then
+#           made anew once the row is done: some of it walks every file
 #   Steps - MAIN's steps under it, each to the unit its counts are in, '' for a
 #           step with nothing to count. Every step of MAIN is under one row, and
 #           a row's steps follow one another there; a Pester test holds both.
 # New-RunState reads it, before the shape check.
 $DisplayRows = @(
-    @{ Name = 'Start and input'; Steps = @{
+    @{ Name = 'Start and input'; Tool = $null; Tells = $true; Steps = @{
             'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
             'reading the functions' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
             'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
@@ -898,28 +903,28 @@ $DisplayRows = @(
             'checking where the input leads' = ''; 'choosing the output parent' = ''
             'creating the run folder' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
             'recording the helpers' = ''; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
-    @{ Name = 'Intake check'; Steps = @{ 'checking the input' = 'bytes' } }
-    @{ Name = 'Staging'; Steps = @{ 'staging the files' = 'files' } }
-    @{ Name = 'Registry hives'; Steps = @{ 'reading the hives' = 'files' } }
-    @{ Name = 'ShimCaches'; Steps = @{ 'reading the ShimCaches' = 'files' } }
-    @{ Name = 'Amcache hives'; Steps = @{ 'reading the Amcache hives' = 'files' } }
-    @{ Name = 'Prefetch files'; Steps = @{ 'reading the Prefetch files' = 'files' } }
-    @{ Name = 'RecentFileCache files'; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
-    @{ Name = 'SRUM databases'; Steps = @{ 'reading the SRUM databases' = 'files' } }
-    @{ Name = 'Event logs'; Steps = @{ 'reading the event logs' = 'files' } }
-    @{ Name = 'Processing check'; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
-    @{ Name = 'Joining'; Steps = @{
+    @{ Name = 'Intake check'; Tool = $null; Tells = $true; Steps = @{ 'checking the input' = 'bytes' } }
+    @{ Name = 'Staging'; Tool = $null; Tells = $true; Steps = @{ 'staging the files' = 'files' } }
+    @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $false; Steps = @{ 'reading the hives' = 'files' } }
+    @{ Name = 'ShimCaches'; Tool = 'AppCompatCacheParser'; Tells = $false; Steps = @{ 'reading the ShimCaches' = 'files' } }
+    @{ Name = 'Amcache hives'; Tool = 'AmcacheParser'; Tells = $false; Steps = @{ 'reading the Amcache hives' = 'files' } }
+    @{ Name = 'Prefetch files'; Tool = 'PECmd'; Tells = $false; Steps = @{ 'reading the Prefetch files' = 'files' } }
+    @{ Name = 'RecentFileCache files'; Tool = 'RecentFileCacheParser'; Tells = $false; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
+    @{ Name = 'SRUM databases'; Tool = 'SrumECmd'; Tells = $false; Steps = @{ 'reading the SRUM databases' = 'files' } }
+    @{ Name = 'Event logs'; Tool = 'EvtxECmd'; Tells = $false; Steps = @{ 'reading the event logs' = 'files' } }
+    @{ Name = 'Processing check'; Tool = $null; Tells = $true; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
+    @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
             'making the rows' = 'rows'; 'accounting for the records' = 'records' } }
-    @{ Name = 'Attribution'; Steps = @{
+    @{ Name = 'Attribution'; Tool = $null; Tells = $false; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
             'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
             'finding the active windows' = ''; 'folding the refused logons' = 'rows' } }
-    @{ Name = 'Indicators and noise'; Steps = @{
+    @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
             'testing the indicators' = 'rows'; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
             'attributing by active window' = 'rows'; 'counting the rows' = 'rows' } }
-    @{ Name = 'Outputs'; Steps = @{
+    @{ Name = 'Outputs'; Tool = $null; Tells = $false; Steps = @{
             'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'checking the value files' = 'files'
             'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
 )
@@ -1244,6 +1249,8 @@ $ConsoleModeExtendedFlags = 0x80
 # VT query is waited for: 30 to 47 ms where one came (workshop display-1).
 $ConsoleModeVirtualTerminal = 0x4
 $CursorPositionLimitMilliseconds = 1000
+# Change d-frame: the file of functions the display's module is made from.
+$DisplayFile = 'Display.ps1'
 # How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
 $StopWaitSeconds = 5
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
@@ -3844,13 +3851,53 @@ $RuleSets = @()
 #region FUNCTIONS: Messages
 # Every line the script prints or writes to run.log goes through these, the
 # text first. The console and the run log differ: run.log is the record,
-# the console the run's own lines (the frame is change 1-verdict's).
+# the console the run's own lines (the frame is change 1-verdict's). While the
+# display is shown it stands in for the console's lines, and none is written.
+
+# The display on its own thread, or $null where none runs. Start-Display makes
+# it: @{ Shell; Runspace; Stopping, set to end it; Ended, its thread's handle;
+# UpdateText, Update-DisplayText, which is in no run that stops before the
+# files of functions are read }.
+$DisplayShown = $null
+
+function Test-DisplayShown {
+    # Whether the display has the console. One that ended by itself, by an
+    # error, no longer has it. Written to run in any language mode, where there
+    # is no display.
+    return ($null -ne $script:DisplayShown -and -not $script:DisplayShown.Ended.IsCompleted)
+}
+
+function Stop-Display {
+    # Ends the display and gives the console back to the run's lines; every
+    # ending of a run goes through here first (Complete-Run). An error that
+    # ended it before goes to run.log and changes no outcome. It is forgotten
+    # last, so that where an interruption cuts this short, the ending that
+    # follows it ends the display.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Ends the run''s own display; there is nothing to confirm.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'A run log that cannot be written is told of as its ending is written.')]
+    param([hashtable]$Run)
+    $display = $script:DisplayShown
+    $null = $display.Stopping.Set()
+    # In slices: a stop of the script is acted on between two calls only.
+    while (-not $display.Ended.AsyncWaitHandle.WaitOne(100)) { }
+    try {
+        $null = $display.Shell.EndInvoke($display.Ended)
+    } catch {
+        try { Add-RunLogField -Run $Run -Label 'Display' -Value ("ended before the run, which went on in line mode:`n{0}" -f (Get-ErrorMessage $_.Exception.GetBaseException())) } catch { }
+    }
+    $display.Shell.Dispose()
+    $display.Runspace.Dispose()
+    $script:DisplayShown = $null
+}
 
 function Write-ConsoleLine {
     # One line on the console (the host), never on the pipeline.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
         Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param([string]$Text = '')
+    if (Test-DisplayShown) { return }
     Write-Host $Text
 }
 
@@ -3863,6 +3910,7 @@ function Write-ConsoleStatusLine {
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
         Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param([string]$Text)
+    if (Test-DisplayShown) { return }
     if ($env:NO_COLOR -or $Text -cnotmatch '^(?<before>  RESULT: |    \|-[^:]+: |  )(?<status>PASS|WARN|FAIL|STOPPED|INFO)(?<after>\W.*)$') {
         Write-ConsoleLine $Text
         return
@@ -4236,6 +4284,11 @@ function New-RunProgress {
             Name   = $displayRow['Name']
             Steps  = $displayRow['Steps']
             Status = 'waiting'         # then 'running' and 'done'; STOPPED or NOT RUN where the run ends before
+            Since  = $null             # [DateTime] in UTC, when the row began to run
+            Verdict = $null            # what its work was judged, once it is: PASS, WARN, FAIL or NOT RUN (Set-RowVerdict)
+            Note   = ''                # what the display says beside it
+            Tool   = $displayRow['Tool']
+            Tells  = $displayRow['Tells']
             Unit   = ''                # the unit of Counts, the step in hand's
             Counts = [long[]]@(0, 0)   # of the step in hand, or the row's last: done, and the total, 0 where not known
         }
@@ -4243,8 +4296,14 @@ function New-RunProgress {
     return @{
         Rows      = $rows
         RowInHand = $null   # the row of the step in hand, once there is one
+        Step      = ''      # the step in hand
         Counts    = $null   # that row's Counts, for the step to pass on
         Stop      = $null   # the CancellationTokenSource a Ctrl+C cancels, once 'compiling the helpers' has made it
+        # For the display alone, set where a run is shown as one (Start-Display).
+        Title       = ''
+        StartUtc    = $null
+        StartedText = ''
+        Shown       = $null # its other parts as text, made anew once a row that Tells is done (Update-DisplayText)
     }
 }
 
@@ -4268,6 +4327,8 @@ function Set-ProgressStep {
     $row['Counts'][1] = 0
     $row['Counts'][0] = 0
     $row['Unit'] = $row['Steps'][$Step]
+    $Progress.Step = $Step
+    if ($row['Status'] -cne 'running') { $row['Since'] = [DateTime]::UtcNow }
     $row['Status'] = 'running'
     $Progress.Counts = $row['Counts']
     $Progress.RowInHand = $row
@@ -4312,7 +4373,11 @@ function Invoke-RunStep {
         return
     }
     $script:Run.Step = $Step
+    $rowBefore = $script:Run.Progress.RowInHand
     Set-ProgressStep -Progress $script:Run.Progress -Step $Step
+    if ((Test-DisplayShown) -and $null -ne $rowBefore -and $rowBefore['Tells'] -and -not [object]::ReferenceEquals($rowBefore, $script:Run.Progress.RowInHand)) {
+        & $script:DisplayShown.UpdateText -Run $script:Run
+    }
     $null = & $Action
 }
 
@@ -4531,6 +4596,20 @@ namespace HELPER_NAMESPACE {
             uint count = GetConsoleProcessList(processIds, (uint)processIds.Length);
             if (count == 0) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
             return (int)count;
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool WriteConsoleW(IntPtr console, string text, uint length, out uint written, IntPtr reserved);
+
+        // Writes to the console in Unicode, whatever its code page, which
+        // Console.Out keeps to: a name outside it would come out as '?'.
+        public static void WriteText(string text) {
+            while (text.Length > 0) {
+                uint written;
+                if (!WriteConsoleW(GetStdHandle(StandardOutput), text, (uint)text.Length, out written, IntPtr.Zero)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
+                text = text.Substring((int)written);
+            }
         }
 
         public static bool IsVisible() { return IsWindowVisible(GetConsoleWindow()); }
@@ -4965,6 +5044,37 @@ function Get-ProcessingGrade {
     return (New-CheckGrade -Status $status -Covers $covers -Detail ($detail + '; see Warnings'))
 }
 
+function Get-RunIntakeGrade {
+    # Intake's grade from what the run holds of its check, once that has run. Pure.
+    param([hashtable]$Run)
+    $zipParts = 0
+    if ($null -ne $Run.Intake) { $zipParts = @($Run.Intake.ZipParts).Count }
+    $looseFilesRead = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead)
+    return (Get-IntakeGrade -IntakeCheck $Run.IntakeCheck -ZipParts $zipParts -LooseFilesRead $looseFilesRead.Count)
+}
+
+function Get-RunProcessingGrade {
+    # Processing's grade from what the run holds of it by now; -NotRunCause as
+    # Get-ProcessingGrade's. Pure.
+    param([hashtable]$Run, [string]$NotRunCause = '')
+    $recordsAccounted = -1
+    if ($null -ne $Run['RecordCounts']) { $recordsAccounted = $Run.RecordCounts['HandedOn'] }
+    return (Get-ProcessingGrade -ProcessingStatus $Run.ProcessingStatus -FileOutcomes $Run.FileOutcomes -RecordsAccounted $recordsAccounted `
+        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $NotRunCause `
+        -ValueFilesGone $Run.ValueFilesGone.Count)
+}
+
+function Get-RunWarning {
+    # The Warnings as the run stands: stage 1's entries by these grades, then
+    # those later steps have added. None twice, where an interruption came
+    # after stage 1's were kept and before the grades. Pure.
+    param([hashtable]$Run, [hashtable]$IntakeGrade, [hashtable]$ProcessingGrade)
+    $entries = @(Get-StageWarning -Run $Run -IntakeGrade $IntakeGrade -ProcessingGrade $ProcessingGrade)
+    $held = @($entries | ForEach-Object { '{0}|{1}' -f $_.Item, $_.Value })
+    $entries
+    $Run.Warnings | Where-Object { $held -cnotcontains ('{0}|{1}' -f $_.Item, $_.Value) }
+}
+
 function Invoke-CheckGrading {
     # The step 'grading the checks', before the outputs that give the grades:
     # both checks graded into $Run.IntakeGrade and $Run.ProcessingGrade, and
@@ -4984,22 +5094,10 @@ function Invoke-CheckGrading {
         if ($Run.StopStep -ceq 'checking the input') { $detail = 'not finished: the run stopped during it' }
         $intakeGrade = New-CheckGrade -Status 'NOT RUN' -Covers 'intake not run' -Detail $detail
     } else {
-        $zipParts = 0
-        if ($null -ne $Run.Intake) { $zipParts = @($Run.Intake.ZipParts).Count }
-        $looseFilesRead = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead)
-        $intakeGrade = Get-IntakeGrade -IntakeCheck $Run.IntakeCheck -ZipParts $zipParts -LooseFilesRead $looseFilesRead.Count
+        $intakeGrade = Get-RunIntakeGrade -Run $Run
     }
-    $recordsAccounted = -1
-    if ($null -ne $Run['RecordCounts']) { $recordsAccounted = $Run.RecordCounts['HandedOn'] }
-    $processingGrade = Get-ProcessingGrade -ProcessingStatus $Run.ProcessingStatus -FileOutcomes $Run.FileOutcomes -RecordsAccounted $recordsAccounted `
-        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $notRunCause `
-        -ValueFilesGone $Run.ValueFilesGone.Count
-    if ($null -eq $Run.IntakeGrade) {
-        # Not twice, where an interruption came after this and before the grades.
-        $entries = @(Get-StageWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade)
-        $held = @($entries | ForEach-Object { '{0}|{1}' -f $_.Item, $_.Value })
-        $Run.Warnings = $entries + @($Run.Warnings | Where-Object { $held -cnotcontains ('{0}|{1}' -f $_.Item, $_.Value) })
-    }
+    $processingGrade = Get-RunProcessingGrade -Run $Run -NotRunCause $notRunCause
+    if ($null -eq $Run.IntakeGrade) { $Run.Warnings = @(Get-RunWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade) }
     $Run.ProcessingGrade = $processingGrade
     $Run.IntakeGrade = $intakeGrade
 }
@@ -5122,6 +5220,23 @@ function Test-PartRead {
     return ($Decision['Cut'] -or $Decision['Padded'] -or $Decision['WholeNotKnown'])
 }
 
+function Get-FilesNotInInput {
+    # The files a tool reads that the input has none of, in $ToolTable's words;
+    # those of LastBuild only where the examined host's release is known to
+    # have them. Pure.
+    param([hashtable]$Run)
+    $toolsOfInput = @($Run.FilesToRead | ForEach-Object { $_.Tools })
+    foreach ($tool in $ToolTable) {
+        if ($toolsOfInput -contains $tool['Name']) { continue }
+        if ($null -ne $tool['LastBuild']) {
+            $release = $null   # the examined host's, where known
+            if ($null -ne $Run['HostFacts']) { $release = $Run['HostFacts']['Facts']['Host release'].Data }
+            if ($null -eq $release -or $release.Build -gt $tool['LastBuild']) { continue }
+        }
+        $tool['Reads']
+    }
+}
+
 function Get-StageWarning {
     # Stage 1's entries of $Run.Warnings, from what the steps kept in $Run,
     # as far as the run got (ADR 0002, 0003, 0009): why each check is no PASS,
@@ -5200,16 +5315,7 @@ function Get-StageWarning {
         ConvertTo-WarningEntry -Item 'the collector''s records' -Value $value -Count $Run.CollectorRecordProblems.Count
     }
     if ($null -ne $Run.ProcessingStatus) {
-        $toolsOfInput = @($Run.FilesToRead | ForEach-Object { $_.Tools })
-        foreach ($tool in $ToolTable) {
-            if ($toolsOfInput -contains $tool['Name']) { continue }
-            if ($null -ne $tool['LastBuild']) {
-                $release = $null   # the examined host's, where known
-                if ($null -ne $Run['HostFacts']) { $release = $Run['HostFacts']['Facts']['Host release'].Data }
-                if ($null -eq $release -or $release.Build -gt $tool['LastBuild']) { continue }
-            }
-            ConvertTo-WarningEntry -Item 'not in the input' -Value $tool['Reads']
-        }
+        foreach ($files in (Get-FilesNotInInput -Run $Run)) { ConvertTo-WarningEntry -Item 'not in the input' -Value $files }
     }
     if ($null -ne $Run.Intake) {
         if ($Run.Intake.RootMembersAbsent.Count -gt 0) {
@@ -5300,6 +5406,17 @@ function Get-ConsoleWarningLine {
     }
 }
 
+function Get-ExaminedHostText {
+    # The examined host's name and what it is from, or why there is none. Pure.
+    param([hashtable]$Run)
+    $hostFacts = $Run['HostFacts']
+    if ($null -eq $hostFacts) { $text = 'not determined: no host facts were read' }
+    elseif ($null -eq $hostFacts['Name']) { $text = 'not determined: {0}' -f $hostFacts['NameReason'] }
+    else { $text = '{0}, from {1}' -f $hostFacts['Name'], $hostFacts['Basis'] }
+    if ($null -ne $Run.Intake -and -not $Run.Intake.Recognised) { $text += '; one host assumed, not checked (the loose fallback)' }
+    return $text
+}
+
 function Get-ResultBlockLine {
     # The result block's lines: the verdict and what it covers, a row a check,
     # the host, the number of entries in the Warnings and the finish. Pure.
@@ -5324,11 +5441,7 @@ function Get-ResultBlockLine {
         @{ Name = 'Processing'; Status = $Run.ProcessingGrade.Status; Detail = $Run.ProcessingGrade.Detail }
     )
     if (-not $stopped) {
-        if ($null -eq $hostFacts) { $detail = 'not determined: no host facts were read' }
-        elseif ($null -eq $hostFacts['Name']) { $detail = 'not determined: {0}' -f $hostFacts['NameReason'] }
-        else { $detail = '{0}, from {1}' -f $hostName, $hostFacts['Basis'] }
-        if ($null -ne $Run.Intake -and -not $Run.Intake.Recognised) { $detail += '; one host assumed, not checked (the loose fallback)' }
-        $rows += @{ Name = 'Host'; Status = 'INFO'; Detail = $detail }
+        $rows += @{ Name = 'Host'; Status = 'INFO'; Detail = (Get-ExaminedHostText -Run $Run) }
     }
     $failures = @($Run.Warnings | Where-Object { $_.Item -clike 'FAIL: *' }).Count
     $entries = @(foreach ($number in @((@($Run.Warnings).Count - $failures), $failures)) { if ($number -eq 0) { 'none' } else { Format-Count $number } })
@@ -5467,13 +5580,14 @@ function Write-ConsoleEnd {
 }
 
 function Complete-Run {
-    # The one exit path: removes the working folder, stops watching for a
+    # The one exit path: ends the display, removes the working folder, stops watching for a
     # Ctrl+C, restores the console's QuickEdit, removes a stopped run's
     # outputs, grades the checks where no step has, or the run has stopped,
     # derives the outcome, ends the run log once it is open, sets the last row
     # of the progress, ends the console, and returns the exit code for MAIN's
     # exit. A run log that cannot be ended stops the run (a failed write).
     param([hashtable]$Run)
+    if ($null -ne $script:DisplayShown) { Stop-Display -Run $Run }
     Remove-WorkingFolder -Run $Run
     Disable-ControlCCancelling -Run $Run
     Restore-QuickEdit -Run $Run
@@ -5584,6 +5698,19 @@ function Set-InterruptedExitCode {
     }
 }
 
+function Get-TimelineCountText {
+    # How many rows the timeline has, and how many with a match, from
+    # $Run.RowCounts. Pure.
+    param([hashtable]$Counts)
+    return (Format-RowCount $Counts['Rows']) + '; with an indicator match: ' + (Format-Count $Counts['WithMatch'])
+}
+
+function Get-LevelCountText {
+    # '<level> <rows>' for each level of criticality, 0 too, a text each. Pure.
+    param([hashtable]$Counts)
+    foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$Counts['ByCriticality'][$level])) }
+}
+
 function Write-ConsoleCount {
     # The run's counts on the console, just before the result block, in every
     # mode (ADR 0003), all six levels always, and each output that goes on in
@@ -5592,8 +5719,8 @@ function Write-ConsoleCount {
     param([hashtable]$Run)
     $counts = $Run.RowCounts
     if ($null -eq $counts) { return }
-    $levels = @(foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$counts['ByCriticality'][$level])) })
-    Write-ConsoleLine ('Timeline'.PadRight(15) + (Format-RowCount $counts['Rows']) + '; with an indicator match: ' + (Format-Count $counts['WithMatch']))
+    $levels = @(Get-LevelCountText -Counts $counts)
+    Write-ConsoleLine ('Timeline'.PadRight(15) + (Get-TimelineCountText -Counts $counts))
     foreach ($line in (Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels)) { Write-ConsoleLine $line }
     Write-ConsoleLine ('Noise file'.PadRight(15) + (Format-RowCount $counts['Dropped']))
     foreach ($split in $Run.OutputsSplitOverSheets) {
@@ -5730,6 +5857,7 @@ try {
     Invoke-RunStep 'choosing how the run is shown' {
         # A prompted run's was chosen before its first question.
         if (-not $Run.Prompted) { Set-DisplayChoice -Run $Run }
+        if ($null -eq $Run.LineModeCause) { Start-Display -Run $Run }
     }
     Invoke-RunStep 'clearing QuickEdit' {
         # A prompted run's was cleared after its last answer.
