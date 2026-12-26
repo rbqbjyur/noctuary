@@ -561,7 +561,7 @@ function Test-TableReference {
             @('TechniqueTies', 'Strength', 'strength', $null),
             @('Indicators', 'Criticality', 'level', $null), @('GroupConditions', 'Criticality', 'level', $null), @('ActionLevels', 'Criticality', 'level', $null),
             @('TechniqueTies', 'Roles', 'role', $null), @('ActionLevels', 'Roles', 'role', $null),
-            @('HostRoleTests', 'Roles', 'role', $null), @('NoiseRules', 'Roles', 'role', $null),
+            @('HostRoleTests', 'Roles', 'role', $null), @('NoiseRules', 'Roles', 'role', $null), @('NoiseRules', 'Releases', 'release', $null),
             @('HostRoleTests', 'Releases', 'release', $null),
             @('ActionLevels', 'Action', 'kind of action', $null), @('NoiseRules', 'Actions', 'kind of action', $null),
             @('IndicatorTests', 'Kinds', 'kind of record', $null), @('ProgramFields', 'RecordKind', 'kind of record', $null),

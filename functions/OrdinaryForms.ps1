@@ -5,7 +5,8 @@
 
 # The known normal cases of a sign ($KnownNormalCases): one that Clears is a
 # known ordinary form, and takes the sign it names off a row that holds it
-# (ADR 0008). Every other match of the row stands. What cannot be told takes
+# (ADR 0008): a program by its whole path, or an act by its record's own
+# values. Every other match of the row stands. What cannot be told takes
 # nothing off.
 
 function Test-ProvedPath {

@@ -15,7 +15,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   values make event records read from two files one record.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
-  rules are gone and 60 indicators of the knowledge base's own are new, most of
+  rules are gone and 61 indicators of the knowledge base's own are new, most of
   them in a rule's place. So on their rows:
   - that an account was created, a password changed or reset, a password wrong or
     malware found by Defender matches no rule by itself any more. The row's level
@@ -29,8 +29,42 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - a service of Defender's or the event log set not to start with Windows, a
     Defender setting that makes it scan, block or report less, and a member added
     to Remote Desktop Users or Remote Management Users now match;
+  - the built-in Administrator disabled matches, medium, but for the record
+    Windows' own setup writes of it;
+  - Domain Admins or Enterprise Admins added to the local Administrators group no
+    longer matches, since joining a domain does it. The row stays. Which domain
+    the group is of is not tested; the member's SID on the row tells it;
   - `Suspicious Service Name`, which ordinary services met, is gone. A service
     with the name or the program of a known tool matches.
+- More of what Windows writes of itself is in the noise file, told by the values of
+  its records:
+  - its setup's accounts and groups: built-in groups created, or written with
+    their name unchanged; WDAGUtilityAccount and `defaultuser0` created;
+    Administrator and Guest disabled before the computer has its name;
+    `defaultuser0` disabled or deleted; built-in accounts written with nothing set
+    but the flags of a disabled account; the default members of Users, IIS_IUSRS
+    and None. All but the deletion only as SYSTEM, a built-in group also as
+    ANONYMOUS LOGON. A 4735 or 4737 does not say what changed, so a new
+    description or access list of Administrators is there too;
+  - error reports (Application 1001) of failed updates by Windows Update, the
+    Microsoft Store and Windows' servicing. Where the report names DISM, Windows
+    Defender or another program as the one that asked, it stays, and so do crashes
+    and hangs; an older `WindowsUpdateFailure` names nobody and goes. An update
+    somebody made fail looks the same, so many such failures are worth a look in
+    the noise file. In another display language than English, reports whose values
+    have no names stay;
+  - Microsoft Defender's bookkeeping (5007): nine values set to their default or
+    taken back from it, the service having begun to run, a step of its start, the
+    result of an intelligence update. A step of the clean-up of its parts stays;
+  - the registration of Windows' own permanent WMI event consumer (5861, `SCM Event
+    Log Consumer`), by its namespace, filter, consumer and definition together;
+  - a change of the clock by up to a minute in the form of the Windows Time service
+    (Kernel-General 1, Security 4616). A larger one stays, as does one where a
+    record names another account or program.
+- An anonymous network logon with no address goes to the noise file only on a
+  workstation of Windows 7 to Windows 10 1607 and on a domain controller of Windows
+  Server 2012 R2. On any other host, or where its release or role is not determined,
+  it stays.
 - The C# source noctuary compiles as a run starts is in files of its own,
   `src\*.cs`, which the file list names; it was text in a file of functions. They
   are compiled together, so `run.log` has one `Helper` entry for them all and one

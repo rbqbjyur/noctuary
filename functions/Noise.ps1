@@ -270,6 +270,28 @@ function Get-DroppedLogonKey {
     return ,$keys
 }
 
+function Test-MayShowAction {
+    # Whether nothing a record holds speaks against its showing one of -Actions:
+    # some kind of record that shows it asks for no value the record has
+    # otherwise; one it left out leaves that open. -KindsByAction: $ActionTraces
+    # by Action; -KindTests: $RecordKindTests by RecordKind. Pure.
+    param($Record, [string[]]$Actions, $KindsByAction, $KindTests)
+    foreach ($action in $Actions) {
+        if (-not $KindsByAction.ContainsKey($action)) { continue }
+        foreach ($trace in $KindsByAction[$action]) {
+            $kind = $trace['RecordKind']
+            if (-not $KindTests.ContainsKey($kind) -or -not $kind.StartsWith($Record['Kinds'][0] + ' where ', [System.StringComparison]::Ordinal)) { continue }
+            $against = $false
+            foreach ($test in $KindTests[$kind]) {
+                if (-not $Record['Fields'].ContainsKey($test['Field'])) { continue }
+                if (-not (Test-FieldCondition -Fields $Record['Fields'] -Field $test['Field'] -Test $test['Test'] -Values $test['Values'] -AnyCase $test['AnyCase'])) { $against = $true; break }
+            }
+            if (-not $against) { return $true }
+        }
+    }
+    return $false
+}
+
 function Find-NoiseRule {
     # The rule that drops a row: @{ Rule; KeptBy; Would }. Rule '' where none
     # does; then Would is the first rule whose clauses its records meet, or
@@ -279,31 +301,48 @@ function Find-NoiseRule {
     #   'context'   what the rule asks beyond the record's own values is not met
     #   'match'     the row has an indicator match, of whatever level
     # Every record of the row of the rule's Kinds must meet it, bar the further
-    # parts of one written in parts. -Store: made of Get-NoiseWay's;
-    # -PreviousStore: that for the records of Windows.old, $null where -Store;
+    # parts of one written in parts. One that by itself shows another kind of
+    # action keeps the row for its 'action', unless it only leaves out what
+    # would tell (Test-MayShowAction, its -KindsByAction; -KindTests and
+    # -PreviousKindTests, by the Windows folder of its installation).
+    # -Store: made of Get-NoiseWay's; -PreviousStore: that for the records of
+    # Windows.old, $null where -Store;
     # -Context: Get-NoiseContext's. A rule with NoFolder (Get-HostNoiseRule) is
     # not left undecided: it is not met.
-    param([hashtable]$Row, [object[]]$Rules, $Store, [string[]]$HostRoles, $Context, $PreviousStore = $null)
+    param([hashtable]$Row, [object[]]$Rules, $Store, [string[]]$HostRoles, $Context, $PreviousStore = $null, $KindsByAction = @{}, $KindTests = @{}, $PreviousKindTests = $null)
     if ($null -eq $PreviousStore) { $PreviousStore = $Store }
+    if ($null -eq $PreviousKindTests) { $PreviousKindTests = $KindTests }
     $answer = @{ Rule = ''; KeptBy = ''; Would = '' }
     # Each record of a kind some rule tests, with what the store gives of it.
+    $place = -1
     $tested = @(foreach ($record in $Row['Records']) {
+        $place++
         if ($record['PartOf'] -ne -1) { continue }
         $ofRecord = $Store
         if ($record['Installation'] -ceq 'previous') { $ofRecord = $PreviousStore }
         foreach ($kind in $record['Kinds']) {
             if ($ofRecord.Kinds.ContainsKey($kind)) {
-                @{ Record = $record; Kind = $kind; Found = (Find-ClauseMatch -Store $ofRecord -RecordKind $kind -Fields $record['Fields']) }
+                @{ Record = $record; Kind = $kind; Action = $Row['Traces'][$place]['Action']; Found = (Find-ClauseMatch -Store $ofRecord -RecordKind $kind -Fields $record['Fields']) }
             }
         }
     })
     if ($tested.Count -eq 0) { return $answer }
     foreach ($rule in $Rules) {
         $name = $rule['Name']
+        # A row that shows none of the rule's actions is of another form,
+        # whatever its records meet: the rule keeps nothing there.
+        $isOfForm = $false
+        foreach ($action in $Row['Actions']) { if ($rule['Actions'] -ccontains $action) { $isOfForm = $true } }
+        if (-not $isOfForm) { continue }
         # 1 where every one of them meets the rule, 0 where one does not.
         $result = -2
+        $keptBy = ''
         $records = @(foreach ($one in $tested) {
             if ($rule['Kinds'] -cnotcontains $one['Kind']) { continue }
+            if ($rule['Actions'] -cnotcontains $one['Action']) {
+                $tests = if ($one['Record']['Installation'] -ceq 'previous') { $PreviousKindTests } else { $KindTests }
+                if (-not (Test-MayShowAction -Record $one['Record'] -Actions $rule['Actions'] -KindsByAction $KindsByAction -KindTests $tests)) { $keptBy = 'action' }
+            }
             $given = 0
             if ($one['Found']['Matched'] -ccontains $name) { $given = 1 }
             else { foreach ($undecided in $one['Found']['Undecided']) { if ($undecided['Owner'] -ceq $name) { $given = -1 } } }
@@ -312,7 +351,6 @@ function Find-NoiseRule {
         })
         if ($result -eq -2 -or $result -eq 0 -or ($result -eq -1 -and $rule['NoFolder'])) { continue }
         if (-not (Test-RoleApplies -Roles $rule['Roles'] -HostRoles $HostRoles)) { continue }
-        $keptBy = ''
         foreach ($action in $Row['Actions']) { if ($rule['Actions'] -cnotcontains $action) { $keptBy = 'action' } }
         if ($keptBy -ceq '' -and $result -eq -1) { $keptBy = 'value' }
         if ($keptBy -ceq '' -and $Context.ContainsKey($name)) {
@@ -452,7 +490,7 @@ function Get-NoiseRuleText {
     param([string]$Name, [hashtable]$Counts)
     $lines = [System.Collections.Generic.List[string]]::new()
     $lines.Add($Name)
-    if ($Counts['NoFolder']) { $lines.Add('not applied, ' + $Counts['Why']) }
+    if ($Counts['NoFolder'] -or $Counts['OffRelease']) { $lines.Add('not applied, ' + $Counts['Why']) }
     elseif (-not $Counts['Applied']) { $lines.Add('not applied, the host''s role: ' + $Counts['Why']) }
     $lines.Add('rows dropped: ' + (Format-Count $Counts['Rows']))
     $lines.Add('records dropped: ' + (Format-Count $Counts['Records']))
@@ -486,6 +524,12 @@ function Invoke-NoiseRule {
     $store = New-ClauseStore -Ways (Get-NoiseWay -Rules $hostRules) -RecordKinds $recordKinds -Reading $reading
     $previousStore = $null
     if ($null -ne $previousRules) { $previousStore = New-ClauseStore -Ways (Get-NoiseWay -Rules $previousRules) -RecordKinds $recordKinds -Reading $reading }
+    $kindsOf = @{
+        KindsByAction     = Group-TableRow -Rows $ActionTraces -Field 'Action'
+        KindTests         = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $facts['SystemRoot']) -Field 'RecordKind'
+        PreviousKindTests = $null
+    }
+    if ($null -ne $previousFolder) { $kindsOf['PreviousKindTests'] = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $previousFolder) -Field 'RecordKind' }
     $context = Get-NoiseContext -Context $NoiseContext -Rules $hostRules -PreviousRules $previousRules -RecordsByKind $Run['RecordsByKind'] -Reading $reading -HostFacts $facts -WindowsPlaces @{
         current  = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' -WindowsFolder $facts['SystemRoot']
         previous = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
@@ -501,13 +545,19 @@ function Invoke-NoiseRule {
         $applied = Test-RoleApplies -Roles $rule['Roles'] -HostRoles $hostRoles
         $why = ''
         if (-not $applied) { $why = [string]$facts['RoleText'] }
+        $offRelease = [bool]($applied -and $rule['Releases'].Count -gt 0 -and
+            -not (Test-HeldOnRelease -Releases $rule['Releases'] -Release $facts['Release'] -ReadableReleases $ReadableReleases))
+        if ($offRelease) {
+            $applied = $false
+            $why = 'the host''s release: ' + $(if ([string]$facts['Release'] -ceq '') { 'not determined' } else { $facts['Release'] })
+        }
         # Not where the folder is known neither for the host nor, where the
         # input holds any, for Windows.old.
         $noFolder = [bool]($applied -and $rule['NoFolder'] -and ($null -eq $previousRules -or $previousRuleOf[$rule['Name']]['NoFolder']))
         if ($noFolder) { $applied = $false; $why = 'the Windows folder is not known' }
         $Run.NoiseCounts[$rule['Name']] = @{
             Rows = 0; Records = 0; ByOutput = $null; KeptByMatch = 0; KeptForValue = 0; KeptForAction = 0; KeptForContext = 0; Applied = $applied; Why = $why
-            NoFolder = $noFolder; Needs = ''; NotChecked = ''; ServicesKept = [string[]]@()
+            NoFolder = $noFolder; OffRelease = $offRelease; Needs = ''; NotChecked = ''; ServicesKept = [string[]]@()
             Caveats = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
         }
     }
@@ -522,6 +572,7 @@ function Invoke-NoiseRule {
     $first = [System.Collections.Generic.List[object]]::new()
     $afterLogons = [System.Collections.Generic.List[object]]::new()
     foreach ($rule in $hostRules) {
+        if ($Run.NoiseCounts[$rule['Name']]['OffRelease']) { continue }
         if ($context.ContainsKey($rule['Name']) -and $context[$rule['Name']]['Needs'] -clike 'a dropped logon*') { $afterLogons.Add($rule) } else { $first.Add($rule) }
     }
     $keptKey = @{ match = 'KeptByMatch'; value = 'KeptForValue'; action = 'KeptForAction'; context = 'KeptForContext' }
@@ -534,7 +585,7 @@ function Invoke-NoiseRule {
             foreach ($session in $Run['LogonSessions']) {
                 $row = $session['LogonRow']
                 if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside' -or $row['DroppedBy'] -cne '') { continue }
-                $row['DroppedBy'] = (Find-NoiseRule -Row $row -Rules $first -Store $store -PreviousStore $previousStore -HostRoles $hostRoles -Context $context)['Rule']
+                $row['DroppedBy'] = (Find-NoiseRule -Row $row -Rules $first -Store $store -PreviousStore $previousStore -HostRoles $hostRoles -Context $context @kindsOf)['Rule']
                 $withOutside.Add($row)
             }
             $keys = Get-DroppedLogonKey -Sessions $Run['LogonSessions']
@@ -550,7 +601,7 @@ function Invoke-NoiseRule {
         }
         foreach ($row in $rows) {
             if ($row['DroppedBy'] -cne '') { continue }
-            $found = Find-NoiseRule -Row $row -Rules $rules -Store $store -PreviousStore $previousStore -HostRoles $hostRoles -Context $context
+            $found = Find-NoiseRule -Row $row -Rules $rules -Store $store -PreviousStore $previousStore -HostRoles $hostRoles -Context $context @kindsOf
             if ($found['Rule'] -ceq '') {
                 if ($found['KeptBy'] -cne '') { $Run.NoiseCounts[$found['Would']][$keptKey[$found['KeptBy']]]++ }
                 continue

@@ -325,8 +325,8 @@ _Avoid_: known-bad, hit, detection, alert, finding
 
 **Known ordinary form**:
 A program told by its whole path, in a folder that a standard user cannot
-write to, that a named indicator matches and that the knowledge base holds
-as ordinary. It takes that indicator's match off the row, and no other; it
+write to, or an act told by its record's own values, that a named indicator
+matches and that the knowledge base holds as ordinary. It takes that indicator's match off the row, and no other; it
 is no **Noise rule**, and drops nothing.
 _Avoid_: exception, allowlist, false positive
 
