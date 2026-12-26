@@ -363,7 +363,7 @@ function Invoke-TimelineOutput {
     $detailTables = @{
         DetailFields = $detailFieldsByAction; Pieces = $piecesByAction; AttributionFields = $attributionByAction; BroaderActions = $broaderByNarrower
         FieldRoles = $rolesByKind; SpecialValues = $specialByKind; TimeFields = $timeFieldsByKind
-        KindTests = (Group-TableRow -Rows $RecordKindTests -Field 'RecordKind'); FieldLabels = (Get-FieldLabelTable -Rows $FieldLabels)
+        KindTests = (Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $Run.HostFacts['SystemRoot']) -Field 'RecordKind'); FieldLabels = (Get-FieldLabelTable -Rows $FieldLabels)
         ValueMeanings = (Get-ValueMeaningTable -Rows $ValueMeanings); ActionKinds = $kindsByName; OpenValueLabels = $OpenValueLabels
         MessageReferences = (Get-MessageReferenceTable -Rows $MessageReferences); LogonTypeOfLogoff = (Get-LogonTypeOfLogoff -Sessions $Run.LogonSessions)
     }

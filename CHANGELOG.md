@@ -60,6 +60,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   shows can stand some 10 s late after a restart. The late record is Sysmon's, and
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
   the 2.1.0 entry below; it was true of 2.0.0.
+- Where what an indicator is a sign of is over 101 characters, Descriptor gives the
+  indicator's title (`matches: ...`), and the overview gives the whole text once, on
+  the indicator's line under Indicator matches.
 - More codes have words before them in Details: the Kerberos results of a 4768,
   4769 or 4771 (`no error (0x0)`), the encryption type of a renewed ticket
   (`AES256-CTS-HMAC-SHA1-96 (0x12)`), eight error codes of a failed update of
@@ -72,8 +75,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   in Details: `%%827 (message not in the record)`.
 - A Defender 5013 is described as `A change to an antimalware setting was blocked,
   ignored or reverted by tamper protection`.
+- Where the Windows folder of an installation is not known, as with loose event logs
+  and no SOFTWARE hive, a file's whole path in it meets no noise rule on that
+  installation's records: ordinary rows that 2.1.0 dropped stay on the timeline. The overview says so.
 
 ### Fixed
+- The noise rules on Windows' own programs go by the host's own Windows folder, and
+  for a record of `Windows.old` by that installation's, no longer by `C:\Windows`;
+  so does the narrower description of a group look-up. On a host with Windows
+  elsewhere these ordinary rows now go to the noise file, and a program under
+  `C:\Windows` there is no longer taken for Windows' own.
 - A launch through a shortcut and the launch of what it opened are one row also
   where the host's clock was set back over them or their time is of unknown zone.
 - A process start (Security 4688) that names a target account and is put down to

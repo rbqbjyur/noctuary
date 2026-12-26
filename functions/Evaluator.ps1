@@ -114,6 +114,32 @@ function Get-ClauseResult {
     return $Clauses[0][0].Evaluator.ResultOfClauses($Clauses, $Fields, $LeftOut)
 }
 
+function ConvertTo-HostTest {
+    # A test of a table with each value that starts with the store's
+    # C:\Windows\ turned to the host's Windows folder (-WindowsFolder, '' where
+    # not known): the same object where the folder is C:\Windows or no value
+    # starts so, else a copy with the new Values. Where the folder is not known
+    # {SystemRoot} stands for it, which no record holds: a test is then not met,
+    # but one with not- would be, so this is sound for positive tests alone.
+    # Only for the tables of Windows' own programs, never for the converted
+    # detection rules. Pure.
+    param([hashtable]$Test, [string]$WindowsFolder)
+    $root = $WindowsFolder.TrimEnd('\')
+    if ($root -eq '') { $root = '{SystemRoot}' }
+    if ($root -eq 'C:\Windows') { return $Test }
+    $changed = $false
+    $values = @(foreach ($value in $Test['Values']) {
+            if ($value.StartsWith('C:\Windows\', [System.StringComparison]::OrdinalIgnoreCase)) {
+                $changed = $true
+                $root + $value.Substring('C:\Windows'.Length)
+            } else { $value }
+        })
+    if (-not $changed) { return $Test }
+    $hostTest = $Test.Clone()
+    $hostTest['Values'] = $values
+    return $hostTest
+}
+
 function Test-WindowsOwnSid {
     # The row of $WindowsOwnSids (-OwnSids) that a SID is one of, or $null.
     # Pure. The compiled helper asks the same for the test windows-own-sid.
