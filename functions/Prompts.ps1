@@ -195,7 +195,10 @@ function Open-QuestionInRun {
     # now is dropped: an Enter pressed while a tool ran would take the default.
     param([hashtable]$Run, [string]$Title)
     Restore-QuickEdit -Run $Run
-    if (Test-DisplayShown) { (Get-CompiledHelperType -Name 'ConsoleWindow')::DropKeys() }
+    if (Test-DisplayShown) {
+        (Get-CompiledHelperType -Name 'ConsoleWindow')::DropKeys()
+        $script:DisplayShown.KeysTyped.Clear()
+    }
     Write-ConsoleSection -Title $Title
 }
 
