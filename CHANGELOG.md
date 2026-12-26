@@ -60,6 +60,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   shows can stand some 10 s late after a restart. The late record is Sysmon's, and
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
   the 2.1.0 entry below; it was true of 2.0.0.
+- Where what an indicator is a sign of is over 101 characters, Descriptor gives the
+  indicator's title (`matches: ...`), and the overview gives the whole text once, on
+  the indicator's line under Indicator matches.
 - More codes have words before them in Details: the Kerberos results of a 4768,
   4769 or 4771 (`no error (0x0)`), the encryption type of a renewed ticket
   (`AES256-CTS-HMAC-SHA1-96 (0x12)`), eight error codes of a failed update of
