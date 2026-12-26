@@ -95,6 +95,14 @@ function Get-LogonSession {
                 # A record before the logon is not its session's.
                 if ($null -ne $session['Logon'] -and $record['OrderTicks'] -lt $session['Logon']['OrderTicks']) { continue }
             }
+            # Windows can write another logon type at the logoff than at the logon.
+            if ($naming['Kind'] -ceq 'Security 4634' -and $null -ne $session['Logon'] -and $session['LogonType'].Length -gt 0 -and
+                $fields['LogonType'] -is [string] -and $fields['LogonType'].Length -gt 0 -and
+                -not [string]::Equals($fields['LogonType'], $session['LogonType'], [StringComparison]::Ordinal) -and
+                $fields[$naming['Sid']] -is [string] -and $fields[$naming['Sid']].Length -gt 0 -and
+                [string]::Equals($fields[$naming['Sid']], $session['Logon']['Fields'][$naming['Sid']], [StringComparison]::Ordinal)) {
+                $session['LogoffsOfOtherType'].Add($record['Id'])
+            }
             # With no known start, its end is the first that names it; a
             # logon's own is paired below.
             if ($naming['Ends'] -and $null -eq $session['Logon'] -and ($null -eq $session['End'] -or $record['OrderTicks'] -lt $session['End']['OrderTicks'])) {
@@ -176,6 +184,15 @@ function Get-LogonSession {
         $session['EndKnown'] = ($session['EndTicks'] -ge 0)
     }
     return ,$sessions
+}
+
+function Get-LogonTypeOfLogoff {
+    # The logon type of the logon of each 4634 that gives another one: a
+    # Dictionary by the 4634's Id. Pure.
+    param($Sessions)
+    $typeOf = [System.Collections.Generic.Dictionary[int, string]]::new()
+    foreach ($session in $Sessions) { foreach ($id in $session['LogoffsOfOtherType']) { $typeOf[$id] = $session['LogonType'] } }
+    return ,$typeOf
 }
 
 function Invoke-LogonSession {

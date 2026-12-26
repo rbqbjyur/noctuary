@@ -317,7 +317,8 @@ matched, or unknown where a test reads a value the row's record does not
 hold, or cannot be told for another reason. It applies only to a row
 holding a record of a kind the indicator tests, or, for one that a
 started program's path alone can meet, a Prefetch, BAM, UserAssist or
-RecentApps record of a path. It is no match where a **Known ordinary
+RecentApps record of a path, or, for one that its command line can meet, a
+Windows PowerShell 400 that gives the line. It is no match where a **Known ordinary
 form** of that indicator holds on the row. Never a verdict that an action
 was malicious.
 _Avoid_: known-bad, hit, detection, alert, finding
@@ -992,7 +993,9 @@ extracted collection's event logs, where some are left out).
   indicator** has an indicator match and is critical
 - An **Indicator** applies only to a row holding a record of a kind it
   tests; one that a started program's path alone can meet also to a row
-  of Prefetch, BAM, UserAssist or RecentApps records
+  of Prefetch, BAM, UserAssist or RecentApps records, and one that its
+  command line can meet also to a PowerShell engine's start (Windows
+  PowerShell 400)
 
 ## Flagged ambiguities
 
