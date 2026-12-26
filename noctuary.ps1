@@ -459,7 +459,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Test = 'one of: equals, equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
+            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
             Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -1195,7 +1195,7 @@ $FilesToReadRules = @(
 #   InHivesRead - whether it lies in hives read for other keys: the line then
 #                 counts those hives, since whether one holds any is not known
 # Which tool reads which files, and their places: the knowledge base at
-# 11ee34ef, run, but documented for SQLECmd.
+# 2473a56c, run, but documented for SQLECmd.
 $KindsNotRead = @(
     @{ Kind = 'Recycle Bin $I files'; Tool = 'RBCmd'; NamePattern = '^\$I(?!30$)'; HostPattern = '^\$Recycle\.Bin\\([^\\]+\\)?[^\\]+$'; InHivesRead = $false }
     @{ Kind = 'shortcut files (.lnk)'; Tool = 'LECmd'; NamePattern = '\.lnk$'; HostPattern = ''; InHivesRead = $false }
@@ -2113,7 +2113,7 @@ $SrumUse = @{
 # How a row cites what it has of its program's file (Invoke-FileValue), in the
 # order Details gives it. Like SRUM's, these records are of no kind in
 # $OtherRecordKinds. That each shows a file of that path was there, and not
-# that it ran, is the knowledge base's at 11ee34ef, inferred.
+# that it ran, is the knowledge base's at 2473a56c, inferred.
 #   Name       - the source
 #   RecordKind - what the outputs call its record
 #   SourceKey  - of one in a registry hive, its key, which Source names
@@ -2162,7 +2162,7 @@ $ReadableReleases = @(
 )
 # The releases on which a 4688 whose Target is set is shown to name, as its
 # Subject, whoever started the process, where the Subject is in its creator's
-# session (the knowledge base at b65aaefe, inferred: shown on Windows 10 20H2,
+# session (the knowledge base at 2473a56c, inferred: shown on Windows 10 20H2,
 # Windows 11 25H2 and Windows Server 2019, carried to the others here; not
 # known on an earlier release).
 $CreatorSubjectReleases = @(
@@ -2207,7 +2207,7 @@ $UnknownBootSeconds = 2
 # at which: each goes to the nearest of Actions its join rules tie it to, and to
 # neither of two equally near. One that goes to none shows the action Otherwise.
 #   A BAM value is at a program's start or at its exit (the knowledge base at
-#   11ee34ef, inferred).
+#   2473a56c, inferred).
 #   A launch asked for in the shell is beside the program's start, or shows only
 #   that it was asked for (at d77b87b3, inferred). A shortcut's value is tied to
 #   no start itself, and goes with the launch that was made through it.
@@ -2327,13 +2327,8 @@ $WindowsOwnSids = @(
 
 # What rests on the knowledge base at a later commit than
 # $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
-# Commit; Of: what rests on it.
-$LaterKnowledge = @(
-    @{ Commit = '7d4c6870'; Of = 'that soffice.bin of OpenOffice or LibreOffice in its usual folder is ordinary' } # $KnownNormalCases
-    @{ Commit = '865e9a7a'; Of = 'that Windows starts and runs the listed programs of its own, and svchost.exe, as a matter of course' } # $NoiseRules
-    @{ Commit = '1a193deb'; Of = 'that detection rules of level informational are no sign of anything, and that explicit credentials given for another host are one' } # $Indicators
-    @{ Commit = '69da77b0'; Of = 'that PsExec64.exe started is a sign, as PsExec.exe is' } # $Indicators
-)
+# Commit; Of: what rests on it. None in this release.
+$LaterKnowledge = @()
 
 # Stage 2: 2-correlator
 # Conditions over several actions (ADR 0012), each a count: AtLeast rows of
@@ -2397,7 +2392,8 @@ $DescriptorValueLength = 300
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account.
-# And the acting account's logon ID, which ties the row to a session.
+# And the acting account's logon ID, which ties the row to a session, where the
+# knowledge base ranks none: for a group deleted.
 # And the sensitive privileges a logon was given, the mark of an administrator's
 # session: the knowledge base ranks them for logon alone. A narrower kind it
 # ranks nothing for (system logon) takes logon's fields, and has no row here:
@@ -2424,24 +2420,9 @@ $OwnDetailFields = @(
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'directory object operation performed'; RecordKind = 'Security 4662'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group created'; RecordKind = 'Security 4727'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group member added'; RecordKind = 'Security 4728'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group member removed'; RecordKind = 'Security 4729'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'security group deleted'; RecordKind = 'Security 4730'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group created'; RecordKind = 'Security 4731'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group member added'; RecordKind = 'Security 4732'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group member removed'; RecordKind = 'Security 4733'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'security group deleted'; RecordKind = 'Security 4734'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group changed'; RecordKind = 'Security 4735'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group changed'; RecordKind = 'Security 4737'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group created'; RecordKind = 'Security 4754'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group changed'; RecordKind = 'Security 4755'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group member added'; RecordKind = 'Security 4756'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group member removed'; RecordKind = 'Security 4757'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'security group deleted'; RecordKind = 'Security 4758'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'user local group membership enumerated'; RecordKind = 'Security 4798'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'local group membership enumerated'; RecordKind = 'Security 4799'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'batch logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'cached interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'cached remote interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
@@ -3403,8 +3384,6 @@ $FieldWords = @(
 # The indicators not tested, and why: named in run.log, counted in the
 # overview, never a caveat on a row. Written by the indicators' table script.
 $IndicatorsLeftOut = @(
-    @{ Indicator = 'Sys_7045_High_ServiceInstalled_SuspiciousServicePath'
-       Why = 'it is met by ordinary services whose path is written with %SystemRoot%' }
     @{ Indicator = 'proc_creation_win_wmiprvse_spawning_process'
        Why = 'it tests LogonId not-equals an empty value, which a field compared as a number cannot be tested against' }
 )
@@ -3528,7 +3507,7 @@ $GapConditionValues = @(
 # Two sample rows until 5-overview/gaps writes them all.
 $GapStatements = @(
     # Remote access and other hosts
-    @{ Items = @('rdp-first-logon-network'); Met = @('a network logon from a public address')
+    @{ Items = @(); Met = @('a network logon from a public address')
        Statement = 'A network logon from a public address may be the first step of a Remote Desktop connection: look for a remote interactive logon from the same address beside it.' }
     @{ Items = @('host-intermediary'); Met = @('another host')
        Statement = 'The source host on a row can be a gateway, a relay or a jump host: no row says whether the action began further back.' }
@@ -3556,6 +3535,8 @@ $GapStatements = @(
        Statement = 'A PowerShell row is put down to the account in its record''s header, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
+    @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
+       Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one.' }
     @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')
        Statement = 'A row whose record gives a logon ID and no account does not name the account behind that logon ID: look it up in the Logon session column of the accounts output.' }
     @{ Items = @(); Met = @('always')
@@ -3595,20 +3576,20 @@ $GapStatements = @(
        Statement = 'Where the host role is not determined, some kinds of action have the level 6 not stated: such a row is unrated, not low.' }
     @{ Items = @('tec-no-tie', 'tec-words-restriction', 'tec-case-tests-and-words', 'eva-missing-field-tie'); Met = @('always')
        Statement = 'A row with no technique is not shown to be free of one: for many records none is known, and one that rests on more than the record shows, such as pass the hash behind an NTLM logon, is left out.' }
-    @{ Items = @('tec-tactic-statements', 'tec-case-two-tie-forms', 'tec-case-registry-pattern', 'tec-case-indicator-alone', 'tec-case-three-tactics'); Met = @('a tactic not stated')
+    @{ Items = @('tec-tactic-statements', 'tec-case-registry-pattern', 'tec-case-indicator-alone'); Met = @('a tactic not stated')
        Statement = 'Where Tactics starts with not stated, the tactics after it are all those the row''s techniques can serve, not what the action was shown to be for.' }
     @{ Items = @('tec-strength-ties-order'); Met = @('several techniques')
        Statement = 'Where a row has several techniques, being first does not always mean better shown: those of equal strength are only put in a fixed order.' }
 
     # The words of a row
     @{ Items = @(); Met = @('a phrase of our own')
-       Statement = 'For some kinds of action, such as a PowerShell engine started or software installed, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own until the knowledge base has one: Details has the values the phrase was made of.' }
+       Statement = 'For some kinds of action, such as a PowerShell engine started or software installed, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own, not the knowledge base''s: Details has the values the phrase was made of.' }
 
     # Noise
     @{ Items = @('noise-case-service-logon', 'noise-case-system-logon', 'noise-case-system-privileges'); Met = @('service logon of a built-in account', 'system logon', 'special privileges assigned to a System logon')
        Statement = 'Most logons by SYSTEM, LOCAL SERVICE and NETWORK SERVICE are in the noise file, none of them with an indicator match. Whether a person''s act, such as starting a service, can lie behind one is not known.' }
     @{ Items = @('noise-case-anonymous-logon'); Met = @('anonymous network logon', 'anonymous network logon with no address')
-       Statement = 'Anonymous network logons of one form (NTLM V1, key length 0, no address, no workstation name) up to 60 s after a start of Windows are in the noise file, none of them with an indicator match; they were read on Windows 7 and Windows 10 1511 to 1607 alone, never more than one a start. Any other, one with a loopback address among them, stays on the timeline.' }
+       Statement = 'Anonymous network logons of one form (NTLM V1, key length 0, no address, no workstation name) up to 60 s after a start of Windows are in the noise file, none of them with an indicator match; they were read on Windows 7, on Windows 10 1511 to 1607 and on one domain controller of Windows Server 2012 R2 alone, never more than one a start. Any other, one with a loopback address among them, stays on the timeline.' }
     @{ Items = @('noise-case-dollar-name-logon'); Met = @('network logon of a name ending in $')
        Statement = 'An account name ending in $ does not show a computer account: attackers create such names too. Its rows are never dropped for the name.' }
     @{ Items = @('noise-case-no-word'); Met = @('Sysmon service stopped')

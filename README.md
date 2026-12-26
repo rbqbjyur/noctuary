@@ -51,10 +51,10 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
   when it was last modified from the ShimCache, and a friendly name and company
   from MUICache. For a start that only Prefetch shows, SRUM can give, by the
   program's file name alone, the account it ran as.
-- **Known bad raised.** Rows are tested against 2,245 detection rules from
-  SigmaHQ and Hayabusa and 55 further indicators, and against a list of your
-  own for the case. Another 2 rules are shipped and not used: `run.log` names
-  each with the reason.
+- **Known bad raised.** Rows are tested against 2,122 detection rules from
+  SigmaHQ and Hayabusa and 115 further indicators, and against a list of your
+  own for the case. One more rule is shipped and not used: `run.log` names it
+  with the reason.
 - **Known normal set aside.** Rows that fit a noise rule go to a noise file,
   counted per rule. Nothing is deleted.
 - **A repeatable run.** Where the collector logged a SHA-256 for its zip, the

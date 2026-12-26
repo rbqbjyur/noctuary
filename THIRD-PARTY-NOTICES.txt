@@ -47,16 +47,16 @@ TLEFileNoctuary-LICENSE.txt, given out with the plugin.
 ===============================================================================
 3. Detection rules
 
-SigmaHQ: 2187 rules
+SigmaHQ: 2089 rules
   https://github.com/SigmaHQ/sigma
   commit 05d1031f537e830b76da53bae2400c5814c89165
-Hayabusa: 60 rules
+Hayabusa: 34 rules
   https://github.com/Yamato-Security/hayabusa-rules
   commit 97b3fd90cb87ad7087ed4259151839b64eadb978
 
 The rules are licensed under the Detection Rule License (DRL) 1.1, below.
 noctuary holds them changed: converted to its own form, in
-noctuary-rules.json. The file's other 55 indicators come from neither set.
+noctuary-rules.json. The file's other 115 indicators come from neither set.
 
 # Detection Rule License (DRL) 1.1
 
@@ -93,28 +93,17 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   @SerkinValery
     win_security_teams_suspicious_objectaccess.yml
       Suspicious Teams Application Related ObjectAcess Event
-  @kostastsale
-    win_security_kerberoasting_activity.yml
-      Kerberoasting Activity - Initial Query
   @neu5ron
     win_security_alert_ad_user_backdoors.yml
       Active Directory User Backdoors
-    win_security_alert_enable_weak_encryption.yml
-      Weak Encryption Enabled and Kerberoast
     win_security_susp_time_modification.yml
       Unauthorized System Time Modification
   @neu5ron, Nasreddine Bencherchali (Nextron Systems)
     win_security_disable_event_auditing.yml
       Windows Event Auditing Disabled
-  ANosir
-    win_security_kerberos_asrep_roasting.yml
-      Potential AS-REP Roasting via Kerberos TGT Requests
   Andreas Braathen (mnemonic.io)
     win_security_signal_sensitive_config_access.yml
       File Access Of Signal Desktop Sensitive Data
-  Bartlomiej Czyz, Relativity
-    win_security_metasploit_or_impacket_smb_psexec_service_install.yml
-      Metasploit Or Impacket Service Installation Via SMB PsExec
   Benjamin Delpy, Florian Roth (Nextron Systems), Scott Dermett, Sorina Ionescu
     win_security_ad_replication_machine_account.yml
       Suspicious Machine Account Replication - DcSync Indicator
@@ -124,24 +113,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Center for Threat Informed Defense (CTID) Summiting the Pyramid Team
     win_security_registry_permissions_weakness_check.yml
       Service Registry Key Read Access Request
-  Chakib Gzenayi (@Chak092), Hosni Mribah
-    win_security_metasploit_authentication.yml
-      Metasploit SMB Authentication
-  Christian Burkard (Nextron Systems)
-    win_security_hidden_user_creation.yml
-      Hidden Local User Creation
-  Cian Heasley
-    win_security_pcap_drivers.yml
-      Windows Pcap Drivers
-  Connor Martin, Nasreddine Bencherchali (Nextron Systems)
-    win_security_service_install_remote_access_software.yml
-      Remote Access Tool Services Have Been Installed - Security
-  Daniel Bohannon (@Mandiant/@FireEye), oscd.community
-    win_security_invoke_obfuscation_obfuscated_iex_services_security.yml
-      Invoke-Obfuscation Obfuscated IEX Invocation - Security
-  Daniil Yugoslavskiy, Ian Davis, oscd.community
-    win_security_tap_driver_installation.yml
-      Tap Driver Installation - Security
   Elastic, Josh Nickels, Marius Rothenbücher
     win_security_susp_group_policy_abuse_privilege_addition.yml
       Group Policy Abuse for Privilege Addition
@@ -150,43 +121,15 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Florian Roth (Nextron Systems)
     win_security_admin_share_access.yml
       Access To ADMIN$ Network Share
-    win_security_alert_ruler.yml
-      Hacktool Ruler
-    win_security_susp_failed_logon_reasons.yml
-      Account Tampering - Suspicious Failed Logon Reasons
-    win_security_susp_kerberos_manipulation.yml
-      Kerberos Manipulation
-    win_security_susp_rc4_kerberos.yml
-      Suspicious Kerberos RC4 Ticket Encryption
-    win_security_user_added_to_local_administrators.yml
-      User Added to Local Administrator Group
-  Florian Roth (Nextron Systems), Teymur Kheirkhabarov, Daniil Yugoslavskiy, oscd.community
-    win_security_mal_creddumper.yml
-      Credential Dumping Tools Service Execution - Security
-  Florian Roth (Nextron Systems), Wojciech Lesicki
-    win_security_cobaltstrike_service_installs.yml
-      CobaltStrike Service Installations - Security
   Florian Roth (Nextron Systems), wagga
     win_security_net_ntlm_downgrade.yml
       NetNTLM Downgrade Attack
   Ilyas Ochkov, oscd.community
-    win_security_new_or_renamed_user_account_with_dollar_sign.yml
-      New or Renamed User Account with '$' Character
     win_security_susp_outbound_kerberos_connection.yml
       Uncommon Outbound Kerberos Connection - Security
   Ilyas Ochkov, oscd.community, Chakib Gzenayi (@Chak092), Hosni Mribah
     win_security_possible_dc_shadow.yml
       Possible DC Shadow Attack
-  James Pemberton / @4A616D6573
-    win_security_susp_local_anon_logon_created.yml
-      Suspicious Windows ANONYMOUS LOGON Local Account Created
-  Jonathan Cheong, oscd.community
-    win_security_invoke_obfuscation_clip_services_security.yml
-      Invoke-Obfuscation CLIP+ Launcher - Security
-    win_security_invoke_obfuscation_stdin_services_security.yml
-      Invoke-Obfuscation STDIN+ Launcher - Security
-    win_security_invoke_obfuscation_var_services_security.yml
-      Invoke-Obfuscation VAR+ Launcher - Security
   Jose Rodriguez (@Cyb3rPandaH), OTR (Open Threat Research)
     win_security_smb_file_creation_admin_shares.yml
       SMB Create Remote File Admin Share
@@ -196,29 +139,12 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Mauricio Velazco, Michael Haag
     win_security_petitpotam_network_share.yml
       Possible PetitPotam Coerce Authentication Attempt
-    win_security_petitpotam_susp_tgt_request.yml
-      PetitPotam Suspicious Kerberos TGT Request
   Nasreddine Bencherchali (Nextron Systems)
     win_security_disable_event_auditing_critical.yml
       Important Windows Event Auditing Disabled
-    win_security_susp_scheduled_task_creation.yml
-      Suspicious Scheduled Task Creation
-    win_security_susp_scheduled_task_delete_or_disable.yml
-      Important Scheduled Task Deleted/Disabled
-    win_security_susp_scheduled_task_update.yml
-      Suspicious Scheduled Task Update
   Nasreddine Bencherchali (Nextron Systems), Elastic (idea)
     win_security_susp_possible_shadow_credentials_added.yml
       Possible Shadow Credentials Added
-  Nikita Nazarov, oscd.community
-    win_security_invoke_obfuscation_via_stdin_services_security.yml
-      Invoke-Obfuscation Via Stdin - Security
-    win_security_invoke_obfuscation_via_use_clip_services_security.yml
-      Invoke-Obfuscation Via Use Clip - Security
-    win_security_invoke_obfuscation_via_use_mshta_services_security.yml
-      Invoke-Obfuscation Via Use MSHTA - Security
-    win_security_invoke_obfuscation_via_use_rundll32_services_security.yml
-      Invoke-Obfuscation Via Use Rundll32 - Security
   OTR (Open Threat Research)
     win_security_dce_rpc_smb_spoolss_named_pipe.yml
       DCERPC SMB Spoolss Named Pipe
@@ -227,8 +153,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Processes Accessing the Microphone and Webcam
     win_security_dot_net_etw_tamper.yml
       ETW Logging Disabled In .NET Processes - Registry
-    win_security_hybridconnectionmgr_svc_installation.yml
-      HybridConnectionManager Service Installation
     win_security_sysmon_channel_reference_deletion.yml
       Sysmon Channel Reference Deletion
   Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research), MSTIC
@@ -285,18 +209,11 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Swachchhanda Shrawan Poudel (Nextron Systems)
     win_security_default_domain_gpo_modification.yml
       Windows Default Domain GPO Modification
-    win_security_explicit_credential_local_logon.yml
-      Potentially Suspicious Explicit Credential Local Logon
-    win_security_hktl_defendnot_default_scheduled_task_activity.yml
-      HackTool - Defendnot Default Scheduled Task Activity
     win_security_kerberos_coercion_via_dns_object.yml
       Potential Kerberos Coercion by Spoofing SPNs via DNS Manipulation
   Syed Hasan (@syedhasan009)
     win_security_iso_mount.yml
       ISO Image Mounted
-  Teymur Kheirkhabarov, Ecco, Florian Roth (Nextron Systems)
-    win_security_meterpreter_or_cobaltstrike_getsystem_service_install.yml
-      Meterpreter or Cobalt Strike Getsystem Service Installation - Security
   Teymur Kheirkhabarov, oscd.community
     win_security_transf_files_with_cred_data_via_network_shares.yml
       Transferring Files with Credential Data via Network Shares
@@ -305,25 +222,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       WCE wceaux.dll Access
     win_security_sdelete_potential_secure_deletion.yml
       Potential Secure Deletion with SDelete
-  Thomas Patzke, @atc_project (improvements)
-    win_security_susp_add_sid_history.yml
-      Addition of SID History to Active Directory Object
-  Tim Rauch (Nextron Systems), Elastic (idea)
-    win_security_service_installation_by_unusal_client.yml
-      Service Installed By Unusual Client - Security
-  Timur Zinniatullin, oscd.community
-    win_security_invoke_obfuscation_via_compress_services_security.yml
-      Invoke-Obfuscation COMPRESS OBFUSCATION - Security
-    win_security_invoke_obfuscation_via_rundll_services_security.yml
-      Invoke-Obfuscation RUNDLL LAUNCHER - Security
-    win_security_invoke_obfuscation_via_var_services_security.yml
-      Invoke-Obfuscation VAR++ LAUNCHER OBFUSCATION - Security
-  oscd.community, Natalia Shornikova
-    win_security_powershell_script_installed_as_service.yml
-      PowerShell Scripts Installed as Services - Security
-  oscd.community, Teymur Kheirkhabarov @HeirhabarovT, Zach Stanford @svch0st, Tim Shelton
-    win_security_susp_logon_explicit_credentials.yml
-      Suspicious Remote Logon with Explicit Credentials
   sigma
     win_security_susp_lsass_dump.yml
       Password Dumper Activity on LSASS
@@ -334,172 +232,15 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     win_security_susp_ldap_dataexchange.yml
       Suspicious LDAP-Attributes Used
 
-https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/windows/builtin/security/account_management/
-  @SBousseaden, Florian Roth
-    win_security_susp_rottenpotato.yml
-      RottenPotato Like Attack Pattern
-  Dave Kennedy, Jeff Warren (method) / David Vassallo (rule)
-    win_security_pass_the_hash_2.yml
-      Pass the Hash Activity 2
-  Elastic, @SBousseaden
-    win_security_susp_privesc_kerberos_relay_over_ldap.yml
-      Potential Privilege Escalation via Local Kerberos Relay over LDAP
-  Max Altgelt (Nextron Systems)
-    win_security_susp_logon_newcredentials.yml
-      Outgoing Logon with New Credentials
-  Micah Babinski (@micahbabinski), Zach Mathis (@yamatosecurity)
-    win_security_successful_external_remote_rdp_login.yml
-      External Remote RDP Logon from Public IP
-    win_security_successful_external_remote_smb_login.yml
-      External Remote SMB Logon from Public IP
-  Michaela Adams, Zach Mathis
-    win_security_access_token_abuse.yml
-      Potential Access Token Abuse
-  NVISO
-    win_security_susp_failed_logon_source.yml
-      Failed Logon From Public IP
-  Nasreddine Bencherchali (Nextron Systems)
-    win_security_diagtrack_eop_default_login_username.yml
-      DiagTrackEoP Default Login Username
-  Roberto Rodriguez (source), Dominik Schaudel (rule)
-    win_security_overpass_the_hash.yml
-      Successful Overpass the Hash Attempt
-  Thomas Patzke
-    win_security_rdp_localhost_login.yml
-      RDP Login from Localhost
-    win_security_susp_wmi_login.yml
-      Successful Account Login Via WMI
-  juju4
-    win_security_admin_rdp_login.yml
-      Admin User Remote Logon
-
 https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/windows/builtin/security/object_access/
   @gott_cyber
     win_security_wfp_endpoint_agent_blocked.yml
       Windows Filtering Platform Blocked Connection From EDR Agent Binary
 
-https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/windows/builtin/system/service_control_manager/
-  Bhabesh Raj
-    win_system_moriya_rootkit.yml
-      Moriya Rootkit - System
-  Connor Martin, Nasreddine Bencherchali
-    win_system_service_install_remote_access_software.yml
-      Remote Access Tool Services Have Been Installed - System
-  Daniel Bohannon (@Mandiant/@FireEye), oscd.community
-    win_system_invoke_obfuscation_obfuscated_iex_services.yml
-      Invoke-Obfuscation Obfuscated IEX Invocation - System
-  Daniil Yugoslavskiy, Ian Davis, oscd.community
-    win_system_service_install_tap_driver.yml
-      Tap Driver Installation
-  Florian Roth (Nextron Systems)
-    win_system_service_install_hacktools.yml
-      HackTool Service Registration or Execution
-    win_system_service_install_uncommon.yml
-      Uncommon Service Installation Image Path
-  Florian Roth (Nextron Systems), Nasreddine Bencherchali (Nextron Systems)
-    win_system_service_install_sliver.yml
-      Sliver C2 Default Service Installation
-  Florian Roth (Nextron Systems), Teymur Kheirkhabarov, Daniil Yugoslavskiy, oscd.community
-    win_system_mal_creddumper.yml
-      Credential Dumping Tools Service Execution - System
-  Florian Roth (Nextron Systems), Wojciech Lesicki
-    win_system_cobaltstrike_service_installs.yml
-      CobaltStrike Service Installations - System
-  Jonathan Cheong, oscd.community
-    win_system_invoke_obfuscation_clip_services.yml
-      Invoke-Obfuscation CLIP+ Launcher - System
-    win_system_invoke_obfuscation_stdin_services.yml
-      Invoke-Obfuscation STDIN+ Launcher - System
-    win_system_invoke_obfuscation_var_services.yml
-      Invoke-Obfuscation VAR+ Launcher - System
-  Nasreddine Bencherchali (Nextron Systems)
-    win_system_service_install_csexecsvc.yml
-      CSExec Service Installation
-    win_system_service_install_mesh_agent.yml
-      Mesh Agent Service Installation
-    win_system_service_install_netsupport_manager.yml
-      NetSupport Manager Service Install
-    win_system_service_install_paexec.yml
-      PAExec Service Installation
-    win_system_service_install_pdqdeploy.yml
-      New PDQDeploy Service - Server Side
-    win_system_service_install_pdqdeploy_runner.yml
-      New PDQDeploy Service - Client Side
-    win_system_service_install_remcom.yml
-      RemCom Service Installation
-    win_system_service_install_remote_utilities.yml
-      Remote Utilities Host Service Install
-    win_system_service_install_tacticalrmm.yml
-      TacticalRMM Service Installation
-    win_system_susp_rtcore64_service_install.yml
-      RTCore Suspicious Service Installation
-  Nasreddine Bencherchali (Nextron Systems), Swachchhanda Shrawan Poudel (Nextron Systems)
-    win_system_service_install_anydesk.yml
-      Anydesk Remote Access Software Service Installation
-  Nikita Nazarov, oscd.community
-    win_system_invoke_obfuscation_via_stdin_services.yml
-      Invoke-Obfuscation Via Stdin - System
-    win_system_invoke_obfuscation_via_use_clip_services.yml
-      Invoke-Obfuscation Via Use Clip - System
-    win_system_invoke_obfuscation_via_use_mshta_services.yml
-      Invoke-Obfuscation Via Use MSHTA - System
-    win_system_invoke_obfuscation_via_use_rundll32_services.yml
-      Invoke-Obfuscation Via Use Rundll32 - System
-  Omer Faruk Celik
-    win_system_hack_smbexec.yml
-      smbexec.py Service Installation
-  Sittikorn S, Tim Shelton
-    win_system_krbrelayup_service_installation.yml
-      KrbRelayUp Service Installation
-  Teymur Kheirkhabarov, Ecco, Florian Roth (Nextron Systems)
-    win_system_meterpreter_or_cobaltstrike_getsystem_service_installation.yml
-      Meterpreter or Cobalt Strike Getsystem Service Installation - System
-  Thomas Patzke
-    win_system_service_install_sysinternals_psexec.yml
-      PsExec Service Installation
-  Timur Zinniatullin, oscd.community
-    win_system_invoke_obfuscation_via_compress_services.yml
-      Invoke-Obfuscation COMPRESS OBFUSCATION - System
-    win_system_invoke_obfuscation_via_rundll_services.yml
-      Invoke-Obfuscation RUNDLL LAUNCHER - System
-    win_system_invoke_obfuscation_via_var_services.yml
-      Invoke-Obfuscation VAR++ LAUNCHER OBFUSCATION - System
-  oscd.community, Natalia Shornikova
-    win_system_powershell_script_installed_as_service.yml
-      PowerShell Scripts Installed as Services
-  pH-T (Nextron Systems)
-    win_system_susp_service_installation_folder.yml
-      Service Installation in Suspicious Folder
-    win_system_susp_service_installation_folder_pattern.yml
-      Service Installation with Suspicious Folder Pattern
-    win_system_susp_service_installation_script.yml
-      Suspicious Service Installation Script
-  pH-T (Nextron Systems), Florian Roth (Nextron Systems)
-    win_system_service_install_susp.yml
-      Suspicious Service Installation
-
-https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/windows/builtin/taskscheduler/
-  frack113
-    win_taskscheduler_susp_schtasks_delete_or_disable.yml
-      Important Scheduled Task Deleted or Disabled
-
 https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/windows/builtin/terminalservices/
   Florian Roth (Nextron Systems)
     win_terminalservices_rdp_ngrok.yml
       Ngrok Usage with Remote Desktop Service
-
-https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/windows/builtin/windefend/
-  Bhabesh Raj, Nasreddine Bencherchali
-    win_defender_tamper_protection_trigger.yml
-      Microsoft Defender Tamper Protection Trigger
-  Christian Burkard (Nextron Systems)
-    win_defender_config_change_exclusion_added.yml
-      Windows Defender Exclusions Added
-  Nasreddine Bencherchali (Nextron Systems)
-    win_defender_config_change_sample_submission_consent.yml
-      Windows Defender Submit Sample Feature Disabled
-    win_defender_suspicious_features_tampering.yml
-      Windows Defender Configuration Changes
 
 https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/rules/windows/create_remote_thread/
   Florian Roth (Nextron Systems)
@@ -5349,45 +5090,10 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
     PwSh_4104_Med_ScriptblockLog_PotentiallyMalicious.yml
       Potentially Malicious PwSh
 
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/AccountLogon/KerberosAuthenticationService/
-  Yusuke Matsui, Zach Mathis
-    Sec_4768_Med_KrbTGT-Req_PossibleAS-REP-Roasting.yml
-      Possible AS-REP Roasting (RC4 Kerberos Ticket Req)
-    Sec_4769_Med_KerberosTGT-Request_PossibleKerberoasting.yml
-      Possible Kerberoasting (RC4 Kerberos Ticket Req)
-
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/AccountManagement/SecurityGroupManagement/
-  Zach Mathis
-    Sec_4728_High_MemberAddedToGlobalGrp_DomainAdmins.yml
-      User Added To Global Domain Admins Grp
-    Sec_4728_Low_MemberAddedToGlobalGrp_NonAdmin.yml
-      User Added To Non-Admin Global Grp
-    Sec_4728_Med_MemberAddedToGlobalGroup.yml
-      User Added To Global Security Grp
-    Sec_4732_High_MemberAddedToLocalGrp_Administrators.yml
-      User Added To Local Admin Grp
-    Sec_4732_High_MemberAddedToLocalGrp_DomainAdmins.yml
-      User Added To Local Domain Admins Grp
-
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/AccountManagement/UserAccountManagement/
-  Darkrael
-    Sec_4723_Med_AcctPassword_OwnChanged.yml
-      User Password Changed
-    Sec_4724_Med_AcctPassword_OtherChanged.yml
-      Password Reset By Admin
-  Zach Mathis
-    Sec_4720_High_AcctCreated_PossibleHiddenUserAcct.yml
-      Hidden User Account Created
-    Sec_4720_Info_AcctCreated_UsrAcctCreated.yml
-      Local User Account Created
-
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/DetailedTracking/ProcessCreation/
   Defa Mulya Pratama
     Sec_4688_High_ProcExec_InhibitSystemRecovery.yml
       Susp CmdLine (Possible Inhibit System Recovery)
-  Zach Mathis
-    Sec_4688_Low_ProcExec_PossibleLOLBIN-Abuse.yml
-      Possible LOLBIN
   Zach Mathis, Eric Conrad
     Sec_4688_Med_ProcExec_MeterpreterGetSystem.yml
       Susp CmdLine (Possible Meterpreter getsystem)
@@ -5395,30 +5101,12 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
     Sec_4688_Med_ProcExec_RDP-Hijacking.yml
       Possible RDP Hijacking
 
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/LogonLogoff/Logon/
-  Zach Mathis
-    Sec_4624_Med_Logon-Type9-NewInteractive_SuspProc.yml
-      NewInteractive Logon (Suspicious Process)
-    Sec_4625_Low_LogonFail_NonExistantUser.yml
-      Logon Failure (User Does Not Exist)
-    Sec_4625_Low_LogonFail_UnknownErr.yml
-      Logon Failure (Unknown Reason)
-    Sec_4625_Low_LogonFail_WrongPW.yml
-      Logon Failure (Wrong Password)
-    Sec_4648_Med_ExplicitLogon_SuspProc.yml
-      Explicit Logon Attempt (Susp Proc) - Possible Mimikatz PrivEsc
-
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/PrivilegeUse/
   Zach Mathis
     Sec_4673_Med_PrivSvcCalled_UnknownProcUsedHighPriv.yml
       Process Ran With High Privilege
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/System/
-  Eric Conrad, Zach Mathis
-    Sys_7040_Med_EventLogServiceStartupDisabled.yml
-      Event Log Service Startup Type Changed To Disabled
-    Sys_7045_Med_ServiceInstalled_MetasploitService.yml
-      Possible Metasploit Svc Installed
   Florian Roth (Nextron Systems), Tim Shelton, Zach Mathis
     Sys_104_High_ImportantLogCleared.yml
       Important Log File Cleared
@@ -5428,28 +5116,11 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
   Zach Mathis
     Sys_12_Med_ComputerStartupInSafeMode.yml
       Computer Startup In Safe Mode
-    Sys_7045_High_ServiceInstalled_SuspiciousServiceName.yml
-      Suspicious Service Name
-    Sys_7045_High_ServiceInstalled_SuspiciousServicePath.yml
-      Suspicious Service Path
-    Sys_7045_Med_LateralMovement-PSEXEC.yml
-      PSExec Lateral Movement
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/WMI-Activity_Op/
   Zach Mathis
     WMI_5861_Med_FilterToConsumerBinding_CmdExec.yml
       WMI Filter To Consumer Binding_Command Execution
-
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/WindowsDefender/
-  Zach Mathis, Fukusuke Takahashi
-    Defender_1116_Crit_Alert.yml
-      Defender Alert (Severe)
-    Defender_1116_High_Alert.yml
-      Defender Alert (High)
-    Defender_1116_Low_Alert.yml
-      Defender Alert (Low)
-    Defender_1116_Med_Alert.yml
-      Defender Alert (Moderate)
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/sysmon/
   Defa Mulya Pratama
