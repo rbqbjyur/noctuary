@@ -145,8 +145,9 @@ name on every row would not help an analyst read it (added
   (added 2026-12-22).
 - A match is matched, not matched or unknown, as the knowledge base
   reads an indicator on a row (added 2026-12-16). An indicator applies
-  only to a row holding a record of a kind it tests, bar the path of a
-  process's start, below: a row of another kind gets nothing from it. A
+  only to a row holding a record of a kind it tests, bar the path and
+  the command line of a process's start, below: a row of another kind gets
+  nothing from it. A
   test that reads a field the row's record left out is unknown, never a
   no-match. An empty command line in a Security 4688 record is read as
   left out, since Windows writes it empty unless a policy fills it. An
@@ -180,6 +181,21 @@ name on every row would not help an analyst read it (added
   launch alone reads `if it started, sign of: ...`, its title ends with
   `(if it started)`, and it puts no technique on the row; its criticality
   stands (added 2.1.0).
+- An indicator on a process's start that tests the command line, alone or
+  with the new process's path, is also put to the `HostApplication` of a
+  Windows PowerShell 400, the command line of the process the engine started
+  in: the knowledge base states that it is read there too (inferred). It is
+  not where the row holds a Security 4688 or a Sysmon 1 of the start with its
+  command line, which answers. Where such an indicator has other ways to
+  match, by the parent say, those are not looked at there, nor is one that
+  the path alone meets. `HostApplication` can lack the double quotes of the
+  line, and may name the program with no folder: the row matches only where
+  neither leaves the test open. A match is the indicator's own, its
+  criticality and techniques with it, since the engine did start; no known
+  ordinary form is read for it. The run log says once how many indicators
+  were put to how many rows and how many were not looked at, and the overview,
+  where a row has such a match, that the quotes may be missing; the row says
+  nothing of it (added 2.2.0).
 - Where Sysmon wrote that it could not name the parent of a process (`-`,
   or `?` in older logs), no indicator of the knowledge base's own takes
   that as another parent, and the row carries the caveat `parent name not
@@ -291,7 +307,10 @@ name on every row would not help an analyst read it (added
   rule by the rule's title, never with its author (added 2026-12-20).
   Of several matches the descriptor names one, a case indicator first,
   else the one of the highest criticality, with the number of the
-  others; `Indicator match` names them all (added 2026-12-22).
+  others; `Indicator match` names them all (added 2026-12-22). Where what
+  an indicator is a sign of is over 101 characters, the descriptor gives the
+  indicator's title in its place, `matches: ...`, as for one that states no
+  behaviour (added 2.2.0).
   The descriptor is what an analyst reads first on a row, so the match
   shows there and not only in a column of
   its own. It is not repeated in the Warnings section: a match is a lead

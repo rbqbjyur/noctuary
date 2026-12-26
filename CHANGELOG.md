@@ -30,6 +30,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     to Remote Desktop Users or Remote Management Users now match;
   - `Suspicious Service Name`, which ordinary services met, is gone. A service
     with the name or the program of a known tool matches.
+- The indicators on a process's command line are now tested on the start of a
+  PowerShell engine too (Windows PowerShell 400), whose `HostApplication` is the
+  command line of the process it started in. An encoded command or a download
+  shows there also where process creation was not logged with its command line.
+  `HostApplication` can lack the line's double quotes, so an indicator that rests
+  on one may not match; the overview says so where it matters.
 - A known issue of 2.1.0 is withdrawn: that a process start only the Security log
   shows can stand some 10 s late after a restart. The late record is Sysmon's, and
   2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
