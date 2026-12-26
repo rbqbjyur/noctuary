@@ -24,9 +24,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   process's creator, a reading not shown on this release`. It is shown from
   Windows 10 20H2 and Windows Server 2019 on, not from 21H2 as the 2.1.0 entry
   says.
-- Two event logs whose paths the console could not tell apart, for characters its
-  code page lacks, are no longer given to one EvtxECmd process, where one or both
-  failed processing.
+- Two event logs whose paths are alike once the console writes `?` for characters
+  its code page lacks are no longer given to one EvtxECmd process, where one or
+  both failed processing.
 - The loose fallback skips a subfolder as a collection only where it holds all
   seven files of a collection's root, by their names. One that holds some of them,
   such as a `log.json` alone, is read like any other folder.

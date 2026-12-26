@@ -134,9 +134,9 @@ function Split-EventLogByFolder {
     # The files as one process each reads them: @{ Folder; Files }, Folder
     # $null for a file read alone. A folder is read whole (-d) where every
     # .evtx file below it is one of the files, at its ReadPath, a folder of
-    # one file too, and no path among them with characters outside ASCII, as a
-    # console could give it, fits the pattern of another; -d and -f both read a
-    # \\?\ path (run; -f inferred from runs, 2026.11.0). What -d takes
+    # one file too, and no path among them with characters outside ASCII, given
+    # with '?' for each run of them, fits the pattern of another; -d and -f both
+    # read a \\?\ path (run; -f inferred from runs, 2026.11.0). What -d takes
     # (inferred): every file below the folder named *.evtx, letter case aside,
     # bar junctions and links and what is below them, which Get-FolderListing
     # leaves out of Files too.
@@ -160,8 +160,9 @@ function Split-EventLogByFolder {
         if ($listing.Unlisted.Count -gt 0) { continue }
         $found = @($listing.Files | Where-Object { $_.Path.EndsWith('.evtx', [StringComparison]::OrdinalIgnoreCase) } | ForEach-Object { $prefix + $_.Path })
         if ($found.Count -eq 0 -or @($found | Where-Object { -not $remaining.ContainsKey($_) }).Count -gt 0) { continue }
-        # A console gives a character its code page lacks as '?' or another, so
-        # no process is given logs Find-ConsolePath could not then tell apart.
+        # A console gives a character its code page lacks as '?', so no process
+        # is given logs Find-ConsolePath could not then tell apart. Where it gives
+        # letters instead, two such names can still be alike: each log then fails.
         $patterns = New-Object hashtable -ArgumentList ([System.StringComparer]::Ordinal)
         foreach ($path in $found) { if ($path -cmatch '[^\x00-\x7f]') { $patterns[$path] = Get-ConsolePathPattern -Path $path } }
         $notApart = @($patterns.Keys | Where-Object {
