@@ -63,6 +63,8 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
   zip is checked against it, once. `run.log` records the versions and SHA-256
   of the script and the tools, each tool's command line, and the outcome for
   each file read.
+- **A run you can follow.** It is shown full screen: each part of the work, the
+  warnings and failures as they come, and the result at the end.
 - **A verdict on the run, never on the host.** PASS, WARN or FAIL says whether
   the input was verified, and whether a file read was found damaged or read only
   in part. [What the output shows](#what-the-output-shows) says how far each
@@ -130,14 +132,17 @@ version, so replace the folder as a whole.
 | `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
 | `-JsonLines` | Also write each output as JSON Lines. |
 | `-NoCsv` | Write no CSV of the outputs; needs `-Ods` or `-JsonLines`. `not-read.csv` is still written. |
+| `-LineMode` | Show the run as lines that scroll, not full screen (see [How a run is shown](#how-a-run-is-shown)). |
 | `-WithoutTool` | Go on without missing tools, by name (`'PECmd,SrumECmd'`). Their files are not read, and the run is WARN at best. |
 | `-SkipIntakeCheck` | Do not hash the collection. The run is labelled not verified, and is WARN at best. |
 | `-IndexLimit` | The most files and folders indexed in an input that is no collection. Default: 100,000. |
 
 `Get-Help .\noctuary.ps1 -Full` has the details. A run given any parameter other
-than `-Ods`, `-JsonLines` and `-NoCsv` never prompts, so it can be scripted.
+than `-Ods`, `-JsonLines`, `-NoCsv` and `-LineMode` never prompts, so it can be
+scripted; a script gives `-LineMode` too, or a run in a visible window waits at its
+end.
 
-A prompted run, its questions answered:
+A prompted run in line mode, its questions answered:
 
 ![Console: noctuary 2.1.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window](docs/images/prompts.webp)
 
@@ -146,11 +151,31 @@ A prompted run, its questions answered:
 | 0 | PASS | The input matched its collector's hash, and no file the run read was found short or damaged. |
 | 1 | WARN | The input could not be verified, a file was read in part, or a tool was gone without. |
 | 2 | FAIL | The zip does not match its collector's hash (nothing is analysed), a tool failed or reported an error, or a file's records were not all read. |
-| 3 | STOPPED | The run was refused or did not finish. The reason is on the console, and in `run.log` once the run folder exists. |
+| 3 | STOPPED | The run was refused or did not finish. The reason is on the screen, and in `run.log` once the run folder exists. |
 
-The end of a run:
+The end of a run in line mode:
 
 ![Console: the end of the run: five Warnings; 96 timeline rows, 35 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder](docs/images/end-of-run.webp)
+
+### How a run is shown
+
+A run takes the whole window, from its first question where it asks any: its
+settings, a row for each part of the work, what the collection holds, and the
+failures and warnings as they come. It never shows timeline rows. Ctrl+C stops the
+run.
+
+Its last frame has the result, with the counts where there is room for them, and
+stays until you press `q` or Ctrl+C, also from an open shell. The terminal is then as it was before the run, and
+the result is in `run.log`.
+
+The window needs 80 columns and 24 rows. A smaller one shows a notice: the run goes
+on, but a question waits until the window is large enough. `NO_COLOR` turns the colours off.
+
+A run is shown in line mode, as lines that scroll, with `-LineMode`, where its input
+or output is redirected, where nobody can see its window (a scheduled task), and
+where the console takes no VT sequences. `run.log` says which it was, and why.
+
+### Run times
 
 One run each on a Windows 11 virtual machine, to give an idea of the time:
 
@@ -417,6 +442,8 @@ the first tactic in the cell.
 - Read more than one host in a run. Loose files from several hosts would be
   taken as one host's; a difference between the host names it finds is a
   warning.
+- Put the terminal back where its process is killed: a shell that is still open can
+  be left on the full-screen view.
 - Update the tools or EvtxECmd's maps, or open network connections of its own.
   It starts the tools with their error reporting turned off.
 
