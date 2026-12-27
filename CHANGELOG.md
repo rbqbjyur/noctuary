@@ -25,6 +25,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   overview (Accounts) those and how many more there are, `-JsonLines` every one.
   Where the Security log begins later than the 30 days, both say from when. Such a
   day does not show that a person sat there: Windows can log an account on by itself.
+- More of the examined host, on the display and in the overview:
+  - the MAC address of each network adapter its SYSTEM hive holds, from Windows 10 and
+    Windows Server 2016 on. The overview has every adapter's, with its kind, whether
+    the address was given locally, one set for it in Windows, and, where it is another,
+    the one that was current when it was recorded. The display leaves out virtual
+    adapters where there are others. An adapter can have been removed long ago;
+  - its enrolment in device management (MDM): the service, and the user it was
+    enrolled for. Where none is found, that does not show that it was not enrolled.
+    No host with an enrolment has been read yet;
+  - the tenant of its Entra ID join, by name where the hive has it. The overview also
+    names the user the host was joined for.
 - `-LineMode` shows a run as lines that scroll, as 2.1.0 did. A run is shown so
   without it where its input or output is redirected, where nobody can see its
   window, and where the console takes no VT sequences. `run.log` says which it was,
@@ -107,12 +118,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. Eight things rest on later ones still, named beside it: which
+  `run.log` names. Ten things rest on later ones still, named beside it: which
   values make event records read from two files one record, what a use that SRUM
   counts shows, on which releases its times are known to be UTC, which of those
   uses are ordinary, which network use belongs to an app's, what the Run box's key
   shows, what Amcache, the ShimCache and MUICache show of when a file was there,
-  and which logons show that an account was used at the host itself.
+  which logons show that an account was used at the host itself, the host's MAC
+  addresses, and its enrolment in device management with the tenant and user of its
+  Entra ID join.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
