@@ -76,7 +76,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - More of what Windows writes of itself is in the noise file, told by the values of
   its records:
   - its setup's accounts and groups: built-in groups created, or written with
-    their name unchanged; WDAGUtilityAccount and `defaultuser0` created;
+    their name unchanged; an account or a group given the name it had (4781), as
+    built-in groups and None are; WDAGUtilityAccount and `defaultuser0` created;
     Administrator and Guest disabled before the computer has its name;
     `defaultuser0` disabled or deleted; built-in accounts written with nothing set
     but the flags of a disabled account; the default members of Users, IIS_IUSRS

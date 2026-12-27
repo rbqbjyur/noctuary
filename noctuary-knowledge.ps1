@@ -10454,6 +10454,13 @@ $NoiseRules = @(
        Words = 'a group of a SID S-1-5-32-n, or as SYSTEM alone the group None (RID 513) of a host that is no domain controller; no SID history set'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record does not say what changed: a new description or access list of a group, Administrators among them, looks the same; an intruder''s code that runs as SYSTEM can write the same record'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'name of an account or a group written again unchanged as SYSTEM'; Kinds = @('Security 4781'); Roles = @(); Releases = @()
+       Actions = @('account name written unchanged')
+       Clauses = @(
+           , @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18') }))
+       Words = 'the old name and the new one the same, letter case included, as Windows writes those of its built-in groups and of the group None'
+       Caveat = 'that these records are routine is inferred by the knowledge base; an intruder''s code that runs as SYSTEM can write the same record'
+       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
     @{ Name = 'default member added to its group as SYSTEM'; Kinds = @('Security 4728', 'Security 4732'); Roles = @(); Releases = @()
        Actions = @('Windows default member added')
        Clauses = @()
