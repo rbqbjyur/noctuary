@@ -304,11 +304,13 @@ The aim is the account a responder would hold responsible, in this order:
 - A launch asked for in the shell is put down to the user whose hive holds it.
   One of Microsoft Edge's or Teams' app ID within four minutes of the profile's
   creation is `not determined`, where the hive still shows when that was: clean
-  installs hold one there that nobody need have asked for. A start that Prefetch alone shows, a program BAM shows
-  running and a use that SRUM counts go by active window: none says who started the
-  program. The account
-  a program ran as is given in Details (`Runs as`), and is not the one the row is
-  put down to.
+  installs hold one there that nobody need have asked for. A start that Prefetch
+  alone shows and a program BAM shows running go by active window: neither says who
+  started the program. The account a program ran as is given in Details (`Runs as`),
+  and is not the one such a row is put down to.
+- A use that SRUM counts is put down to the user SRUM names, a program that a task
+  or a service ran as that user included. One by Windows' own accounts, or where
+  SRUM names none, is `not determined`.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
 - What Windows may have done by itself, such as an antimalware scan, is

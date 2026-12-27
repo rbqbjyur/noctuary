@@ -770,7 +770,8 @@ wherever the account acted from, but never for a row timed only by a
 tool's column with no established meaning. A logon, and a
 logon session reconnected, disconnected, switched away from or back to,
 or ended, is the session's own account's, never that of the account
-that requested it; any other action is that of the account in a field
+that requested it; a use that SRUM counts is that of the account it
+names, where that is a user's; any other action is that of the account in a field
 the knowledge base gives the acting role on that record. A role held
 only under a condition counts where the records show the condition met.
 The account a failed logon tried is not its attribution. It names the

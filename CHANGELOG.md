@@ -24,7 +24,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   row for each program, account and period, at the end of the first of the hours
   SRUM counts it in, with the bytes it sent and received. A period ends where SRUM
   writes without it, or Windows starts, and is kept whole where any part of it is
-  in the date window. It is informational unless an indicator on the
+  in the date window. It is put down to the user SRUM names; one by Windows' own
+  accounts is `not determined`. It is informational unless an indicator on the
   program's path or a case indicator matches. Where a start, an exit or a Prefetch
   run shows the program running in the period, the use is on that row, not on one
   of its own. A program that only SRUM's application timeline names has a row by
@@ -155,8 +156,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `src\*.cs`, which the file list names; it was text in a file of functions. They
   are compiled together, so `run.log` has one `Helper` entry for them all and one
   for the console window's, where it had one a helper.
-- A run's records and rows are kept in typed objects of that source in place of
-  PowerShell hashtables. The outputs are the same.
+- A run over a large collection is faster: the server collection under Run times in
+  the README takes about 5 min 30 s, where 2.1.0 took 22 min 32 s. The workstation
+  collection there takes about as long as before. Most of the work from an event
+  record to its row is now done in that C# source, on typed objects in place of
+  PowerShell hashtables. This changes no output.
 - Crashes, hangs, MSI installs and updates, service time-outs and PowerShell
   engine starts and stops read in the knowledge base's words, and Details give its
   values first, noctuary's others after them. So:

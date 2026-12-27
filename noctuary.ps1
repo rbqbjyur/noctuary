@@ -638,7 +638,7 @@ $TableShapes = @{
     AttributionFields = @{
         Form   = 'rows'
         Fields = @{
-            Action = 'string'; RecordKind = 'string'; Field = 'string'; RequesterField = 'string'; DecidedBy = 'string'
+            Action = 'string'; RecordKind = 'string'; Field = 'string'; RequesterField = 'string'; SidBegins = 'string-list'; DecidedBy = 'string'
         }
     }
     NotDeterminedActions = @{
@@ -2381,16 +2381,22 @@ $TaskChangeVia = 'task creation or change'
 # Whose account an action is put down to where the owner's decision says it,
 # not an acting role: the account in Field, of the RecordKind record, for
 # Action and every narrower kind. RequesterField: the account that asked for
-# it, for Details; '' for none. DecidedBy: by whom, and when.
+# it, for Details; '' for none. SidBegins: the row holds only for an account
+# whose SID begins with one of these; none for any. DecidedBy: by whom, and
+# when.
 $AttributionFields = @(
-    @{ Action = 'logon'; RecordKind = 'Security 4624'; Field = 'TargetUserName'; RequesterField = 'SubjectUserName'; DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'logoff'; RecordKind = 'Security 4634'; Field = 'TargetUserName'; RequesterField = ''; DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'logoff'; RecordKind = 'Security 4647'; Field = 'TargetUserName'; RequesterField = ''; DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'remote desktop session reconnected'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'remote desktop session disconnected'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'console session switched back to'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'console session switched away from'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; DecidedBy = 'owner 2026-12-21' }
-    @{ Action = 'special privileges assigned to a System logon'; RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserName'; RequesterField = ''; DecidedBy = 'owner 2026-12-22' }
+    @{ Action = 'logon'; RecordKind = 'Security 4624'; Field = 'TargetUserName'; RequesterField = 'SubjectUserName'; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'logoff'; RecordKind = 'Security 4634'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'logoff'; RecordKind = 'Security 4647'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'remote desktop session reconnected'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'remote desktop session disconnected'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'console session switched back to'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'console session switched away from'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    @{ Action = 'special privileges assigned to a System logon'; RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-22' }
+    # A use is put down to the account SRUM says the program ran as, where that
+    # is a user's; any other names nobody ($NotDeterminedActions).
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
 )
 # Kinds of action, with every narrower one, that are never put down to who was
 # active then (ADR 0011). A service's start and a driver's load are put down to
@@ -2444,6 +2450,7 @@ $NotDeterminedActions = @(
     @{ Action = 'service start type changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'software installation finished'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'software update installed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'program used in a period'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
 )
 
 # Stage 2: 2-active-windows/windows

@@ -317,8 +317,10 @@ repeat on most rows and give the analyst nothing to act on.
     caveat that its folder is not recorded. SRUM writes that table less often, so
     its periods are ended by the writings of application resource use too.
   - A sign that a started program's path alone can meet is tested on a use as
-    on a value of BAM's. An account SRUM gives is the one the program ran as,
-    and never the one the row is put down to.
+    on a value of BAM's. An account SRUM gives is the one the program ran as. A
+    use that is a row of its own is put down to it where it is a user's, and else
+    to nobody (ADR 0011; amended 2026-12-27: it was never the one a row is put
+    down to). A run's row that the use is on is never put down to it.
 - **What is held of a program's file** (added 2026-12-24). Amcache, the
   ShimCache and MUICache hold a file's hash, original name, modified time,
   friendly name and company by its path. They show that a file was at that

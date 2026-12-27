@@ -22,8 +22,8 @@ namespace HELPER_NAMESPACE {
 
     public sealed class RowAttribution {
         // A row of $AttributionFields: the field that holds the account the owner's
-        // decision names.
-        private sealed class Decision { public string RecordKind; public string Field; public string RequesterField; }
+        // decision names, where its SID begins with one of SidBegins, any where none.
+        private sealed class Decision { public string RecordKind; public string Field; public string RequesterField; public string[] SidBegins; }
 
         // What the tables say of one kind of action and of its broader ones.
         private sealed class ActionFacts {
@@ -64,7 +64,7 @@ namespace HELPER_NAMESPACE {
             decisions = DetailTables.ReadGroups(tables["AttributionFields"], delegate(IDictionary row) {
                 return new Decision {
                     RecordKind = PowerShellValue.ReadText(row["RecordKind"]), Field = PowerShellValue.ReadText(row["Field"]),
-                    RequesterField = PowerShellValue.ReadText(row["RequesterField"])
+                    RequesterField = PowerShellValue.ReadText(row["RequesterField"]), SidBegins = PowerShellValue.ReadTexts(row["SidBegins"])
                 };
             });
             foreach (List<Decision> ofAction in decisions.Values) {
@@ -214,12 +214,17 @@ namespace HELPER_NAMESPACE {
                     foreach (object item in row.Records) {
                         KeptRecord record = RowTimes.ReadRecord(item);
                         NamedAccount account = Array.IndexOf(record.Kinds, decision.RecordKind) < 0 ? null : recordAccounts.InField(record, decision.Field);
-                        if (account != null) { accounts.Add(account); }
+                        if (account != null && HasSidOf(decision, account)) { accounts.Add(account); }
                     }
                 }
                 if (accounts.Count > 0) { break; }
             }
             return accounts;
+        }
+
+        private static bool HasSidOf(Decision decision, NamedAccount account) {
+            return decision.SidBegins.Length == 0 ||
+                Array.Exists(decision.SidBegins, delegate(string beginning) { return account.Sid.StartsWith(beginning, StringComparison.OrdinalIgnoreCase); });
         }
 
         // Null where none is named.
