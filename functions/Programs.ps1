@@ -33,6 +33,16 @@ function Get-ProgramIdentity {
     return @{ Key = $split['Path'].ToUpperInvariant(); Volume = $split['Form'] + '|' + $split['Volume'].ToUpperInvariant() }
 }
 
+function Get-ProgramFileName {
+    # The file's name in such a text: what follows its last backslash; of a
+    # ShimCache entry SIGN.MEDIA=<number> <file>, which can have none, what
+    # follows the number (the knowledge base at f188770b). Pure.
+    param([string]$Text)
+    $start = $Text.LastIndexOf('\') + 1
+    if ($start -eq 0 -and $Text.StartsWith('SIGN.MEDIA=', [StringComparison]::OrdinalIgnoreCase)) { $start = $Text.IndexOf(' ') + 1 }
+    return $Text.Substring($start)
+}
+
 function New-ProgramEntry {
     # One thing a source names: @{ Source; Text; Identity; Installation;
     # Record; Time; TimeLabel; Fields; Hash; WholeHash; Size; Original; Modified;
@@ -368,7 +378,7 @@ function Invoke-UnnamedProgram {
         if ($entry['Why'] -cne '') { continue }
         $installation = $entry['Installation']
         if (Test-ProgramNamed -Identity $entry['Identity'] -Named $named[$installation]) { $entry['Why'] = 'named'; continue }
-        $entry['NamedAlone'] = $namesAlone.Contains($entry['Text'].Substring($entry['Text'].LastIndexOf('\') + 1))
+        $entry['NamedAlone'] = $namesAlone.Contains((Get-ProgramFileName -Text $entry['Text']))
         $key = $installation + '|' + $entry['Identity']['Volume'] + '|' + $entry['Identity']['Key']
         if (-not $groups.Contains($key)) { $groups[$key] = [System.Collections.Generic.List[object]]::new() }
         $groups[$key].Add($entry)
@@ -420,7 +430,7 @@ function Invoke-ProgramIndicator {
     $caseTester = $CompiledHelperTypes['CaseIndicators']::new($set, (Group-TableRow -Rows $FieldRoles -Field 'RecordKind'), $PatternTimeLimit)
     $met = {
         param($Tested)
-        $caseTester.ValuesMetBy([string[]]@(foreach ($one in $Tested) { $one['Text']; $one['Hash']; $one['Original'] }))
+        $caseTester.ValuesMetBy([string[]]@(foreach ($one in $Tested) { $one['Text']; (Get-ProgramFileName -Text $one['Text']); $one['Hash']; $one['Original'] }))
     }
     # The values no row has.
     $noRow = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
