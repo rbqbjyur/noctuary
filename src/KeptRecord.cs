@@ -29,6 +29,7 @@ namespace HELPER_NAMESPACE {
         // [string]::Equals: -ceq, -cne, -ccontains and -cin follow the culture,
         // which passes over a NUL, a soft hyphen and others.
         // Of a Prefetch run: Get-PrefetchRun. Of a BAM value: Get-BamValue. Of a launch: Add-LaunchRecord.
+        // Of a user's Run box key, two of its fields a string[] in the key's own order: Add-RunBoxRecord.
         public Dictionary<string, object> Fields;
         public DateTime? Time;      // of kind Utc: the record's own time, of an event TimeCreated, when it was written; or null
         public string TimeText;     // the same as the tool wrote it, "" where it wrote none

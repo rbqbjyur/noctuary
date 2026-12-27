@@ -407,7 +407,8 @@ function Get-HiveValueKey {
     # What makes a value the same in both readings of its hive: its key
     # path, name, type, data and whether it was deleted, each text with its
     # length before it, so that no two values share one. The key's last
-    # write time is not part of it: another value's change moves it.
+    # write time is not part of it: another value's change moves it. Only of
+    # $KeyTimedFact is it, whose values have no other time.
     # -KeyColumns: what makes a row of a parser's CSV the same instead, those
     # columns alone. Pure.
     param([hashtable]$Values, [string[]]$KeyColumns = @())
@@ -415,6 +416,7 @@ function Get-HiveValueKey {
     if ($names.Count -eq 0) { $names = @('KeyPath', 'ValueName', 'ValueType', 'ValueData') }
     $parts = @(foreach ($name in $names) { '{0}:{1}' -f ([string]$Values[$name]).Length, $Values[$name] })
     if ($KeyColumns.Count -eq 0) { $parts += [string]$Values['Deleted'] }
+    if ($Values['Category'] -ceq $KeyTimedFact) { $parts += [string]$Values['LastWriteTimestamp'] }
     return $parts -join ' '
 }
 
