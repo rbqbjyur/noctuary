@@ -980,10 +980,10 @@ $DisplayRows = @(
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
             'setting the uses beside the runs' = 'records'
             'making the rows' = 'rows'; 'taking in records' = 'rows'; 'finding the programs no row names' = ''; 'applying the date window' = 'rows' } }
-    @{ Name = 'Attribution'; Tool = $null; Tells = $false; Steps = @{
+    @{ Name = 'Attribution'; Tool = $null; Tells = $true; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
             'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
-            'finding the active windows' = ''; 'folding the refused logons' = 'rows'; 'accounting for the records' = 'records' } }
+            'counting the days with a logon' = ''; 'finding the active windows' = ''; 'folding the refused logons' = 'rows'; 'accounting for the records' = 'records' } }
     @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
             'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
@@ -2364,6 +2364,19 @@ $DisplayHostLabels = [ordered]@{
     'Host Entra ID' = 'Entra ID'; 'Host addresses' = 'Addresses'
 }
 
+# How many days, up to that of the last event record read, the days with a logon are
+# counted over, and how many accounts the display and the overview show of them.
+$LogonDaysCounted = 30
+$LogonAccountsShown = 3
+# What an account's own logon at the host has in its Security 4624 (inferred):
+# this LogonProcessName, whole, its closing space included, and a TargetUserSid
+# that begins as one of these, the second a Microsoft Entra account's.
+$OwnLogonProcess = 'User32 '
+$OwnLogonSidBeginnings = @('S-1-5-21-', 'S-1-12-1-')
+# The account that Windows' setup makes for the first start: the end of its SID
+# and its name. Its logons are set-up, no use of the host.
+$SetupAccount = @{ SidEnd = '-1000'; Name = 'defaultuser0' }
+
 # Stage 2: 2-row-values/reading
 # The releases a run can read: those the knowledge base was asked for the
 # zones of times on, one by one, at 1c513dcc. A host's release, where
@@ -2564,6 +2577,7 @@ $LaterKnowledge = @(
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
     @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
+    @{ Commit = '8a2d0acc'; Of = 'which logons show that an account was used at the host itself' } # Get-OwnLogonSid
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -4762,6 +4776,10 @@ function New-RunState {
         # Stage 2: 2-logon-sessions/accounts
         NameOfSid     = $null       # each account's name by its SID and a time (Get-NameOfSid), once made
 
+        # Change d-panes
+        LogonDaysMade = $false      # whether the step that counts them has run
+        LogonDays     = $null       # the days with a logon by account (Get-LogonDay); $null too where no Security record has a time
+
         # Stage 2: 2-active-windows/windows
         RunningPeriods = @()        # the host's running periods (New-HostSpan)
         ActiveWindows = @()         # the active windows (New-HostSpan), in their names' order
@@ -6670,6 +6688,9 @@ try {
 
     # Stage 2: 2-logon-sessions/accounts
     Invoke-RunStep 'attributing to the accounts the records name' { Invoke-RowAccount -Run $Run }
+
+    # Change d-panes, once the accounts have their names
+    Invoke-RunStep 'counting the days with a logon' { Invoke-LogonDay -Run $Run }
 
     # Stage 2: 2-active-windows/windows
     Invoke-RunStep 'finding the active windows' { Invoke-ActiveWindow -Run $Run }

@@ -167,7 +167,8 @@ Ctrl+C stops the run.
 The host's name, release, role, time zone, domain and addresses come once the
 registry hives are read. From 120 columns on they stand left of the work, in a
 narrower window above it, where a low one has room for the name alone. What each
-rests on is in `run.log`.
+rests on is in `run.log`. Under them, once the rows are attributed, come the three
+accounts with most days with a logon in the last 30 days, whatever the date window.
 
 Its last frame has the result, with the counts where there is room for them, and
 stays until you press `q` or Ctrl+C, also from an open shell. The terminal is then as it was before the run, and
@@ -252,7 +253,7 @@ A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
 | `<host>_accounts.csv` | When each account was active, and when the host was running |
 | `<host>_accounts-noise.csv` | The active windows set aside as noise |
 | `<host>_programs.csv` | Programs that no row names, from Amcache, the ShimCache, MUICache and `RecentFileCache.bcf` |
-| `<host>_overview.csv` | Warnings, counts, matched rules and their authors, other hosts seen, host facts, what was searched, knowledge gaps |
+| `<host>_overview.csv` | Warnings, counts, matched rules and their authors, other hosts seen, host facts, the accounts that used the host, what was searched, knowledge gaps |
 | `<host>_noctuary.ods`, `<host>_noise.ods` | With `-Ods`: the same outputs as two workbooks, the noise files in the second |
 | `values\` | Each value of Details over 1,000 characters, such as a script block, whole in a text file of its own; the row names the file |
 | `run.log` | What ran, on what, and the outcome for each file |

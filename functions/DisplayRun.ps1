@@ -238,13 +238,12 @@ function Get-DisplayHost {
     # The examined host, as @{ Fields; Instead }: its facts in short, @{ Label;
     # Value } each, the name first, a further address under the one before with
     # no label; or none, and what is said instead: after which row they come,
-    # or that they were not read or not determined, once for all of them. Pure.
+    # or that they were not read or not determined, once for all of them.
+    # LogonDays: Get-DisplayLogonDay's. Pure.
     param([hashtable]$Run)
+    $logonDays = Get-DisplayLogonDay -Run $Run
     if ($null -eq $Run['HostFacts']) {
-        $row = @($Run.Progress.Rows | Where-Object { $_['Steps'].ContainsKey('stating the host facts') })[0]
-        $instead = 'after the {0}{1}' -f $row['Name'].Substring(0, 1).ToLowerInvariant(), $row['Name'].Substring(1)
-        if ($row['Status'] -cin 'STOPPED', 'NOT RUN') { $instead = 'not read' }
-        return @{ Fields = @(); Instead = $instead }
+        return @{ Fields = @(); Instead = (Get-AfterRowText -Run $Run -Step 'stating the host facts' -NotDone 'not read'); LogonDays = $logonDays }
     }
     $facts = $Run['HostFacts']['Facts']
     $determined = $false
@@ -256,8 +255,17 @@ function Get-DisplayHost {
         @{ Label = $DisplayHostLabels[$label]; Value = $lines[0] }
         for ($i = 1; $i -lt $lines.Count; $i++) { @{ Label = ''; Value = $lines[$i] } }
     })
-    if (-not $determined) { return @{ Fields = @(); Instead = $HostFactNotDetermined } }
-    return @{ Fields = $fields; Instead = '' }
+    if (-not $determined) { return @{ Fields = @(); Instead = $HostFactNotDetermined; LogonDays = $logonDays } }
+    return @{ Fields = $fields; Instead = ''; LogonDays = $logonDays }
+}
+
+function Get-AfterRowText {
+    # What stands in place of what -Step gives before it has run: after which
+    # row it comes, or -NotDone where the run ended before it. Pure.
+    param([hashtable]$Run, [string]$Step, [string]$NotDone)
+    $row = @($Run.Progress.Rows | Where-Object { $_['Steps'].ContainsKey($Step) })[0]
+    if ($row['Status'] -cin 'STOPPED', 'NOT RUN') { return $NotDone }
+    return 'after the {0}{1}' -f $row['Name'].Substring(0, 1).ToLowerInvariant(), $row['Name'].Substring(1)
 }
 
 function Get-DisplayContent {

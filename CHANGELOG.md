@@ -17,6 +17,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   window of 80 x 24, and takes the width there is: from 120 columns on, the host
   stands left of the work. In a smaller window the run goes on, but a question waits
   until it is large enough. `NO_COLOR` turns its colours off.
+- Who uses the examined host: the days with a logon by account, over the 30 UTC days
+  up to the last event record read, whatever the date window. An unlock and a
+  reconnect count as a logon; `runas`, an elevation prompt, network logons and Windows'
+  own accounts do not. The account of Windows' setup is not counted either; the
+  overview names it. The display has the three accounts with most days, the
+  overview (Accounts) those and how many more there are, `-JsonLines` every one.
+  Where the Security log begins later than the 30 days, both say from when. Such a
+  day does not show that a person sat there: Windows can log an account on by itself.
 - `-LineMode` shows a run as lines that scroll, as 2.1.0 did. A run is shown so
   without it where its input or output is redirected, where nobody can see its
   window, and where the console takes no VT sequences. `run.log` says which it was,
@@ -99,11 +107,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. Seven things rest on later ones still, named beside it: which
+  `run.log` names. Eight things rest on later ones still, named beside it: which
   values make event records read from two files one record, what a use that SRUM
   counts shows, on which releases its times are known to be UTC, which of those
   uses are ordinary, which network use belongs to an app's, what the Run box's key
-  shows, and what Amcache, the ShimCache and MUICache show of when a file was there.
+  shows, what Amcache, the ShimCache and MUICache show of when a file was there,
+  and which logons show that an account was used at the host itself.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of

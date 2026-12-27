@@ -282,6 +282,12 @@ cannot be filled says so. The rule itself is unchanged.
     stated as soon as the registry hives are read. The display gives them in
     short, `not determined` without the reason; what each rests on is in the
     run log and the overview.
+  - Under those facts the display has who uses the host: the three accounts with
+    most days with a logon in the last 30 days of the input. It is the one thing
+    it shows of what the records say, a count and never a row, since it tells the
+    analyst which accounts the host is used with. No account is called the
+    owner, and a Security log that begins later than those days is named beside
+    the counts.
   - Ctrl+C while the run works stops it: STOPPED, exit code 3. On the last
     frame it only leaves, and the exit code stays the run's own.
   - No parameter ends the wait: line mode ends without one from a shell and
