@@ -257,12 +257,29 @@ repeat on most rows and give the analyst nothing to act on.
   in that time and gives no start (the knowledge base, inferred). It is an
   action of its own, a program used in a period:
   - The rows of one program, as SRUM names it, and one account are one period
-    while no two that follow each other are more than two hours apart. The
-    limit is our own: SRUM can miss a writing, and one hour would end a period
-    at every one missed. A row for each writing would give a program that is
-    always on a row an hour. The row stands at the first writing's time, the
-    one time by which the program is known to have been used, and Details give
-    the writing before it, the last one and how many there were.
+    while no writing between them lacks the program and Windows did not start
+    (amended 2026-12-27: a gap of over two hours ended it). SRUM hardly misses
+    a writing: on eight hosts csrss.exe is in all 3,271 between its first and
+    its last. So a writing without a program says that SRUM counted nothing for
+    it since the one before, which breaks the use without showing that the
+    program had ended. A time in which SRUM wrote nothing at all breaks none,
+    however long. No number of minutes would do: the longer a gap, the seldomer
+    it lies in one run, with no step at any length. A row for each writing would
+    give a program that is always on a row an hour.
+  - The row stands at the first writing's time, the one time by which the
+    program is known to have been used. Details give what the use is later than
+    (the writing before, or a later start of Windows), the last writing and how
+    many there were. It says used, never running throughout: a program closed
+    and opened again within the hour is in both writings. A sign-out ends no
+    period either: SRUM names the account, which can have several sessions. Nor
+    does a start of Windows from before the System log's first record, which is
+    not known. After an upgrade in place the database can go back to before it,
+    so the starts in Windows.old's System log count too. On a release whose
+    times are not known to be UTC no start is set against SRUM's, and none ends
+    a period.
+  - With a date window, the periods are made of every row of SRUM's, and a use is
+    kept, whole and at its own time, where any part of its period is in the window
+    (amended 2026-12-27: rows outside it were left out first, which cut a use).
   - The host of services is counted with the group of services it held, so each
     group is a use of its own. What SRUM names that is no program (System,
     Registry, a virtual machine's memory) makes no row.
@@ -275,13 +292,15 @@ repeat on most rows and give the analyst nothing to act on.
     less than a use hidden on another account's row. A BAM value tied to no
     start or exit does not settle it. What the use counts is of every run in
     the period, and its label says so.
-  - Network use adds its bytes to the use of the same program and account
-    that has a row within a minute of it. By itself it is no action. That
-    of an app's package is tied to no use: the tie is held of programs
-    named by their path.
+  - Network use adds its bytes to the use of the same program or app and account
+    that has a row in its minute, else in the one before or after (amended
+    2026-12-27: an app package's was tied to none). A path is compared with
+    letter case ignored, a package's name letter for letter. By itself it is no
+    action. A host of services has none: network use names the service itself.
   - The application timeline names a program by its file name. A program that
     no other record of the run and no use names is a use by that name, with a
-    caveat that its folder is not recorded.
+    caveat that its folder is not recorded. SRUM writes that table less often, so
+    its periods are ended by the writings of application resource use too.
   - A sign that a started program's path alone can meet is tested on a use as
     on a value of BAM's. An account SRUM gives is the one the program ran as,
     and never the one the row is put down to.

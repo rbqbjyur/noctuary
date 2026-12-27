@@ -46,6 +46,8 @@ namespace HELPER_NAMESPACE {
         public bool Unasked;        // a launch that nobody need have asked for (Test-UnaskedLaunch): whose it was is not determined
         public string Placement;    // "" with no date window, else Inside, KeptOnMargin, Outside or NoTime,
                                     // by the time of a row made from it alone (Get-RecordPlacement)
+        public DateTime? PeriodStart, PeriodEnd; // of a use in a period (New-UseRecord), its whole period; null for any other record
+        public bool PeriodKnownUtc; // whether both are held in UTC
         public object[] HeldAt;     // of an event record that several files hold, every place, its own first; else null (ToolRecord's)
         public object[] AlikeIn;    // the other files that hold an event record like it but not the same; else null (ToolRecord's)
         // By 2-joins/engine:

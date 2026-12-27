@@ -417,9 +417,11 @@ the first tactic in the cell.
   the one that ran.
 - **A use from SRUM** shows that a program or an app was used in a period, not when
   it started or how many times. SRUM writes about once an hour and as Windows shuts
-  down; its rows of one program and account with no gap of more than two hours
-  between them are one row, at the first of those times. The row says since when
-  the use can have been, when SRUM last wrote it, and in how many of its writings. Where another
+  down. A use is one row, at the first of those times, until SRUM writes without the
+  program or Windows starts; a start from before the System log's first record is not
+  known. The program can have been closed and opened again in between. The row says
+  since when the use can have been, when SRUM last wrote it, and in how many of its
+  writings. With a date window, a use of which any part is in it is kept whole. Where another
   record shows that program running in the period, by its path and, where it gives
   one, its account, the use is on that run's row instead. A program that SRUM's
   application timeline alone names is known by its file name, with no folder.

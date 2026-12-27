@@ -265,6 +265,16 @@ function Select-SystemLogRecord {
     return ,$selected
 }
 
+function Get-WindowsStartTrace {
+    # The kinds of record that show a start of Windows, a fast one too, each with
+    # its RecordKind and TimeField. -Traces: the held rows of $ActionTraces. Pure.
+    param($Traces)
+    @{ RecordKind = 'Kernel-General 12'; TimeField = 'StartTime' }
+    foreach ($trace in $Traces) {
+        if ($trace['Action'] -ceq 'host started from fast startup' -and $trace['Part'] -ceq 'foundational') { $trace }
+    }
+}
+
 function New-HostClock {
     # The host's clock (New-EmptyHostClock's form) from its records: its
     # steps, the places its boots begin at, and those of the actions that cut
@@ -385,10 +395,7 @@ function New-HostClock {
     # A logon ID names one logon session within one boot (research); across a
     # fast startup, which writes no Kernel-General 12, that is not held. So
     # each start begins a span, at every place it can have been at.
-    $starts = @(@{ RecordKind = 'Kernel-General 12'; TimeField = 'StartTime' })
-    $starts += @(foreach ($trace in $Traces) {
-        if ($trace['Action'] -ceq 'host started from fast startup' -and $trace['Part'] -ceq 'foundational') { $trace }
-    })
+    $starts = @(Get-WindowsStartTrace -Traces $Traces)
     $spanStarts = [System.Collections.Generic.SortedSet[long]]::new()
     foreach ($start in $starts) {
         if (-not $RecordsByKind.ContainsKey($start['RecordKind'])) { continue }
