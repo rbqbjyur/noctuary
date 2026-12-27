@@ -292,23 +292,45 @@ repeat on most rows and give the analyst nothing to act on.
   itself for one, the credentials check before a logon or a refused one,
   the explicit credentials behind a logon of the window manager or the
   font driver host, an installer's closing record, a new or deleted
-  account's place in the group None. The knowledge base ties each to its
-  act, by the account, address or identifier they share and within some
-  seconds. A row whose every record that shows its action is such a part of
-  one other row's act has no row of its own: its records stand on that
-  row, all of them, marked as taken in. It goes to the nearest such row,
-  and on to that one's where it goes in turn. Where the order or the
-  nearest cannot be told, or a record belongs to another act or to none,
-  the row stays whole. So does a network logon where the input does not
-  show the host's boot, since the knowledge base ties it to its Remote
-  Desktop logon within one boot alone.
-  The row that takes them in keeps its own time, account, attribution,
-  techniques and phrase. It gains what the ties bring, marked as through
-  them (the client's name and the network logon's ID and authentication
-  package; a product's version, language and manufacturer), a Source reference
-  for each kind of record, and those indicators that are a sign of a
-  record (ADR 0008). A noise rule reads its own records alone, and what
-  it took in is dropped or kept with it.
+  account's place in the group None, the providers, console and listener
+  of a PowerShell engine as it starts. The knowledge base ties each to
+  its act, by the account, address or identifier they share, and within
+  some seconds unless the identifier is that act's alone, as a
+  PowerShell engine's is. A row whose every record that shows its action
+  is such a part of one other row's act has no row of its own: its
+  records stand on that row, all of them, marked as taken in. It goes to
+  the nearest such row, and on to that one's where it goes in turn.
+  Where the order or the nearest cannot be told, or a record belongs to
+  another act or to none, the row stays whole. So do a network logon and
+  a PowerShell console or listener where the host's boot is not known,
+  since the knowledge base ties them to their act within one boot alone:
+  where the input does not show it, and below `Windows.old`, since
+  noctuary tells the boots of the current System log only.
+  One such rule is no tie of the knowledge base's. A console and a
+  listener are tied to their engine by process ID, which of the releases
+  read only those of Windows 11 write into the engine's record. For the
+  others the knowledge base says in words what is most likely: the one
+  engine of a console host that started between the two records of one
+  console is that console's, and a listener's record of the same process
+  between them is too. noctuary ties them so, within one boot, and ties
+  nothing where there are two such engines or none, or where one lies
+  between the records of two consoles. The alternatives were to leave
+  those rows apart, the engine's `not determined` beside the console's
+  account, or to put a caveat on each such row; the overview says once
+  that these are tied by their times alone.
+  The row that takes them in keeps its own time, techniques and phrase,
+  and the account its own records name. Where they name none, and the
+  record taken in names who acted, the row is put down to that account:
+  the start of a PowerShell engine holds none, and its console's and its
+  listener's records do. The alternative was to leave such a row `not
+  determined`, with the account in its Details. It gains what the ties
+  bring, marked as through them (the client's name and the network
+  logon's ID and authentication package; a product's version, language
+  and manufacturer; the SID in a PowerShell record's header, and the
+  process ID where the engine's own record holds none), a Source
+  reference for each kind of record, and those indicators that are a
+  sign of a record (ADR 0008). A noise rule reads its own records alone,
+  and what it took in is dropped or kept with it.
   Rows are folded once they are made. Joining these records as the act's
   own was the alternative: every step that reads a row's records would
   have had to tell them apart, and one that did not would have moved the
@@ -319,6 +341,10 @@ repeat on most rows and give the analyst nothing to act on.
   once. Where a network logon from a public address keeps its row, the
   overview says to look for the Remote Desktop logon after it. The logoff
   of a network logon taken in keeps its row, as nothing held ties it.
+  The row does not show when a record it took in was written. For a
+  provider that a PowerShell engine loaded long after its start, tied by
+  the engine's ID with no bound of time, that can be hours, which the
+  overview says too.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from

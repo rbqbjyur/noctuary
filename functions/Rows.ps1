@@ -347,7 +347,7 @@ function Test-TableReference {
         @('CrossReferences', 'Identifier', 'identifier', $true), @('CrossReferences', 'NotAcross', 'kind of action', $true),
         @('TakenInRules', 'Action', 'kind of action', $false), @('TakenInRules', 'RightAction', 'kind of action', $false),
         @('TakenInRules', 'LeftKind', 'record kind', $false), @('TakenInRules', 'RightKind', 'record kind', $false),
-        @('TakenInRules', 'FirstOf', 'record kind', $false), @('TakenInRules', 'Identifier', 'identifier', $true), @('TakenInRules', 'Releases', 'release', $false),
+        @('TakenInRules', 'FirstOf', 'record kind', $false), @('TakenInRules', 'Between', 'record kind', $false), @('TakenInRules', 'Identifier', 'identifier', $true), @('TakenInRules', 'Releases', 'release', $false),
         @('TimeFields', 'Releases', 'release', $false),
         @('FieldRoles', 'RecordKind', 'record kind', $false), @('SpecialValues', 'RecordKind', 'record kind', $false),
         @('AttributionFields', 'Action', 'kind of action', $false), @('AttributionFields', 'RecordKind', 'record kind', $false),
@@ -459,6 +459,9 @@ function Test-TableReference {
             if ($tableName -ceq 'TakenInRules') {
                 if (@('equal', 'none', 'number', 'account name', 'hex, any case', 'leading GUID') -cnotcontains $row['Compare']) {
                     $problems.Add(('{0} field Compare: ''{1}'' is no way to compare' -f $where, $row['Compare']))
+                }
+                if ($row['Between'].Count -ne 0 -and ($row['Between'].Count -ne 2 -or $row['Basis'] -cne 'time')) {
+                    $problems.Add(('{0} field Between: two kinds of record, of a rule by time, or none' -f $where))
                 }
                 if (($row['First'] -ceq '') -ne ($row['FirstOf'].Count -eq 0)) { $problems.Add(('{0}: First and FirstOf go together' -f $where)) }
                 if (($row['ProgramField'] -ceq '') -ne ($row['WindowsPrograms'].Count -eq 0)) { $problems.Add(('{0}: WindowsPrograms and ProgramField go together' -f $where)) }
