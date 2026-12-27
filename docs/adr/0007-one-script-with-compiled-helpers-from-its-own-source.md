@@ -243,7 +243,19 @@ collection, five runs of each, 328 s of processor time with hashtables and
   stands in C# alone, and the steps in PowerShell ask it. Which records make
   a row, and the row's time, stand in C# alone too; a record's time, the
   first place of a time on the host's clock and the adding of a caveat stand
-  in both languages, and a test compares the two (added 2026-12-27).
+  in both languages, and a test compares the two (added 2026-12-27). Joining
+  the records, finding the logon sessions, folding the refused logons into
+  runs and testing the indicators are an eleventh to a fourteenth: over the
+  same collection, measured in PowerShell 7 alone, one run of each, 26 s
+  before and 2 s after, 8 s and 3 s, 7 s and 1 s, and 13 s and 2 s. Which
+  records a rule ties, and which are one action, stand in C# alone, and the
+  steps in PowerShell ask it; the parts of an event and the logs' first
+  times stay in PowerShell. A logon session's key stands in both languages,
+  and a test compares the two. What a row's records match, leave untested
+  and say of it, programs' names and the case indicators stand in C#; the
+  signs of a path or a command line alone, the known normal cases and the
+  ordinary forms stand in PowerShell, asked only of the rows the C# gives
+  back (added 2026-12-27).
 - A run whose helpers can't be compiled, or whose PowerShell language
   mode is not FullLanguage, stops with the cause named.
 - Each run records the script's own SHA-256 beside its version, and the

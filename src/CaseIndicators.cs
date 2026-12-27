@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: 0BSD
+// Copyright (C) 2026 by outis
+//
+// The case indicators (ADR 0008) a row meets. A value is met where it equals,
+// in any case, a value of one of the row's records, of one taken in from a row
+// that folded into it, or one a cross-reference brings; the part of such a value
+// after its last \ or /; the address of one of a field that holds an address and
+// a port; or an account a definitive attribution gives the row, or its last part.
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.Collections;
+    using System.Collections.Generic;
+    using System.Text.RegularExpressions;
+    using System.Threading;
+
+    public sealed class CaseIndicators {
+        private const int RowsBetweenChecks = 1000; // for a stop
+        private static readonly char[] separators = new char[] { '\\', '/' };
+
+        private readonly string[] values; // each once, in the file's order
+        private readonly Dictionary<string, int> placeOf; // a value in any case to its place in values
+        private readonly object[] matches; // in that order, the one RowMatch each value gives a row
+        private readonly IDictionary rowsOf;
+        private readonly IDictionary attemptsOf;
+        private readonly Dictionary<string, List<string>> addressAndPortFields; // by kind of record
+        private readonly Regex addressAndPort; // as HostNaming.cs reads it
+
+        // set: New-CaseIndicatorSet's, whose Rows and Attempts are counted here.
+        // fieldRoles: $FieldRoles by RecordKind (Group-TableRow). patternTimeLimit:
+        // in milliseconds.
+        public CaseIndicators(IDictionary set, IDictionary fieldRoles, int patternTimeLimit) {
+            values = PowerShellValue.ReadTexts(set["List"]);
+            placeOf = (Dictionary<string, int>)PowerShellValue.Unwrap(set["Places"]);
+            matches = PowerShellValue.ReadList(set["Matches"]);
+            rowsOf = PowerShellValue.ReadTable(set["Rows"]);
+            attemptsOf = PowerShellValue.ReadTable(set["Attempts"]);
+            addressAndPortFields = DetailTables.ReadGroups(fieldRoles, delegate(IDictionary role) {
+                return PowerShellValue.ReadText(role["Form"]) == "address and port" ? PowerShellValue.ReadText(role["Field"]) : null;
+            });
+            addressAndPort = new Regex(@"^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(patternTimeLimit));
+        }
+
+        // Puts on each row, after its matches, those of the case indicators it
+        // meets, in the file's order, and counts the rows and the attempts they
+        // stand for. meetings: as RowIndicators.Of's.
+        public void GiveToAll(IList rows, List<object> meetings, CancellationToken stop) {
+            int[] rowCounts = new int[values.Length];
+            int[] attemptCounts = new int[values.Length];
+            for (int i = 0; i < rows.Count; i++) {
+                if (i % RowsBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
+                foreach (KeyValuePair<int, int> met in GiveTo(IndicatorTester.ReadRow(rows[i]), meetings)) {
+                    rowCounts[met.Key]++;
+                    attemptCounts[met.Key] += met.Value;
+                }
+            }
+            for (int i = 0; i < values.Length; i++) {
+                rowsOf[values[i]] = rowCounts[i];
+                attemptsOf[values[i]] = attemptCounts[i];
+            }
+        }
+
+        // The same for one row, not counted: the place of each value it meets, and
+        // how many attempts meet it, 1 on a row that is not of several.
+        public List<KeyValuePair<int, int>> GiveTo(Row row, List<object> meetings) {
+            List<KeyValuePair<int, int>> met = new List<KeyValuePair<int, int>>();
+            List<int> attemptOf; // the attempt each source is of, -1 for all of them
+            foreach (KeyValuePair<int, SortedSet<int>> value in SourcesMeeting(TextsOf(row, out attemptOf))) {
+                int number = 1;
+                if (row.Attempts != null) {
+                    int[] attempts = AttemptsOf(value.Value, attemptOf, row.Records.Length);
+                    meetings.Add(new MeetingAttempts { Attempts = row.Attempts, Match = "case indicator: " + values[value.Key], Places = attempts });
+                    number = attempts.Length;
+                }
+                met.Add(new KeyValuePair<int, int>(value.Key, number));
+            }
+            if (met.Count == 0) { return met; }
+            object[] together = new object[row.Matches.Length + met.Count];
+            Array.Copy(row.Matches, together, row.Matches.Length);
+            for (int i = 0; i < met.Count; i++) { together[row.Matches.Length + i] = matches[met[i].Key]; }
+            row.Matches = together;
+            return met;
+        }
+
+        // Every value the row is tested by, a list a source: its records, those of
+        // its cross-references, then its accounts.
+        private List<List<string>> TextsOf(Row row, out List<int> attemptOf) {
+            List<List<string>> sources = new List<List<string>>();
+            attemptOf = new List<int>();
+            for (int i = 0; i < row.Records.Length; i++) {
+                sources.Add(TextsOf(RowTimes.ReadRecord(row.Records[i]), null));
+                attemptOf.Add(i);
+            }
+            foreach (object item in row.CrossReferences) {
+                IDictionary reference = PowerShellValue.ReadTable(item);
+                bool isTakenIn = PowerShellValue.ReadFlag(reference["TakenIn"]);
+                sources.Add(TextsOf(RowTimes.ReadRecord(reference["Record"]), isTakenIn ? null : PowerShellValue.ReadTexts(reference["Brings"])));
+                attemptOf.Add(isTakenIn && row.Attempts != null ? (int)PowerShellValue.ReadNumber(reference["Attempt"]) : -1);
+            }
+            if (row.AttributionBasis == "definitive") {
+                sources.Add(new List<string>(row.Accounts));
+                attemptOf.Add(-1);
+            }
+            return sources;
+        }
+
+        // brings: the fields a cross-reference takes from the record, null for all.
+        private List<string> TextsOf(KeptRecord record, string[] brings) {
+            List<string> texts = new List<string>();
+            foreach (KeyValuePair<string, object> field in record.Fields) {
+                // The host that wrote the record is no value of the action's.
+                if (brings == null ? field.Key != "Header/Computer" : Array.IndexOf(brings, field.Key) >= 0) { texts.AddRange(PowerShellValue.ReadTexts(field.Value)); }
+            }
+            foreach (string kind in record.Kinds) {
+                List<string> fields;
+                if (!addressAndPortFields.TryGetValue(kind, out fields)) { continue; }
+                foreach (string field in fields) {
+                    object held;
+                    if ((brings != null && Array.IndexOf(brings, field) < 0) || !record.Fields.TryGetValue(field, out held)) { continue; }
+                    foreach (string value in PowerShellValue.ReadTexts(held)) {
+                        Match address = addressAndPort.Match(value);
+                        if (address.Success) { texts.Add(address.Groups[1].Value); }
+                    }
+                }
+            }
+            return texts;
+        }
+
+        // A value's place to the sources that meet it.
+        private SortedDictionary<int, SortedSet<int>> SourcesMeeting(List<List<string>> sources) {
+            SortedDictionary<int, SortedSet<int>> meeting = new SortedDictionary<int, SortedSet<int>>();
+            for (int i = 0; i < sources.Count; i++) {
+                foreach (string text in sources[i]) {
+                    AddSource(meeting, text, i);
+                    int cut = text.LastIndexOfAny(separators);
+                    if (cut >= 0) { AddSource(meeting, text.Substring(cut + 1), i); }
+                }
+            }
+            return meeting;
+        }
+
+        private void AddSource(SortedDictionary<int, SortedSet<int>> meeting, string text, int source) {
+            int place;
+            if (!placeOf.TryGetValue(text, out place)) { return; }
+            SortedSet<int> sources;
+            if (!meeting.TryGetValue(place, out sources)) { meeting.Add(place, sources = new SortedSet<int>()); }
+            sources.Add(source);
+        }
+
+        // The attempts the sources are of, the lowest first: all, for what is not of
+        // one attempt's record, its own or taken in.
+        private static int[] AttemptsOf(SortedSet<int> sources, List<int> attemptOf, int attemptCount) {
+            SortedSet<int> attempts = new SortedSet<int>();
+            foreach (int source in sources) {
+                if (attemptOf[source] >= 0) { attempts.Add(attemptOf[source]); continue; }
+                for (int i = 0; i < attemptCount; i++) { attempts.Add(i); }
+            }
+            return new List<int>(attempts).ToArray();
+        }
+    }
+}

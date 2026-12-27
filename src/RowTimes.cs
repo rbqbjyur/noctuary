@@ -26,13 +26,7 @@ namespace HELPER_NAMESPACE {
         private readonly Dictionary<string, List<string>> broaderActions; // by the narrower one
         private readonly Dictionary<string, List<string>> timeFields;     // by kind of record
         private readonly HashSet<string> utcFields;
-        // The host's clock (New-EmptyHostClock).
-        private readonly HostClockPlaces clockPlaces;
-        private readonly HashSet<string> clockUtcFields;
-        private readonly bool writtenKnownUtc;
-        private readonly Dictionary<int, long[]> several;
-        private readonly Dictionary<int, long> settled;
-        private readonly long sameActTicks;
+        private readonly TimePlaces timePlaces;
 
         // Tables, each as Group-TableRow gives it: tracesByAction the held rows of
         // $ActionTraces, broaderByNarrower $BroaderActions, timeFieldsByKind
@@ -47,12 +41,7 @@ namespace HELPER_NAMESPACE {
             broaderActions = DetailTables.ReadGroups(broaderByNarrower, delegate(IDictionary row) { return PowerShellValue.ReadText(row["Broader"]); });
             timeFields = DetailTables.ReadGroups(timeFieldsByKind, delegate(IDictionary row) { return PowerShellValue.ReadText(row["Field"]); });
             this.utcFields = utcFields;
-            clockUtcFields = (HashSet<string>)PowerShellValue.Unwrap(hostClock["UtcFields"]);
-            writtenKnownUtc = PowerShellValue.ReadFlag(hostClock["WrittenKnownUtc"]);
-            clockPlaces = new HostClockPlaces((IList)PowerShellValue.Unwrap(hostClock["Map"]), clockUtcFields, writtenKnownUtc);
-            several = (Dictionary<int, long[]>)PowerShellValue.Unwrap(hostClock["Several"]);
-            settled = (Dictionary<int, long>)PowerShellValue.Unwrap(hostClock["Settled"]);
-            sameActTicks = sameActSeconds * TimeSpan.TicksPerSecond;
+            timePlaces = new TimePlaces(hostClock, sameActSeconds);
         }
 
         private static OwnTimeField ReadOwnTimeField(IDictionary trace) {
@@ -143,28 +132,11 @@ namespace HELPER_NAMESPACE {
         }
 
         // The place of one time of a record on the host's clock, of several the
-        // smallest, -1 for none: the first of Get-RecordPlace's, which says what
-        // has a place and which of several is taken.
+        // smallest, -1 for none.
         public long FirstPlaceOf(KeptRecord record, string field) {
             if (field == record.TimeField) { return record.OrderTicks; }
-            if (!writtenKnownUtc || !clockUtcFields.Contains(record.Kinds[0] + "|" + field)) { return -1; }
-            DateTime? time = RecordTime.Read(record, field, clockUtcFields).Time;
-            if (time == null) { return -1; }
-            long[] places = clockPlaces.PlacesOf(time.Value.Ticks);
-            if (places.Length == 1) { return places[0]; }
-            long[] written = WrittenPlacesOf(record);
-            if (written.Length != 1) { return places[0]; }
-            long[] near = Array.FindAll(places, delegate(long place) { return Math.Abs(place - written[0]) <= sameActTicks; });
-            return near.Length == 1 ? near[0] : places[0];
-        }
-
-        // Every place one record was written at, as Get-WrittenPlaceOf gives them.
-        private long[] WrittenPlacesOf(KeptRecord record) {
-            if (record.Time == null || !clockPlaces.HasPlace(record)) { return new long[0]; }
-            long settledPlace;
-            if (settled.TryGetValue(record.Id, out settledPlace)) { return new long[] { settledPlace }; }
-            long[] places;
-            return several.TryGetValue(record.Id, out places) ? places : clockPlaces.PlacesOf(record.Time.Value.Ticks);
+            long[] places = timePlaces.Of(record, field);
+            return places.Length == 0 ? -1 : places[0];
         }
 
         // Every other time of the records, each value once a label, bar when the

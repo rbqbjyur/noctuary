@@ -178,7 +178,7 @@ function Get-RecordPlace {
     # TimeCreated are both held in UTC. Of several places of such a field, the
     # one within $SameActSeconds of the record's writing is taken: both were
     # read off the clock in one act (inferred). -RecordKind: the event's own
-    # kind. src\RowTimes.cs takes the first by the same rule. Pure.
+    # kind. src\TimePlaces.cs has the same rule for the compiled steps. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, [hashtable]$HostClock)
     if ($Field -ceq $Record['TimeField']) {
         if ($HostClock['Several'].ContainsKey($Record['Id'])) { return ,$HostClock['Several'][$Record['Id']] }

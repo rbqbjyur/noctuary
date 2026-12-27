@@ -55,13 +55,9 @@ namespace HELPER_NAMESPACE {
             RequesterFields = ReadGroups(tables["AttributionFields"], delegate(IDictionary row) {
                 return new RequesterField { RecordKind = Read(row, "RecordKind"), Field = Read(row, "RequesterField") };
             });
-            BroaderActions = ReadGroups(tables["BroaderActions"], delegate(IDictionary row) { return Read(row, "Broader"); });
-            FieldRoles = ReadGroups(tables["FieldRoles"], delegate(IDictionary row) {
-                return new FieldRole { Field = Read(row, "Field"), Party = Read(row, "Party"), Side = Read(row, "Side"), Form = Read(row, "Form") };
-            });
-            NoValues = ReadGroups(tables["SpecialValues"], delegate(IDictionary row) {
-                return Read(row, "Means") != "no value" ? null : new NoValue { Field = Read(row, "Field"), Value = Read(row, "Value") };
-            });
+            BroaderActions = ReadBroaderActions(tables["BroaderActions"]);
+            FieldRoles = ReadFieldRoles(tables["FieldRoles"]);
+            NoValues = ReadNoValues(tables["SpecialValues"]);
             TimeFields = ReadGroups(tables["TimeFields"], delegate(IDictionary row) { return Read(row, "Field"); });
             KindTests = ReadGroups(tables["KindTests"], delegate(IDictionary row) {
                 return new KindTest { Field = Read(row, "Field"), IsOneValue = Read(row, "Test") == "equals" && PowerShellValue.ReadList(row["Values"]).Length == 1 };
@@ -85,6 +81,21 @@ namespace HELPER_NAMESPACE {
             ReturnCodeKind = Read(returnCode, "RecordKind");
             ReturnCodeField = Read(returnCode, "Field");
             DescriptorValueLength = ReadInt(tables, "DescriptorValueLength");
+        }
+
+        // Three of them for a step that reads no others.
+        internal static Dictionary<string, List<string>> ReadBroaderActions(object groups) {
+            return ReadGroups(groups, delegate(IDictionary row) { return Read(row, "Broader"); });
+        }
+        internal static Dictionary<string, List<FieldRole>> ReadFieldRoles(object groups) {
+            return ReadGroups(groups, delegate(IDictionary row) {
+                return new FieldRole { Field = Read(row, "Field"), Party = Read(row, "Party"), Side = Read(row, "Side"), Form = Read(row, "Form") };
+            });
+        }
+        internal static Dictionary<string, List<NoValue>> ReadNoValues(object groups) {
+            return ReadGroups(groups, delegate(IDictionary row) {
+                return Read(row, "Means") != "no value" ? null : new NoValue { Field = Read(row, "Field"), Value = Read(row, "Value") };
+            });
         }
 
         private static string Read(IDictionary row, string name) { return PowerShellValue.ReadText(row[name]); }

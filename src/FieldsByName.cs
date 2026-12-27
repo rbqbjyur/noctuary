@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// What a tool's record, a kept record, an occurrence, a row and a match have in
-// common: each is a class whose public fields hold its values, each of its own
-// type, for the steps in C#; to a step in PowerShell it is the hashtable it
-// was before: $row['Time'] reads the field Time and sets it, and a parameter
-// that asks for a [hashtable] takes it. So one step moves to C# at a time, and
-// the steps not moved stay as they are. Measured on Windows PowerShell 5.1 as
-// well: docs/adr/0007.
+// What a tool's record, a kept record, an occurrence, a row, a logon session and
+// a match have in common: each is a class whose public fields hold its values,
+// each of its own type, for the steps in C#; to a step in PowerShell it is the
+// hashtable it was before: $row['Time'] reads the field Time and sets it, and a
+// parameter that asks for a [hashtable] takes it. So one step moves to C# at a
+// time, and the steps not moved stay as they are. Measured on Windows
+// PowerShell 5.1 as well: docs/adr/0007.
 namespace HELPER_NAMESPACE {
     using System;
     using System.Collections;

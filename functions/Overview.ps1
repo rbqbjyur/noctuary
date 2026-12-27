@@ -246,33 +246,8 @@ function Get-OtherSidePlace {
     # Not public here: RFC 1918, RFC 4193, link-local, multicast and the
     # unspecified address. Pure.
     param([string]$OtherSide, $Held)
-    $texts = @($OtherSide)
-    if ($OtherSide -cmatch '\(([^()]*)\)\z') { $texts = @($Matches[1] -csplit ', ') }
-    $keys = [System.Collections.Generic.List[string]]::new()
-    $ownKeys = [System.Collections.Generic.List[string]]::new() # loopback and held
-    $hasPublic = $false; $isHeld = $false
-    foreach ($text in $texts) {
-        $address = ConvertTo-IpAddress -Text $text
-        if ($null -eq $address) { continue }
-        $key = $address.ToString()
-        if ([System.Net.IPAddress]::IsLoopback($address)) { $ownKeys.Add($key); continue }
-        if ($Held -ccontains $key) { $isHeld = $true; $ownKeys.Add($key); continue }
-        $keys.Add($key)
-        $bytes = $address.GetAddressBytes()
-        if ($bytes.Length -eq 4) {
-            $isPrivate = $bytes[0] -eq 10 -or ($bytes[0] -eq 172 -and ($bytes[1] -band 0xF0) -eq 16) -or ($bytes[0] -eq 192 -and $bytes[1] -eq 168) -or
-                ($bytes[0] -eq 169 -and $bytes[1] -eq 254) -or $bytes[0] -ge 224 -or $key -ceq '0.0.0.0'
-        } else {
-            $isPrivate = ($bytes[0] -band 0xFE) -eq 0xFC -or $address.IsIPv6LinkLocal -or $address.IsIPv6Multicast -or $key -ceq '::'
-        }
-        if (-not $isPrivate) { $hasPublic = $true }
-    }
-    $place = 1
-    if ($hasPublic) { $place = 0 } elseif ($keys.Count -eq 0 -and $ownKeys.Count -gt 0) { $place = 2 }
-    $isLocal = $keys.Count + $ownKeys.Count -gt 0 -and -not $hasPublic
-    if ($keys.Count -eq 0) { $keys = $ownKeys }
-    if ($keys.Count -eq 0) { $keys.Add($OtherSide.ToUpperInvariant()) }
-    return @{ Keys = $keys; Place = $place; IsLocal = $isLocal; IsHeld = $isHeld }
+    $place = $CompiledHelperTypes['OtherSidePlace']::new($OtherSide, $Held)
+    return @{ Keys = $place.Keys; Place = $place.Place; IsLocal = $place.IsLocal; IsHeld = $place.IsHeld }
 }
 
 function Get-ActedOnAccount {
