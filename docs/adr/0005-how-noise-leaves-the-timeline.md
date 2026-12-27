@@ -141,7 +141,9 @@ reach.
   setup writes of accounts and groups, its reports of failed updates,
   Defender's bookkeeping values and Windows' own WMI consumer are told so.
   A row that shows none of a rule's actions is in none of its counts
-  (added 2026-12-26).
+  (added 2026-12-26). A 4781 whose old and new names are the same is told
+  so too, and dropped only as SYSTEM: that condition is the analyser's
+  own (added 2026-12-27).
 - What such a form cannot tell, the caveat on each row says. Of the
   accounts and groups: an intruder's code that runs as SYSTEM writes the
   same record; a 4735 or 4737 does not say what changed; an account an
