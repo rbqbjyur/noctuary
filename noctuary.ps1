@@ -262,6 +262,9 @@ $NoctuaryVersion = '2.1.0'
 $ExitCodes = @{ PASS = 0; WARN = 1; FAIL = 2; STOPPED = 3 }
 # The console's colour for each status word; NOT RUN has none.
 $StatusColours = @{ PASS = 'Green'; WARN = 'Yellow'; FAIL = 'Red'; STOPPED = 'Red'; INFO = 'Cyan' }
+# A line of the run's end that has such a status, and where: the verdict's, a
+# check's row, an entry's (Write-ConsoleStatusLine, Set-LastFrame).
+$StatusLinePattern = '^(?<before>  RESULT: |    \|-[^:]+: |  )(?<status>PASS|WARN|FAIL|STOPPED|INFO)(?<after>\W.*)$'
 
 # The arguments an interactive powershell.exe is started with, each with the
 # number of values that follow it: the names its -? lists (Windows PowerShell
@@ -904,9 +907,8 @@ $DisplayRows = @(
             'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
             'reading the functions' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
             'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
-            'compiling the helpers' = ''; 'choosing how the run is shown' = ''; 'clearing QuickEdit' = ''
-            'checking where the input leads' = ''; 'choosing the output parent' = ''
-            'creating the run folder' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
+            'compiling the helpers' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
+            'creating the run folder' = ''; 'choosing how the run is shown' = ''; 'clearing QuickEdit' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
             'recording the helpers' = ''; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
     @{ Name = 'Intake check'; Tool = $null; Tells = $true; Steps = @{ 'checking the input' = 'bytes' } }
     @{ Name = 'Staging'; Tool = $null; Tells = $true; Steps = @{ 'staging the files' = 'files' } }
@@ -3900,8 +3902,10 @@ $RuleSets = @()
 # The display on its own thread, or $null where none runs. Start-Display makes
 # it: @{ Shell; Runspace; Stopping, set to end it; Changed, set to have it draw
 # at once; Ended, its thread's handle; KeysTyped, the keys read and not yet
-# taken by a question (Read-PanelLine); UpdateText, Update-DisplayText, which is
-# in no run that stops before the files of functions are read }.
+# taken by a question (Read-PanelLine); UpdateText and SetLastFrame,
+# Update-DisplayText and Set-LastFrame, which are in no run that stops before the
+# files of functions are read; Ending, once the last frame is shown, what line
+# mode's ending is printed from should the display end by itself (Set-LastFrame) }.
 $DisplayShown = $null
 
 function Test-DisplayShown {
@@ -3912,11 +3916,11 @@ function Test-DisplayShown {
 }
 
 function Stop-Display {
-    # Ends the display and gives the console back to the run's lines; every
-    # ending of a run goes through here first (Complete-Run). An error that
-    # ended it before goes to run.log and changes no outcome. It is forgotten
-    # last, so that where an interruption cuts this short, the ending that
-    # follows it ends the display.
+    # Ends the display and gives the console back to the run's lines: once the
+    # user has left the last frame (Wait-LastFrame), or where the display cannot
+    # go on. An error that ended it before goes to run.log and changes no
+    # outcome. It is forgotten last, so that where an interruption cuts this
+    # short, the ending that follows it ends the display.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Ends the run''s own display; there is nothing to confirm.')]
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
@@ -3929,7 +3933,7 @@ function Stop-Display {
     try {
         $null = $display.Shell.EndInvoke($display.Ended)
     } catch {
-        try { Add-RunLogField -Run $Run -Label 'Display' -Value ("ended before the run, which went on in line mode:`n{0}" -f (Get-ErrorMessage $_.Exception.GetBaseException())) } catch { }
+        try { Add-RunLogField -Run $Run -Label 'Display' -Value ("ended by an error, line mode in its place:`n{0}" -f (Get-ErrorMessage $_.Exception.GetBaseException())) } catch { }
     }
     $display.Shell.Dispose()
     $display.Runspace.Dispose()
@@ -3955,7 +3959,7 @@ function Write-ConsoleStatusLine {
         Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param([string]$Text)
     if (Test-DisplayShown) { return }
-    if ($env:NO_COLOR -or $Text -cnotmatch '^(?<before>  RESULT: |    \|-[^:]+: |  )(?<status>PASS|WARN|FAIL|STOPPED|INFO)(?<after>\W.*)$') {
+    if ($env:NO_COLOR -or $Text -cnotmatch $StatusLinePattern) {
         Write-ConsoleLine $Text
         return
     }
@@ -3974,6 +3978,15 @@ function Write-ConsoleField {
     # indented under it.
     param([string]$Label, [string]$Value, [int]$LabelWidth = $FieldLabelWidth)
     foreach ($line in (Format-FieldLine -Label $Label -Value $Value -LabelWidth $LabelWidth)) { Write-ConsoleLine $line }
+}
+
+function Write-EndingField {
+    # A console field of something that went wrong as the run ends and is no
+    # entry of the Warnings. Where the display is shown it is kept for the
+    # last frame, or for line mode's ending in its place (Write-ConsoleEnd).
+    param([hashtable]$Run, [string]$Label, [string]$Value)
+    if (Test-DisplayShown) { $Run.EndingLines += @(Format-FieldLine -Label $Label -Value $Value) }
+    else { Write-ConsoleField $Label $Value }
 }
 
 function Write-RunLogLine {
@@ -4143,6 +4156,7 @@ function New-RunState {
         CommonParameters = @()        # each common parameter given (Format-CommonParameter), taken and inert
         # Change 1-date-window
         DateWindow    = $null       # the date window (New-DateWindow), or $null where none is given
+        DateWindowAnswered = $false # whether a prompted run has the answers to both its questions on it
         # Change 1-tools
         ToolsFolder      = $null # -ToolsFolder's full path, once checked; $null where not given
         ToolsNamedToGoWithout = @() # the tools -WithoutTool names, as the tool table names them
@@ -4169,6 +4183,7 @@ function New-RunState {
         LineModeCause = $null       # why the run goes in line mode; $null where the display can run, or not yet asked (Set-DisplayChoice)
         # Change 1-prompts
         ConsoleModeFound = $null    # the console's input mode as found, while QuickEdit is cleared; else $null
+        EndingLines   = @()         # what went wrong as the run ended and the display had the console (Write-EndingField)
         FieldsBeforeRunLog = @()    # run-log fields from before run.log is open, @{ Label; Value }, for Write-RunRecord
         # Change 1-tool-output
         ToolOutputs   = @()         # what was read of each file, one record a file and reading (New-ToolOutput)
@@ -4353,6 +4368,8 @@ function New-RunProgress {
         StartedText = ''
         Shown       = $null # its other parts as text, made anew once a row that Tells is done (Update-DisplayText)
         Answers     = @()   # the answers to the questions asked while the run works, @{ Label; Value } each (Add-DisplayAnswer)
+        OpeningRows = 0     # how many rows of the console the frame's opening took, for the display to take off again
+        Ended       = $null # the run's end, put in place whole: the display then shows its last frame (Set-LastFrame)
         Question    = $null # the question that waits, replaced whole at every key: @{ Title; Lines; Invalid; Typed; Caret } (Read-PanelLine)
         LeastWidth  = $DisplayLeastWidth
         LeastHeight = $DisplayLeastHeight
@@ -4958,7 +4975,7 @@ function Restore-QuickEdit {
         $outcome = 'restored (input mode 0x{0:X4})' -f $Run.ConsoleModeFound
     } catch {
         $outcome = "could not be restored in this console:`n{0}" -f (Get-ErrorMessage $_.Exception)
-        Write-ConsoleField 'QuickEdit' $outcome
+        Write-EndingField -Run $Run -Label 'QuickEdit' -Value $outcome
     }
     # A run log that cannot be written is told of as its ending is written.
     try { Add-RunLogField -Run $Run -Label 'QuickEdit' -Value $outcome } catch { }
@@ -5014,15 +5031,41 @@ function Test-WindowClosesWithRun {
     return ($console::CountProcesses() -eq 1 -and $console::IsVisible())
 }
 
+function Wait-LastFrame {
+    # Waits on the display's last frame until the user leaves it, by q or
+    # Ctrl+C (every other key is read and ignored), then gives the terminal
+    # back as it was. Returns whether the user left it: where the display ended
+    # by itself, line mode's ending is printed instead. Ctrl+C is a key here
+    # since Set-LastFrame, so that the exit code stays the run's own.
+    $ending = $script:DisplayShown.Ending
+    $console = Get-CompiledHelperType -Name 'ConsoleWindow'
+    $left = $false
+    try {
+        while (-not $left -and (Test-DisplayShown)) {
+            foreach ($key in $console::ReadKeys(100)) {
+                if ($key.KeyChar -eq 'q' -or $key.KeyChar -eq [char]3) { $left = $true }   # -eq: Q too
+            }
+        }
+    } finally {
+        [Console]::TreatControlCAsInput = $ending.TreatedAsInputBefore
+        Stop-Display -Run $ending.Run
+    }
+    if (-not $left) { Write-ConsoleEnd -Run $ending.Run -Outcome $ending.Outcome -Finished $ending.Finished }
+    return $left
+}
+
 function Wait-ClosingPrompt {
-    # Holds the window open once the run is over, where it would close with
-    # it, until a Ctrl+C; every other key is read and ignored. Ctrl+C is read
+    # Once the run is over: waits on the display's last frame, where it is
+    # shown; else holds the window open, where it would close with the run,
+    # until a Ctrl+C; every other key is read and ignored. Ctrl+C is read
     # as a key here, so that it does not stop the script and the exit code
     # stays the run's own (-ExitCode). Never throws, and changes no outcome.
     param([string]$ScriptPath, [int]$ExitCode)
     $stoppedHere = $true
     try {
-        if (Test-WindowClosesWithRun -ScriptPath $ScriptPath) {
+        $leftLastFrame = $false
+        if ($null -ne $script:DisplayShown) { $leftLastFrame = Wait-LastFrame }
+        if (-not $leftLastFrame -and (Test-WindowClosesWithRun -ScriptPath $ScriptPath)) {
             $treatedAsInputBefore = [Console]::TreatControlCAsInput
             [Console]::TreatControlCAsInput = $true
             try {
@@ -5594,11 +5637,17 @@ function Get-ResultBlockLine {
     '=' * 79
 }
 
+function Get-ConsoleOpeningLine {
+    # The lines of the frame's opening: what runs, between two rules. Pure.
+    '=' * 79
+    'noctuary {0}: read one host''s triage collection with the EZ tools' -f $NoctuaryVersion
+    '=' * 79
+}
+
 function Write-ConsoleOpening {
-    # The frame's opening: what runs, between two rules.
-    Write-ConsoleLine ('=' * 79)
-    Write-ConsoleLine ('noctuary {0}: read one host''s triage collection with the EZ tools' -f $NoctuaryVersion)
-    Write-ConsoleLine ('=' * 79)
+    # The frame's opening, before it is known how the run is shown: the display
+    # takes it off again (Start-Display).
+    foreach ($line in (Get-ConsoleOpeningLine)) { Write-ConsoleLine $line }
 }
 
 function Write-ConsoleHeader {
@@ -5688,19 +5737,26 @@ function Write-RunLogEnd {
     Write-RunLogLine ($lines -join "`r`n")
 }
 
+function Get-StopCauseLine {
+    # The lines of a stopped run's end that say why it stopped. Pure.
+    param([hashtable]$Run)
+    $first = 'Cause'.PadRight($FieldLabelWidth) + ' : '
+    foreach ($causeLine in ($Run.StopCause -split "`n")) {
+        Split-ConsoleText -First $first -Next (' ' * ($FieldLabelWidth + 4)) -Text $causeLine -Whole (Get-PathLine $causeLine)
+        $first = ' ' * ($FieldLabelWidth + 4)
+    }
+}
+
 function Write-ConsoleEnd {
     # The console's end: where a stopped run stopped, the Warnings, the
     # result block and the run folder. Written to run in any language mode,
     # for a run stopped by it, as all it calls is.
     param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
+    foreach ($line in $Run.EndingLines) { Write-ConsoleLine $line }
     if ($null -ne $Run.StopCause) {
         Write-ConsoleSection -Title 'Stopped'
         Write-ConsoleField 'Stopped at' $Run.StopStep
-        $first = 'Cause'.PadRight($FieldLabelWidth) + ' : '
-        foreach ($causeLine in ($Run.StopCause -split "`n")) {
-            foreach ($line in (Split-ConsoleText -First $first -Next (' ' * ($FieldLabelWidth + 4)) -Text $causeLine -Whole (Get-PathLine $causeLine))) { Write-ConsoleLine $line }
-            $first = ' ' * ($FieldLabelWidth + 4)
-        }
+        foreach ($line in (Get-StopCauseLine -Run $Run)) { Write-ConsoleLine $line }
     }
     Write-ConsoleSection -Title 'Warnings'
     foreach ($line in (Get-ConsoleWarningLine -Warnings $Run.Warnings)) { Write-ConsoleStatusLine $line }
@@ -5713,14 +5769,14 @@ function Write-ConsoleEnd {
 }
 
 function Complete-Run {
-    # The one exit path: ends the display, removes the working folder, stops watching for a
+    # The one exit path: removes the working folder, stops watching for a
     # Ctrl+C, restores the console's QuickEdit, removes a stopped run's
     # outputs, grades the checks where no step has, or the run has stopped,
     # derives the outcome, ends the run log once it is open, sets the last row
-    # of the progress, ends the console, and returns the exit code for MAIN's
-    # exit. A run log that cannot be ended stops the run (a failed write).
+    # of the progress, ends the console, or has the display show its last frame
+    # (Wait-ClosingPrompt then waits on it), and returns the exit code for
+    # MAIN's exit. A run log that cannot be ended stops the run (a failed write).
     param([hashtable]$Run)
-    if ($null -ne $script:DisplayShown) { Stop-Display -Run $Run }
     Remove-WorkingFolder -Run $Run
     Disable-ControlCCancelling -Run $Run
     Restore-QuickEdit -Run $Run
@@ -5730,11 +5786,13 @@ function Complete-Run {
     $removedText = '{0} removed; the run stopped before its end'
     $finished = [DateTime]::UtcNow
     $outcome = Get-GradedOutcome -Run $Run
+    $runLogEnded = $false
     if ($null -ne $Run.WorkingFolderNotRemoved) { Add-EndingWarning -Run $Run -Item 'working folder' -Value $Run.WorkingFolderNotRemoved }
     if ($null -ne $script:RunLogPath) {
         try {
             if ($removed -gt 0) { Write-RunLogField 'Outputs' ($removedText -f $removed) }
             Write-RunLogEnd -Run $Run -Outcome $outcome -Finished $finished
+            $runLogEnded = $true
         } catch {
             Add-EndingWarning -Run $Run -Item 'run.log' -Value ('could not be ended: {0}' -f (Get-ErrorMessage $_.Exception))
             if ($null -eq $Run.StopCause) {
@@ -5744,12 +5802,17 @@ function Complete-Run {
                 $removed = Remove-RunOutput -Run $Run
             }
             # run.log did not take it.
-            if ($removed -gt 0) { Write-ConsoleField 'Outputs' ($removedText -f $removed) }
+            if ($removed -gt 0) { Write-EndingField -Run $Run -Label 'Outputs' -Value ($removedText -f $removed) }
         }
     }
     # A stopped run's rows are Set-RunStopped's.
     if ($null -eq $Run.StopCause) { Set-ProgressEnded -Run $Run }
-    Write-ConsoleEnd -Run $Run -Outcome $outcome -Finished $finished
+    if (Test-DisplayShown) { & $script:DisplayShown.SetLastFrame -Run $Run -Outcome $outcome -Finished $finished -RunLogEnded $runLogEnded }
+    if (-not (Test-DisplayShown)) {
+        # Line mode, or a display that ended by itself.
+        if ($null -ne $script:DisplayShown) { Stop-Display -Run $Run }
+        Write-ConsoleEnd -Run $Run -Outcome $outcome -Finished $finished
+    }
     return $outcome.ExitCode
 }
 
@@ -5786,6 +5849,7 @@ function Complete-UnendedRun {
     try {
         $null = Complete-Run -Run $Run
     } catch {
+        if ($null -ne $script:DisplayShown) { Stop-Display -Run $Run }
         Write-ConsoleField 'Ending' ("the run could not be ended:`n{0}" -f (Get-ErrorMessage $_.Exception))
         Write-ConsoleStatusLine ('  RESULT: STOPPED - the run could not be ended (exit code {0})' -f $ExitCodes['STOPPED'])
     }
@@ -5844,21 +5908,32 @@ function Get-LevelCountText {
     foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$Counts['ByCriticality'][$level])) }
 }
 
-function Write-ConsoleCount {
-    # The run's counts on the console, just before the result block, in every
-    # mode (ADR 0003), all six levels always, and each output that goes on in
-    # further sheets of its workbook. Called where the run did not
-    # stop; nothing where its later steps did not run (RowCounts $null).
+function Get-CountLine {
+    # The lines of the run's counts, all six levels always. For a run that did
+    # not stop; none where its later steps did not run (RowCounts $null). Pure.
     param([hashtable]$Run)
     $counts = $Run.RowCounts
     if ($null -eq $counts) { return }
     $levels = @(Get-LevelCountText -Counts $counts)
-    Write-ConsoleLine ('Timeline'.PadRight(15) + (Get-TimelineCountText -Counts $counts))
-    foreach ($line in (Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels)) { Write-ConsoleLine $line }
-    Write-ConsoleLine ('Noise file'.PadRight(15) + (Format-RowCount $counts['Dropped']))
-    foreach ($split in $Run.OutputsSplitOverSheets) {
-        foreach ($line in (Split-ConsoleText -First '  ' -Next '    ' -Text ('INFO: ' + $split))) { Write-ConsoleStatusLine $line }
-    }
+    'Timeline'.PadRight(15) + (Get-TimelineCountText -Counts $counts)
+    Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels
+    'Noise file'.PadRight(15) + (Format-RowCount $counts['Dropped'])
+}
+
+function Get-SheetSplitLine {
+    # The lines on each output that goes on in further sheets of its workbook;
+    # none where the rows were not counted, as Get-CountLine. Pure.
+    param([hashtable]$Run)
+    if ($null -eq $Run.RowCounts) { return }
+    foreach ($split in $Run.OutputsSplitOverSheets) { Split-ConsoleText -First '  ' -Next '    ' -Text ('INFO: ' + $split) }
+}
+
+function Write-ConsoleCount {
+    # The run's counts on the console, just before the result block, in every
+    # mode (ADR 0003). Called where the run did not stop.
+    param([hashtable]$Run)
+    foreach ($line in (Get-CountLine -Run $Run)) { Write-ConsoleLine $line }
+    foreach ($line in (Get-SheetSplitLine -Run $Run)) { Write-ConsoleStatusLine $line }
 }
 
 function Remove-WorkingFolder {
@@ -5920,7 +5995,7 @@ function Remove-RunOutput {
             $removed++
         } catch {
             $problem = "{0}: could not be removed,`nand is no output of a whole run:`n{1}" -f $file['Path'], (Get-ErrorMessage $_.Exception)
-            Write-ConsoleField 'Output' $problem
+            Write-EndingField -Run $Run -Label 'Output' -Value $problem
             try { Write-RunLogField 'Output' $problem } catch { $null = $_ }
         }
     }
@@ -5991,6 +6066,11 @@ try {
         $Run.CompiledHelpers += Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -notin $compiledBefore })
         Enable-ControlCCancelling -Run $Run
     }
+    Invoke-RunStep 'checking where the input leads' { Assert-InputLocation -InputPath $Run.InputFullPath }
+    Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
+    Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
+    # After the last step that can refuse a value given on the command line: such
+    # a run says why on the console and never opens the display.
     Invoke-RunStep 'choosing how the run is shown' {
         # A prompted run's was chosen, and its display started, before its
         # first question.
@@ -6003,9 +6083,6 @@ try {
         # A prompted run's was cleared after its last answer.
         if (-not $Run.Prompted) { Disable-QuickEdit -Run $Run }
     }
-    Invoke-RunStep 'checking where the input leads' { Assert-InputLocation -InputPath $Run.InputFullPath }
-    Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
-    Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
     Invoke-RunStep 'opening the run log' { Open-RunLog -Path (Join-Path $Run.Folder $RunLogFileName) }
     Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
     # Stage 3: 3-indicators/case-and-order
