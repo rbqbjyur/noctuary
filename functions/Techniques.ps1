@@ -74,9 +74,10 @@ function Get-RowTechnique {
     # rank; one whose tactic is stated before one whose is not; a record's,
     # an indicator's, a condition's; the ID. The knowledge base gives none
     # within a rank: an arrangement, not a claim. Tactics starts with the
-    # first technique's: those it serves there, 'none' where the knowledge
-    # base says there is no one, else its only one, else 'not stated'; then
-    # every other tactic of every technique, by Place. Pure.
+    # first technique's: those it serves there, 'not told' where the knowledge
+    # base says the record does not tell ('none' in the tables), else its only
+    # one, else 'not stated'; then every other tactic of every technique, by
+    # Place. Pure.
     param($Ties, [string[]]$ConditionTechniques, $Techniques, $Strengths, $Tactics)
     $claims = [System.Collections.Generic.List[object]]::new()
     foreach ($tie in $Ties) {
@@ -87,7 +88,8 @@ function Get-RowTechnique {
     }
 
     # The tactics served stand last in the key, so that of two ties alike in
-    # all else the same one is taken whatever order they come in.
+    # all else the same one is taken whatever order they come in, and 'none'
+    # before 'not stated'.
     $ordered = [System.Collections.Generic.SortedDictionary[string, object]]::new([System.StringComparer]::Ordinal)
     foreach ($claim in $claims) {
         $serves = $claim['Serves']
@@ -114,7 +116,8 @@ function Get-RowTechnique {
         if ($techniqueParts.Count -eq 1) {
             $starts = [System.Collections.Generic.SortedDictionary[int, string]]::new()
             foreach ($name in $claim['Starts']) {
-                if (-not $Tactics.ContainsKey($name)) { $tacticParts.Add($name); continue } # 'none', 'not stated'
+                if ($name -ceq 'none') { $name = 'not told' }
+                if (-not $Tactics.ContainsKey($name)) { $tacticParts.Add($name); continue } # 'not told', 'not stated'
                 $null = $tacticsShown.Add($name)
                 $starts[$Tactics[$name][0]['Place']] = $name + ' ' + $Tactics[$name][0]['Name']
             }

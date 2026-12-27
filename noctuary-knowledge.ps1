@@ -8487,7 +8487,9 @@ $KnownNormalCases = @(
 # stated, @('none') where the knowledge base states that there is no one
 # tactic. Roles: the roles of the host it is held for, @() for every one.
 # FromOtherHost: only on a row whose action came from another host. A tie of an
-# indicator has no test, role or scope: it holds wherever the indicator does.
+# indicator has no test, role or scope: it holds wherever the indicator does. A
+# tie whose tactic a record's values tell has a row for each answer beside its
+# own.
 $TechniqueTies = @(
     @{ Of = 'record'; Subject = 'Defender 5001'; Technique = 'T1685'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false
@@ -8664,9 +8666,48 @@ $TechniqueTies = @(
            , @(@{ Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\cmd.exe') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ServiceStartType'; Test = 'equals'; Values = @('0', '1', '2') }),
+           @(@{ Field = 'ServiceType'; Test = 'not-equals'; Values = @('0xE0', '0xD0') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'ServiceStartType'; Test = 'equals'; Values = @('3', '4') }),
+           @(@{ Field = 'ServiceType'; Test = 'not-equals'; Values = @('0xE0', '0xD0') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'ServiceType'; Test = 'equals'; Values = @('0xE0', '0xD0') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false
        Clauses = @()
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'TaskContent'; Test = 'contains'; Values = @('<BootTrigger', '<LogonTrigger',
+               '<CalendarTrigger', '<EventTrigger', '<IdleTrigger', '<SessionStateChangeTrigger',
+               '<WnfStateChangeTrigger', '<Repetition>') }),
+           @(@{ Field = 'TaskContent'; Test = 'not-contains'; Values = @('<Enabled>false</Enabled>') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'TaskContent'; Test = 'contains'; Values = @('<Enabled>false</Enabled>') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @('TA0002'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'TaskContent'; Test = 'contains'; Values = @('<Task') }),
+           @(@{ Field = 'TaskContent'; Test = 'not-contains'; Values = @('<BootTrigger', '<LogonTrigger',
+               '<CalendarTrigger', '<EventTrigger', '<IdleTrigger', '<SessionStateChangeTrigger',
+               '<WnfStateChangeTrigger', '<Repetition>') }),
+           @(@{ Field = 'TaskContent'; Test = 'not-contains'; Values = @('<Enabled>false</Enabled>') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false
        Clauses = @()
@@ -8680,10 +8721,22 @@ $TechniqueTies = @(
        Clauses = @()
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4728'; Technique = 'T1098.007'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
        Clauses = @(
            , @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-512'); Exact = $true }))
-       Grade = 'catalogued'; RestsOn = 'knowledge base' }
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4732'; Technique = 'T1098.007'; Strength = 'not judged'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544', 'S-1-5-32-555'); Exact = $true }),
+           @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544'); Exact = $true }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'Security 4732'; Technique = 'T1098.007'; Strength = 'not judged'
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544', 'S-1-5-32-555'); Exact = $true }),
+           @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-555'); Exact = $true }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4732'; Technique = 'T1098.007'; Strength = 'not judged'
        Serves = @(); Roles = @(); FromOtherHost = $false
        Clauses = @(
@@ -8754,6 +8807,16 @@ $TechniqueTies = @(
        Clauses = @()
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'StartType'; Test = 'equals'; Values = @('auto start', 'boot start', 'system start') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'StartType'; Test = 'equals'; Values = @('demand start', 'disabled') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1543.003'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
@@ -8765,9 +8828,21 @@ $TechniqueTies = @(
            @(@{ Field = 'ImagePath'; Test = 'contains'; Values = @('-w hidden', '-windowstyle hidden') }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'TaskScheduler 106'; Technique = 'T1053.005'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
        Clauses = @()
-       Grade = 'research'; RestsOn = 'knowledge base' }
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'WMI-Activity 5861'; Technique = 'T1546.003'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'not-starts-with'; Values = @(
+               'CommandLineEventConsumer', 'ActiveScriptEventConsumer') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'WMI-Activity 5861'; Technique = 'T1546.003'; Strength = 'with others'
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Clauses = @(
+           , @(@{ Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @(
+               'CommandLineEventConsumer', 'ActiveScriptEventConsumer') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'WMI-Activity 5861'; Technique = 'T1546.003'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false
        Clauses = @()

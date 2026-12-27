@@ -97,6 +97,7 @@ var cellFills = new (string Property, string Cell, string? Fill)[]
     ("Tactics", "TA0009 Collection", "93D8C4"), ("Tactics", "TA0011 Command and Control", "DEDCEC"),
     ("Tactics", "TA0010 Exfiltration", "FFAABB"), ("Tactics", "TA0040 Impact", "FFD0DA"),
     ("Tactics", "not stated; TA0003 Persistence; TA0004 Privilege Escalation", "DDDDDD"), ("Tactics", "", null),
+    ("Tactics", "not told; TA0003 Persistence; TA0004 Privilege Escalation", "DDDDDD"),
     ("Criticality", "1 critical", "FF6666"), ("Criticality", "2 high", "FF8C8C"),
     ("Criticality", "3 medium", "FFB2B2"), ("Criticality", "4 low", "FFD9D9"),
     ("Criticality", "5 informational", "FFFFFF"), ("Criticality", "6 not stated", "C4C4C4"),
