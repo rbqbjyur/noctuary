@@ -75,6 +75,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     does without a window. It gave the address alone.
 
   A row of several refused logons still holds the attempts in the window alone.
+- In Details, the time a scheduled task's run ended is `Ended`, with a date window
+  and without. It was `Record written`, as the times of the run's other records
+  still are.
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which

@@ -20,6 +20,7 @@ namespace HELPER_NAMESPACE {
         internal sealed class OpenLabel {
             public string RecordKind; public string Field; public string Label; public string WhereField; public string WhereValue; public string[] NotBeside;
         }
+        internal sealed class LabelledEnd { public string Action; public string[] EndKinds; public string Label; }
 
         internal readonly Dictionary<string, List<RankedField>> RankedFields;       // by action
         internal readonly Dictionary<string, List<PhraseField>> PhraseFields;       // by action
@@ -31,6 +32,7 @@ namespace HELPER_NAMESPACE {
         internal readonly Dictionary<string, List<KindTest>> KindTests;
         internal readonly Dictionary<string, string> LabelOfAction = new Dictionary<string, string>();
         internal readonly List<OpenLabel> OpenLabels;
+        internal readonly List<LabelledEnd> LabelledEnds; // of the kinds of action whose end has a label
         internal readonly Dictionary<string, string> FieldLabels;   // by "<kind of record>\n<field>", the kind "" for any
         internal readonly Dictionary<string, string> ValueMeanings; // by "<kind of record>\n<field>\n<value>"
         internal readonly HashSet<string> MessageReferences;        // of "<kind of record>\n<field>"
@@ -70,6 +72,10 @@ namespace HELPER_NAMESPACE {
                     RecordKind = Read(row, "RecordKind"), Field = Read(row, "Field"), Label = Read(row, "Label"), WhereField = Read(row, "WhereField"),
                     WhereValue = Read(row, "WhereValue"), NotBeside = PowerShellValue.ReadTexts(row["NotBeside"])
                 };
+            });
+            LabelledEnds = ReadRows(tables["ActionPeriods"], delegate(IDictionary row) {
+                string label = Read(row, "EndLabel");
+                return label == "" ? null : new LabelledEnd { Action = Read(row, "Action"), EndKinds = PowerShellValue.ReadTexts(row["EndKinds"]), Label = label };
             });
             FieldLabels = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["FieldLabels"]);
             ValueMeanings = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["ValueMeanings"]);

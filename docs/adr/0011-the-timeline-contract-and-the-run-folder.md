@@ -525,7 +525,11 @@ searching, not reading, so it takes no time on row heights or colour
   inaccurate, vague or open to two readings: the words an analyst would
   use for what the value is in that action. The account a scheduled task's
   run ran as is `Runs as`, where Windows writes `UserContext`; the times
-  other records of the action were written are `Record written`. A label
+  other records of the action were written are `Record written`, bar the
+  last one that shows the end of a scheduled task's run, which is `Ended`,
+  with a date window and without (amended 2026-12-27: it was `Record
+  written` too, so a row said to have ended after the date window did not
+  show which of its times was the end). A label
   says no more than the knowledge base holds of the field: an account
   whose part is not known is labelled as one given, never as one that
   acted. A field noctuary has no label for keeps its own name. A code

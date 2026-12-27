@@ -136,7 +136,7 @@ namespace HELPER_NAMESPACE {
             AddTimes(details, row, records);
             foreach (object reference in row.CrossReferences) { AddBrought(details, PowerShellValue.ReadTable(reference)); }
             foreach (KeptRecord record in records) { AddHostsAndAccounts(details, record, row); }
-            return labels.Apply(details.Entries, row.Actions[0], records, row.OrderTicks);
+            return labels.Apply(details.Entries, row.Actions, records, row.OrderTicks);
         }
 
         // Step 1. A time stands under its time label in the timeline's form; one
