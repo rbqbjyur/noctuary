@@ -9,7 +9,32 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 
 ## Unreleased
 
+### Added
+- A run is shown full screen, from its first question to its last frame: its
+  settings, a row for each part of the work, what the collection holds, the
+  failures and warnings as they come, and at the end the result, with the counts
+  where there is room for them. It never shows timeline rows. It needs a window of
+  80 x 24, and takes the width there is; in a smaller one the run goes on, but a
+  question waits until the window is large enough. `NO_COLOR` turns its colours off.
+- `-LineMode` shows a run as lines that scroll, as 2.1.0 did. A run is shown so
+  without it where its input or output is redirected, where nobody can see its
+  window, and where the console takes no VT sequences. `run.log` says which it was,
+  and why. A run given no other parameter still prompts.
+- A program or an app that SRUM shows was used in a period is on the timeline: one
+  row for each program, account and period, at the end of the first of the hours
+  SRUM counts it in, with the bytes it sent and received. A period ends where two
+  hours pass without a row of it. It is informational unless an indicator on the
+  program's path or a case indicator matches. Where a start, an exit or a Prefetch
+  run shows the program running in the period, the use is on that row, not on one
+  of its own. A program that only SRUM's application timeline names has a row by
+  its file name. Uses that are ordinary by their path and account go to the noise
+  file, by four new noise rules.
+
 ### Changed
+- A run shown full screen waits at its end, from an open shell too, until `q` or
+  Ctrl+C is pressed; its exit code is then the run's own. The terminal is as it was
+  before the run, with no result printed: that is in `run.log`. A script that runs
+  noctuary in a window someone can see gives `-LineMode`, or waits at each run's end.
 - Where a technique can serve several tactics, Tactics starts with the one the
   record's values tell: a service set to start with Windows, or a task that comes
   back, is Persistence; a task for one run is Execution. ATT&CK itself names none,
@@ -17,9 +42,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   not tell which, it starts with `not told`; `not stated` stays for what the
   knowledge base has not answered. The Timeline Explorer layouts colour
   `not told` too: replace them with this release's.
+- The run fails a SRUM database of which SrumECmd lost rows of application resource
+  use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. One rule rests on a later one still, named beside it: which
-  values make event records read from two files one record.
+  `run.log` names. Four things rest on later ones still, named beside it: which
+  values make event records read from two files one record, what a use that SRUM
+  counts shows, on which releases its times are known to be UTC, and which of
+  those uses are ordinary.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of

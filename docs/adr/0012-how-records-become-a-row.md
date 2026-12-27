@@ -249,8 +249,42 @@ repeat on most rows and give the analyst nothing to act on.
   account, nor from an account the OpenSSH server makes for a connection.
   Details labels the value as coming from SRUM by file name only; it is
   not put forward as the account that acted, and the run log counts the
-  starts that got none, by reason. A row of SRUM's is a cross-referenced
-  record: it makes no row of its own.
+  starts that got none, by reason. Such a row of SRUM's is a
+  cross-referenced record: it makes no row of its own.
+- **A use from SRUM** (added 2026-12-26). SRUM's application resource use
+  counts, about once an hour and as Windows shuts down, what each program
+  and account used since the writing before. That shows that the program ran
+  in that time and gives no start (the knowledge base, inferred). It is an
+  action of its own, a program used in a period:
+  - The rows of one program, as SRUM names it, and one account are one period
+    while no two that follow each other are more than two hours apart. The
+    limit is our own: SRUM can miss a writing, and one hour would end a period
+    at every one missed. A row for each writing would give a program that is
+    always on a row an hour. The row stands at the first writing's time, the
+    one time by which the program is known to have been used, and Details give
+    the writing before it, the last one and how many there were.
+  - The host of services is counted with the group of services it held, so each
+    group is a use of its own. What SRUM names that is no program (System,
+    Registry, a virtual machine's memory) makes no row.
+  - Where another record shows the same path run in the period, the use tells
+    nothing new, and is a cross-reference on that run's row, the first of
+    several. Such a record is a start or an exit in it, a start before it with
+    its exit after it, or a Prefetch run whose path the file proves. Where the
+    record gives an account it has to be the use's; one that cannot be compared
+    leaves the use a row of its own, since two rows for one run cost a reader
+    less than a use hidden on another account's row. A BAM value tied to no
+    start or exit does not settle it. What the use counts is of every run in
+    the period, and its label says so.
+  - Network use adds its bytes to the use of the same program and account
+    that has a row within a minute of it. By itself it is no action. That
+    of an app's package is tied to no use: the tie is held of programs
+    named by their path.
+  - The application timeline names a program by its file name. A program that
+    no other record of the run and no use names is a use by that name, with a
+    caveat that its folder is not recorded.
+  - A sign that a started program's path alone can meet is tested on a use as
+    on a value of BAM's. An account SRUM gives is the one the program ran as,
+    and never the one the row is put down to.
 - **What is held of a program's file** (added 2026-12-24). Amcache, the
   ShimCache and MUICache hold a file's hash, original name, modified time,
   friendly name and company by its path. They show that a file was at that

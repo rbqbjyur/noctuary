@@ -111,11 +111,11 @@ function New-PathSignSet {
 }
 
 function Get-RecordProgram {
-    # The program a record of one of the four kinds names, as text: its path as
+    # The program a record of one of the five kinds names, as text: its path as
     # the record writes it, or, of a Prefetch file with no one path, its name;
     # '' where it names none, as an app's ID or an app package. Pure.
     param([hashtable]$Record)
-    foreach ($kind in 'Prefetch run', 'BAM value', 'UserAssist value', 'RecentApps entry') {
+    foreach ($kind in 'Prefetch run', 'BAM value', 'UserAssist value', 'RecentApps entry', 'SRUM use in a period') {
         if ($Record['Kinds'] -cnotcontains $kind) { continue }
         $program = ''
         foreach ($field in $ProgramPathFields[$kind]) {
@@ -126,7 +126,7 @@ function Get-RecordProgram {
             return $program
         }
         if (-not $program.Contains('\')) { return '' }
-        if ($kind -cne 'BAM value' -and -not (Test-ProgramName -Name $program)) { return '' }
+        if ($kind -cne 'BAM value' -and $kind -cne 'SRUM use in a period' -and -not (Test-ProgramName -Name $program)) { return '' }
         return $program
     }
     return ''
@@ -145,7 +145,7 @@ function Find-PathSign {
     $kind = 'path'
     $split = Split-ProgramPath -Value $Program -WindowsFolder $Set['WindowsFolder']
     if ($null -eq $split) {
-        # Of the four, Prefetch alone gives a name with no backslash.
+        # Of the five, Prefetch alone gives a name with no backslash.
         $name = $Program.Substring($Program.LastIndexOf('\') + 1)
         $kind = 'name'
         if ($name.Length -ge 29 -and $name.Length -eq $Program.Length) { $kind = 'cut name' }
@@ -174,7 +174,7 @@ function Find-PathSign {
 }
 
 function Get-RowPathSign {
-    # What the records of a row of the four kinds give of the signs, or $null
+    # What the records of a row of the five kinds give of the signs, or $null
     # where it has none or holds an event of the start, whose path answers:
     # @{ Matched; NotSettled; NameAlone; OfLaunch }. Matched: string[], each
     # once, met by any of them; NotSettled: those none of them meets and one
@@ -187,7 +187,7 @@ function Get-RowPathSign {
         $kinds = $record['Kinds']
         if ($kinds -ccontains 'Sysmon 1' -or $kinds -ccontains 'Security 4688') { return $null }
         if ($record['EventId'] -ne -1) { continue }
-        if ($kinds -ccontains 'Prefetch run' -or $kinds -ccontains 'BAM value') { $ofLaunch = $false }
+        if ($kinds -ccontains 'Prefetch run' -or $kinds -ccontains 'BAM value' -or $kinds -ccontains 'SRUM use in a period') { $ofLaunch = $false }
         $program = Get-RecordProgram -Record $record
         if ($program.Length -gt 0) { $results.Add((Find-PathSign -Program $program -Set $Set)) }
     }
@@ -210,7 +210,7 @@ function Get-PathSignLogText {
     # -Counts: @{ Rows; RowsNotSettled; NameAlone; NotSettled }. Pure.
     param([hashtable]$Counts, [hashtable]$Set)
     if ($Counts['Rows'] -eq 0) { return }
-    'signs of a start''s path alone: {0}, put to Prefetch, BAM and launches on {1}' -f (Format-Count $Set['Signs']), (Format-RowCount $Counts['Rows'])
+    'signs of a start''s path alone: {0}, put to Prefetch, BAM, SRUM uses and launches on {1}' -f (Format-Count $Set['Signs']), (Format-RowCount $Counts['Rows'])
     'not settled there, drive letter or Windows folder not known: {0}, on {1}' -f (Format-Count $Counts['NotSettled'].Count), (Format-RowCount $Counts['RowsNotSettled'])
     if ($Counts['NameAlone'] -gt 0) { 'rows with a name and no folder, no sign of a folder told: {0}' -f (Format-Count $Counts['NameAlone']) }
     'not looked at there, other values tested too: {0}, and {1} in part' -f (Format-Count $Set['NotLookedAt']), (Format-Count $Set['InPart'])

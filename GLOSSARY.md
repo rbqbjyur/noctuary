@@ -325,8 +325,8 @@ A row's match on an indicator, or on a case indicator: matched, not
 matched, or unknown where a test reads a value the row's record does not
 hold, or cannot be told for another reason. It applies only to a row
 holding a record of a kind the indicator tests, or, for one that a
-started program's path alone can meet, a Prefetch, BAM, UserAssist or
-RecentApps record of a path, or, for one that its command line can meet, a
+started program's path alone can meet, a Prefetch, BAM, UserAssist,
+RecentApps or SRUM record of a path, or, for one that its command line can meet, a
 Windows PowerShell 400 that gives the line. It is no match where a **Known ordinary
 form** of that indicator holds on the row. Never a verdict that an action
 was malicious.
@@ -542,7 +542,8 @@ that everything the run read went through its tool and into the
 outputs without error, the records each event log holds read by its
 tool, no damage reported in a hive, each tool's output read, every
 event record, every run time of a Prefetch file, every value of BAM and
-of UserAssist and every entry of RecentApps accounted for, and the outputs written. It says nothing of what the
+of UserAssist, every entry of RecentApps and every row of SRUM's
+application resource use and network use accounted for, and the outputs written. It says nothing of what the
 collection holds.
 
 **Tied**:
@@ -855,15 +856,23 @@ _Avoid_: unattended run, command-line run, batch mode
 
 **Display**:
 The full-screen view a run shows from its first question to its last
-frame where a terminal that takes VT sequences reads its output: its
-questions, its settings, its progress, what the collection holds, its
-warnings and failures, and its counts. It never shows rows.
+frame, where someone can see its console and the console takes VT
+sequences: its questions, its settings, its progress, what the
+collection holds, its warnings and failures, its counts and its result
+block. It never shows rows.
 _Avoid_: dashboard, live view, TUI, interactive mode
+
+**Last frame**:
+What the display shows once the run is over, stopped runs included: the
+result block, with as much of the rest as the window has room for. It
+stays until the analyst leaves it.
+_Avoid_: end screen, final screen, summary
 
 **Line mode**:
 The run's output as lines that scroll (its questions, step lines,
 Warnings, counts and result block), used where the display is not:
-off a terminal, without VT, or when asked for.
+where nobody can see its console or its input or output is redirected,
+without VT, or when asked for.
 _Avoid_: plain mode, fallback, text mode
 
 **Refusal**:
@@ -1004,7 +1013,7 @@ extracted collection's event logs, where some are left out).
   indicator** has an indicator match and is critical
 - An **Indicator** applies only to a row holding a record of a kind it
   tests; one that a started program's path alone can meet also to a row
-  of Prefetch, BAM, UserAssist or RecentApps records, and one that its
+  of Prefetch, BAM, UserAssist, RecentApps or SRUM records, and one that its
   command line can meet also to a PowerShell engine's start (Windows
   PowerShell 400)
 

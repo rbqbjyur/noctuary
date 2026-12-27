@@ -45,6 +45,14 @@ let an unverified input look verified.
 - Grade the processing only, with the input's verification as
   information.
 
+For how a run that is shown full screen ends (added 2026-12-27):
+
+- The display leaves the screen as the run ends, and the result is
+  printed on the terminal the run was started from.
+- The display's last frame holds the result and stays until the analyst
+  leaves it; nothing is printed after it.
+- The same, with a parameter that ends the wait.
+
 ## Decision Outcome
 
 Chosen option: two checks, intake and processing, because the
@@ -95,7 +103,9 @@ cannot be filled says so. The rule itself is unchanged.
   Prefetch file's records are not, and its PASS says that PECmd wrote it out
   and reported no error in it, and that its end is there; nor are a SRUM
   database's rows, and its PASS says only that SrumECmd reported no row lost
-  of what the analyser reads), every
+  of what the analyser reads; amended 2026-12-26: the rows of its application
+  resource use and network use, once read, are accounted for as the
+  records are), every
   event record its tools wrote, every run time a Prefetch file keeps,
   every value RECmd wrote of BAM's and of UserAssist's and every entry of
   RecentApps (all added 2026-12-24), is accounted
@@ -171,7 +181,7 @@ cannot be filled says so. The rule itself is unchanged.
   it was called (a value or argument not accepted, prompts nobody can
   answer, an output parent that cannot be used, an input inside the
   analysis machine's Windows folder or at its system volume's root)
-  prints its block on the console alone, as nothing has been written;
+  shows its block on the console alone, as nothing has been written;
   one declined for what the input holds (two collections, nothing
   readable, a split zip not complete or not in order) writes a run
   folder holding only its run log, and `not-read.csv` where the input
@@ -241,7 +251,33 @@ cannot be filled says so. The rule itself is unchanged.
   rows with an indicator match, the rows at each criticality level and
   the noise file's rows (the last added 2026-12-22); they are shown,
   never graded (amended 2026-12-12); a run that stopped, or whose input
-  did not match its reference hash, gives none (added 2026-12-22).
+  did not match its reference hash, gives none (added 2026-12-22). On the
+  display's last frame they stand above it only where the window has room
+  for all of them (amended 2026-12-27).
+- How the result is shown (added 2026-12-27). A run is shown as the
+  display, full screen, from its first question on, or once it has a run
+  folder where it asks none, where someone can see its console and the
+  console takes VT sequences; else, or where the analyst asks for it, in
+  line mode, as lines that scroll. The run log says which, and why. The
+  verdict, the exit code and the words of the result block are the same
+  in both.
+  - The display ends on its last frame, chosen over printing the result
+    afterwards: the analyst reads the result where the run was followed,
+    and gets the terminal back as it was. The result is not lost with
+    the frame, since the run log ends with it; only a prompted run
+    refused before it has a run folder has the frame alone. The frame
+    stays until `q` or Ctrl+C, from Explorer and from an open shell
+    alike; every other key is ignored, and what was typed while the run
+    worked is dropped, so that no stray key takes the result away.
+  - In a window of 80 x 24 or more, the last frame always has the result
+    block, the run folder and, for a run that stopped, where and why. The
+    counts, the failures and the warnings have the lines that are left; a
+    list that is not whole says so. In a smaller one it has the verdict and
+    the exit code.
+  - Ctrl+C while the run works stops it: STOPPED, exit code 3. On the last
+    frame it only leaves, and the exit code stays the run's own.
+  - No parameter ends the wait: line mode ends without one from a shell and
+    prints the result, and a run nobody watches is in line mode anyway.
 
 ### Consequences
 
@@ -264,3 +300,7 @@ cannot be filled says so. The rule itself is unchanged.
 - A collection that holds few of the artefacts the analyser reads is
   processed as given and can PASS; the overview and the display show
   which of them it held and which it did not.
+- A script that runs the analyser in a window someone can see waits at the
+  end of each run, unless it asks for line mode (added 2026-12-27).
+- A process killed during the display can leave the terminal on the
+  display's screen (added 2026-12-27).

@@ -63,6 +63,8 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
   zip is checked against it, once. `run.log` records the versions and SHA-256
   of the script and the tools, each tool's command line, and the outcome for
   each file read.
+- **A run you can follow.** It is shown full screen: each part of the work, the
+  warnings and failures as they come, and the result at the end.
 - **A verdict on the run, never on the host.** PASS, WARN or FAIL says whether
   the input was verified, and whether a file read was found damaged or read only
   in part. [What the output shows](#what-the-output-shows) says how far each
@@ -130,14 +132,17 @@ version, so replace the folder as a whole.
 | `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
 | `-JsonLines` | Also write each output as JSON Lines. |
 | `-NoCsv` | Write no CSV of the outputs; needs `-Ods` or `-JsonLines`. `not-read.csv` is still written. |
+| `-LineMode` | Show the run as lines that scroll, not full screen (see [How a run is shown](#how-a-run-is-shown)). |
 | `-WithoutTool` | Go on without missing tools, by name (`'PECmd,SrumECmd'`). Their files are not read, and the run is WARN at best. |
 | `-SkipIntakeCheck` | Do not hash the collection. The run is labelled not verified, and is WARN at best. |
 | `-IndexLimit` | The most files and folders indexed in an input that is no collection. Default: 100,000. |
 
 `Get-Help .\noctuary.ps1 -Full` has the details. A run given any parameter other
-than `-Ods`, `-JsonLines` and `-NoCsv` never prompts, so it can be scripted.
+than `-Ods`, `-JsonLines`, `-NoCsv` and `-LineMode` never prompts, so it can be
+scripted; a script gives `-LineMode` too, or a run in a visible window waits at its
+end.
 
-A prompted run, its questions answered:
+A prompted run in line mode, its questions answered:
 
 ![Console: noctuary 2.1.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window](docs/images/prompts.webp)
 
@@ -146,11 +151,31 @@ A prompted run, its questions answered:
 | 0 | PASS | The input matched its collector's hash, and no file the run read was found short or damaged. |
 | 1 | WARN | The input could not be verified, a file was read in part, or a tool was gone without. |
 | 2 | FAIL | The zip does not match its collector's hash (nothing is analysed), a tool failed or reported an error, or a file's records were not all read. |
-| 3 | STOPPED | The run was refused or did not finish. The reason is on the console, and in `run.log` once the run folder exists. |
+| 3 | STOPPED | The run was refused or did not finish. The reason is on the screen, and in `run.log` once the run folder exists. |
 
-The end of a run:
+The end of a run in line mode:
 
 ![Console: the end of the run: five Warnings; 96 timeline rows, 35 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder](docs/images/end-of-run.webp)
+
+### How a run is shown
+
+A run takes the whole window, from its first question where it asks any: its
+settings, a row for each part of the work, what the collection holds, and the
+failures and warnings as they come. It never shows timeline rows. Ctrl+C stops the
+run.
+
+Its last frame has the result, with the counts where there is room for them, and
+stays until you press `q` or Ctrl+C, also from an open shell. The terminal is then as it was before the run, and
+the result is in `run.log`.
+
+The window needs 80 columns and 24 rows. A smaller one shows a notice: the run goes
+on, but a question waits until the window is large enough. `NO_COLOR` turns the colours off.
+
+A run is shown in line mode, as lines that scroll, with `-LineMode`, where its input
+or output is redirected, where nobody can see its window (a scheduled task), and
+where the console takes no VT sequences. `run.log` says which it was, and why.
+
+### Run times
 
 One run each on a Windows 11 virtual machine, to give an idea of the time:
 
@@ -188,8 +213,11 @@ From these it reads:
   as;
 - UserAssist and RecentApps, in each user's `NTUSER.DAT`, for a launch asked for
   in the shell;
-- SRUM, `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows
-  of program starts, runs and launches. An entry for a program that no such row
+- SRUM, for a program or an app that was used in a period, with the bytes sent
+  and received by a program it names by its path; and for the account a program
+  ran as, by its file name;
+- `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows of
+  program starts, runs, uses and launches. An entry for a program that no such row
   names makes no row of its own;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
@@ -273,8 +301,9 @@ The aim is the account a responder would hold responsible, in this order:
 - A launch asked for in the shell is put down to the user whose hive holds it.
   One of Microsoft Edge's or Teams' app ID within four minutes of the profile's
   creation is `not determined`, where the hive still shows when that was: clean
-  installs hold one there that nobody need have asked for. A start that Prefetch alone shows, and a program BAM shows
-  running, go by active window: neither says who started the program. The account
+  installs hold one there that nobody need have asked for. A start that Prefetch alone shows, a program BAM shows
+  running and a use that SRUM counts go by active window: none says who started the
+  program. The account
   a program ran as is given in Details (`Runs as`), and is not the one the row is
   put down to.
 - An action from another host whose records name no account is `not determined`,
@@ -305,13 +334,13 @@ succeeds directly after refused ones from its address says so on its own row.
   noise.
 - Where a record leaves out a field that rules need, such as the command line
   in Security 4688, the row says that they could not be tested.
-- A program's name or path is tested on Prefetch, BAM, UserAssist and RecentApps
-  too. Any file can bear a name, so such a match says less than one on an event.
+- A program's name or path is tested on Prefetch, BAM, UserAssist, RecentApps and
+  SRUM too. Any file can bear a name, so such a match says less than one on an event.
 - Noise rules drop known ordinary forms of an action, such as SYSTEM's service
   logons, never an account as a whole. Some rest on knowledge that is not yet
   confirmed: a run's Warnings say how many rows that concerns. A program that
-  Windows starts as a matter of course goes there where Prefetch and BAM alone
-  show it; so would an intruder's start of that same program.
+  Windows starts as a matter of course goes there where Prefetch and BAM, or SRUM,
+  alone show it; so would an intruder's start of that same program.
 
 What noctuary knows of these artefacts (what they mean, how they join, what is
 normal) is fixed for each release. `run.log` names its version, and the overview
@@ -377,7 +406,7 @@ the first tactic in the cell.
   seen.
 - **Prefetch files that pass** are ones PECmd read with no error and whose ends
   are there. An Amcache hive that passes is one AmcacheParser reported no damage
-  in, and a SRUM database one SrumECmd reported no lost row of in the table
+  in, and a SRUM database one SrumECmd reported no lost row of in the tables
   noctuary reads. A Prefetch file that is zeros throughout is reported in Warnings
   as not read, and changes no verdict unless the run read no other file.
 - **A Prefetch run or a BAM value** shows that a program ran, not who started it
@@ -386,6 +415,14 @@ the first tactic in the cell.
   [above](#who-a-row-is-put-down-to), not that it started. What Amcache, the ShimCache and
   MUICache add is matched by path alone, and does not show that the file there is
   the one that ran.
+- **A use from SRUM** shows that a program or an app was used in a period, not when
+  it started or how many times. SRUM writes about once an hour and as Windows shuts
+  down; its rows of one program and account with no gap of more than two hours
+  between them are one row, at the first of those times. The row says since when
+  the use can have been, when SRUM last wrote it, and in how many of its writings. Where another
+  record shows that program running in the period, by its path and, where it gives
+  one, its account, the use is on that run's row instead. A program that SRUM's
+  application timeline alone names is known by its file name, with no folder.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its
   program's path and records the file's size, up to 30 MiB: Amcache hashes no
   more than that of a file. A SHA-1 given as a case indicator is compared, as any
@@ -409,7 +446,7 @@ the first tactic in the cell.
 - Collect, or read a live system. Collect first, then run it on the result.
 - Read artefacts other than those [above](#what-it-reads): no MFT, USN journal,
   shortcut files, Jump Lists, ShellBags or browser history in this release.
-- List programs that only Amcache, the ShimCache, MUICache or SRUM names. Look
+- List programs that only Amcache, the ShimCache or MUICache names. Look
   for those in the tools' output under `native\`.
 - Build a super-timeline. It holds the actions it knows, not every record: a
   Remote Desktop logon that only the Remote Desktop logs show has no row.
@@ -417,6 +454,8 @@ the first tactic in the cell.
 - Read more than one host in a run. Loose files from several hosts would be
   taken as one host's; a difference between the host names it finds is a
   warning.
+- Put the terminal back where its process is killed: a shell that is still open can
+  be left on the full-screen view.
 - Update the tools or EvtxECmd's maps, or open network connections of its own.
   It starts the tools with their error reporting turned off.
 
