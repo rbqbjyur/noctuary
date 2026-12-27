@@ -11,11 +11,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 
 ### Added
 - A run is shown full screen, from its first question to its last frame: its
-  settings, a row for each part of the work, what the collection holds, the
-  failures and warnings as they come, and at the end the result, with the counts
-  where there is room for them. It never shows timeline rows. It needs a window of
-  80 x 24, and takes the width there is; in a smaller one the run goes on, but a
-  question waits until the window is large enough. `NO_COLOR` turns its colours off.
+  settings, the examined host, a row for each part of the work, what the collection
+  holds, the failures and warnings as they come, and at the end the result, with the
+  counts where there is room for them. It never shows timeline rows. It needs a
+  window of 80 x 24, and takes the width there is: from 120 columns on, the host
+  stands left of the work. In a smaller window the run goes on, but a question waits
+  until it is large enough. `NO_COLOR` turns its colours off.
 - `-LineMode` shows a run as lines that scroll, as 2.1.0 did. A run is shown so
   without it where its input or output is redirected, where nobody can see its
   window, and where the console takes no VT sequences. `run.log` says which it was,

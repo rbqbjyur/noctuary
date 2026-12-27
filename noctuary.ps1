@@ -71,10 +71,11 @@
 
     A run is shown as the display, full screen, from its first question, or
     once its run folder exists where it asks none, to its last frame: its
-    settings, a row for each part of the work, what the collection holds, the
-    Failures and Warnings as they come, and at the end the result, with the
-    counts where the window has room for them. It needs a window of 80 x 24 or
-    more. A smaller one shows a notice: the run goes on, but a question waits
+    settings, the examined host once the registry hives are read, a row for
+    each part of the work, what the collection holds, the Failures and
+    Warnings as they come, and at the end the result, with the counts where
+    the window has room for them. From 120 columns on, the host stands left of
+    the rows. It needs a window of 80 x 24 or more. A smaller one shows a notice: the run goes on, but a question waits
     until the window is large enough. The last frame stays until q or Ctrl+C
     is pressed, whatever started the run; no other key leaves it. Then the
     terminal is as it was before the run, with nothing printed, and the exit
@@ -950,8 +951,8 @@ $TableShapes = @{
 #   Tool  - the tool whose files the row is on, as $ToolTable names it, $null
 #           for none: once they are judged, the row has their status
 #   Tells - whether its steps find what the display shows beside the rows (the
-#           collection's contents, Warnings, verdicts, counts), which is then
-#           made anew once the row is done: some of it walks every file
+#           collection's contents, the host, Warnings, verdicts, counts), which
+#           is then made anew once the row is done: some of it walks every file
 #   Steps - MAIN's steps under it, each to the unit its counts are in, '' for a
 #           step with nothing to count. Every step of MAIN is under one row, and
 #           a row's steps follow one another there; a Pester test holds both.
@@ -966,14 +967,14 @@ $DisplayRows = @(
             'recording the helpers' = ''; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
     @{ Name = 'Intake check'; Tool = $null; Tells = $true; Steps = @{ 'checking the input' = 'bytes' } }
     @{ Name = 'Staging'; Tool = $null; Tells = $true; Steps = @{ 'staging the files' = 'files' } }
-    @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $false; Steps = @{ 'reading the hives' = 'files' } }
+    @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $true; Steps = @{ 'reading the hives' = 'files'; 'stating the host facts' = '' } }
     @{ Name = 'ShimCaches'; Tool = 'AppCompatCacheParser'; Tells = $false; Steps = @{ 'reading the ShimCaches' = 'files' } }
     @{ Name = 'Amcache hives'; Tool = 'AmcacheParser'; Tells = $false; Steps = @{ 'reading the Amcache hives' = 'files' } }
     @{ Name = 'Prefetch files'; Tool = 'PECmd'; Tells = $false; Steps = @{ 'reading the Prefetch files' = 'files' } }
     @{ Name = 'RecentFileCache files'; Tool = 'RecentFileCacheParser'; Tells = $false; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
     @{ Name = 'SRUM databases'; Tool = 'SrumECmd'; Tells = $false; Steps = @{ 'reading the SRUM databases' = 'files' } }
     @{ Name = 'Event logs'; Tool = 'EvtxECmd'; Tells = $false; Steps = @{ 'reading the event logs' = 'files' } }
-    @{ Name = 'Processing check'; Tool = $null; Tells = $true; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
+    @{ Name = 'Processing check'; Tool = $null; Tells = $true; Steps = @{ 'judging the processing' = 'files' } }
     @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
             'setting the uses beside the runs' = 'records'
@@ -1316,6 +1317,10 @@ $DisplayFile = 'Display.ps1'
 # The smallest window it is drawn in, and reads an answer in.
 $DisplayLeastWidth = 80
 $DisplayLeastHeight = 24
+# The least width it is drawn in two panes in: Windows Terminal's own default.
+$DisplayPanesWidth = 120
+# How many of the host's addresses it shows.
+$DisplayAddresses = 3
 # How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
 $StopWaitSeconds = 5
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
@@ -2315,6 +2320,13 @@ $ProgramPathFields = @{
 $FirstWindows11Build = 22000
 # What each fact is called where no control set can be read, or no hive.
 $HostFactLabels = @('Host name', 'Host release', 'Host zone', 'Host role', 'Host domain', 'Host Entra ID', 'Host addresses')
+# What a fact's Short says where it is not determined.
+$HostFactNotDetermined = 'not determined'
+# Change d-panes: those the display shows, in its order, each to its label there.
+$DisplayHostLabels = [ordered]@{
+    'Host name' = 'Name'; 'Host release' = 'Release'; 'Host role' = 'Role'; 'Host zone' = 'Time zone'; 'Host domain' = 'Domain'
+    'Host Entra ID' = 'Entra ID'; 'Host addresses' = 'Addresses'
+}
 
 # Stage 2: 2-row-values/reading
 # The releases a run can read: those the knowledge base was asked for the
@@ -4785,6 +4797,7 @@ function New-RunProgress {
         Question    = $null # the question that waits, replaced whole at every key: @{ Title; Lines; Invalid; Typed; Caret } (Read-PanelLine)
         LeastWidth  = $DisplayLeastWidth
         LeastHeight = $DisplayLeastHeight
+        PanesWidth  = $DisplayPanesWidth
     }
 }
 
@@ -6522,6 +6535,13 @@ try {
     Invoke-RunStep 'checking the input' { Invoke-IntakeCheck -Run $Run }
     Invoke-RunStep 'staging the files' { Invoke-Staging -Run $Run }
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
+    # At once: they rest on the hives alone, and the display shows them.
+    Invoke-RunStep 'stating the host facts' {
+        $Run.HostFacts = Get-HostFactSet -Readings $Run.HiveReadings -Records $Run.HiveRecords
+        # Stage 2 looks tables up by it.
+        $Run.HostFacts['Release'] = Get-ReadableReleaseName -Release $Run.HostFacts.Facts['Host release'].Data
+        Write-HostFactRecord -HostFacts $Run.HostFacts
+    }
     # After the hives, whose reading gives the caches its rows are held against.
     Invoke-RunStep 'reading the ShimCaches' { Invoke-ShimCacheReading -Run $Run }
     Invoke-RunStep 'reading the Amcache hives' { Invoke-AmcacheReading -Run $Run }
@@ -6530,12 +6550,6 @@ try {
     Invoke-RunStep 'reading the SRUM databases' { Invoke-SrumReading -Run $Run }
     Invoke-RunStep 'reading the event logs' { Invoke-EventLogReading -Run $Run }
     Invoke-RunStep 'judging the processing' { Invoke-ProcessingCheck -Run $Run }
-    Invoke-RunStep 'stating the host facts' {
-        $Run.HostFacts = Get-HostFactSet -Readings $Run.HiveReadings -Records $Run.HiveRecords
-        # Stage 2 looks tables up by it.
-        $Run.HostFacts['Release'] = Get-ReadableReleaseName -Release $Run.HostFacts.Facts['Host release'].Data
-        Write-HostFactRecord -HostFacts $Run.HostFacts
-    }
 
     # Stage 2, from records to the timeline: an anchor a piece, in the
     # order the steps run. A piece with no step is called by the ones after it.
