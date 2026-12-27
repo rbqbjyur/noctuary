@@ -173,7 +173,8 @@ _Avoid_: compiled values (compiled is said of the C# helpers)
 
 **Row**:
 On its own, always a timeline row. It stands for one action, whether
-one record shows it or several, from one artefact or more. Refused
+one record shows it or several, from one artefact or more. What Windows
+writes as part of the action stands on its row (**Record taken in**). Refused
 logons that follow one another, alike in what ADR 0011 names, are one
 action there: so many attempts over a period.
 
@@ -268,6 +269,14 @@ another action whose values it takes without that record becoming one
 of its records, such as a process start's parent or the account behind
 a logon ID. The record cross-referenced keeps its own row.
 _Avoid_: link, join (for this), reference, lookup
+
+**Record taken in**:
+A record that Windows writes as part of another act, such as the network
+logon before a Remote Desktop logon, and that stands on that act's row
+instead of having one. Unlike a cross-reference it has no row of its own;
+unlike the act's own records it dates nothing, and it names the account
+only where they name none, as in the start of a PowerShell engine.
+_Avoid_: merged, folded, absorbed record
 
 **Role of a field** *(knowledge base)*:
 Whose value a field holds in its event's action: the party it names
@@ -755,8 +764,9 @@ _Avoid_: potential attribution, actor attribution, temporal correlation
 **Definitive attribution**:
 Attribution where the row's own records name the account, or a
 cross-reference the knowledge base holds leads to a record that names
-it. It holds wherever the account acted from, but never for a row timed
-only by a tool's column with no established meaning. A logon, and a
+it, or a **Record taken in** names it where they do not. It holds
+wherever the account acted from, but never for a row timed only by a
+tool's column with no established meaning. A logon, and a
 logon session reconnected, disconnected, switched away from or back to,
 or ended, is the session's own account's, never that of the account
 that requested it; any other action is that of the account in a field

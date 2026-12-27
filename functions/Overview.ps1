@@ -40,7 +40,7 @@ function Get-RowGroupFact {
         if ($row['Criticality'] -ceq '6 not stated') { $notStated++ }
         if ($row['DroppedBy'] -cne '') { $noise++ }
         if ($null -eq $row['Time']) { $noTime++; continue }
-        # As Sort-TimelineRow has them: a time of unknown zone before the same in UTC.
+        # As the timeline has them (src\TimelineWriter.cs): a time of unknown zone before the same in UTC.
         $ticks = $row['Time'].Ticks * 2 + [int]$row['TimeKnownUtc']
         if ($ticks -lt $firstTicks) { $firstTicks = $ticks; $first = $row }
         $end = @{ Time = $row['Time']; KnownUtc = $row['TimeKnownUtc'] }
@@ -823,8 +823,8 @@ function Get-AccountsLine {
 }
 
 function Get-EventLogSpan {
-    # The reach of each event log that gave a row, or holds a copy of a record
-    # of one (HeldAt): @{ Path; First; Last;
+    # The reach of each event log that gave a row, or a record taken into one,
+    # or holds a copy of such a record (HeldAt): @{ Path; First; Last;
     # Records }, by what EvtxECmd's console says of every record it read, of an
     # event this release reads or not and whatever the date window: a log that
     # starts inside the window shows nothing of the time before. Recovered
@@ -835,7 +835,9 @@ function Get-EventLogSpan {
     param($EventLogOutputs, $FileOutcomes, $Rows)
     $gaveRow = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
     foreach ($row in $Rows) {
-        foreach ($record in $row['Records']) {
+        $records = $row['Records']
+        if ($row['CrossReferences'].Count -gt 0) { $records = Get-RecordWithTakenIn -Row $row }
+        foreach ($record in $records) {
             $null = $gaveRow.Add($record['File']['InputPath'])
             if ($null -ne $record['HeldAt']) { foreach ($place in $record['HeldAt']) { $null = $gaveRow.Add($place['File']['InputPath']) } }
         }
@@ -1108,12 +1110,14 @@ function Get-JoinLine {
     # Joins: a line a join rule that made a tie (-JoinRuleCounts: $Run's;
     # -JoinRules by Name), the records left apart by reason, what could not be
     # settled outside the join rules (-NotSettled: an ordered dictionary, what
-    # to how many; no line for a 0), the rows that have an account from SRUM
-    # (-SrumAccounts; no line for a 0) or values of their program's file
-    # (-FileValues: $Run's; no line for a 0), and the rows of
+    # to how many; no line for a 0), one line of the rows whose records were
+    # taken into the row of another act (-TakenIn: $Run's; none for a 0), the
+    # rows that have an account from SRUM (-SrumAccounts; no line for a 0) or
+    # values of their program's file (-FileValues: $Run's; no line for a 0), and
+    # the rows of
     # $ActionTraces not used since the host's release is not determined, or
     # (-ReleaseStated) is none of $ReadableReleases.
-    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled, [int]$SrumAccounts = 0, $FileValues = @{})
+    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled, [int]$SrumAccounts = 0, $FileValues = @{}, $TakenIn = $null)
     $lines = [System.Collections.Generic.List[object]]::new()
     foreach ($name in $JoinRuleCounts.Keys) {
         if ($JoinRuleCounts[$name] -eq 0) { continue }
@@ -1127,6 +1131,13 @@ function Get-JoinLine {
     foreach ($what in $NotSettled.Keys) {
         if ($NotSettled[$what] -eq 0) { continue }
         $lines.Add((New-OverviewLine -Section 'Joins' -Item ('not settled: ' + $what) -Value 'an order or a distance that cannot be told' -Count $NotSettled[$what]))
+    }
+    if ($null -ne $TakenIn) {
+        $folded = 0
+        $byRule = @(foreach ($name in $TakenIn.Keys) { if ($TakenIn[$name] -gt 0) { $folded += $TakenIn[$name]; $name + ' ' + (Format-Count $TakenIn[$name]) } })
+        if ($folded -gt 0) {
+            $lines.Add((New-OverviewLine -Section 'Joins' -Item 'taken in' -Value ('rows whose records stand on the row of the act they are part of: ' + ($byRule -join '; ')) -Count $folded))
+        }
     }
     if ($SrumAccounts -gt 0) {
         $lines.Add((New-OverviewLine -Section 'Joins' -Item 'account a program ran as, from SRUM' -Value 'rows given one, by the program''s file name only' -Count $SrumAccounts `
@@ -1166,10 +1177,11 @@ function Get-RecordLine {
 
 function Get-MetCondition {
     # What the run holds of all that Met in $GapStatements can name: each kind
-    # of record and kind of action of a row, and each word of
-    # $GapConditionWords that holds, as the comment there says it is told.
-    # HashSet[string]. -ConditionValues: $GapConditionValues, the kind of
-    # record, field or folder that two of the words read. -OwnPieces: the rows
+    # of record, one taken into it too, and kind of action of a row, and each
+    # word of $GapConditionWords that holds, as the comment there says it is
+    # told. HashSet[string]. -ConditionValues: $GapConditionValues, the kind of
+    # record, field or folder that two of the words read, the record one of a
+    # row's own, not one taken in. -OwnPieces: the rows
     # of $OwnDescriptorPieces by Action, of the kinds of action and of record
     # the knowledge base has no piece for. -EngineSignRows: $Run's. Pure.
     param($HostFacts, $Intake, $FilesToRead, $HiveReadings, $Tools, $FileOutcomes, $Rows, $ConditionValues, $OwnPieces, [int]$EngineSignRows = 0)
@@ -1218,11 +1230,18 @@ function Get-MetCondition {
     $recordsSeen = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($row in $Rows) {
         foreach ($action in $row['Actions']) { $null = $met.Add($action) }
-        foreach ($record in $row['Records']) {
+        $records = $row['Records']
+        if ($row['CrossReferences'].Count -gt 0) {
+            $records = Get-RecordWithTakenIn -Row $row
+            if ($records.Count -gt $row['Records'].Count) { $null = $met.Add('a record taken in') }
+        }
+        $place = -1 # the row's own records come first
+        foreach ($record in $records) {
+            $place++
             if (-not $recordsSeen.Add($record['Id'])) { $null = $met.Add('a record on several rows') }
             foreach ($kind in $record['Kinds']) {
                 $null = $met.Add($kind)
-                if (-not $ofPublicAddress.ContainsKey($kind) -or $met.Contains($ofPublicAddress[$kind]['Word'])) { continue }
+                if ($place -ge $row['Records'].Count -or -not $ofPublicAddress.ContainsKey($kind) -or $met.Contains($ofPublicAddress[$kind]['Word'])) { continue }
                 $address = $record['Fields'][$ofPublicAddress[$kind]['Field']]
                 if ($address -isnot [string] -or $notPublic.Contains($address)) { continue }
                 if ((Get-OtherSidePlace -OtherSide $address -Held $NoStrings)['Place'] -eq 0) { $null = $met.Add($ofPublicAddress[$kind]['Word']) }
@@ -1450,7 +1469,7 @@ function Invoke-OverviewOutput {
         'Noise rules'           = Get-NoiseLine -NoiseRules $hostRules -NoiseCounts $Run.NoiseCounts -Folded $true -NotCovered $notCovered
         'Joins'                 = Get-JoinLine -JoinRuleCounts $joinRuleCounts -JoinRules (Group-TableRow -Rows $JoinRules -Field 'Name') `
             -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated -NotSettled $Run.NotSettled -SrumAccounts $Run.SrumAccounts `
-            -FileValues $Run.FileValues
+            -FileValues $Run.FileValues -TakenIn $Run['TakenIn']
         'Records'               = Get-RecordLine -RecordCounts $Run.RecordCounts
         'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false -Later $LaterKnowledge
         'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice

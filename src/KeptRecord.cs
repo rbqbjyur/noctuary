@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// One record as stage 2 keeps it, an event or any other (New-KeptRecord). All
-// by 2-row-values/reading bar the last three.
+// One record as stage 2 keeps it, an event (EventRecordKinds.cs) or any other
+// (New-KeptRecord). All by 2-row-values/reading bar the last three.
 namespace HELPER_NAMESPACE {
     using System;
     using System.Collections;
@@ -15,7 +15,7 @@ namespace HELPER_NAMESPACE {
         // string, or a string[] in document order where the event repeats the
         // name; nothing trimmed, cased or converted. No key: the record left the
         // field out. "": written with no text, or null. The names
-        // (ConvertFrom-EventPayload):
+        // (src\PayloadFields.cs):
         //   TargetUserName          a named Data item of EventData; its own Name attribute gives no field
         //   Data                    the unnamed Data list, one text as the tool joins it
         //   Binary                  EventData's Binary, its hexadecimal text as written

@@ -76,6 +76,46 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - a change of the clock by less than a minute in the form of the Windows Time service
     (Kernel-General 1, Security 4616). A larger one stays, as does one where a
     record names another account or program.
+- What Windows writes as part of another act stands on that act's row and has no
+  row of its own:
+  - the network logon (Security 4624, port 0) up to 30 s before a Remote Desktop
+    logon or reconnect of the same account from the same address. The row gains the
+    client's name, the network logon's ID and its authentication package. Where the
+    address is public, that network logon stood at high beside the Remote Desktop
+    logon's medium: only the medium row is left. One with neither within 30 s after
+    it keeps its row, at high, as does each where the input does not show the host's
+    boot (no System log that covers it): the overview then says where to look;
+  - the credentials check (4776) before a logon or a refused network logon;
+  - on a domain controller, the tickets it asks of itself (4768, 4769) for a Remote
+    Desktop logon;
+  - the explicit credentials (4648) behind a logon of the window manager or the font
+    driver host;
+  - the record that ends an MSI install (1033), beside its 11707, whose row gains
+    the version, language, status and manufacturer;
+  - a new local account's addition to the group None (4728), and a deleted one's
+    removal from it (4729);
+  - what the start of a PowerShell engine (Windows PowerShell 400) writes: the
+    providers it loads (600), its console (40961, 40962) and its IPC listener
+    (53504). A provider the engine loads later, even by hours, goes there too, and
+    the row does not say when. The row is now put down to the account that a
+    console's or listener's record names; it was `not determined`. These two are tied
+    by process ID. Where the 400 holds none (of the releases seen, only Windows 11
+    writes it), the one engine that started between a console's two records is taken
+    for that console's, by time alone. They keep rows of their own, and the engine's
+    row its `not determined`, where no such record is tied, as with an engine whose
+    record was written just before its console's first. So they do where the input
+    does not show the host's boot, and below `Windows.old`, whose boots noctuary does
+    not tell. A provider that a module brings, such as ActiveDirectory, keeps its
+    row.
+
+  Source on the row names these events, and `Records` in JSON Lines marks each
+  `taken in`. An indicator of such a record still matches, on the row it stands on,
+  and case indicators are tested on it as on the row's own. In the accounts output the
+  Source host of such a Remote Desktop session gains the client's name. That a
+  record belongs to the act is inferred from the values they share and their times,
+  so another act alike in these can be among them: the overview says so and counts
+  the rows, as `run.log` does. Where the order or the nearest act cannot be told, the
+  row stays.
 - An anonymous network logon with no address goes to the noise file only on a
   workstation of Windows 7 to Windows 10 1607 and on a domain controller of Windows
   Server 2012 R2. On any other host, or where its release or role is not determined,
@@ -182,6 +222,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   unknown".
 - The overview says that the account a TaskScheduler 106 or 140 names can be the
   one the task runs as or another, which the record does not tell.
+- The Intake line of a zip that does not match its reference hash says that both
+  hashes are listed above, no longer that they are in Warnings.
 
 ## 2.1.0 - 2026-12-26
 

@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: 0BSD
+// Copyright (C) 2026 by outis
+//
+// The tables a row's Details are made by, read once from PowerShell's, which
+// noctuary.ps1 and the knowledge file explain: each here holds the fields that
+// are looked at. Every name in them is noctuary's own, so one is compared with
+// another as it stands.
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.Collections;
+    using System.Collections.Generic;
+
+    public sealed class DetailTables {
+        internal sealed class RankedField { public int Rank; public string RecordKind; public string Field; }
+        internal sealed class PhraseField { public int Piece; public int FieldPlace; public string RecordKind; public string Field; }
+        internal sealed class RequesterField { public string RecordKind; public string Field; }
+        internal sealed class FieldRole { public string Field; public string Party; public string Side; public string Form; }
+        internal sealed class NoValue { public string Field; public string Value; }
+        internal sealed class KindTest { public string Field; public bool IsOneValue; }
+        internal sealed class OpenLabel {
+            public string RecordKind; public string Field; public string Label; public string WhereField; public string WhereValue; public string[] NotBeside;
+        }
+
+        internal readonly Dictionary<string, List<RankedField>> RankedFields;       // by action
+        internal readonly Dictionary<string, List<PhraseField>> PhraseFields;       // by action
+        internal readonly Dictionary<string, List<RequesterField>> RequesterFields; // by action
+        internal readonly Dictionary<string, List<string>> BroaderActions;          // by the narrower one
+        internal readonly Dictionary<string, List<FieldRole>> FieldRoles;           // by kind of record, as the next three
+        internal readonly Dictionary<string, List<NoValue>> NoValues;
+        internal readonly Dictionary<string, List<string>> TimeFields;
+        internal readonly Dictionary<string, List<KindTest>> KindTests;
+        internal readonly Dictionary<string, string> LabelOfAction = new Dictionary<string, string>();
+        internal readonly List<OpenLabel> OpenLabels;
+        internal readonly Dictionary<string, string> FieldLabels;   // by "<kind of record>\n<field>", the kind "" for any
+        internal readonly Dictionary<string, string> ValueMeanings; // by "<kind of record>\n<field>\n<value>"
+        internal readonly HashSet<string> MessageReferences;        // of "<kind of record>\n<field>"
+        internal readonly HashSet<string> LoneSidFields;            // the same
+        internal readonly Dictionary<string, string> NameOfSid;     // empty where the run has made none
+        internal readonly Dictionary<int, string> LogonTypeOfLogoff; // by the record's Id
+        internal readonly string ReturnCodeKind;
+        internal readonly string ReturnCodeField;
+        internal readonly int DescriptorValueLength; // the longest value a Descriptor gives whole
+
+        // tables: by the names Invoke-TimelineOutput gives them, those it groups
+        // (Group-TableRow) by the text named above.
+        public DetailTables(IDictionary tables) {
+            RankedFields = ReadGroups(tables["DetailFields"], delegate(IDictionary row) {
+                return new RankedField { Rank = ReadInt(row, "Rank"), RecordKind = Read(row, "RecordKind"), Field = Read(row, "Field") };
+            });
+            PhraseFields = ReadGroups(tables["Pieces"], delegate(IDictionary row) {
+                return new PhraseField {
+                    Piece = ReadInt(row, "Piece"), FieldPlace = ReadInt(row, "FieldPlace"), RecordKind = Read(row, "RecordKind"), Field = Read(row, "Field")
+                };
+            });
+            RequesterFields = ReadGroups(tables["AttributionFields"], delegate(IDictionary row) {
+                return new RequesterField { RecordKind = Read(row, "RecordKind"), Field = Read(row, "RequesterField") };
+            });
+            BroaderActions = ReadGroups(tables["BroaderActions"], delegate(IDictionary row) { return Read(row, "Broader"); });
+            FieldRoles = ReadGroups(tables["FieldRoles"], delegate(IDictionary row) {
+                return new FieldRole { Field = Read(row, "Field"), Party = Read(row, "Party"), Side = Read(row, "Side"), Form = Read(row, "Form") };
+            });
+            NoValues = ReadGroups(tables["SpecialValues"], delegate(IDictionary row) {
+                return Read(row, "Means") != "no value" ? null : new NoValue { Field = Read(row, "Field"), Value = Read(row, "Value") };
+            });
+            TimeFields = ReadGroups(tables["TimeFields"], delegate(IDictionary row) { return Read(row, "Field"); });
+            KindTests = ReadGroups(tables["KindTests"], delegate(IDictionary row) {
+                return new KindTest { Field = Read(row, "Field"), IsOneValue = Read(row, "Test") == "equals" && PowerShellValue.ReadList(row["Values"]).Length == 1 };
+            });
+            foreach (KeyValuePair<string, List<string>> action in ReadGroups(tables["ActionKinds"], delegate(IDictionary row) { return Read(row, "Label"); })) {
+                LabelOfAction[action.Key] = action.Value[0];
+            }
+            OpenLabels = ReadRows(tables["OpenValueLabels"], delegate(IDictionary row) {
+                return new OpenLabel {
+                    RecordKind = Read(row, "RecordKind"), Field = Read(row, "Field"), Label = Read(row, "Label"), WhereField = Read(row, "WhereField"),
+                    WhereValue = Read(row, "WhereValue"), NotBeside = PowerShellValue.ReadTexts(row["NotBeside"])
+                };
+            });
+            FieldLabels = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["FieldLabels"]);
+            ValueMeanings = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["ValueMeanings"]);
+            MessageReferences = (HashSet<string>)PowerShellValue.Unwrap(tables["MessageReferences"]);
+            LoneSidFields = (HashSet<string>)PowerShellValue.Unwrap(tables["LoneSidFields"]);
+            NameOfSid = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["NameOfSid"]) ?? new Dictionary<string, string>();
+            LogonTypeOfLogoff = (Dictionary<int, string>)PowerShellValue.Unwrap(tables["LogonTypeOfLogoff"]);
+            IDictionary returnCode = PowerShellValue.ReadTable(tables["ReturnCode"]);
+            ReturnCodeKind = Read(returnCode, "RecordKind");
+            ReturnCodeField = Read(returnCode, "Field");
+            DescriptorValueLength = ReadInt(tables, "DescriptorValueLength");
+        }
+
+        private static string Read(IDictionary row, string name) { return PowerShellValue.ReadText(row[name]); }
+        private static int ReadInt(IDictionary row, string name) { return (int)PowerShellValue.ReadNumber(row[name]); }
+
+        // Each row as read, without those read makes null of.
+        private static List<T> ReadRows<T>(object rows, Func<IDictionary, T> read) where T : class {
+            List<T> found = new List<T>();
+            foreach (object row in PowerShellValue.ReadList(rows)) {
+                T made = read((IDictionary)row);
+                if (made != null) { found.Add(made); }
+            }
+            return found;
+        }
+
+        // A table Group-TableRow gives, each row as read, without those read makes
+        // null of.
+        internal static Dictionary<string, List<T>> ReadGroups<T>(object groups, Func<IDictionary, T> read) where T : class {
+            Dictionary<string, List<T>> found = new Dictionary<string, List<T>>();
+            foreach (DictionaryEntry group in PowerShellValue.ReadTable(groups)) { found.Add(PowerShellValue.ReadText(group.Key), ReadRows(group.Value, read)); }
+            return found;
+        }
+
+        // Adds every broader kind of those actions after them, the nearest first
+        // (Get-ActionAndBroader).
+        internal void AddBroaderActions(List<string> actions) { AddBroaderActions(actions, BroaderActions); }
+        internal static void AddBroaderActions(List<string> actions, Dictionary<string, List<string>> broaderActions) {
+            for (int i = 0; i < actions.Count; i++) {
+                List<string> broader;
+                if (!broaderActions.TryGetValue(actions[i], out broader)) { continue; }
+                foreach (string action in broader) { if (!actions.Contains(action)) { actions.Add(action); } }
+            }
+        }
+    }
+}

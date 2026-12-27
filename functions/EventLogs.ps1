@@ -61,6 +61,8 @@ function Invoke-EventLogReading {
         # Read whatever the process's end was (ADR 0009): what it wrote counts.
         try {
             Read-EventLogOutput -Run $Run -Path $outputPath -Output $output -LineReader $lineReader -EventsById $eventsById
+        } catch [System.OperationCanceledException] {
+            throw   # a Ctrl+C, no fault of the output: it ends the run
         } catch {
             $output.Problems.Add(('not read past line {0}: {1}' -f (Format-Count $output.Lines), (Get-ErrorMessage $_.Exception)))
         }
@@ -202,6 +204,8 @@ function Read-EventLogOutput {
     # ReadPath exactly. Each line holds one JSON object, with no line break
     # inside it (inferred, 2026.11.0; 2026.12.0 as $ToolOutputKeys says); a
     # run that keeps no record writes the byte order mark alone (run).
+    # The lines are read by src\EventLogOutputReader.cs; one that is not in the
+    # plain form (src\PlainLineReader.cs) is read here.
     param([hashtable]$Run, [string]$Path, [hashtable]$Output, [hashtable]$LineReader, [hashtable]$EventsById)
     $extendedPath = ConvertTo-ExtendedLengthPath $Path
     if (-not [System.IO.File]::Exists($extendedPath)) { $Output.Problems.Add('the output file is missing'); return }
@@ -209,69 +213,33 @@ function Read-EventLogOutput {
         $Output.Problems.Add('the output file is empty, without the byte order mark a finished run writes')
         return
     }
-    $outputByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
-    foreach ($fileOutput in $Output.FileOutputs) { $outputByPath.Add($fileOutput.File.ReadPath, $fileOutput) }
-    $reader = New-Object System.IO.StreamReader -ArgumentList $extendedPath, ([System.Text.Encoding]::UTF8)
+    $stop = [System.Threading.CancellationToken]::None
+    if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
+    $plainLineReader = $CompiledHelperTypes['PlainLineReader']::new($LineReader.TypeByKey, $LineReader.AlwaysThere)
+    $reader = $CompiledHelperTypes['EventLogOutputReader']::new($extendedPath, $Output.OutputFile, $plainLineReader, $ToolTimeForms['json'], $Run.EventRecords)
+    $countsOfFiles = @()
     try {
-        while ($null -ne ($line = $reader.ReadLine())) {
-            $Output.Lines++
-            $read = ConvertFrom-ToolOutputLine -Line $line -LineReader $LineReader
-            if ($null -ne $read.Values) { $sourceFile = $read.Values['SourceFile'] } else { $sourceFile = Get-LineSourceFile -Line $line }
+        $countsOfFiles = @(foreach ($fileOutput in $Output.FileOutputs) { $reader.AddEventLog($fileOutput.File.ReadPath, $fileOutput.File, $fileOutput.IsLoose) })
+        if ($null -ne $Run.DateWindow) {
+            $reader.SetDateWindow($Run.DateWindow.Start, $Run.DateWindow.End, [long[]]@($EventsById.Keys | Where-Object { $EventsById[$_] }))
+        }
+        while ($reader.ReadToOddLine($stop)) {
+            $read = ConvertFrom-ToolOutputLine -Line $reader.OddLine -LineReader $LineReader
+            if ($null -ne $read.Values) { $reader.TakeValues($read.Values); continue }
+            $sourceFile = Get-LineSourceFile -Line $reader.OddLine
             if ($null -eq $sourceFile -and $Output.FileOutputs.Count -eq 1) { $sourceFile = $Output.FileOutputs[0].File.ReadPath }
-            if ($null -eq $sourceFile -or -not $outputByPath.ContainsKey($sourceFile)) {
-                if ($null -ne $read.Problem) { $why = $read.Problem } else { $why = 'its SourceFile is no file EvtxECmd was given' }
-                $Output.Unplaced.Add(('{0}: {1}' -f $Output.Lines, $why))
-                continue
-            }
-            $fileOutput = $outputByPath[$sourceFile]
-            $fileOutput.Lines++
-            if ($null -eq $read.Values) {
-                $fileOutput.Problems.Add(('{0}: {1}' -f $Output.Lines, $read.Problem))
-                continue
-            }
-            $isLive = -not $read.Values.ContainsKey('Recovered') -and -not $read.Values['HiddenRecord']
-            if ($isLive) {
-                $fileOutput.LiveLines++
-                $null = $fileOutput.LiveNumbers.Add([long]$read.Values['RecordNumber'])
-                if ($fileOutput.IsLoose) { Add-LooseLogRecord -FileOutput $fileOutput -Channel $read.Values['Channel'] -EventRecordId $read.Values['EventRecordId'] }
-            }
-            $eventId = [long]$read.Values['EventId']
-            $record = New-ToolRecord -Tool 'EvtxECmd' -File $fileOutput.File -OutputFile $Output.OutputFile -Line $Output.Lines `
-                -Values $read.Values -TimeKey 'TimeCreated'
-            if ($null -ne $Run.DateWindow) {
-                if ($null -eq $record.TimeUtc) {
-                    $record.WindowPlacement = 'NoTime'
-                } else {
-                    $record.WindowPlacement = Get-DateWindowPlacement -Time $record.TimeUtc -TimeKnownUtc $true -DateWindow $Run.DateWindow
-                }
-                if ($record.WindowPlacement -eq 'Outside' -and $EventsById[$eventId]) { $fileOutput.LeftOutByWindow++; continue }
-            }
-            if ($null -ne $record.TimeText -and $null -eq $record.TimeUtc) { $Output.TimesNotRead++ }
-            $fileOutput.Kept++
-            $Run.EventRecords.Add($record)
+            $reader.TakeProblem($read.Problem, $sourceFile)
         }
     } finally {
         $reader.Dispose()
-    }
-}
-
-function Add-LooseLogRecord {
-    # Keeps in a loose log's -FileOutput what one of its records tells
-    # Find-LooseSystemLog (New-EventLogOutput), whatever the date window. A
-    # record that names no
-    # channel tells nothing. LiveLines counts this record already.
-    param([hashtable]$FileOutput, [string]$Channel, [string]$EventRecordId)
-    if ($Channel -eq '') { return }
-    if ($Channel -ne 'System') {
-        if (-not $FileOutput.HoldsOtherChannel) {
-            $FileOutput.OtherChannelLiveLine = $FileOutput.LiveLines
-            $FileOutput.HoldsOtherChannel = $true
+        # What was counted up to here, where the reading failed too.
+        foreach ($count in 'Lines', 'TimesNotRead', 'Unplaced') { $Output[$count] = $reader.$count }
+        for ($i = 0; $i -lt $countsOfFiles.Count; $i++) {
+            foreach ($count in 'Lines', 'Kept', 'LeftOutByWindow', 'Problems', 'LiveLines', 'LiveNumbers', 'HoldsOtherChannel', 'OtherChannelLiveLine', 'HighestSystemRecordId') {
+                $Output.FileOutputs[$i][$count] = $countsOfFiles[$i].$count
+            }
         }
-        return
     }
-    $number = [long]0   # what a text that is no number leaves it
-    $null = [long]::TryParse($EventRecordId, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$number)
-    if ($null -eq $FileOutput.HighestSystemRecordId -or $number -gt $FileOutput.HighestSystemRecordId) { $FileOutput.HighestSystemRecordId = $number }
 }
 
 function Get-LineSourceFile {

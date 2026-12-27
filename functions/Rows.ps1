@@ -6,7 +6,8 @@
 # Stage 2 turns the event records the reader hands on into the timeline's
 # rows: event records, then occurrences (one action's records), then rows.
 # The forms every step shares are the classes src\KeptRecord.cs,
-# src\Occurrence.cs, src\Row.cs and src\RowMatch.cs, made here and nowhere else;
+# src\Occurrence.cs, src\Row.cs and src\RowMatch.cs, made here and nowhere else,
+# but for an event's kept record (src\EventRecordKinds.cs);
 # each class gives its fields, their types and the piece that writes each. A
 # step writes its own fields alone. In PowerShell each reads and is written as
 # a hashtable is (src\FieldsByName.cs).
@@ -17,9 +18,9 @@ $NoStrings = [string[]]@()
 $NoObjects = [object[]]@()
 
 function New-KeptRecord {
-    # One record as stage 2 keeps it, an event or any other, made once from the
-    # reader's (New-ToolRecord), which is then let go. All by
-    # 2-row-values/reading bar the last three.
+    # One record as stage 2 keeps it, made once from the reader's
+    # (New-ToolRecord), which is then let go; an event's is made in the same form
+    # by src\EventRecordKinds.cs. All by 2-row-values/reading bar the last three.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes an object in memory; changes nothing outside it.')]
     param(
@@ -255,7 +256,7 @@ function Test-TableReference {
         @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('OtherRecordKinds', 'Name'), @('EventLogs', 'Log'), @('EventLogs', 'File'),
         @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
         @('BroaderActions', 'Narrower', 'Broader'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
-        @('WrittenAt', 'Action', 'RecordKind'), @('EitherActionRecords', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
+        @('WrittenAt', 'Action', 'RecordKind'), @('EitherActionRecords', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TakenInRules', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
         @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
@@ -345,6 +346,9 @@ function Test-TableReference {
         @('RecordParts', 'RecordKind', 'record kind', $false),
         @('CrossReferences', 'LeftKind', 'record kind', $false), @('CrossReferences', 'RightKind', 'record kind', $false),
         @('CrossReferences', 'Identifier', 'identifier', $true), @('CrossReferences', 'NotAcross', 'kind of action', $true),
+        @('TakenInRules', 'Action', 'kind of action', $false), @('TakenInRules', 'RightAction', 'kind of action', $false),
+        @('TakenInRules', 'LeftKind', 'record kind', $false), @('TakenInRules', 'RightKind', 'record kind', $false),
+        @('TakenInRules', 'FirstOf', 'record kind', $false), @('TakenInRules', 'Between', 'record kind', $false), @('TakenInRules', 'Identifier', 'identifier', $true), @('TakenInRules', 'Releases', 'release', $false),
         @('TimeFields', 'Releases', 'release', $false),
         @('FieldRoles', 'RecordKind', 'record kind', $false), @('SpecialValues', 'RecordKind', 'record kind', $false),
         @('AttributionFields', 'Action', 'kind of action', $false), @('AttributionFields', 'RecordKind', 'record kind', $false),
@@ -397,7 +401,8 @@ function Test-TableReference {
         @('JoinRules', 'LeftKind', 'LeftTime', $false), @('JoinRules', 'RightKind', 'RightTime', $false),
         @('JoinRules', 'LeftKind', 'BeforeLeftField', $true),
         @('CrossReferences', 'LeftKind', 'LeftTime', $false), @('CrossReferences', 'RightKind', 'RightTime', $false),
-        @('CrossReferences', 'LeftKind', 'BeforeLeftField', $true)
+        @('CrossReferences', 'LeftKind', 'BeforeLeftField', $true),
+        @('TakenInRules', 'LeftKind', 'LeftTime', $false), @('TakenInRules', 'RightKind', 'RightTime', $false)
     )
     foreach ($reference in $timeReferences) {
         $tableName, $kindField, $field, $emptyAllowed = $reference
@@ -438,7 +443,7 @@ function Test-TableReference {
             $problems.Add(('table RecordKindTests row {0} field Values: ''{1}'' names one field' -f $rowNumber, $row['Test']))
         }
     }
-    foreach ($tableName in @('JoinRules', 'CrossReferences')) {
+    foreach ($tableName in @('JoinRules', 'CrossReferences', 'TakenInRules')) {
         $rowNumber = 0
         foreach ($row in $Tables[$tableName]) {
             $rowNumber++
@@ -451,6 +456,24 @@ function Test-TableReference {
             $comparesNone = $row['Compare'] -ceq 'none'
             if ($comparesNone -ne ($row['Basis'] -ceq 'time') -or $noFields -ne $(if ($comparesNone) { 2 } else { 0 })) {
                 $problems.Add(('{0}: Basis ''{1}'', Compare ''{2}'' and its two fields do not go together' -f $where, $row['Basis'], $row['Compare']))
+            }
+            if ($tableName -ceq 'TakenInRules') {
+                if (@('equal', 'none', 'number', 'account name', 'hex, any case', 'leading GUID') -cnotcontains $row['Compare']) {
+                    $problems.Add(('{0} field Compare: ''{1}'' is no way to compare' -f $where, $row['Compare']))
+                }
+                if ($row['Between'].Count -ne 0 -and ($row['Between'].Count -ne 2 -or $row['Basis'] -cne 'time')) {
+                    $problems.Add(('{0} field Between: two kinds of record, of a rule by time, or none' -f $where))
+                }
+                if (($row['First'] -ceq '') -ne ($row['FirstOf'].Count -eq 0)) { $problems.Add(('{0}: First and FirstOf go together' -f $where)) }
+                if (($row['ProgramField'] -ceq '') -ne ($row['WindowsPrograms'].Count -eq 0)) { $problems.Add(('{0}: WindowsPrograms and ProgramField go together' -f $where)) }
+                foreach ($pair in $row['AlsoEqual']) {
+                    if ($pair -cnotmatch '\A[^=]+=[^=]+=(equal|number|account name|program path)\z') {
+                        $problems.Add(('{0} field AlsoEqual: ''{1}'' is not two fields and how they compare' -f $where, $pair))
+                    }
+                }
+                foreach ($pair in $row['NotDiffering']) {
+                    if ($pair -cnotmatch '\A[^=]+=[^=]+\z') { $problems.Add(('{0} field NotDiffering: ''{1}'' is not two fields' -f $where, $pair)) }
+                }
             }
             if ($tableName -cne 'JoinRules') { continue }
             $sameAccount = $row['SameAccount']
@@ -559,8 +582,8 @@ function Test-TableReference {
             @('TechniqueTies', 'Technique', 'technique', $null), @('GroupConditions', 'Techniques', 'technique', $null),
             @('TechniqueTies', 'Serves', 'tactic', 'none'), @('Techniques', 'Tactics', 'tactic', $null),
             @('TechniqueTies', 'Strength', 'strength', $null),
-            @('Indicators', 'Criticality', 'level', $null), @('GroupConditions', 'Criticality', 'level', $null), @('ActionLevels', 'Criticality', 'level', $null),
-            @('TechniqueTies', 'Roles', 'role', $null), @('ActionLevels', 'Roles', 'role', $null),
+            @('Indicators', 'AlsoOn', 'kind of action', $null), @('Indicators', 'Criticality', 'level', $null), @('GroupConditions', 'Criticality', 'level', $null), @('ActionLevels', 'Criticality', 'level', $null),
+            @('TechniqueTies', 'Roles', 'role', $null), @('ActionLevels', 'Roles', 'role', $null), @('TakenInRules', 'Roles', 'role', $null),
             @('HostRoleTests', 'Roles', 'role', $null), @('NoiseRules', 'Roles', 'role', $null), @('NoiseRules', 'Releases', 'release', $null),
             @('HostRoleTests', 'Releases', 'release', $null),
             @('ActionLevels', 'Action', 'kind of action', $null), @('NoiseRules', 'Actions', 'kind of action', $null),
@@ -692,7 +715,7 @@ function Assert-TableReference {
         RecordKinds = $RecordKinds; OtherRecordKinds = $OtherRecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
         EitherActionRecords = $EitherActionRecords; RecordParts = $RecordParts
-        ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences
+        ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences; TakenInRules = $TakenInRules
         FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
@@ -726,75 +749,6 @@ function New-PayloadSerializer {
     param()
     Add-Type -AssemblyName System.Web.Extensions
     return New-Object System.Web.Script.Serialization.JavaScriptSerializer
-}
-
-function Add-PayloadText {
-    # Puts one text under a field's name, after any already there.
-    param($Fields, [string]$Name, [string]$Text)
-    if ($Fields.ContainsKey($Name)) { $Fields[$Name] = [string[]](@($Fields[$Name]) + $Text) }
-    else { $Fields[$Name] = $Text }
-}
-
-function Add-PayloadNode {
-    # One node of a payload under its path. A text is the path's own, null as
-    # ''. An object's elements and attributes (@) are named below the path and
-    # its #text is the path's own; one with attributes alone is written empty.
-    # Each entry of an array is met under the same path.
-    param($Fields, [string]$Path, $Node)
-    if ($Node -is [System.Collections.IDictionary]) {
-        $attributesAlone = $true
-        # GetEnumerator, never .Keys: a member of that name would answer for it.
-        foreach ($member in $Node.GetEnumerator()) {
-            if (-not $member.Key.StartsWith('@', [System.StringComparison]::Ordinal)) { $attributesAlone = $false }
-            if ($member.Key -ceq '#text') { Add-PayloadText -Fields $Fields -Name $Path -Text $member.Value }
-            else { Add-PayloadNode -Fields $Fields -Path ($Path + '/' + $member.Key) -Node $member.Value }
-        }
-        if ($attributesAlone) { Add-PayloadText -Fields $Fields -Name $Path -Text '' }
-    } elseif ($Node -is [System.Collections.IList]) {
-        foreach ($entry in $Node) { Add-PayloadNode -Fields $Fields -Path $Path -Node $entry }
-    } else {
-        Add-PayloadText -Fields $Fields -Name $Path -Text $Node
-    }
-}
-
-function ConvertFrom-EventPayload {
-    # An event's own fields by name, from the JSON of the Payload the tool
-    # writes: the names are in src\KeptRecord.cs, at Fields. A name met
-    # more than once keeps every text, in document order; nothing is trimmed,
-    # cased or converted. -Serializer: New-PayloadSerializer's. Pure.
-    # Forms of EvtxECmd 2026.10.2 and 2026.11.0, carried to 2026.12.0.
-    param([string]$Payload, $Serializer)
-    $fields = [System.Collections.Generic.Dictionary[string, object]]::new()
-    if ($Payload.Length -eq 0) { return ,$fields }
-    foreach ($section in $Serializer.DeserializeObject($Payload).GetEnumerator()) {
-        $isEventData = $section.Key -ceq 'EventData'
-        # The event's own data is named without the section; anything else in
-        # its place (ProcessingErrorData) with it, which the last line does.
-        if (($isEventData -or $section.Key -ceq 'UserData') -and $section.Value -is [System.Collections.IDictionary]) {
-            foreach ($member in $section.Value.GetEnumerator()) {
-                if ($isEventData) {
-                    # The template's name, no field of the event.
-                    if ($member.Key -ceq '@Name') { continue }
-                    # A list of named items. The unnamed Data is one text.
-                    if (($member.Key -ceq 'Data' -or $member.Key -ceq 'ComplexData') -and $member.Value -isnot [string]) {
-                        foreach ($item in @($member.Value)) {
-                            $name = $null
-                            if ($item -is [System.Collections.IDictionary]) { $name = $item['@Name'] }
-                            if ($null -eq $name) { Add-PayloadNode -Fields $fields -Path $member.Key -Node $item; continue }
-                            # No function call for the usual item: a record has many.
-                            if ($fields.ContainsKey($name)) { Add-PayloadText -Fields $fields -Name $name -Text $item['#text'] }
-                            else { $fields[$name] = [string]$item['#text'] }
-                        }
-                        continue
-                    }
-                }
-                Add-PayloadNode -Fields $fields -Path $member.Key -Node $member.Value
-            }
-            continue
-        }
-        if (-not ($isEventData -and $section.Value -is [string] -and $section.Value.Length -eq 0)) { Add-PayloadNode -Fields $fields -Path $section.Key -Node $section.Value }
-    }
-    return ,$fields
 }
 
 function Add-DataPart {
@@ -895,35 +849,22 @@ function Add-ClockStep {
 }
 
 function New-KindIndex {
-    # $RecordKinds by '<Provider>|<EventId>', each to a list of @{ Name; Tests }
-    # in the order a record is given its kinds: the event's own, which has no
-    # test, then the narrower ones in the table's order. Tests: the table's
-    # rows, each with ValueSet, the Values of an equals, in or not-in test as a
-    # set that compares as the test does, $null for any other test: a list can
-    # be of 41 values, asked of every record of an event that a server writes by
-    # the ten thousand. Pure.
+    # The kinds of event record by their event, as src\KindIndex.cs gives a
+    # record its kinds: those of $RecordKinds, each with its rows of
+    # $RecordKindTests (src\FieldTest.cs). Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([object[]]$RecordKinds, [object[]]$RecordKindTests)
     $testsByKind = Group-TableRow -Rows $RecordKindTests -Field 'RecordKind'
-    $index = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]'
+    $index = $CompiledHelperTypes['KindIndex']::new()
     foreach ($row in $RecordKinds) {
-        $key = $row['Provider'] + '|' + $row['EventId']
-        if (-not $index.ContainsKey($key)) { $index[$key] = New-Object 'System.Collections.Generic.List[object]' }
+        $tests = $NoObjects
         if ($testsByKind.ContainsKey($row['Name'])) {
-            $tests = [object[]]@(foreach ($test in $testsByKind[$row['Name']]) {
-                    $indexed = $test.Clone()
-                    $indexed['ValueSet'] = $null
-                    if ($test['Test'] -cin 'equals', 'in', 'not-in') {
-                        $comparer = if ($test['AnyCase']) { [System.StringComparer]::OrdinalIgnoreCase } else { [System.StringComparer]::Ordinal }
-                        $indexed['ValueSet'] = [System.Collections.Generic.HashSet[string]]::new([string[]]$test['Values'], $comparer)
-                    }
-                    $indexed
+            $tests = @(foreach ($test in $testsByKind[$row['Name']]) {
+                    $CompiledHelperTypes['FieldTest']::new($test['Field'], $test['Test'], [string[]]$test['Values'], $test['AnyCase'])
                 })
-            $index[$key].Add(@{ Name = $row['Name']; Tests = $tests })
-        } else {
-            $index[$key].Insert(0, @{ Name = $row['Name']; Tests = $NoObjects })
         }
+        $index.Add($row['Provider'], $row['EventId'], $row['Name'], $tests)
     }
     return $index
 }
@@ -955,7 +896,8 @@ function Test-FieldCondition {
     # exactly, or with -AnyCase a capital and its small letter alike.
     # equals-field and not-equals-field compare with the text of another field
     # of the record, the one -Values names, and both fail where the record left
-    # that out or has it more than once. Pure.
+    # that out or has it more than once. An event record is given its kinds by
+    # the same rule in src\FieldTest.cs. Pure.
     param($Fields, [string]$Field, [string]$Test, [string[]]$Values, [bool]$AnyCase)
     $comparison = if ($AnyCase) { [System.StringComparison]::OrdinalIgnoreCase } else { [System.StringComparison]::Ordinal }
     if ($Test -ceq 'not-exists') { return -not $Fields.ContainsKey($Field) }
@@ -995,39 +937,6 @@ function Test-FieldCondition {
         if (-not $met) { return $false }
     }
     return $true
-}
-
-function Get-RecordKind {
-    # The names of every kind a record is, its event's own first; empty where
-    # it is of none. -Provider: '' where the record gives none; it compares
-    # exactly. -KindIndex: New-KindIndex's. Pure.
-    param([string]$Provider, [int]$EventId, $Fields, $KindIndex)
-    $names = [System.Collections.Generic.List[object]]::new()
-    $kinds = $null
-    if (-not $KindIndex.TryGetValue($Provider + '|' + $EventId, [ref]$kinds)) { return ,$names }
-    foreach ($kind in $kinds) {
-        $holds = $true
-        foreach ($test in $kind['Tests']) {
-            # No function call for a field left out, nor for the usual tests of
-            # one text: a record of an event with many kinds has many.
-            $text = $null
-            if (-not $Fields.TryGetValue($test['Field'], [ref]$text)) {
-                if ($test['Test'] -ceq 'not-exists') { continue }
-                $holds = $false
-                break
-            }
-            if ($text -is [string] -and $null -ne $test['ValueSet']) {
-                if ($test['ValueSet'].Contains($text) -eq ($test['Test'] -ceq 'not-in')) { $holds = $false; break }
-                continue
-            }
-            if (-not (Test-FieldCondition -Fields $Fields -Field $test['Field'] -Test $test['Test'] -Values $test['Values'] -AnyCase $test['AnyCase'])) {
-                $holds = $false
-                break
-            }
-        }
-        if ($holds) { $names.Add($kind['Name']) }
-    }
-    return ,$names
 }
 
 function Test-HeldOnRelease {
@@ -1105,7 +1014,8 @@ function Get-RecordTime {
     # or a field of its payload under its event's own kind (-RecordKind). Time is
     # $null where the field is left out, repeated, or in none of the four
     # forms, and of kind Utc only where -UtcFields holds it: the text never
-    # decides the zone, a Z in it included. Pure.
+    # decides the zone, a Z in it included. The steps in C# read a time by the
+    # same rule: src\RecordTime.cs, the forms src\PayloadTime.cs. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, $UtcFields)
     if ($Field -ceq $Record['TimeField']) {
         # TimeCreated is held for every event at once.
@@ -1149,7 +1059,8 @@ function Get-RecordPlacement {
     # from it alone is sorted by (ADR 0004): the TimeField of its foundational
     # trace, a narrower kind's before its event's own; its own time where there
     # is none, or the field gives no time. '' with no date window. -Traces:
-    # the held traces by RecordKind. Pure.
+    # the held traces by RecordKind. An event record is placed by the same rule
+    # in src\EventRecordKinds.cs. Pure.
     param([hashtable]$Record, $Traces, $UtcFields, [hashtable]$DateWindow)
     if ($null -eq $DateWindow) { return '' }
     $field = $Record['TimeField']
@@ -1167,6 +1078,18 @@ function Get-RecordPlacement {
     return Get-DateWindowPlacement -Time $time['Time'] -TimeKnownUtc $time['KnownUtc'] -DateWindow $DateWindow
 }
 
+function Get-PlacingField {
+    # Each kind of record to the time field of its foundational trace, by which
+    # Get-RecordPlacement places a record of it; no key for a kind with none.
+    # Dictionary[string, string]. -Traces: the held traces. Pure.
+    param([object[]]$Traces)
+    $placingFields = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($trace in $Traces) {
+        if ($trace['Part'] -ceq 'foundational' -and $trace['TimeField'] -cne '') { $placingFields[$trace['RecordKind']] = $trace['TimeField'] }
+    }
+    return ,$placingFields
+}
+
 function Find-LooseSystemLog {
     # The host's own System log in an input with no collection, whose files
     # are all taken as one host's (ADR 0002): its record in
@@ -1179,7 +1102,7 @@ function Find-LooseSystemLog {
     # again in an exported log (seen in one export of Security and System
     # logs; whether every export does so is not held).
     # -EventLogOutputs: $Run's. The number reached and the channels are those of
-    # the records written out, of an event noctuary reads (Add-LooseLogRecord),
+    # the records written out, of an event noctuary reads (EventLogOutputReader.cs),
     # inside the date window or not; the number of records, of all. Pure.
     param($EventLogOutputs)
     $found = $null
@@ -1419,7 +1342,8 @@ function Invoke-RecordKind {
     # its kinds and its placement in the date window, and is let go; first, one
     # that several files hold is made one (Join-RepeatedEventRecord). One of no
     # kind a run reads is counted, its TimeCreated kept for the input's first
-    # and last. After them come the runs of the Prefetch files
+    # and last: what is done with every event record is
+    # src\EventRecordKinds.cs's. After them come the runs of the Prefetch files
     # (Add-PrefetchRecord), then BAM's values (Add-BamRecord), then the launches
     # asked for in the shell (Add-LaunchRecord), then the uses in a period
     # (Add-UseRecord).
@@ -1444,81 +1368,45 @@ function Invoke-RecordKind {
         if (-not $payloadTimes.ContainsKey($kind)) { $payloadTimes[$kind] = New-Object 'System.Collections.Generic.HashSet[string]' }
         $null = $payloadTimes[$kind].Add($row['Field'])
     }
-    $headerValues = Group-TableRow -Rows $HeaderFields -Field 'RecordKind'
+    $headerValues = [System.Collections.Generic.Dictionary[string, string[]]]::new()
+    foreach ($group in (Group-TableRow -Rows $HeaderFields -Field 'RecordKind').GetEnumerator()) {
+        $headerValues[$group.Key] = [string[]]@(foreach ($row in $group.Value) { $row['Value'] })
+    }
     $dataParts = Group-TableRow -Rows $DataParts -Field 'RecordKind'
     $clockFields = Group-TableRow -Rows $ClockFields -Field 'RecordKind'
-    $serializer = New-PayloadSerializer
     $records = New-Object 'System.Collections.Generic.List[object]'
     $recordsByKind = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]'
     $timesNotRead = New-Object 'System.Collections.Generic.Dictionary[string, int]'
-    $noKind = 0
-    $noKindFirst = [long]-1
-    $noKindLast = [long]-1
-    $handedOn = $Run.EventRecords.Count
     $Run.LooseSystemLog = Find-LooseSystemLog -EventLogOutputs $Run['EventLogOutputs']
     # For Get-SystemLogFile, which asks when the records are let go.
     if (Test-SystemLogTwice -Files $Run.FilesToRead) { $Run.LogReach = Get-EventLogReach -Records $Run.EventRecords }
     Join-RepeatedEventRecord -Run $Run
-    for ($i = 0; $i -lt $handedOn; $i++) {
-        $read = $Run.EventRecords[$i]
-        if ($null -eq $read) { continue }   # a copy left out
-        $Run.EventRecords[$i] = $null
-        $values = $read['Values']
-        $provider = [string]$values['Provider']
-        $eventId = [int]$values['EventId']
-        if (-not $kindIndex.ContainsKey($provider + '|' + $eventId)) {
-            # Its payload is not read: no kind of this event has a test.
-            $noKind++
-            if ($null -ne $read['TimeUtc']) {
-                $ticks = $read['TimeUtc'].Ticks
-                if ($noKindFirst -lt 0 -or $ticks -lt $noKindFirst) { $noKindFirst = $ticks }
-                if ($ticks -gt $noKindLast) { $noKindLast = $ticks }
-            }
-            continue
-        }
-        try {
-            $fields = ConvertFrom-EventPayload -Payload $values['Payload'] -Serializer $serializer
-        } catch {
-            # Get-ErrorMessage's place, once this is merged onto main.
+    $stop = [System.Threading.CancellationToken]::None
+    if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
+    $counts = $Run.Progress.Counts
+    if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
+    $eventRecords = $CompiledHelperTypes['EventRecordKinds']::new($Run.EventRecords, (New-PayloadSerializer), $records, $recordsByKind, $timesNotRead)
+    $eventRecords.Kinds = $kindIndex
+    $eventRecords.PreviousKinds = $previousKindIndex
+    $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys))
+    $eventRecords.HeaderValues = $headerValues
+    $eventRecords.PayloadTimes = $payloadTimes
+    if ($null -ne $Run.DateWindow) {
+        $window = $Run.DateWindow
+        $eventRecords.SetDateWindow($window.Start, $window.End, $window.MarginStart, $window.MarginEnd, (Get-PlacingField -Traces $Run.HeldTraces), $Run.UtcFields)
+    }
+    while ($true) {
+        try { $hasValuesToMake = $eventRecords.GiveToMadeValues($counts, $stop) } catch {
+            $read = $eventRecords.PayloadInHand
+            if ($null -eq $read) { throw }
             throw ("the payload of a record cannot be read`n{0} line {1}`n{2}" -f $read['OutputFile'], $read['Line'], (Get-ErrorMessage $_.Exception))
         }
-        # EvtxECmd's --json writes 0 for a record that holds none, as for a real 0.
-        if ($values.ContainsKey('ProcessId') -and [string]$values['ProcessId'] -cne '0') { $fields['Header/ProcessId'] = [string]$values['ProcessId'] }
-        if ($values.ContainsKey('UserId')) { $fields['Header/UserId'] = [string]$values['UserId'] }
-        $recordNumber = [long]-1
-        if ($values.ContainsKey('RecordNumber')) { $recordNumber = [long]$values['RecordNumber'] }
-        $ofRecord = $kindIndex
-        if ($null -ne $previousKindIndex -and $read['File']['Installation'] -ceq 'previous') { $ofRecord = $previousKindIndex }
-        $record = New-KeptRecord -Id $records.Count -Fields $fields -EventId $eventId -RecordNumber $recordNumber `
-            -Time $read['TimeUtc'] -TimeText $read['TimeText'] -File $read['File'] -OutputFile $read['OutputFile'] `
-            -Line $read['Line'] -Recovered $values['Recovered']
-        if ($null -ne $read['HeldAt']) { $record['HeldAt'] = $read['HeldAt'] }
-        if ($null -ne $read['AlikeIn']) { $record['AlikeIn'] = $read['AlikeIn'] }
+        if (-not $hasValuesToMake) { break }
         # The values made of others come first: a kind can be told by one.
-        $ownKind = $ofRecord[$provider + '|' + $eventId][0]['Name']
-        if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $fields -Parts $dataParts[$ownKind][0] }
+        $record = $eventRecords.InHand
+        $ownKind = $eventRecords.OwnKind
+        if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $record['Fields'] -Parts $dataParts[$ownKind][0] }
         if ($clockFields.ContainsKey($ownKind)) { Add-ClockStep -Record $record -ClockField $clockFields[$ownKind][0] }
-        $record['Kinds'] = [string[]](Get-RecordKind -Provider $provider -EventId $eventId -Fields $fields -KindIndex $ofRecord)
-        if ($null -ne $Run.DateWindow) {
-            $record['Placement'] = Get-RecordPlacement -Record $record -Traces $tracesByKind -UtcFields $Run.UtcFields -DateWindow $Run.DateWindow
-        }
-        $records.Add($record)
-        foreach ($kind in $record['Kinds']) {
-            if (-not $recordsByKind.ContainsKey($kind)) { $recordsByKind[$kind] = [System.Collections.Generic.List[object]]::new() }
-            $recordsByKind[$kind].Add($record)
-            if (-not $headerValues.ContainsKey($kind)) { continue }
-            foreach ($row in $headerValues[$kind]) {
-                if ($values.ContainsKey($row['Value'])) { $fields['Header/' + $row['Value']] = [string]$values[$row['Value']] }
-            }
-        }
-        if (-not $payloadTimes.ContainsKey($ownKind)) { continue }
-        foreach ($field in $payloadTimes[$ownKind]) {
-            if (-not $fields.ContainsKey($field)) { continue }
-            $time = Get-RecordTime -Record $record -RecordKind $ownKind -Field $field -UtcFields $Run.UtcFields
-            if ($null -ne $time['Time']) { continue }
-            $counted = $ownKind + ' ' + $field
-            if ($timesNotRead.ContainsKey($counted)) { $timesNotRead[$counted]++ } else { $timesNotRead[$counted] = 1 }
-        }
     }
     $given = @{ Run = $Run; Records = $records; RecordsByKind = $recordsByKind; TimesNotRead = $timesNotRead; TracesByKind = $tracesByKind }
     Add-PrefetchRecord @given
@@ -1527,8 +1415,8 @@ function Invoke-RecordKind {
     Add-UseRecord @given
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
-    $Run.NoKindRecords = $noKind
-    $Run.NoKindTimes = @{ First = $noKindFirst; Last = $noKindLast }
+    $Run.NoKindRecords = $eventRecords.NoKindRecords
+    $Run.NoKindTimes = @{ First = $eventRecords.NoKindFirst; Last = $eventRecords.NoKindLast }
     $Run.TimesNotRead = $timesNotRead
     foreach ($counted in ($timesNotRead.Keys | Sort-Object)) {
         Write-RunLogField 'Time not read' ('{0}, records: {1}' -f $counted, (Format-Count $timesNotRead[$counted]))
@@ -1612,49 +1500,4 @@ function ConvertTo-TimeText {
     $text = $Time.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff", [System.Globalization.CultureInfo]::InvariantCulture)
     if ($KnownUtc) { return $text + 'Z' }
     return $text
-}
-
-function Sort-TimelineRow {
-    # The rows in the timeline's order (ADR 0011): by time, then Source, then
-    # Details, each as its cell's text sorts by UTF-16 code units, so a time of
-    # unknown zone (no Z) stands before the same time in UTC, and no time last.
-    # Rows alike in all three keep the order given. -TieText: & $TieText $row
-    # gives string[2], Source and the Details cell; asked only of rows whose
-    # times are equal. Returns a new list. Pure, as -TieText is.
-    param($Rows, [scriptblock]$TieText)
-    $count = $Rows.Count
-    # Keys and positions, since sorting rows as the items of long keys left the
-    # rows unsorted (tried in PowerShell 7).
-    $keys = [long[]]::new($count)
-    $places = [int[]]::new($count)
-    for ($i = 0; $i -lt $count; $i++) {
-        $row = $Rows[$i]
-        $places[$i] = $i
-        $keys[$i] = [long]::MaxValue
-        if ($null -ne $row['Time']) { $keys[$i] = $row['Time'].Ticks * 2 + [int]$row['TimeKnownUtc'] }
-    }
-    [Array]::Sort($keys, $places)
-    $sorted = [System.Collections.Generic.List[object]]::new($count)
-    $first = 0
-    for ($next = 1; $next -le $count; $next++) {
-        if ($next -lt $count -and $keys[$next] -eq $keys[$first]) { continue }
-        if ($next - $first -eq 1) {
-            $sorted.Add($Rows[$places[$first]])
-        } else {
-            # U+0000 sorts before every other code unit, so a text comes before
-            # a longer one that begins with it; the position, of one width,
-            # settles the rest.
-            $texts = [string[]]::new($next - $first)
-            $tied = [int[]]::new($next - $first)
-            for ($i = 0; $i -lt $tied.Length; $i++) {
-                $tied[$i] = $places[$first + $i]
-                $cells = & $TieText $Rows[$tied[$i]]
-                $texts[$i] = $cells[0] + [char]0 + $cells[1] + [char]0 + $tied[$i].ToString('D10')
-            }
-            [Array]::Sort($texts, $tied, [System.StringComparer]::Ordinal)
-            foreach ($place in $tied) { $sorted.Add($Rows[$place]) }
-        }
-        $first = $next
-    }
-    return ,$sorted
 }
