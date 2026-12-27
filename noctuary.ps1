@@ -849,7 +849,7 @@ $TableShapes = @{
     NoiseContext = @{
         Form   = 'clause rows'
         Fields = @{
-            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon beside, a dropped logon, the service''s own file, its place in the Windows folder'; Field = 'string'
+            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon, the service''s own file, its place in the Windows folder'; Field = 'string'
             RecordKind = 'string'; RecordField = 'string'
             Clauses = 'clauses'; SecondsBefore = 'integer'; SecondsAfter = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }

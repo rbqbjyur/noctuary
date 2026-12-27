@@ -10758,9 +10758,6 @@ $NoiseRules = @(
 #                       records that meet the rule's clauses since the same
 #                       start of Windows, in the log's own order: a record of
 #                       RecordKind is the first of each
-#   'a dropped logon beside'   a record of RecordKind as 'a record beside' has
-#                       it, every row of which another rule dropped, and none
-#                       so beside it that stayed
 #   'a dropped logon'   the logon of the logon session that Field names was
 #                       dropped by another rule
 #   'the service's own file'   the service that the bytes in Field name runs the

@@ -165,18 +165,17 @@ reach.
 - Refused logons are not noise, however many: those that follow one
   another are one row of the timeline (ADR 0011), so that their number
   buries nothing (added 2026-12-22).
-- A context is one of four: a record of a stated kind beside it, within
+- A context is one of three: a record of a stated kind beside it, within
   a stated number of seconds and, where the rule asks it, of the same
   account; the value that more than half of the
   rule's records share since the same start of Windows, such as the
-  process ID of `services.exe`; the logon of the same logon session,
-  dropped by a rule, without which its logoff and its privileges stay;
-  or, for the credentials a logon was asked for with, a dropped logon of
-  the same account within a stated number of seconds, with none there
-  that stayed. No rule needs the last, or a record of the same account,
-  since the rows that did (those credentials, and a new or deleted local
-  account's place in the group None) stand on the row of the act they
-  are part of (ADR 0012; amended 2026-12-27). A context is looked for among all records of the input, those
+  process ID of `services.exe`; or the logon of the same logon session,
+  dropped by a rule, without which its logoff and its privileges stay.
+  A fourth, a dropped logon of the same account within a stated number
+  of seconds, is gone, and no rule asks for a record of the same account
+  now: the credentials a logon was asked for with, and a new or deleted
+  local account's place in the group None, stand on the row of the act
+  they are part of (ADR 0012; amended 2026-12-27). A context is looked for among all records of the input, those
   outside the date window too, which give the row nothing and make no
   row there (added 2026-12-22).
 - Where a row holds several records of a kind the rule tests, each must
