@@ -35,7 +35,7 @@ namespace HELPER_NAMESPACE {
         internal readonly Dictionary<string, string> ValueMeanings; // by "<kind of record>\n<field>\n<value>"
         internal readonly HashSet<string> MessageReferences;        // of "<kind of record>\n<field>"
         internal readonly HashSet<string> LoneSidFields;            // the same
-        internal readonly Dictionary<string, string> NameOfSid;     // empty where the run has made none
+        internal readonly AccountNames NameOfSid;                   // that of no session where the run has made none
         internal readonly Dictionary<int, string> LogonTypeOfLogoff; // by the record's Id
         internal readonly string ReturnCodeKind;
         internal readonly string ReturnCodeField;
@@ -75,7 +75,7 @@ namespace HELPER_NAMESPACE {
             ValueMeanings = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["ValueMeanings"]);
             MessageReferences = (HashSet<string>)PowerShellValue.Unwrap(tables["MessageReferences"]);
             LoneSidFields = (HashSet<string>)PowerShellValue.Unwrap(tables["LoneSidFields"]);
-            NameOfSid = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["NameOfSid"]) ?? new Dictionary<string, string>();
+            NameOfSid = (AccountNames)PowerShellValue.Unwrap(tables["NameOfSid"]) ?? new AccountNames(Empty.Objects);
             LogonTypeOfLogoff = (Dictionary<int, string>)PowerShellValue.Unwrap(tables["LogonTypeOfLogoff"]);
             IDictionary returnCode = PowerShellValue.ReadTable(tables["ReturnCode"]);
             ReturnCodeKind = Read(returnCode, "RecordKind");

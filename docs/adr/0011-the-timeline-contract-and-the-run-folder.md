@@ -313,11 +313,22 @@ searching, not reading, so it takes no time on row heights or colour
   alone is written by its fixed name where it is one of Windows' own
   with one (SYSTEM, LOCAL SERVICE, NETWORK SERVICE, ANONYMOUS LOGON),
   since a logon of SYSTEM's SID can name the computer's account
-  (amended 2026-12-27); else by the name a logon of the same SID in the
-  input gives, else by that of a record of the account's own creation,
-  change, deletion or group listing, else by its SID; a group's member
-  given so has its name before the SID, `name (SID)`, in Descriptor and
-  Details too (added 2026-12-22, extended 2026-12-22). Any other row
+  (amended 2026-12-27); else by the name its logon sessions give the SID
+  at the row's time, that of the last session's start or end up to it,
+  else of the first after it, since an account has another name once it
+  or its host is renamed (amended 2026-12-27); else by that of a record
+  of the account's own creation, change, deletion or group listing, else
+  by its SID; a group's member given so has its name before the SID,
+  `name (SID)`, in Descriptor and Details too (added 2026-12-22,
+  extended 2026-12-22). A logon session's
+  account has the name its logoff writes where that is another than the
+  logon's own record does, which can be a Microsoft account's address or
+  a domain's DNS name: the host's other records have the logoff's. With
+  no logoff read, it has the name another session of the same SID and
+  the same name at the logon ended with, else the logon's. The logon's
+  own row keeps the name its record gives, and the overview lists each
+  name of a SID with the first and the last start or end of a session
+  that gives it (added 2026-12-27). Any other row
   whose records name no account is attributed by active window: every
   account with an active window containing the row's time. The accounts
   of Windows itself (SYSTEM, the service accounts, anonymous logon, the

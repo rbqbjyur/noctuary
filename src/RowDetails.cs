@@ -135,8 +135,8 @@ namespace HELPER_NAMESPACE {
             AddRequester(details, row, records);
             AddTimes(details, row, records);
             foreach (object reference in row.CrossReferences) { AddBrought(details, PowerShellValue.ReadTable(reference)); }
-            foreach (KeptRecord record in records) { AddHostsAndAccounts(details, record, row.Accounts); }
-            return labels.Apply(details.Entries, row.Actions[0], records);
+            foreach (KeptRecord record in records) { AddHostsAndAccounts(details, record, row); }
+            return labels.Apply(details.Entries, row.Actions[0], records, row.OrderTicks);
         }
 
         // Step 1. A time stands under its time label in the timeline's form; one
@@ -243,7 +243,7 @@ namespace HELPER_NAMESPACE {
 
         // Step 5, of one record. The account fields of one record and side are one
         // account; a party that Account gives is left out.
-        private void AddHostsAndAccounts(DetailList details, KeptRecord record, string[] accounts) {
+        private void AddHostsAndAccounts(DetailList details, KeptRecord record, Row row) {
             KindFacts facts = FactsOf(record);
             Dictionary<string, DetailTables.FieldRole> roles = new Dictionary<string, DetailTables.FieldRole>();
             Dictionary<string, List<string>> telling = new Dictionary<string, List<string>>(); // by field, its values that say something
@@ -267,11 +267,12 @@ namespace HELPER_NAMESPACE {
             // Account gives the one who acted by name where a record of the input names
             // it, though this one, no event's, gives the SID alone.
             Party acting;
-            string name;
-            if (record.EventId < 0 && parties.TryGetValue("acting", out acting) && acting.Names.Count == 0 && acting.Sids.Count == 1 &&
-                    tables.NameOfSid.TryGetValue(acting.Sids[0], out name)) { acting.Names.Add(name); }
+            if (record.EventId < 0 && parties.TryGetValue("acting", out acting) && acting.Names.Count == 0 && acting.Sids.Count == 1) {
+                string name = tables.NameOfSid.Find(acting.Sids[0], row.OrderTicks);
+                if (name != null) { acting.Names.Add(name); }
+            }
             HashSet<string> saidSides = new HashSet<string>();
-            foreach (KeyValuePair<string, Party> side in parties) { if (IsAccountSaid(accounts, side.Value)) { saidSides.Add(side.Key); } }
+            foreach (KeyValuePair<string, Party> side in parties) { if (IsAccountSaid(row.Accounts, side.Value)) { saidSides.Add(side.Key); } }
 
             // Never Fields.Keys: a dictionary keeps the object that makes.
             foreach (KeyValuePair<string, object> field in record.Fields) {

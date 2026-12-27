@@ -49,7 +49,7 @@ namespace HELPER_NAMESPACE {
         private readonly HashSet<string> requesterKinds = new HashSet<string>();   // of record: its acting account asked for the action, a logon's
         private readonly HashSet<string> noPersonLogonIds = new HashSet<string>(); // as LogonIdNumber gives them
         private readonly RecordAccounts recordAccounts;
-        private readonly Dictionary<string, string> nameOfSid;
+        private readonly AccountNames nameOfSid;
         private readonly string taskChangeVia;
         private readonly bool creatorShown;
 
@@ -60,7 +60,7 @@ namespace HELPER_NAMESPACE {
         // creatorShown: whether, on the host's release, a 4688 whose Target is set
         // is shown to name who started the process ($CreatorSubjectReleases); where
         // not, an account taken so has a caveat that says it.
-        public RowAttribution(IDictionary tables, Dictionary<string, string> nameOfSid, string taskChangeVia, bool creatorShown) {
+        public RowAttribution(IDictionary tables, AccountNames nameOfSid, string taskChangeVia, bool creatorShown) {
             decisions = DetailTables.ReadGroups(tables["AttributionFields"], delegate(IDictionary row) {
                 return new Decision {
                     RecordKind = PowerShellValue.ReadText(row["RecordKind"]), Field = PowerShellValue.ReadText(row["Field"]),
@@ -114,7 +114,7 @@ namespace HELPER_NAMESPACE {
             foreach (string action in row.Actions) {
                 ActionFacts facts = FactsOf(action);
                 List<NamedAccount> decided = DecidedAccounts(row, facts);
-                if (decided.Count > 0) { return Definitive(decided); }
+                if (decided.Count > 0) { return Definitive(decided, row); }
                 if (facts.IsTaskRun) { isTaskRun = true; }
                 if (facts.Note == "") { isLeftOpen = true; } else if (note == "") { note = facts.Note; }
             }
@@ -140,7 +140,7 @@ namespace HELPER_NAMESPACE {
                     NamedAccount account = record.EventId >= 0 ? null : recordAccounts.OnSide(record, "acting", null);
                     if (account != null) { asking.Add(account); }
                 }
-                if (asking.Count > 0) { return Definitive(asking); }
+                if (asking.Count > 0) { return Definitive(asking, row); }
             }
 
             // None, and a record's data could not be read.
@@ -180,7 +180,7 @@ namespace HELPER_NAMESPACE {
                 NamedAccount account = recordAccounts.OnSide(record, "acting", null);
                 if (account != null) { requesters.Add(account); }
             }
-            if (requesters.Count > 0) { return Definitive(requesters); }
+            if (requesters.Count > 0) { return Definitive(requesters, row); }
             if (HasUnreadData(row)) { return NotDetermined("the record's data could not be read"); }
             if (row.ExaminedSide != "destination") { return new Attribution(); }
             if (row.OtherSide == "?") { return NotDetermined("its records do not say where it came from or who acted"); }
@@ -253,7 +253,7 @@ namespace HELPER_NAMESPACE {
                 if (usedFrom == "creator" && !creatorShown) { caveats.Add("account: named as the process's creator, a reading not shown on this release"); }
             }
             if (accounts.Count == 0) { return null; }
-            Attribution found = Definitive(accounts);
+            Attribution found = Definitive(accounts, row);
             found.Caveats = caveats.ToArray();
             return found;
         }
@@ -315,8 +315,9 @@ namespace HELPER_NAMESPACE {
 
         // accounts: one can stand several times. Two are one where they have one SID,
         // or one name in any case; each has the first name given for it. One whose
-        // records give the SID alone has the name the run has for that.
-        private Attribution Definitive(List<NamedAccount> accounts) {
+        // records give the SID alone has the name the run has for that at the row's
+        // time.
+        private Attribution Definitive(List<NamedAccount> accounts, Row row) {
             Dictionary<string, string> nameOfAccount = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // by SID
             foreach (NamedAccount account in accounts) {
                 if (account.Name.Length > 0 && account.Sid.Length > 0 && !nameOfAccount.ContainsKey(account.Sid)) { nameOfAccount.Add(account.Sid, account.Name); }
@@ -325,9 +326,8 @@ namespace HELPER_NAMESPACE {
             List<string> texts = new List<string>();
             foreach (NamedAccount account in accounts) {
                 string text;
-                string name;
                 if (!nameOfAccount.TryGetValue(account.Sid, out text)) { text = account.Name.Length > 0 ? account.Name : account.Sid; }
-                if (nameOfSid.TryGetValue(text, out name)) { text = name; }
+                text = nameOfSid.Find(text, row.OrderTicks) ?? text;
                 if (given.Add(text)) { texts.Add(text); }
             }
             return new Attribution { Accounts = texts.ToArray(), Basis = "definitive" };

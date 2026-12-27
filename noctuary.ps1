@@ -4667,7 +4667,7 @@ function New-RunState {
         LogonSessions = @()         # the logon sessions (New-LogonSession); a List[object] once made
 
         # Stage 2: 2-logon-sessions/accounts
-        NameOfSid     = $null       # each account's name by its SID (Get-NameOfSid), once made
+        NameOfSid     = $null       # each account's name by its SID and a time (Get-NameOfSid), once made
 
         # Stage 2: 2-active-windows/windows
         RunningPeriods = @()        # the host's running periods (New-HostSpan)

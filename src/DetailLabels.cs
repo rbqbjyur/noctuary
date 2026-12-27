@@ -14,14 +14,15 @@ namespace HELPER_NAMESPACE {
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
 
-        // details: RowDetails' entries, changed in place. firstAction: the row's.
-        public List<Detail> Apply(List<Detail> details, string firstAction, KeptRecord[] records) {
+        // details: RowDetails' entries, changed in place. firstAction, rowTicks: the
+        // row's, and its OrderTicks.
+        public List<Detail> Apply(List<Detail> details, string firstAction, KeptRecord[] records, long rowTicks) {
             string logonsType = null; // of a 4634, its logon's type where that is another
             foreach (KeptRecord record in records) { if (tables.LogonTypeOfLogoff.TryGetValue(record.Id, out logonsType)) { break; } }
             foreach (Detail detail in details) {
                 // A payload time's field is the field's own name from here on, not its time label.
                 if (detail.Field.StartsWith(RowDetails.PayloadLabel, StringComparison.Ordinal)) { detail.Field = detail.Field.Substring(RowDetails.PayloadLabel.Length); }
-                AddMeaning(detail, firstAction, logonsType);
+                AddMeaning(detail, firstAction, logonsType, rowTicks);
             }
             Dictionary<string, string> openLabelOf = FindOpenLabels(records);
             foreach (Detail detail in details) {
@@ -36,8 +37,8 @@ namespace HELPER_NAMESPACE {
         // code of a logon type stands alone where the action's own label says both.
         // A return code that is not 0 is followed by the same in hexadecimal, a
         // reference to a message the record does not hold by those words. An
-        // account given by its SID alone has its name before it.
-        private void AddMeaning(Detail detail, string firstAction, string logonsType) {
+        // account given by its SID alone has its name at the row's time before it.
+        private void AddMeaning(Detail detail, string firstAction, string logonsType, long rowTicks) {
             string key = detail.RecordKind + "\n" + detail.Field;
             bool isLogonType = PowerShellValue.IsSame(detail.Field, "LogonType");
             string typeInLogon = "";
@@ -58,7 +59,7 @@ namespace HELPER_NAMESPACE {
                 if (hexadecimal != "" && hexadecimal != "0x0") { detail.Value += " (" + hexadecimal + ")"; }
             } else if (IsMessageNumber(detail.Value) && tables.MessageReferences.Contains(key)) {
                 detail.Value += " (message not in the record)";
-            } else if (tables.NameOfSid.TryGetValue(detail.Value, out words) && tables.LoneSidFields.Contains(key)) {
+            } else if (tables.LoneSidFields.Contains(key) && (words = tables.NameOfSid.Find(detail.Value, rowTicks)) != null) {
                 detail.Sid = detail.Value;
                 detail.Value = words + " (" + detail.Value + ")";
             }
