@@ -19,7 +19,8 @@ namespace HELPER_NAMESPACE {
         public string TimeNote = "";   // why Time is null, else ""
         public object[] OtherTimes = Empty.Objects; // of @{ Time; KnownUtc; Label }: the records' other times, for Details
         public long OrderTicks = -1;   // Time's place on the host's clock; of an action written later that action's; -1 for none
-        public string Placement = "";  // "" with no date window, else Inside or KeptOnMargin
+        public string Placement = "";  // "" until the step 'applying the date window', and after it with no date window or no Time;
+                                       // else Inside, KeptOnMargin or, on a row it takes out, Outside
         // By 2-cross-references:
         public object[] CrossReferences = Empty.Objects; // of @{ Record; RecordKind; Via; Brings }: the records of other actions it
                                        // takes values from; Via string, Brings string[]; of one that brings its time, a process's

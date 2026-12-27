@@ -925,9 +925,10 @@ function Get-SearchedLine {
     # -FileOutcomes and -LogsWithNoHive: $Run's; -LogSpans: Get-EventLogSpan's,
     # -EachLog as Get-LogSpanLine has it; -KindsWithNone: Get-KindWithNone's;
     # -HostRelease: the host release's Data ($Run.HostFacts), $null where not
-    # known; -KindsNotRead: Get-KindNotRead's.
+    # known; -KindsNotRead: Get-KindNotRead's; -RowsPastBounds: the timeline's
+    # rows that reach past a bound of the date window.
     param($IntakeCheck, $Intake, $FilesToRead, $LogsWithNoHive, $CollectorFiles, $Rules, $CollectorOutcomes, $EventLogOutputs, $HiveReadings, $FileOutcomes,
-        [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone, $HostRelease, $KindsNotRead)
+        [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone, $HostRelease, $KindsNotRead, [int]$RowsPastBounds = 0)
     $lines = [System.Collections.Generic.List[object]]::new()
     $add = {
         param([string]$Item, [string]$Value, $Count, [string]$RestsOn, $Keys)
@@ -1015,6 +1016,8 @@ function Get-SearchedLine {
         foreach ($reading in $HiveReadings) {
             if ($null -ne $reading['Output']) { & $add ('date window on ' + $reading['Output']['OutputFile']) 'not applied: its values are read whatever their time' $null '' }
         }
+        & $add 'actions over a time' ('rows that reach past a bound of the date window, shown whole; one that began before it, with no end in the records ' +
+            'noctuary reads, is not shown') $RowsPastBounds ''
     }
 
     # With nothing of Windows.old in the input, one line says so for all its
@@ -1081,6 +1084,18 @@ function Get-SearchedLine {
     return ,$lines
 }
 
+function Get-PastBoundCount {
+    # How many rows of the timeline have one of $PeriodCaveats: they reach past
+    # a bound of the date window. Pure.
+    param($Rows)
+    $rowCount = 0
+    foreach ($row in $Rows) {
+        if ($row['DroppedBy'] -cne '') { continue }
+        foreach ($caveat in $row['Caveats']) { if ($PeriodCaveats.Values -ccontains $caveat) { $rowCount++; break } }
+    }
+    return $rowCount
+}
+
 function Get-JoinLine {
     # Joins: a line a join rule that made a tie (-JoinRuleCounts: $Run's;
     # -JoinRules by Name), the records left apart by reason, what could not be
@@ -1091,18 +1106,21 @@ function Get-JoinLine {
     # values of their program's file (-FileValues: $Run's; no line for a 0), and
     # the rows of
     # $ActionTraces not used since the host's release is not determined, or
-    # (-ReleaseStated) is none of $ReadableReleases.
-    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled, [int]$SrumAccounts = 0, $FileValues = @{}, $TakenIn = $null)
+    # (-ReleaseStated) is none of $ReadableReleases. -HasDateWindow: whether one
+    # is given, which these counts are made without.
+    param($JoinRuleCounts, $JoinRules, $PairsLeftApart, [int]$TracesNotUsed, [bool]$ReleaseStated, $NotSettled, [int]$SrumAccounts = 0, $FileValues = @{}, $TakenIn = $null, [bool]$HasDateWindow = $false)
     $lines = [System.Collections.Generic.List[object]]::new()
+    $over = ''
+    if ($HasDateWindow) { $over = ', counted over all records read, those outside the date window among them' }
     foreach ($name in $JoinRuleCounts.Keys) {
         if ($JoinRuleCounts[$name] -eq 0) { continue }
         $rule = $JoinRules[$name][0]
-        $lines.Add((New-OverviewLine -Section 'Joins' -Item $name -Value 'ties made' -Count $JoinRuleCounts[$name] -RestsOn ($rule['RestsOn'] + ' (' + $rule['Grade'] + ')')))
+        $lines.Add((New-OverviewLine -Section 'Joins' -Item $name -Value ('ties made' + $over) -Count $JoinRuleCounts[$name] -RestsOn ($rule['RestsOn'] + ' (' + $rule['Grade'] + ')')))
     }
     if ($lines.Count -eq 0) { $lines.Add((New-OverviewLine -Section 'Joins' -Item 'none' -Value 'no two records were joined' -Count 0)) }
     $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     foreach ($pair in $PairsLeftApart) { $reasons[$pair['Why']] = 1 + $reasons[$pair['Why']] }
-    foreach ($why in $reasons.Keys) { $lines.Add((New-OverviewLine -Section 'Joins' -Item 'records left apart' -Value $why -Count $reasons[$why])) }
+    foreach ($why in $reasons.Keys) { $lines.Add((New-OverviewLine -Section 'Joins' -Item 'records left apart' -Value ($why + $over) -Count $reasons[$why])) }
     foreach ($what in $NotSettled.Keys) {
         if ($NotSettled[$what] -eq 0) { continue }
         $lines.Add((New-OverviewLine -Section 'Joins' -Item ('not settled: ' + $what) -Value 'an order or a distance that cannot be told' -Count $NotSettled[$what]))
@@ -1111,7 +1129,7 @@ function Get-JoinLine {
         $folded = 0
         $byRule = @(foreach ($name in $TakenIn.Keys) { if ($TakenIn[$name] -gt 0) { $folded += $TakenIn[$name]; $name + ' ' + (Format-Count $TakenIn[$name]) } })
         if ($folded -gt 0) {
-            $lines.Add((New-OverviewLine -Section 'Joins' -Item 'taken in' -Value ('rows whose records stand on the row of the act they are part of: ' + ($byRule -join '; ')) -Count $folded))
+            $lines.Add((New-OverviewLine -Section 'Joins' -Item 'taken in' -Value ('rows whose records stand on the row of the act they are part of: ' + ($byRule -join '; ') + $over) -Count $folded))
         }
     }
     if ($SrumAccounts -gt 0) {
@@ -1413,8 +1431,9 @@ function Invoke-OverviewOutput {
         CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)
         KindsWithNone = (Get-KindWithNone -RecordKinds $RecordKinds -RecordKindTests $RecordKindTests -RecordsByKind $Run.RecordsByKind `
                 -IndicatorTests $IndicatorTests -Least $MainKindIndicators -OtherRecordKinds $OtherRecordKinds)
-        HostRelease = $null; KindsNotRead = $Run.KindsNotRead
+        HostRelease = $null; KindsNotRead = $Run.KindsNotRead; RowsPastBounds = 0
     }
+    if ($null -ne $Run.DateWindow) { $searched['RowsPastBounds'] = Get-PastBoundCount -Rows $Run.Rows }
     if ($null -ne $Run.HostFacts) { $searched['HostRelease'] = $Run.HostFacts['Facts']['Host release']['Data'] }
     # The noise rules in the words of the host's own Windows folder.
     $systemRoot = ''
@@ -1446,7 +1465,7 @@ function Invoke-OverviewOutput {
         'Noise rules'           = Get-NoiseLine -NoiseRules $hostRules -NoiseCounts $Run.NoiseCounts -Folded $true -NotCovered $notCovered
         'Joins'                 = Get-JoinLine -JoinRuleCounts $joinRuleCounts -JoinRules (Group-TableRow -Rows $JoinRules -Field 'Name') `
             -PairsLeftApart $Run.PairsLeftApart -TracesNotUsed $tracesNotUsed -ReleaseStated $releaseStated -NotSettled $Run.NotSettled -SrumAccounts $Run.SrumAccounts `
-            -FileValues $Run.FileValues -TakenIn $Run['TakenIn']
+            -FileValues $Run.FileValues -TakenIn $Run['TakenIn'] -HasDateWindow ($null -ne $Run.DateWindow)
         'Records'               = Get-RecordLine -RecordCounts $Run.RecordCounts
         'Knowledge'             = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $false -Later $LaterKnowledge
         'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice

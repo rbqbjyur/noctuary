@@ -66,7 +66,8 @@ A date window and an action at its edge:
 
 - Widened by the analyser so that records of an action just outside
   it can join.
-- Taken exactly as the analyst gives it.
+- Taken exactly as the analyst gives it, and compared with the rows, not
+  with their records (amended 2026-12-27, ADR 0004).
 
 A condition over several actions:
 
@@ -295,6 +296,9 @@ repeat on most rows and give the analyst nothing to act on.
   - With a date window, the periods are made of every row of SRUM's, and a use is
     kept, whole and at its own time, where any part of its period is in the window
     (amended 2026-12-27: rows outside it were left out first, which cut a use).
+    Such a use passes over a run whose own row is outside the window, for a
+    later one in its period or a row of its own: it would else leave the
+    timeline with that run (added 2026-12-27).
   - The host of services is counted with the group of services it held, so each
     group is a use of its own. What SRUM names that is no program (System,
     Registry, a virtual machine's memory) makes no row.
@@ -459,8 +463,11 @@ repeat on most rows and give the analyst nothing to act on.
   row: a Windows Error Reporting report's row gives the time of the
   crash (`Application error`) or the hang (`Application hang`) it is of
   (added 2026-12-24).
-- **The date window** is taken exactly as given: a record outside it
-  joins nothing. ADR 0004's exception stands: records that open, close
+- **The date window** is taken exactly as given, and compared with the
+  rows once they are made: a row that stays has all its records, those
+  outside the date window among them (amended 2026-12-27, ADR 0004: a
+  record outside it joined nothing). Records of other actions serve such
+  a row too, as ADR 0004 says: those that open, close
   or split an active window, or give a row its account through a
   cross-reference, are used from outside the date window, the row
   saying so, and make no row there. So is a record that shows whether a
@@ -538,6 +545,10 @@ repeat on most rows and give the analyst nothing to act on.
   record a row joins.
 - A record with several times can give several rows that cite the same
   record.
-- An action whose records fall either side of a date window bound
-  appears without the records outside it; an analyst who wants them
-  widens the date window.
+- An action that is a moment, with records on both sides of a date
+  window bound, has a row only where its own time is in the date window.
+  Where it does not, the run log counts a record of it inside, on no
+  other row, as of an action outside the date window (amended
+  2026-12-27: the action appeared without the records outside it, so that
+  a host's resume could stand days early, at a record with the clock from
+  before the sleep).

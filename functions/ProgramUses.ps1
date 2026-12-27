@@ -272,9 +272,9 @@ function New-UseRecord {
 }
 
 function Get-NamedFile {
-    # Those of -Names, a HashSet of file names, that no record of -Records in
-    # the date window names in a field holding a program's path or name
-    # ($ProgramFields), nor a use in it. Changes nothing given.
+    # Those of -Names, a HashSet of file names, that no record of -Records
+    # names in a field holding a program's path or name ($ProgramFields),
+    # whatever the date window. Changes nothing given.
     param($Names, $Records)
     $left = [System.Collections.Generic.HashSet[string]]::new($Names, [StringComparer]::OrdinalIgnoreCase)
     $fieldsOf = @{}
@@ -286,7 +286,6 @@ function Get-NamedFile {
     $met = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($record in $Records) {
         if ($left.Count -eq 0) { break }
-        if ($record['Placement'] -ceq 'Outside') { continue }
         foreach ($kind in $record['Kinds']) {
             if (-not $fieldsOf.ContainsKey($kind)) { continue }
             foreach ($field in $fieldsOf[$kind]) {
@@ -487,6 +486,17 @@ function Test-SameRunAccount {
     return $SidsOfName.ContainsKey($name) -and $SidsOfName[$name].Contains($Sid)
 }
 
+function Test-RunOutside {
+    # Whether the date window will take out the row of a program's start or exit,
+    # by the time a row of it alone shows (-RowTimes: New-RowTimeReader's). Pure.
+    param($Occurrence, $RowTimes, [hashtable]$DateWindow)
+    $placedTicks = $null
+    if ($Occurrence['WrittenLater']) { $placedTicks = $Occurrence['OrderTicks'] }
+    $time = $RowTimes.Of((New-Row -Actions @($Occurrence['Action']) -Records $Occurrence['Records'] -Traces $Occurrence['Traces']), $placedTicks)
+    if ($null -eq $time['Time']) { return $false }
+    return (Get-DateWindowPlacement -Time $time['Time'] -TimeKnownUtc $time['KnownUtc'] -DateWindow $DateWindow) -ceq 'Outside'
+}
+
 function Invoke-UseJoin {
     # The step 'setting the uses beside the runs': a period of use in which
     # another record shows the same program, and the same account where it gives
@@ -496,7 +506,9 @@ function Invoke-UseJoin {
     # $Run.UsesOfRun, the Id of that run's record to the uses its row cites; of
     # several runs in the period the first takes it. A BAM value tied to no
     # start or exit does not settle it. Nor does a use or a run with no place on
-    # the host's clock. What was set beside what is in the run log.
+    # the host's clock. A run whose own row the date window will take out does
+    # not take a use that is in the window, which would leave with it. What was
+    # set beside what is in the run log.
     param([hashtable]$Run)
     $Run.UsesOfRun = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
     if ($null -eq $Run.RecordsByKind -or $null -eq $Run.HostClock -or $null -eq $Run.UsePeriods -or $Run.UsePeriods.Count -eq 0) { return }
@@ -530,6 +542,8 @@ function Invoke-UseJoin {
         }
         $sidsOfName = Get-SidsOfName -RecordsByKind $Run.RecordsByKind
         $comparedOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+        $rowTimes = $null
+        if ($null -ne $Run.DateWindow) { $rowTimes = New-RowTimeReader -Run $Run }
         foreach ($occurrence in $Run.Occurrences) {
             if (-not $occurrence['Shown'] -or $SrumPeriodUse['RunActions'] -cnotcontains $occurrence['Action']) { continue }
             $programRun = Get-RunOfProgram -Occurrence $occurrence -StartOf $startOf -ExitOf $exitOf -HostClock $clock
@@ -538,9 +552,14 @@ function Invoke-UseJoin {
             if (-not $comparedOf.ContainsKey($path)) { $comparedOf[$path] = [string](ConvertTo-ComparedValue -Value $path -Compare 'program path' -WindowsFolder $windowsFolder) }
             $uses = $null
             if (-not $usesOfPath.TryGetValue($comparedOf[$path], [ref]$uses)) { continue }
+            $isRunOutside = $null # looked up for the first use it bears on
             foreach ($use in $uses) {
                 if ($programRun['First'] -gt $use['Last'] -or $programRun['Last'] -lt $use['First']) { continue }
                 if ($null -ne $use['Run'] -and $use['Run']['First'] -le $programRun['First']) { continue }
+                if ($null -ne $rowTimes -and $use['Record']['Placement'] -cne 'Outside') {
+                    if ($null -eq $isRunOutside) { $isRunOutside = Test-RunOutside -Occurrence $occurrence -RowTimes $rowTimes -DateWindow $Run.DateWindow }
+                    if ($isRunOutside) { continue }
+                }
                 if (-not (Test-VolumeAgree -One $path -Other $use['Record']['Fields']['Program'] -WindowsFolder $windowsFolder)) { continue }
                 if (Test-SameRunAccount -ProgramRun $programRun -Sid ([string]$use['Record']['Fields']['Sid']) -SidsOfName $sidsOfName) { $use['Run'] = $programRun }
             }

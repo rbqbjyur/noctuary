@@ -51,6 +51,30 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   not tell which, it starts with `not told`; `not stated` stays for what the
   knowledge base has not answered. The Timeline Explorer layouts colour
   `not told` too: replace them with this release's.
+- The date window is applied to the rows, once the records of all times are joined,
+  no longer to each record. A row's own time decides. A scheduled task's run and a
+  PowerShell script block's whose stop is logged are, like a use from SRUM, there
+  whole where any part of them is in the window, and a caveat says where they began
+  before it or ended after it. So:
+  - a task's run that began before the window and ended in it stands at its start. It
+    stood at its end, as if it had begun then. One that began before the window and
+    ended after it had no row;
+  - any other action with records on both sides of a bound is there only where its own
+    time is in the window. It had a row of the records inside alone: a host's resume
+    could stand days early, at a record with the clock from before the sleep;
+  - a task's or script block's run that began before the window, with no end in the
+    records noctuary reads, is not shown. The overview says so and counts the rows
+    that reach past a bound; `run.log` counts the rows taken out (`Outside window`);
+  - a record in the window whose row was taken out is counted in `run.log` as `of an
+    action outside the date window`, and the overview's counts of ties made, of
+    records left apart and of those taken in are over all records read;
+  - a program that the application timeline of SRUM alone names is one that no record
+    names, in the window or not. One that a record outside the window named had a row
+    by its file name too;
+  - the accounts file names the source host of a logon whose row was taken out as it
+    does without a window. It gave the address alone.
+
+  A row of several refused logons still holds the attempts in the window alone.
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which

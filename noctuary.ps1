@@ -557,6 +557,10 @@ $TableShapes = @{
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
+    ActionPeriods = @{
+        Form   = 'rows'
+        Fields = @{ Action = 'string'; EndKinds = 'string-list' }
+    }
     RecordParts = @{
         Form   = 'rows'
         Fields = @{
@@ -973,11 +977,11 @@ $DisplayRows = @(
     @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
             'setting the uses beside the runs' = 'records'
-            'making the rows' = 'rows'; 'accounting for the records' = 'records'; 'taking in records' = 'rows' } }
+            'making the rows' = 'rows'; 'taking in records' = 'rows'; 'applying the date window' = 'rows' } }
     @{ Name = 'Attribution'; Tool = $null; Tells = $false; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
             'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
-            'finding the active windows' = ''; 'folding the refused logons' = 'rows' } }
+            'finding the active windows' = ''; 'folding the refused logons' = 'rows'; 'accounting for the records' = 'records' } }
     @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
             'testing the indicators' = 'rows'; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
@@ -2219,19 +2223,41 @@ $SrumUse = @{
 #   Action     - the kind of action of a use that no run is known of
 #   RunActions - the kinds of action whose row a use goes with
 #   Kinds      - a row a table: Table, as in $ToolCsvForms; the Name of its
-#                record; TimeField, the column that dates it; Caveat, its row's
+#                record; TimeField, the column that dates it; GivesStart,
+#                whether its rows say when a use began, not only when it was
+#                written; Caveat, its row's
 #   Via, TimeLabel, Brings - how a run's row cites such a use, and the fields
 #                it takes: what they count is of every run in the period
 $SrumPeriodUse = @{
     Action = 'program used in a period'; RunActions = @('process created', 'process exited')
     Kinds = @(
-        @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'
+        @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'; GivesStart = $false
            Caveat = 'time: the end of a period in which it was used, not a start' }
-        @{ Table = 'AppTimelineProvider'; Name = 'SRUM use by file name'; TimeField = 'EndTime'
+        @{ Table = 'AppTimelineProvider'; Name = 'SRUM use by file name'; TimeField = 'EndTime'; GivesStart = $true
            Caveat = 'time: the end of a period in which a program of this file name was used, not a start; its folder is not recorded' }
     )
     Via = 'SRUM, by path, of every run in a period'; TimeLabel = 'Use in a period recorded'
     Brings = @('Sid', 'InUseAfter', 'LastRecorded', 'TimesRecorded', 'BytesSent', 'BytesReceived')
+}
+# The kinds of action that go on for a time and whose end a record of the row
+# gives, for the date window (Get-RowPeriod): such a row is kept where any part
+# of that time is in it. A use of a program in SRUM is one too, by its own
+# record.
+#   Action   - the kind of action; its row's time is the start
+#   EndKinds - the kinds of record that show the end, by when each was written:
+#              the latest there is taken
+$ActionPeriods = @(
+    @{ Action = 'scheduled task ran'; EndKinds = @('TaskScheduler 201', 'TaskScheduler 102') }
+    @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106') }
+)
+# What a row says that reaches past a bound of the date window (Get-PeriodCaveat).
+$PeriodCaveats = @{
+    'began before'          = 'time: began before the date window'
+    'ended after'           = 'time: ended after the date window'
+    'first recorded before' = 'time: first recorded before the date window'
+    'may have begun before' = 'time: may have begun before the date window'
+    'last recorded after'   = 'time: last recorded after the date window'
+    'first recorded after'  = 'time: first recorded after the date window, the use may lie in it'
 }
 # What SRUM names that is no program (the knowledge base at 473f1a24, inferred):
 # Windows' own parts, and a virtual machine's memory, whose name begins so.
@@ -4175,6 +4201,12 @@ $CaveatMeanings = @(
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
     @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
+    @{ Holds = 'time: began before the date window'; Means = 'the action was under way when the window opens: the row stands at its start, before the window' }
+    @{ Holds = 'time: ended after the date window'; Means = 'the action was still under way when the window closes' }
+    @{ Holds = 'time: first recorded before the date window'; Means = 'the use went on into the window: the row stands where it was first recorded, before the window' }
+    @{ Holds = 'time: may have begun before the date window'; Means = 'the use was first recorded in the window, and may have begun before it' }
+    @{ Holds = 'time: last recorded after the date window'; Means = 'the use went on after the window closes' }
+    @{ Holds = 'time: first recorded after the date window'; Means = 'the use came before the row''s time, which is after the window, and may lie in the window or after it' }
     @{ Holds = 'time: active windows taken by when the record was written'; Means = 'the accounts put forward were active when the record was written, perhaps not at the action' }
     @{ Holds = 'time: the host''s clock was set back over it'; Means = 'the time was on the clock more than once: the accounts put forward were active at any of the times it can be' }
     @{ Holds = 'account: active when the task was created or last changed'; Means = 'the accounts put forward are those who can have set the task up, not those active when it ran' }
@@ -4609,8 +4641,8 @@ function New-RunState {
         # Stage 2: 2-joins/pairing
 
         # Stage 2: 2-joins/engine
-        Occurrences   = @()         # the actions found in the date window (src\Occurrence.cs)
-        SpanOccurrences = $null     # those of the actions that bound a span or change a task, over all records: action to its List[object]
+        Occurrences   = @()         # the actions found, whatever the date window (src\Occurrence.cs)
+        SpanOccurrences = $null     # those of the actions that bound a span or change a task (Get-SpanAction): action to its List[object]
         JoinRuleCounts = $null      # each join rule's name to the ties it made, Dictionary[string, int]
         PairsLeftApart = @()        # each record left untied, @{ Record; Rule; Why }
         UsesOfRun     = $null       # a run's record's Id to the uses in a period its row cites, Dictionary[int, List[object]] (Invoke-UseJoin)
@@ -4618,6 +4650,7 @@ function New-RunState {
 
         # Stage 2: 2-joins/rows
         Rows          = @()         # the timeline's rows (New-Row); a List[object] once made
+        RowsOutside   = @()         # the rows the date window took out, a List[object], until the records are accounted for (Invoke-RowDateWindow)
         RecordCounts  = $null       # each record counted once, @{ HandedOn; InRows; NotInRows; Dropped } (Get-RecordCount)
 
         # Stage 2: 2-taken-in
@@ -6518,10 +6551,12 @@ try {
 
     # Stage 2: 2-joins/rows
     Invoke-RunStep 'making the rows' { Invoke-ActionRow -Run $Run }
-    Invoke-RunStep 'accounting for the records' { Invoke-RecordAccount -Run $Run }
 
-    # Stage 2: 2-taken-in, once each record is accounted for
+    # Stage 2: 2-taken-in
     Invoke-RunStep 'taking in records' { Invoke-TakenInRow -Run $Run }
+
+    # The date window, once every row is whole
+    Invoke-RunStep 'applying the date window' { Invoke-RowDateWindow -Run $Run }
 
     # Stage 2: 2-cross-references
     Invoke-RunStep 'taking values from other actions' { Invoke-CrossReference -Run $Run }
@@ -6543,6 +6578,9 @@ try {
     # Stage 3: 3-refused-logons, once the hosts, the accounts and the running
     # periods are known, and before the steps that walk every row
     Invoke-RunStep 'folding the refused logons' { Invoke-RefusedLogonRun -Run $Run }
+
+    # Stage 2: 2-joins/rows, once no later step takes a row out or folds one
+    Invoke-RunStep 'accounting for the records' { Invoke-RecordAccount -Run $Run }
 
     # Stage 3: 3-indicators/match
     Invoke-RunStep 'testing the indicators' { Invoke-IndicatorTest -Run $Run }

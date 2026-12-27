@@ -31,7 +31,9 @@ two times:
 - some records outside the date window are needed by rows inside it: the
   records that bound an active window or give a row its account through
   a cross-reference, and
-  the ones the host facts are read from.
+  the ones the host facts are read from;
+- an action can go on over a time, or have records on both sides of a
+  bound (added 2026-12-27).
 
 ## Considered Options
 
@@ -42,11 +44,16 @@ two times:
 - For a time not known to be UTC: compare it as UTC; never filter it out
   by the date window; or keep it where, read in any zone from UTC-12:00
   to UTC+14:00, it could fall inside the date window.
+- What the date window is compared with (added 2026-12-27): each record,
+  before the records are joined; or each row, made of all its records,
+  by its own time or, for an action that goes on over a time, by any
+  part of it.
 
 ## Decision Outcome
 
-Chosen option: the analyser applies the date window itself after every
-run, and a tool's own date filter is used only where it keeps every
+Chosen option: the analyser applies the date window itself, to the rows
+it has made (amended 2026-12-27: after every run, to its records), and a
+tool's own date filter is used only where it keeps every
 record the date window would keep (and is the faster: amended
 2026-12-12); a time not known to be UTC is kept on the margin of
 UTC-12:00 to UTC+14:00. Because a tool's filter that
@@ -54,17 +61,40 @@ compares another time, or the same time in an unknown zone, can leave out record
 output would show it; and because comparing a time of unknown zone as
 UTC can leave out records hours inside the date window, while never
 filtering such times out would make the date window do nothing for a
-tool whose times are all of unknown zone.
+tool whose times are all of unknown zone. The date window is compared
+with the rows, because a record left out before the join takes from its
+action what would show when it began or that it was under way (added
+2026-12-27).
 
 - The bounds are inclusive: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or
   `yyyy-MM-dd HH:mm:ss`, with up to seven digits of a second, a `T`,
   and a trailing `Z` or `+00:00`; an end given as a day, minute or
   second covers all of it. Any other offset, or an end before the
   start, is refused.
-- The analyser compares each record's own time, the time a row made
-  from that record alone would be sorted by, per tool output and before
-  records are joined into rows. Each record it leaves out is counted as
-  filtered out by the analyser after the run (ADR 0003).
+- The analyser makes the rows of the records of all times, then
+  compares each row: it stays where the time it is sorted by is in the
+  date window, or where its action goes on over a time and any part of
+  that is; one whose time cannot be read stays. A row that stays keeps
+  its own time, in the date window or not, and all its records; no other
+  record of an action brings its row in. A record on no row that stays is
+  counted as filtered out by the analyser after the run (ADR 0003) where
+  it is itself outside the date window or stands on a row left out.
+  (Amended 2026-12-27: each record's own time was compared, before the
+  join. A task's run that began before the date window and ended in it
+  stood at its end, as if it had begun then, and one that began before it
+  and ended after it had no row.)
+- The actions taken to go on over a time are a scheduled task's run, to
+  the record of its end, a PowerShell script block's run, to the record
+  of its stop, and a use of a program that SRUM counts (ADR 0012). A
+  caveat says which bound such a row reaches past; for a use, it says
+  what SRUM recorded beyond the bound, since a use has no recorded end,
+  and a start only where it is known by its file name. Without a record
+  of its end that the analyser reads, a run is a moment at its row's
+  time: one that began before the date window is then not shown, and
+  the overview says so. Every other action is a moment, a process's
+  start and its exit one each. Refused logons are the exception to rows
+  kept whole: their row is made of the attempts in the date window
+  (ADR 0011) (added 2026-12-27).
 - A tool's filter is used only where the tool runs in .NET's invariant
   globalisation mode (ADR 0009) and the filter is known to compare that
   same time as the tool writes it, against the bounds as given and with
@@ -74,7 +104,10 @@ tool whose times are all of unknown zone.
   be UTC, the filter is given the date window widened by the margin
   (the start less 12 hours, the end plus 14 hours); the analyser then
   applies the date window itself. Any other tool filter is not used:
-  the tool runs without its date filter.
+  the tool runs without its date filter. The records the date window
+  would keep are all those of the rows that stay, so a tool whose
+  records are joined to others is given no date filter (added
+  2026-12-27).
 - EvtxECmd is given the IDs of the events the analyser reads, made at
   the run from its event table, and writes out no other record
   (amended 2026-12-24: it was given no filter; measured on one
@@ -104,12 +137,15 @@ tool whose times are all of unknown zone.
   each log takes longer than one for the whole folder. A run over one
   collection of 146 logs, 19 of them read, took 95 s, against 130 s with
   the folder read where it is; from its zip, 97 s against 132 s.
-- A record whose time's zone basis is not UTC (unknown zone, or host
+- A row whose time's zone basis is not UTC (unknown zone, or host
   local time or the analysis machine's local time not converted) is
-  kept where that time could fall inside the date window in some zone
-  of the margin, and filtered out otherwise. A time that is UTC by the
+  kept where that time, or any part of what its action goes on over,
+  could fall inside the date window in some zone
+  of the margin, and left out otherwise (amended 2026-12-27: it read
+  "a record"). A time that is UTC by the
   analyser's own test, not yet reviewed, is compared as UTC.
-- Not limited by the date window: the runs that read the host facts,
+- Not limited by the date window: the joins (added 2026-12-27), the
+  runs that read the host facts,
   and the records that open, close or split an active window or give a
   row its account through a cross-reference, or show whether a field of
   the row's own record names the account that acted (added 2026-12-21,
@@ -143,7 +179,9 @@ tool whose times are all of unknown zone.
   hours after its end, not exactly.
 - A tool may run with no date filter of its own until what its filter
   compares is known, so a run with a date window may take as long as
-  one without; its tool output is then not narrowed by date.
+  one without; its tool output is then not narrowed by date. Joining the
+  records and making the rows takes as long as without one (added
+  2026-12-27).
 - Neither the margin nor any other option catches a wrong clock on the
   examined host.
 - The date window narrows what a run covers, and says so; it is not a

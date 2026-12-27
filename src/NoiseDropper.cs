@@ -69,11 +69,11 @@ namespace HELPER_NAMESPACE {
             Interlocked.Add(ref counts[0], rows.Count % RowsBetweenChecks);
             if (afterLogons.Length == 0) { return; }
 
-            // The row of a logon outside the date window is in no output and no
+            // A logon's row that the date window took out is in no output and no
             // count; what goes with it is.
             object[] logonSessions = PowerShellValue.ReadList(sessions);
             foreach (LogonSession session in StopChecks.Each(logonSessions, stop)) {
-                if (session.LogonRow == null || session.Logon.Placement != "Outside") { continue; }
+                if (session.LogonRow == null || session.LogonRow.Placement != "Outside") { continue; }
                 Verdict verdict = VerdictOn(session.LogonRow, first);
                 if (verdict.Rule != null && verdict.KeptBy == KeptBy.Nothing) { session.LogonRow.DroppedBy = verdict.Rule.Name; }
             }

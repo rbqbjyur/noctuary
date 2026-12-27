@@ -584,9 +584,10 @@ _Avoid_: local time (alone)
 
 **Date window**:
 The optional start and end, in UTC, that an analyst sets for a run,
-limiting the run to what falls between them, or, for a time not known
-to be UTC, to what could fall between them in some zone from UTC-12:00
-to UTC+14:00.
+limiting the run to the actions between them: a moment by its row time,
+an action that goes on over a time by any part of it. A time not known
+to be UTC is taken to be between them where it could be in some zone
+from UTC-12:00 to UTC+14:00.
 _Avoid_: date range, time window, window (alone)
 
 ### Knowledge a release carries
