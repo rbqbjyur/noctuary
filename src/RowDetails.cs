@@ -1,0 +1,303 @@
+// SPDX-License-Identifier: 0BSD
+// Copyright (C) 2026 by outis
+//
+// A row's Details (ADR 0011), the most telling first, each of a field's values
+// once.
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.Collections;
+    using System.Collections.Generic;
+    using System.Globalization;
+
+    public sealed class RowDetails {
+        internal const string PayloadLabel = "EvtxECmd Payload "; // a time label: this, then the field's name
+
+        // The entries found so far, and what each name has given.
+        private sealed class DetailList {
+            public readonly List<Detail> Entries = new List<Detail>();
+            private readonly HashSet<string> said = new HashSet<string>();
+
+            // Whether it is new; from here on that name has given that value.
+            public bool Say(string name, string value) { return said.Add(name + "\n" + value); }
+
+            // An entry, unless that name has given that value already.
+            public void Add(string name, string value, string recordKind) { Add(name, value, recordKind, ""); }
+
+            // One through a cross-reference has its tie in the label.
+            public void Add(string name, string value, string recordKind, string via) {
+                if (!Say(name, value)) { return; }
+                string label = via.Length == 0 ? name : name + " (via " + via + ")";
+                Entries.Add(new Detail { Label = label, Value = value, Via = via, Field = name, RecordKind = recordKind });
+            }
+        }
+
+        // The account that one record's fields of one side give.
+        private sealed class Party {
+            public bool IsRepeated; // a field of it is written more than once: it names no one account
+            public readonly List<string> Names = new List<string>();
+            public readonly List<string> Domains = new List<string>();
+            public readonly List<string> Sids = new List<string>();
+        }
+
+        private readonly DetailTables tables;
+        private readonly ExaminedHost examinedHost;
+        private readonly LeadingValues leadingValues;
+        private readonly DetailLabels labels;
+        private readonly Dictionary<string, KindFacts> factsOfKinds = new Dictionary<string, KindFacts>();
+
+        public RowDetails(DetailTables tables, ExaminedHost examinedHost) {
+            this.tables = tables;
+            this.examinedHost = examinedHost;
+            leadingValues = new LeadingValues(tables, FactsOf);
+            labels = new DetailLabels(tables);
+        }
+
+        private KindFacts FactsOf(KeptRecord record) {
+            string key = record.Kinds.Length == 1 ? record.Kinds[0] : string.Join("\n", record.Kinds);
+            KindFacts facts;
+            if (!factsOfKinds.TryGetValue(key, out facts)) {
+                facts = new KindFacts(tables, record.Kinds);
+                factsOfKinds.Add(key, facts);
+            }
+            return facts;
+        }
+
+        // What the outputs write as Details. shown: the row as they speak of it
+        // (Get-ShownRow), the same object but for a row of several attempts. Of
+        // one of those: how many there were, the first and the last, what all
+        // share, then the fields that are not the same in every one. Of a logon
+        // that got in directly after refused ones: those, at the end.
+        public List<Detail> Of(Row row, Row shown) {
+            List<Detail> details = OfRecords(shown);
+            if (row.RefusedBefore != null) { details.Add(DescribeRefused(row.RefusedBefore)); }
+            if (row.Attempts == null) { return details; }
+            List<Detail> all = new List<Detail>();
+            string kind = ((KeptRecord)PowerShellValue.Unwrap(row.Attempts["Shared"])).Kinds[0];
+            IDictionary last = PowerShellValue.ReadTable(row.Attempts["Last"]);
+            all.Add(new Detail { Label = "Attempts", Value = OutputText.OfCount(PowerShellValue.ReadNumber(row.Attempts["Count"])), RecordKind = kind });
+            all.Add(DescribeAttempt("First attempt", row.Time.Value, row.TimeKnownUtc, kind));
+            all.Add(DescribeAttempt("Last attempt", ReadTime(last), PowerShellValue.ReadFlag(last["KnownUtc"]), kind));
+            all.AddRange(details);
+            string differing = DescribeDiffering(PowerShellValue.ReadTable(row.Attempts["Differ"]), kind);
+            if (differing.Length > 0) { all.Add(new Detail { Label = "Not the same in every attempt", Value = differing, RecordKind = kind }); }
+            return all;
+        }
+
+        private static DateTime ReadTime(IDictionary time) { return (DateTime)PowerShellValue.Unwrap(time["Time"]); }
+
+        // One of the times a row holds, @{ Time; KnownUtc }, as text.
+        internal static string ReadTimeText(IDictionary time) { return OutputText.OfTime(ReadTime(time), PowerShellValue.ReadFlag(time["KnownUtc"])); }
+
+        private static Detail DescribeRefused(IDictionary before) {
+            long count = PowerShellValue.ReadNumber(before["Count"]);
+            string first = ReadTimeText(PowerShellValue.ReadTable(before["First"]));
+            string value = "1, at " + first;
+            if (count != 1) { value = OutputText.OfCount(count) + ", first " + first + ", last " + ReadTimeText(PowerShellValue.ReadTable(before["Last"])); }
+            return new Detail { Label = "Refused logons before it", Value = value, RecordKind = PowerShellValue.ReadText(before["RecordKind"]) };
+        }
+
+        private Detail DescribeAttempt(string label, DateTime time, bool knownUtc, string kind) {
+            string text = OutputText.OfTime(time, knownUtc);
+            string local = examinedHost.FindLocalTime(time, knownUtc);
+            if (local != null) { text += " (host local " + local + ")"; }
+            return new Detail { Label = label, Value = text, Field = "TimeCreated", RecordKind = kind };
+        }
+
+        // The fields that are not the same in every attempt, by how many values each
+        // has: those Details gives of such a record, which are those with a label.
+        private string DescribeDiffering(IDictionary differ, string kind) {
+            List<string> fields = new List<string>();
+            foreach (DictionaryEntry field in differ) {
+                IDictionary held = PowerShellValue.ReadTable(field.Value);
+                long values = PowerShellValue.ReadNumber(held["Values"]);
+                string label;
+                if (values == 0 || !tables.FieldLabels.TryGetValue(kind + "\n" + PowerShellValue.ReadText(field.Key), out label)) { continue; }
+                string number = values == 1 ? "1 value" : OutputText.OfCount(values) + " values";
+                if (PowerShellValue.ReadFlag(held["LeftOut"])) { number += ", not recorded in some"; }
+                fields.Add(label + " (" + number + ")");
+            }
+            return string.Join(", ", fields);
+        }
+
+        // The Details of the row's records:
+        //   1. the values that say most of its actions (LeadingValues);
+        //   2. the account that requested the action, of the action or a broader one;
+        //   3. the row's other times, and each record's own that cannot be read;
+        //   4. what its cross-references bring, and the time of one that has a Label;
+        //   5. what is left that names a host, a port or an account not in Account;
+        // then each with its label, and with its meaning where that is held
+        // (DetailLabels). A value that says nothing is left out.
+        private List<Detail> OfRecords(Row row) {
+            KeptRecord[] records = new KeptRecord[row.Records.Length];
+            for (int i = 0; i < records.Length; i++) { records[i] = (KeptRecord)PowerShellValue.Unwrap(row.Records[i]); }
+            DetailList details = new DetailList();
+            AddLeading(details, row, records);
+            AddRequester(details, row, records);
+            AddTimes(details, row, records);
+            foreach (object reference in row.CrossReferences) { AddBrought(details, PowerShellValue.ReadTable(reference)); }
+            foreach (KeptRecord record in records) { AddHostsAndAccounts(details, record, row.Accounts); }
+            return labels.Apply(details.Entries, row.Actions[0], records);
+        }
+
+        // Step 1. A time stands under its time label in the timeline's form; one
+        // whose text gives no time, as its text under that label.
+        private void AddLeading(DetailList details, Row row, KeptRecord[] records) {
+            Dictionary<string, List<string>> times = ReadTimesOf(row);
+            HashSet<string> inGroup = new HashSet<string>();
+            foreach (LeadingValue leading in leadingValues.Of(row.Actions, records)) {
+                FieldFacts facts = FactsOf(leading.Record).Of(leading.Field);
+                if (!facts.Says(leading.Value)) { continue; }
+                if (!inGroup.Add(leading.Group.ToString(CultureInfo.InvariantCulture) + "\n" + leading.Value)) {
+                    // Given by the group's other field: not left over for step 5.
+                    details.Say(leading.Field, leading.Value);
+                    continue;
+                }
+                string label = PayloadLabel + leading.Field;
+                string recordKind = leading.Record.Kinds[0];
+                List<string> texts;
+                if (!times.TryGetValue(label, out texts)) {
+                    // A field that holds a time is labelled as one all the same.
+                    details.Add(facts.HoldsTime ? label : leading.Field, leading.Value, recordKind);
+                    continue;
+                }
+                foreach (string text in texts) { details.Add(label, text, recordKind); }
+                // A second record's text of that field that gives no time is not lost.
+                if (!GivesTime(leading.Record, leading.Field)) { details.Add(label, leading.Value, recordKind); }
+            }
+        }
+
+        // The row's times as they are written, by time label, those of a field alone.
+        private static Dictionary<string, List<string>> ReadTimesOf(Row row) {
+            Dictionary<string, List<string>> times = new Dictionary<string, List<string>>();
+            if (row.Time != null) { AddTimeOf(times, row.TimeLabel, OutputText.OfTime(row.Time.Value, row.TimeKnownUtc)); }
+            foreach (object given in row.OtherTimes) {
+                IDictionary time = PowerShellValue.ReadTable(given);
+                if (PowerShellValue.Unwrap(time["Time"]) != null) { AddTimeOf(times, PowerShellValue.ReadText(time["Label"]), ReadTimeText(time)); }
+            }
+            return times;
+        }
+
+        private static void AddTimeOf(Dictionary<string, List<string>> times, string label, string text) {
+            if (label == "EvtxECmd TimeCreated") { return; }
+            List<string> texts;
+            if (!times.TryGetValue(label, out texts)) { texts = new List<string>(); times.Add(label, texts); }
+            texts.Add(text);
+        }
+
+        // Whether a field of a record gives a time, as Get-RecordTime reads it.
+        internal static bool GivesTime(KeptRecord record, string field) {
+            if (PowerShellValue.IsSame(field, record.TimeField)) { return record.Time != null; }
+            object held;
+            record.Fields.TryGetValue(field, out held);
+            return PayloadTime.Read(PowerShellValue.Unwrap(held)).HasValue;
+        }
+
+        // Step 2.
+        private void AddRequester(DetailList details, Row row, KeptRecord[] records) {
+            List<string> actions = new List<string>(row.Actions);
+            tables.AddBroaderActions(actions);
+            foreach (string action in actions) {
+                List<DetailTables.RequesterField> fields;
+                if (!tables.RequesterFields.TryGetValue(action, out fields)) { continue; }
+                foreach (DetailTables.RequesterField field in fields) {
+                    if (field.Field.Length == 0) { continue; }
+                    HashSet<string> seen = new HashSet<string>();
+                    foreach (KeptRecord record in records) {
+                        object held;
+                        if (Array.IndexOf(record.Kinds, field.RecordKind) < 0 || !record.Fields.TryGetValue(field.Field, out held)) { continue; }
+                        foreach (string value in PowerShellValue.ReadTexts(held)) {
+                            if (seen.Add(value) && FactsOf(record).Of(field.Field).Says(value)) { details.Add(field.Field, value, record.Kinds[0]); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Step 3.
+        private static void AddTimes(DetailList details, Row row, KeptRecord[] records) {
+            foreach (object given in row.OtherTimes) {
+                IDictionary time = PowerShellValue.ReadTable(given);
+                if (PowerShellValue.Unwrap(time["Time"]) != null) { details.Add(PowerShellValue.ReadText(time["Label"]), ReadTimeText(time), ""); }
+            }
+            foreach (KeptRecord record in records) {
+                if (record.Time == null && !string.IsNullOrEmpty(record.TimeText)) { details.Add(record.TimeLabel, record.TimeText, ""); }
+            }
+        }
+
+        // Step 4, of one cross-reference.
+        private void AddBrought(DetailList details, IDictionary reference) {
+            KeptRecord record = (KeptRecord)PowerShellValue.Unwrap(reference["Record"]);
+            foreach (string name in PowerShellValue.ReadTexts(reference["Brings"])) {
+                object held;
+                if (!record.Fields.TryGetValue(name, out held)) { continue; }
+                foreach (string value in PowerShellValue.ReadTexts(held)) {
+                    if (FactsOf(record).Of(name).Says(value)) { details.Add(name, value, record.Kinds[0], PowerShellValue.ReadText(reference["Via"])); }
+                }
+            }
+            if (PowerShellValue.Unwrap(reference["Label"]) == null) { return; }
+            details.Entries.Add(new Detail {
+                Label = PowerShellValue.ReadText(reference["Label"]), Value = ReadTimeText(PowerShellValue.ReadTable(reference["Time"])),
+                RecordKind = PowerShellValue.ReadText(reference["RecordKind"])
+            });
+        }
+
+        // Step 5, of one record. The account fields of one record and side are one
+        // account; a party that Account gives is left out.
+        private void AddHostsAndAccounts(DetailList details, KeptRecord record, string[] accounts) {
+            KindFacts facts = FactsOf(record);
+            Dictionary<string, DetailTables.FieldRole> roles = new Dictionary<string, DetailTables.FieldRole>();
+            Dictionary<string, List<string>> telling = new Dictionary<string, List<string>>(); // by field, its values that say something
+            Dictionary<string, Party> parties = new Dictionary<string, Party>(); // by side
+            foreach (DetailTables.FieldRole role in facts.Roles) {
+                object held;
+                if (!record.Fields.TryGetValue(role.Field, out held)) { continue; }
+                roles.Add(role.Field, role);
+                List<string> values = new List<string>();
+                foreach (string value in PowerShellValue.ReadTexts(held)) { if (facts.Of(role.Field).Says(value)) { values.Add(value); } }
+                telling.Add(role.Field, values);
+                if (role.Party != "account") { continue; }
+                Party party;
+                if (!parties.TryGetValue(role.Side, out party)) { party = new Party(); parties.Add(role.Side, party); }
+                if (role.Form == "logon ID") { continue; }
+                if (!(PowerShellValue.Unwrap(held) is string)) { party.IsRepeated = true; }
+                (role.Form == "domain" ? party.Domains : role.Form == "SID" ? party.Sids : party.Names).AddRange(values);
+            }
+            if (roles.Count == 0) { return; }
+
+            // Account gives the one who acted by name where a record of the input names
+            // it, though this one, no event's, gives the SID alone.
+            Party acting;
+            string name;
+            if (record.EventId < 0 && parties.TryGetValue("acting", out acting) && acting.Names.Count == 0 && acting.Sids.Count == 1 &&
+                    tables.NameOfSid.TryGetValue(acting.Sids[0], out name)) { acting.Names.Add(name); }
+            HashSet<string> saidSides = new HashSet<string>();
+            foreach (KeyValuePair<string, Party> side in parties) { if (IsAccountSaid(accounts, side.Value)) { saidSides.Add(side.Key); } }
+
+            // Never Fields.Keys: a dictionary keeps the object that makes.
+            foreach (KeyValuePair<string, object> field in record.Fields) {
+                DetailTables.FieldRole role;
+                if (!roles.TryGetValue(field.Key, out role) || (role.Party == "account" && saidSides.Contains(role.Side))) { continue; }
+                foreach (string value in telling[field.Key]) { details.Add(field.Key, value, record.Kinds[0]); }
+            }
+        }
+
+        // Whether a party is among a row's accounts: its name, or with no name its
+        // SID. A name with a domain is not the same name of another domain. Several
+        // names, domains or SIDs may be of several accounts, so they are never
+        // said. Without case, as account names compare.
+        private static bool IsAccountSaid(string[] accounts, Party party) {
+            if (party.IsRepeated || party.Names.Count > 1 || party.Domains.Count > 1 || party.Sids.Count > 1) { return false; }
+            if (party.Names.Count == 0) {
+                return party.Sids.Count == 1 && Array.Exists(accounts, delegate(string account) { return PowerShellValue.IsSameInAnyCase(account, party.Sids[0]); });
+            }
+            string name = party.Names[0];
+            foreach (string account in accounts) {
+                if (PowerShellValue.IsSameInAnyCase(account, name)) { return true; }
+                if (party.Domains.Count == 1) {
+                    if (PowerShellValue.IsSameInAnyCase(account, party.Domains[0] + "\\" + name)) { return true; }
+                } else if (account.EndsWith("\\" + name, StringComparison.OrdinalIgnoreCase)) { return true; }
+            }
+            return false;
+        }
+    }
+}

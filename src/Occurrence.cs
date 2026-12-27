@@ -18,6 +18,6 @@ namespace HELPER_NAMESPACE {
         public string[] JoinRules = Empty.Texts; // the names of the rules that tied it, each once
         public string[] Caveats = Empty.Texts;   // what its ties leave unsettled, for its row
         // By 2-active-windows/windows, on its own copies:
-        public Hashtable OwnTime;      // the time of a row made from it alone (Get-RowTime); null on any other
+        public Hashtable OwnTime;      // the time of a row made from it alone (RowTimes.cs); null on any other
     }
 }

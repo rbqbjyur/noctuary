@@ -42,7 +42,8 @@ function New-ToolLineReader {
 
 function ConvertFrom-ToolOutputLine {
     # One line of a tool's JSON as @{ Values; Problem }: its keys to their
-    # values, or $null and why the line is not of the form tested. A problem
+    # values, or $null and why the line is not of the form tested. EvtxECmd's
+    # lines come here only where src\PlainLineReader.cs leaves one. A problem
     # names a key, never a value: a value is evidence. -LineReader:
     # New-ToolLineReader's. The types are tested here, not in a function: a
     # line has up to 29 keys, and a function call for each is slow. Pure.

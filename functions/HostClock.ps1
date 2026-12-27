@@ -57,61 +57,6 @@ function Get-OrderTicks {
     return ,[long[]]@($places)
 }
 
-function Get-WrittenPlace {
-    # The places of many records' TimeCreated in one call, as Get-OrderTicks
-    # gives them: @{ Smallest; Several }. Smallest: long[], an entry a
-    # record, -1 for one with no time. Several: a record's Id to all its
-    # places, for those with more than one. A log can hold thousands of
-    # steps, so the few times in no stretch or in several alone are looked
-    # up stretch by stretch. Pure.
-    param($ClockMap, $Records)
-    # Where a stretch begins (its number from 1), and the tick after its end
-    # (the same less than 0), in order.
-    $begins = [System.Collections.Generic.List[long]]::new()
-    $numbers = [System.Collections.Generic.List[long]]::new()
-    for ($i = 0; $i -lt $ClockMap.Count; $i++) {
-        # Two steps can leave a stretch no time at all.
-        if ($ClockMap[$i]['From'] -gt $ClockMap[$i]['To']) { continue }
-        $begins.Add($ClockMap[$i]['From']); $numbers.Add($i + 1)
-        $begins.Add($ClockMap[$i]['To'] + 1); $numbers.Add(-($i + 1))
-    }
-    $edges = $begins.ToArray()
-    $changes = $numbers.ToArray()
-    [Array]::Sort($edges, $changes)
-    # From each edge to the next, the one stretch that holds every tick, or
-    # -1 for none or several: with one open, the sum of the open ones'
-    # numbers is its own.
-    $partStarts = [System.Collections.Generic.List[long]]::new()
-    $partStretches = [System.Collections.Generic.List[long]]::new()
-    $open = 0
-    $sum = [long]0
-    for ($i = 0; $i -lt $edges.Count; $i++) {
-        $open += [Math]::Sign($changes[$i])
-        $sum += $changes[$i]
-        if ($i + 1 -lt $edges.Count -and $edges[$i + 1] -eq $edges[$i]) { continue }
-        $partStarts.Add($edges[$i])
-        if ($open -eq 1) { $partStretches.Add($sum - 1) } else { $partStretches.Add(-1) }
-    }
-
-    $smallest = [long[]]::new($Records.Count)
-    $several = [System.Collections.Generic.Dictionary[int, long[]]]::new()
-    $position = -1
-    foreach ($record in $Records) {
-        $position++
-        if ($null -eq $record['Time']) { $smallest[$position] = -1; continue }
-        $ticks = $record['Time'].Ticks
-        $part = $partStarts.BinarySearch($ticks)
-        # Not found: the complement of the next larger one's index.
-        if ($part -lt 0) { $part = (-bnot $part) - 1 }
-        $stretch = $partStretches[$part]
-        if ($stretch -ge 0) { $smallest[$position] = $ticks - $ClockMap[$stretch]['Shift']; continue }
-        $places = Get-OrderTicks -ClockMap $ClockMap -Ticks $ticks
-        $smallest[$position] = $places[0]
-        if ($places.Count -gt 1) { $several[$record['Id']] = $places }
-    }
-    return @{ Smallest = $smallest; Several = $several }
-}
-
 function Limit-WrittenPlace {
     # Which places of a time the clock was set back over are left by the order
     # its own log was written in: a Dictionary[int, long[]], the Id of each
@@ -123,7 +68,7 @@ function Limit-WrittenPlace {
     # states, the order starts anew there;
     # where the two directions leave a record no place, it keeps them all. A
     # recovered record's number says nothing, and a record with no number has no
-    # order. -Smallest and -Several as Get-WrittenPlace gives them for -Records. Pure.
+    # order. -Smallest and -Several as HostClockPlaces.cs gives them for -Records. Pure.
     param($Records, [long[]]$Smallest, $Several, $ClockMap, [int]$ToleranceSeconds, [int]$StampSeconds, [string[]]$NumberedBeforeOlder)
     $tolerance = $ToleranceSeconds * [TimeSpan]::TicksPerSecond
     $limited = [System.Collections.Generic.Dictionary[int, long[]]]::new()
@@ -233,7 +178,7 @@ function Get-RecordPlace {
     # TimeCreated are both held in UTC. Of several places of such a field, the
     # one within $SameActSeconds of the record's writing is taken: both were
     # read off the clock in one act (inferred). -RecordKind: the event's own
-    # kind. Pure.
+    # kind. src\RowTimes.cs takes the first by the same rule. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, [hashtable]$HostClock)
     if ($Field -ceq $Record['TimeField']) {
         if ($HostClock['Several'].ContainsKey($Record['Id'])) { return ,$HostClock['Several'][$Record['Id']] }
@@ -327,13 +272,14 @@ function New-HostClock {
     # $ActionTraces; -Rules $JoinRules; -WrittenAt $WrittenAt; -UtcFields
     # Get-UtcField's; -MostSetBackHours: how far before the System log's first
     # record a later one's time can place that log's beginning;
-    # -LooseSystemLog: $Run's, $null in a collection; -LogReach: $Run's. Pure:
-    # the records' own OrderTicks are neither read nor written.
+    # -LooseSystemLog: $Run's, $null in a collection; -LogReach: $Run's; -Stop:
+    # $Run.Progress.Stop's token. Pure: the records' own OrderTicks are neither
+    # read nor written.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]$RecordsByKind,
         $Traces, [object[]]$Rules, [object[]]$WrittenAt, [System.Collections.Generic.HashSet[string]]$UtcFields, [int]$MostSetBackHours,
-        [hashtable]$LooseSystemLog = $null, $LogReach = $null)
+        [hashtable]$LooseSystemLog = $null, $LogReach = $null, [System.Threading.CancellationToken]$Stop = [System.Threading.CancellationToken]::None)
     $clock = New-EmptyHostClock
     $clock['UtcFields'] = $UtcFields
     $clock['WrittenKnownUtc'] = $UtcFields.Contains('|TimeCreated')
@@ -392,14 +338,10 @@ function New-HostClock {
         }
     }
 
+    $clockPlaces = $CompiledHelperTypes['HostClockPlaces']::new($clock['Map'], $UtcFields, $clock['WrittenKnownUtc'])
     if ($clock['Map'].Count -gt 1) {
-        # Each record once, whatever kinds it has.
-        $seen = [System.Collections.Generic.HashSet[int]]::new()
-        $all = [System.Collections.Generic.List[object]]::new()
-        foreach ($records in $RecordsByKind.Values) {
-            foreach ($record in $records) { if ($seen.Add($record['Id']) -and (Test-PlacedByOwnTime -Record $record -HostClock $clock)) { $all.Add($record) } }
-        }
-        $written = Get-WrittenPlace -ClockMap $clock['Map'] -Records $all
+        $all = $clockPlaces.RecordsWithPlace($RecordsByKind, $Stop)
+        $written = $clockPlaces.WrittenPlacesOf($all, $Stop)
         # A step's own record is after the step, whatever its own time alone
         # says; not one dated outside the stretch that step begins.
         $stepPlaces = [System.Collections.Generic.Dictionary[int, long]]::new()
@@ -411,10 +353,10 @@ function New-HostClock {
         }
         for ($i = 0; $i -lt $all.Count; $i++) {
             $id = $all[$i]['Id']
-            if (-not $stepPlaces.ContainsKey($id) -or ($written['Smallest'][$i] -eq $stepPlaces[$id] -and -not $written['Several'].ContainsKey($id))) { continue }
-            $written['Several'][$id] = [long[]]@($stepPlaces[$id])
+            if (-not $stepPlaces.ContainsKey($id) -or ($written.Smallest[$i] -eq $stepPlaces[$id] -and -not $written.Several.ContainsKey($id))) { continue }
+            $written.Several[$id] = [long[]]@($stepPlaces[$id])
         }
-        $limited = Limit-WrittenPlace -Records $all -Smallest $written['Smallest'] -Several $written['Several'] `
+        $limited = Limit-WrittenPlace -Records $all -Smallest $written.Smallest -Several $written.Several `
             -ClockMap $clock['Map'] -ToleranceSeconds $LogOrderToleranceSeconds -StampSeconds $StepStampSeconds `
             -NumberedBeforeOlder $NumberedBeforeOlder
         foreach ($entry in $limited.GetEnumerator()) {
@@ -429,7 +371,7 @@ function New-HostClock {
     if ($null -ne $firstRecord) {
         $logStart = (Get-ShownPlace -Record $firstRecord -TimeField 'TimeCreated' -HostClock $clock)[-1]
         $earliest = $logStart - $MostSetBackHours * [TimeSpan]::TicksPerHour
-        $places = (Get-WrittenPlace -ClockMap $clock['Map'] -Records $logRecords)['Smallest']
+        $places = $clockPlaces.WrittenPlacesOf($logRecords, $Stop).Smallest
         for ($i = 0; $i -lt $places.Length; $i++) {
             $place = $places[$i]
             if ($place -ge $logStart -or $place -lt $earliest) { continue }
@@ -493,8 +435,13 @@ function Invoke-HostClock {
     # boot span, and puts each kind's records in the clock's order: by place,
     # then file, in the order the files were read, then record number. The boots
     # are those of the current System log and none reaches back over an upgrade:
-    # a record below Windows.old is in no span, whatever its time.
+    # a record below Windows.old is in no span, whatever its time. What is done
+    # with every record is src\HostClockPlaces.cs's.
     param([hashtable]$Run)
+    $stop = [System.Threading.CancellationToken]::None
+    if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
+    $counts = $Run.Progress.Counts
+    if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $byKind = $Run['RecordsByKind']
     if ($null -eq $byKind) { $byKind = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]' }
     $utcFields = $Run['UtcFields']
@@ -502,7 +449,7 @@ function Invoke-HostClock {
     # The most a wrong time zone can be out: from the one end of the offsets to the other.
     $mostSetBackHours = $DateWindowMarginLatestOffsetHours - $DateWindowMarginEarliestOffsetHours
     $clock = New-HostClock -RecordsByKind $byKind -Traces $Run['HeldTraces'] -Rules $JoinRules -WrittenAt $WrittenAt -UtcFields $utcFields `
-        -MostSetBackHours $mostSetBackHours -LooseSystemLog $Run['LooseSystemLog'] -LogReach $Run['LogReach']
+        -MostSetBackHours $mostSetBackHours -LooseSystemLog $Run['LooseSystemLog'] -LogReach $Run['LogReach'] -Stop $stop
     $Run['HostClock'] = $clock
 
     Write-RunLogField 'Host clock' $clock['Statement']
@@ -513,39 +460,9 @@ function Invoke-HostClock {
     }
     if ($clock['LogStart'] -ge 0) { Write-RunLogField 'Boot spans' ('{0}, by the starts in the System log' -f (Format-Count $clock['SpanStarts'].Count)) }
 
-    # One sort of tuples, which compare part by part, orders every list.
     $records = $Run['Records']
-    $places = (Get-WrittenPlace -ClockMap $clock['Map'] -Records $records)['Smallest']
-    foreach ($several in $clock['Several'].GetEnumerator()) { $places[$several.Key] = $several.Value[0] }
-    foreach ($settled in $clock['Settled'].GetEnumerator()) { $places[$settled.Key] = $settled.Value }
-    for ($i = 0; $i -lt $records.Count; $i++) {
-        if (-not (Test-PlacedByOwnTime -Record $records[$i] -HostClock $clock)) { $places[$i] = -1 }
-    }
-    $fileNumbers = [System.Collections.Generic.Dictionary[object, int]]::new()
-    $order = [System.Collections.Generic.List[Tuple[long, int, long, int]]]::new()
-    for ($i = 0; $i -lt $records.Count; $i++) {
-        $file = $records[$i]['File']
-        if (-not $fileNumbers.ContainsKey($file)) { $fileNumbers[$file] = $fileNumbers.Count }
-        $order.Add([Tuple[long, int, long, int]]::new($places[$i], $fileNumbers[$file], $records[$i]['RecordNumber'], $i))
-    }
-    $order.Sort()
-    foreach ($list in $byKind.Values) { $list.Clear() }
-    $span = -1
-    $spanUntil = [long]::MinValue   # the first place the span in hand no longer holds
-    foreach ($entry in $order) {
-        $record = $records[$entry.Item4]
-        $place = $entry.Item1
-        if ($place -ge $spanUntil) {
-            $span = Get-BootSpan -HostClock $clock -OrderTicks $place
-            $spanUntil = [long]::MaxValue
-            if ($span -lt 0 -and $clock['LogStart'] -gt $place) { $spanUntil = $clock['LogStart'] }
-            if ($span -ge 0 -and $span -lt $clock['SpanStarts'].Count) { $spanUntil = $clock['SpanStarts'][$span] }
-        }
-        $record['OrderTicks'] = $place
-        $record['BootSpan'] = $span
-        if ($record['Installation'] -ceq 'previous') { $record['BootSpan'] = -1 }
-        foreach ($kind in $record['Kinds']) { $byKind[$kind].Add($record) }
-    }
+    $clockPlaces = $CompiledHelperTypes['HostClockPlaces']::new($clock['Map'], $clock['UtcFields'], $clock['WrittenKnownUtc'])
+    $clockPlaces.PutInOrder($records, $byKind, $clock['Several'], $clock['Settled'], $clock['SpanStarts'], $clock['LogStart'], $counts, $stop)
     # A record with several places is in a span only where all are in it.
     foreach ($several in $clock['Several'].GetEnumerator()) {
         $record = $records[$several.Key]

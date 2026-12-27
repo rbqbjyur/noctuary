@@ -182,13 +182,6 @@ function New-OdsRowText {
     return (Get-CompiledHelperType -Name 'OdsRowText')::new($kinds, [string[]]@($textStarts), $charactersPerLine, $OdsRowHeights.Length)
 }
 
-function Get-OdsTextLength {
-    # How many characters a CSV cell's text has in Calc: a line break is one,
-    # a tab four spaces. Pure.
-    param([string]$Text)
-    return $Text.Replace("`r`n", "`n").Replace("`t", '    ').Length
-}
-
 function Get-OdsSheetSplit {
     # The sheets that -Rows rows take, each @{ Name; Rows }: one, or further
     # ones, 'Timeline (2)' and on, where they pass -RowLimit with the header

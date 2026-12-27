@@ -907,7 +907,7 @@ function Find-CaseIndicator {
                 if ($role['Form'] -cne 'address and port' -or -not $fields.ContainsKey($field)) { continue }
                 if ($null -ne $brings -and $brings -cnotcontains $field) { continue }
                 foreach ($value in $fields[$field]) {
-                    # <IPv4>:<port>, the one form Get-RowHost reads too.
+                    # <IPv4>:<port>, the one form src\HostNaming.cs reads too.
                     $found = [regex]::Match($value, '^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z',
                         [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds($PatternTimeLimit))
                     if ($found.Success) { $texts.Add($found.Groups[1].Value) }

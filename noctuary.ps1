@@ -2435,7 +2435,7 @@ $TimelineColumns = @(
     'Descriptor', 'Details', 'Techniques', 'Indicator match', 'Caveats', 'Time label', 'Source'
 )
 # A value of Details over this many characters goes to a text file of its own
-# in the run folder's values\ (Move-LongValue).
+# in the run folder's values\ (src\ValueFiles.cs).
 $LongValueLength = 1000
 # The most characters of the field's label in the file's name.
 $ValueFileLabelLength = 60
@@ -2458,7 +2458,7 @@ $DescriptorSignLength = 101
 # And the sensitive privileges a logon was given, the mark of an administrator's
 # session: the knowledge base ranks them for logon alone. A narrower kind it
 # ranks nothing for (system logon) takes logon's fields, and has no row here:
-# one would stand in their place (Get-DetailRank).
+# one would stand in their place (src\LeadingValues.cs).
 # And a change of the clock in the form of Windows' own time service, ranked as
 # the knowledge base ranks any change of the clock, less who acted, which the
 # form gives: it ranks nothing for this narrower kind.
@@ -4390,8 +4390,7 @@ function New-RunState {
                                     # Details Calc shows only the start of: its time and Source
         OutputsSplitOverSheets = @() # with -Ods, a line for each output with more rows than Calc opens on a sheet
 
-        ValueFiles    = $null       # the long values' files, once there is one (Write-ValueFile): @{ ByValue, a value to its file's
-                                    # record; Names; Files, the records in order; Output, the folder's record in Outputs }
+        ValueFiles    = $null       # the long values' files, in the order they were written, once there is one (Add-ValueFileOutput)
         ValueFilesGone = @()        # those not as written at the run's end, "<name>: <what is wrong>" (Invoke-ValueFileCheck)
 
         # Stage 3: 5-jsonlines (none)
@@ -5209,7 +5208,7 @@ function Get-IntakeGrade {
     }
     if ($result -ceq 'mismatch') {
         return (New-CheckGrade -Status 'FAIL' -Covers 'the input does not match its reference hash, nothing analysed' `
-            -Detail ($reason + '; both hashes are in Warnings'))
+            -Detail ($reason + '; both hashes are listed above'))
     }
     return (New-CheckGrade -Status 'FAIL' -Covers 'intake not judged' -Detail 'not judged: the intake check gave no result known' -Judged $false)
 }
