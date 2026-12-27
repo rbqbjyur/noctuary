@@ -572,7 +572,7 @@ $TableShapes = @{
             Basis = 'one of: identifier, time, shared values'; Identifier = 'string'
             Compare = 'string'   # its words are checked by Test-TableReference: one holds a comma
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every'
-            WindowSeconds = 'integer'; SameBoot = 'boolean'
+            WindowSeconds = 'integer'; SameBoot = 'boolean'; Between = 'string-list'
             AlsoEqual = 'string-list'; NotDiffering = 'string-list'; OtherHostIn = 'string'
             WindowsPrograms = 'string-list'; ProgramField = 'string'
             Roles = 'string-list'; Releases = 'string-list'
@@ -3626,7 +3626,7 @@ $GapConditionValues = @(
 $GapStatements = @(
     # Remote access and other hosts
     @{ Items = @(); Met = @('a record taken in')
-       Statement = 'Records that Windows writes as part of another act stand in that act''s row. That they belong to it is inferred from the values they share, such as an account, an address or a product code, and from their times: another act alike in these within seconds of it can be among them.' }
+       Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these within seconds of it can be among them.' }
     @{ Items = @(); Met = @('a network logon from a public address')
        Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 30 s before it and the input shows the host''s boot (a System log that covers it).' }
     @{ Items = @('host-intermediary'); Met = @('another host')
@@ -3651,8 +3651,8 @@ $GapStatements = @(
        Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, whose SID that is is not known.' }
-    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 800')
-       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
+    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
+       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')

@@ -256,7 +256,9 @@ file under `native\` and the line in it.
 The aim is the account a responder would hold responsible, in this order:
 
 1. The account the action's own records name as acting, including one on
-   another host. Attribution reads `definitive`.
+   another host. The record of a PowerShell engine's start names none: its row has
+   the account of its console's or listener's record, where that stands on it.
+   Attribution reads `definitive`.
 2. Otherwise, every account with an active window at that time. A window opens
    at a logon, unlock, reconnect or resume, and closes at a lock, disconnect,
    sleep, logoff or shutdown. Attribution names the windows, which are rows in

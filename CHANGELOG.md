@@ -78,7 +78,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - the record that ends an MSI install (1033), beside its 11707, whose row gains
     the version, language, status and manufacturer;
   - a new local account's addition to the group None (4728), and a deleted one's
-    removal from it (4729).
+    removal from it (4729);
+  - what the start of a PowerShell engine (Windows PowerShell 400) writes: the
+    providers it loads (600), its console (40961, 40962) and its IPC listener
+    (53504). A provider the engine loads later, even by hours, goes there too, and
+    the row does not say when. The row is now put down to the account that a
+    console's or listener's record names; it was `not determined`. These two are tied
+    by process ID. Where the 400 holds none (of the releases seen, only Windows 11
+    writes it), the one engine that started between a console's two records is taken
+    for that console's, by time alone. They keep rows of their own, and the engine's
+    row its `not determined`, where no such record is tied, as with an engine whose
+    record was written just before its console's first. So they do where the input
+    does not show the host's boot, and below `Windows.old`, whose boots noctuary does
+    not tell. A provider that a module brings, such as ActiveDirectory, keeps its
+    row.
 
   Source on the row names these events, and `Records` in JSON Lines marks each
   `taken in`. An indicator of such a record still matches, on the row it stands on,

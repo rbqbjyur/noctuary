@@ -338,7 +338,8 @@ function Get-RowAccount {
     # action but a refused logon: @{ Accounts; Basis; Note; Caveats }, Basis
     # '' where they settle nothing. In order: the account the owner's decision
     # names for the kind of action (-AttributionFields); each account with the
-    # acting role in a record that shows the action, never in one that only
+    # acting role in a record that shows the action, or in a value that a
+    # cross-reference or a record taken in brings, never in a record that only
     # adds to it (a lock beside the host's sleep, tied by time alone); none, and
     # a record that is no event's names who acted, the user in whose shell a
     # program's launch was asked for; none, and a record's data could not be

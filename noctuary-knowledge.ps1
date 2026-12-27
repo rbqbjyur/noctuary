@@ -1841,8 +1841,11 @@ $RecordKinds = @(
     @{ Name = 'Windows Error Reporting 1001 where EventName is StoreAgentDownloadFailure1, StoreAgentInstallFailure1 or StoreAgentScanForUpdatesFailure0 and P1 starts with Update;'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows Error Reporting 1001 where EventName is WindowsUpdateFailure, WindowsUpdateFailure2 or WindowsWcpOtherFailure3'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 400'; Provider = 'PowerShell'; EventId = 400; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; Provider = 'PowerShell'; EventId = 400; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 403'; Provider = 'PowerShell'; EventId = 403; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 600'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan and RunspaceId is empty'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 800'; Provider = 'PowerShell'; EventId = 800; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
 )
 
@@ -2284,6 +2287,11 @@ $RecordKindTests = @(
     @{ RecordKind = 'Windows Error Reporting 1001 where EventName is StoreAgentDownloadFailure1, StoreAgentInstallFailure1 or StoreAgentScanForUpdatesFailure0 and P1 starts with Update;'; Field = 'EventName'; Test = 'in'; Values = @('StoreAgentDownloadFailure1', 'StoreAgentInstallFailure1', 'StoreAgentScanForUpdatesFailure0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Windows Error Reporting 1001 where EventName is StoreAgentDownloadFailure1, StoreAgentInstallFailure1 or StoreAgentScanForUpdatesFailure0 and P1 starts with Update;'; Field = 'P1'; Test = 'starts-with'; Values = @('Update;'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Windows Error Reporting 1001 where EventName is WindowsUpdateFailure, WindowsUpdateFailure2 or WindowsWcpOtherFailure3'; Field = 'EventName'; Test = 'in'; Values = @('WindowsUpdateFailure', 'WindowsUpdateFailure2', 'WindowsWcpOtherFailure3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; Field = 'Header/ProcessId'; Test = 'not-exists'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; Field = 'HostName'; Test = 'equals'; Values = @('ConsoleHost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan'; Field = 'ProviderName'; Test = 'in'; Values = @('Registry', 'Alias', 'Environment', 'FileSystem', 'Function', 'Variable', 'Certificate', 'WSMan'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan and RunspaceId is empty'; Field = 'ProviderName'; Test = 'in'; Values = @('Registry', 'Alias', 'Environment', 'FileSystem', 'Function', 'Variable', 'Certificate', 'WSMan'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan and RunspaceId is empty'; Field = 'RunspaceId'; Test = 'equals'; Values = @(''); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Prefetch run'; Field = 'ExecutableName'; Test = 'not-in'; Values = @('NTOSBOOT'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Prefetch run'; Field = 'ExecutableName'; Test = 'not-starts-with'; Values = @('Op-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
 )
@@ -4764,6 +4772,11 @@ $CrossReferences = @(
 # the same. Name: what run.log and the overview call it. Compare also: 'hex,
 # any case', a GUID with or without braces; 'leading GUID', the one a Binary
 # value begins with. Choice: how many rows one record of the taking act takes.
+# Between: @(), or the two kinds of record that open and close a row's span:
+# the one left record in it is that row's act, and takes in its records and
+# what else its process wrote in it. The span sets the order, the choice, the
+# window and the boot of such a rule: Order, Choice, WindowSeconds and SameBoot
+# say what they come to and are not read.
 # AlsoEqual: more fields that must be equal, 'left field=right field=how they
 # are compared'; a side with no value ties nothing. NotDiffering: 'left
 # field=right field', which do not tie where both name something and differ.
@@ -4781,7 +4794,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4625 type 3'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4776 where Status is not 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 2; SameBoot = $false
+       WindowSeconds = 2; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
@@ -4791,7 +4804,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with UMFD-'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 5; SameBoot = $false
+       WindowSeconds = 5; SameBoot = $false; Between = @()
        AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number'); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @('\System32\winlogon.exe', '\System32\wininit.exe'); ProgramField = 'ProcessName'
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
@@ -4801,7 +4814,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 2'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4776 where Status is 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 2; SameBoot = $false
+       WindowSeconds = 2; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
@@ -4811,7 +4824,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 3'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4776 where Status is 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 2; SameBoot = $false
+       WindowSeconds = 2; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
@@ -4821,7 +4834,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4776 where Status is 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 2; SameBoot = $false
+       WindowSeconds = 2; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
@@ -4831,7 +4844,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 10'; LeftField = 'LogonGuid'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4769 where IpAddress is ::1'; RightField = 'LogonGuid'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon GUID'; Compare = 'hex, any case'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 5; SameBoot = $false
+       WindowSeconds = 5; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('domain controller'); Releases = @('Windows Server 2022'); First = ''; FirstOf = @()
@@ -4841,7 +4854,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 10'; LeftField = 'IpAddress'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; RightField = 'IpAddress'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'every'
-       WindowSeconds = 30; SameBoot = $true
+       WindowSeconds = 30; SameBoot = $true; Between = @()
        AlsoEqual = @('TargetUserSid=TargetUserSid=equal'); NotDiffering = @(); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
@@ -4851,7 +4864,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserSid'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4768 where IpAddress is ::1 and TargetSid is not S-1-0-0'; RightField = 'TargetSid'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 5; SameBoot = $false
+       WindowSeconds = 5; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('domain controller'); Releases = @(); First = ''; FirstOf = @()
@@ -4861,17 +4874,71 @@ $TakenInRules = @(
        LeftKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 5; SameBoot = $false
+       WindowSeconds = 5; SameBoot = $false; Between = @()
        AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number'); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @('\System32\winlogon.exe', '\System32\wininit.exe'); ProgramField = 'ProcessName'
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
        Via = 'explicit credentials used'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
+    # Needs: the 400's header holds the process ID (of the releases read, only those of Windows 11 write it).
+    @{ Name = 'PowerShell IPC listener started (PowerShell 53504), part of PowerShell engine started'; Action = 'PowerShell engine started'; RightAction = 'PowerShell IPC listener started'
+       LeftKind = 'Windows PowerShell 400'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'PowerShell 53504'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 60; SameBoot = $true; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'PowerShell IPC listener started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    # Needs: the 400's header holds the process ID (of the releases read, only those of Windows 11 write it).
+    @{ Name = 'PowerShell console started (PowerShell 40962), part of PowerShell engine started'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
+       LeftKind = 'Windows PowerShell 400'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'PowerShell 40962'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 10; SameBoot = $true; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    # Needs: the 600's RunspaceId is empty.
+    @{ Name = 'PowerShell provider state changed (Windows PowerShell 600), part of PowerShell engine started, by HostId'; Action = 'PowerShell engine started'; RightAction = 'PowerShell provider state changed'
+       LeftKind = 'Windows PowerShell 400'; LeftField = 'HostId'; LeftTime = 'TimeCreated'
+       RightKind = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan and RunspaceId is empty'; RightField = 'HostId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'every'
+       WindowSeconds = -1; SameBoot = $false; Between = @()
+       AlsoEqual = @(); NotDiffering = @('HostApplication=HostApplication'); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = 'by record number'; FirstOf = @('Windows PowerShell 400')
+       Via = 'PowerShell provider state changed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    # Needs: the 400's header holds the process ID (of the releases read, only those of Windows 11 write it).
+    @{ Name = 'PowerShell console started (PowerShell 40961), part of PowerShell engine started'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
+       LeftKind = 'Windows PowerShell 400'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'PowerShell 40961'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 60; SameBoot = $true; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'PowerShell provider state changed (Windows PowerShell 600), part of PowerShell engine started, by RunspaceId'; Action = 'PowerShell engine started'; RightAction = 'PowerShell provider state changed'
+       LeftKind = 'Windows PowerShell 400'; LeftField = 'RunspaceId'; LeftTime = 'TimeCreated'
+       RightKind = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan'; RightField = 'RunspaceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'every'
+       WindowSeconds = -1; SameBoot = $false; Between = @()
+       AlsoEqual = @(); NotDiffering = @('HostApplication=HostApplication'); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'PowerShell provider state changed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
     @{ Name = 'network logon (Security 4624), part of remote desktop session reconnected'; Action = 'remote desktop session reconnected'; RightAction = 'network logon'
        LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'ClientAddress'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; RightField = 'IpAddress'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'every'
-       WindowSeconds = 30; SameBoot = $true
+       WindowSeconds = 30; SameBoot = $true; Between = @()
        AlsoEqual = @('AccountName=TargetUserName=account name'); NotDiffering = @(); OtherHostIn = 'ClientAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
@@ -4881,7 +4948,7 @@ $TakenInRules = @(
        LeftKind = 'MsiInstaller 11707'; LeftField = 'Binary'; LeftTime = 'TimeCreated'
        RightKind = 'MsiInstaller 1033'; RightField = 'Binary'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'leading GUID'; Order = 'left first'; Choice = 'nearest'
-       WindowSeconds = 5; SameBoot = $false
+       WindowSeconds = 5; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by record number'; FirstOf = @('MsiInstaller 1033')
@@ -4891,7 +4958,7 @@ $TakenInRules = @(
        LeftKind = 'Security 4720'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4728 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; RightField = 'MemberSid'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 5; SameBoot = $false
+       WindowSeconds = 5; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
@@ -4901,11 +4968,41 @@ $TakenInRules = @(
        LeftKind = 'Security 4726'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4729 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; RightField = 'MemberSid'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-       WindowSeconds = 5; SameBoot = $false
+       WindowSeconds = 5; SameBoot = $false; Between = @()
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
        Via = 'security group member removed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Most likely, never always: given in words, by no tie.
+    @{ Name = 'PowerShell console started (PowerShell 40961), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
+       LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'
+       RightKind = 'PowerShell 40961'; RightField = ''; RightTime = 'TimeCreated'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
+       WindowSeconds = 3600; SameBoot = $true; Between = @('PowerShell 40961', 'PowerShell 40962')
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'PowerShell console started'; Brings = @('Header/UserId', 'Header/ProcessId'); Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
+    # Most likely, never always: given in words, by no tie.
+    @{ Name = 'PowerShell console started (PowerShell 40962), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
+       LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'
+       RightKind = 'PowerShell 40962'; RightField = ''; RightTime = 'TimeCreated'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
+       WindowSeconds = 3600; SameBoot = $true; Between = @('PowerShell 40961', 'PowerShell 40962')
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
+    # Most likely, never always: given in words, by no tie.
+    @{ Name = 'PowerShell IPC listener started (PowerShell 53504), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell IPC listener started'
+       LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'
+       RightKind = 'PowerShell 53504'; RightField = ''; RightTime = 'TimeCreated'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
+       WindowSeconds = 3600; SameBoot = $true; Between = @('PowerShell 40961', 'PowerShell 40962')
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'PowerShell IPC listener started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
 )
 
 # $FieldRoles: the party a field's value names, in which form, on which side.

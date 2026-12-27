@@ -74,6 +74,94 @@ function Find-NextRecord {
     return ,$next
 }
 
+function Get-SpanPair {
+    # What a row of $TakenInRules with Between ties, in Get-TakenInPair's form. A
+    # span goes from a row's record of the first of the two kinds to its record
+    # of the second, both ends in. The one left record in it ties the row's own
+    # record of the right kind, or, where that is a third kind, each one of the
+    # span's process and boot that lies in it. Nothing is tied where two left
+    # records may lie in a span, those outside the date window among them, where
+    # one may lie in two spans, or where the place or the boot of one to be tied
+    # is not known; a left record with no time counts in no span. None of these
+    # is NotSettled: another rule may tie the record all the same. Pure.
+    param([hashtable]$Rule, [hashtable]$Given)
+    $answer = @{ Pairs = [System.Collections.Generic.List[object]]::new(); NotSettled = [System.Collections.Generic.List[object]]::new() }
+    if (-not $Given['RecordsByKind'].ContainsKey($Rule['LeftKind'])) { return $answer }
+    $opens, $closes = $Rule['Between']
+    $openOf = [System.Collections.Generic.Dictionary[int, object]]::new() # a row's place to its record of the first kind
+    foreach ($one in $Given['Shown'][$opens]) { $openOf[$one['Row']] = $one['Record'] }
+    $rowOfSpan = [System.Collections.Generic.List[int]]::new()
+    $first = [System.Collections.Generic.List[object]]::new()
+    $last = [System.Collections.Generic.List[object]]::new()
+    foreach ($one in $Given['Shown'][$closes]) {
+        if ($openOf.ContainsKey($one['Row'])) { $rowOfSpan.Add($one['Row']); $first.Add($openOf[$one['Row']]); $last.Add($one['Record']) }
+    }
+    $lefts = [System.Collections.Generic.List[object]]::new($Given['RecordsByKind'][$Rule['LeftKind']])
+    # One of the same event whose text was not read in parts (Add-DataPart) may
+    # be of the left kind too: it counts in a span, and ties nothing.
+    foreach ($record in $Given['RecordsByKind'][$lefts[0]['Kinds'][0]]) {
+        if ($record['Fields'].ContainsKey('Data') -and -not $record['Fields'].ContainsKey('DataAllNamed')) { $lefts.Add($record) }
+    }
+    $leftPlaces = Get-PairingPlace -Records $lefts -Field $Rule['LeftTime'] -HostClock $Given['HostClock']
+    $firstPlaces = Get-PairingPlace -Records $first -Field $Rule['RightTime'] -HostClock $Given['HostClock']
+    $lastPlaces = Get-PairingPlace -Records $last -Field $Rule['RightTime'] -HostClock $Given['HostClock']
+
+    # Every place of every left record in order, and which are in each span.
+    $places = [System.Collections.Generic.List[long]]::new()
+    $owners = [System.Collections.Generic.List[int]]::new()
+    for ($i = 0; $i -lt $lefts.Count; $i++) { foreach ($place in $leftPlaces[$i]) { $places.Add($place); $owners.Add($i) } }
+    $inOrder = $places.ToArray()
+    $ownerOf = $owners.ToArray()
+    [Array]::Sort($inOrder, $ownerOf)
+    $within = [object[]]::new($rowOfSpan.Count)
+    $spansOf = [int[]]::new($lefts.Count)
+    for ($s = 0; $s -lt $rowOfSpan.Count; $s++) {
+        $within[$s] = [System.Collections.Generic.HashSet[int]]::new()
+        if ($null -eq $firstPlaces[$s] -or $null -eq $lastPlaces[$s]) { continue }
+        $from = $firstPlaces[$s][0]
+        $to = $lastPlaces[$s][-1]
+        $n = [Array]::BinarySearch($inOrder, $from)
+        if ($n -lt 0) { $n = -bnot $n }
+        while ($n -gt 0 -and $inOrder[$n - 1] -eq $from) { $n-- }
+        for (; $n -lt $inOrder.Length -and $inOrder[$n] -le $to; $n++) { if ($within[$s].Add($ownerOf[$n])) { $spansOf[$ownerOf[$n]]++ } }
+    }
+
+    # The records that may go, by the process their header names.
+    $ofLeft = Get-ShowingRecord -Shown $Given['Shown'] -RecordKind $Rule['LeftKind'] -Action $Rule['Action'] -BroaderActions $Given['BroaderActions']
+    $ofRight = Get-ShowingRecord -Shown $Given['Shown'] -RecordKind $Rule['RightKind'] -Action $Rule['RightAction'] -BroaderActions $Given['BroaderActions']
+    $rights = $ofRight['Records']
+    $rightPlaces = Get-PairingPlace -Records $rights -Field $Rule['RightTime'] -HostClock $Given['HostClock']
+    $byProcess = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[int]]]::new()
+    for ($i = 0; $i -lt $rights.Count; $i++) {
+        $process = [string]$rights[$i]['Fields']['Header/ProcessId']
+        if (-not $byProcess.ContainsKey($process)) { $byProcess[$process] = [System.Collections.Generic.List[int]]::new() }
+        $byProcess[$process].Add($i)
+    }
+    $ofSpanAlone = $Rule['Between'] -ccontains $Rule['RightKind']
+
+    for ($s = 0; $s -lt $rowOfSpan.Count; $s++) {
+        if ($within[$s].Count -ne 1) { continue }
+        $at = @($within[$s])[0]
+        $left = $lefts[$at]
+        $boot = $left['BootSpan']
+        if ($spansOf[$at] -ne 1 -or -not $ofLeft['RowOf'].ContainsKey($left['Id'])) { continue }
+        if ($leftPlaces[$at].Length -ne 1 -or $firstPlaces[$s].Length -ne 1 -or $lastPlaces[$s].Length -ne 1) { continue }
+        if ($boot -lt 0 -or $first[$s]['BootSpan'] -ne $boot -or $last[$s]['BootSpan'] -ne $boot) { continue }
+        $process = [string]$first[$s]['Fields']['Header/ProcessId']
+        if (-not $byProcess.ContainsKey($process)) { continue }
+        foreach ($i in $byProcess[$process]) {
+            $record = $rights[$i]
+            $row = $ofRight['RowOf'][$record['Id']]
+            if ($ofSpanAlone -and $row -ne $rowOfSpan[$s]) { continue }
+            if ($record['BootSpan'] -ne $boot -or $null -eq $rightPlaces[$i] -or $rightPlaces[$i].Length -ne 1) { continue }
+            $place = $rightPlaces[$i][0]
+            if ($place -lt $firstPlaces[$s][0] -or $place -gt $lastPlaces[$s][0]) { continue }
+            $answer['Pairs'].Add(@{ Rule = $Rule; Left = $left; Record = $record; Distance = [Math]::Abs($place - $leftPlaces[$at][0]); Row = $row; Taker = $ofLeft['RowOf'][$left['Id']] })
+        }
+    }
+    return $answer
+}
+
 function Get-TakenInPair {
     # What one row of $TakenInRules ties: @{ Pairs; NotSettled }. Pairs: a List
     # of @{ Rule; Row; Record; Taker; Left; Distance }, one for each record that
@@ -81,11 +169,13 @@ function Get-TakenInPair {
     # row's place and the record there it is tied to, and the ticks between.
     # NotSettled: a List of the records whose nearest taker cannot be told. Each
     # goes to its nearest taker; where the table has Choice 'nearest', one record
-    # of an act takes the nearest alone. -Given: @{ Shown; BroaderActions;
+    # of an act takes the nearest alone. A rule with Between is Get-SpanPair's.
+    # -Given: @{ Shown; BroaderActions;
     # IdentifierValues; SpecialValues; HostClock; RecordsByKind; WindowsPlaces;
     # HostName }, the first as Get-ShowingRecord has it, WindowsPlaces
     # Get-WindowsPlace's by installation. Pure.
     param([hashtable]$Rule, [hashtable]$Given)
+    if ($Rule['Between'].Count -gt 0) { return Get-SpanPair -Rule $Rule -Given $Given }
     $answer = @{ Pairs = [System.Collections.Generic.List[object]]::new(); NotSettled = [System.Collections.Generic.List[object]]::new() }
     $ofLeft = Get-ShowingRecord -Shown $Given['Shown'] -RecordKind $Rule['LeftKind'] -Action $Rule['Action'] -BroaderActions $Given['BroaderActions']
     $ofRight = Get-ShowingRecord -Shown $Given['Shown'] -RecordKind $Rule['RightKind'] -Action $Rule['RightAction'] -BroaderActions $Given['BroaderActions']
@@ -301,7 +391,7 @@ function Invoke-TakenInRow {
             }
         }
         foreach ($rule in $TakenInRules) {
-            foreach ($kind in $rule['LeftKind'], $rule['RightKind']) { if (-not $given['Shown'].ContainsKey($kind)) { $given['Shown'][$kind] = [System.Collections.Generic.List[object]]::new() } }
+            foreach ($kind in @($rule['LeftKind'], $rule['RightKind']) + $rule['Between']) { if (-not $given['Shown'].ContainsKey($kind)) { $given['Shown'][$kind] = [System.Collections.Generic.List[object]]::new() } }
         }
         for ($i = 0; $i -lt $rows.Count; $i++) {
             $row = $rows[$i]
