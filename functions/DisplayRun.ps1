@@ -6,10 +6,12 @@
 # Change d-frame: what the run's own thread does for the display: starts it,
 # gives it its text in $Run.Progress, the one thing the two threads share, and
 # reads the answers typed in it (change d-questions). This thread alone changes
-# it. Stop-Display is in noctuary.ps1: every ending calls it.
+# it. Stop-Display and the wait on the last frame are in noctuary.ps1, with the
+# run's ending.
 
 function Start-Display {
-    # Shows the run as the display from here to Stop-Display: a module made in
+    # Shows the run as the display from here to Stop-Display, and takes the
+    # frame's opening off the screen the user comes back to: a module made in
     # memory from the text of $DisplayFile whose SHA-256 was checked as the
     # run read it, in a runspace of its own. A display that cannot be started
     # leaves the run in line mode, the reason in $Run.LineModeCause and
@@ -21,6 +23,9 @@ function Start-Display {
     $progress.Title = 'noctuary {0}' -f $NoctuaryVersion
     $progress.StartUtc = $Run.StartUtc
     $progress.StartedText = Format-UtcTime $Run.StartUtc
+    $openingRows = 0
+    foreach ($line in (Get-ConsoleOpeningLine)) { $openingRows += [int][Math]::Ceiling($line.Length / [Console]::BufferWidth) }
+    $progress.OpeningRows = $openingRows
     $runspace = $null
     try {
         Set-DisplayText -Run $Run
@@ -37,6 +42,7 @@ function Start-Display {
         foreach ($argument in $text, $progress, (Get-CompiledHelperType -Name 'ConsoleWindow'), (-not $env:NO_COLOR), $stopping, $changed) { $null = $shell.AddArgument($argument) }
         $script:DisplayShown = @{
             Shell = $shell; Runspace = $runspace; Stopping = $stopping; Changed = $changed; UpdateText = ${function:Update-DisplayText}
+            SetLastFrame = ${function:Set-LastFrame}; Ending = $null
             KeysTyped = [System.Collections.Generic.Queue[ConsoleKeyInfo]]::new(); Ended = $shell.BeginInvoke()
         }
     } catch {
@@ -86,6 +92,63 @@ function Set-DisplayText {
         Warnings = @($texts -cnotlike 'FAIL: *')
     }
     Set-RowVerdict -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade
+}
+
+function Set-LastFrame {
+    # The run's end as the display's last frame, in the lines line mode ends
+    # with. From here a Ctrl+C is read as a key, and what was typed while the
+    # run worked is dropped, before the user can see that it is over. Never
+    # throws: a display whose last frame cannot be made is ended, and line
+    # mode's ending is printed.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets a field of the run''s state in memory; changes nothing outside it.')]
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
+        Justification = 'A run log that cannot be written is told of as its ending is written.')]
+    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished, [bool]$RunLogEnded)
+    $treatedAsInputBefore = $false
+    try {
+        $treatedAsInputBefore = [Console]::TreatControlCAsInput
+        Set-DisplayText -Run $Run
+        # It stands under the result block.
+        $Run.Progress.Shown.Settings = @($Run.Progress.Shown.Settings | Where-Object { $_['Label'] -cne 'Run folder' })
+        $counts = @()
+        $stop = @()
+        if ($null -eq $Run.StopCause) { $counts = @(Get-CountLine -Run $Run) + @(Get-SheetSplitLine -Run $Run) }
+        else { $stop = @(Format-FieldLine -Label 'Stopped at' -Value $Run.StopStep) + @(Get-StopCauseLine -Run $Run) }
+        $stop += @($Run.EndingLines)   # last, so that where it stopped always has its line
+        $folder = @()
+        if ($null -ne $Run.Folder) { $folder = @('Run folder: {0}' -f $Run.Folder) }
+        $ended = @{
+            Outcome      = $Outcome.Outcome
+            ExitCode     = $Outcome.ExitCode
+            FinishedText = Format-UtcTime $Finished
+            InRunLog     = $RunLogEnded   # whether run.log holds the end, all Warnings with it
+            Counts       = @(Get-EndLine -Text $counts)
+            Stop         = @(Get-EndLine -Text $stop)
+            Block        = @(Get-EndLine -Text (Get-ResultBlockLine -Run $Run -Outcome $Outcome -Finished $Finished))
+            Folder       = @(Get-EndLine -Text $folder)
+        }
+        $script:DisplayShown.Ending = @{ Run = $Run; Outcome = $Outcome; Finished = $Finished; TreatedAsInputBefore = $treatedAsInputBefore }
+        [Console]::TreatControlCAsInput = $true
+        (Get-CompiledHelperType -Name 'ConsoleWindow')::DropKeys()
+        $Run.Progress.Ended = $ended
+        $null = $script:DisplayShown.Changed.Set()
+    } catch {
+        $problem = Get-ErrorMessage $_.Exception
+        [Console]::TreatControlCAsInput = $treatedAsInputBefore
+        Stop-Display -Run $Run
+        try { Add-RunLogField -Run $Run -Label 'Display' -Value ("ended, its last frame could not be made:`n{0}" -f $problem) } catch { }
+    }
+}
+
+function Get-EndLine {
+    # Lines of the run's end as the display takes them, @{ Text; Word; At }:
+    # the status word that has a colour, and where it stands. Pure.
+    param([string[]]$Text)
+    foreach ($line in $Text) {
+        if ($line -cmatch $StatusLinePattern) { @{ Text = $line; Word = $Matches['status']; At = $Matches['before'].Length } }
+        else { @{ Text = $line; Word = ''; At = 0 } }
+    }
 }
 
 function Read-PanelLine {
@@ -162,7 +225,7 @@ function Get-DisplaySetting {
     else { @{ Label = 'Input'; Value = $Run.InputFullPath } }
     if ($null -ne $Run['HostFacts']) { @{ Label = 'Examined host'; Value = (Get-ExaminedHostText -Run $Run) } }
     if ($null -ne $Run.Folder) { @{ Label = 'Run folder'; Value = $Run.Folder } }
-    if ($null -ne $Run.DateWindow) { @{ Label = 'Date window'; Value = ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] } }
+    if ($null -ne $Run.DateWindow -or $Run.DateWindowAnswered) { @{ Label = 'Date window'; Value = ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] } }
     if ($Run.Arguments.ContainsKey('SkipIntakeCheck')) { @{ Label = 'Intake'; Value = 'not checked, at the analyst''s request: not verified' } }
     if ($Run.ToolsNamedToGoWithout.Count -gt 0) {
         @{ Label = 'Without'; Value = '{0}: gone without where not found, at the analyst''s request' -f ($Run.ToolsNamedToGoWithout -join ', ') }
@@ -190,7 +253,7 @@ function Get-DisplayContent {
 }
 
 function Get-DisplayCount {
-    # The run's counts, @{ Label; Value } each, as Write-ConsoleCount has them;
+    # The run's counts, @{ Label; Value } each, as Get-CountLine has them;
     # nothing before the rows are counted. Pure.
     param([hashtable]$Counts)
     if ($null -eq $Counts) { return }
