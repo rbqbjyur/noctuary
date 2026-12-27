@@ -94,6 +94,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - In Details, the time a scheduled task's run ended is `Ended`, with a date window
   and without. It was `Record written`, as the times of the run's other records
   still are.
+- A scheduled task's run no longer has the caveat that its records are joined by an
+  identifier not known to be unique: the ID of a run is unique on one host.
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which

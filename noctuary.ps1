@@ -2563,6 +2563,7 @@ $LaterKnowledge = @(
     @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
+    @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -4145,8 +4146,10 @@ $GapStatements = @(
        Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either, bar any records taken in, which Joins counts.' }
     @{ Items = @('record-shows-several-actions'); Met = @('a record on several rows')
        Statement = 'One record can stand behind several rows, where it shows several actions: rows are not a count of records.' }
-    @{ Items = @('task-run-joins', 'powershell-joins', 'identifier-bounds-others'); Met = @('a join caveat')
-       Statement = 'A row with the caveat join: rests on an identifier not known to be unique, or join: not shown on this release, may hold a record of another run of the same task or script block.' }
+    @{ Items = @('powershell-joins', 'identifier-bounds-others'); Met = @('a join caveat')
+       Statement = 'A row with the caveat join: not shown on this release may hold a record of another run of the same script block.' }
+    @{ Items = @('task-run-joins'); Met = @()
+       Statement = 'The records of a scheduled task''s run are tied by its GUID, unique on one host. Whether the log of a previous installation (Windows.old) can hold the same one is not known; none is expected.' }
     @{ Items = @('record-identity-across-inputs'); Met = @('a record that may repeat')
        Statement = 'Two records of two files with the same number and time, but not the same in every value, stand on two rows, each with a caveat: they may be one record.' }
     @{ Items = @('task-registration-writes-140'); Met = @('scheduled task created')
