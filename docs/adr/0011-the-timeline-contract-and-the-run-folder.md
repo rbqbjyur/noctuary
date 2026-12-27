@@ -275,7 +275,8 @@ searching, not reading, so it takes no time on row heights or colour
   state that tactic, the cell starts with `not stated`, then gives all
   the row's tactics in matrix order, so that the first is not taken for
   it (added 2026-12-22). The knowledge base can tell that tactic by the
-  record's values; where it says that the record does not tell, or that
+  record's values: its inference, since ATT&CK lists the technique under
+  each and names none, which the overview says once; where it says that the record does not tell, or that
   the action serves two at once, the cell starts with `not told` in the
   same way (amended 2026-12-27). `Indicator match` names the indicator,
   or `case indicator: <value>`, and is empty where none matched.

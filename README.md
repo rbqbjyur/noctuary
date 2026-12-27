@@ -239,7 +239,7 @@ The timeline's columns:
 | Host | The host; for an action between hosts, `source > destination` |
 | Account | The account the action is put down to |
 | Attribution | `definitive`, `active window (W12)` or `not determined (reason)` |
-| Tactics | ATT&CK tactics, first the one the action serves; `not told` first where the record does not show which, `not stated` where it is not known |
+| Tactics | ATT&CK tactics, first the one the action serves (inferred from the record where ATT&CK lists a technique under several); `not told` first where the record does not show which, `not stated` where it is not known |
 | Descriptor | What happened, in one phrase |
 | Details | The values that matter, one per line |
 | Techniques | ATT&CK techniques, strongest first |
