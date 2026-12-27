@@ -4703,7 +4703,7 @@ function New-RunProgress {
         Rows      = $rows
         RowInHand = $null   # the row of the step in hand, once there is one
         Step      = ''      # the step in hand
-        Counts    = $null   # that row's Counts, for the step to pass on
+        Counts    = [long[]]@(0, 0) # that row's Counts, for the step to fill or pass on; no row's before the first step
         Stop      = $null   # the CancellationTokenSource a Ctrl+C cancels, once 'compiling the helpers' has made it
         # For the display alone, set where a run is shown as one (Start-Display).
         Title       = ''

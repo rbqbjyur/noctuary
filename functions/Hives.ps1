@@ -310,6 +310,9 @@ function Invoke-WaitingHiveReading {
             -BetweenWaits {
                 Invoke-WaitingHiveReading -Run $Run -Waiting $Waiting -BatchPath $BatchPath -ConsoleFolder $ConsoleFolder -Limit $Limit -Running ($Running + 1)
             }
+        # A hive's second reading is its last; whether its first is, is known
+        # once that is judged (Invoke-HiveReading).
+        if ($reading.Alone) { $Run.Progress.Counts[0]++ }
         if ($Limit -gt 0 -and $Running -gt 0) { return }
     }
 }
@@ -523,6 +526,7 @@ function Invoke-HiveReading {
     $batchPath = '{0}\RECmd-registry-values.reb' -f $filterFolder
     [System.IO.File]::WriteAllText($batchPath, (ConvertTo-HiveBatchText -Entries $HiveBatchEntries), (New-Object System.Text.UTF8Encoding -ArgumentList $false))
     Write-PluginLibraryRecord -ProgramPath $Run.Tools['RECmd'].Path
+    $Run.Progress.Counts[1] = $hives.Count
 
     $number = 0
     $firstReadings = @(foreach ($hive in $hives) {
@@ -548,6 +552,8 @@ function Invoke-HiveReading {
             $second.Problems = @('the hive file could not be copied: {0}' -f (Get-ErrorMessage $_.Exception))
         }
     }
+    # The hives done: those with no second reading still to run.
+    $Run.Progress.Counts[0] = $hives.Count - @($secondReadings.Values | Where-Object { $null -ne $_.HivePath }).Count
     if ($secondReadings.Count -gt 0) {
         Invoke-HiveReadingSet -Run $Run -Readings @($secondReadings.Values) -BatchPath $batchPath -ConsoleFolder $consoleFolder
     }

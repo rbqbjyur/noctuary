@@ -43,6 +43,10 @@ function Invoke-EventLogReading {
     # The console's files: a name of this run's own, so that none is there yet.
     $consoleName = 'EvtxECmd-{0}' -f [Guid]::NewGuid().ToString('N').Substring(0, 8)
     $number = 0
+    $logBegunPattern = @($EventLogConsoleLines | Where-Object { $_['Shows'] -ceq 'a log' })[0]['Pattern']
+    $counts = $Run.Progress.Counts
+    $counts[1] = $files.Count
+    $logsOfBatchesBefore = 0
     foreach ($batch in $batches) {
         $number++
         $outputName = 'event-logs-{0}.json' -f $number
@@ -52,8 +56,14 @@ function Invoke-EventLogReading {
         $Run.ToolOutputs += $output.FileOutputs
         $arguments = Get-EvtxECmdArgument -Batch $batch -OutputFolder $outputFolder -OutputName $outputName -MapsFolder $mapsFolder -EventsById $eventsById
         $consolePath = [System.IO.Path]::Combine($Run.WorkingFolder, ('{0}-{1}' -f $consoleName, $number))
+        # EvtxECmd names a log as it begins it: the one named last is not done.
+        $logsBegun = New-ConsoleLineCount -Path ($consolePath + '-output.txt') -Pattern $logBegunPattern
         $toolRun = Invoke-ToolProcess -Run $Run -ToolName 'EvtxECmd' -ProgramPath $programPath -Arguments $arguments `
-            -WorkingFolder $Run.WorkingFolder -StandardOutputPath ($consolePath + '-output.txt') -StandardErrorPath ($consolePath + '-error.txt')
+            -WorkingFolder $Run.WorkingFolder -StandardOutputPath ($consolePath + '-output.txt') -StandardErrorPath ($consolePath + '-error.txt') `
+            -BetweenWaits {
+                Update-ConsoleLineCount -LineCount $logsBegun
+                $counts[0] = $logsOfBatchesBefore + [Math]::Max(0, $logsBegun.Count - 1)
+            }
         $output.ToolRun = $toolRun
         foreach ($fileOutput in $output.FileOutputs) { $fileOutput.ToolRun = $toolRun }
         $runProblem = Get-EvtxECmdRunProblem -ToolRun $toolRun
@@ -66,6 +76,8 @@ function Invoke-EventLogReading {
         } catch {
             $output.Problems.Add(('not read past line {0}: {1}' -f (Format-Count $output.Lines), (Get-ErrorMessage $_.Exception)))
         }
+        $logsOfBatchesBefore += $batch.Files.Count
+        $counts[0] = $logsOfBatchesBefore
         Write-RunLogField 'Tool output' ((Format-EventLogOutput -Output $output -ProblemsShown $EventLogProblemsShown) -join "`n")
     }
 }

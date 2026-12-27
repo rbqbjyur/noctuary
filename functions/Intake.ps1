@@ -581,7 +581,7 @@ function Invoke-IntakeCheck {
     # unprompted ($CommandLineParameters).
     param([hashtable]$Run)
     $skip = $Run.Arguments.ContainsKey('SkipIntakeCheck')
-    $Run.IntakeCheck = Get-IntakeCheck -Intake $Run.Intake -Skip $skip
+    $Run.IntakeCheck = Get-IntakeCheck -Intake $Run.Intake -Skip $skip -Counts $Run.Progress.Counts
     Write-IntakeCheckRecord -IntakeCheck $Run.IntakeCheck -Intake $Run.Intake
     if ($Run.IntakeCheck.Result -ceq 'mismatch') {
         $Run.LaterStepsNotRunCause = 'the input failed the intake check'
@@ -601,8 +601,8 @@ function Get-IntakeCheck {
     # whether or not it is recognised as a collection (with a password, the
     # zip the log's hash covers holds the collection inside another zip). A
     # zip that has a reference hash and cannot be read throws: its check
-    # cannot run.
-    param([hashtable]$Intake, [bool]$Skip)
+    # cannot run. -Counts: the step's progress, bytes hashed and to hash.
+    param([hashtable]$Intake, [bool]$Skip, [long[]]$Counts = @(0, 0))
     $check = @{ Result = 'no reference hash'; Expected = $null; Actual = $null; Reason = $null; ReferencePath = $null }
     if ($Skip) {
         $check.Result = 'not checked'
@@ -622,7 +622,7 @@ function Get-IntakeCheck {
     }
     $check.Expected = $reference.Sha256
     $check.ReferencePath = $logPath
-    $check.Actual = Get-ZipSha256 -Paths $Intake.ZipParts
+    $check.Actual = Get-ZipSha256 -Paths $Intake.ZipParts -Counts $Counts
     if ($Intake.ZipParts.Count -eq 1) { $what = 'the zip''s SHA-256' } else { $what = 'the zip parts'' SHA-256, read in order as one zip,' }
     if ($check.Actual -ceq $check.Expected) {
         $check.Result = 'verified'
@@ -686,14 +686,16 @@ function Get-ReferenceHashFromLine {
 function Get-ZipSha256 {
     # A zip's SHA-256, or that of a split zip's zip parts read in order as
     # one stream, lower-case hex. Throws where a byte cannot be read.
-    param([string[]]$Paths)
+    # -Counts: as Get-IntakeCheck's.
+    param([string[]]$Paths, [long[]]$Counts = @(0, 0))
     try {
+        foreach ($path in $Paths) { $Counts[1] += [System.IO.FileInfo]::new($path).Length }
         if ($Paths.Count -eq 1) {
             $stream = [System.IO.File]::Open($Paths[0], [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
         } else {
             $stream = New-ZipPartStream -Paths $Paths
         }
-        try { return (Get-StreamSha256 -Stream $stream) } finally { $stream.Dispose() }
+        try { return (Get-StreamSha256 -Stream $stream -Counts $Counts) } finally { $stream.Dispose() }
     } catch {
         throw ("the zip could not be hashed against its collector's log:`n{0}`n{1}" -f $Paths[0], (Get-ErrorMessage $_.Exception))
     }
@@ -701,13 +703,15 @@ function Get-ZipSha256 {
 
 function Get-StreamSha256 {
     # The SHA-256 of a stream from where it stands to its end, lower-case
-    # hex, read in pieces of $HashPieceBytes.
-    param([System.IO.Stream]$Stream)
+    # hex, read in pieces of $HashPieceBytes, each added to -Counts[0] once
+    # hashed.
+    param([System.IO.Stream]$Stream, [long[]]$Counts = @(0, 0))
     $piece = New-Object byte[] $HashPieceBytes
     $sha256 = New-Object System.Security.Cryptography.SHA256CryptoServiceProvider
     try {
         while (($bytesRead = $Stream.Read($piece, 0, $piece.Length)) -gt 0) {
             $null = $sha256.TransformBlock($piece, 0, $bytesRead, $null, 0)
+            $Counts[0] += $bytesRead
         }
         $null = $sha256.TransformFinalBlock($piece, 0, 0)
         return (-join ($sha256.Hash | ForEach-Object { $_.ToString('x2') }))
