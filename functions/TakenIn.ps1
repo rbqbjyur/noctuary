@@ -104,9 +104,16 @@ function Get-SpanPair {
         $fields = $record['Fields']
         if (($fields.ContainsKey('Data') -and -not $fields.ContainsKey('DataAllNamed')) -or $fields.ContainsKey('Header/ProcessId')) { $lefts.Add($record) }
     }
-    $leftPlaces = Get-PairingPlace -Records $lefts -Field $Rule['LeftTime'] -HostClock $Given['HostClock']
-    $firstPlaces = Get-PairingPlace -Records $first -Field $Rule['RightTime'] -HostClock $Given['HostClock']
-    $lastPlaces = Get-PairingPlace -Records $last -Field $Rule['RightTime'] -HostClock $Given['HostClock']
+    # Every place of each one's time, long[], ascending, empty for none.
+    $timePlaces = $CompiledHelperTypes['TimePlaces']::new($Given['HostClock'], $SameActSeconds)
+    $leftPlaces = [object[]]::new($lefts.Count)
+    for ($i = 0; $i -lt $lefts.Count; $i++) { $leftPlaces[$i] = $timePlaces.Of($lefts[$i], $Rule['LeftTime']) }
+    $firstPlaces = [object[]]::new($rowOfSpan.Count)
+    $lastPlaces = [object[]]::new($rowOfSpan.Count)
+    for ($s = 0; $s -lt $rowOfSpan.Count; $s++) {
+        $firstPlaces[$s] = $timePlaces.Of($first[$s], $Rule['RightTime'])
+        $lastPlaces[$s] = $timePlaces.Of($last[$s], $Rule['RightTime'])
+    }
 
     # Every place of every left record in order, and which are in each span.
     $places = [System.Collections.Generic.List[long]]::new()
@@ -119,7 +126,7 @@ function Get-SpanPair {
     $spansOf = [int[]]::new($lefts.Count)
     for ($s = 0; $s -lt $rowOfSpan.Count; $s++) {
         $within[$s] = [System.Collections.Generic.HashSet[int]]::new()
-        if ($null -eq $firstPlaces[$s] -or $null -eq $lastPlaces[$s]) { continue }
+        if ($firstPlaces[$s].Length -eq 0 -or $lastPlaces[$s].Length -eq 0) { continue }
         $from = $firstPlaces[$s][0]
         $to = $lastPlaces[$s][-1]
         $n = [Array]::BinarySearch($inOrder, $from)
@@ -132,9 +139,10 @@ function Get-SpanPair {
     $ofLeft = Get-ShowingRecord -Shown $Given['Shown'] -RecordKind $Rule['LeftKind'] -Action $Rule['Action'] -BroaderActions $Given['BroaderActions']
     $ofRight = Get-ShowingRecord -Shown $Given['Shown'] -RecordKind $Rule['RightKind'] -Action $Rule['RightAction'] -BroaderActions $Given['BroaderActions']
     $rights = $ofRight['Records']
-    $rightPlaces = Get-PairingPlace -Records $rights -Field $Rule['RightTime'] -HostClock $Given['HostClock']
+    $rightPlaces = [object[]]::new($rights.Count)
     $byProcess = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[int]]]::new()
     for ($i = 0; $i -lt $rights.Count; $i++) {
+        $rightPlaces[$i] = $timePlaces.Of($rights[$i], $Rule['RightTime'])
         $process = [string]$rights[$i]['Fields']['Header/ProcessId']
         if (-not $byProcess.ContainsKey($process)) { $byProcess[$process] = [System.Collections.Generic.List[int]]::new() }
         $byProcess[$process].Add($i)
@@ -155,7 +163,7 @@ function Get-SpanPair {
             $record = $rights[$i]
             $row = $ofRight['RowOf'][$record['Id']]
             if ($ofSpanAlone -and $row -ne $rowOfSpan[$s]) { continue }
-            if ($record['BootSpan'] -ne $boot -or $null -eq $rightPlaces[$i] -or $rightPlaces[$i].Length -ne 1) { continue }
+            if ($record['BootSpan'] -ne $boot -or $rightPlaces[$i].Length -ne 1) { continue }
             $place = $rightPlaces[$i][0]
             if ($place -lt $firstPlaces[$s][0] -or $place -gt $lastPlaces[$s][0]) { continue }
             $answer['Pairs'].Add(@{ Rule = $Rule; Left = $left; Record = $record; Distance = [Math]::Abs($place - $leftPlaces[$at][0]); Row = $row; Taker = $ofLeft['RowOf'][$left['Id']] })

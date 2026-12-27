@@ -7,7 +7,8 @@
 function Get-LogonSessionKey {
     # What the records of one logon session share: '<boot span>|<logon ID>'.
     # Where no boot span is established a logon ID ties nothing, so the
-    # record's Id goes on it and no other record has the same key. Pure.
+    # record's Id goes on it and no other record has the same key. The logon
+    # sessions are found by the same key in src\LogonSessionFinder.cs. Pure.
     param([hashtable]$Record, [string]$ComparedId)
     $key = [string]$Record['BootSpan'] + '|' + $ComparedId
     if ($Record['BootSpan'] -lt 0) { $key += '|' + [string]$Record['Id'] }
@@ -15,134 +16,15 @@ function Get-LogonSessionKey {
 }
 
 function Get-LogonSession {
-    # The logon sessions (ADR 0011), by StartTicks: one for each logon ID of a
-    # 4624 in one boot span, so a linked pair is two, each the other's Twin;
-    # and one, with no known start, for a logon ID that only an end or a change
-    # of state names. A record in no established boot span is one of its own,
-    # with no Twin, and with no End unless it is itself an end. Pure.
-    param($Records, $Occurrences, $LogonRows, $IdentifierValues, [hashtable]$HostClock)
-    # The records that name a logon session, the logon first: the field of its
-    # logon ID, of its account's name, domain and SID ('' for none), and
-    # whether it ends one.
-    $namings = @(
-        @{ Kind = 'Security 4624'; Id = 'TargetLogonId'; Name = 'TargetUserName'; Domain = 'TargetDomainName'; Sid = 'TargetUserSid'; Ends = $false }
-        @{ Kind = 'Security 4647'; Id = 'TargetLogonId'; Name = 'TargetUserName'; Domain = 'TargetDomainName'; Sid = 'TargetUserSid'; Ends = $true }
-        @{ Kind = 'Security 4634'; Id = 'TargetLogonId'; Name = 'TargetUserName'; Domain = 'TargetDomainName'; Sid = 'TargetUserSid'; Ends = $true }
-        @{ Kind = 'Security 4800'; Id = 'TargetLogonId'; Name = 'TargetUserName'; Domain = 'TargetDomainName'; Sid = 'TargetUserSid'; Ends = $false }
-        @{ Kind = 'Security 4801'; Id = 'TargetLogonId'; Name = 'TargetUserName'; Domain = 'TargetDomainName'; Sid = 'TargetUserSid'; Ends = $false }
-        @{ Kind = 'Security 4778'; Id = 'LogonID'; Name = 'AccountName'; Domain = 'AccountDomain'; Sid = ''; Ends = $false }
-        @{ Kind = 'Security 4779'; Id = 'LogonID'; Name = 'AccountName'; Domain = 'AccountDomain'; Sid = ''; Ends = $false }
-    )
-    # A logon ID that names no one logon session: none (0x0), or one that comes
-    # back at each boot (0x3e4, 0x3e5, 0x3e7; inferred).
-    $noSession = [System.Collections.Generic.HashSet[string]]::new()
-    if ($IdentifierValues.ContainsKey('logon ID')) {
-        foreach ($row in $IdentifierValues['logon ID']) {
-            $null = $noSession.Add((ConvertTo-ComparedValue -Value $row['Value'] -Compare 'number'))
-        }
-    }
-    # A logon tied to an unlock, a reconnect or a switch back has a logon ID of
-    # its own that opens no logon session, whatever record names it later
-    # (inferred: each seen to end within a second).
-    $barred = [System.Collections.Generic.HashSet[string]]::new()
-    foreach ($action in 'session unlocked', 'remote desktop session reconnected', 'console session switched back to') {
-        if (-not $Occurrences.ContainsKey($action)) { continue }
-        foreach ($occurrence in $Occurrences[$action]) {
-            foreach ($record in $occurrence['Records']) {
-                if ($record['Kinds'] -cnotcontains 'Security 4624' -or -not $record['Fields'].ContainsKey('TargetLogonId')) { continue }
-                $id = ConvertTo-ComparedValue -Value $record['Fields']['TargetLogonId'] -Compare 'number'
-                $null = $barred.Add((Get-LogonSessionKey -Record $record -ComparedId $id))
-            }
-        }
-    }
-    # A record's key (Get-LogonSessionKey) to its session.
-    $byKey = [System.Collections.Generic.Dictionary[string, object]]::new()
-    # The same key of a logon's session to that of the one its 4624 links to.
-    $linkedKeys = [System.Collections.Generic.Dictionary[string, string]]::new()
-    $logons = [System.Collections.Generic.List[object]]::new()
-    $noStart = [System.Collections.Generic.List[object]]::new()
-    $ends = [System.Collections.Generic.List[object]]::new()
-    foreach ($naming in $namings) {
-        $isLogon = $naming['Kind'] -ceq 'Security 4624'
-        if (-not $Records.ContainsKey($naming['Kind'])) { continue }
-        foreach ($record in $Records[$naming['Kind']]) {
-            $fields = $record['Fields']
-            if (-not $fields.ContainsKey($naming['Id'])) { continue }
-            $id = ConvertTo-ComparedValue -Value $fields[$naming['Id']] -Compare 'number'
-            if ($null -eq $id -or $noSession.Contains($id)) { continue }
-            if ($naming['Ends']) { $ends.Add($record) }
-            $key = Get-LogonSessionKey -Record $record -ComparedId $id
-            if ($barred.Contains($key)) { continue }
-            $session = $null
-            $new = -not $byKey.ContainsKey($key)
-            if ($new) {
-                $session = New-LogonSession -LogonId $fields[$naming['Id']] -BootSpan $record['BootSpan']
-                $byKey[$key] = $session
-                if ($isLogon) {
-                    $session['Logon'] = $record
-                    if ($fields.ContainsKey('LogonType') -and $fields['LogonType'] -is [string]) { $session['LogonType'] = $fields['LogonType'] }
-                    $logons.Add($session)
-                    if ($record['BootSpan'] -ge 0 -and $fields.ContainsKey('TargetLinkedLogonId')) {
-                        $linked = ConvertTo-ComparedValue -Value $fields['TargetLinkedLogonId'] -Compare 'number'
-                        $linkedKeys[$key] = Get-LogonSessionKey -Record $record -ComparedId $linked
-                    }
-                } else {
-                    $noStart.Add($session)
-                }
-            } else {
-                $session = $byKey[$key]
-                # A second 4624 of one logon ID in one span is the same logon.
-                # A record before the logon is not its session's.
-                if ($null -ne $session['Logon'] -and $record['OrderTicks'] -lt $session['Logon']['OrderTicks']) { continue }
-            }
-            # Windows can write another logon type at the logoff than at the logon.
-            if ($naming['Kind'] -ceq 'Security 4634' -and $null -ne $session['Logon'] -and $session['LogonType'].Length -gt 0 -and
-                $fields['LogonType'] -is [string] -and $fields['LogonType'].Length -gt 0 -and
-                -not [string]::Equals($fields['LogonType'], $session['LogonType'], [StringComparison]::Ordinal) -and
-                $fields[$naming['Sid']] -is [string] -and $fields[$naming['Sid']].Length -gt 0 -and
-                [string]::Equals($fields[$naming['Sid']], $session['Logon']['Fields'][$naming['Sid']], [StringComparison]::Ordinal)) {
-                $session['LogoffsOfOtherType'].Add($record['Id'])
-            }
-            # With no known start, its end is the first that names it; a
-            # logon's own is paired below.
-            if ($naming['Ends'] -and $null -eq $session['Logon'] -and ($null -eq $session['End'] -or $record['OrderTicks'] -lt $session['End']['OrderTicks'])) {
-                $session['End'] = $record
-            }
-            # With no logon record, the logon type is its 4634's: no other
-            # record that names a logon session gives one.
-            if ($null -eq $session['Logon'] -and $session['LogonType'].Length -eq 0 -and $fields.ContainsKey('LogonType') -and $fields['LogonType'] -is [string]) {
-                $session['LogonType'] = $fields['LogonType']
-            }
-            # The SID, alone: of the first of its records read that gives one.
-            if ($session['Sid'].Length -eq 0 -and $naming['Sid'] -cne '' -and $fields.ContainsKey($naming['Sid']) -and $fields[$naming['Sid']] -is [string]) {
-                $session['Sid'] = $fields[$naming['Sid']]
-            }
-            # The account: of the first of its records read that names one. '-'
-            # is taken for no name and no domain in every one of these fields,
-            # though what it means is held for some of them only; the value
-            # itself stays in Details. A name or a domain the event repeats (a
-            # string[]) names no account.
-            if ($session['Account'].Length -gt 0 -or -not $fields.ContainsKey($naming['Name'])) { continue }
-            $name = $fields[$naming['Name']]
-            $domain = ''
-            if ($fields.ContainsKey($naming['Domain'])) { $domain = $fields[$naming['Domain']] }
-            if ($name -isnot [string] -or $domain -isnot [string] -or $name.Length -eq 0 -or [string]::Equals($name, '-', [StringComparison]::Ordinal)) { continue }
-            if ($domain.Length -gt 0 -and -not [string]::Equals($domain, '-', [StringComparison]::Ordinal)) { $name = $domain + '\' + $name }
-            $session['Account'] = $name
-        }
-    }
-    # A linked pair: each 4624's linked logon ID is the other's logon ID, in one
-    # boot (inferred).
-    foreach ($key in $linkedKeys.Keys) {
-        $other = $linkedKeys[$key]
-        if ($linkedKeys.ContainsKey($other) -and $linkedKeys[$other] -ceq $key) { $byKey[$key]['Twin'] = $byKey[$other] }
-    }
-    # A logon's end: the nearest following 4647 or 4634 of its logon ID in its
-    # boot span (inferred for the 4647, reported for the 4634); not every
-    # logon has one.
-    if ($logons.Count -gt 0) {
-        $seeds = [System.Collections.Generic.List[object]]::new()
-        foreach ($session in $logons) { $seeds.Add($session['Logon']) }
+    # The logon sessions (ADR 0011), by StartTicks: a List[object] of
+    # New-LogonSession's form. src\LogonSessionFinder.cs makes them, and says
+    # what one is; which end is a logon's own is Find-PairedRecord's. -LogonRows:
+    # a 4624's Id to the row of its logon.
+    param($Records, $Occurrences, $LogonRows, $IdentifierValues, [hashtable]$HostClock,
+        [System.Threading.CancellationToken]$Stop = [System.Threading.CancellationToken]::None)
+    $finder = $CompiledHelperTypes['LogonSessionFinder']::new($IdentifierValues)
+    $finder.Read($Records, $Occurrences, $Stop)
+    if ($finder.Logons.Count -gt 0) {
         $rule = @{
             Name = 'logon session and its end'
             LeftKind = 'Security 4624'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
@@ -150,40 +32,11 @@ function Get-LogonSession {
             Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
             BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
         }
-        $paired = Find-PairedRecord -Seeds $seeds -Candidates $ends -Rule $rule -SeedSide 'left' `
+        $paired = Find-PairedRecord -Seeds $finder.Logons -Candidates $finder.Ends -Rule $rule -SeedSide 'left' `
             -IdentifierValues $IdentifierValues -HostClock $HostClock
-        for ($i = 0; $i -lt $logons.Count; $i++) {
-            if ($null -ne $paired['Partners'][$i]) { $logons[$i]['End'] = $paired['Partners'][$i][0] }
-            else { $logons[$i]['EndNotTold'] = $paired['Undetermined'][$i] }
-        }
-        # A 4647 ends both sessions of a linked pair, a 4634 the one it names.
-        foreach ($session in $logons) {
-            $end = $session['End']
-            $twin = $session['Twin']
-            if ($null -eq $end -or $null -eq $twin -or $end['Kinds'] -cnotcontains 'Security 4647') { continue }
-            if ($null -eq $twin['End'] -or $end['OrderTicks'] -lt $twin['End']['OrderTicks']) { $twin['End'] = $end }
-        }
+        $finder.GiveEnds($paired['Partners'], $paired['Undetermined'], $Stop)
     }
-    foreach ($session in $logons) {
-        $session['StartTicks'] = $session['Logon']['OrderTicks']
-        $session['StartKnown'] = ($session['StartTicks'] -ge 0)
-        $id = $session['Logon']['Id']
-        if (-not $LogonRows.ContainsKey($id)) { continue }
-        $row = $LogonRows[$id]
-        $session['LogonRow'] = $row
-        if ($row['ExaminedSide'] -ceq 'destination') { $session['SourceHost'] = $row['OtherSide'] }
-    }
-    # Those with no known start sort first; the 4624s are in clock order.
-    $sessions = [System.Collections.Generic.List[object]]::new()
-    $sessions.AddRange($noStart)
-    $sessions.AddRange($logons)
-    foreach ($session in $sessions) {
-        if ($null -eq $session['End']) { continue }
-        $session['EndNotTold'] = $false
-        $session['EndTicks'] = $session['End']['OrderTicks']
-        $session['EndKnown'] = ($session['EndTicks'] -ge 0)
-    }
-    return ,$sessions
+    return ,$finder.Finish($LogonRows, $Stop)
 }
 
 function Get-LogonTypeOfLogoff {
@@ -202,19 +55,12 @@ function Invoke-LogonSession {
     # whose end cannot be told are counted in $Run.NotSettled and in run.log.
     param([hashtable]$Run)
     if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['SpanOccurrences']) { return }
-    $outside = [System.Collections.Generic.List[object]]::new()
-    foreach ($occurrences in $Run['SpanOccurrences'].Values) {
-        foreach ($occurrence in $occurrences) {
-            for ($i = 0; $i -lt $occurrence['Records'].Count; $i++) {
-                $record = $occurrence['Records'][$i]
-                if ($record['Placement'] -ceq 'Outside' -and $record['Kinds'] -ccontains 'Security 4624' -and
-                    $occurrence['Traces'][$i]['Part'] -ceq 'foundational') {
-                    $outside.Add($occurrence)
-                    break
-                }
-            }
-        }
-    }
+    $stop = [System.Threading.CancellationToken]::None
+    if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
+    $counts = $Run.Progress.Counts
+    if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
+    $finderType = $CompiledHelperTypes['LogonSessionFinder']
+    $outside = $finderType::LogonsOutside($Run['SpanOccurrences'], $stop)
     $made = @()
     if ($outside.Count -gt 0) {
         $made = (ConvertTo-ActionRow -Occurrences $outside -ActionKinds (Group-TableRow -Rows $ActionKinds -Field 'Name') `
@@ -222,32 +68,11 @@ function Invoke-LogonSession {
                 -PairsLeftApart ([System.Collections.Generic.List[object]]::new()))['Rows']
         $hostNaming = $CompiledHelperTypes['HostNaming']::new((Group-TableRow -Rows $FieldRoles -Field 'RecordKind'),
             (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'), $Run['HostFacts'])
-        foreach ($row in $made) {
-            $named = $hostNaming.Of($row)
-            $row['ExaminedSide'] = $named.ExaminedSide
-            $row['OtherSide'] = $named.OtherSide
-        }
+        $finderType::NameHosts($made, $hostNaming, $stop)
     }
-    # A 4624's Id to the row of its logon: the one it shows an action in alone,
-    # or that such a row folded into, not one it only adds to (an unlock).
-    $logonRows = [System.Collections.Generic.Dictionary[int, object]]::new()
-    foreach ($rows in $Run['Rows'], $made) {
-        foreach ($row in $rows) {
-            for ($i = 0; $i -lt $row['Records'].Count; $i++) {
-                $record = $row['Records'][$i]
-                if ($record['Kinds'] -ccontains 'Security 4624' -and $row['Traces'][$i]['Part'] -ceq 'foundational') {
-                    $logonRows[$record['Id']] = $row
-                }
-            }
-            foreach ($reference in $row['CrossReferences']) {
-                $id = $reference['Record']['Id']
-                if ($reference['TakenIn'] -and $reference['Record']['Kinds'] -ccontains 'Security 4624' -and -not $logonRows.ContainsKey($id)) { $logonRows[$id] = $row }
-            }
-        }
-    }
-    $Run.LogonSessions = Get-LogonSession -Records $Run['RecordsByKind'] -Occurrences $Run['SpanOccurrences'] `
-        -LogonRows $logonRows -IdentifierValues (Group-TableRow -Rows $IdentifierValues -Field 'Identifier') `
-        -HostClock $Run['HostClock']
+    $logonRows = $finderType::RowsOfLogons($Run['Rows'], $made, $counts, $stop)
+    $Run.LogonSessions = Get-LogonSession -Records $Run['RecordsByKind'] -Occurrences $Run['SpanOccurrences'] -LogonRows $logonRows `
+        -IdentifierValues (Group-TableRow -Rows $IdentifierValues -Field 'Identifier') -HostClock $Run['HostClock'] -Stop $stop
     $notToldCount = 0
     foreach ($session in $Run.LogonSessions) { if ($session['EndNotTold']) { $notToldCount++ } }
     $Run.NotSettled['ends of logon sessions'] = $notToldCount

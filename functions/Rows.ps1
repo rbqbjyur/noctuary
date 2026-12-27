@@ -56,19 +56,6 @@ function New-KeptRecord {
     return $record
 }
 
-function New-Occurrence {
-    # One action found: its records, before it is a row. By 2-joins/engine.
-    # The three given are never empty.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes an object in memory; changes nothing outside it.')]
-    param([string]$Action, [object[]]$Records, [object[]]$Traces)
-    $occurrence = $CompiledHelperTypes['Occurrence']::new()
-    $occurrence['Action'] = $Action
-    $occurrence['Records'] = $Records
-    $occurrence['Traces'] = $Traces
-    return $occurrence
-}
-
 function New-Row {
     # One row of the timeline. The three given are never empty.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
@@ -126,28 +113,15 @@ function New-EmptyHostClock {
 }
 
 function New-LogonSession {
-    # One logon session. By 2-logon-sessions/sessions.
+    # One logon session, src\LogonSession.cs, as 2-logon-sessions/sessions
+    # begins it.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([string]$LogonId, [int]$BootSpan)
-    return @{
-        LogonId    = $LogonId  # string: as its first record writes it; compared as a number
-        BootSpan   = $BootSpan # int: the boot span the ID names it in; -1 where not established, the session then of one record alone
-        Account    = ''        # string: 'CORP\anna', or 'anna' where no record gives the domain
-        Sid        = ''        # string: that account's SID, '' where none of its records gives one
-        LogonType  = ''        # string: its 4624's LogonType as written, with no 4624 its 4634's; '' where that record gives none
-        Twin       = $null     # hashtable or $null: the logon session of the linked pair's other logon ID
-        SourceHost = ''        # string: its LogonRow's OtherSide where ExaminedSide is 'destination', else ''
-        Logon      = $null     # hashtable or $null: its 4624, an event record
-        LogonRow   = $null     # hashtable or $null: the row of that logon, one object for both of a linked pair
-        End        = $null     # hashtable or $null: the 4647 or 4634 that ends it, an event record
-        StartTicks = [long]-1  # long: Logon's place; -1 where not StartKnown
-        EndTicks   = [long]-1  # long: End's place; -1 where not EndKnown
-        StartKnown = $false    # bool
-        EndKnown   = $false    # bool
-        LogoffsOfOtherType = [System.Collections.Generic.List[int]]::new() # the Id of each 4634 of the same SID that gives another LogonType than Logon does
-        EndNotTold = $false    # bool: the input holds an end that may be its own, and which one or whether it came after the logon cannot be told
-    }
+    $session = $CompiledHelperTypes['LogonSession']::new()
+    $session['LogonId'] = $LogonId
+    $session['BootSpan'] = $BootSpan
+    return $session
 }
 
 function New-HostSpan {

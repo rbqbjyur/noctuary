@@ -73,7 +73,7 @@ namespace HELPER_NAMESPACE {
         }
 
         // As ConvertTo-IpAddress reads one.
-        private static IPAddress ReadAddress(string text) {
+        internal static IPAddress ReadAddress(string text) {
             IPAddress address;
             if (text.IndexOf(':') < 0 && text.Split('.').Length != 4) { return null; }
             if (!IPAddress.TryParse(text, out address)) { return null; }

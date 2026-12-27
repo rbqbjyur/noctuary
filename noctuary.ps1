@@ -4305,7 +4305,7 @@ function New-RunState {
         # Stage 2: 2-joins/pairing
 
         # Stage 2: 2-joins/engine
-        Occurrences   = @()         # the actions found in the date window (New-Occurrence)
+        Occurrences   = @()         # the actions found in the date window (src\Occurrence.cs)
         SpanOccurrences = $null     # those of the actions that bound a span or change a task, over all records: action to its List[object]
         JoinRuleCounts = $null      # each join rule's name to the ties it made, Dictionary[string, int]
         PairsLeftApart = @()        # each record left untied, @{ Record; Rule; Why }

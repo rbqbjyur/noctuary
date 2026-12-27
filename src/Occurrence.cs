@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// One action found: its records, before it is a row (New-Occurrence). By
-// 2-joins/engine.
+// One action found: its records, before it is a row. Made by
+// OccurrenceBuilder.cs.
 namespace HELPER_NAMESPACE {
     using System.Collections;
 

@@ -7,6 +7,9 @@
 # The indicators of bad behaviour (ADR 0008): each row is tested on its own
 # records, against those its kinds of record have. One that cannot be told is
 # never shown as no match: the row has a caveat, and $Run and run.log name it.
+# What a row's records give is src\RowIndicators.cs's, with a program's name
+# (ProgramNames.cs) and the ways asked again (IndicatorWays.cs); what each row
+# gets of it is src\IndicatorTester.cs's.
 
 function Get-IndicatorWay {
     # $IndicatorTests as New-ClauseStore takes them: a List[object] of
@@ -22,118 +25,9 @@ function Get-IndicatorWay {
     return ,$ways
 }
 
-function New-ProgramNameSet {
-    # The programs' names of $ProgramNames, once a run, for Find-ProgramName:
-    # @{ Keys; Pattern }. Keys: a name in any case to its indicators' keys,
-    # none of -LeftOutNames; Pattern: any of the names standing by itself in a
-    # text, never as part of a longer name; $null with no name. Pure.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([object[]]$ProgramNames, [System.Collections.Generic.HashSet[string]]$LeftOutNames)
-    $keys = [System.Collections.Generic.Dictionary[string, string[]]]::new([System.StringComparer]::OrdinalIgnoreCase)
-    foreach ($row in $ProgramNames) {
-        if ($LeftOutNames.Contains($row['Indicator'])) { continue }
-        foreach ($name in $row['Programs']) {
-            $before = $NoStrings
-            if ($keys.ContainsKey($name)) { $before = $keys[$name] }
-            $keys[$name] = [string[]]($before + $row['Indicator'])
-        }
-    }
-    $pattern = $null
-    if ($keys.Count -gt 0) {
-        $names = @(foreach ($name in $keys.Keys) { [regex]::Escape($name) }) -join '|'
-        # A full stop after the name ends a sentence, or begins an extension.
-        $pattern = [regex]::new('(?<![A-Za-z0-9_.-])(?:' + $names + ')(?![A-Za-z0-9_-]|\.[A-Za-z0-9])',
-            [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant', [TimeSpan]::FromMilliseconds($PatternTimeLimit))
-    }
-    return @{ Keys = $keys; Pattern = $pattern }
-}
-
-function Find-ProgramName {
-    # The indicators that are a program's name, on one kind of a record:
-    # @{ Matched; Undecided }. Matched: string[], the keys of those a field
-    # names whose row of -ProgramFields ($ProgramFields by RecordKind) shows a
-    # match. Undecided: object[] of @{ Field; Indicator; Holds }, for a field
-    # that names one and cannot show it, or whose Where cannot be told; those
-    # of a text last, since another field says more. A field left out names
-    # nothing. Of a path and host, the computer's name in brackets is taken off
-    # first; a program's name that is then not the file's, but has other text
-    # beside it, is one in a text, and shows no match. -Programs:
-    # New-ProgramNameSet's. Pure.
-    param([string]$RecordKind, $Fields, $ProgramFields, [hashtable]$Programs, [hashtable]$Reading)
-    $matched = $NoStrings
-    $byField = $NoObjects
-    $inText = $NoObjects
-    foreach ($row in $ProgramFields[$RecordKind]) {
-        $field = $row['Field']
-        if (-not $Fields.ContainsKey($field)) { continue }
-        $named = [System.Collections.Generic.List[object]]::new()
-        foreach ($value in $Fields[$field]) {
-            $holds = $row['Holds']
-            $shows = $row['Shows']
-            $text = $value
-            if ($holds -ceq 'path and host') { $text = $value -creplace $HostAfterProgram, '' }
-            if ($holds -cne 'text') {
-                $name = $text
-                if ($holds -cne 'name') { $name = $text.Substring($text.LastIndexOf('\') + 1) }
-                if ($Programs['Keys'].ContainsKey($name)) { $named.Add(@{ Name = $name; Holds = $holds; Shows = $shows }); continue }
-                if ($holds -cne 'path and host') { continue }
-                $holds = 'text'
-                $shows = 'unknown'
-            }
-            if ($null -eq $Programs['Pattern']) { continue }
-            foreach ($found in $Programs['Pattern'].Matches($text)) {
-                if ($row['Holds'] -ceq 'path and host') {
-                    # A folder's name, or the end of a longer file name.
-                    $after = $text.Substring($found.Index + $found.Length)
-                    if ($after -cmatch '\A\\' -or ($after.Length -eq 0 -and $text.Substring(0, $found.Index) -cnotmatch $NotInFileName)) { continue }
-                }
-                $named.Add(@{ Name = $found.Value; Holds = $holds; Shows = $shows })
-            }
-        }
-        if ($named.Count -eq 0) { continue }
-
-        $result = 1
-        if ($row['Where'].Count -gt 0) {
-            $clauses = [System.Collections.Generic.List[object]]::new()
-            foreach ($clause in $row['Where']) {
-                $clauses.Add([object[]]@(foreach ($test in $clause) { New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading }))
-            }
-            $result = (Get-ClauseResult -Clauses $clauses.ToArray() -Fields $Fields -LeftOut 'unknown')['Result']
-        }
-        if ($result -eq 0) { continue }
-        foreach ($found in $named) {
-            foreach ($key in $Programs['Keys'][$found['Name']]) {
-                if ($result -eq 1 -and $found['Shows'] -ceq 'match') { $matched += $key; continue }
-                $entry = @{ Field = $field; Indicator = $key; Holds = $found['Holds'] }
-                if ($found['Holds'] -ceq 'text') { $inText += $entry } else { $byField += $entry }
-            }
-        }
-    }
-    return @{ Matched = [string[]]$matched; Undecided = [object[]]($byField + $inText) }
-}
-
-function Test-UnreadyTest {
-    # Whether one of an indicator's tests of a kind of record may not be told
-    # whatever the record holds: a value of the table that cannot be read, or
-    # one that needs the Windows folder, which is not known. -Ways: the
-    # indicator's. Pure.
-    param([object[]]$Ways, [string]$RecordKind, [hashtable]$Reading)
-    foreach ($way in $Ways) {
-        if ($way['Kinds'] -cnotcontains $RecordKind) { continue }
-        foreach ($clause in $way['Clauses']) {
-            foreach ($test in $clause) {
-                if (-not $Reading['SystemRoot'] -and ($test['Values'] -join "`n").Contains('{SystemRoot}')) { return $true }
-                if ((New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading).HasUnreadableValue) { return $true }
-            }
-        }
-    }
-    return $false
-}
-
 function Get-OtherHostTest {
     # The tests that say a field names another host than the one that wrote the
-    # record, for Test-OtherHostNamed: object[] of @{ Owner; Kinds; Field }.
+    # record, for src\IndicatorTester.cs: object[] of @{ Owner; Kinds; Field }.
     # -Ways: Get-IndicatorWay's. Pure.
     param($Ways)
     return ,[object[]]@(foreach ($way in $Ways) {
@@ -144,372 +38,20 @@ function Get-OtherHostTest {
         })
 }
 
-function Test-OtherHostNamed {
-    # Whether a record of the row names, in the field of -Test (one of
-    # Get-OtherHostTest's), a host that is not the examined one by the host
-    # facts' name either: its Computer is often its full name, and the field
-    # can hold the short one, or its computer account's. -SpecialValues:
-    # $SpecialValues by RecordKind. Pure.
-    param([hashtable]$Row, [hashtable]$Test, $SpecialValues, $HostName)
-    foreach ($record in $Row['Records']) {
-        foreach ($kind in $record['Kinds']) {
-            if ($Test['Kinds'] -cnotcontains $kind) { continue }
-            if (Test-FieldNamesOtherHost -Record $record -Field $Test['Field'] -SpecialValues $SpecialValues -HostName $HostName) { return $true }
-        }
-    }
-    return $false
-}
-
-function Get-UndecidedTest {
-    # Why an indicator is undecided on a record for another reason than a
-    # field left out: object[] of @{ Field; Why }, a line each test that the
-    # record's value could not be put to. Why: 'pattern not tested to its
-    # end', 'value of the test not readable' or 'Windows folder not known'.
-    # -Ways: the indicator's. Pure.
-    param([object[]]$Ways, [string]$RecordKind, $Fields, [hashtable]$Reading)
-    $reasons = [System.Collections.Generic.List[object]]::new()
-    foreach ($way in $Ways) {
-        if ($way['Kinds'] -cnotcontains $RecordKind) { continue }
-        $clauses = [System.Collections.Generic.List[object]]::new()
-        foreach ($clause in $way['Clauses']) {
-            $clauses.Add([object[]]@(foreach ($test in $clause) { New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading }))
-        }
-        if ((Get-ClauseResult -Clauses $clauses.ToArray() -Fields $Fields -LeftOut $way['LeftOut'])['Result'] -ne -1) { continue }
-        foreach ($clause in $clauses) {
-            if ((Get-ClauseResult -Clauses @(, $clause) -Fields $Fields -LeftOut $way['LeftOut'])['Result'] -ne -1) { continue }
-            foreach ($ready in $clause) {
-                $answer = Get-ClauseResult -Clauses @(, @($ready)) -Fields $Fields -LeftOut $way['LeftOut']
-                if ($answer['Result'] -ne -1 -or $answer['LeftOut'].Count -gt 0) { continue }
-                if ($answer['TimedOut']) { $why = 'pattern not tested to its end' }
-                elseif ($ready.HasUnreadableValue) { $why = 'value of the test not readable' }
-                else { $why = 'Windows folder not known' }
-                $reasons.Add(@{ Field = $ready.Field; Why = $why })
-            }
-        }
-    }
-    return ,$reasons.ToArray()
-}
-
-function Get-FieldsOnLines {
-    # A record's fields with each comma and space in a text read as the line
-    # break it may have been, or $null where no text has one. EvtxECmd writes a
-    # run of line breaks and tabs in a value that is one text so (the knowledge
-    # base at 2473a56c, runs of 2026.12.0). Data is left as it is: its texts
-    # keep their line breaks, and are joined by a comma and a space. Pure.
-    param($Fields)
-    $onLines = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::Ordinal)
-    $isOther = $false
-    foreach ($name in $Fields.Keys) {
-        $value = $Fields[$name]
-        if ($name -cne 'Data' -and ($value -is [string] -or $value -is [string[]])) {
-            if (([string[]]$value -join '').Contains(', ')) {
-                $isOther = $true
-                if ($value -is [string]) { $value = $value.Replace(', ', "`n") }
-                else { $value = [string[]]@(foreach ($text in $value) { $text.Replace(', ', "`n") }) }
-            }
-        }
-        $onLines[$name] = $value
-    }
-    if (-not $isOther) { return $null }
-    return $onLines
-}
-
-function Test-MatchWithinLines {
-    # Whether an indicator that matches a record does so with no pattern
-    # reading across a line break: whether one of its ways still holds where
-    # its patterns are put to -OnLines (Get-FieldsOnLines) and its other tests
-    # to -Fields. An exclusion (not-matches) is not looked at: it is put to
-    # -Fields too. -Ways: the indicator's. Pure.
-    param([object[]]$Ways, [string]$RecordKind, $Fields, $OnLines, [hashtable]$Reading)
-    foreach ($way in $Ways) {
-        if ($way['Kinds'] -cnotcontains $RecordKind) { continue }
-        $holds = $true
-        foreach ($clause in $way['Clauses']) {
-            $isMet = $false
-            foreach ($test in $clause) {
-                $readFields = $Fields
-                if ($test['Test'] -ceq 'matches') { $readFields = $OnLines }
-                $ready = New-ReadyTest -Test $test -RecordKind $RecordKind -Reading $Reading
-                if ((Test-ReadyTest -Ready $ready -Fields $readFields -LeftOut $way['LeftOut']) -eq 1) { $isMet = $true; break }
-            }
-            if (-not $isMet) { $holds = $false; break }
-        }
-        if ($holds) { return $true }
-    }
-    return $false
-}
-
-function Select-SignOnTakenIn {
-    # What counts of -Found (Find-ClauseMatch's or Find-ProgramName's), of a
-    # record taken in from a row that folded into this one: @{ Matched;
-    # Undecided; ByAction }, the entries of those indicators alone that are a
-    # sign of a record ($Indicators' Of), or whose AlsoOn names a kind of the
-    # row's -Actions; ByAction: the latter's keys. A sign of an action tells of
-    # the row's own act, which such a record does not show. -Indicators: by
-    # Indicator. Pure.
-    param([hashtable]$Found, $Indicators, [string[]]$Actions)
-    $byAction = [System.Collections.Generic.List[string]]::new()
-    $counts = [System.Collections.Generic.HashSet[string]]::new()
-    $names = @($Found['Matched']; foreach ($entry in $Found['Undecided']) { if ($entry.ContainsKey('Owner')) { $entry['Owner'] } else { $entry['Indicator'] } })
-    foreach ($name in $names) {
-        if ($counts.Contains($name)) { continue }
-        $indicator = $Indicators[$name][0]
-        if ($indicator['Of'] -ceq 'record') { $null = $counts.Add($name); continue }
-        foreach ($action in $indicator['AlsoOn']) { if ($Actions -ccontains $action) { $null = $counts.Add($name); $byAction.Add($name); break } }
-    }
-    return @{
-        Matched = [string[]]@(foreach ($name in $Found['Matched']) { if ($counts.Contains($name)) { $name } })
-        Undecided = [object[]]@(foreach ($entry in $Found['Undecided']) {
-                $name = $entry['Indicator']
-                if ($entry.ContainsKey('Owner')) { $name = $entry['Owner'] }
-                if ($counts.Contains($name)) { $entry }
-            })
-        ByAction = $byAction.ToArray()
-    }
-}
-
-function Get-RowIndicator {
-    # What a row's own records give of the indicators, and those taken in from
-    # rows that folded into it (Select-SignOnTakenIn), each once:
-    #   Matched    string[]: the keys of those matched, whatever another
-    #              record of the row leaves undecided
-    #   Undecided  object[] of @{ RecordKind; Field; Why; Indicators }: those
-    #              undecided for a field, by their keys, in order as text. Why:
-    #              'left out', 'written empty', or two of Get-UndecidedTest's
-    #   MayName    object[] of @{ Field; Indicator; Holds }: a program's name
-    #              that is no match (Find-ProgramName), the first field alone
-    #   TimedOut   object[] of @{ Field; Indicator; Value }: a pattern not
-    #              tested to its end, on that value
-    #   AcrossLines  string[]: the keys of those matched that no record matches
-    #              but by a pattern that may have read across a line break
-    #   Kinds      string[]: the kinds of its records that were tested
-    # A further part of an event written in parts is not tested: the first
-    # holds the text whole. Rows whose records give the same share one object,
-    # kept in -Remembered, @{ Numbers; Results; Unready }, dictionaries that
-    # are empty at first: never change one. A row of several attempts is given
-    # which of them meet each matched (Add-MeetingAttempt). -Store: of the ways
-    # of -Ways, which are those by Owner. -Indicators: by Indicator, needed for
-    # a row with a record taken in.
-    param([hashtable]$Row, $Store, $Ways, $ProgramFields, [hashtable]$Programs, [hashtable]$Reading, [hashtable]$Remembered, $Indicators = $null)
-    # Records that give the same, as those of many attempts do, are one part.
-    $parts = [System.Collections.Generic.List[object]]::new()
-    $partOfKey = [System.Collections.Generic.Dictionary[string, object]]::new()
-    $isOfAttempts = $null -ne $Row['Attempts']
-    $key = ''
-    $own = $Row['Records']
-    $takenIn = $NoObjects
-    if ($Row['CrossReferences'].Count -gt 0) { $takenIn = [object[]]@(foreach ($reference in $Row['CrossReferences']) { if ($reference['TakenIn']) { $reference } }) }
-    for ($i = 0; $i -lt $own.Count + $takenIn.Count; $i++) {
-        $isTakenIn = $i -ge $own.Count
-        if ($isTakenIn) {
-            $record = $takenIn[$i - $own.Count]['Record']
-            $place = $takenIn[$i - $own.Count]['Attempt']
-        } else {
-            $record = $own[$i]
-            $place = $i
-        }
-        if ($record['PartOf'] -ne -1) { continue }
-        $fields = $record['Fields']
-        foreach ($kind in $record['Kinds']) {
-            $partKey = ''
-            $part = @{ RecordKind = $kind; Fields = $fields; IsEvent = $record['EventId'] -ne -1; Found = $null; Names = $null; Places = $null }
-            if ($Store.Kinds.ContainsKey($kind)) {
-                # One object for the kind's records of the same values, so its
-                # number stands for them.
-                $part['Found'] = Find-ClauseMatch -Store $Store -RecordKind $kind -Fields $fields
-                if (-not $Remembered['Numbers'].ContainsKey($part['Found'])) { $Remembered['Numbers'][$part['Found']] = $Remembered['Numbers'].Count }
-                $partKey += [string]$Remembered['Numbers'][$part['Found']]
-                if ($isTakenIn) {
-                    # The number is that of what the record gives any row.
-                    $part['Found'] = Select-SignOnTakenIn -Found $part['Found'] -Indicators $Indicators -Actions $Row['Actions']
-                    $partKey += "`ttaken in`t" + ($part['Found']['ByAction'] -join "`t")
-                }
-            }
-            if ($ProgramFields.ContainsKey($kind)) {
-                $part['Names'] = Find-ProgramName -RecordKind $kind -Fields $fields -ProgramFields $ProgramFields -Programs $Programs -Reading $Reading
-                if ($isTakenIn) { $part['Names'] = Select-SignOnTakenIn -Found $part['Names'] -Indicators $Indicators -Actions $Row['Actions'] }
-                foreach ($name in $part['Names']['Matched']) { $partKey += "`t+" + $name }
-                foreach ($entry in $part['Names']['Undecided']) { $partKey += "`t?" + $entry['Field'] + "`t" + $entry['Indicator'] }
-            }
-            if ($null -eq $part['Found'] -and $null -eq $part['Names']) { continue }
-            $partKey += "`n" + $kind + "`n"
-            if ($partOfKey.ContainsKey($partKey)) {
-                if ($isOfAttempts) { $partOfKey[$partKey]['Places'].Add($place) }
-                continue
-            }
-            if ($isOfAttempts) { $part['Places'] = [System.Collections.Generic.List[int]]::new(); $part['Places'].Add($place) }
-            $partOfKey[$partKey] = $part
-            $key += $partKey
-            $parts.Add($part)
-        }
-    }
-    if ($isOfAttempts) {
-        # An attempt has one record of its own: the two are in one order. One it
-        # took in says which attempt it is of.
-        foreach ($part in $parts) {
-            foreach ($from in 'Found', 'Names') {
-                if ($null -eq $part[$from]) { continue }
-                foreach ($name in $part[$from]['Matched']) { Add-MeetingAttempt -Attempts $Row['Attempts'] -Match $name -Places $part['Places'] }
-            }
-        }
-    }
-    if ($Remembered['Results'].ContainsKey($key)) { return $Remembered['Results'][$key] }
-
-    $matched = [System.Collections.Generic.List[string]]::new()
-    $isMatched = [System.Collections.Generic.HashSet[string]]::new()
-    $kinds = [System.Collections.Generic.List[string]]::new()
-    foreach ($part in $parts) {
-        if (-not $kinds.Contains($part['RecordKind'])) { $kinds.Add($part['RecordKind']) }
-        foreach ($from in 'Found', 'Names') {
-            if ($null -eq $part[$from]) { continue }
-            foreach ($name in $part[$from]['Matched']) { if ($isMatched.Add($name)) { $matched.Add($name) } }
-        }
-    }
-    $withinLines = [System.Collections.Generic.HashSet[string]]::new()
-    foreach ($part in $parts) {
-        if ($null -ne $part['Names']) { $withinLines.UnionWith([string[]]$part['Names']['Matched']) }
-        if ($null -eq $part['Found'] -or $part['Found']['Matched'].Count -eq 0) { continue }
-        $onLines = $null
-        if ($part['IsEvent']) { $onLines = Get-FieldsOnLines -Fields $part['Fields'] }
-        foreach ($name in $part['Found']['Matched']) {
-            if ($null -eq $onLines -or (Test-MatchWithinLines -Ways $Ways[$name] -RecordKind $part['RecordKind'] -Fields $part['Fields'] -OnLines $onLines -Reading $Reading)) {
-                $null = $withinLines.Add($name)
-            }
-        }
-    }
-    $acrossLines = [string[]]@(foreach ($name in $matched) { if (-not $withinLines.Contains($name)) { $name } })
-    $undecided = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
-    $timedOut = [System.Collections.Generic.List[object]]::new()
-    $mayName = [System.Collections.Generic.List[object]]::new()
-    $isNamed = [System.Collections.Generic.HashSet[string]]::new()
-    foreach ($part in $parts) {
-        $kind = $part['RecordKind']
-        $entries = $NoObjects
-        if ($null -ne $part['Found']) { $entries = $part['Found']['Undecided'] }
-        foreach ($entry in $entries) {
-            $name = $entry['Owner']
-            if ($isMatched.Contains($name)) { continue }
-            $reasons = [System.Collections.Generic.List[object]]::new()
-            foreach ($field in $entry['Fields']) {
-                $why = 'left out'
-                if ($part['Fields'].ContainsKey($field)) { $why = 'written empty' }
-                $reasons.Add(@{ Field = $field; Why = $why })
-            }
-            $of = $kind + "`n" + $name
-            if (-not $Remembered['Unready'].ContainsKey($of)) { $Remembered['Unready'][$of] = Test-UnreadyTest -Ways $Ways[$name] -RecordKind $kind -Reading $Reading }
-            if ($entry['TimedOut'] -or $reasons.Count -eq 0 -or $Remembered['Unready'][$of]) {
-                foreach ($reason in (Get-UndecidedTest -Ways $Ways[$name] -RecordKind $kind -Fields $part['Fields'] -Reading $Reading)) { $reasons.Add($reason) }
-            }
-            foreach ($reason in $reasons) {
-                if ($reason['Why'] -ceq 'pattern not tested to its end') {
-                    $timedOut.Add(@{ Field = $reason['Field']; Indicator = $name; Value = $part['Fields'][$reason['Field']] -join "`n" })
-                    continue
-                }
-                $of = $kind, $reason['Field'], $reason['Why'] -join "`n"
-                if (-not $undecided.Contains($of)) {
-                    $undecided[$of] = @{ RecordKind = $kind; Field = $reason['Field']; Why = $reason['Why']; Indicators = [System.Collections.Generic.HashSet[string]]::new() }
-                }
-                $null = $undecided[$of]['Indicators'].Add($name)
-            }
-        }
-        if ($null -eq $part['Names']) { continue }
-        foreach ($entry in $part['Names']['Undecided']) {
-            if (-not $isMatched.Contains($entry['Indicator']) -and $isNamed.Add($entry['Indicator'])) { $mayName.Add($entry) }
-        }
-    }
-    foreach ($entry in $undecided.Values) {
-        $names = [string[]]@($entry['Indicators'])
-        [Array]::Sort($names, [System.StringComparer]::Ordinal)
-        $entry['Indicators'] = $names
-    }
-    $result = @{
-        Matched = $matched.ToArray(); Undecided = [object[]]@($undecided.Values); MayName = $mayName.ToArray()
-        TimedOut = $timedOut.ToArray(); AcrossLines = $acrossLines; Kinds = $kinds.ToArray()
-    }
-    $Remembered['Results'][$key] = $result
-    return $result
-}
-
-function Get-UntestedSet {
-    # The name of the set of exactly these indicators, not tested for that
-    # field of that kind of record and for that reason: one of -Sets
-    # ($Run.UntestedSets), or a new one added to it, with no row yet. Its
-    # members are given in order as text.
-    param([System.Collections.Generic.List[object]]$Sets, [string]$RecordKind, [string]$Field, [string]$Why, [string[]]$Indicators)
-    $members = $Indicators -join "`n"
-    foreach ($set in $Sets) {
-        if ($set['RecordKind'] -ceq $RecordKind -and $set['Field'] -ceq $Field -and $set['Why'] -ceq $Why -and
-            $set['Indicators'].Count -eq $Indicators.Count -and ($set['Indicators'] -join "`n") -ceq $members) { return $set['Name'] }
-    }
-    $name = 'U' + ($Sets.Count + 1)
-    $Sets.Add(@{ Name = $name; RecordKind = $RecordKind; Field = $Field; Why = $Why; Indicators = $Indicators; Rows = 0 })
-    return $name
-}
-
 function Get-UntestedCaveat {
     # The caveat of a row on which -Count indicators were not tested for one
-    # field. -Why: Get-RowIndicator's. -FieldWords: $FieldWords by Field. Pure.
+    # field. -Why: an UndecidedReason's (src\IndicatorWays.cs). -FieldWords:
+    # $FieldWords by Field. Pure.
     param([string]$Field, [int]$Count, $FieldWords, [string]$Why = 'left out')
-    $words = $Field
-    if ($FieldWords.ContainsKey($Field)) { $words = $FieldWords[$Field][0]['Words'] }
-    if ($Why -ceq 'Windows folder not known') { return '{0}: the Windows folder is not known, indicators not tested ({1})' -f $words, $Count }
-    if ($Why -ceq 'value of the test not readable') { return '{0}: a value it is tested for cannot be read, indicators not tested ({1})' -f $words, $Count }
-    return '{0} not recorded: indicators not tested ({1})' -f $words, $Count
+    return $CompiledHelperTypes['IndicatorCaveats']::new($FieldWords).OfUntested($Field, $Count, $Why)
 }
 
-function Get-IndicatorCaveat {
-    # The caveats of a row for a result of Get-RowIndicator: string[], one for
-    # each field's words, whatever kinds of record hold it, with how many
-    # different indicators it leaves untested; then one for each field with a
-    # program's name that is no match, or a pattern not tested to its end,
-    # with the titles; and one, whatever their number, for the matches that may
-    # rest on a pattern read across lines, with theirs.
-    # -Indicators: by Indicator. Pure.
-    param([hashtable]$Result, $Indicators, $FieldWords)
-    $caveats = [System.Collections.Generic.List[string]]::new()
-    $untested = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
-    foreach ($entry in $Result['Undecided']) {
-        # Told apart by the caveat's own words, its number aside.
-        $said = Get-UntestedCaveat -Field $entry['Field'] -Count 0 -FieldWords $FieldWords -Why $entry['Why']
-        if (-not $untested.Contains($said)) { $untested[$said] = @{ Field = $entry['Field']; Why = $entry['Why']; Indicators = [System.Collections.Generic.HashSet[string]]::new() } }
-        $untested[$said]['Indicators'].UnionWith([string[]]$entry['Indicators'])
-    }
-    foreach ($entry in $untested.Values) {
-        $caveats.Add((Get-UntestedCaveat -Field $entry['Field'] -Count $entry['Indicators'].Count -FieldWords $FieldWords -Why $entry['Why']))
-    }
-    $titlesOf = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
-    foreach ($entry in ($Result['MayName'] + $Result['TimedOut'])) {
-        $words = $entry['Field']
-        if ($FieldWords.ContainsKey($words)) { $words = $FieldWords[$words][0]['Words'] }
-        if (-not $entry.ContainsKey('Holds')) { $said = $words + ': a pattern was not tested to its end' }
-        elseif ($entry['Holds'] -ceq 'text') { $said = $words + ': a program''s name stands in its text, indicators not tested' }
-        else { $said = $words + ': may name the program that acted, indicators not tested' }
-        if (-not $titlesOf.Contains($said)) { $titlesOf[$said] = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal) }
-        $null = $titlesOf[$said].Add($Indicators[$entry['Indicator']][0]['Title'])
-    }
-    foreach ($pair in $titlesOf.GetEnumerator()) { $caveats.Add($pair.Key + ' (' + ($pair.Value -join ', ') + ')') }
-    if ($Result['AcrossLines'].Count -gt 0) {
-        $titles = [System.Collections.Generic.SortedSet[string]]::new([System.StringComparer]::Ordinal)
-        foreach ($name in $Result['AcrossLines']) { $null = $titles.Add($Indicators[$name][0]['Title']) }
-        $caveats.Add('a pattern may have read across lines: EvtxECmd writes a line break as ", " (' + ($titles -join ', ') + ')')
-    }
-    return ,$caveats.ToArray()
-}
-
-function Test-UnnamedParent {
-    # Whether a row's process start has a parent that was not recorded: a
-    # Sysmon 1 whose ParentImage is one of -NoParent, the values that name none,
-    # and no 4688 beside it that names one. Pure.
-    param([hashtable]$Row, [string[]]$NoParent)
-    $isUnnamed = $false
-    foreach ($record in $Row['Records']) {
-        if ($record['Kinds'] -ccontains 'Sysmon 1') {
-            $parentImage = $record['Fields']['ParentImage']
-            if ($parentImage -is [string] -and [Array]::IndexOf($NoParent, $parentImage) -ge 0) { $isUnnamed = $true }
-        }
-        elseif (([string]$record['Fields']['ParentProcessName']).Length -gt 0) { return $false }
-    }
-    return $isUnnamed
+function Add-MeetingOfRow {
+    # Keeps on the rows of several attempts which of them meet each of their
+    # matches (Add-MeetingAttempt). -Meetings: of MeetingAttempts
+    # (src\RowIndicators.cs).
+    param([System.Collections.Generic.List[object]]$Meetings)
+    foreach ($meeting in $Meetings) { Add-MeetingAttempt -Attempts $meeting.Attempts -Match $meeting.Match -Places $meeting.Places }
 }
 
 function Measure-IndicatorResult {
@@ -519,39 +61,38 @@ function Measure-IndicatorResult {
     # many kinds of record were tested; NotRecorded: the rows with a field
     # left out or written empty; Named: those with a program's name that is
     # no match.
-    # -Given: each result to what its rows were given, their number in Rows.
+    # -Results: the rows' different IndicatorResults (src\RowIndicators.cs).
     # Pure.
-    param($Given)
+    param($Results)
     $rowsOfKind = [System.Collections.Generic.Dictionary[string, int]]::new()
     $fields = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $indicatorRows = [System.Collections.Generic.Dictionary[string, int]]::new()
     $values = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new()
     $notRecorded = 0
     $named = 0
-    foreach ($pair in $Given.GetEnumerator()) {
-        $result = $pair.Key
-        $rows = $pair.Value['Rows']
-        foreach ($kind in $result['Kinds']) {
+    foreach ($result in $Results) {
+        $rows = $result.Rows
+        foreach ($kind in $result.Kinds) {
             if ($rowsOfKind.ContainsKey($kind)) { $rowsOfKind[$kind] += $rows } else { $rowsOfKind[$kind] = $rows }
         }
         $untested = [System.Collections.Generic.HashSet[string]]::new()
         $forField = $false
-        foreach ($entry in $result['Undecided']) {
-            $untested.UnionWith([string[]]$entry['Indicators'])
-            if ($entry['Why'] -ceq 'left out' -or $entry['Why'] -ceq 'written empty') { $forField = $true }
-            $of = $entry['RecordKind'], $entry['Field'], $entry['Why'] -join "`n"
-            if (-not $fields.Contains($of)) { $fields[$of] = @{ RecordKind = $entry['RecordKind']; Field = $entry['Field']; Why = $entry['Why']; Rows = 0; Of = 0; Indicators = [System.Collections.Generic.HashSet[string]]::new() } }
+        foreach ($entry in $result.Undecided) {
+            $untested.UnionWith([string[]]$entry.Indicators)
+            if ($entry.Why -ceq 'left out' -or $entry.Why -ceq 'written empty') { $forField = $true }
+            $of = $entry.RecordKind, $entry.Field, $entry.Why -join "`n"
+            if (-not $fields.Contains($of)) { $fields[$of] = @{ RecordKind = $entry.RecordKind; Field = $entry.Field; Why = $entry.Why; Rows = 0; Of = 0; Indicators = [System.Collections.Generic.HashSet[string]]::new() } }
             $fields[$of]['Rows'] += $rows
-            $fields[$of]['Indicators'].UnionWith([string[]]$entry['Indicators'])
+            $fields[$of]['Indicators'].UnionWith([string[]]$entry.Indicators)
         }
         if ($forField) { $notRecorded += $rows }
-        if ($result['MayName'].Count -gt 0) { $named += $rows }
-        foreach ($entry in $result['MayName']) { $null = $untested.Add($entry['Indicator']) }
-        foreach ($entry in $result['TimedOut']) {
-            $name = $entry['Indicator']
+        if ($result.MayName.Count -gt 0) { $named += $rows }
+        foreach ($entry in $result.MayName) { $null = $untested.Add($entry.Indicator) }
+        foreach ($entry in $result.TimedOut) {
+            $name = $entry.Indicator
             $null = $untested.Add($name)
             if (-not $values.ContainsKey($name)) { $values[$name] = [System.Collections.Generic.HashSet[string]]::new() }
-            $null = $values[$name].Add($entry['Field'] + "`n" + $entry['Value'])
+            $null = $values[$name].Add($entry.Field + "`n" + $entry.Value)
         }
         foreach ($name in $untested) {
             if ($indicatorRows.ContainsKey($name)) { $indicatorRows[$name] += $rows } else { $indicatorRows[$name] = $rows }
@@ -654,12 +195,9 @@ function Invoke-IndicatorTest {
     if ($Run.Rows.Count -eq 0) { return }
 
     $byKey = Group-TableRow -Rows $Indicators -Field 'Indicator'
-    $wordsByField = Group-TableRow -Rows $FieldWords -Field 'Field'
     $programFieldsByKind = Group-TableRow -Rows $ProgramFields -Field 'RecordKind'
-    $rolesByKind = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'
     $leftOutNames = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($row in $IndicatorsLeftOut) { $null = $leftOutNames.Add($row['Indicator']) }
-    $programs = New-ProgramNameSet -ProgramNames $ProgramNames -LeftOutNames $leftOutNames
     # A known normal case that does not clear its sign gives the row a caveat.
     $casesByKey = Group-TableRow -Rows @(foreach ($case in $KnownNormalCases) { if (-not $case['Clears']) { $case } }) -Field 'Indicator'
     # The signs on a parent leave these values out themselves, and so say nothing of it.
@@ -672,9 +210,6 @@ function Invoke-IndicatorTest {
     $reading = New-RunFieldReading -HostFacts $Run.HostFacts
     $ways = Get-IndicatorWay -Tests $IndicatorTests -Indicators $byKey -LeftOutNames $leftOutNames
     $store = New-ClauseStore -Ways $ways -RecordKinds ([System.Collections.Generic.HashSet[string]]::new([string[]]@($Run.RecordsByKind.Keys))) -Reading $reading
-    $waysByKey = Group-TableRow -Rows $ways -Field 'Owner'
-    $otherHostTests = Group-TableRow -Rows (Get-OtherHostTest -Ways $ways) -Field 'Owner'
-    $specialValuesByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
     $pathSigns = New-PathSignSet -Ways $ways -Reading $reading
     $lineSigns = $null
     if ($Run.RecordsByKind.ContainsKey('Windows PowerShell 400')) { $lineSigns = New-CommandLineSignSet -Ways $ways -Reading $reading }
@@ -683,72 +218,46 @@ function Invoke-IndicatorTest {
     $pathCounts = @{ Rows = 0; RowsNotSettled = 0; NameAlone = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
     $lineCounts = @{ Rows = 0; RowsNotSettled = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
     $engineSignRows = 0
-    $remembered = @{
-        Numbers = [System.Collections.Generic.Dictionary[object, int]]::new()
-        Results = [System.Collections.Generic.Dictionary[string, object]]::new()
-        Unready = [System.Collections.Generic.Dictionary[string, bool]]::new()
-    }
 
-    # Each result to what it gives every row that has it, and its rows.
-    $given = [System.Collections.Generic.Dictionary[object, object]]::new()
-    $matchOf = [System.Collections.Generic.Dictionary[string, object]]::new()
-    $sets = [System.Collections.Generic.List[object]]::new()
-    $rowsWithMatch = 0
-    foreach ($row in $Run.Rows) {
-        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered -Indicators $byKey
-        if (-not $given.ContainsKey($result)) {
-            $found = [object[]]@(foreach ($name in $result['Matched']) {
-                if (-not $matchOf.ContainsKey($name)) {
-                    $indicator = $byKey[$name][0]
-                    $matchOf[$name] = New-Match -Name $indicator['Title'] -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality']
-                }
-                $matchOf[$name]
-            })
-            $untested = [object[]]@(foreach ($entry in $result['Undecided']) {
-                $name = Get-UntestedSet -Sets $sets -RecordKind $entry['RecordKind'] -Field $entry['Field'] -Why $entry['Why'] -Indicators $entry['Indicators']
-                @{ RecordKind = $entry['RecordKind']; Field = $entry['Field']; Count = $entry['Indicators'].Count; Set = $name }
-            })
-            $given[$result] = @{ Matches = $found; Untested = $untested; Caveats = (Get-IndicatorCaveat -Result $result -Indicators $byKey -FieldWords $wordsByField); Rows = 0
-                Cases = [object[]]@(foreach ($name in $result['Matched']) { if ($casesByKey.ContainsKey($name)) { $casesByKey[$name] } })
-                OtherHost = [object[]]@(foreach ($name in $result['Matched']) { if ($otherHostTests.ContainsKey($name)) { $otherHostTests[$name] } }) }
-        }
-        $gives = $given[$result]
-        $gives['Rows']++
-        if ($gives['Matches'].Count -gt 0) { $row['Matches'] = $gives['Matches'] }
-        foreach ($test in $gives['OtherHost']) {
-            if (Test-OtherHostNamed -Row $row -Test $test -SpecialValues $specialValuesByKind -HostName $Run.HostFacts['Name']) { continue }
-            $row['Matches'] = [object[]]@(foreach ($match in $row['Matches']) { if ($match['Indicator'] -cne $test['Owner']) { $match } })
-        }
-        # Most rows have neither a record that is no event nor a 400: the calls are spared them.
-        $asksPath = $false
-        $asksLine = $false
-        foreach ($record in $row['Records']) {
-            if ($record['EventId'] -eq -1) { $asksPath = $true } elseif ($record['EventId'] -eq 400) { $asksLine = $true }
-        }
+    $programs = $CompiledHelperTypes['ProgramNames']::new($ProgramNames, $leftOutNames, $programFieldsByKind, $reading['Evaluator'], $PatternTimeLimit, $HostAfterProgram, $NotInFileName)
+    $rowIndicators = $CompiledHelperTypes['RowIndicators']::new($byKey, $store,
+        $CompiledHelperTypes['IndicatorWays']::new($reading['Evaluator'], $ways, [bool]$reading['SystemRoot']), $programs)
+    $tester = $CompiledHelperTypes['IndicatorTester']::new($rowIndicators, $CompiledHelperTypes['IndicatorCaveats']::new((Group-TableRow -Rows $FieldWords -Field 'Field')),
+        (Get-OtherHostTest -Ways $ways), $CompiledHelperTypes['HostValues']::new((Group-TableRow -Rows $SpecialValues -Field 'RecordKind'), $Run.HostFacts['Name']),
+        [string[]]@(foreach ($case in $KnownNormalCases) { $case['Indicator'] }))
+    $stop = [System.Threading.CancellationToken]::None
+    if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
+    $progressCounts = $Run.Progress.Counts
+    if ($null -eq $progressCounts) { $progressCounts = [long[]]@(0, 0) }
+
+    $meetings = [System.Collections.Generic.List[object]]::new()
+    $rowsToAsk = $tester.TestAll($Run.Rows, $meetings, $progressCounts, $stop)
+    Add-MeetingOfRow -Meetings $meetings
+    $matchOfPath = [System.Collections.Generic.Dictionary[string, object]]::new()
+    foreach ($asked in $rowsToAsk) {
+        $row = $asked.Row
         $ofPath = $null
-        if ($asksPath) { $ofPath = Get-RowPathSign -Row $row -Set $pathSigns }
+        if ($asked.AsksPath) { $ofPath = Get-RowPathSign -Row $row -Set $pathSigns }
         if ($null -ne $ofPath) {
             $pathCounts['Rows']++
             if ($ofPath['NotSettled'].Count -gt 0) { $pathCounts['RowsNotSettled']++; $pathCounts['NotSettled'].UnionWith($ofPath['NotSettled']) }
             if ($ofPath['NameAlone']) { $pathCounts['NameAlone']++ }
             $new = @(foreach ($name in $ofPath['Matched']) {
-                if ($result['Matched'] -ccontains $name) { continue }
+                if ($asked.Result.Matched -ccontains $name) { continue }
                 $of = $name + "`n" + $ofPath['OfLaunch']
-                if (-not $matchOf.ContainsKey($of)) {
+                if (-not $matchOfPath.ContainsKey($of)) {
                     $indicator = $byKey[$name][0]
                     $title = $indicator['Title']
                     if ($ofPath['OfLaunch']) { $title += ' (if it started)' }
-                    $matchOf[$of] = New-Match -Name $title -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality'] -OfLaunch $ofPath['OfLaunch']
+                    $matchOfPath[$of] = New-Match -Name $title -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality'] -OfLaunch $ofPath['OfLaunch']
                 }
-                $matchOf[$of]
+                $matchOfPath[$of]
             })
             if ($new.Count -gt 0) { $row['Matches'] = [object[]]($row['Matches'] + $new) }
         }
-        if ($gives['Untested'].Count -gt 0) { $row['Untested'] = $gives['Untested'] }
-        foreach ($caveat in $gives['Caveats']) { Add-RowCaveat -Row $row -Caveat $caveat }
-        # The row's own: its result is shared with rows of other values.
-        if ($gives['Cases'].Count -gt 0) {
-            foreach ($case in $gives['Cases']) { if (Test-KnownCase -Row $row -Case $case -Reading $reading) { Add-RowCaveat -Row $row -Caveat $case['Caveat'] } }
+        foreach ($name in $asked.Result.Matched) {
+            if (-not $casesByKey.ContainsKey($name)) { continue }
+            foreach ($case in $casesByKey[$name]) { if (Test-KnownCase -Row $row -Case $case -Reading $reading) { Add-RowCaveat -Row $row -Caveat $case['Caveat'] } }
         }
         if ($ordinaryForms['BySign'].Count -gt 0 -and $row['Matches'].Count -gt 0) {
             $cleared = Get-ClearedSign -Row $row -Set $ordinaryForms -Reading $reading -OfPath ($null -ne $ofPath)
@@ -760,62 +269,39 @@ function Invoke-IndicatorTest {
         }
         # After the known normal cases: none is read for these, and none takes one off.
         $ofLine = $null
-        if ($asksLine) { $ofLine = Get-RowCommandLineSign -Row $row -Set $lineSigns }
+        if ($asked.AsksLine) { $ofLine = Get-RowCommandLineSign -Row $row -Set $lineSigns }
         if ($null -ne $ofLine) {
             $lineCounts['Rows']++
             if ($ofLine['NotSettled'].Count -gt 0) { $lineCounts['RowsNotSettled']++; $lineCounts['NotSettled'].UnionWith($ofLine['NotSettled']) }
             $held = @(foreach ($match in $row['Matches']) { $match['Indicator'] })
-            $new = @(foreach ($name in $ofLine['Matched']) {
-                if ($held -ccontains $name) { continue }
-                if (-not $matchOf.ContainsKey($name)) {
-                    $indicator = $byKey[$name][0]
-                    $matchOf[$name] = New-Match -Name $indicator['Title'] -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality']
-                }
-                $matchOf[$name]
-            })
+            $new = @(foreach ($name in $ofLine['Matched']) { if ($held -cnotcontains $name) { $tester.MatchOf($name) } })
             if ($new.Count -gt 0) { $row['Matches'] = [object[]]($row['Matches'] + $new); $engineSignRows++ }
         }
-        if ($noParent.Count -gt 0 -and (Test-UnnamedParent -Row $row -NoParent $noParent)) { Add-RowCaveat -Row $row -Caveat 'parent name not recorded' }
-        if ($null -ne $caseIndicators) {
-            $met = Find-CaseIndicator -Row $row -Values $caseIndicators['Places'] -List $caseIndicators['List'] -RolesByKind $rolesByKind
-            if ($met.Count -gt 0) {
-                $row['Matches'] = [object[]]($row['Matches'] + @(foreach ($value in $met) { $caseIndicators['Matches'][$caseIndicators['Places'][$value]] }))
-                foreach ($value in $met) {
-                    $caseIndicators['Rows'][$value]++
-                    $number = 1
-                    if ($null -ne $row['Attempts']) { $number = $row['Attempts']['MetBy']['case indicator: ' + $value]['Places'].Count }
-                    $caseIndicators['Attempts'][$value] += $number
-                }
-            }
-        }
-        if ($row['Matches'].Count -gt 0) { $rowsWithMatch++ }
     }
+    if ($noParent.Count -gt 0) { $CompiledHelperTypes['IndicatorTester']::AddUnnamedParents($Run.Rows, $noParent, $stop) }
+    $caseTester = $null
+    if ($null -ne $caseIndicators) {
+        $caseTester = $CompiledHelperTypes['CaseIndicators']::new($caseIndicators, (Group-TableRow -Rows $FieldRoles -Field 'RecordKind'), $PatternTimeLimit)
+        $meetings.Clear()
+        $caseTester.GiveToAll($Run.Rows, $meetings, $stop)
+        Add-MeetingOfRow -Meetings $meetings
+    }
+    $rowsWithMatch = $CompiledHelperTypes['IndicatorTester']::CountWithMatch($Run.Rows)
     # The row of a logon outside the date window is in no output and no count;
     # a match keeps it from the noise rules, and so what goes with it.
     foreach ($session in $Run['LogonSessions']) {
         $row = $session['LogonRow']
         if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside') { continue }
-        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered -Indicators $byKey
-        $found = @(foreach ($name in $result['Matched']) {
-            $indicator = $byKey[$name][0]
-            New-Match -Name $indicator['Title'] -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality']
-        })
-        if ($null -ne $caseIndicators) {
-            $met = Find-CaseIndicator -Row $row -Values $caseIndicators['Places'] -List $caseIndicators['List'] -RolesByKind $rolesByKind
-            $found += @(foreach ($value in $met) { $caseIndicators['Matches'][$caseIndicators['Places'][$value]] })
-        }
-        $row['Matches'] = [object[]]$found
+        $meetings.Clear()
+        $tester.GiveMatches($row, $meetings)
+        if ($null -ne $caseTester) { $null = $caseTester.GiveTo($row, $meetings) }
+        Add-MeetingOfRow -Meetings $meetings
     }
 
-    # A row is in a set once: a result names each field of a kind once a reason.
-    $setsByName = Group-TableRow -Rows $sets -Field 'Name'
-    foreach ($gives in $given.Values) {
-        foreach ($entry in $gives['Untested']) { $setsByName[$entry['Set']][0]['Rows'] += $gives['Rows'] }
-    }
-    $counts = Measure-IndicatorResult -Given $given
+    $counts = Measure-IndicatorResult -Results $tester.Results
     $Run.ClearedSigns = $clearedSigns
     $Run.EngineSignRows = $engineSignRows
-    $Run.UntestedSets = $sets
+    $Run.UntestedSets = $tester.UntestedSets
     $Run.UntestedFields = $counts['Fields']
     $Run.UntestedIndicators = $counts['Indicators']
     $Run.PatternsTimedOut = $counts['Patterns']
@@ -826,16 +312,16 @@ function Invoke-IndicatorTest {
 }
 
 # Stage 3: 3-indicators/case-and-order
-# The case indicators (ADR 0008), and the order in which a row's matches
-# speak.
+# The case indicators (ADR 0008), which src\CaseIndicators.cs puts to the rows,
+# and the order in which a row's matches speak.
 
 function New-CaseIndicatorSet {
-    # The case indicators of a run, once, for Find-CaseIndicator and the step
-    # that calls it: @{ List; Places; Matches; Rows; Attempts }. -Values: the file's, in
-    # its order. List: each value once, of two that differ only by letter case
-    # the first; Places: a value in any case to its place in List; Matches: in
-    # List's order, the one match each value gives a row; Rows, Attempts: an
-    # ordered dictionary each, every value of List to 0, for the rows it is on
+    # The case indicators of a run, once: @{ List; Places; Matches; Rows;
+    # Attempts }. -Values: the file's, in its order. List: each value once, of
+    # two that differ only by letter case the first; Places: a value in any
+    # case to its place in List; Matches: in List's order, the one match each
+    # value gives a row; Rows, Attempts: an ordered dictionary each, every
+    # value of List to 0, where src\CaseIndicators.cs counts the rows it is on
     # and the attempts they stand for. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
@@ -855,102 +341,6 @@ function New-CaseIndicatorSet {
         $attempts[$value] = 0
     }
     return @{ List = $list.ToArray(); Places = $places; Matches = $given.ToArray(); Rows = $rows; Attempts = $attempts }
-}
-
-function Find-CaseIndicator {
-    # The case indicators a row meets: string[], as the file writes them, each
-    # once, in its order. A value is met where it equals, in any case, a value
-    # of one of the row's records, of one taken in from a row that folded into
-    # it, or one a cross-reference brings, the part of
-    # such a value after its last \ or /, the address of one of a field that
-    # holds an address and a port (-RolesByKind: $FieldRoles by RecordKind),
-    # or an account a definitive attribution gives the row, or its last part.
-    # On a row of several attempts, keeps which of them meet each under the
-    # name of its match (Add-MeetingAttempt): all, for what is not of one
-    # attempt's record, its own or taken in. -Values, -List: Places and List of
-    # New-CaseIndicatorSet.
-    param([hashtable]$Row, [System.Collections.Generic.Dictionary[string, int]]$Values, [string[]]$List, $RolesByKind)
-    $separators = [char[]]@('\', '/')
-    $textsOf = [System.Collections.Generic.List[object]]::new() # every value the row is tested by, a list a source, its records first
-    $sources = [System.Collections.Generic.List[object]]::new()
-    foreach ($record in $Row['Records']) { $sources.Add(@{ Record = $record; Brings = $null }) }
-    $attemptOf = [System.Collections.Generic.Dictionary[int, int]]::new() # the place of a source after the row's own records to its attempt, where it is of one
-    foreach ($reference in $Row['CrossReferences']) {
-        $brings = $reference['Brings']
-        if ($reference['TakenIn']) {
-            $brings = $null
-            if ($null -ne $Row['Attempts']) { $attemptOf[$sources.Count] = $reference['Attempt'] }
-        }
-        $sources.Add(@{ Record = $reference['Record']; Brings = $brings })
-    }
-    foreach ($source in $sources) {
-        $fields = $source['Record']['Fields']
-        $brings = $source['Brings']
-        $texts = [System.Collections.Generic.List[string]]::new()
-        $textsOf.Add($texts)
-        if ($null -eq $brings) {
-            # The host that wrote the record is no value of the action's.
-            foreach ($pair in $fields.GetEnumerator()) {
-                if ($pair.Key -ceq 'Header/Computer') { continue }
-                $value = $pair.Value
-                if ($value -is [string]) { $texts.Add($value) } else { $texts.AddRange([string[]]$value) }
-            }
-        } else {
-            foreach ($field in $brings) {
-                if ($fields.ContainsKey($field)) { $texts.AddRange([string[]]@($fields[$field])) }
-            }
-        }
-        foreach ($kind in $source['Record']['Kinds']) {
-            if (-not $RolesByKind.ContainsKey($kind)) { continue }
-            foreach ($role in $RolesByKind[$kind]) {
-                $field = $role['Field']
-                if ($role['Form'] -cne 'address and port' -or -not $fields.ContainsKey($field)) { continue }
-                if ($null -ne $brings -and $brings -cnotcontains $field) { continue }
-                foreach ($value in $fields[$field]) {
-                    # <IPv4>:<port>, the one form src\HostNaming.cs reads too.
-                    $found = [regex]::Match($value, '^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z',
-                        [System.Text.RegularExpressions.RegexOptions]::CultureInvariant, [TimeSpan]::FromMilliseconds($PatternTimeLimit))
-                    if ($found.Success) { $texts.Add($found.Groups[1].Value) }
-                }
-            }
-        }
-    }
-    if ($Row['AttributionBasis'] -ceq 'definitive') { $textsOf.Add([string[]]$Row['Accounts']) }
-
-    # A value's place in -List to the sources that meet it, in their order.
-    $places = [System.Collections.Generic.SortedDictionary[int, System.Collections.Generic.SortedSet[int]]]::new()
-    $found = [System.Collections.Generic.List[int]]::new()
-    for ($i = 0; $i -lt $textsOf.Count; $i++) {
-        $found.Clear()
-        foreach ($text in $textsOf[$i]) {
-            if ($Values.ContainsKey($text)) { $found.Add($Values[$text]) }
-            $cut = $text.LastIndexOfAny($separators)
-            if ($cut -lt 0) { continue }
-            $last = $text.Substring($cut + 1)
-            if ($Values.ContainsKey($last)) { $found.Add($Values[$last]) }
-        }
-        foreach ($place in $found) {
-            if (-not $places.ContainsKey($place)) { $places[$place] = [System.Collections.Generic.SortedSet[int]]::new() }
-            $null = $places[$place].Add($i)
-        }
-    }
-    if ($null -ne $Row['Attempts']) {
-        foreach ($pair in $places.GetEnumerator()) {
-            $attempts = [int[]]@($pair.Value)
-            if ($pair.Value.Max -ge $Row['Records'].Count) {
-                $ofAttempts = [System.Collections.Generic.SortedSet[int]]::new()
-                foreach ($i in $attempts) {
-                    if ($i -lt $Row['Records'].Count) { $null = $ofAttempts.Add($i) }
-                    elseif ($attemptOf.ContainsKey($i)) { $null = $ofAttempts.Add($attemptOf[$i]) }
-                    else { $ofAttempts.UnionWith([int[]](0..($Row['Records'].Count - 1))); break }
-                }
-                $attempts = [int[]]@($ofAttempts)
-            }
-            Add-MeetingAttempt -Attempts $Row['Attempts'] -Match ('case indicator: ' + $List[$pair.Key]) -Places $attempts
-        }
-    }
-    $met = [string[]]@(foreach ($place in $places.Keys) { $List[$place] })
-    return ,$met
 }
 
 function Copy-CaseIndicatorFile {

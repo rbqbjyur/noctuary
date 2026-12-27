@@ -51,7 +51,7 @@ namespace HELPER_NAMESPACE {
         // By every step, through Add-RowCaveat alone:
         public string[] Caveats = Empty.Texts;
         // By 2-refused-logons, on two kinds of row, never both on one:
-        public Hashtable Attempts;     // of one of several attempts (Join-AttemptRun), else null
-        public Hashtable RefusedBefore; // of a logon that got in directly after refused ones (Add-RefusedBefore), else null
+        public Hashtable Attempts;     // of one of several attempts (AttemptRunRow.cs), else null
+        public Hashtable RefusedBefore; // of a logon that got in directly after refused ones (RefusedBeforeRows.cs), else null
     }
 }
