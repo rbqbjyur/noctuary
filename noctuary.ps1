@@ -5175,7 +5175,7 @@ function Get-IntakeGrade {
     }
     if ($result -ceq 'mismatch') {
         return (New-CheckGrade -Status 'FAIL' -Covers 'the input does not match its reference hash, nothing analysed' `
-            -Detail ($reason + '; both hashes are in Warnings'))
+            -Detail ($reason + '; both hashes are listed above'))
     }
     return (New-CheckGrade -Status 'FAIL' -Covers 'intake not judged' -Detail 'not judged: the intake check gave no result known' -Judged $false)
 }
