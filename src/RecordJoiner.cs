@@ -78,15 +78,14 @@ namespace HELPER_NAMESPACE {
 
         // One kind of action alone: @{ Occurrences; RuleCounts; Undetermined;
         // Ambiguous }, for a test. laterOccurrences: by the names of $WrittenAt's
-        // later actions. A record outside the date window is taken only with
-        // includesOutside.
-        public Hashtable JoinOne(string action, IDictionary laterOccurrences, bool includesOutside) {
+        // later actions.
+        public Hashtable JoinOne(string action, IDictionary laterOccurrences) {
             Dictionary<string, List<Occurrence>> later = new Dictionary<string, List<Occurrence>>();
             foreach (DictionaryEntry entry in laterOccurrences) {
                 later.Add((string)entry.Key, new List<object>((IEnumerable<object>)entry.Value).ConvertAll<Occurrence>(delegate(object one) { return (Occurrence)PowerShellValue.Unwrap(one); }));
             }
             settings.Progress = new JoinProgress(new long[2], CancellationToken.None);
-            JoinedAction joined = JoinAction(action, null, later, includesOutside);
+            JoinedAction joined = JoinAction(action, null, later);
             Hashtable table = new Hashtable(StringComparer.OrdinalIgnoreCase);
             table["Occurrences"] = joined.Occurrences.ConvertAll<object>(delegate(Occurrence occurrence) { return occurrence; });
             table["RuleCounts"] = joined.RuleCounts;
@@ -95,21 +94,20 @@ namespace HELPER_NAMESPACE {
             return table;
         }
 
-        // Each kind of action's occurrences in the date window, those of the
-        // spanActions over all records, and what each join rule tied and left apart.
-        // actions: the kinds of action, in the timeline's order. eitherActionRecords:
-        // $EitherActionRecords. The actions others are written at go first, over all
-        // records, since a start outside the window places a crash inside it.
-        // counts: the records done and their number.
-        public JoinedRecords Join(IList actions, IList eitherActionRecords, HashSet<string> spanActions, bool hasDateWindow, long[] counts, CancellationToken stop) {
+        // Each kind of action's occurrences, over all records whatever the date
+        // window (ADR 0012), those shown of the spanActions by their action, and what
+        // each join rule tied and left apart. actions: the kinds of action, in the
+        // timeline's order. eitherActionRecords: $EitherActionRecords. The actions
+        // others are written at go first. counts: the records done and their number.
+        public JoinedRecords Join(IList actions, IList eitherActionRecords, HashSet<string> spanActions, long[] counts, CancellationToken stop) {
             counts[1] = CountRecords();
             settings.Progress = new JoinProgress(counts, stop);
             Dictionary<string, List<Occurrence>> later = new Dictionary<string, List<Occurrence>>();
-            Dictionary<string, JoinedAction> overAllRecords = new Dictionary<string, JoinedAction>();
+            Dictionary<string, JoinedAction> ofLaterActions = new Dictionary<string, JoinedAction>();
             foreach (WrittenAtRow row in writtenAt) {
-                if (overAllRecords.ContainsKey(row.LaterAction)) { continue; }
-                JoinedAction ofLater = JoinAction(row.LaterAction, null, later, true);
-                overAllRecords.Add(row.LaterAction, ofLater);
+                if (ofLaterActions.ContainsKey(row.LaterAction)) { continue; }
+                JoinedAction ofLater = JoinAction(row.LaterAction, null, later);
+                ofLaterActions.Add(row.LaterAction, ofLater);
                 later.Add(row.LaterAction, ofLater.Occurrences.FindAll(delegate(Occurrence occurrence) { return occurrence.Shown; }));
             }
             Dictionary<string, JoinedAction> ofEither = JoinEitherActions(eitherActionRecords, later);
@@ -118,19 +116,12 @@ namespace HELPER_NAMESPACE {
                 stop.ThrowIfCancellationRequested();
                 string action = PowerShellValue.ReadText(given);
                 JoinedAction found;
-                // With no date window no record is outside it, and one call serves both.
-                if ((hasDateWindow || !overAllRecords.TryGetValue(action, out found)) && !ofEither.TryGetValue(action, out found)) {
-                    found = JoinAction(action, null, later, false);
-                }
+                if (!ofLaterActions.TryGetValue(action, out found) && !ofEither.TryGetValue(action, out found)) { found = JoinAction(action, null, later); }
                 foreach (Occurrence occurrence in found.Occurrences) { joined.Occurrences.Add(occurrence); }
                 foreach (KeyValuePair<string, int> count in found.RuleCounts) { joined.JoinRuleCounts[count.Key] = count.Value; }
                 joined.PairsLeftApart.AddRange(found.Undetermined);
                 joined.PairsLeftApart.AddRange(found.Ambiguous);
                 if (!spanActions.Contains(action)) { continue; }
-                if (hasDateWindow && !overAllRecords.TryGetValue(action, out found)) {
-                    found = JoinAction(action, null, later, true);
-                    overAllRecords.Add(action, found);
-                }
                 List<object> shown = found.ShownOccurrences();
                 if (shown.Count > 0) { joined.SpanOccurrences[action] = shown; }
             }
@@ -143,29 +134,26 @@ namespace HELPER_NAMESPACE {
             HashSet<string> kinds = new HashSet<string>();
             foreach (List<ActionTrace> ofAction in traces.Values) { foreach (ActionTrace trace in ofAction) { kinds.Add(trace.RecordKind); } }
             HashSet<int> ids = new HashSet<int>();
-            foreach (string kind in kinds) { foreach (KeptRecord record in ReadRecords(kind, true)) { ids.Add(record.Id); } }
+            foreach (string kind in kinds) { foreach (KeptRecord record in ReadRecords(kind)) { ids.Add(record.Id); } }
             return ids.Count;
         }
 
         // withoutKinds: the kinds of record the action does without, null for none.
-        private JoinedAction JoinAction(string action, HashSet<string> withoutKinds, Dictionary<string, List<Occurrence>> later, bool includesOutside) {
+        private JoinedAction JoinAction(string action, HashSet<string> withoutKinds, Dictionary<string, List<Occurrence>> later) {
             List<ActionTrace> seedOrder;
             if (!traces.TryGetValue(action, out seedOrder)) { seedOrder = new List<ActionTrace>(); }
             List<PairingRule> ofAction;
             if (!rules.TryGetValue(action, out ofAction)) { ofAction = new List<PairingRule>(); }
             return ActionJoiner.Join(action, seedOrder, ofAction, delegate(string kind) {
-                return withoutKinds != null && withoutKinds.Contains(kind) ? new List<KeptRecord>() : ReadRecords(kind, includesOutside);
+                return withoutKinds != null && withoutKinds.Contains(kind) ? new List<KeptRecord>() : ReadRecords(kind);
             }, writtenAt.FindAll(delegate(WrittenAtRow row) { return row.Action == action; }), later, settings);
         }
 
-        private List<KeptRecord> ReadRecords(string kind, bool includesOutside) {
+        private List<KeptRecord> ReadRecords(string kind) {
             List<KeptRecord> records = new List<KeptRecord>();
             List<object> given;
             if (!recordsByKind.TryGetValue(kind, out given)) { return records; }
-            foreach (object one in given) {
-                KeptRecord record = RowTimes.ReadRecord(one);
-                if (includesOutside || record.Placement != "Outside") { records.Add(record); }
-            }
+            foreach (object one in given) { records.Add(RowTimes.ReadRecord(one)); }
             return records;
         }
 
@@ -183,13 +171,13 @@ namespace HELPER_NAMESPACE {
             }
             Dictionary<string, JoinedAction> joined = new Dictionary<string, JoinedAction>();
             foreach (EitherActionRow row in rows) {
-                foreach (string action in row.Actions) { if (!joined.ContainsKey(action)) { joined.Add(action, JoinAction(action, kinds, later, false)); } }
+                foreach (string action in row.Actions) { if (!joined.ContainsKey(action)) { joined.Add(action, JoinAction(action, kinds, later)); } }
             }
             foreach (EitherActionRow row in rows) {
                 if (joined.ContainsKey(row.Otherwise)) { continue; }
-                joined.Add(row.Otherwise, JoinAction(row.Otherwise, null, later, false));
+                joined.Add(row.Otherwise, JoinAction(row.Otherwise, null, later));
                 EitherActionJoiner.Join(rows.FindAll(delegate(EitherActionRow one) { return one.Otherwise == row.Otherwise; }), joined,
-                    delegate(string kind) { return ReadRecords(kind, true); }, traces, rules, settings);
+                    ReadRecords, traces, rules, settings);
             }
             return joined;
         }

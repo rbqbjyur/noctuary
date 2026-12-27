@@ -39,6 +39,7 @@ function Get-RecordCount {
     # Each record the reader handed on, counted once (ADR 0003): @{ HandedOn;
     # InRows; NotInRows; Dropped }, NotInRows each of its reasons to its count,
     # Dropped 0: of InRows, those whose every row a noise rule then drops. A record
+    # another act's row took in is in that row. A record
     # in no row takes the first reason that fits. The first two, for one that
     # only adds to an action, part by whether a join rule of the action's group
     # names one of its kinds. A record in no row that shows an action alone and
@@ -48,13 +49,17 @@ function Get-RecordCount {
     # -NoKindRecords, -RepeatedEventRecords, -NoProgramRuns,
     # -NoProgramBamValues, -RepeatedBamValues, -NoLaunches, -RepeatedLaunches,
     # -RunBoxCounts, -UseRowCounts: $Run's, records counted and not kept;
-    # -UsesOfRun: $Run's. Pure.
-    param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$RepeatedEventRecords = 0, [int]$NoProgramRuns = 0,
+    # -UsesOfRun: $Run's; -RowsOutside: the rows the date window took out. Pure.
+    param($Records, $Rows, $RowsOutside = @(), $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$RepeatedEventRecords = 0, [int]$NoProgramRuns = 0,
         [int]$NoProgramBamValues = 0, [int]$RepeatedBamValues = 0,
         [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0, [hashtable]$UseRowCounts = $null, $UsesOfRun = $null, [hashtable]$RunBoxCounts = $null)
     $inRows = New-Object 'System.Collections.Generic.HashSet[int]'
-    foreach ($row in $Rows) {
-        foreach ($record in $row['Records']) { $null = $inRows.Add($record['Id']) }
+    $inRowsOutside = New-Object 'System.Collections.Generic.HashSet[int]'
+    foreach ($of in @(@{ Rows = $Rows; Ids = $inRows }, @{ Rows = $RowsOutside; Ids = $inRowsOutside })) {
+        foreach ($row in $of['Rows']) {
+            foreach ($record in $row['Records']) { $null = $of['Ids'].Add($record['Id']) }
+            foreach ($reference in $row['CrossReferences']) { if ($reference['TakenIn']) { $null = $of['Ids'].Add($reference['Record']['Id']) } }
+        }
     }
     $apart = New-Object 'System.Collections.Generic.HashSet[int]'
     foreach ($pair in $PairsLeftApart) { $null = $apart.Add($pair['Record']['Id']) }
@@ -74,6 +79,7 @@ function Get-RecordCount {
         'not held to show an action on this release'              = 0
         'left apart from another record, with no row of its own'  = 0
         'outside the date window'                                 = 0
+        'of an action outside the date window'                    = 0
         'of no kind this release reads'                           = $NoKindRecords
         'the same event record held again'                        = $RepeatedEventRecords
         'of a Prefetch file that is no program''s'                = $NoProgramRuns
@@ -108,7 +114,11 @@ function Get-RecordCount {
     # The uses whose run is in a row, which cites them.
     $withRun = New-Object 'System.Collections.Generic.HashSet[int]'
     if ($null -ne $UsesOfRun) {
-        foreach ($pair in $UsesOfRun.GetEnumerator()) { if ($inRows.Contains($pair.Key)) { foreach ($use in $pair.Value) { $null = $withRun.Add($use['Id']) } } }
+        foreach ($pair in $UsesOfRun.GetEnumerator()) {
+            foreach ($use in $pair.Value) {
+                if ($inRows.Contains($pair.Key)) { $null = $withRun.Add($use['Id']) } elseif ($inRowsOutside.Contains($pair.Key)) { $null = $inRowsOutside.Add($use['Id']) }
+            }
+        }
     }
     foreach ($record in $Records) {
         if ($inRows.Contains($record['Id'])) { continue }
@@ -118,6 +128,10 @@ function Get-RecordCount {
         }
         if ($record['Placement'] -ceq 'Outside') {
             $notInRows['outside the date window']++
+            continue
+        }
+        if ($inRowsOutside.Contains($record['Id'])) {
+            $notInRows['of an action outside the date window']++
             continue
         }
         $held = $false
@@ -160,10 +174,24 @@ function Test-RecordAccount {
 }
 
 function Invoke-RecordAccount {
-    # The step 'accounting for the records': their counts in the run log, and
-    # Processing failed where they do not add up (ADR 0003).
+    # The step 'accounting for the records', once no later step takes a row out
+    # or folds one: counts every record once into $Run.RecordCounts, and lets
+    # go of the rows the date window took out.
     param([hashtable]$Run)
-    if ($null -eq $Run['RecordCounts']) { return }
+    $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $Run.Rows -RowsOutside $Run.RowsOutside -JoinRules $JoinRules `
+        -Traces (Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind') -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') `
+        -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords `
+        -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
+        -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches -UseRowCounts $Run['UseRowCounts'] -UsesOfRun $Run['UsesOfRun'] `
+        -RunBoxCounts $Run['RunBoxCounts']
+    $Run.RowsOutside = @()
+    Write-RecordAccount -Run $Run
+}
+
+function Write-RecordAccount {
+    # The counts of the records in the run log, and Processing failed where they
+    # do not add up (ADR 0003).
+    param([hashtable]$Run)
     $lines = @('read: {0}' -f (Format-Count $Run.RecordCounts['HandedOn']); 'in rows: {0}' -f (Format-Count $Run.RecordCounts['InRows']))
     foreach ($reason in $Run.RecordCounts['NotInRows'].Keys) {
         $count = $Run.RecordCounts['NotInRows'][$reason]
@@ -178,31 +206,30 @@ function Invoke-RecordAccount {
     Write-RunLogField 'Records' ($lines -join "`n")
 }
 
+function New-RowTimeReader {
+    # What tells when a row's action was (src\RowTimes.cs), from the tables and
+    # the run's clock.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
+    param([hashtable]$Run)
+    $utcFields = $Run['UtcFields']
+    if ($null -eq $utcFields) { $utcFields = New-Object 'System.Collections.Generic.HashSet[string]' }
+    $hostClock = $Run['HostClock']
+    if ($null -eq $hostClock) { $hostClock = New-EmptyHostClock }
+    return $CompiledHelperTypes['RowTimes']::new((Group-TableRow -Rows $Run.HeldTraces -Field 'Action'), (Group-TableRow -Rows $BroaderActions -Field 'Narrower'),
+        (Group-TableRow -Rows $TimeFields -Field 'RecordKind'), $utcFields, $hostClock, $SameActSeconds)
+}
+
 function Invoke-ActionRow {
-    # Makes $Run.Rows from the occurrences, each with its time, and counts every
-    # record once into $Run.RecordCounts. The rows are src\RowMaker.cs's.
+    # Makes $Run.Rows from the occurrences, each with its time. The rows are
+    # src\RowMaker.cs's.
     param([hashtable]$Run)
     $stop = [System.Threading.CancellationToken]::None
     if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
-    $utcFields = $Run['UtcFields']
-    if ($null -eq $utcFields) { $utcFields = New-Object 'System.Collections.Generic.HashSet[string]' }
-    $hostClock = $Run['HostClock']
-    if ($null -eq $hostClock) { $hostClock = New-EmptyHostClock }
     $broaderByNarrower = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
-    $tracesByKind = Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind'
-    $tracesByAction = Group-TableRow -Rows $Run.HeldTraces -Field 'Action'
-
-    $rowTimes = $CompiledHelperTypes['RowTimes']::new($tracesByAction, $broaderByNarrower, (Group-TableRow -Rows $TimeFields -Field 'RecordKind'),
-        $utcFields, $hostClock, $SameActSeconds)
     $rowMaker = $CompiledHelperTypes['RowMaker']::new((Group-TableRow -Rows $ActionKinds -Field 'Name'), $broaderByNarrower,
         (Get-ActionGroup -BroaderActions $broaderByNarrower), $Run.PairsLeftApart)
-    $made = @{ Rows = $rowMaker.Make($Run.Occurrences, $tracesByAction, $JoinRules, $rowTimes, $counts, $stop) }
-    $Run.Rows = $made.Rows
-    $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $made.Rows -Traces $tracesByKind -JoinRules $JoinRules `
-        -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords `
-        -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
-        -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches -UseRowCounts $Run['UseRowCounts'] -UsesOfRun $Run['UsesOfRun'] `
-        -RunBoxCounts $Run['RunBoxCounts']
+    $Run.Rows = $rowMaker.Make($Run.Occurrences, (Group-TableRow -Rows $Run.HeldTraces -Field 'Action'), $JoinRules, (New-RowTimeReader -Run $Run), $counts, $stop)
 }

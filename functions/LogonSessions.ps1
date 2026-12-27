@@ -38,10 +38,10 @@ function Get-LogonTypeOfLogoff {
 }
 
 function Invoke-LogonSession {
-    # Keeps the logon sessions in $Run.LogonSessions. A logon outside the date
-    # window has no row in the timeline: one is made of it and its hosts named,
-    # for its session alone, so it is never written or counted. The sessions
-    # whose end cannot be told are counted in $Run.NotSettled and in run.log.
+    # Keeps the logon sessions in $Run.LogonSessions. The hosts of a logon's
+    # row that the date window took out are named here, for its session alone:
+    # it is never written or counted. The sessions whose end cannot be told are
+    # counted in $Run.NotSettled and in run.log.
     param([hashtable]$Run)
     if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['SpanOccurrences']) { return }
     $stop = [System.Threading.CancellationToken]::None
@@ -49,17 +49,13 @@ function Invoke-LogonSession {
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $finderType = $CompiledHelperTypes['LogonSessionFinder']
-    $outside = $finderType::LogonsOutside($Run['SpanOccurrences'], $stop)
-    $made = @()
+    $outside = $finderType::LogonRowsOf($Run['RowsOutside'], $stop)
     if ($outside.Count -gt 0) {
-        $made = (ConvertTo-ActionRow -Occurrences $outside -ActionKinds (Group-TableRow -Rows $ActionKinds -Field 'Name') `
-                -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') `
-                -PairsLeftApart ([System.Collections.Generic.List[object]]::new()))['Rows']
         $hostNaming = $CompiledHelperTypes['HostNaming']::new((Group-TableRow -Rows $FieldRoles -Field 'RecordKind'),
             (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'), $Run['HostFacts'])
-        $finderType::NameHosts($made, $hostNaming, $stop)
+        $finderType::NameHosts($outside, $hostNaming, $stop)
     }
-    $logonRows = $finderType::RowsOfLogons($Run['Rows'], $made, $counts, $stop)
+    $logonRows = $finderType::RowsOfLogons($Run['Rows'], $outside, $counts, $stop)
     $Run.LogonSessions = Get-LogonSession -Records $Run['RecordsByKind'] -Occurrences $Run['SpanOccurrences'] -LogonRows $logonRows `
         -IdentifierValues (Group-TableRow -Rows $IdentifierValues -Field 'Identifier') -HostClock $Run['HostClock'] -Stop $stop
     $notToldCount = 0

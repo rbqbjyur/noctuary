@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// When a row's action was, and where the row falls against the date window.
+// When a row's action was.
 namespace HELPER_NAMESPACE {
     using System;
     using System.Collections;
@@ -64,7 +64,7 @@ namespace HELPER_NAMESPACE {
             return time;
         }
 
-        // Gives a row its time, its placement and the caveats that rest on them.
+        // Gives a row its time and the caveats that rest on it.
         // placedTicks: the place of an action written at a later one, -1 where
         // unplaced; null for any other.
         internal void GiveTo(Row row, long? placedTicks) {
@@ -76,14 +76,12 @@ namespace HELPER_NAMESPACE {
             row.TimeNote = found.Note;
             row.OtherTimes = found.Others;
             row.OrderTicks = found.OrderTicks;
-            string marginLabel = GivePlacement(row, found.Dated);
 
             if (found.AsWritten) {
                 RowCaveats.Add(row, "time: when the record was written; " +
                     (placedTicks == null ? "the action's own time is not recorded" : "the action came before this time"));
             }
             if (time.Time != null && !time.KnownUtc) { RowCaveats.Add(row, "time: of unknown zone (" + time.Label + ")"); }
-            if (row.Placement == "KeptOnMargin") { RowCaveats.Add(row, "time: kept on the date window's margin (" + marginLabel + ")"); }
         }
 
         // When a row's action was, by the first of these its records give: a field
@@ -163,40 +161,6 @@ namespace HELPER_NAMESPACE {
             if (!timeFields.TryGetValue(record.Kinds[0], out ofKind)) { return fields; }
             foreach (string field in ofKind) { if (record.Fields.ContainsKey(field) && !fields.Contains(field)) { fields.Add(field); } }
             return fields;
-        }
-
-        // Where a row falls against the date window, by the placements of its
-        // records (ADR 0004, 0011): KeptOnMargin where any record is, else Inside
-        // where any is, else "", as with no date window. Gives back the label of
-        // the time a margin record was placed by: the row's own where the record
-        // that dates it is on the margin, else that of the first record that is.
-        // "" for a row not on the margin.
-        private string GivePlacement(Row row, Dating dated) {
-            row.Placement = "";
-            if (dated.Record.Placement == "KeptOnMargin") {
-                row.Placement = "KeptOnMargin";
-                return dated.Read.Label;
-            }
-            for (int i = 0; i < row.Records.Length; i++) {
-                KeptRecord record = ReadRecord(row.Records[i]);
-                if (record.Placement == "Inside") { row.Placement = "Inside"; }
-                if (record.Placement != "KeptOnMargin") { continue; }
-                row.Placement = "KeptOnMargin";
-                return MarginLabelOf(record, row.Traces[i]);
-            }
-            return "";
-        }
-
-        // The label of the time a record was placed by (Get-RecordPlacement): the
-        // TimeField of a trace that shows the action; the record's own time where
-        // it only adds to it, or where that field is "" or gives no time.
-        private string MarginLabelOf(KeptRecord record, object trace) {
-            string field = ReadTrace(trace, "TimeField");
-            if (field != "" && ReadTrace(trace, "Part") == "foundational") {
-                RecordTime read = RecordTime.Read(record, field, utcFields);
-                if (read.Time != null) { return read.Label; }
-            }
-            return RecordTime.Read(record, record.TimeField, utcFields).Label;
         }
 
         internal static KeptRecord ReadRecord(object given) { return (KeptRecord)PowerShellValue.Unwrap(given); }

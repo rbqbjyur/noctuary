@@ -75,31 +75,25 @@ namespace HELPER_NAMESPACE {
         // That of a session, or of a record whose boot span is established.
         internal static string KeyOf(int bootSpan, string id) { return bootSpan.ToString(CultureInfo.InvariantCulture) + "|" + id; }
 
-        // The occurrences that show a logon outside the date window, which has no
-        // row in the timeline. occurrences: $Run.SpanOccurrences.
-        public static List<object> LogonsOutside(Dictionary<string, List<object>> occurrences, CancellationToken stop) {
-            List<object> outside = new List<object>();
-            foreach (List<object> ofAction in occurrences.Values) {
-                for (int n = 0; n < ofAction.Count; n++) {
-                    if (n % ItemsBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
-                    Occurrence occurrence = (Occurrence)PowerShellValue.Unwrap(ofAction[n]);
-                    for (int i = 0; i < occurrence.Records.Length; i++) {
-                        KeptRecord record = RowTimes.ReadRecord(occurrence.Records[i]);
-                        if (record.Placement != "Outside" || !ShowsLogon(record, occurrence.Traces[i])) { continue; }
-                        outside.Add(occurrence);
-                        break;
-                    }
-                }
+        // Those of the rows the date window took out that are a logon's, or that
+        // a logon's record folded into. rowsOutside: $Run.RowsOutside.
+        public static List<object> LogonRowsOf(IList rowsOutside, CancellationToken stop) {
+            List<object> ofLogons = new List<object>();
+            for (int n = 0; n < rowsOutside.Count; n++) {
+                if (n % ItemsBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
+                Dictionary<int, object> rowOfLogon = new Dictionary<int, object>();
+                AddRowOfLogon(rowOfLogon, (Row)PowerShellValue.Unwrap(rowsOutside[n]));
+                if (rowOfLogon.Count > 0) { ofLogons.Add(rowsOutside[n]); }
             }
-            return outside;
+            return ofLogons;
         }
 
         private static bool ShowsLogon(KeptRecord record, object trace) {
             return Array.IndexOf(record.Kinds, LogonKind) >= 0 && RowTimes.ReadTrace(trace, "Part") == "foundational";
         }
 
-        // Names the hosts of rows made of those, for their sessions alone.
-        public static void NameHosts(object[] rows, HostNaming hostNaming, CancellationToken stop) {
+        // Names the hosts of those rows, for their sessions alone.
+        public static void NameHosts(IEnumerable<object> rows, HostNaming hostNaming, CancellationToken stop) {
             foreach (object given in StopChecks.Each(rows, stop)) {
                 Row row = (Row)PowerShellValue.Unwrap(given);
                 NamedHosts named = hostNaming.Of(row);
@@ -111,13 +105,13 @@ namespace HELPER_NAMESPACE {
         // A 4624's Id to the row of its logon: the one it shows an action in alone,
         // or that such a row folded into, not one it only adds to (an unlock). The
         // Ids of other records that folded into a row are in it too, never asked for.
-        // rows: $Run.Rows; outside: those of LogonsOutside. counts: the rows done
-        // and their number.
+        // rows: $Run.Rows, which win over outside: those of LogonRowsOf. counts:
+        // the rows done and their number.
         public static Dictionary<int, object> RowsOfLogons(IList rows, IList outside, long[] counts, CancellationToken stop) {
             counts[1] = rows.Count + outside.Count;
             Dictionary<int, object> rowOfLogon = new Dictionary<int, object>();
             int done = 0;
-            foreach (IList list in new IList[] { rows, outside }) {
+            foreach (IList list in new IList[] { outside, rows }) {
                 foreach (object given in list) {
                     AddRowOfLogon(rowOfLogon, (Row)PowerShellValue.Unwrap(given));
                     done++;

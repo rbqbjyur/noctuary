@@ -287,11 +287,11 @@ function Invoke-IndicatorTest {
         Add-MeetingOfRow -Meetings $meetings
     }
     $rowsWithMatch = $CompiledHelperTypes['IndicatorTester']::CountWithMatch($Run.Rows)
-    # The row of a logon outside the date window is in no output and no count;
+    # A logon's row that the date window took out is in no output and no count;
     # a match keeps it from the noise rules, and so what goes with it.
     foreach ($session in $Run['LogonSessions']) {
         $row = $session['LogonRow']
-        if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside') { continue }
+        if ($null -eq $row -or $row['Placement'] -cne 'Outside') { continue }
         $meetings.Clear()
         $tester.GiveMatches($row, $meetings)
         if ($null -ne $caseTester) { $null = $caseTester.GiveTo($row, $meetings) }

@@ -71,9 +71,8 @@ function Test-SeveralPlace {
 # wrote, tied by $JoinRules alone (src\RecordJoiner.cs).
 
 function Get-SpanAction {
-    # The kinds of action joined over all records, not those in the date
-    # window alone. What a logon session, a running period or an active window
-    # rests on: those $WindowEdges names, a logon with every narrower kind, and
+    # The kinds of action whose occurrences later steps read beside the rows.
+    # What a logon session, a running period or an active window rests on: those $WindowEdges names, a logon with every narrower kind, and
     # the three whose own logons open no logon session. And what a task's run
     # is put down by: its creation, change and deletion (Find-TaskChange). Pure.
     param([object[]]$Edges, [object[]]$BroaderActions)
@@ -235,11 +234,9 @@ function Get-LogFirstTime {
 }
 
 function Invoke-RecordJoin {
-    # The step 'joining the records': each kind of action's occurrences in the
-    # date window, those of Get-SpanAction over all records, and what each
-    # join rule tied and left apart. The actions others are written at go
-    # first, over all records, since a start outside the window places a
-    # crash inside it.
+    # The step 'joining the records': each kind of action's occurrences, over
+    # all records whatever the date window, those of Get-SpanAction once more
+    # by their action, and what each join rule tied and left apart.
     param([hashtable]$Run)
     # Nothing to join while no step has read the records.
     if ($null -eq $Run.RecordsByKind -or $null -eq $Run.HostClock) { return }
@@ -254,7 +251,7 @@ function Invoke-RecordJoin {
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $joined = $joiner.Join(@($ActionKinds | Sort-Object -Property { $_['Place'] } | ForEach-Object { $_['Name'] }), @($EitherActionRecords),
-        (Get-SpanAction -Edges $WindowEdges -BroaderActions $BroaderActions), ($null -ne $Run.DateWindow), $counts, $stop)
+        (Get-SpanAction -Edges $WindowEdges -BroaderActions $BroaderActions), $counts, $stop)
     $Run.Occurrences = $joined.Occurrences
     $Run.SpanOccurrences = $joined.SpanOccurrences
     $Run.JoinRuleCounts = $joined.JoinRuleCounts

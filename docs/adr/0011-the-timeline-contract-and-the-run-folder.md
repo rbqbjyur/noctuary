@@ -506,7 +506,9 @@ searching, not reading, so it takes no time on row heights or colour
   units, never by a language's rules (added 2026-12-21), so that two
   runs over the same input write the same order. A row's time is the
   action's time where a field of its record holds it, else the record's
-  own time, and the date window compares that same time.
+  own time, and the date window compares that same time, and for an
+  action that goes on over a time the whole of it (amended 2026-12-27,
+  ADR 0004).
 - **Labels** (added 2026-12-22). A value is as its source wrote it; what
   it is called is noctuary's own wherever the source's field name is
   inaccurate, vague or open to two readings: the words an analyst would

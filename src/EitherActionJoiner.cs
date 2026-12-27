@@ -90,7 +90,7 @@ namespace HELPER_NAMESPACE {
             }
             Dictionary<string, List<KeptRecord>> recordsOfSid = new Dictionary<string, List<KeptRecord>>(StringComparer.OrdinalIgnoreCase);
             foreach (KeptRecord record in records) {
-                if (!choosing.ContainsKey(record.Id)) { continue; } // outside the date window
+                if (!choosing.ContainsKey(record.Id)) { continue; } // in no occurrence of Otherwise
                 string sid = ReadAccountRunAs(new object[] { record }, ofKind, false);
                 List<KeptRecord> ofSid;
                 if (!recordsOfSid.TryGetValue(sid, out ofSid)) { ofSid = new List<KeptRecord>(); recordsOfSid.Add(sid, ofSid); }
