@@ -759,9 +759,11 @@ function Get-AccountsLine {
     # rows attributed
     # by active window, what the lock statement says, and each SID that the
     # logon sessions give several names (-AccountNames: Get-AccountName's;
-    # -KnownUtc: whether its times are known to be UTC).
-    param($AccountsCounts, [int]$RowsByWindow, [string]$LockStatement, $AccountNames, [bool]$KnownUtc)
+    # -KnownUtc: whether its times are known to be UTC). Before them all the
+    # lines on who uses the host, -LogonDayLines (Get-LogonDayLine's).
+    param($AccountsCounts, [int]$RowsByWindow, [string]$LockStatement, $AccountNames, [bool]$KnownUtc, [object[]]$LogonDayLines = @())
     $lines = [System.Collections.Generic.List[object]]::new()
+    foreach ($line in $LogonDayLines) { $lines.Add($line) }
     $add = {
         param([string]$Item, [string]$Value, $Count, [string]$RestsOn, $Keys)
         $lines.Add((New-OverviewLine -Section 'Accounts' -Item $Item -Value $Value -Count $Count -RestsOn $RestsOn -Keys $Keys))
@@ -1456,6 +1458,10 @@ function Invoke-OverviewOutput {
         Sets = $Run.UntestedSets; UntestedIndicators = $Run.UntestedIndicators; LeftOut = $IndicatorsLeftOut
         Indicators = $indicatorsByKey; FieldWords = $fieldWordsByField
     }
+    $accountsTables = @{
+        AccountsCounts = $Run.AccountsCounts; RowsByWindow = $rowsByWindow; LockStatement = $Run.LockStatement
+        AccountNames = (Get-AccountName -Sessions $Run.LogonSessions); KnownUtc = $knownUtc
+    }
     $sections = [ordered]@{
         'Warnings'              = Get-WarningLine -Warnings $Run.Warnings
         'Results'               = Get-ResultLine -Counts $counts -Levels $CriticalityLevels -ConditionCounts $Run.ConditionCounts -Folded $true
@@ -1466,8 +1472,7 @@ function Invoke-OverviewOutput {
             -CaseIndicatorLines $Run.CaseIndicatorLines
         'Other hosts'           = Get-OtherHostLine @hostTables -Shown $OtherHostLinesShown
         'Host'                  = Get-HostLine -HostFacts $Run.HostFacts -HostClock $Run.HostClock -RoleTests (Group-TableRow -Rows $HostRoleTests -Field 'Statement')
-        'Accounts'              = Get-AccountsLine -AccountsCounts $Run.AccountsCounts -RowsByWindow $rowsByWindow -LockStatement $Run.LockStatement `
-            -AccountNames (Get-AccountName -Sessions $Run.LogonSessions) -KnownUtc $knownUtc
+        'Accounts'              = Get-AccountsLine @accountsTables -LogonDayLines @(Get-LogonDayLine -LogonDays $Run.LogonDays -KnownUtc $knownUtc -Shown $LogonAccountsShown)
         'Programs'              = Get-ProgramsLine -Lines $Run.ProgramLines -Rows $Run.Rows -HasDateWindow ($null -ne $Run.DateWindow)
         'Searched'              = Get-SearchedLine @searched -EachLog $false
         'Indicators not tested' = Get-UntestedLine @untestedTables
@@ -1506,6 +1511,7 @@ function Invoke-OverviewOutput {
             $sections['Results'] = Get-ResultLine -Counts $counts -Levels $CriticalityLevels -ConditionCounts $Run.ConditionCounts
             $sections['Noise rules'] = Get-NoiseLine -NoiseRules $hostRules -NoiseCounts $Run.NoiseCounts -NotCovered $notCovered
             $sections['Other hosts'] = Get-OtherHostLine @hostTables -Shown ([int]::MaxValue)
+            $sections['Accounts'] = Get-AccountsLine @accountsTables -LogonDayLines @(Get-LogonDayLine -LogonDays $Run.LogonDays -KnownUtc $knownUtc -Shown ([int]::MaxValue))
             $sections['Knowledge'] = Get-KnowledgeLine -PointInTime $KnowledgePointInTime -Statements $GapStatements -Met $met -All $true -Later $LaterKnowledge
             $sections['Searched'] = Get-SearchedLine @searched -EachLog $true
             $sections['Indicators not tested'] = Get-UntestedLine @untestedTables -EachSet $true

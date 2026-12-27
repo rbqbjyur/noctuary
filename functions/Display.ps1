@@ -116,6 +116,7 @@ function Get-FrameLine {
         $leftWidth = 50 + [int][Math]::Floor(($Width - $Progress['PanesWidth']) / 3)
         $rows = @(Get-RowPaneLine -Progress $Progress -Width ($Width - $leftWidth - 3) -NowUtc $NowUtc)
         $hostLines = @(Get-HostPaneLine -HostShown $shown['Host'] -Width ($leftWidth + 1))
+        $logonLines = @()             # they stand in the host's pane
         $paneRules = 2                # one above the panes and one below
         $hostFirst = 0                # the host has the lines beside the rows
         $hostRest = $hostLines.Count - $rows.Count
@@ -124,6 +125,7 @@ function Get-FrameLine {
     } else {
         $rows = @(foreach ($row in $Progress['Rows']) { Format-ProgressRow -Row $row -Step $Progress['Step'] -Width $Width -NowUtc $NowUtc })
         $hostLines = @(Get-HostPaneLine -HostShown $shown['Host'] -Width $Width -OneColumn)
+        $logonLines = @(Get-LogonDayPaneLine -LogonDays $shown['Host']['LogonDays'] -Width $Width)
         $paneRules = 0
         $hostFirst = 1                # its name, or what is said instead
         $hostRest = $hostLines.Count - 1
@@ -141,6 +143,7 @@ function Get-FrameLine {
         @{ Part = 'Counts'; Lines = $counts.Count }
         @{ Part = 'Settings'; Lines = $settings.Count - 1 }
         @{ Part = 'Host'; Lines = $hostRest }
+        @{ Part = 'Days'; Lines = $logonLines.Count; Whole = $true }
         @{ Part = 'Contents'; Lines = $contents.Count }
         @{ Part = 'Rule'; Lines = $ruleLines }
         @{ Part = 'Warnings'; Lines = [Math]::Min(3, $warnings.Count) }
@@ -166,6 +169,7 @@ function Get-FrameLine {
         if ($take['Blank'] -ge 1) { $blank }
         if ($take['Host'] -gt 0) {
             Get-FirstLine -Lines $hostLines -Count $take['Host']
+            Get-FirstLine -Lines $logonLines -Count $take['Days']
             if ($take['Blank'] -ge 2) { $blank }
         }
         $rows
@@ -248,21 +252,24 @@ function Get-LastFrameLine {
             return
         }
         # Beside the block, and past it as far as leaves the lists their headings.
-        if ($shown['Host']['Fields'].Count -gt 0) {
+        if ($shown['Host']['Fields'].Count -gt 0 -or $shown['Host']['LogonDays']['Counted']) {
             $hostLines = @(Get-FittingLine -Lines $hostLines -Room ($block.Count + [Math]::Max(0, $left - 2)) -Width ($leftWidth + 1))
             $left -= [Math]::Max(0, $hostLines.Count - $block.Count)
             $block = @(Join-PaneLine -Left $hostLines -Right $block -LeftWidth $leftWidth)
             $ruleLines = 1   # above the two
         }
         $hostLines = @()
+        $logonLines = @()
     } else {
         $hostLines = @(Get-HostPaneLine -HostShown $shown['Host'] -Width $Width -OneColumn)
+        $logonLines = @(Get-LogonDayPaneLine -LogonDays $shown['Host']['LogonDays'] -Width $Width)
     }
     $labelWidth = 0
     if ($inPanes) { $labelWidth = Get-LabelWidth -Fields ($shown['Settings'] + $shown['Contents']) }   # the two stand together
     $lists = @{
         Settings = @(Format-FrameField -Fields $shown['Settings'] -Width $Width -LabelWidth $labelWidth)
         Host     = $hostLines
+        Days     = $logonLines
         Rows     = @(foreach ($row in $Progress['Rows']) { Format-ProgressRow -Row $row -Step '' -Width $Width -NowUtc ([DateTime]::MinValue) })
         Contents = @(Format-FrameField -Fields $shown['Contents'] -Width $Width -LabelWidth $labelWidth)
         Counts   = @(Format-EndLine -Lines $Ended['Counts'] -Width $Width)
@@ -290,15 +297,16 @@ function Get-LastFrameLine {
         @{ Part = 'Failures'; Lines = $lists['Failures'].Count - $failuresFirst; Whole = $false }
         @{ Part = 'Warnings'; Lines = $lists['Warnings'].Count - 3; Whole = $false }
         @{ Part = 'Host'; Lines = $lists['Host'].Count; Whole = $true }
+        @{ Part = 'Days'; Lines = $lists['Days'].Count; Whole = $true }
         @{ Part = 'Rows'; Lines = $lists['Rows'].Count; Whole = $true }
         @{ Part = 'Contents'; Lines = $lists['Contents'].Count; Whole = $false }
-        @{ Part = 'Blank'; Lines = 6; Whole = $true }
+        @{ Part = 'Blank'; Lines = 7; Whole = $true }
     )
 
     $blank = @()
     if ($take['Blank'] -gt 0) { $blank = @(New-FrameLine -Text '' -Width $Width) }
     $title
-    foreach ($part in 'Settings', 'Host', 'Rows', 'Contents') {
+    foreach ($part in 'Settings', 'Host', 'Days', 'Rows', 'Contents') {
         Get-FirstLine -Lines $lists[$part] -Count $take[$part]
         if ($take[$part] -gt 0) { $blank }
     }
@@ -381,17 +389,16 @@ function Get-LineShare {
 
 function Get-HostPaneLine {
     # The examined host's facts under their heading, a long one broken; or what
-    # is said instead of them. -OneColumn: the name, or that, beside the
-    # heading. Pure.
+    # is said instead of them; then, a line apart, the days with a logon.
+    # -OneColumn: the name, or what is said instead, beside the heading, and
+    # no days with a logon. Pure.
     param([hashtable]$HostShown, [int]$Width, [switch]$OneColumn)
     $fields = $HostShown['Fields']
     if ($fields.Count -eq 0) {
         if ($OneColumn) { return (New-FrameLine -Text ('Host  ' + $HostShown['Instead']) -Width $Width) }
         New-FrameLine -Text 'Host' -Width $Width
         New-FrameLine -Text ('  ' + $HostShown['Instead']) -Width $Width
-        return
-    }
-    if (-not $OneColumn) { New-FrameLine -Text 'Host' -Width $Width }
+    } elseif (-not $OneColumn) { New-FrameLine -Text 'Host' -Width $Width }
     $labelWidth = 4 + (Get-LabelWidth -Fields $fields)   # two columns before a label, two after
     for ($i = 0; $i -lt $fields.Count; $i++) {
         $before = '  ' + $fields[$i]['Label']
@@ -399,6 +406,23 @@ function Get-HostPaneLine {
         foreach ($part in (Split-PanelText -Text $fields[$i]['Value'] -Width ($Width - $labelWidth) -Indent 1)) {
             New-FrameLine -Text ($before.PadRight($labelWidth) + $part) -Width $Width
             $before = ''
+        }
+    }
+    if ($OneColumn) { return }
+    New-FrameLine -Text '' -Width $Width
+    Get-LogonDayPaneLine -LogonDays $HostShown['LogonDays'] -Width $Width
+}
+
+function Get-LogonDayPaneLine {
+    # The days with a logon under their heading, a long name broken under its
+    # own beginning. Pure.
+    param([hashtable]$LogonDays, [int]$Width)
+    foreach ($part in (Split-PanelText -Text $LogonDays['Heading'] -Width $Width -Indent 2)) { New-FrameLine -Text $part -Width $Width }
+    foreach ($line in $LogonDays['Lines']) {
+        $before = $line['Before']
+        foreach ($part in (Split-PanelText -Text $line['Text'] -Width ($Width - $before.Length) -Indent 1)) {
+            New-FrameLine -Text ($before + $part) -Width $Width
+            $before = ' ' * $before.Length
         }
     }
 }

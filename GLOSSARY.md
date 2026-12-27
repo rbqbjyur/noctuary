@@ -847,6 +847,13 @@ and the addresses last recorded for it, each with what it rests on.
 The display shows them in short, without that.
 _Avoid_: host profile, target info
 
+**Day with a logon** *(provisional)*:
+A UTC day on which an account logged on, unlocked or reconnected at the
+examined host's console or over Remote Desktop, as its Security log
+shows. Counted by account over the last 30 days of the input, whatever
+the date window. It does not show that a person sat there.
+_Avoid_: active day, day of use, interactive logon day
+
 ### Runs
 
 **Prompted run**:
@@ -863,8 +870,8 @@ _Avoid_: unattended run, command-line run, batch mode
 The full-screen view a run shows from its first question to its last
 frame, where someone can see its console and the console takes VT
 sequences: its questions, its settings, its progress, what the
-collection holds, the examined host, its warnings and failures, its
-counts and its result block. It never shows rows.
+collection holds, the examined host and who uses it, its warnings and
+failures, its counts and its result block. It never shows rows.
 _Avoid_: dashboard, live view, TUI, interactive mode
 
 **Last frame**:
