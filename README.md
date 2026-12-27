@@ -160,9 +160,14 @@ The end of a run in line mode:
 ### How a run is shown
 
 A run takes the whole window, from its first question where it asks any: its
-settings, a row for each part of the work, what the collection holds, and the
-failures and warnings as they come. It never shows timeline rows. Ctrl+C stops the
-run.
+settings, the examined host, a row for each part of the work, what the collection
+holds, and the failures and warnings as they come. It never shows timeline rows.
+Ctrl+C stops the run.
+
+The host's name, release, role, time zone, domain and addresses come once the
+registry hives are read. From 120 columns on they stand left of the work, in a
+narrower window above it, where a low one has room for the name alone. What each
+rests on is in `run.log`.
 
 Its last frame has the result, with the counts where there is room for them, and
 stays until you press `q` or Ctrl+C, also from an open shell. The terminal is then as it was before the run, and

@@ -842,6 +842,7 @@ _Avoid_: server type, machine role
 What a run establishes about the examined host, such as its name, its
 Windows release, its time zone, its host role, the domain it belongs to
 and the addresses last recorded for it, each with what it rests on.
+The display shows them in short, without that.
 _Avoid_: host profile, target info
 
 ### Runs
@@ -860,8 +861,8 @@ _Avoid_: unattended run, command-line run, batch mode
 The full-screen view a run shows from its first question to its last
 frame, where someone can see its console and the console takes VT
 sequences: its questions, its settings, its progress, what the
-collection holds, its warnings and failures, its counts and its result
-block. It never shows rows.
+collection holds, the examined host, its warnings and failures, its
+counts and its result block. It never shows rows.
 _Avoid_: dashboard, live view, TUI, interactive mode
 
 **Last frame**:

@@ -85,6 +85,7 @@ function Set-DisplayText {
         '{0}{1}: {2}' -f $entry.Item, $count, $entry.Value
     })
     $Run.Progress.Shown = @{
+        Host     = Get-DisplayHost -Run $Run
         Settings = @(Get-DisplaySetting -Run $Run)
         Contents = @(Get-DisplayContent -Run $Run)
         Counts   = @(Get-DisplayCount -Counts $Run.RowCounts)
@@ -223,7 +224,6 @@ function Get-DisplaySetting {
     param([hashtable]$Run)
     if ($null -eq $Run.InputFullPath) { @{ Label = 'Input'; Value = 'not given yet' } }
     else { @{ Label = 'Input'; Value = $Run.InputFullPath } }
-    if ($null -ne $Run['HostFacts']) { @{ Label = 'Examined host'; Value = (Get-ExaminedHostText -Run $Run) } }
     if ($null -ne $Run.Folder) { @{ Label = 'Run folder'; Value = $Run.Folder } }
     if ($null -ne $Run.DateWindow -or $Run.DateWindowAnswered) { @{ Label = 'Date window'; Value = ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] } }
     if ($Run.Arguments.ContainsKey('SkipIntakeCheck')) { @{ Label = 'Intake'; Value = 'not checked, at the analyst''s request: not verified' } }
@@ -234,10 +234,37 @@ function Get-DisplaySetting {
     foreach ($answer in $Run.Progress.Answers) { $answer }
 }
 
+function Get-DisplayHost {
+    # The examined host, as @{ Fields; Instead }: its facts in short, @{ Label;
+    # Value } each, the name first, a further address under the one before with
+    # no label; or none, and what is said instead: after which row they come,
+    # or that they were not read or not determined, once for all of them. Pure.
+    param([hashtable]$Run)
+    if ($null -eq $Run['HostFacts']) {
+        $row = @($Run.Progress.Rows | Where-Object { $_['Steps'].ContainsKey('stating the host facts') })[0]
+        $instead = 'after the {0}{1}' -f $row['Name'].Substring(0, 1).ToLowerInvariant(), $row['Name'].Substring(1)
+        if ($row['Status'] -cin 'STOPPED', 'NOT RUN') { $instead = 'not read' }
+        return @{ Fields = @(); Instead = $instead }
+    }
+    $facts = $Run['HostFacts']['Facts']
+    $determined = $false
+    $fields = @(foreach ($label in $DisplayHostLabels.Keys) {
+        $lines = @($facts[$label].Short -split "`n")
+        if ($lines[0] -cne $HostFactNotDetermined) { $determined = $true }
+        $more = $lines.Count - $DisplayAddresses   # only the addresses have several lines
+        if ($more -gt 0) { $lines = @($lines[0..($DisplayAddresses - 1)]) + ('and {0} more' -f (Format-Count $more)) }
+        @{ Label = $DisplayHostLabels[$label]; Value = $lines[0] }
+        for ($i = 1; $i -lt $lines.Count; $i++) { @{ Label = ''; Value = $lines[$i] } }
+    })
+    if (-not $determined) { return @{ Fields = @(); Instead = $HostFactNotDetermined } }
+    return @{ Fields = $fields; Instead = '' }
+}
+
 function Get-DisplayContent {
     # What the collection holds, @{ Label; Value } each, once the files to read
     # are chosen: those, by role; what a tool reads that is not in the input;
-    # and what this release does not read. Side files are not counted. Pure.
+    # and what this release does not read. Side files are not counted. InRows:
+    # the rows beside have it too, each its own part. Pure.
     param([hashtable]$Run)
     if ($Run.FilesToRead.Count -eq 0) { return }
     $counts = @{}
@@ -245,7 +272,7 @@ function Get-DisplayContent {
     $toRead = @(foreach ($role in $FileRoles) {
         if ($null -eq $role['Main'] -and $counts.ContainsKey($role['Role'])) { '{0}s {1}' -f $role['Role'], (Format-Count $counts[$role['Role']]) }
     })
-    @{ Label = 'Files to read'; Value = $toRead -join ', ' }
+    @{ Label = 'Files to read'; Value = $toRead -join ', '; InRows = $true }
     $notInInput = @(Get-FilesNotInInput -Run $Run)
     if ($notInInput.Count -gt 0) { @{ Label = 'Not in the input'; Value = $notInInput -join ', ' } }
     $notRead = @(foreach ($kind in $Run.KindsNotRead) { '{0} {1}' -f $kind['Kind'], (Format-Count $kind['Count']) })

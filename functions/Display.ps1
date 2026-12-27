@@ -57,8 +57,14 @@ function Format-Frame {
     $colours = @{ PASS = '32'; WARN = '33'; FAIL = '31'; STOPPED = '31'; INFO = '36' }   # as $StatusColours has them
     $texts = foreach ($line in $Lines) {
         $text = $line['Text']
-        if ($Coloured -and $line['Word'] -ne '' -and $text.Length -ge $line['At'] + $line['Word'].Length) {
-            $text = $text.Insert($line['At'] + $line['Word'].Length, $escape + '[0m').Insert($line['At'], $escape + '[' + $colours[$line['Word']] + 'm')
+        $marks = $line['Marks']
+        if ($Coloured) {
+            # From the last one back, so that the places before it stay right.
+            for ($i = $marks.Count - 1; $i -ge 0; $i--) {
+                $at = $marks[$i]['At']
+                $word = $marks[$i]['Word']
+                $text = $text.Insert($at + $word.Length, $escape + '[0m').Insert($at, $escape + '[' + $colours[$word] + 'm')
+            }
         }
         if ($line.ContainsKey('Caret')) {
             $text = $text.Insert($line['Caret'], $escape + '7')
@@ -71,10 +77,11 @@ function Format-Frame {
 
 function Get-FrameLine {
     # The frame for a window of -Width by -Height, a New-FrameLine a line; the
-    # window's last row is left free, so that nothing scrolls. In a window too
-    # small for every part, the rows of the run, its first setting and the
-    # failures keep their place, and the rest is left out from the end of the
-    # list below ("The display", A10). Pure.
+    # window's last row is left free, so that nothing scrolls. From -Progress's
+    # PanesWidth on, the examined host stands left of the run's rows, else above
+    # them. In a window too small for every part, the rows of the run, its first
+    # setting and the failures keep their place, and the rest is left out from
+    # the end of the list below ("The display", A10). Pure.
     param([hashtable]$Progress, [int]$Width, [int]$Height, [DateTime]$NowUtc)
     if ($null -ne $Progress['Ended']) { return (Get-LastFrameLine -Ended $Progress['Ended'] -Progress $Progress -Width $Width -Height $Height) }
     $question = $Progress['Question']   # read once: the run's thread replaces it
@@ -91,46 +98,87 @@ function Get-FrameLine {
         New-FrameLine -Text 'Enter answers, Esc clears, Ctrl+C stops the run' -Width $Width
         return
     }
-    $contents = @(Format-FrameField -Fields $shown['Contents'] -Width $Width)
-    $counts = @(Format-FrameField -Fields $shown['Counts'] -Width $Width)
+    $inPanes = $Width -ge $Progress['PanesWidth']
+    $labelWidth = 0
+    $contentFields = $shown['Contents']
+    if ($inPanes) {
+        $contentFields = @(Get-FieldNotInRows -Fields $contentFields)
+        # The three stand under the panes with nothing between them.
+        $labelWidth = Get-LabelWidth -Fields ($shown['Settings'] + $contentFields + $shown['Counts'])
+        $settings = @(Format-FrameField -Fields $shown['Settings'] -Width $Width -LabelWidth $labelWidth)
+    }
+    $contents = @(Format-FrameField -Fields $contentFields -Width $Width -LabelWidth $labelWidth)
+    $counts = @(Format-FrameField -Fields $shown['Counts'] -Width $Width -LabelWidth $labelWidth)
     $failures = @(Format-FrameEntry -Texts $shown['Failures'] -Width $Width)
     $warnings = @(Format-FrameEntry -Texts $shown['Warnings'] -Width $Width)
+    if ($inPanes) {
+        # The left pane has 50 columns, and a third of what the window has more.
+        $leftWidth = 50 + [int][Math]::Floor(($Width - $Progress['PanesWidth']) / 3)
+        $rows = @(Get-RowPaneLine -Progress $Progress -Width ($Width - $leftWidth - 3) -NowUtc $NowUtc)
+        $hostLines = @(Get-HostPaneLine -HostShown $shown['Host'] -Width ($leftWidth + 1))
+        $paneRules = 2                # one above the panes and one below
+        $hostFirst = 0                # the host has the lines beside the rows
+        $hostRest = $hostLines.Count - $rows.Count
+        $ruleLines = 1                # before the Failures
+        $blankLines = 0
+    } else {
+        $rows = @(foreach ($row in $Progress['Rows']) { Format-ProgressRow -Row $row -Step $Progress['Step'] -Width $Width -NowUtc $NowUtc })
+        $hostLines = @(Get-HostPaneLine -HostShown $shown['Host'] -Width $Width -OneColumn)
+        $paneRules = 0
+        $hostFirst = 1                # its name, or what is said instead
+        $hostRest = $hostLines.Count - 1
+        $ruleLines = 0
+        $blankLines = 5
+    }
 
     # What is always there: the title, the first setting, the rows, the
     # failures' heading, the last line. Then who gets the lines left, in order.
-    $left = $Height - 1 - (4 + $Progress['Rows'].Count)
-    $take = @{ Settings = 1; Contents = 0; Counts = 0; Failures = 0; Warnings = 0; WarningsHeading = 0; Blank = 0 }
-    $claims = @(
-        @{ Part = 'Failures'; Lines = [Math]::Min(3, $failures.Count) }
+    $take = Get-LineShare -Lines ($Height - 1 - (4 + $rows.Count)) -Claims @(
         @{ Part = 'WarningsHeading'; Lines = 1 }
+        @{ Part = 'Failures'; Lines = [Math]::Min(3, $failures.Count) }
+        @{ Part = 'PaneRules'; Lines = $paneRules; Whole = $true }
+        @{ Part = 'Host'; Lines = $hostFirst }
         @{ Part = 'Counts'; Lines = $counts.Count }
         @{ Part = 'Settings'; Lines = $settings.Count - 1 }
+        @{ Part = 'Host'; Lines = $hostRest }
         @{ Part = 'Contents'; Lines = $contents.Count }
+        @{ Part = 'Rule'; Lines = $ruleLines }
         @{ Part = 'Warnings'; Lines = [Math]::Min(3, $warnings.Count) }
-        @{ Part = 'Blank'; Lines = 4 }
-        @{ Part = 'Failures'; Lines = [Math]::Max(0, $failures.Count - 3) }
-        @{ Part = 'Warnings'; Lines = [Math]::Max(0, $warnings.Count - 3) }
+        @{ Part = 'Blank'; Lines = $blankLines }
+        @{ Part = 'Failures'; Lines = $failures.Count - 3 }
+        @{ Part = 'Warnings'; Lines = $warnings.Count - 3 }
     )
-    foreach ($claim in $claims) {
-        $given = [Math]::Max(0, [Math]::Min($left, $claim['Lines']))
-        $take[$claim['Part']] += $given
-        $left -= $given
-    }
+    $take['Settings']++
 
-    $blank = New-FrameLine -Text '' -Width $Width
     New-FrameLine -Text $title -Width $Width
-    Get-FirstLine -Lines $settings -Count $take['Settings']
-    if ($take['Blank'] -ge 1) { $blank }
-    foreach ($row in $Progress['Rows']) { Format-ProgressRow -Row $row -Step $Progress['Step'] -Width $Width -NowUtc $NowUtc }
-    if ($take['Contents'] -gt 0) {
-        if ($take['Blank'] -ge 2) { $blank }
+    if ($inPanes) {
+        $hostLines = @(Get-FittingLine -Lines $hostLines -Room ($rows.Count + $take['Host']) -Width ($leftWidth + 1))
+        if ($take['PaneRules'] -gt 0) { New-PaneRule -LeftWidth $leftWidth -Width $Width }
+        Join-PaneLine -Left $hostLines -Right $rows -LeftWidth $leftWidth
+        if ($take['PaneRules'] -gt 0) { New-PaneRule -LeftWidth $leftWidth -Width $Width }
+        Get-FirstLine -Lines $settings -Count $take['Settings']
         Get-FirstLine -Lines $contents -Count $take['Contents']
-    }
-    if ($take['Counts'] -gt 0) {
-        if ($take['Blank'] -ge 3) { $blank }
         Get-FirstLine -Lines $counts -Count $take['Counts']
+        if ($take['Rule'] -gt 0) { New-FrameLine -Text ('-' * ($Width - 1)) -Width $Width }
+    } else {
+        $blank = New-FrameLine -Text '' -Width $Width
+        Get-FirstLine -Lines $settings -Count $take['Settings']
+        if ($take['Blank'] -ge 1) { $blank }
+        if ($take['Host'] -gt 0) {
+            Get-FirstLine -Lines $hostLines -Count $take['Host']
+            if ($take['Blank'] -ge 2) { $blank }
+        }
+        $rows
+        if ($take['Contents'] -gt 0) {
+            if ($take['Blank'] -ge 3) { $blank }
+            Get-FirstLine -Lines $contents -Count $take['Contents']
+        }
+        if ($take['Counts'] -gt 0) {
+            if ($take['Blank'] -ge 4) { $blank }
+            Get-FirstLine -Lines $counts -Count $take['Counts']
+        }
+        if ($take['Blank'] -ge 5) { $blank }
     }
-    if ($take['Blank'] -ge 4) { $blank }
     New-FrameLine -Text (Format-ListHeading -Name 'Failures' -Count $failures.Count -CountShown $take['Failures']) -Width $Width
     Get-FirstLine -Lines $failures -Count $take['Failures']
     if ($take['WarningsHeading'] -gt 0) {
@@ -144,7 +192,10 @@ function Get-LastFrameLine {
     # The frame of a run that is over: where it stopped, the result block, the
     # run folder and how to leave are always there, their long lines broken, and
     # cut where the window has no room for all of them; the rest as far as there
-    # are lines left, a list not whole saying so. Pure.
+    # are lines left, a list not whole saying so. From -Progress's PanesWidth on
+    # there are two panes, the result block at the right: beside the counts and
+    # the lists, under the host and the run's rows, in a window that has the room
+    # (Get-LastPanesLine); else beside the host. Pure.
     param([hashtable]$Ended, [hashtable]$Progress, [int]$Width, [int]$Height)
     if ($Width -lt $Progress['LeastWidth'] -or $Height -lt $Progress['LeastHeight']) {
         $notice = @(foreach ($text in (
@@ -163,22 +214,57 @@ function Get-LastFrameLine {
     $stop = @(Format-EndLine -Lines $Ended['Stop'] -Width $Width)
     $left = $Height - 1 - 2   # the title and the closing line
     $room = $left - [Math]::Min(3, $stop.Count)
+    $inPanes = $Width -ge $Progress['PanesWidth']
+    $blockWidth = $Width
+    if ($inPanes) { $blockWidth = 80 }   # its rules have 79 columns
+    $leftWidth = $Width - $blockWidth - 3
     for ($mostRows = $Height; $mostRows -ge 1; $mostRows--) {
-        $block = @(Format-EndLine -Lines $Ended['Block'] -Width $Width -MostRows $mostRows)
+        $block = @(Format-EndLine -Lines $Ended['Block'] -Width $blockWidth -MostRows $mostRows)
         $folder = @(Format-EndLine -Lines $Ended['Folder'] -Width $Width -MostRows $mostRows)
         if ($block.Count + $folder.Count -le $room) { break }
     }
-    $block = @(Get-FittingLine -Lines $block -Room ($room - $folder.Count) -Width $Width)
+    $block = @(Get-FittingLine -Lines $block -Room ($room - $folder.Count) -Width $blockWidth)
     $left -= $block.Count + $folder.Count
     $stop = @(Get-FittingLine -Lines $stop -Room $left -Width $Width)
     $left -= $stop.Count
 
     $shown = $Progress['Shown']
-    $rows = @(foreach ($row in $Progress['Rows']) { Format-ProgressRow -Row $row -Step '' -Width $Width -NowUtc ([DateTime]::MinValue) })
+    $title = New-FrameLine -Text ('{0}   started {1}, finished {2}' -f $Progress['Title'], $Progress['StartedText'], $Ended['FinishedText']) -Width $Width
+    $closing = New-FrameLine -Text 'The run is over. Press q or Ctrl+C to leave.' -Width $Width
+    $ruleLines = 0
+    if ($inPanes) {
+        $hostLines = @(Get-HostPaneLine -HostShown $shown['Host'] -Width ($leftWidth + 1))
+        $rowPane = @(Get-RowPaneLine -Progress $Progress -Width $blockWidth -NowUtc ([DateTime]::MinValue))
+        # Two rules, and the longer of the two panes.
+        $panes = 2 + [Math]::Max($hostLines.Count, $rowPane.Count)
+        if ($leftWidth -ge 60 -and $left -ge $panes) {
+            $title
+            New-PaneRule -LeftWidth $leftWidth -Width $Width
+            Join-PaneLine -Left $hostLines -Right $rowPane -LeftWidth $leftWidth
+            New-PaneRule -LeftWidth $leftWidth -Width $Width
+            Get-LastPanesLine -Ended $Ended -Shown $shown -Stop $stop -Block $block -LeftWidth $leftWidth -Width $Width -Room ($left - $panes) -InRunLog $inRunLog
+            $folder
+            $closing
+            return
+        }
+        # Beside the block, and past it as far as leaves the lists their headings.
+        if ($shown['Host']['Fields'].Count -gt 0) {
+            $hostLines = @(Get-FittingLine -Lines $hostLines -Room ($block.Count + [Math]::Max(0, $left - 2)) -Width ($leftWidth + 1))
+            $left -= [Math]::Max(0, $hostLines.Count - $block.Count)
+            $block = @(Join-PaneLine -Left $hostLines -Right $block -LeftWidth $leftWidth)
+            $ruleLines = 1   # above the two
+        }
+        $hostLines = @()
+    } else {
+        $hostLines = @(Get-HostPaneLine -HostShown $shown['Host'] -Width $Width -OneColumn)
+    }
+    $labelWidth = 0
+    if ($inPanes) { $labelWidth = Get-LabelWidth -Fields ($shown['Settings'] + $shown['Contents']) }   # the two stand together
     $lists = @{
-        Settings = @(Format-FrameField -Fields $shown['Settings'] -Width $Width)
-        Rows     = $rows
-        Contents = @(Format-FrameField -Fields $shown['Contents'] -Width $Width)
+        Settings = @(Format-FrameField -Fields $shown['Settings'] -Width $Width -LabelWidth $labelWidth)
+        Host     = $hostLines
+        Rows     = @(foreach ($row in $Progress['Rows']) { Format-ProgressRow -Row $row -Step '' -Width $Width -NowUtc ([DateTime]::MinValue) })
+        Contents = @(Format-FrameField -Fields $shown['Contents'] -Width $Width -LabelWidth $labelWidth)
         Counts   = @(Format-EndLine -Lines $Ended['Counts'] -Width $Width)
         Failures = @(Format-FrameEntry -Texts $shown['Failures'] -Width $Width)
         Warnings = @(Format-FrameEntry -Texts $shown['Warnings'] -Width $Width)
@@ -193,48 +279,170 @@ function Get-LastFrameLine {
         $failuresFirst = $wholeFailures.Count
     }
     # Who gets the lines left, in order. Whole: all of it or none.
-    $take = @{ Settings = 0; Rows = 0; Contents = 0; Counts = 0; Failures = 0; Warnings = 0; FailuresHeading = 0; WarningsHeading = 0; Blank = 0 }
-    $claims = @(
+    $take = Get-LineShare -Lines $left -Claims @(
         @{ Part = 'FailuresHeading'; Lines = 1; Whole = $true }
         @{ Part = 'Failures'; Lines = $failuresFirst; Whole = $false }
         @{ Part = 'WarningsHeading'; Lines = 1; Whole = $true }
         @{ Part = 'Counts'; Lines = $lists['Counts'].Count; Whole = $true }
+        @{ Part = 'Rule'; Lines = $ruleLines; Whole = $true }
         @{ Part = 'Warnings'; Lines = [Math]::Min(3, $lists['Warnings'].Count); Whole = $false }
         @{ Part = 'Settings'; Lines = $lists['Settings'].Count; Whole = $false }
         @{ Part = 'Failures'; Lines = $lists['Failures'].Count - $failuresFirst; Whole = $false }
-        @{ Part = 'Warnings'; Lines = [Math]::Max(0, $lists['Warnings'].Count - 3); Whole = $false }
+        @{ Part = 'Warnings'; Lines = $lists['Warnings'].Count - 3; Whole = $false }
+        @{ Part = 'Host'; Lines = $lists['Host'].Count; Whole = $true }
         @{ Part = 'Rows'; Lines = $lists['Rows'].Count; Whole = $true }
         @{ Part = 'Contents'; Lines = $lists['Contents'].Count; Whole = $false }
-        @{ Part = 'Blank'; Lines = 5; Whole = $true }
+        @{ Part = 'Blank'; Lines = 6; Whole = $true }
     )
-    foreach ($claim in $claims) {
-        $given = [Math]::Min($left, $claim['Lines'])
-        if ($claim['Whole'] -and $given -lt $claim['Lines']) { $given = 0 }
-        $take[$claim['Part']] += $given
-        $left -= $given
-    }
 
     $blank = @()
     if ($take['Blank'] -gt 0) { $blank = @(New-FrameLine -Text '' -Width $Width) }
-    New-FrameLine -Text ('{0}   started {1}, finished {2}' -f $Progress['Title'], $Progress['StartedText'], $Ended['FinishedText']) -Width $Width
-    foreach ($part in 'Settings', 'Rows', 'Contents') {
+    $title
+    foreach ($part in 'Settings', 'Host', 'Rows', 'Contents') {
         Get-FirstLine -Lines $lists[$part] -Count $take[$part]
         if ($take[$part] -gt 0) { $blank }
     }
-    foreach ($part in 'Failures', 'Warnings') {
-        if ($take[$part + 'Heading'] -eq 0) { continue }
-        $entriesShown = $take[$part]   # a list not whole has a line an entry
-        if ($entriesShown -eq $lists[$part].Count) { $entriesShown = $entries[$part] }
-        New-FrameLine -Text (Format-ListHeading -Name $part -Count $entries[$part] -CountShown $entriesShown -Elsewhere $inRunLog) -Width $Width
-        Get-FirstLine -Lines $lists[$part] -Count $take[$part]
-    }
+    Get-ListLine -Lists $lists -Take $take -Entries $entries -Width $Width -InRunLog $inRunLog
     if ($take['Counts'] -gt 0) { $blank }
     Get-FirstLine -Lines $lists['Counts'] -Count $take['Counts']
     if ($stop.Count -gt 0) { $blank }
     $stop
+    if ($take['Rule'] -gt 0) { New-PaneRule -LeftWidth $leftWidth -Width $Width }
     $block
     $folder
-    New-FrameLine -Text 'The run is over. Press q or Ctrl+C to leave.' -Width $Width
+    $closing
+}
+
+function Get-LastPanesLine {
+    # What a last frame in panes has under them, in the lines of -Stop and
+    # -Block and at most -Room more: the settings and the collection's contents,
+    # then the counts, the Failures and the Warnings left of the result block. Pure.
+    param([hashtable]$Ended, [hashtable]$Shown, [hashtable[]]$Stop, [hashtable[]]$Block, [int]$LeftWidth, [int]$Width, [int]$Room, [string]$InRunLog)
+    $above = @(Format-FrameField -Fields ($Shown['Settings'] + @(Get-FieldNotInRows -Fields $Shown['Contents'])) -Width $Width)
+    $take = Get-LineShare -Lines $Room -Claims @(
+        @{ Part = 'Above'; Lines = $above.Count }
+        @{ Part = 'Rule'; Lines = 1 }
+        @{ Part = 'Beside'; Lines = $Room }   # past the block's end
+    )
+    Get-FirstLine -Lines $above -Count $take['Above']
+    if ($take['Above'] -gt 0 -and $take['Rule'] -gt 0) { New-FrameLine -Text ('-' * ($Width - 1)) -Width $Width }
+    $Stop
+    $lists = @{
+        Counts   = @(Format-EndLine -Lines $Ended['Counts'] -Width ($LeftWidth + 1))
+        Failures = @(Format-FrameEntry -Texts $Shown['Failures'] -Width ($LeftWidth + 1))
+        Warnings = @(Format-FrameEntry -Texts $Shown['Warnings'] -Width ($LeftWidth + 1))
+    }
+    $entries = @{ Failures = $lists['Failures'].Count; Warnings = $lists['Warnings'].Count }
+    $lines = $Block.Count + $take['Beside']
+    # The failures whole where all of them have room beside the counts and the two headings.
+    $wholeFailures = @(Format-FrameEntry -Texts $Shown['Failures'] -Width ($LeftWidth + 1) -Whole)
+    if ($wholeFailures.Count -le $lines - 2 - $lists['Counts'].Count) { $lists['Failures'] = $wholeFailures }
+    $take = Get-LineShare -Lines $lines -Claims @(
+        @{ Part = 'FailuresHeading'; Lines = 1 }
+        @{ Part = 'WarningsHeading'; Lines = 1 }
+        @{ Part = 'Counts'; Lines = $lists['Counts'].Count; Whole = $true }
+        @{ Part = 'Failures'; Lines = $lists['Failures'].Count }
+        @{ Part = 'Warnings'; Lines = $lists['Warnings'].Count }
+    )
+    $left = @(
+        Get-FirstLine -Lines $lists['Counts'] -Count $take['Counts']
+        Get-ListLine -Lists $lists -Take $take -Entries $entries -Width ($LeftWidth + 1) -InRunLog $InRunLog
+    )
+    Join-PaneLine -Left $left -Right $Block -LeftWidth $LeftWidth
+}
+
+function Get-ListLine {
+    # The Failures, then the Warnings, each under its heading, as many lines of
+    # each as -Take gives it. -Entries: how many entries each list has. Pure.
+    param([hashtable]$Lists, [hashtable]$Take, [hashtable]$Entries, [int]$Width, [string]$InRunLog)
+    foreach ($part in 'Failures', 'Warnings') {
+        if ($Take[$part + 'Heading'] -eq 0) { continue }
+        $entriesShown = $Take[$part]   # a list not whole has a line an entry
+        if ($entriesShown -eq $Lists[$part].Count) { $entriesShown = $Entries[$part] }
+        New-FrameLine -Text (Format-ListHeading -Name $part -Count $Entries[$part] -CountShown $entriesShown -Elsewhere $InRunLog) -Width $Width
+        Get-FirstLine -Lines $Lists[$part] -Count $Take[$part]
+    }
+}
+
+function Get-LineShare {
+    # How many of -Lines each part gets, by its name: the claims take theirs in
+    # order, @{ Part; Lines } each, a part more than once where it has several;
+    # one that is Whole gets all it asks for or none. Pure.
+    param([int]$Lines, [hashtable[]]$Claims)
+    $share = @{}
+    foreach ($claim in $Claims) {
+        $given = [Math]::Max(0, [Math]::Min($Lines, $claim['Lines']))
+        if ($claim['Whole'] -and $given -lt $claim['Lines']) { $given = 0 }
+        $share[$claim['Part']] = $given + $share[$claim['Part']]
+        $Lines -= $given
+    }
+    return $share
+}
+
+function Get-HostPaneLine {
+    # The examined host's facts under their heading, a long one broken; or what
+    # is said instead of them. -OneColumn: the name, or that, beside the
+    # heading. Pure.
+    param([hashtable]$HostShown, [int]$Width, [switch]$OneColumn)
+    $fields = $HostShown['Fields']
+    if ($fields.Count -eq 0) {
+        if ($OneColumn) { return (New-FrameLine -Text ('Host  ' + $HostShown['Instead']) -Width $Width) }
+        New-FrameLine -Text 'Host' -Width $Width
+        New-FrameLine -Text ('  ' + $HostShown['Instead']) -Width $Width
+        return
+    }
+    if (-not $OneColumn) { New-FrameLine -Text 'Host' -Width $Width }
+    $labelWidth = 4 + (Get-LabelWidth -Fields $fields)   # two columns before a label, two after
+    for ($i = 0; $i -lt $fields.Count; $i++) {
+        $before = '  ' + $fields[$i]['Label']
+        if ($OneColumn -and $i -eq 0) { $before = 'Host' }
+        foreach ($part in (Split-PanelText -Text $fields[$i]['Value'] -Width ($Width - $labelWidth) -Indent 1)) {
+            New-FrameLine -Text ($before.PadRight($labelWidth) + $part) -Width $Width
+            $before = ''
+        }
+    }
+}
+
+function Get-RowPaneLine {
+    # The run's rows under their heading. Pure.
+    param([hashtable]$Progress, [int]$Width, [DateTime]$NowUtc)
+    New-FrameLine -Text 'Progress' -Width $Width
+    foreach ($row in $Progress['Rows']) { Format-ProgressRow -Row $row -Step $Progress['Step'] -Width $Width -NowUtc $NowUtc }
+}
+
+function Join-PaneLine {
+    # Two panes side by side, -LeftWidth columns for the left one, a line
+    # between them down to the end of the longer. Pure.
+    param([hashtable[]]$Left, [hashtable[]]$Right, [int]$LeftWidth)
+    for ($i = 0; $i -lt [Math]::Max($Left.Count, $Right.Count); $i++) {
+        $text = ''
+        $marks = @()
+        if ($i -lt $Left.Count) {
+            $text = $Left[$i]['Text']
+            $marks += $Left[$i]['Marks']
+        }
+        $text = $text.PadRight($LeftWidth) + ' |'
+        if ($i -lt $Right.Count -and $Right[$i]['Text'] -ne '') {
+            $text += ' ' + $Right[$i]['Text']
+            foreach ($mark in $Right[$i]['Marks']) { $marks += @{ Word = $mark['Word']; At = $LeftWidth + 3 + $mark['At'] } }
+        }
+        @{ Text = $text; Marks = $marks }
+    }
+}
+
+function New-PaneRule {
+    # The rule above or below two panes, over the window's width. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([int]$LeftWidth, [int]$Width)
+    return (New-FrameLine -Text ('-' * $LeftWidth + '-+-' + '-' * ($Width - $LeftWidth - 4)) -Width $Width)
+}
+
+function Get-FieldNotInRows {
+    # Of -Fields, those that the run's rows, which stand above them in a frame
+    # with panes, do not have. Pure.
+    param([object[]]$Fields)
+    foreach ($field in $Fields) { if (-not $field['InRows']) { $field } }
 }
 
 function Format-EndLine {
@@ -311,18 +519,18 @@ function Get-QuestionFrameLine {
 }
 
 function Split-PanelText {
-    # -Text in parts that fit the window, each but the first four columns in
+    # -Text in parts that fit the window, each but the first -Indent columns in
     # (fewer in a very narrow window): broken after a space, a longer word (a
     # path) where the window ends; not at the spaces, or the tree's line, that a
     # text begins with. No character is lost, each space of a path included. Pure.
-    param([string]$Text, [int]$Width)
+    param([string]$Text, [int]$Width, [int]$Indent = 4)
     $room = [Math]::Max(1, $Width - 1)
-    $indent = ' ' * [Math]::Min(4, [Math]::Floor($room / 4))
+    $indentText = ' ' * [Math]::Min($Indent, [Math]::Floor($room / 4))
     while ($Text.Length -gt $room) {
         $at = $Text.LastIndexOf(' ', $room - 1) + 1
-        if ($at -le $indent.Length -or $Text.Substring(0, $at).Trim(' |') -eq '') { $at = $room }
+        if ($at -le $indentText.Length -or $Text.Substring(0, $at).Trim(' |') -eq '') { $at = $room }
         $Text.Substring(0, $at)
-        $Text = $indent + $Text.Substring($at)
+        $Text = $indentText + $Text.Substring($at)
     }
     $Text
 }
@@ -348,23 +556,35 @@ function Get-FirstLine {
 function New-FrameLine {
     # A line of a frame: its text, inert (a path or a host's name of the
     # collection's own can hold control characters) and cut to one column less
-    # than -Width; and the status word in it that has a colour, with where it
-    # stands. Pure.
+    # than -Width; and its Marks, @{ Word; At } for the status word in it that
+    # has a colour, none where it has none or the cut took it. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([string]$Text, [int]$Width, [string]$Word = '', [int]$At = 0)
     $inert = $Text -replace '[\x00-\x1f\x7f-\x9f]', '?'
-    if ($inert.Length -gt $Width - 1) { $inert = $inert.Substring(0, [Math]::Max(0, $Width - 4)) + '...' }
-    return @{ Text = $inert; Word = $Word; At = $At }
+    $room = [Math]::Max(0, $Width - 1)
+    if ($inert.Length -gt $room) {
+        if ($room -ge 3) { $inert = $inert.Substring(0, $room - 3) + '...' } else { $inert = $inert.Substring(0, $room) }
+    }
+    $marks = @()
+    if ($Word -ne '' -and $inert.Length -ge $At + $Word.Length) { $marks = @(@{ Word = $Word; At = $At }) }
+    return @{ Text = $inert; Marks = $marks }
 }
 
 function Format-FrameField {
     # A line for each of -Fields, @{ Label; Value }, their labels padded to the
-    # longest. Pure.
-    param([object[]]$Fields, [int]$Width)
-    $labelWidth = 0
-    foreach ($field in $Fields) { $labelWidth = [Math]::Max($labelWidth, $field['Label'].Length) }
-    foreach ($field in $Fields) { New-FrameLine -Text ($field['Label'].PadRight($labelWidth) + ' : ' + $field['Value']) -Width $Width }
+    # longest, and to -LabelWidth at least. Pure.
+    param([object[]]$Fields, [int]$Width, [int]$LabelWidth = 0)
+    $LabelWidth = [Math]::Max($LabelWidth, (Get-LabelWidth -Fields $Fields))
+    foreach ($field in $Fields) { New-FrameLine -Text ($field['Label'].PadRight($LabelWidth) + ' : ' + $field['Value']) -Width $Width }
+}
+
+function Get-LabelWidth {
+    # The length of the longest label of -Fields. Pure.
+    param([object[]]$Fields)
+    $longest = 0
+    foreach ($field in $Fields) { $longest = [Math]::Max($longest, $field['Label'].Length) }
+    return $longest
 }
 
 function Format-ListHeading {
@@ -400,26 +620,29 @@ function Format-ProgressRow {
 
 function Format-StepProgress {
     # How far a running step is, in -Room columns: the row's time so far, the
-    # share done, the step's name; then, each only where there is room for it
-    # whole, the time left, the count and a bar over the rest. The time left is
-    # given for bytes alone, whose pace is even enough to tell it by, from the
-    # third second on. Pure.
+    # share done, the step's name, left out where a share is known and the name
+    # has no room whole; then, each only where there is room for it whole, the
+    # time left, the count, which gives way to the bar where they have not both
+    # room, and a bar over the rest. The time left is given for bytes alone,
+    # whose pace is even enough to tell it by, from the third second on. Pure.
     param([TimeSpan]$Elapsed, [string]$Step, [long]$Done, [long]$Total, [string]$Unit, [int]$Room)
     $text = Format-Elapsed -Elapsed $Elapsed
     if ($Total -gt 0) { $text += '  ' + (Format-Share -Done $Done -Total $Total) }
-    if ($Step -cne '') { $text += '  ' + $Step }
-    $further = @()
+    if ($Step -cne '' -and ($Total -le 0 -or $text.Length + 2 + $Step.Length -le $Room)) { $text += '  ' + $Step }
     if ($Unit -ceq 'bytes' -and $Done -gt 0 -and $Done -lt $Total -and $Elapsed.TotalSeconds -ge 3) {
-        $further += (Format-Elapsed -Elapsed ([TimeSpan]::FromSeconds($Elapsed.TotalSeconds * ($Total - $Done) / $Done))) + ' left'
+        $timeLeft = '  {0} left' -f (Format-Elapsed -Elapsed ([TimeSpan]::FromSeconds($Elapsed.TotalSeconds * ($Total - $Done) / $Done)))
+        if ($text.Length + $timeLeft.Length -le $Room) { $text += $timeLeft }
     }
-    if ($Total -gt 0 -or $Done -gt 0) { $further += Format-StepCount -Done $Done -Total $Total -Unit $Unit }
-    foreach ($part in $further) {
-        if ($text.Length + 2 + $part.Length -gt $Room) { return $text }
-        $text += '  ' + $part
+    $leastBar = 14   # ten cells in their brackets, two columns after the text
+    $hasBar = $Total -gt 0 -and $text.Length + $leastBar -le $Room
+    if ($Total -gt 0 -or $Done -gt 0) {
+        $count = '  ' + (Format-StepCount -Done $Done -Total $Total -Unit $Unit)
+        $needed = $text.Length + $count.Length
+        if ($hasBar) { $needed += $leastBar }
+        if ($needed -le $Room) { $text += $count }
     }
-    # A bar of ten at least, in its brackets, two columns after the text.
+    if (-not $hasBar) { return $text }
     $cells = $Room - $text.Length - 4
-    if ($Total -le 0 -or $cells -lt 10) { return $text }
     $filled = [int][Math]::Floor($cells * [Math]::Min(1.0, $Done / $Total))
     return $text + '  [' + ('#' * $filled) + ('-' * ($cells - $filled)) + ']'
 }

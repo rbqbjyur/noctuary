@@ -275,6 +275,13 @@ cannot be filled says so. The rule itself is unchanged.
     counts, the failures and the warnings have the lines that are left; a
     list that is not whole says so. In a smaller one it has the verdict and
     the exit code.
+  - From 120 columns on, Windows Terminal's own default, the display has two
+    panes: the examined host's facts at the left, the run's progress or its
+    result at the right. The analyst sees whose collection this is while the
+    run works, so a wrong one is noticed early. For that the host facts are
+    stated as soon as the registry hives are read. The display gives them in
+    short, `not determined` without the reason; what each rests on is in the
+    run log and the overview.
   - Ctrl+C while the run works stops it: STOPPED, exit code 3. On the last
     frame it only leaves, and the exit code stays the run's own.
   - No parameter ends the wait: line mode ends without one from a shell and

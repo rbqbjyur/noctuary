@@ -10,7 +10,8 @@
 # 2022. A fact is a hashtable: Text, what the outputs show; Data, what later
 # steps read, $null where it is not determined, bar the host role's, which
 # holds the roles it may still be ($null only where two hives differ: the set's
-# Roles and RoleRestsOn are what to read); Notes, what goes with it;
+# Roles and RoleRestsOn are what to read); Short, the text in few words, for the
+# display, with no reason where it is not determined; Notes, what goes with it;
 # AlsoCompared, what else two hives must give alike for the fact to be one.
 
 function Get-HostFactSet {
@@ -168,13 +169,17 @@ function Get-ValueData {
 function New-HostFact {
     # A host fact. Text: the fact as a line shows it; without it the fact is
     # not determined, for the Reason. Reason: why Data is $null, or tells no
-    # role (Get-HostRole), else ''.
+    # role (Get-HostRole), else ''. Short: '' where Text is short enough.
     # AlsoCompared: what else must agree between hives of equal standing. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$Text = '', $Data, [string[]]$Notes = @(), [string]$AlsoCompared = '', [string]$Reason = '')
-    if ($Text -eq '') { $Text = 'not determined ({0})' -f $Reason }
-    return @{ Text = $Text; Data = $Data; Reason = $Reason; Notes = @($Notes | Where-Object { "$_" -ne '' }); AlsoCompared = $AlsoCompared }
+    param([string]$Text = '', $Data, [string[]]$Notes = @(), [string]$AlsoCompared = '', [string]$Reason = '', [string]$Short = '')
+    if ($Text -eq '') {
+        $Text = 'not determined ({0})' -f $Reason
+        $Short = $HostFactNotDetermined
+    }
+    if ($Short -eq '') { $Short = $Text }
+    return @{ Text = $Text; Short = $Short; Data = $Data; Reason = $Reason; Notes = @($Notes | Where-Object { "$_" -ne '' }); AlsoCompared = $AlsoCompared }
 }
 
 function Join-HostFact {
@@ -315,7 +320,7 @@ function Get-HostReleaseFact {
     if ($null -ne $revision) { $buildText += '.{0}' -f $revision }
     $data = @{ Product = $product; Release = $release; Build = [int]$build; Revision = $revision
         Edition = (Get-ValueData -Hive $Software -Place ($key + 'EditionID')) }
-    return (New-HostFact -Text ('{0} (build {1})' -f $text, $buildText) -Data $data -AlsoCompared $data.Edition)
+    return (New-HostFact -Text ('{0} (build {1})' -f $text, $buildText) -Short $text -Data $data -AlsoCompared $data.Edition)
 }
 
 function Get-HostDomainFact {
@@ -349,7 +354,7 @@ function Get-HostDomainFact {
     $names = @('DNS name not read', 'not read')
     if ($null -ne $dnsName) { $names[0] = $dnsName }
     if ($null -ne $shortName) { $names[1] = $shortName }
-    return (New-HostFact -Text ('{0} (short name {1})' -f $names) -Data @{ Joined = $true; DnsName = $dnsName; ShortName = $shortName; Sid = $sid } `
+    return (New-HostFact -Text ('{0} (short name {1})' -f $names) -Short ('{0} ({1})' -f $names) -Data @{ Joined = $true; DnsName = $dnsName; ShortName = $shortName; Sid = $sid } `
         -Notes $systemNote -AlsoCompared $sid)
 }
 
@@ -360,7 +365,7 @@ function Get-EntraJoinFact {
     param([hashtable]$System)
     $prefix = '{0}\Control\CloudDomainJoin\JoinInfo\' -f $System.ControlSet
     $places = @($System.Values.Keys | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) })
-    if ($places.Count -gt 0) { return (New-HostFact -Text 'joined (a JoinInfo subkey)' -Data $true) }
+    if ($places.Count -gt 0) { return (New-HostFact -Text 'joined (a JoinInfo subkey)' -Short 'joined' -Data $true) }
     return (New-HostFact -Reason 'no JoinInfo subkey; what a join not shown there leaves is not known')
 }
 
@@ -380,7 +385,7 @@ function Get-HostAddressFact {
         if ($place.StartsWith($selfAssigned, [StringComparison]::OrdinalIgnoreCase)) {
             $bytes = ConvertFrom-HexText $data
             if ($null -ne $bytes -and $bytes.Count -ge 140 -and $bytes[136] -eq 169 -and $bytes[137] -eq 254) {
-                $found += @{ Address = $bytes[136..139] -join '.'; How = 'self-assigned' }
+                $found += @{ Address = $bytes[136..139] -join '.'; How = 'self-assigned'; Leased = $null }
             }
             continue
         }
@@ -388,12 +393,15 @@ function Get-HostAddressFact {
         $interface, $valueName = $place.Substring($interfaces.Length) -split '\|'
         if ($valueName -notin @('IPAddress', 'DhcpIPAddress')) { continue }
         $how = 'set by hand'
+        $leased = $null
         if ($valueName -eq 'DhcpIPAddress') {
-            $how = Get-LeaseText -LeaseObtainedTime (Get-ValueData -Hive $System -Place ('{0}{1}|LeaseObtainedTime' -f $interfaces, $interface))
+            $leaseObtainedTime = Get-ValueData -Hive $System -Place ('{0}{1}|LeaseObtainedTime' -f $interfaces, $interface)
+            $how = Get-LeaseText -LeaseObtainedTime $leaseObtainedTime
+            $leased = Get-LeaseUtc -LeaseObtainedTime $leaseObtainedTime
             if ($data -eq '') { $notes += 'DhcpIPAddress of {0}: empty' -f $interface }
         }
         foreach ($address in @($data -split ' ' | Where-Object { $_ -ne '' -and $_ -ne '0.0.0.0' })) {
-            if (Test-IPv4Text -Text $address) { $found += @{ Address = $address; How = $how } }
+            if (Test-IPv4Text -Text $address) { $found += @{ Address = $address; How = $how; Leased = $leased } }
             else { $notes += '{0} of {1}: {2}, not an IPv4 address' -f $valueName, $interface, $address }
         }
     }
@@ -403,17 +411,45 @@ function Get-HostAddressFact {
         $notes += 'each held at some time, not shown to be held at collection'
     }
     $notes += 'IPv4 only: IPv6, VPN and tunnel addresses are not read'
-    return (New-HostFact -Text $text -Data @($found | ForEach-Object { $_.Address } | Select-Object -Unique) -Notes $notes)
+    return (New-HostFact -Text $text -Short (Format-ShortAddress -Found $found) -Data @($found | ForEach-Object { $_.Address } | Select-Object -Unique) -Notes $notes)
+}
+
+function Format-ShortAddress {
+    # The host's addresses for the display, a line each, an address once: those
+    # set by hand, then the leased ones from the last lease on, then those with
+    # no date; '' for none. -Found: Get-HostAddressFact's. Pure.
+    param([object[]]$Found)
+    $byHand = @($Found | Where-Object { $_['How'] -ceq 'set by hand' })
+    $dated = @($Found | Where-Object { $null -ne $_['Leased'] } | Sort-Object -Property @{ Expression = { $_['Leased'] }; Descending = $true }, @{ Expression = { $_['Address'] } })
+    $others = @($Found | Where-Object { $_['How'] -cne 'set by hand' -and $null -eq $_['Leased'] })
+    $shown = @()
+    $lines = foreach ($entry in $byHand + $dated + $others) {
+        if ($shown -ccontains $entry['Address']) { continue }
+        $shown += $entry['Address']
+        $how = ($entry['How'] -split ';')[0]   # 'leased', without why it has no date
+        if ($null -ne $entry['Leased']) { $how = 'lease of {0}' -f (Format-UtcTime $entry['Leased']).Substring(0, 10) }
+        '{0} ({1})' -f $entry['Address'], $how
+    }
+    return ($lines -join "`n")
+}
+
+function Get-LeaseUtc {
+    # When an address was last leased or its lease renewed: LeaseObtainedTime
+    # counts seconds from 1970. $null for no such number, and where it reads as
+    # a time in 1970, as on Windows 10 1709 to 1809, which is no date. Pure.
+    param([string]$LeaseObtainedTime)
+    if ($LeaseObtainedTime -notmatch '^\d{1,10}$') { return $null }
+    $time = (New-Object DateTime -ArgumentList 1970, 1, 1, 0, 0, 0, ([DateTimeKind]::Utc)).AddSeconds([long]$LeaseObtainedTime)
+    if ($time.Year -eq 1970) { return $null }
+    return $time
 }
 
 function Get-LeaseText {
-    # How a leased address was got, its last lease or renewal in UTC:
-    # LeaseObtainedTime counts seconds from 1970, and on Windows 10 1709 to
-    # 1809 reads as a time in 1970, which is no date. Pure.
+    # How a leased address was got, its last lease or renewal in UTC. Pure.
     param([string]$LeaseObtainedTime)
     if ($LeaseObtainedTime -notmatch '^\d{1,10}$') { return 'leased' }
-    $time = (New-Object DateTime -ArgumentList 1970, 1, 1, 0, 0, 0, ([DateTimeKind]::Utc)).AddSeconds([long]$LeaseObtainedTime)
-    if ($time.Year -eq 1970) { return 'leased; its lease time reads 1970, no date' }
+    $time = Get-LeaseUtc -LeaseObtainedTime $LeaseObtainedTime
+    if ($null -eq $time) { return 'leased; its lease time reads 1970, no date' }
     return ('leased; last lease or renewal {0}' -f (Format-UtcTime $time))
 }
 
