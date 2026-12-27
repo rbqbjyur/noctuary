@@ -119,8 +119,15 @@ namespace HELPER_NAMESPACE {
             return found;
         }
 
-        // Adds every broader kind of those actions after them, the nearest first
-        // (Get-ActionAndBroader).
+        // One kind of action and every broader one, the nearest first, for the steps
+        // in PowerShell (Get-ActionAndBroader).
+        public static List<object> ActionAndBroader(string action, object broaderActions) {
+            List<string> actions = new List<string> { action };
+            AddBroaderActions(actions, ReadBroaderActions(broaderActions));
+            return new List<object>(actions);
+        }
+
+        // Adds every broader kind of those actions after them, the nearest first.
         internal void AddBroaderActions(List<string> actions) { AddBroaderActions(actions, BroaderActions); }
         internal static void AddBroaderActions(List<string> actions, Dictionary<string, List<string>> broaderActions) {
             for (int i = 0; i < actions.Count; i++) {

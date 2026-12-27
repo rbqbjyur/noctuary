@@ -64,12 +64,16 @@ namespace HELPER_NAMESPACE {
             return new Naming { Kind = kind, Id = "LogonID", Name = "AccountName", Domain = "AccountDomain" };
         }
 
-        // What the records of one logon session share (Get-LogonSessionKey). id: as
-        // a number.
+        // What the records of one logon session share: '<boot span>|<logon ID>',
+        // the ID as a number. Where no boot span is established a logon ID ties
+        // nothing, so the record's Id goes on it and no other record has the key.
         public static string KeyOf(KeptRecord record, string id) {
-            string key = record.BootSpan.ToString(CultureInfo.InvariantCulture) + "|" + id;
+            string key = KeyOf(record.BootSpan, id);
             return record.BootSpan < 0 ? key + "|" + record.Id.ToString(CultureInfo.InvariantCulture) : key;
         }
+
+        // That of a session, or of a record whose boot span is established.
+        internal static string KeyOf(int bootSpan, string id) { return bootSpan.ToString(CultureInfo.InvariantCulture) + "|" + id; }
 
         // The occurrences that show a logon outside the date window, which has no
         // row in the timeline. occurrences: $Run.SpanOccurrences.

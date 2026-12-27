@@ -4,17 +4,6 @@
 # Functions of noctuary, read by noctuary.ps1; not a script to run.
 
 # Stage 2: 2-logon-sessions/sessions
-function Get-LogonSessionKey {
-    # What the records of one logon session share: '<boot span>|<logon ID>'.
-    # Where no boot span is established a logon ID ties nothing, so the
-    # record's Id goes on it and no other record has the same key. The logon
-    # sessions are found by the same key in src\LogonSessionFinder.cs. Pure.
-    param([hashtable]$Record, [string]$ComparedId)
-    $key = [string]$Record['BootSpan'] + '|' + $ComparedId
-    if ($Record['BootSpan'] -lt 0) { $key += '|' + [string]$Record['Id'] }
-    return $key
-}
-
 function Get-LogonSession {
     # The logon sessions (ADR 0011), by StartTicks: a List[object] of
     # New-LogonSession's form. src\LogonSessionFinder.cs makes them, and says
@@ -81,49 +70,25 @@ function Invoke-LogonSession {
 
 # Stage 2: 2-logon-sessions/accounts
 
-# Whose action a row is, by what the records say (ADR 0011, "Attribution").
-# A row no record settles keeps its basis '', and is looked at again among
-# the active windows (2-active-windows/attribution).
-
 function Invoke-RowAccount {
-    # The step 'attributing to the accounts the records name'.
+    # The step 'attributing to the accounts the records name': writes each row's
+    # Accounts, AttributionBasis, AttributionNote and their caveats
+    # (src\RowAttribution.cs), and keeps the accounts' names in $Run.NameOfSid.
     param([hashtable]$Run)
-    $attributionFieldsByAction = Group-TableRow -Rows $AttributionFields -Field 'Action'
-    $notDeterminedByAction = Group-TableRow -Rows $NotDeterminedActions -Field 'Action'
-    $broaderActionsByNarrower = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
-    $fieldRolesByKind = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'
-    $specialValuesByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
-    $valuesByIdentifier = Group-TableRow -Rows $IdentifierValues -Field 'Identifier'
-    $isRefusedLogon = [System.Collections.Generic.Dictionary[string, bool]]::new() # by kind of action, each asked once
+    $stop = [System.Threading.CancellationToken]::None
+    if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
+    $counts = $Run.Progress.Counts
+    if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $creatorShown = Test-HeldOnRelease -Releases $CreatorSubjectReleases -Release $Run.HostFacts['Release'] -ReadableReleases $ReadableReleases
     $nameOfSid = Get-NameOfSid -Sessions $Run.LogonSessions -WindowsOwnSids $WindowsOwnSids -RecordsByKind $Run.RecordsByKind
     $Run.NameOfSid = $nameOfSid
-    foreach ($row in $Run.Rows) {
-        $first = $row['Actions'][0]
-        if (-not $isRefusedLogon.ContainsKey($first)) {
-            $isRefusedLogon[$first] = (Get-ActionAndBroader -Action $first -BroaderActions $broaderActionsByNarrower).Contains('logon refused')
-        }
-        if ($isRefusedLogon[$first]) {
-            $account = Get-RefusedLogonAccount -Row $row -FieldRoles $fieldRolesByKind -SpecialValues $specialValuesByKind -IdentifierValues $valuesByIdentifier
-        } else {
-            $account = Get-RowAccount -Row $row -AttributionFields $attributionFieldsByAction -BroaderActions $broaderActionsByNarrower `
-                -NotDeterminedActions $notDeterminedByAction -FieldRoles $fieldRolesByKind -SpecialValues $specialValuesByKind -CreatorShown $creatorShown
-        }
-        $row['Accounts'] = $account['Accounts']
-        # A record that gives an account's SID alone: its name, once.
-        $givesSid = $false
-        foreach ($text in $account['Accounts']) { if ($nameOfSid.ContainsKey($text)) { $givesSid = $true; break } }
-        if ($givesSid) {
-            $given = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-            $row['Accounts'] = [string[]]@(foreach ($text in $account['Accounts']) {
-                if ($nameOfSid.ContainsKey($text)) { $text = $nameOfSid[$text] }
-                if ($given.Add($text)) { $text }
-            })
-        }
-        $row['AttributionBasis'] = $account['Basis']
-        $row['AttributionNote'] = $account['Note']
-        foreach ($caveat in $account['Caveats']) { Add-RowCaveat -Row $row -Caveat $caveat }
+    $tables = @{
+        AttributionFields = (Group-TableRow -Rows $AttributionFields -Field 'Action'); NotDeterminedActions = (Group-TableRow -Rows $NotDeterminedActions -Field 'Action')
+        BroaderActions = (Group-TableRow -Rows $BroaderActions -Field 'Narrower'); FieldRoles = (Group-TableRow -Rows $FieldRoles -Field 'RecordKind')
+        SpecialValues = (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'); IdentifierValues = (Group-TableRow -Rows $IdentifierValues -Field 'Identifier')
     }
+    $rowAttribution = $CompiledHelperTypes['RowAttribution']::new($tables, $nameOfSid, $TaskChangeVia, $creatorShown)
+    $rowAttribution.AttributeAll($Run.Rows, $counts, $stop)
 }
 
 function Get-NameOfSid {
@@ -157,306 +122,9 @@ function Get-NameOfSid {
     return $nameOfSid
 }
 
-function Get-RowAccount {
-    # The accounts a row's records put its action down to, for every kind of
-    # action but a refused logon: @{ Accounts; Basis; Note; Caveats }, Basis
-    # '' where they settle nothing. In order: the account the owner's decision
-    # names for the kind of action (-AttributionFields); each account with the
-    # acting role in a record that shows the action, or in a value that a
-    # cross-reference or a record taken in brings, never in a record that only
-    # adds to it (a lock beside the host's sleep, tied by time alone); none, and
-    # a record that is no event's names who acted, the user in whose shell a
-    # program's launch was asked for; none, and a record's data could not be
-    # read; none, and the action came from another host. An account whose part in the action is not held names
-    # nobody. A scheduled task's run is whose its creation or last change was
-    # (Find-TaskChange), never an account of the run's own records; none,
-    # where the input shows no such change or its order with the run cannot be
-    # told, each with its own note. Where a record of the row is a launch that
-    # nobody need have asked for (Unasked), only an event's record names who
-    # acted. None too, where every kind of
-    # action of the row is in -NotDeterminedActions, by the nearest broader
-    # one's note, and no record names who acted. -CreatorShown: whether, on the
-    # host's release, a 4688 whose Target is set is shown to name who started
-    # the process ($CreatorSubjectReleases); where not, an account taken so has
-    # a caveat that says it. Pure.
-    param([hashtable]$Row, $AttributionFields, $BroaderActions, $NotDeterminedActions, $FieldRoles, $SpecialValues, [bool]$CreatorShown)
-    $accounts = [System.Collections.Generic.List[object]]::new()
-    $isTaskRun = $false
-    $notDetermined = ''
-    $isLeftOpen = $false # by one kind of action at least
-    foreach ($rowAction in $Row['Actions']) {
-        $note = ''
-        $named = @($rowAction)
-        if ($BroaderActions.ContainsKey($rowAction)) { $named = Get-ActionAndBroader -Action $rowAction -BroaderActions $BroaderActions }
-        foreach ($action in $named) {
-            if ($action -ceq 'scheduled task ran') { $isTaskRun = $true }
-            if ($note -ceq '' -and $NotDeterminedActions.ContainsKey($action)) { $note = $NotDeterminedActions[$action][0]['Note'] }
-            if (-not $AttributionFields.ContainsKey($action)) { continue }
-            foreach ($decision in $AttributionFields[$action]) {
-                foreach ($record in $Row['Records']) {
-                    if ($record['Kinds'] -cnotcontains $decision['RecordKind']) { continue }
-                    $account = Get-DecidedAccount -Record $record -Field $decision['Field'] -FieldRoles $FieldRoles -SpecialValues $SpecialValues
-                    if ($null -ne $account) { $accounts.Add($account) }
-                }
-            }
-            if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' }
-        }
-        if ($note -ceq '') { $isLeftOpen = $true } elseif ($notDetermined -ceq '') { $notDetermined = $note }
-    }
-
-    # What each record may name who acted by: all its fields, or what a
-    # cross-reference brings. A process start's creator brings nothing.
-    $caveats = [System.Collections.Generic.List[string]]::new()
-    $creator = $null
-    $isUnasked = $false
-    foreach ($record in $Row['Records']) { if ($record['Unasked']) { $isUnasked = $true; break } }
-    $sources = [System.Collections.Generic.List[object]]::new()
-    for ($i = 0; $i -lt $Row['Records'].Count; $i++) {
-        if (-not $isTaskRun -and $Row['Traces'][$i]['Part'] -ceq 'foundational') { $sources.Add(@{ Record = $Row['Records'][$i]; OnlyFields = $null; Via = '' }) }
-    }
-    $taskChangeShown = $false
-    foreach ($reference in $Row['CrossReferences']) {
-        if ($reference['Via'] -ceq $TaskChangeVia) { $taskChangeShown = $true } elseif ($isTaskRun) { continue }
-        if ($reference['Via'] -ceq 'creator') { $creator = $reference['Record'] }
-        if ($reference['Brings'].Count -gt 0) { $sources.Add(@{ Record = $reference['Record']; OnlyFields = $reference['Brings']; Via = $reference['Via'] }) }
-    }
-    foreach ($source in $sources) {
-        $record = $source['Record']
-        if ($isUnasked -and $record['EventId'] -lt 0) { continue }
-        # The one who asked for a logon acted in asking for it, never in what
-        # the row shows: a logon beside an unlock names the computer's own.
-        if (Test-RecordNamesRequester -Record $record -AttributionFields $AttributionFields) { continue }
-        $usedFrom = $source['Via']
-        $usedRecord = $record
-        if ($record['Kinds'] -ccontains 'Security 4688' -and (Get-LogonIdNumber -Record $record -Field 'TargetLogonId') -cne '0') {
-            # The Subject of a 4688 whose Target is set, or left out.
-            if ($null -eq $creator -or -not (Test-SubjectInCreatorSession -Record $record -Creator $creator)) { continue }
-            $usedFrom = 'creator'
-            $usedRecord = $creator
-        }
-        $account = Get-SideAccount -Record $record -Side 'acting' -OnlyFields $source['OnlyFields'] -FieldRoles $FieldRoles -SpecialValues $SpecialValues
-        if ($null -eq $account) { continue }
-        $accounts.Add($account)
-        if ($usedFrom -cne '' -and $usedRecord['Placement'] -ceq 'Outside') { $caveats.Add('record: outside the date window, used for ' + $usedFrom) }
-        if ($usedFrom -ceq 'creator' -and -not $CreatorShown) { $caveats.Add('account: named as the process''s creator, a reading not shown on this release') }
-    }
-    if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' -Caveats $caveats.ToArray() }
-
-    foreach ($record in $Row['Records']) {
-        if ($isTaskRun -or $isUnasked -or $record['EventId'] -ge 0) { continue }
-        $account = Get-SideAccount -Record $record -Side 'acting' -FieldRoles $FieldRoles -SpecialValues $SpecialValues
-        if ($null -ne $account) { $accounts.Add($account) }
-    }
-    if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' }
-
-    if (Test-UnreadRecordData -Row $Row) {
-        return New-AccountAnswer -Basis 'not determined' -Note 'the record''s data could not be read'
-    }
-    if ($isUnasked) { return New-AccountAnswer -Basis 'not determined' -Note 'whether a person''s act was behind it is not known' }
-    if (-not $isLeftOpen) { return New-AccountAnswer -Basis 'not determined' -Note $notDetermined }
-    if ($isTaskRun -and -not $taskChangeShown) {
-        if ($Row['TaskChangeNotTold']) { return New-AccountAnswer -Basis 'not determined' -Note 'the order of the run and the task''s changes cannot be told' }
-        return New-AccountAnswer -Basis 'not determined' -Note 'the input does not show when the task was created or last changed'
-    }
-    if ($Row['ExaminedSide'] -ceq 'destination') {
-        return New-AccountAnswer -Basis 'not determined' -Note 'the action came from another host; its records do not say who acted'
-    }
-    return New-AccountAnswer -Basis ''
-}
-
-function Get-RefusedLogonAccount {
-    # The same answer for a refused logon: the account that asked for it,
-    # where its 4625 shows that to be a person's; none, and a record's data
-    # could not be read; none, and the examined host is the destination, the
-    # source named or not. The account tried is never the answer. A requester
-    # is a person's where its logon ID is a number that $IdentifierValues has
-    # neither as none nor as recurring, which are the host's and the service
-    # accounts'. A service account with a logon session of its own that
-    # passes on another's attempt reads as a person's: no value tells it. Pure.
-    param([hashtable]$Row, $FieldRoles, $SpecialValues, $IdentifierValues)
-    $accounts = [System.Collections.Generic.List[object]]::new()
-    foreach ($record in $Row['Records']) {
-        if ($record['Kinds'] -cnotcontains 'Security 4625') { continue }
-        $requesterId = Get-LogonIdNumber -Record $record -Field 'SubjectLogonId'
-        $isPerson = $null -ne $requesterId
-        foreach ($special in $IdentifierValues['logon ID']) {
-            if (-not $isPerson) { break }
-            $isPerson = (ConvertTo-ComparedValue -Value $special['Value'] -Compare 'number') -cne $requesterId
-        }
-        if (-not $isPerson) { continue }
-        $account = Get-SideAccount -Record $record -Side 'acting' -FieldRoles $FieldRoles -SpecialValues $SpecialValues
-        if ($null -ne $account) { $accounts.Add($account) }
-    }
-    if ($accounts.Count -gt 0) { return New-AccountAnswer -Accounts $accounts -Basis 'definitive' }
-    if (Test-UnreadRecordData -Row $Row) {
-        return New-AccountAnswer -Basis 'not determined' -Note 'the record''s data could not be read'
-    }
-    if ($Row['ExaminedSide'] -cne 'destination') { return New-AccountAnswer -Basis '' }
-    if ([string]::Equals($Row['OtherSide'], '?', [StringComparison]::Ordinal)) {
-        return New-AccountAnswer -Basis 'not determined' -Note 'its records do not say where it came from or who acted'
-    }
-    return New-AccountAnswer -Basis 'not determined' -Note 'the action came from another host; its records do not say who acted'
-}
-
-function New-AccountAnswer {
-    # What Get-RowAccount and Get-RefusedLogonAccount return. -Accounts: a
-    # List of @{ Name; Sid }, where one account can stand several times.
-    # Pure.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param($Accounts = $null, [string]$Basis, [string]$Note = '', [string[]]$Caveats = @())
-    $texts = $NoStrings
-    if ($null -ne $Accounts -and $Accounts.Count -eq 1) {
-        # The usual row's: Get-AccountText's answer for one account.
-        $texts = [string[]]@($Accounts[0]['Name'])
-        if ($texts[0].Length -eq 0) { $texts[0] = $Accounts[0]['Sid'] }
-    } elseif ($null -ne $Accounts) { $texts = [string[]]@(Get-AccountText -Accounts $Accounts) }
-    return @{ Accounts = $texts; Basis = $Basis; Note = $Note; Caveats = $Caveats }
-}
-
-function Get-AccountText {
-    # Each account of a List of @{ Name; Sid } once, as Account gives it: its
-    # name, else its SID. Two are one where they have one SID, or one name in
-    # any case. Pure.
-    param($Accounts)
-    $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($account in $Accounts) {
-        if ($account['Name'].Length -eq 0 -or $account['Sid'].Length -eq 0 -or $nameOfSid.ContainsKey($account['Sid'])) { continue }
-        $nameOfSid[$account['Sid']] = $account['Name']
-    }
-    $given = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-    foreach ($account in $Accounts) {
-        $text = $account['Name']
-        if ($nameOfSid.ContainsKey($account['Sid'])) { $text = $nameOfSid[$account['Sid']] }
-        if ($text.Length -eq 0) { $text = $account['Sid'] }
-        if ($given.Add($text)) { $text }
-    }
-}
-
-function Get-DecidedAccount {
-    # The account an event record gives in one field, a name, as @{ Name; Sid }
-    # (Get-SideAccount), or $null. Its domain and SID are those of the side
-    # the field has. Pure.
-    param([hashtable]$Record, [string]$Field, $FieldRoles, $SpecialValues)
-    $side = ''
-    foreach ($kind in $Record['Kinds']) {
-        if (-not $FieldRoles.ContainsKey($kind)) { continue }
-        foreach ($role in $FieldRoles[$kind]) {
-            if ($role['Field'] -ceq $Field -and $role['Party'] -ceq 'account') { $side = $role['Side'] }
-        }
-    }
-    return Get-SideAccount -Record $Record -Side $side -NameField $Field -FieldRoles $FieldRoles -SpecialValues $SpecialValues
-}
-
-function Get-SideAccount {
-    # The account an event record names on one side (acting, acted-on), as
-    # @{ Name; Sid }, or $null for none. Name: 'CORP\anna', 'anna' where the
-    # record gives no domain, '' where it gives the SID alone; Sid '' where
-    # it gives none. -NameField: the field the name is taken from, whatever
-    # its role. -OnlyFields: the fields that may be read, $null for all. Pure.
-    param([hashtable]$Record, [string]$Side, [string]$NameField = '', $OnlyFields = $null, $FieldRoles, $SpecialValues)
-    $valueOfForm = @{ 'name' = ''; 'qualified name' = ''; 'domain' = ''; 'SID' = '' }
-    $nothing = @(foreach ($kind in $Record['Kinds']) {
-        if (-not $SpecialValues.ContainsKey($kind)) { continue }
-        foreach ($special in $SpecialValues[$kind]) { if ($special['Means'] -ceq 'no value') { $special } }
-    })
-    if ($NameField -cne '') { $valueOfForm['name'] = Get-AccountFieldValue -Record $Record -Field $NameField -SpecialValues $SpecialValues }
-    foreach ($kind in $Record['Kinds']) {
-        if (-not $FieldRoles.ContainsKey($kind)) { continue }
-        foreach ($role in $FieldRoles[$kind]) {
-            $form = $role['Form']
-            if ($role['Party'] -cne 'account' -or $role['Side'] -cne $Side -or -not $valueOfForm.ContainsKey($form)) { continue }
-            if ($valueOfForm[$form].Length -gt 0 -or -not $Record['Fields'].ContainsKey($role['Field'])) { continue }
-            if ($NameField -cne '' -and ($form -ceq 'name' -or $form -ceq 'qualified name')) { continue }
-            if ($null -ne $OnlyFields -and $OnlyFields -cnotcontains $role['Field']) { continue }
-            # Get-AccountFieldValue's answer, without a call a field.
-            $value = $Record['Fields'][$role['Field']]
-            if ($value -isnot [string] -or [string]::Equals($value, '-', [StringComparison]::Ordinal)) { continue }
-            foreach ($special in $nothing) { if ($special['Field'] -ceq $role['Field'] -and [string]::Equals($special['Value'], $value, [StringComparison]::Ordinal)) { $value = '' } }
-            $valueOfForm[$form] = $value
-        }
-    }
-    $name = $valueOfForm['qualified name']
-    if ($name.Length -eq 0) {
-        $name = $valueOfForm['name']
-        if ($name.Length -gt 0 -and $valueOfForm['domain'].Length -gt 0) { $name = $valueOfForm['domain'] + '\' + $name }
-    }
-    if ($name.Length -eq 0 -and $valueOfForm['SID'].Length -eq 0) { return $null }
-    return @{ Name = $name; Sid = $valueOfForm['SID'] }
-}
-
-function Get-AccountFieldValue {
-    # An event record's value of one field, '' where it has none: the field
-    # left out, written empty or repeated, or a value that means none. A '-'
-    # is not taken for an account's name, domain or SID, whatever the field:
-    # what it means is held for some fields only ($SpecialValues). The value
-    # itself stays in Details. Pure.
-    param([hashtable]$Record, [string]$Field, $SpecialValues)
-    if (-not $Record['Fields'].ContainsKey($Field)) { return '' }
-    $value = $Record['Fields'][$Field]
-    if ($value -isnot [string] -or [string]::Equals($value, '-', [StringComparison]::Ordinal)) { return '' }
-    foreach ($kind in $Record['Kinds']) {
-        if (-not $SpecialValues.ContainsKey($kind)) { continue }
-        foreach ($special in $SpecialValues[$kind]) {
-            if ($special['Field'] -ceq $Field -and [string]::Equals($special['Value'], $value, [StringComparison]::Ordinal) -and $special['Means'] -ceq 'no value') { return '' }
-        }
-    }
-    return $value
-}
-
 function Get-ActionAndBroader {
     # A kind of action and every broader one, the nearest first: a
-    # List[object] of strings. Pure.
+    # List[object] of strings (src\DetailTables.cs). Pure.
     param([string]$Action, $BroaderActions)
-    $names = [System.Collections.Generic.List[object]]::new()
-    $names.Add($Action)
-    for ($i = 0; $i -lt $names.Count; $i++) {
-        if (-not $BroaderActions.ContainsKey($names[$i])) { continue }
-        foreach ($pair in $BroaderActions[$names[$i]]) {
-            if (-not $names.Contains($pair['Broader'])) { $names.Add($pair['Broader']) }
-        }
-    }
-    return ,$names
-}
-
-function Get-LogonIdNumber {
-    # A logon ID field of an event record as ConvertTo-ComparedValue's decimal
-    # digits; $null where the record leaves it out or it is no number. Pure.
-    param([hashtable]$Record, [string]$Field)
-    if (-not $Record['Fields'].ContainsKey($Field)) { return $null }
-    return ConvertTo-ComparedValue -Value $Record['Fields'][$Field] -Compare 'number'
-}
-
-function Test-SubjectInCreatorSession {
-    # Whether a 4688's Subject is in the logon session its creator ran in, by
-    # the creator's own 4688: the Target's session where that is set, else the
-    # Subject's. With the Target set, the Subject is the one who started the
-    # process only so (inferred, from two lab runs on Windows 11 25H2). $false
-    # where either session is not shown. Pure.
-    param([hashtable]$Record, [hashtable]$Creator)
-    $session = Get-LogonIdNumber -Record $Creator -Field 'TargetLogonId'
-    if ($session -ceq '0') { $session = Get-LogonIdNumber -Record $Creator -Field 'SubjectLogonId' }
-    return ($null -ne $session -and $session -cne '0' -and $session -ceq (Get-LogonIdNumber -Record $Record -Field 'SubjectLogonId'))
-}
-
-function Test-RecordNamesRequester {
-    # Whether an event record is of a kind whose acting account asked for the
-    # action (a RequesterField of $AttributionFields), a logon's. Pure.
-    param([hashtable]$Record, $AttributionFields)
-    foreach ($decisions in $AttributionFields.Values) {
-        foreach ($decision in $decisions) {
-            if ($decision['RequesterField'] -cne '' -and $Record['Kinds'] -ccontains $decision['RecordKind']) { return $true }
-        }
-    }
-    return $false
-}
-
-function Test-UnreadRecordData {
-    # Whether the data of a foundational record of the row could not be read:
-    # the tool gave an error in its place. Pure.
-    param([hashtable]$Row)
-    for ($i = 0; $i -lt $Row['Records'].Count; $i++) {
-        if ($Row['Traces'][$i]['Part'] -ceq 'foundational' -and $Row['Records'][$i]['Fields'].ContainsKey('ProcessingErrorData/ErrorCode')) { return $true }
-    }
-    return $false
+    return ,$CompiledHelperTypes['DetailTables']::ActionAndBroader($Action, $BroaderActions)
 }

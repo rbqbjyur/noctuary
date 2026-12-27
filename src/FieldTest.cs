@@ -28,6 +28,8 @@ namespace HELPER_NAMESPACE {
             }
         }
 
+        internal string Field { get { return this.field; } }
+
         // fields: a KeptRecord's. A field left out meets not-exists and fails every
         // other test; a repeated field's every text has to meet it.
         public bool IsMetBy(Dictionary<string, object> fields) {

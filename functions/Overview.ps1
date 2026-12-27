@@ -270,7 +270,7 @@ function Get-ActedOnAccount {
                 }
                 foreach ($field in $fieldsOfKind[$kind]) {
                     if (-not $record['Fields'].ContainsKey($field)) { continue }
-                    # '-' and '' name no account, as Get-AccountFieldValue has it.
+                    # '-' and '' name no account, as src\RecordAccounts.cs has it.
                     foreach ($name in $record['Fields'][$field]) {
                         if ($name.Length -eq 0 -or [string]::Equals($name, '-', [StringComparison]::Ordinal)) { continue }
                         if ($countOf.ContainsKey($name)) { $countOf[$name]++ } else { $countOf[$name] = 1 }
