@@ -302,18 +302,17 @@ function Invoke-RowAccount {
 }
 
 function Get-NameOfSid {
-    # The name of each account by its SID: the first of the run's logon
-    # sessions to name it, else the fixed one of -WindowsOwnSids, else that
-    # of a record of the account's own creation, change, deletion or group
-    # listing: one created and never logged on has no other. Pure.
+    # The name of each account by its SID: the fixed one of -WindowsOwnSids,
+    # since a session of SYSTEM's can name the computer's account; else the
+    # first of the run's logon sessions to name it; else that of a record of
+    # the account's own creation, change, deletion or group listing: one
+    # created and never logged on has no other. Pure.
     param($Sessions, $WindowsOwnSids, $RecordsByKind = $null)
     $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($own in $WindowsOwnSids) { if ($own['Name'] -cne '') { $nameOfSid[$own['Sid']] = $own['Name'] } }
     foreach ($session in $Sessions) {
         if ($session['Sid'].Length -eq 0 -or $session['Account'].Length -eq 0 -or $nameOfSid.ContainsKey($session['Sid'])) { continue }
         $nameOfSid[$session['Sid']] = $session['Account']
-    }
-    foreach ($own in $WindowsOwnSids) {
-        if ($own['Name'] -cne '' -and -not $nameOfSid.ContainsKey($own['Sid'])) { $nameOfSid[$own['Sid']] = $own['Name'] }
     }
     if ($null -eq $RecordsByKind) { return $nameOfSid }
     foreach ($kind in 'Security 4720', 'Security 4741', 'Security 4738', 'Security 4742', 'Security 4722', 'Security 4724', 'Security 4725', 'Security 4726', 'Security 4743', 'Security 4798') {
