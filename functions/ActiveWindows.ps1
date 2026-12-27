@@ -459,10 +459,11 @@ function Get-InputBound {
 
 function Get-DatedOccurrence {
     # Copies of the occurrences of the actions $WindowEdges names, by action,
-    # each with OwnTime, the time a row of it alone would show (Get-RowTime):
+    # each with OwnTime, the time a row of it alone would show (src\RowTimes.cs):
     # it bounds a span and orders it.
     # -Traces: the held traces by Action; -TimeFields: by RecordKind. Pure.
     param([object[]]$Edges, $Occurrences, $Traces, $BroaderActions, $TimeFields, $UtcFields, [hashtable]$HostClock)
+    $rowTimes = $CompiledHelperTypes['RowTimes']::new($Traces, $BroaderActions, $TimeFields, $UtcFields, $HostClock, $SameActSeconds)
     $dated = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($edge in $Edges) {
         $action = $edge['Action']
@@ -473,7 +474,7 @@ function Get-DatedOccurrence {
             if ($occurrence['WrittenLater']) { $placedTicks = $occurrence['OrderTicks'] }
             $row = New-Row -Actions @($action) -Records $occurrence['Records'] -Traces $occurrence['Traces']
             $copy = $occurrence.Clone()
-            $copy['OwnTime'] = Get-RowTime -Row $row -PlacedTicks $placedTicks -Traces $Traces -BroaderActions $BroaderActions -TimeFields $TimeFields -UtcFields $UtcFields -HostClock $HostClock
+            $copy['OwnTime'] = $rowTimes.Of($row, $placedTicks)
             $dated[$action].Add($copy)
         }
     }

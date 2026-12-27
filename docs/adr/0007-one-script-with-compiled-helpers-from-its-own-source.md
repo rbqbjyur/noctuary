@@ -237,7 +237,13 @@ collection, five runs of each, 328 s of processor time with hashtables and
   serializer still parses a payload's JSON, and a row's Descriptor is
   still made in PowerShell. A rule that a step left in PowerShell needs as
   well stands in both languages, and a change to it is made in both (added
-  2026-12-27).
+  2026-12-27). Naming the rows' hosts and making the rows are a ninth and a
+  tenth: over the same collection, one run of each, days apart, 69 s before
+  and 1 s after, and 136 s before and 4 s after. What a value says of a host
+  stands in C# alone, and the steps in PowerShell ask it. Which records make
+  a row, and the row's time, stand in C# alone too; a record's time, the
+  first place of a time on the host's clock and the adding of a caveat stand
+  in both languages, and a test compares the two (added 2026-12-27).
 - A run whose helpers can't be compiled, or whose PowerShell language
   mode is not FullLanguage, stops with the cause named.
 - Each run records the script's own SHA-256 beside its version, and the

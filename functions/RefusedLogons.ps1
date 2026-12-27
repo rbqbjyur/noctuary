@@ -30,13 +30,12 @@ function Get-AttemptPlace {
 
 function Get-AttemptOtherSide {
     # The other side of the record of an attempt alone, as the Host cell gives
-    # it: '' for one made on the examined host itself. -FieldRoles,
-    # -SpecialValues: by RecordKind. Pure.
-    param([hashtable]$Record, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
-    $row = @{ Records = @($Record); Traces = @(@{ Part = 'foundational'; Side = 'either' }); CrossReferences = @() }
-    $named = Get-RowHost -Row $row -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts
-    if ($named['ExaminedSide'] -cne 'destination') { return '' }
-    return $named['OtherSide']
+    # it: '' for one made on the examined host itself. -HostNaming: the
+    # run's (src\HostNaming.cs). Pure.
+    param([hashtable]$Record, $HostNaming)
+    $named = $HostNaming.OfRecord($Record)
+    if ($named.ExaminedSide -cne 'destination') { return '' }
+    return $named.OtherSide
 }
 
 function Get-OutsideAttempt {
@@ -44,8 +43,8 @@ function Get-OutsideAttempt {
     # List[object] of @{ Records; OtherSide; OrderTicks; Time; TimeKnownUtc;
     # Placement }, as a row of one gives them. -Records: every one of their
     # kind. Thousands can have the same values, whose other side is asked
-    # once. -FieldRoles, -SpecialValues: by RecordKind. Pure.
-    param($Records, [bool]$KnownUtc, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
+    # once. -FieldRoles: by RecordKind. Pure.
+    param($Records, [bool]$KnownUtc, $FieldRoles, $HostNaming)
     $outside = [System.Collections.Generic.List[object]]::new()
     $fieldsOf = [System.Collections.Generic.Dictionary[string, object]]::new() # the kinds of a record to the fields that can name a host
     $sideOf = [System.Collections.Generic.Dictionary[string, string]]::new()
@@ -59,7 +58,7 @@ function Get-OutsideAttempt {
             })
         }
         foreach ($name in $fieldsOf[$key]) { if ($record['Fields'].ContainsKey($name)) { $key += "`n" + $name + '=' + $record['Fields'][$name] } }
-        if (-not $sideOf.ContainsKey($key)) { $sideOf[$key] = Get-AttemptOtherSide -Record $record -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts }
+        if (-not $sideOf.ContainsKey($key)) { $sideOf[$key] = Get-AttemptOtherSide -Record $record -HostNaming $HostNaming }
         $outside.Add(@{ Records = @($record); OtherSide = $sideOf[$key]; OrderTicks = $record['OrderTicks']; Time = $record['Time']; TimeKnownUtc = $KnownUtc; Placement = 'Outside' })
     }
     return ,$outside
@@ -71,8 +70,8 @@ function Get-AcceptedPlace {
     # address and its client's name apart. OnHost: whether it came from the
     # examined host itself, so that it ends the runs of its account that give
     # no place. -FieldRoles, -SpecialValues: by RecordKind. Pure.
-    param([hashtable]$Record, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
-    $other = Get-AttemptOtherSide -Record $Record -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts
+    param([hashtable]$Record, $FieldRoles, $SpecialValues, $HostNaming)
+    $other = Get-AttemptOtherSide -Record $Record -HostNaming $HostNaming
     $places = [System.Collections.Generic.List[string]]::new()
     $place = Get-AttemptPlace -Record $Record -OtherSide $other -FieldRoles $FieldRoles -SpecialValues $SpecialValues
     if ($place.Length -gt 0) { $places.Add($place) }
@@ -287,7 +286,7 @@ function Join-AttemptRun {
     # Rows, the attempts' own rows, which it leaves as they are; MetBy, empty
     # here (Add-MeetingAttempt). The other side is what all name. -Attempts: a run of Find-AttemptRun's. -FieldRoles,
     # -SpecialValues: by RecordKind. Pure.
-    param($Attempts, $FieldRoles, $SpecialValues, [hashtable]$HostFacts)
+    param($Attempts, $FieldRoles, $SpecialValues, $HostNaming)
     $first = $Attempts[0]
     $last = $Attempts[$Attempts.Count - 1]
     $records = [object[]]::new($Attempts.Count)
@@ -313,7 +312,7 @@ function Join-AttemptRun {
         MetBy = [System.Collections.Generic.Dictionary[string, object]]::new()
     }
     if (-not $isOneSide) {
-        $row['OtherSide'] = (Get-RowHost -Row (Get-ShownRow -Row $row) -FieldRoles $FieldRoles -SpecialValues $SpecialValues -HostFacts $HostFacts)['OtherSide']
+        $row['OtherSide'] = $HostNaming.Of((Get-ShownRow -Row $row)).OtherSide
     }
     return $row
 }
@@ -403,6 +402,7 @@ function Invoke-RefusedLogonRun {
     if ($null -eq $hostClock) { $hostClock = New-EmptyHostClock }
     $rolesByKind = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'
     $specialByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
+    $hostNaming = $CompiledHelperTypes['HostNaming']::new($rolesByKind, $specialByKind, $Run['HostFacts'])
     $broaderByNarrower = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
     foreach ($kindOfRun in $AttemptRuns) {
         $isOfAction = [System.Collections.Generic.Dictionary[string, bool]]::new()
@@ -411,7 +411,7 @@ function Invoke-RefusedLogonRun {
         $countedOnly = [System.Collections.Generic.List[object]]::new()
         if ($null -ne $Run['RecordsByKind'] -and $Run['RecordsByKind'].ContainsKey($kindOfRun['RecordKind'])) {
             $countedOnly = Get-OutsideAttempt -Records $Run['RecordsByKind'][$kindOfRun['RecordKind']] -KnownUtc $hostClock['WrittenKnownUtc'] `
-                -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
+                -FieldRoles $rolesByKind -HostNaming $hostNaming
         }
         $seen = 0
         foreach ($row in $Run['Rows']) {
@@ -441,7 +441,7 @@ function Invoke-RefusedLogonRun {
                     if ($record['OrderTicks'] -lt 0) { continue }
                     $account = ''
                     if ($record['Fields'].ContainsKey($kindOfRun['AccountField'])) { $account = [string]$record['Fields'][$kindOfRun['AccountField']] }
-                    $from = Get-AcceptedPlace -Record $record -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
+                    $from = Get-AcceptedPlace -Record $record -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostNaming $hostNaming
                     $accepted.Add(@{ Ticks = $record['OrderTicks']; Id = $record['Id']; Installation = $record['Installation']
                             Places = $from['Places']; OnHost = $from['OnHost']; Account = $account
                             IsAnonymous = $record['Kinds'] -ccontains $kindOfRun['Anonymous'] })
@@ -464,7 +464,7 @@ function Invoke-RefusedLogonRun {
             if ($attemptRun.Count -eq 1) { continue }
             $several++
             foreach ($attempt in $attemptRun) { $inPlaceOf[$attempt] = $null }
-            $inPlaceOf[$attemptRun[0]] = Join-AttemptRun -Attempts $attemptRun -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
+            $inPlaceOf[$attemptRun[0]] = Join-AttemptRun -Attempts $attemptRun -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostNaming $hostNaming
         }
         if ($several -gt 0) {
             $rows = [System.Collections.Generic.List[object]]::new()

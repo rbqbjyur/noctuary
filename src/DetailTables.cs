@@ -100,7 +100,9 @@ namespace HELPER_NAMESPACE {
             return found;
         }
 
-        private static Dictionary<string, List<T>> ReadGroups<T>(object groups, Func<IDictionary, T> read) where T : class {
+        // A table Group-TableRow gives, each row as read, without those read makes
+        // null of.
+        internal static Dictionary<string, List<T>> ReadGroups<T>(object groups, Func<IDictionary, T> read) where T : class {
             Dictionary<string, List<T>> found = new Dictionary<string, List<T>>();
             foreach (DictionaryEntry group in PowerShellValue.ReadTable(groups)) { found.Add(PowerShellValue.ReadText(group.Key), ReadRows(group.Value, read)); }
             return found;
@@ -108,10 +110,11 @@ namespace HELPER_NAMESPACE {
 
         // Adds every broader kind of those actions after them, the nearest first
         // (Get-ActionAndBroader).
-        internal void AddBroaderActions(List<string> actions) {
+        internal void AddBroaderActions(List<string> actions) { AddBroaderActions(actions, BroaderActions); }
+        internal static void AddBroaderActions(List<string> actions, Dictionary<string, List<string>> broaderActions) {
             for (int i = 0; i < actions.Count; i++) {
                 List<string> broader;
-                if (!BroaderActions.TryGetValue(actions[i], out broader)) { continue; }
+                if (!broaderActions.TryGetValue(actions[i], out broader)) { continue; }
                 foreach (string action in broader) { if (!actions.Contains(action)) { actions.Add(action); } }
             }
         }

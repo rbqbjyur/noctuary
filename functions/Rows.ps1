@@ -992,8 +992,8 @@ function Get-RecordTime {
     # or a field of its payload under its event's own kind (-RecordKind). Time is
     # $null where the field is left out, repeated, or in none of the four
     # forms, and of kind Utc only where -UtcFields holds it: the text never
-    # decides the zone, a Z in it included. While the event records are given
-    # their kinds src\PayloadTime.cs reads the same forms. Pure.
+    # decides the zone, a Z in it included. The steps in C# read a time by the
+    # same rule: src\RecordTime.cs, the forms src\PayloadTime.cs. Pure.
     param([hashtable]$Record, [string]$RecordKind, [string]$Field, $UtcFields)
     if ($Field -ceq $Record['TimeField']) {
         # TimeCreated is held for every event at once.
