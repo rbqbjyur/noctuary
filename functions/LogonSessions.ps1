@@ -220,12 +220,12 @@ function Invoke-LogonSession {
         $made = (ConvertTo-ActionRow -Occurrences $outside -ActionKinds (Group-TableRow -Rows $ActionKinds -Field 'Name') `
                 -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') `
                 -PairsLeftApart ([System.Collections.Generic.List[object]]::new()))['Rows']
-        $rolesByKind = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'
-        $specialByKind = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'
+        $hostNaming = $CompiledHelperTypes['HostNaming']::new((Group-TableRow -Rows $FieldRoles -Field 'RecordKind'),
+            (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'), $Run['HostFacts'])
         foreach ($row in $made) {
-            $named = Get-RowHost -Row $row -FieldRoles $rolesByKind -SpecialValues $specialByKind -HostFacts $Run['HostFacts']
-            $row['ExaminedSide'] = $named['ExaminedSide']
-            $row['OtherSide'] = $named['OtherSide']
+            $named = $hostNaming.Of($row)
+            $row['ExaminedSide'] = $named.ExaminedSide
+            $row['OtherSide'] = $named.OtherSide
         }
     }
     # A 4624's Id to the row of its logon: the one it shows an action in alone,

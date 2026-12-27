@@ -40,7 +40,7 @@ function Get-RowGroupFact {
         if ($row['Criticality'] -ceq '6 not stated') { $notStated++ }
         if ($row['DroppedBy'] -cne '') { $noise++ }
         if ($null -eq $row['Time']) { $noTime++; continue }
-        # As Sort-TimelineRow has them: a time of unknown zone before the same in UTC.
+        # As the timeline has them (src\TimelineWriter.cs): a time of unknown zone before the same in UTC.
         $ticks = $row['Time'].Ticks * 2 + [int]$row['TimeKnownUtc']
         if ($ticks -lt $firstTicks) { $firstTicks = $ticks; $first = $row }
         $end = @{ Time = $row['Time']; KnownUtc = $row['TimeKnownUtc'] }

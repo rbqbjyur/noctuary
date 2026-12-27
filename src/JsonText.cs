@@ -61,7 +61,7 @@ namespace HELPER_NAMESPACE {
 
         // Escaped: ", \, a control character below U+0020 and half of a
         // surrogate pair standing alone; nothing else, nothing trimmed.
-        private static void AppendString(StringBuilder to, string text) {
+        public static void AppendString(StringBuilder to, string text) {
             to.Append('"');
             int written = 0; // the characters before this place are in the text
             for (int i = 0; i < text.Length; i++) {

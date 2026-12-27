@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: 0BSD
+// Copyright (C) 2026 by outis
+//
+// The last of making a row's Details (RowDetails): what a code means beside
+// it, each value's label in noctuary's words, and a value that two fields of one
+// label give once.
+namespace HELPER_NAMESPACE {
+    using System;
+    using System.Collections.Generic;
+    using System.Globalization;
+
+    internal sealed class DetailLabels {
+        private readonly DetailTables tables;
+
+        public DetailLabels(DetailTables tables) { this.tables = tables; }
+
+        // details: RowDetails' entries, changed in place. firstAction: the row's.
+        public List<Detail> Apply(List<Detail> details, string firstAction, KeptRecord[] records) {
+            string logonsType = null; // of a 4634, its logon's type where that is another
+            foreach (KeptRecord record in records) { if (tables.LogonTypeOfLogoff.TryGetValue(record.Id, out logonsType)) { break; } }
+            foreach (Detail detail in details) {
+                // A payload time's field is the field's own name from here on, not its time label.
+                if (detail.Field.StartsWith(RowDetails.PayloadLabel, StringComparison.Ordinal)) { detail.Field = detail.Field.Substring(RowDetails.PayloadLabel.Length); }
+                AddMeaning(detail, firstAction, logonsType);
+            }
+            Dictionary<string, string> openLabelOf = FindOpenLabels(records);
+            foreach (Detail detail in details) {
+                string label = FindLabel(detail, records, openLabelOf);
+                if (string.IsNullOrEmpty(label)) { continue; }
+                detail.Label = detail.Via == "" ? label : label + " (via " + detail.Via + ")";
+            }
+            return DropRepeated(details);
+        }
+
+        // A code whose meaning is held has it before it, "<meaning> (<code>)"; the
+        // code of a logon type stands alone where the action's own label says both.
+        // A return code that is not 0 is followed by the same in hexadecimal, a
+        // reference to a message the record does not hold by those words. An
+        // account given by its SID alone has its name before it.
+        private void AddMeaning(Detail detail, string firstAction, string logonsType) {
+            string key = detail.RecordKind + "\n" + detail.Field;
+            bool isLogonType = PowerShellValue.IsSame(detail.Field, "LogonType");
+            string typeInLogon = "";
+            string words;
+            if (!string.IsNullOrEmpty(logonsType) && isLogonType && detail.Via == "" && detail.RecordKind == "Security 4634") {
+                typeInLogon = "; " + logonsType + " in its logon";
+                if (tables.ValueMeanings.TryGetValue("Security 4624\nLogonType\n" + logonsType, out words)) {
+                    typeInLogon = "; " + words + " (" + logonsType + ") in its logon";
+                }
+            }
+            if (tables.ValueMeanings.TryGetValue(key + "\n" + detail.Value, out words)) {
+                string actionLabel;
+                if (isLogonType && tables.LabelOfAction.TryGetValue(firstAction, out actionLabel) &&
+                        actionLabel.Contains("(logon type " + detail.Value + ")")) { return; }
+                detail.Value = words + " (" + detail.Value + ")";
+            } else if (detail.RecordKind == tables.ReturnCodeKind && PowerShellValue.IsSame(detail.Field, tables.ReturnCodeField)) {
+                string hexadecimal = ToHexadecimal(detail.Value);
+                if (hexadecimal != "" && hexadecimal != "0x0") { detail.Value += " (" + hexadecimal + ")"; }
+            } else if (IsMessageNumber(detail.Value) && tables.MessageReferences.Contains(key)) {
+                detail.Value += " (message not in the record)";
+            } else if (tables.NameOfSid.TryGetValue(detail.Value, out words) && tables.LoneSidFields.Contains(key)) {
+                detail.Sid = detail.Value;
+                detail.Value = words + " (" + detail.Value + ")";
+            }
+            detail.Value += typeInLogon;
+        }
+
+        // ConvertTo-HexadecimalCode.
+        internal static string ToHexadecimal(string value) {
+            uint number;
+            if (value.Length > 10 || !HasDigitsFrom(value, 0) || !uint.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out number)) { return ""; }
+            return "0x" + number.ToString("X", CultureInfo.InvariantCulture);
+        }
+
+        // Whether a text is %% and a number.
+        private static bool IsMessageNumber(string value) { return value.StartsWith("%%", StringComparison.Ordinal) && HasDigitsFrom(value, 2); }
+
+        // Whether a text is digits, one or more, from that place on.
+        private static bool HasDigitsFrom(string value, int start) {
+            for (int i = start; i < value.Length; i++) { if (value[i] < '0' || value[i] > '9') { return false; } }
+            return value.Length > start;
+        }
+
+        // The labels that say what a record leaves open, by "<kind of record>\n<field>";
+        // null for none. No event has one.
+        private Dictionary<string, string> FindOpenLabels(KeptRecord[] records) {
+            Dictionary<string, string> labelOf = null;
+            foreach (KeptRecord record in records) {
+                if (record.EventId >= 0) { continue; }
+                foreach (DetailTables.OpenLabel open in tables.OpenLabels) {
+                    if (Array.IndexOf(record.Kinds, open.RecordKind) < 0) { continue; }
+                    object held;
+                    record.Fields.TryGetValue(open.WhereField, out held);
+                    if (PowerShellValue.ReadText(held) != open.WhereValue || HoldsKindOf(records, open.NotBeside)) { continue; }
+                    if (labelOf == null) { labelOf = new Dictionary<string, string>(); }
+                    labelOf[open.RecordKind + "\n" + open.Field] = open.Label;
+                }
+            }
+            return labelOf;
+        }
+
+        private static bool HoldsKindOf(KeptRecord[] records, string[] kinds) {
+            foreach (KeptRecord record in records) {
+                foreach (string kind in record.Kinds) { if (Array.IndexOf(kinds, kind) >= 0) { return true; } }
+            }
+            return false;
+        }
+
+        // The label of a value's field, null or "" for none.
+        private string FindLabel(Detail detail, KeptRecord[] records, Dictionary<string, string> openLabelOf) {
+            if (PowerShellValue.IsSame(detail.Field, "EvtxECmd TimeCreated")) { return "Record written"; }
+            string label = null;
+            if (detail.RecordKind != "") {
+                string key = detail.RecordKind + "\n" + detail.Field;
+                if (openLabelOf == null || !openLabelOf.TryGetValue(key, out label)) { tables.FieldLabels.TryGetValue(key, out label); }
+            } else {
+                // One of the row's other times does not say of which record.
+                foreach (KeptRecord record in records) {
+                    // The own time of a record that is no event: of two kinds one
+                    // tool's column can give, the one with this time.
+                    if (PowerShellValue.IsSame(record.TimeLabel, detail.Field) && IsOwnTime(record, detail.Value) &&
+                            tables.FieldLabels.TryGetValue(record.Kinds[0] + "\n" + record.TimeField, out label)) { break; }
+                    if (record.Fields.ContainsKey(detail.Field) && tables.FieldLabels.TryGetValue(record.Kinds[0] + "\n" + detail.Field, out label)) { break; }
+                }
+            }
+            if (string.IsNullOrEmpty(label)) { tables.FieldLabels.TryGetValue("\n" + detail.Field, out label); } // of any kind
+            return label;
+        }
+
+        // Whether a time in the timeline's form, or as its tool wrote it, is the record's own.
+        private static bool IsOwnTime(KeptRecord record, string text) {
+            if (record.Time == null) { return record.TimeText == text; }
+            return OutputText.OfTime(record.Time.Value, false) == text.TrimEnd('Z');
+        }
+
+        // Each value of a label once, where it stood first. A SID that one record
+        // gives alone and another with its account's name stands with the name; one
+        // time, known as UTC by one record and of unknown zone in another, as UTC.
+        private static List<Detail> DropRepeated(List<Detail> details) {
+            List<Detail> kept = new List<Detail>(details.Count);
+            HashSet<string> shown = new HashSet<string>();
+            foreach (Detail detail in details) {
+                string recorded = detail.Sid ?? detail.Value;
+                if (!shown.Add(detail.Label + "\n" + recorded)) {
+                    if (detail.Sid != null) { ReplaceValue(kept, detail.Label, recorded, detail.Value); }
+                    continue;
+                }
+                if (OutputText.IsTime(detail.Value)) {
+                    if (!detail.Value.EndsWith("Z", StringComparison.Ordinal)) {
+                        if (shown.Contains(detail.Label + "\n" + detail.Value + "Z")) { continue; }
+                    } else if (shown.Contains(detail.Label + "\n" + detail.Value.TrimEnd('Z'))) {
+                        ReplaceValue(kept, detail.Label, detail.Value.TrimEnd('Z'), detail.Value);
+                        continue;
+                    }
+                }
+                kept.Add(detail);
+            }
+            return kept;
+        }
+
+        // A label can be a field's name as the evidence gives it.
+        private static void ReplaceValue(List<Detail> details, string label, string value, string instead) {
+            foreach (Detail detail in details) { if (PowerShellValue.IsSame(detail.Label, label) && detail.Value == value) { detail.Value = instead; } }
+        }
+    }
+}

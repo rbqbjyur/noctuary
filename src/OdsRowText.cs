@@ -96,7 +96,7 @@ namespace HELPER_NAMESPACE {
         // name there, a link to it. The target begins with ../ because Calc
         // takes the workbook itself for the folder a link starts from; the name
         // needs no escaping, being letters, digits and . _ - alone
-        // (Get-ValueFileName).
+        // (ValueFiles).
         private static void AppendLinkedLine(StringBuilder xml, string text, int start, int stop, string valueFile) {
             int name = text.LastIndexOf(valueFile, stop - 1, stop - start, StringComparison.Ordinal);
             AppendText(xml, text, start, name);
