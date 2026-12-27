@@ -160,7 +160,7 @@ namespace HELPER_NAMESPACE {
                 installation.Refused.Add(place, since);
             }
             since.Count++;
-            if (attempt.Row == null) { since.HasOutside = true; }
+            if (attempt.Record.Placement == "Outside") { since.HasOutside = true; }
             since.Last = attempt;
         }
 

@@ -64,9 +64,9 @@ namespace HELPER_NAMESPACE {
 
         // What the outputs write as Details. shown: the row as they speak of it
         // (Get-ShownRow), the same object but for a row of several attempts. Of
-        // one of those: how many there were, the first and the last, what all
-        // share, then the fields that are not the same in every one. Of a logon
-        // that got in directly after refused ones: those, at the end.
+        // one of those: how many there were, and in the date window, the first and
+        // the last, what all share, then the fields that are not the same in every
+        // one. Of a logon that got in directly after refused ones: those, at the end.
         public List<Detail> Of(Row row, Row shown) {
             List<Detail> details = OfRecords(shown);
             if (row.RefusedBefore != null) { details.Add(DescribeRefused(row.RefusedBefore)); }
@@ -74,7 +74,10 @@ namespace HELPER_NAMESPACE {
             List<Detail> all = new List<Detail>();
             string kind = ((KeptRecord)PowerShellValue.Unwrap(row.Attempts["Shared"])).Kinds[0];
             IDictionary last = PowerShellValue.ReadTable(row.Attempts["Last"]);
-            all.Add(new Detail { Label = "Attempts", Value = OutputText.OfCount(PowerShellValue.ReadNumber(row.Attempts["Count"])), RecordKind = kind });
+            string number = OutputText.OfCount(PowerShellValue.ReadNumber(row.Attempts["Count"]));
+            string inWindow = AttemptRunRow.TellInWindow(row);
+            if (inWindow.Length > 0) { number += " (" + inWindow + ")"; }
+            all.Add(new Detail { Label = "Attempts", Value = number, RecordKind = kind });
             all.Add(DescribeAttempt("First attempt", row.Time.Value, row.TimeKnownUtc, kind));
             all.Add(DescribeAttempt("Last attempt", ReadTime(last), PowerShellValue.ReadFlag(last["KnownUtc"]), kind));
             all.AddRange(details);

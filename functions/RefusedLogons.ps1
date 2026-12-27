@@ -36,11 +36,11 @@ function Get-ShownRow {
 function Invoke-RefusedLogonRun {
     # The step 'folding the refused logons' (src\AttemptRunFolder.cs): of the
     # rows of each of $AttemptRuns, every run of several attempts is one row, and
-    # a logon that got in directly after refused ones gets their number; run.log
-    # says how many attempts are on how many rows.
+    # a logon that got in directly after refused ones gets their number. With a
+    # date window it then takes out the rows no part of which is in it, as the
+    # step 'applying the date window' did of every other. run.log says how many
+    # attempts are on how many rows.
     param([hashtable]$Run)
-    $hostClock = $Run['HostClock']
-    if ($null -eq $hostClock) { $hostClock = New-EmptyHostClock }
     $stop = [System.Threading.CancellationToken]::None
     if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
     $counts = $Run.Progress.Counts
@@ -50,10 +50,34 @@ function Invoke-RefusedLogonRun {
     $broaderByNarrower = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
     foreach ($kindOfRun in $AttemptRuns) {
         $folder = $CompiledHelperTypes['AttemptRunFolder']::new($kindOfRun, $rolesByKind, $specialByKind, $broaderByNarrower, $Run['HostFacts'], $RefusedLogonGap)
-        $rows = $folder.Fold($Run['Rows'], $Run['RecordsByKind'], $Run['RunningPeriods'], $hostClock['WrittenKnownUtc'], $counts, $stop)
+        $rows = $folder.Fold($Run['Rows'], $Run['RecordsByKind'], $Run['RunningPeriods'], $counts, $stop)
         if ($folder.Seen -eq 0) { continue }
         if ($null -ne $rows) { $Run['Rows'] = $rows }
-        Add-RunLogField -Run $Run -Label 'Refused logons' -Value ("attempts: {0}`nrows: {1}`nrows of several attempts: {2}" -f
-            (Format-Count $folder.Seen), (Format-Count ($folder.Seen - $folder.Folded + $folder.Several)), (Format-Count $folder.Several))
+        $attempts = $folder.Seen
+        $rowCount = $folder.Seen - $folder.Folded + $folder.Several
+        $several = $folder.Several
+        $ofWindow = @()
+        if ($null -ne $Run['DateWindow']) {
+            $selected = Get-RowInWindow -Run $Run -Choice @{ OnlyOf = $kindOfRun['RecordKind'] }
+            $Run['Rows'] = $selected['Rows']
+            $Run['RowsOutside'] = [object[]]@($Run['RowsOutside']; $selected['Outside'])
+            $attemptsOut = 0
+            foreach ($row in $selected['Outside']) {
+                $rowCount--
+                if ($null -eq $row['Attempts']) { $attemptsOut++ } else { $attemptsOut += $row['Attempts']['Count']; $several-- }
+            }
+            $attempts -= $attemptsOut
+            $ofWindow = @(
+                'attempts taken out, outside the date window: {0}' -f (Format-Count $attemptsOut)
+                'kept for a period: {0}' -f (Format-Count $selected['ForPeriod'])
+                'reaching past a bound: {0}' -f (Format-Count $selected['PastBounds'])
+            )
+        }
+        Add-RunLogField -Run $Run -Label 'Refused logons' -Value (@(
+                'attempts: {0}' -f (Format-Count $attempts)
+                'rows: {0}' -f (Format-Count $rowCount)
+                'rows of several attempts: {0}' -f (Format-Count $several)
+                $ofWindow
+            ) -join "`n")
     }
 }

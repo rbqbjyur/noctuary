@@ -13,7 +13,8 @@ namespace HELPER_NAMESPACE {
         private const int AttemptsBetweenChecks = 1000; // for a stop
 
         // The first attempt's row, with every attempt's records and caveats, and
-        // Attempts: Count, how many; Last, the last one's @{ Time; KnownUtc };
+        // Attempts: Count, how many; InWindow, with a date window alone, how many of
+        // them are in it or on its margin; Last, the last one's @{ Time; KnownUtc };
         // Shared and Differ, AttemptFields.Share's; Rows, the attempts' own rows,
         // which it leaves as they are; MetBy, empty here (Add-MeetingAttempt). Each
         // record an attempt took in is on the run's row, its entry of
@@ -28,6 +29,7 @@ namespace HELPER_NAMESPACE {
             List<string> caveats = new List<string>();
             List<object> takenIn = new List<object>();
             bool isOneSide = true;
+            int inWindow = 0;
             for (int i = 0; i < run.Count; i++) {
                 if (i % AttemptsBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
                 Row attempt = run[i].Row;
@@ -41,7 +43,7 @@ namespace HELPER_NAMESPACE {
                     entry["Attempt"] = i;
                     takenIn.Add(entry);
                 }
-                if (attempt.Placement == "KeptOnMargin") { row.Placement = "KeptOnMargin"; }
+                if (attempt.Placement != "Outside") { inWindow++; }
                 if (attempt.OtherSide != first.OtherSide) { isOneSide = false; }
             }
             OrderedDictionary differ;
@@ -52,6 +54,7 @@ namespace HELPER_NAMESPACE {
             row.Caveats = caveats.ToArray();
             row.Attempts = new Hashtable(StringComparer.OrdinalIgnoreCase);
             row.Attempts["Count"] = run.Count;
+            if (first.Placement.Length > 0) { row.Attempts["InWindow"] = inWindow; }
             row.Attempts["Last"] = TimeOf(run[run.Count - 1]);
             row.Attempts["Shared"] = shared;
             row.Attempts["Differ"] = differ;
@@ -68,6 +71,15 @@ namespace HELPER_NAMESPACE {
             shown.Records = new object[] { row.Attempts["Shared"] };
             shown.Traces = new object[] { row.Traces[0] };
             return shown;
+        }
+
+        // Of a row of several attempts how many are in the date window, "4,623 of
+        // them in the date window"; "" where all are, or there is none.
+        public static string TellInWindow(Row row) {
+            if (row.Attempts["InWindow"] == null) { return ""; }
+            long inWindow = PowerShellValue.ReadNumber(row.Attempts["InWindow"]);
+            if (inWindow == PowerShellValue.ReadNumber(row.Attempts["Count"])) { return ""; }
+            return (inWindow == 0 ? "none" : OutputText.OfCount(inWindow)) + " of them in the date window";
         }
 
         // An attempt's time, as a row's Attempts and RefusedBefore hold one:

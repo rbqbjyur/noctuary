@@ -126,7 +126,7 @@ version, so replace the folder as a whole.
 |---|---|
 | `-InputPath` | The collection or files to read (see [What it reads](#what-it-reads)). The only one that can be given by position. |
 | `-OutputPath` | Where the run folder is created. Default: the current directory, then the script's folder, then `%TEMP%`, passing over one that is inside the input or the Windows folder. |
-| `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. A scheduled task's run, a PowerShell script block's whose stop is logged and a use from SRUM are shown whole where any part of them is inside. A task's or script block's run that began before the start, with no end in the records noctuary reads, is not shown. |
+| `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. A scheduled task's run, a PowerShell script block's whose stop is logged, a use from SRUM and refused logons told as one row are shown whole where any part of them is inside. A task's or script block's run that began before the start, with no end in the records noctuary reads, is not shown. |
 | `-ToolsFolder` | A folder holding the tools, used instead of `PATH`. |
 | `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account, a file's SHA-1). A file is found by its SHA-1 only where Amcache holds one (see [What the output shows](#what-the-output-shows)). `#` starts a comment line. |
 | `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
@@ -352,6 +352,8 @@ last, as long as the address, account, logon type and reason stay the same. A
 pause of an hour, a successful logon from that address, or a stop or start of
 the host begins a new row. A password spray is therefore many rows. A logon that
 succeeds directly after refused ones from its address says so on its own row.
+With a date window, a row any part of which is inside keeps all its refused
+logons and says how many of them are in the window.
 
 ## Indicators, criticality and noise
 

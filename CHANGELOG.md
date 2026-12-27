@@ -98,7 +98,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - the accounts file names the source host of a logon whose row was taken out as it
     does without a window. It gave the address alone.
 
-  A row of several refused logons still holds the attempts in the window alone.
+  A row of several refused logons is whole too, where it held the attempts in the
+  window alone: its number, first and last are those of all of them, and it says how
+  many are in the window (`52,343 logons ... were refused ..., 4,623 of them in the
+  date window`; `in date window` in JSON Lines).
 - In Details, the time a scheduled task's run ended is `Ended`, with a date window
   and without. It was `Record written`, as the times of the run's other records
   still are.
@@ -107,12 +110,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. Eight things rest on later ones still, named beside it: which
+  `run.log` names. Nine things rest on later ones still, named beside it: which
   values make event records read from two files one record, what a use that SRUM
   counts shows, on which releases its times are known to be UTC, which of those
   uses are ordinary, which network use belongs to an app's, what the Run box's key
   shows, what Amcache, the ShimCache and MUICache show of when a file was there,
-  and which logons show that an account was used at the host itself.
+  that the ID of a scheduled task's run is unique on one host, and which logons
+  show that an account was used at the host itself.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
