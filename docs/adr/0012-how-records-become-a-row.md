@@ -135,7 +135,10 @@ repeat on most rows and give the analyst nothing to act on.
   whatever their zone and also where the clock was set back over them:
   both were read off one clock. It is wrong only where the clock was
   changed between the two, which the times cannot show (added
-  2026-12-26). A
+  2026-12-26). So too where a record is taken in (below) by its record
+  number, as the one that ends an MSI install is: the numbers of one log
+  tell the order themselves, and the distance is that of the times as
+  written (added 2026-12-27). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's
@@ -281,7 +284,41 @@ repeat on most rows and give the analyst nothing to act on.
   shows that action: the special privileges assigned to a logon of
   SYSTEM are part of that logon's row. Two actions joined by time or by
   shared values alone keep a row each, such as the Event Log service's
-  start beside the operating system's (added 2026-12-22).
+  start beside the operating system's (added 2026-12-22), bar a record
+  taken in, below (amended 2026-12-27).
+- **A record taken in** (added 2026-12-27). Windows writes some records
+  as part of another act: the network logon and the credential check
+  before a Remote Desktop logon, the tickets a domain controller asks of
+  itself for one, the credentials check before a logon or a refused one,
+  the explicit credentials behind a logon of the window manager or the
+  font driver host, an installer's closing record, a new or deleted
+  account's place in the group None. The knowledge base ties each to its
+  act, by the account, address or identifier they share and within some
+  seconds. A row whose every record that shows its action is such a part of
+  one other row's act has no row of its own: its records stand on that
+  row, all of them, marked as taken in. It goes to the nearest such row,
+  and on to that one's where it goes in turn. Where the order or the
+  nearest cannot be told, or a record belongs to another act or to none,
+  the row stays whole. So does a network logon where the input does not
+  show the host's boot, since the knowledge base ties it to its Remote
+  Desktop logon within one boot alone.
+  The row that takes them in keeps its own time, account, attribution,
+  techniques and phrase. It gains what the ties bring, marked as through
+  them (the client's name and the network logon's ID and authentication
+  package; a product's version, language and manufacturer), a Source reference
+  for each kind of record, and those indicators that are a sign of a
+  record (ADR 0008). A noise rule reads its own records alone, and what
+  it took in is dropped or kept with it.
+  Rows are folded once they are made. Joining these records as the act's
+  own was the alternative: every step that reads a row's records would
+  have had to tell them apart, and one that did not would have moved the
+  row's time or account without a word.
+  That such a record belongs to the act is inferred: another act alike in
+  the values that tie them, such as one by the same account from the same
+  address, in those seconds can be among them, which the overview says
+  once. Where a network logon from a public address keeps its row, the
+  overview says to look for the Remote Desktop logon after it. The logoff
+  of a network logon taken in keeps its row, as nothing held ties it.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from
@@ -313,7 +350,7 @@ repeat on most rows and give the analyst nothing to act on.
   any other row value). The cross-referenced artefact is named in Source
   after the row's own, and its
   record in the JSON Lines form's `Records`, marked as cross-referenced.
-  That record keeps its own row. Which records are cross-referenced,
+  That record keeps its own row; one taken in, above, has none. Which records are cross-referenced,
   and on what, is
   the knowledge base's.
   A process's start and its exit, two steps of one activity in the

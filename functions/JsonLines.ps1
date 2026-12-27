@@ -34,11 +34,11 @@ function ConvertTo-CellObject {
 function Get-RecordLocator {
     # Where a record stands in the tool output, for Records: its file, from
     # the run folder, and its line, from 1, of JSON Lines as of a CSV, whose
-    # header is line 1. 'cross-referenced' where the row only takes values from
-    # it. Pure.
-    param($Record, [bool]$CrossReferenced)
+    # header is line 1. 'taken in' where it stood on a row that folded into this
+    # one, else 'cross-referenced' where the row only takes values from it. Pure.
+    param($Record, [bool]$CrossReferenced, [bool]$TakenIn = $false)
     $locator = [ordered]@{ file = $Record['OutputFile']; line = $Record['Line'] }
-    if ($CrossReferenced) { $locator['cross-referenced'] = $true }
+    if ($TakenIn) { $locator['taken in'] = $true } elseif ($CrossReferenced) { $locator['cross-referenced'] = $true }
     return $locator
 }
 
@@ -143,7 +143,7 @@ function Get-RowExact {
         $heldAt = $reference['Record']
         if ($null -ne $heldAt['HeldAt']) { $heldAt = $heldAt['HeldAt'] }
         foreach ($place in $heldAt) {
-            if ($places.Add([string]$place['Line'] + ' ' + $place['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $place -CrossReferenced $true)) }
+            if ($places.Add([string]$place['Line'] + ' ' + $place['OutputFile'])) { $locators.Add((Get-RecordLocator -Record $place -CrossReferenced $true -TakenIn ([bool]$reference['TakenIn']))) }
         }
     }
     $exact['Records'] = $locators

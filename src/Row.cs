@@ -23,7 +23,9 @@ namespace HELPER_NAMESPACE {
         // By 2-cross-references:
         public object[] CrossReferences = Empty.Objects; // of @{ Record; RecordKind; Via; Brings }: the records of other actions it
                                        // takes values from; Via string, Brings string[]; of one that brings its time, a process's
-                                       // exit or start among them, Label string and Time (Get-RecordTime's form) too
+                                       // exit or start among them, Label string and Time (Get-RecordTime's form) too;
+                                       // and with TakenIn = true the records of rows that folded into it (Invoke-TakenInRow), Attempt
+                                       // int too on a run of refused logons: the place of the attempt that took it in
         public bool TaskChangeNotTold; // a change of the row's task may have come before it, which was the last not told; read
                                        // of a task's run alone
         // By 2-host:

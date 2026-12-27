@@ -139,6 +139,15 @@ name on every row would not help an analyst read it (added
   Where the field holds an address the examined host held at some time
   the match stands too, and the row carries the caveat on that address
   (added 2026-12-25).
+- On a record taken in from another act's row (ADR 0012) only an
+  indicator that is a sign of the record itself is tested, such as a
+  ticket under RC4 or an attack tool's workstation name. One that is a
+  sign of an action, such as a network logon from a public address, is
+  not: the row's own act answers for that, and has signs of its own. The
+  exception is a session reconnected from a public address, where the
+  network logon before it is what shows the sign. The knowledge base says
+  which of the two an indicator is. Case indicators are tested on every
+  value of such a record (added 2026-12-27).
 - A converted rule that the knowledge base has not weighed itself raises
   a row's criticality as any other match does, for as long as the
   knowledge base is replacing such rules with statements of its own
