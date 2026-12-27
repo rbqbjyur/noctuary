@@ -274,8 +274,11 @@ searching, not reading, so it takes no time on row heights or colour
   tactics in ATT&CK's matrix order; where the knowledge base does not
   state that tactic, the cell starts with `not stated`, then gives all
   the row's tactics in matrix order, so that the first is not taken for
-  it (added 2026-12-22). `Indicator match` names the indicator, or `case
-  indicator: <value>`, and is empty where none matched.
+  it (added 2026-12-22). The knowledge base can tell that tactic by the
+  record's values; where it says that the record does not tell, or that
+  the action serves two at once, the cell starts with `not told` in the
+  same way (amended 2026-12-27). `Indicator match` names the indicator,
+  or `case indicator: <value>`, and is empty where none matched.
 - **Attribution** (added 2026-12-21). It answers whom an analyst would
   put the action down to, in one order for every kind of action: the
   account its own data names, else the accounts active then, and `not
@@ -825,7 +828,8 @@ searching, not reading, so it takes no time on row heights or colour
   - Tactics: the tactic the row's strongest technique serves in its
     action, where the knowledge base states which one; a light neutral
     fill where a row has tactics and the knowledge base does not state
-    which one the action serves; no fill where a row has no tactic.
+    which one the action serves, or says that the record does not tell
+    (`not told`, amended 2026-12-27); no fill where a row has no tactic.
     Tactics are grouped by meaning, one hue for each group, lighter and
     darker shades within it; light fills under black text, at a
     contrast of at least 7:1.
@@ -867,8 +871,8 @@ searching, not reading, so it takes no time on row heights or colour
   plugin, or in Calc, sees no colour; the Tactics and Criticality words
   carry the same information.
 - Where the knowledge base does not state which tactic an action
-  serves, the Tactics cell shows the neutral fill, and the release says
-  so.
+  serves, or says that the record does not tell, the Tactics cell shows
+  the neutral fill, and the release says so.
 - With `-NoCsv -Ods`, the noise files are only in ODS, which a text
   search cannot read.
 - In ODS, a Details of more than four lines shows its first four in

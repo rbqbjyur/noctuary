@@ -358,10 +358,11 @@ no strength is not judged, never the weakest.
 
 **Tactic an action serves** *(knowledge base)*:
 Of the ATT&CK tactics a technique sits under, the one a recorded action
-shown by that technique is for (a scheduled task registered serves
-Persistence; one run serves Execution). ATT&CK never says which;
-where the record does not tell, it is none, and where nothing is held,
-not stated.
+shown by that technique is for (a service set to start with Windows
+serves Persistence; a scheduled task with nothing that recurs,
+Execution). It can hang on the record's values. ATT&CK never says which;
+where the record does not tell, it is none (noctuary shows `not told`),
+and where nothing is held, or no answer takes the value, not stated.
 
 **Certainty** *(knowledge base)*:
 How firmly a claim of the knowledge base is established, read from its

@@ -1259,6 +1259,7 @@ function Get-MetCondition {
         if ($null -ne $row['Time'] -and -not $row['TimeKnownUtc']) { $null = $met.Add('a time of unknown zone') }
         foreach ($time in $row['OtherTimes']) { if ($null -ne $time['Time'] -and -not $time['KnownUtc']) { $null = $met.Add('a time of unknown zone') } }
         if ($row['Tactics'] -ccontains 'not stated') { $null = $met.Add('a tactic not stated') }
+        if ($row['Tactics'] -ccontains 'not told') { $null = $met.Add('a tactic not told') }
         if ($row['Techniques'].Count -gt 1) { $null = $met.Add('several techniques') }
         foreach ($caveat in $row['Caveats']) {
             if ($caveat.StartsWith('join: rests on', [StringComparison]::Ordinal) -or $caveat.StartsWith('join: not shown on this release', [StringComparison]::Ordinal)) { $null = $met.Add('a join caveat') }

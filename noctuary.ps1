@@ -3586,6 +3586,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #   'a time of unknown zone'  a row whose Time, or one of OtherTimes, is not
 #                            known to be UTC
 #   'a tactic not stated'    a row whose Tactics holds 'not stated'
+#   'a tactic not told'      a row whose Tactics holds 'not told'
 #   'several techniques'     a row with more than one of Techniques
 #   'a join caveat'          a row with a caveat beginning 'join: rests on' or
 #                            'join: not shown on this release'
@@ -3605,7 +3606,7 @@ $GapConditionWords = @(
     'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
-    'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record taken in', 'a record on several rows'
+    'a tactic not stated', 'a tactic not told', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record taken in', 'a record on several rows'
     'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
 # What the two words of $GapConditionWords read that name a kind of record with
@@ -3700,6 +3701,8 @@ $GapStatements = @(
        Statement = 'A row with no technique is not shown to be free of one: for many records none is known, and one that rests on more than the record shows, such as pass the hash behind an NTLM logon, is left out.' }
     @{ Items = @('tec-tactic-statements', 'tec-case-registry-pattern', 'tec-case-indicator-alone'); Met = @('a tactic not stated')
        Statement = 'Where Tactics starts with not stated, the tactics after it are all those the row''s techniques can serve, not what the action was shown to be for.' }
+    @{ Items = @(); Met = @('a tactic not told')
+       Statement = 'Where Tactics starts with not told, the record does not show that the action was for one of the tactics after it, or it was for two at once: a new member of Administrators gains rights and keeps them.' }
     @{ Items = @('tec-strength-ties-order'); Met = @('several techniques')
        Statement = 'Where a row has several techniques, being first does not always mean better shown: those of equal strength are only put in a fixed order.' }
 
