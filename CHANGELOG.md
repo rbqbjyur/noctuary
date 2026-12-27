@@ -147,8 +147,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `src\*.cs`, which the file list names; it was text in a file of functions. They
   are compiled together, so `run.log` has one `Helper` entry for them all and one
   for the console window's, where it had one a helper.
-- A run's records and rows are kept in typed objects of that source in place of
-  PowerShell hashtables. The outputs are the same.
+- A run over a large collection is faster: the server collection under Run times in
+  the README takes about 5 min 30 s, where 2.1.0 took 22 min 32 s. The workstation
+  collection there takes about as long as before. Most of the work from an event
+  record to its row is now done in that C# source, on typed objects in place of
+  PowerShell hashtables. This changes no output.
 - Crashes, hangs, MSI installs and updates, service time-outs and PowerShell
   engine starts and stops read in the knowledge base's words, and Details give its
   values first, noctuary's others after them. So:
