@@ -97,10 +97,12 @@ function Get-SpanPair {
         if ($openOf.ContainsKey($one['Row'])) { $rowOfSpan.Add($one['Row']); $first.Add($openOf[$one['Row']]); $last.Add($one['Record']) }
     }
     $lefts = [System.Collections.Generic.List[object]]::new($Given['RecordsByKind'][$Rule['LeftKind']])
-    # One of the same event whose text was not read in parts (Add-DataPart) may
-    # be of the left kind too: it counts in a span, and ties nothing.
+    # Another of the same event may be the span's own: one whose text was not
+    # read in parts (Add-DataPart), or whose header names its process, which
+    # the left kind's does not. It counts in a span, and ties nothing.
     foreach ($record in $Given['RecordsByKind'][$lefts[0]['Kinds'][0]]) {
-        if ($record['Fields'].ContainsKey('Data') -and -not $record['Fields'].ContainsKey('DataAllNamed')) { $lefts.Add($record) }
+        $fields = $record['Fields']
+        if (($fields.ContainsKey('Data') -and -not $fields.ContainsKey('DataAllNamed')) -or $fields.ContainsKey('Header/ProcessId')) { $lefts.Add($record) }
     }
     $leftPlaces = Get-PairingPlace -Records $lefts -Field $Rule['LeftTime'] -HostClock $Given['HostClock']
     $firstPlaces = Get-PairingPlace -Records $first -Field $Rule['RightTime'] -HostClock $Given['HostClock']
