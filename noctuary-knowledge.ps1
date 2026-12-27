@@ -675,7 +675,7 @@ $KnowledgeGaps = @(
         Grade   = 'inferred'
         Scope   = 'Logon GUID: documented, Windows 10 21H1 and Server 2022; the task-run GUID: the README''s rule and the task joins'' reasoning (inferred); session ID: no statement'
         RestsOn = 'knowledge base'
-        Gap     = 'The uniqueness of a logon GUID, of a task-run GUID and of a terminal services session ID is not held; default: for the stage session'
+        Gap     = 'The uniqueness of a logon GUID and of a terminal services session ID is not held; default: for the stage session. That of a task-run GUID is taken from a later commit'
     }
     @{
         Item    = 'record-identity-across-inputs'
@@ -691,7 +691,7 @@ $KnowledgeGaps = @(
         Grade   = 'inferred'
         Scope   = 'Task Scheduler Operational log enabled; 119 only at a logon trigger''s launch; 102 and 201 only where the run''s action ended, whatever code it returned, or Task Scheduler ended a program''s run (where Task Scheduler says that the action failed to complete or to launch, other events stand in their place); data sets Server 2012 R2, Windows 10 1809, Server 2022; the four ties: reach client 10 1809 and Server 2022, on Windows 10 22H2 extrapolated; the seed order: reach client Windows 10 1607 and Server 2016'
         RestsOn = 'knowledge base'
-        Gap     = 'Uniqueness of the run''s GUID is not held; default (the plan''s): its ties read as candidates, only on the events the knowledge base names'
+        Gap     = 'Whether the log of a previous installation (Windows.old) can hold a GUID that the current one holds too is not known, and none is expected; default: one GUID is one run, on the events the knowledge base names. That it is unique on one host is taken from a later commit'
     }
     @{
         Item    = 'task-registration-writes-140'
@@ -4193,37 +4193,41 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
+    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
     @{ Name = 'scheduled task ran, TaskScheduler 119 and TaskScheduler 100 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 119'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
-       BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
+    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
     @{ Name = 'scheduled task ran, TaskScheduler 102 and TaskScheduler 201 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 102'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
-       BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
+    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
     @{ Name = 'scheduled task ran, TaskScheduler 100 and TaskScheduler 200 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 100'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 200'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
-       BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
+    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
     @{ Name = 'scheduled task ran, TaskScheduler 100 and TaskScheduler 102 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 100'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 102'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
-       BothWays = $false; Candidate = $true; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
     @{ Name = 'scheduled task updated, Security 4702 and TaskScheduler 140 by TaskName'; Action = 'scheduled task updated'
        LeftKind = 'Security 4702'; LeftField = 'TaskName'; LeftTime = 'TimeCreated'
