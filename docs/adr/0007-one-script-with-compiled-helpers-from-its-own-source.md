@@ -230,7 +230,14 @@ collection, five runs of each, 328 s of processor time with hashtables and
   host's clock does with every record, finding its place on the clock and
   putting it in order, is a sixth: over the same collection, on Windows 11
   with Windows PowerShell 5.1, one run of each, the step took 42 s before
-  and 5 s after (added 2026-12-27).
+  and 5 s after (added 2026-12-27). Giving the event records their kinds
+  and writing the timeline and the noise file are a seventh and an eighth:
+  over the same collection, one run of each, days apart, 195 s before and
+  22 s after, and 375 s before and 41 s after. .NET Framework's own
+  serializer still parses a payload's JSON, and a row's Descriptor is
+  still made in PowerShell. A rule that a step left in PowerShell needs as
+  well stands in both languages, and a change to it is made in both (added
+  2026-12-27).
 - A run whose helpers can't be compiled, or whose PowerShell language
   mode is not FullLanguage, stops with the cause named.
 - Each run records the script's own SHA-256 beside its version, and the
