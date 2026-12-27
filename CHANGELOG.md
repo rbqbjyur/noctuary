@@ -264,6 +264,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   that, informational, and no longer as a changed name.
 - A scheduled task's run whose records give `(NONE)` for the account is no longer
   described as "ran as (NONE)".
+- An account whose host was renamed has, on a row whose records give its SID alone,
+  the name of the row's own time. It had the first name the input gives, so a row
+  after the rename named the host by its old name.
+- An account that logs on under another name than its host's own records have, such
+  as a Microsoft account's address or a domain's DNS name, has one name: the one its
+  logoff writes. Its active windows and the rows put down to them had the name of the
+  logon, and one row could give both. The logon's own row keeps the name its record
+  gives. The overview's line on a SID of several names has the names that sessions
+  end with too, and the times of the sessions' ends beside those of their logons.
 - A logoff whose Security 4634 gives another logon type than its session's 4624
   did, as after a cached interactive logon, has both in Details:
   `interactive (2); cached interactive (11) in its logon`. In the accounts output

@@ -185,8 +185,9 @@ function Get-SpanExact {
 function Get-AccountName {
     # The SIDs that the logon sessions give more than one name, a list of
     # @{ Sid; Names }, in the order first met; Names: object[] of
-    # @{ Name; First; Last }, the times of the first and the last logon under
-    # that name, $null where no logon record gives it. The times are a
+    # @{ Name; First; Last }, the first and the last time that a session's
+    # logon or its end (End: with a 4647 and a 4634, the 4647) gives it, $null
+    # where neither does. The times are a
     # record's (New-KeptRecord): whether they are known to be UTC is
     # HostClock.WrittenKnownUtc. Two names that differ in case alone are one,
     # as in Account. A property of a table keyed by name is read through its
@@ -199,12 +200,17 @@ function Get-AccountName {
             $accounts[$session['Sid']] = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::OrdinalIgnoreCase)
         }
         $names = $accounts[$session['Sid']]
-        if (-not $names.Contains($session['Account'])) { $names[$session['Account']] = @{ Name = $session['Account']; First = $null; Last = $null } }
-        if ($null -eq $session['Logon'] -or $null -eq $session['Logon']['Time']) { continue }
-        $name = $names[$session['Account']]
-        $time = $session['Logon']['Time']
-        if ($null -eq $name['First'] -or $time -lt $name['First']) { $name['First'] = $time }
-        if ($null -eq $name['Last'] -or $time -gt $name['Last']) { $name['Last'] = $time }
+        $atLogon = $session['Account']
+        if ($session['LogonAccount'].Length -gt 0) { $atLogon = $session['LogonAccount'] }
+        foreach ($given in @{ Name = $atLogon; Record = $session['Logon'] }, @{ Name = $session['Account']; Record = $session['End'] }) {
+            if ($null -eq $given.Record -and ($null -ne $session['Logon'] -or $null -ne $session['End'])) { continue }
+            if (-not $names.Contains($given.Name)) { $names[$given.Name] = @{ Name = $given.Name; First = $null; Last = $null } }
+            if ($null -eq $given.Record -or $null -eq $given.Record['Time']) { continue }
+            $name = $names[$given.Name]
+            $time = $given.Record['Time']
+            if ($null -eq $name['First'] -or $time -lt $name['First']) { $name['First'] = $time }
+            if ($null -eq $name['Last'] -or $time -gt $name['Last']) { $name['Last'] = $time }
+        }
     }
     $several = [System.Collections.Generic.List[object]]::new()
     foreach ($sid in $accounts.Keys) {

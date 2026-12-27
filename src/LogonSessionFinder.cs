@@ -32,6 +32,7 @@ namespace HELPER_NAMESPACE {
             NameTarget("Security 4800", false), NameTarget("Security 4801", false),
             NameReconnected("Security 4778"), NameReconnected("Security 4779")
         };
+        private static readonly Naming endNaming = NameTarget(LogoffKind, true); // a 4647's fields are the same
         // A logon tied to one of these has a logon ID of its own that opens no
         // logon session, whatever record names it later (inferred: each seen to
         // end within a second).
@@ -263,9 +264,47 @@ namespace HELPER_NAMESPACE {
             }
         }
 
+        // Gives each logon's session the name its account has on this host. A 4624
+        // can write another one, by how the account logged on: a Microsoft account's
+        // address, a domain by its DNS name. The record of the session's end writes
+        // the one that the host's other records have, so that is taken; for a session
+        // with no such record, the one that the last session before it with the same
+        // SID and the same name in its 4624 ended with, else the first after it.
+        private void GiveNamesOnHost(CancellationToken stop) {
+            Dictionary<string, string> lastOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase); // by SID and the 4624's name
+            Dictionary<string, string> firstOf = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            List<LogonSession> beforeAny = new List<LogonSession>();
+            foreach (LogonSession session in StopChecks.Each(logonSessions, stop)) {
+                if (session.Account.Length == 0 || session.Sid.Length == 0) { continue; }
+                string key = session.Sid + "\n" + session.Account;
+                string name = "";
+                object endSid;
+                if (session.End != null && session.End.Fields.TryGetValue(endNaming.Sid, out endSid) &&
+                        string.Equals(PowerShellValue.Unwrap(endSid) as string, session.Sid, StringComparison.OrdinalIgnoreCase)) {
+                    name = ReadAccount(session.End, endNaming);
+                }
+                if (name.Length > 0) {
+                    lastOf[key] = name;
+                    if (!firstOf.ContainsKey(key)) { firstOf.Add(key, name); }
+                } else if (!lastOf.TryGetValue(key, out name)) { beforeAny.Add(session); continue; }
+                Rename(session, name);
+            }
+            foreach (LogonSession session in beforeAny) {
+                string name;
+                if (firstOf.TryGetValue(session.Sid + "\n" + session.Account, out name)) { Rename(session, name); }
+            }
+        }
+
+        private static void Rename(LogonSession session, string name) {
+            if (string.Equals(session.Account, name, StringComparison.OrdinalIgnoreCase)) { return; }
+            session.LogonAccount = session.Account;
+            session.Account = name;
+        }
+
         // The sessions, by StartTicks: those with no known start first, the logons'
         // in the clock's order. rowOfLogon: RowsOfLogons'.
         public List<object> Finish(Dictionary<int, object> rowOfLogon, CancellationToken stop) {
+            GiveNamesOnHost(stop);
             foreach (LogonSession session in StopChecks.Each(logonSessions, stop)) {
                 session.StartTicks = session.Logon.OrderTicks;
                 session.StartKnown = session.StartTicks >= 0;

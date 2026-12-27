@@ -99,8 +99,9 @@ function Get-RowDescriptor {
     # last; a logon that got in directly after refused ones, after how many,
     # 'from there' where the phrase gives the address, else from what the Host
     # cell gives. Each match's addition goes on the end. An account given by
-    # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name before
-    # it, where -NameOfSid holds one. A return code is in hexadecimal.
+    # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name at the
+    # row's time before it, where -NameOfSid (Get-NameOfSid's) holds one. A
+    # return code is in hexadecimal.
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # Pure.
     param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null)
@@ -132,8 +133,9 @@ function Get-RowDescriptor {
                 }
             }
             if ($null -eq $value) { continue }
-            if ($null -ne $NameOfSid -and $NameOfSid.ContainsKey($value) -and $LoneSidFields.Contains($field['RecordKind'] + "`n" + $field['Field'])) {
-                $value = $NameOfSid[$value] + ' (' + $value + ')'
+            if ($null -ne $NameOfSid -and $LoneSidFields.Contains($field['RecordKind'] + "`n" + $field['Field'])) {
+                $name = $NameOfSid.Find($value, $Row['OrderTicks'])
+                if ($null -ne $name) { $value = $name + ' (' + $value + ')' }
             }
             # A crash's program that is a service host, with what is read as the
             # service's name after it.
