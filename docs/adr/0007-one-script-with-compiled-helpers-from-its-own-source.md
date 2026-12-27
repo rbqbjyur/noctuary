@@ -214,11 +214,23 @@ collection, five runs of each, 328 s of processor time with hashtables and
   a third: about 0.30 ms a row in PowerShell and 0.03 ms compiled, on
   Windows 11 with Windows PowerShell 5.1, and one real timeline has
   180,246 rows (added 2026-12-23). The records and rows are a fourth
-  (second table above; added 2026-12-26). Reading the tools' JSON output
-  stays in
-  PowerShell: a compiled reader that parses every line was 12.6 %
-  faster (table above); one that filters lines before parsing them
-  has not been measured.
+  (second table above; added 2026-12-26). Reading EvtxECmd's JSON output
+  is a fifth. A compiled reader that gives every line to .NET's own JSON
+  parser was only 12.6 % faster (table above), since that parser takes
+  most of a line's time. So the compiled reader reads for itself the one
+  plain form EvtxECmd writes: an object whose keys are those tested, once
+  each, and whose values are texts, whole numbers, true or false. Any
+  other line it leaves to PowerShell's reader, which alone says what is
+  wrong with a line. No line is read otherwise than before. Over 262,574
+  records, on Windows 11 with Windows PowerShell 5.1, two runs of each, it
+  took 6 s where PowerShell's reader took 122 s and 126 s, and the process
+  held at most 842 MiB where it had held 1,507 MiB. The other tools' output
+  stays in PowerShell: it is short beside the event logs' (amended
+  2026-12-26: all of the tools' JSON output stayed there). What reading the
+  host's clock does with every record, finding its place on the clock and
+  putting it in order, is a sixth: over the same collection, on Windows 11
+  with Windows PowerShell 5.1, one run of each, the step took 42 s before
+  and 5 s after (added 2026-12-27).
 - A run whose helpers can't be compiled, or whose PowerShell language
   mode is not FullLanguage, stops with the cause named.
 - Each run records the script's own SHA-256 beside its version, and the

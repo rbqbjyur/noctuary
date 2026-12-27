@@ -1201,7 +1201,7 @@ function Find-LooseSystemLog {
     # again in an exported log (seen in one export of Security and System
     # logs; whether every export does so is not held).
     # -EventLogOutputs: $Run's. The number reached and the channels are those of
-    # the records written out, of an event noctuary reads (Add-LooseLogRecord),
+    # the records written out, of an event noctuary reads (EventLogOutputReader.cs),
     # inside the date window or not; the number of records, of all. Pure.
     param($EventLogOutputs)
     $found = $null
