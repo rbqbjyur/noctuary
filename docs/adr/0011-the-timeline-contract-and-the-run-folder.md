@@ -405,9 +405,11 @@ searching, not reading, so it takes no time on row heights or colour
   for, where the host stops or starts, where its clock was set back
   over the last of them, and where the next comes an hour or more after
   the last: after such a pause, attempts are an action of their own (the
-  analyser's own choice). No number of attempts makes a row. The date
-  window is applied first: a row holds the attempts inside it, and its
-  number, first and last are theirs. Attempts
+  analyser's own choice). No number of attempts makes a row. A row
+  is whole whatever the date window (ADR 0004): its number, first and
+  last are those of all its attempts, and the Descriptor and Details say
+  how many are in the window where not all are (`4,623 of them in the
+  date window`; amended 2026-12-27). Attempts
   that try several accounts in turn from one place (a password spray)
   are therefore not one row. Those with no place are put together by the
   account, the logon type and the reason, those made on the examined
@@ -634,9 +636,11 @@ searching, not reading, so it takes no time on row heights or colour
     field `record` (the kind of
     record), `field`, `count` and `set`, the set's name in the overview.
     A row of several refused logons has `Attempts`, with `count`,
-    `first` and `last`, and its `Records` give every attempt's place; a
+    `first` and `last`, and in a run with a date window `in date window`,
+    how many of them are in it (added 2026-12-27), and its `Records` give
+    every attempt's place; a
     logon that got in directly after refused ones has `Refused before`,
-    with the same three.
+    with `count`, `first` and `last`.
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline,
     Accounts and Programs (added 2026-12-27); `<host>_noise.ods`, sheets
     Noise and Accounts noise.

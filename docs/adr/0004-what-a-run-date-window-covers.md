@@ -85,16 +85,18 @@ action what would show when it began or that it was under way (added
   and ended after it had no row.)
 - The actions taken to go on over a time are a scheduled task's run, to
   the record of its end, a PowerShell script block's run, to the record
-  of its stop, and a use of a program that SRUM counts (ADR 0012). A
-  caveat says which bound such a row reaches past; for a use, it says
+  of its stop, a use of a program that SRUM counts (ADR 0012), and
+  refused logons told as one row, from the first to the last (ADR 0011).
+  A caveat says which bound such a row reaches past; for a use, it says
   what SRUM recorded beyond the bound, since a use has no recorded end,
   and a start only where it is known by its file name. Without a record
   of its end that the analyser reads, a run is a moment at its row's
   time: one that began before the date window is then not shown, and
   the overview says so. Every other action is a moment, a process's
-  start and its exit one each. Refused logons are the exception to rows
-  kept whole: their row is made of the attempts in the date window
-  (ADR 0011) (added 2026-12-27).
+  start and its exit one each. A row of refused logons says how many of
+  them are in the date window, where not all are; it is shown too where
+  the window lies between two of them and holds none (added
+  2026-12-27).
 - A tool's filter is used only where the tool runs in .NET's invariant
   globalisation mode (ADR 0009) and the filter is known to compare that
   same time as the tool writes it, against the bounds as given and with

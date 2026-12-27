@@ -111,6 +111,7 @@ namespace HELPER_NAMESPACE {
         private static void AppendSpan(StringBuilder to, string name, IDictionary span, string first) {
             AppendName(to, ',', name);
             AppendNumber(to, '{', "count", PowerShellValue.ReadNumber(span["Count"]));
+            if (span["InWindow"] != null) { AppendNumber(to, ',', "in date window", PowerShellValue.ReadNumber(span["InWindow"])); }
             AppendText(to, ',', "first", first);
             AppendText(to, ',', "last", RowDetails.ReadTimeText(PowerShellValue.ReadTable(span["Last"])));
             to.Append('}');
