@@ -855,15 +855,23 @@ _Avoid_: unattended run, command-line run, batch mode
 
 **Display**:
 The full-screen view a run shows from its first question to its last
-frame where a terminal that takes VT sequences reads its output: its
-questions, its settings, its progress, what the collection holds, its
-warnings and failures, and its counts. It never shows rows.
+frame, where someone can see its console and the console takes VT
+sequences: its questions, its settings, its progress, what the
+collection holds, its warnings and failures, its counts and its result
+block. It never shows rows.
 _Avoid_: dashboard, live view, TUI, interactive mode
+
+**Last frame**:
+What the display shows once the run is over, stopped runs included: the
+result block, with as much of the rest as the window has room for. It
+stays until the analyst leaves it.
+_Avoid_: end screen, final screen, summary
 
 **Line mode**:
 The run's output as lines that scroll (its questions, step lines,
 Warnings, counts and result block), used where the display is not:
-off a terminal, without VT, or when asked for.
+where nobody can see its console or its input or output is redirected,
+without VT, or when asked for.
 _Avoid_: plain mode, fallback, text mode
 
 **Refusal**:
