@@ -111,6 +111,7 @@ $OdsFills = @(
     @{ Column = 'Tactics'; Start = 'TA0010'; Fill = '#ffaabb' }
     @{ Column = 'Tactics'; Start = 'TA0040'; Fill = '#ffd0da' }
     @{ Column = 'Tactics'; Start = 'not stated'; Fill = '#dddddd' }
+    @{ Column = 'Tactics'; Start = 'not told'; Fill = '#dddddd' }
     @{ Column = 'Criticality'; Start = '1 '; Fill = '#ff6666' }
     @{ Column = 'Criticality'; Start = '2 '; Fill = '#ff8c8c' }
     @{ Column = 'Criticality'; Start = '3 '; Fill = '#ffb2b2' }

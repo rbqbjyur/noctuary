@@ -31,7 +31,7 @@ var beforeSource = Array.FindIndex(timelineColumns, column => column.Property ==
 Column[] noiseColumns = [.. timelineColumns[..beforeSource], new("NoiseRule", 240), .. timelineColumns[beforeSource..]];
 
 // A cell's colour is chosen by how its text starts: Tactics gives first the tactic that colours it, by its ID, or says
-// that it is not stated; Criticality its order digit.
+// that it is not stated or not told; Criticality its order digit.
 CellRule[] rules =
 [
     // getting in
@@ -56,6 +56,7 @@ CellRule[] rules =
     new("exfiltration", "Tactics", "TA0010", "255, 170, 187"),
     new("impact", "Tactics", "TA0040", "255, 208, 218"),
     new("tactic-not-stated", "Tactics", "not stated", "221, 221, 221"),
+    new("tactic-not-told", "Tactics", "not told", "221, 221, 221"),
 
     new("critical", "Criticality", "1 ", "255, 102, 102"),
     new("high", "Criticality", "2 ", "255, 140, 140"),

@@ -242,7 +242,7 @@ The timeline's columns:
 | Host | The host; for an action between hosts, `source > destination` |
 | Account | The account the action is put down to |
 | Attribution | `definitive`, `active window (W12)` or `not determined (reason)` |
-| Tactics | ATT&CK tactics |
+| Tactics | ATT&CK tactics, first the one the action serves (inferred from the record where ATT&CK lists a technique under several); `not told` first where the record does not show which, `not stated` where it is not known |
 | Descriptor | What happened, in one phrase |
 | Details | The values that matter, one per line |
 | Techniques | ATT&CK techniques, strongest first |
@@ -366,7 +366,7 @@ the first tactic in the cell.
 
 ![Criticality cells: 1 critical, 2 high, 3 medium and 4 low from a strong to a very pale red, 5 informational white, 6 not stated grey](docs/images/colours-criticality.svg)
 
-![Tactics cells: Reconnaissance, Resource Development and Initial Access in blues; Execution, Persistence, Privilege Escalation, Stealth and Defense Impairment in oranges, each paler than the last; Credential Access yellow; Discovery and Collection in greens; Lateral Movement and Command and Control in purples; Exfiltration and Impact in pinks; not stated grey](docs/images/colours-tactics.svg)
+![Tactics cells: Reconnaissance, Resource Development and Initial Access in blues; Execution, Persistence, Privilege Escalation, Stealth and Defense Impairment in oranges, each paler than the last; Credential Access yellow; Discovery and Collection in greens; Lateral Movement and Command and Control in purples; Exfiltration and Impact in pinks; not told and not stated grey](docs/images/colours-tactics.svg)
 
 ## What the output shows
 

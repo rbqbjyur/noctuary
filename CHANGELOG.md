@@ -21,6 +21,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   file, by four new noise rules.
 
 ### Changed
+- Where a technique can serve several tactics, Tactics starts with the one the
+  record's values tell: a service set to start with Windows, or a task that comes
+  back, is Persistence; a task for one run is Execution. ATT&CK itself names none,
+  so this is inferred, and the overview says so. Where the record does
+  not tell which, it starts with `not told`; `not stated` stays for what the
+  knowledge base has not answered. The Timeline Explorer layouts colour
+  `not told` too: replace them with this release's.
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
