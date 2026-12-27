@@ -34,6 +34,7 @@ function Read-PromptedRunInput {
     if (Test-DisplayShown) { Update-DisplayText -Run $Run }
     Write-ConsoleSection -Title 'Date window'
     $Run.DateWindow = Read-DateWindowAnswer -Run $Run
+    $Run.DateWindowAnswered = $true
     if (Test-DisplayShown) { Update-DisplayText -Run $Run }
     Disable-QuickEdit -Run $Run
     Write-ConsoleField 'Date window' (Format-DateWindow -DateWindow $Run.DateWindow)
