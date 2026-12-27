@@ -103,7 +103,9 @@ cannot be filled says so. The rule itself is unchanged.
   Prefetch file's records are not, and its PASS says that PECmd wrote it out
   and reported no error in it, and that its end is there; nor are a SRUM
   database's rows, and its PASS says only that SrumECmd reported no row lost
-  of what the analyser reads), every
+  of what the analyser reads; amended 2026-12-26: the rows of its application
+  resource use and network use, once read, are accounted for as the
+  records are), every
   event record its tools wrote, every run time a Prefetch file keeps,
   every value RECmd wrote of BAM's and of UserAssist's and every entry of
   RecentApps (all added 2026-12-24), is accounted

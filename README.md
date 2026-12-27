@@ -213,8 +213,11 @@ From these it reads:
   as;
 - UserAssist and RecentApps, in each user's `NTUSER.DAT`, for a launch asked for
   in the shell;
-- SRUM, `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows
-  of program starts, runs and launches. An entry for a program that no such row
+- SRUM, for a program or an app that was used in a period, with the bytes sent
+  and received by a program it names by its path; and for the account a program
+  ran as, by its file name;
+- `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows of
+  program starts, runs, uses and launches. An entry for a program that no such row
   names makes no row of its own;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
@@ -298,8 +301,9 @@ The aim is the account a responder would hold responsible, in this order:
 - A launch asked for in the shell is put down to the user whose hive holds it.
   One of Microsoft Edge's or Teams' app ID within four minutes of the profile's
   creation is `not determined`, where the hive still shows when that was: clean
-  installs hold one there that nobody need have asked for. A start that Prefetch alone shows, and a program BAM shows
-  running, go by active window: neither says who started the program. The account
+  installs hold one there that nobody need have asked for. A start that Prefetch alone shows, a program BAM shows
+  running and a use that SRUM counts go by active window: none says who started the
+  program. The account
   a program ran as is given in Details (`Runs as`), and is not the one the row is
   put down to.
 - An action from another host whose records name no account is `not determined`,
@@ -330,13 +334,13 @@ succeeds directly after refused ones from its address says so on its own row.
   noise.
 - Where a record leaves out a field that rules need, such as the command line
   in Security 4688, the row says that they could not be tested.
-- A program's name or path is tested on Prefetch, BAM, UserAssist and RecentApps
-  too. Any file can bear a name, so such a match says less than one on an event.
+- A program's name or path is tested on Prefetch, BAM, UserAssist, RecentApps and
+  SRUM too. Any file can bear a name, so such a match says less than one on an event.
 - Noise rules drop known ordinary forms of an action, such as SYSTEM's service
   logons, never an account as a whole. Some rest on knowledge that is not yet
   confirmed: a run's Warnings say how many rows that concerns. A program that
-  Windows starts as a matter of course goes there where Prefetch and BAM alone
-  show it; so would an intruder's start of that same program.
+  Windows starts as a matter of course goes there where Prefetch and BAM, or SRUM,
+  alone show it; so would an intruder's start of that same program.
 
 What noctuary knows of these artefacts (what they mean, how they join, what is
 normal) is fixed for each release. `run.log` names its version, and the overview
@@ -402,7 +406,7 @@ the first tactic in the cell.
   seen.
 - **Prefetch files that pass** are ones PECmd read with no error and whose ends
   are there. An Amcache hive that passes is one AmcacheParser reported no damage
-  in, and a SRUM database one SrumECmd reported no lost row of in the table
+  in, and a SRUM database one SrumECmd reported no lost row of in the tables
   noctuary reads. A Prefetch file that is zeros throughout is reported in Warnings
   as not read, and changes no verdict unless the run read no other file.
 - **A Prefetch run or a BAM value** shows that a program ran, not who started it
@@ -411,6 +415,14 @@ the first tactic in the cell.
   [above](#who-a-row-is-put-down-to), not that it started. What Amcache, the ShimCache and
   MUICache add is matched by path alone, and does not show that the file there is
   the one that ran.
+- **A use from SRUM** shows that a program or an app was used in a period, not when
+  it started or how many times. SRUM writes about once an hour and as Windows shuts
+  down; its rows of one program and account with no gap of more than two hours
+  between them are one row, at the first of those times. The row says since when
+  the use can have been, when SRUM last wrote it, and in how many of its writings. Where another
+  record shows that program running in the period, by its path and, where it gives
+  one, its account, the use is on that run's row instead. A program that SRUM's
+  application timeline alone names is known by its file name, with no folder.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its
   program's path and records the file's size, up to 30 MiB: Amcache hashes no
   more than that of a file. A SHA-1 given as a case indicator is compared, as any
@@ -434,7 +446,7 @@ the first tactic in the cell.
 - Collect, or read a live system. Collect first, then run it on the result.
 - Read artefacts other than those [above](#what-it-reads): no MFT, USN journal,
   shortcut files, Jump Lists, ShellBags or browser history in this release.
-- List programs that only Amcache, the ShimCache, MUICache or SRUM names. Look
+- List programs that only Amcache, the ShimCache or MUICache names. Look
   for those in the tools' output under `native\`.
 - Build a super-timeline. It holds the actions it knows, not every record: a
   Remote Desktop logon that only the Remote Desktop logs show has no row.

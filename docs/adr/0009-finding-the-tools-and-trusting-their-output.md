@@ -236,9 +236,10 @@ time on provenance alone.
   A SRUM database's rows are not counted either: the knowledge base
   holds no number in it to check against. For one that passes, SrumECmd
   reported no row lost of what the analyser reads, and no more is known.
-  The analyser reads the application timeline alone, so what SrumECmd
-  says it lost of another table is in the run log and grades nothing. A
-  row lost of the application timeline, or of the table that gives every
+  The analyser reads the application timeline, application resource use
+  and network use (amended 2026-12-26, ADR 0012: until then the first
+  alone), so what SrumECmd says it lost of another table is in the run
+  log and grades nothing. A row lost of those three, or of the table that gives every
   row its account and program (`SruDbIdMapTable`), fails the file, and
   so does a console line on a loss that names no table known, a read
   that did not finish, a missing CSV, or a CSV whose rows are not as

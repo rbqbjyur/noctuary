@@ -202,7 +202,7 @@ function Get-FileValueEntry {
 
 function Invoke-FileValue {
     # The step 'taking values of the programs'' files': on each row of a
-    # process's start, a program that was running or a launch asked for, what
+    # process's start, a program that was running or used or a launch asked for, what
     # Amcache, the ShimCache and MUICache hold of the file at the program's
     # path, as cross-references. They hold it of an installation, with no time
     # of it, so a row takes the values of the one that ran at its time, and none
@@ -226,7 +226,7 @@ function Invoke-FileValue {
     $rowCount = 0
     foreach ($row in $Run['Rows']) {
         if ($row['Actions'] -cnotcontains 'process created' -and $row['Actions'] -cnotcontains 'program running' -and
-            $row['Actions'] -cnotcontains 'program launch asked for') { continue }
+            $row['Actions'] -cnotcontains $SrumPeriodUse['Action'] -and $row['Actions'] -cnotcontains 'program launch asked for') { continue }
         $rowCount++
         $path = Get-RowProgramPath -Row $row
         if (-not $comparedOf.ContainsKey($path)) { $comparedOf[$path] = [string](ConvertTo-ComparedValue -Value $path -Compare 'program path' -WindowsFolder $windowsFolder) }

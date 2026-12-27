@@ -214,6 +214,20 @@ function Find-ProcessExit {
     return ,$exitOf
 }
 
+function Get-ProcessExitPair {
+    # Each process's start and its own exit (Find-ProcessExit), of the Security
+    # log and of Sysmon's: a List of @{ Start; Exit }. Pure.
+    param($RecordsByKind)
+    $pairs = [System.Collections.Generic.List[object]]::new()
+    foreach ($of in @{ Start = 'Security 4688'; StartField = 'NewProcessId'; Exit = 'Security 4689'; ExitField = 'ProcessId'; SameBoot = $true },
+        @{ Start = 'Sysmon 1'; StartField = 'ProcessGuid'; Exit = 'Sysmon 5'; ExitField = 'ProcessGuid'; SameBoot = $false }) {
+        if (-not $RecordsByKind.ContainsKey($of.Start) -or -not $RecordsByKind.ContainsKey($of.Exit)) { continue }
+        $exits = Find-ProcessExit -Starts $RecordsByKind[$of.Start] -StartField $of.StartField -Exits $RecordsByKind[$of.Exit] -ExitField $of.ExitField -SameBoot:$of.SameBoot
+        foreach ($start in $RecordsByKind[$of.Start]) { if ($exits.ContainsKey($start['Id'])) { $pairs.Add(@{ Start = $start; Exit = $exits[$start['Id']] }) } }
+    }
+    return ,$pairs
+}
+
 function Find-TaskChange {
     # For each row of a task's run, the entry of CrossReferences that says
     # whose the version that ran is (ADR 0011): of the task's creation or last
@@ -366,7 +380,7 @@ function Invoke-CrossReference {
     # change, for each 4688 a row holds the creator's own start record, which
     # brings no value: it is there to be tested and cited, and on a process
     # start the process's exit, on an exit its start, which bring their time
-    # alone. What it could not settle is counted in $Run.NotSettled.
+    # alone, and on either the program's uses in a period (Invoke-UseJoin). What it could not settle is counted in $Run.NotSettled.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     if ($rows.Count -eq 0) { return }
@@ -434,15 +448,10 @@ function Invoke-CrossReference {
     $byKind = $Run['RecordsByKind']
     $toExit = @{ By = [System.Collections.Generic.Dictionary[int, object]]::new(); Via = 'exit'; Label = 'Exited'; Rows = 0 } # By: a start's Id to its exit
     $toStart = @{ By = [System.Collections.Generic.Dictionary[int, object]]::new(); Via = 'start'; Label = 'Started'; Rows = 0 } # By: an exit's Id to its start
-    foreach ($pair in @{ Start = 'Security 4688'; StartField = 'NewProcessId'; Exit = 'Security 4689'; ExitField = 'ProcessId'; SameBoot = $true },
-        @{ Start = 'Sysmon 1'; StartField = 'ProcessGuid'; Exit = 'Sysmon 5'; ExitField = 'ProcessGuid'; SameBoot = $false }) {
-        if (-not $byKind.ContainsKey($pair.Start) -or -not $byKind.ContainsKey($pair.Exit)) { continue }
-        $exits = Find-ProcessExit -Starts $byKind[$pair.Start] -StartField $pair.StartField -Exits $byKind[$pair.Exit] -ExitField $pair.ExitField -SameBoot:$pair.SameBoot
-        foreach ($start in $byKind[$pair.Start]) {
-            if (-not $exits.ContainsKey($start['Id'])) { continue }
-            $toExit.By[$start['Id']] = $exits[$start['Id']]
-            $toStart.By[$exits[$start['Id']]['Id']] = $start
-        }
+    if ($null -eq $Run['ProcessExits']) { $Run['ProcessExits'] = Get-ProcessExitPair -RecordsByKind $byKind }
+    foreach ($pair in $Run['ProcessExits']) {
+        $toExit.By[$pair['Start']['Id']] = $pair['Exit']
+        $toStart.By[$pair['Exit']['Id']] = $pair['Start']
     }
     # The time of either is the one that dates a row of it alone.
     $timeFieldOf = @{}
@@ -466,5 +475,6 @@ function Invoke-CrossReference {
     }
     $logLines.Add(('process''s exit, rows: {0}' -f $toExit.Rows))
     $logLines.Add(('process''s start, rows: {0}' -f $toStart.Rows))
+    $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $utcFields)))
     Write-RunLogField 'Cross-refs' ($logLines -join "`n")
 }
