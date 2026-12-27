@@ -6,8 +6,9 @@
 // place of its first. A row that is not one attempt by one record that holds
 // the account and the reason, whatever that attempt took in, or that has no
 // place on the clock, is left as it is. A logon that got in directly after
-// refused ones gets their number, for which those outside the date window count
-// too.
+// refused ones gets their number. With a date window the attempts outside it are
+// among the rows, so that a run is whole; Invoke-RefusedLogonRun takes out after
+// it what has no part in the window.
 namespace HELPER_NAMESPACE {
     using System;
     using System.Collections;
@@ -65,13 +66,12 @@ namespace HELPER_NAMESPACE {
 
         // The rows with every run folded, or null where none has several attempts.
         // recordsByKind: $Run.RecordsByKind, null in a run that read none.
-        // runningPeriods: $Run.RunningPeriods. timeKnownUtc: whether the time an
-        // event was written is known to be UTC. counts: the rows done and their
+        // runningPeriods: $Run.RunningPeriods. counts: the rows done and their
         // number.
-        public List<object> Fold(IList rows, Dictionary<string, List<object>> recordsByKind, object[] runningPeriods, bool timeKnownUtc,
-                long[] counts, CancellationToken stop) {
+        public List<object> Fold(IList rows, Dictionary<string, List<object>> recordsByKind, object[] runningPeriods, long[] counts,
+                CancellationToken stop) {
             List<RefusedAttempt> attempts = new List<RefusedAttempt>();
-            List<RefusedAttempt> countedOnly = ReadOutside(RecordsOf(recordsByKind, refusedKind), timeKnownUtc, stop);
+            List<RefusedAttempt> countedOnly = new List<RefusedAttempt>();
             ReadRows(rows, attempts, countedOnly, counts, stop);
             List<AcceptedAttempt> accepted = ReadAccepted(RecordsOf(recordsByKind, acceptedKind), stop);
             List<List<RefusedAttempt>> runs = finder.Find(attempts, countedOnly, accepted, HostChangesOf(runningPeriods), stop);
@@ -91,18 +91,6 @@ namespace HELPER_NAMESPACE {
         private static List<object> RecordsOf(Dictionary<string, List<object>> recordsByKind, string kind) {
             List<object> records;
             return recordsByKind != null && recordsByKind.TryGetValue(kind, out records) ? records : new List<object>();
-        }
-
-        // The attempts outside the date window, which have no row in the timeline.
-        private List<RefusedAttempt> ReadOutside(List<object> records, bool timeKnownUtc, CancellationToken stop) {
-            List<RefusedAttempt> outside = new List<RefusedAttempt>();
-            for (int i = 0; i < records.Count; i++) {
-                if (i % ItemsBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
-                KeptRecord record = RowTimes.ReadRecord(records[i]);
-                if (record.Placement != "Outside" || record.OrderTicks < 0) { continue; }
-                outside.Add(new RefusedAttempt(record, places.OtherSideOf(record), timeKnownUtc));
-            }
-            return outside;
         }
 
         // Shares out the rows of such attempts: those that can be in a run, and

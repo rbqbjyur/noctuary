@@ -96,7 +96,8 @@ function Get-RowDescriptor {
     # of one longer than $LongValueLength only its length is given. The label
     # stands first unless a piece that replaces it has a value. A row of
     # several attempts says how many first ($AttemptLabels) and until when
-    # last; a logon that got in directly after refused ones, after how many,
+    # last, with how many are in the date window where not all are; a logon that
+    # got in directly after refused ones, after how many,
     # 'from there' where the phrase gives the address, else from what the Host
     # cell gives. Each match's addition goes on the end. An account given by
     # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name at the
@@ -156,6 +157,8 @@ function Get-RowDescriptor {
     if ($null -ne $attempts) {
         # To the second: Details have the time as the record gives it.
         $phrase += ', until ' + ((ConvertTo-TimeText -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc']) -creplace '\.[0-9]{7}', '')
+        $inWindow = $CompiledHelperTypes['AttemptRunRow']::TellInWindow($Row)
+        if ($inWindow -cne '') { $phrase += ', ' + $inWindow }
     }
     $before = $Row['RefusedBefore']
     if ($null -ne $before) {

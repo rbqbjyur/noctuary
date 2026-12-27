@@ -52,7 +52,7 @@ namespace HELPER_NAMESPACE {
 
         // The other side of the record of an attempt alone, as the Host cell gives
         // it: "" for one made on the examined host itself.
-        public string OtherSideOf(KeptRecord record) {
+        private string OtherSideOf(KeptRecord record) {
             NamedHosts named = hostNaming.OfRecord(record);
             return named.ExaminedSide == "destination" ? named.OtherSide : "";
         }
