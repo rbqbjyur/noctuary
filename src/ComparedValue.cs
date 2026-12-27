@@ -48,13 +48,17 @@ namespace HELPER_NAMESPACE {
         }
 
         private static string ReadLeadingGuid(string value) {
-            if (!hexBytes.IsMatch(value)) { return ""; }
-            string[] pairs = value.Split('-');
-            if (pairs.Length < GuidLength) { return ""; }
-            byte[] bytes = new byte[GuidLength];
-            for (int i = 0; i < bytes.Length; i++) { bytes[i] = Convert.ToByte(pairs[i], 16); }
+            byte[] bytes = ReadHexBytes(value);
+            if (bytes == null || bytes.Length < GuidLength) { return ""; }
             Guid guid;
-            return Guid.TryParseExact(Encoding.ASCII.GetString(bytes), "B", out guid) ? guid.ToString("B").ToUpperInvariant() : "";
+            return Guid.TryParseExact(Encoding.ASCII.GetString(bytes, 0, GuidLength), "B", out guid) ? guid.ToString("B").ToUpperInvariant() : "";
+        }
+
+        // The bytes that a text writes as pairs joined by hyphens; null where it
+        // is no such text.
+        internal static byte[] ReadHexBytes(string value) {
+            if (!hexBytes.IsMatch(value)) { return null; }
+            return Array.ConvertAll<string, byte>(value.Split('-'), delegate(string pair) { return Convert.ToByte(pair, 16); });
         }
     }
 }

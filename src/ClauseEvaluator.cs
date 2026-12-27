@@ -336,12 +336,15 @@ namespace HELPER_NAMESPACE {
 
         public ClauseStore NewStore(IEnumerable ways, HashSet<string> recordKinds) { return new ClauseStore(this, ways, recordKinds); }
 
-        internal bool IsOwnSid(string sid) {
+        internal bool IsOwnSid(string sid) { return OwnSidOf(sid) != null; }
+
+        // The row of $WindowsOwnSids that a SID is one of, or null.
+        internal IDictionary OwnSidOf(string sid) {
             foreach (IDictionary row in ownSids) {
                 string own = (string)row["Sid"];
-                if ((string)row["Test"] == "equals" ? sid == own : sid.StartsWith(own, StringComparison.Ordinal)) { return true; }
+                if ((string)row["Test"] == "equals" ? sid == own : sid.StartsWith(own, StringComparison.Ordinal)) { return row; }
             }
-            return false;
+            return null;
         }
 
         // The examined host's own computer account: the first 15 characters of
