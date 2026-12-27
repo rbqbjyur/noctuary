@@ -2447,7 +2447,7 @@ $NotDeterminedActions = @(
 # Never by name: that of an account that ends in $ can be a person's making.
 # A service's own account is one of them, the OpenSSH server's too.
 # Name, '' where it is not one account's: what Account gives for a record that
-# holds the SID alone, where no logon session names it.
+# holds the SID alone, whatever a logon session names it.
 # Caveat: what a row dropped as noise by such a SID says of the knowledge it
 # rests on, '' where that is settled.
 $WindowsOwnSids = @(

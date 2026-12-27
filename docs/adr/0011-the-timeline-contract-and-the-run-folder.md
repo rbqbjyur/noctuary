@@ -303,8 +303,11 @@ searching, not reading, so it takes no time on row heights or colour
   do not say where it came from. An account whose part in the action
   the knowledge base does not say is in Details, labelled so, and names
   nobody (amended 2026-12-22). An account a record gives by its SID
-  alone is written by the name a logon of the same SID in the input
-  gives, else by that of a record of the account's own creation,
+  alone is written by its fixed name where it is one of Windows' own
+  with one (SYSTEM, LOCAL SERVICE, NETWORK SERVICE, ANONYMOUS LOGON),
+  since a logon of SYSTEM's SID can name the computer's account
+  (amended 2026-12-27); else by the name a logon of the same SID in the
+  input gives, else by that of a record of the account's own creation,
   change, deletion or group listing, else by its SID; a group's member
   given so has its name before the SID, `name (SID)`, in Descriptor and
   Details too (added 2026-12-22, extended 2026-12-22). Any other row

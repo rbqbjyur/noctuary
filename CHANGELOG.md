@@ -243,6 +243,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   unknown".
 - The overview says that the account a TaskScheduler 106 or 140 names can be the
   one the task runs as or another, which the record does not tell.
+- A record that gives SYSTEM by its SID alone is shown as `SYSTEM`. Where the first
+  logon session of that SID names the computer's account, it was shown as that
+  account. LOCAL SERVICE, NETWORK SERVICE and ANONYMOUS LOGON go by their fixed
+  names in the same way.
 - The Intake line of a zip that does not match its reference hash says that both
   hashes are listed above, no longer that they are in Warnings.
 
