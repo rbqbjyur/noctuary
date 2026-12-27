@@ -217,6 +217,7 @@ function Get-HostFactOfHive {
     foreach ($label in $HostFactLabels) { $facts[$label] = New-HostFact -Reason $why }
     $services = $null
     $facts['Host release'] = Get-HostReleaseFact -Software $companions['SOFTWARE']
+    $facts['Host MDM'] = Get-EnrolmentFact -Software $companions['SOFTWARE']
     $release = Get-ReadableReleaseName -Release $facts['Host release'].Data
     $facts['Host role'] = Get-HostRole -System $System -Security $companions['SECURITY'] -Tests $HostRoleTests `
         -Release $release
@@ -224,8 +225,9 @@ function Get-HostFactOfHive {
         $facts['Host name'] = Get-HostNameFact -System $System
         $facts['Host zone'] = Get-HostZoneFact -System $System -Software $companions['SOFTWARE']
         $facts['Host domain'] = Get-HostDomainFact -System $System -Security $companions['SECURITY']
-        $facts['Host Entra ID'] = Get-EntraJoinFact -System $System
+        $facts['Host Entra ID'] = Get-EntraJoinFact -System $System -Domain $facts['Host domain'].Data
         $facts['Host addresses'] = Get-HostAddressFact -System $System
+        $facts['Host MAC addresses'] = Get-MacAddressFact -System $System
         $services = @(Get-ServiceAsSet -System $System -Files $ServiceFiles -Release $release)
     }
     $used = @(@($System, $companions['SOFTWARE'], $companions['SECURITY']) | Where-Object { $null -ne $_ } | ForEach-Object { $_.InputPath })
@@ -361,12 +363,156 @@ function Get-HostDomainFact {
 function Get-EntraJoinFact {
     # A Microsoft Entra ID join, as far as it is held: a subkey of JoinInfo
     # shows one, the keys above it do not; what a join leaves elsewhere, and
-    # whether the subkey goes with it, is not held. So never 'not joined'. Pure.
+    # whether the subkey goes with it, is not held. So never 'not joined'. The
+    # tenant by its name, else its ID. UserEmail is whom the device was joined
+    # for on a host in no Active Directory domain (-Domain: that fact's Data);
+    # in one too, whom it names is not held. Pure.
+    param([hashtable]$System, [hashtable]$Domain)
+    $key = '{0}\Control\CloudDomainJoin' -f $System.ControlSet
+    $joins = @(Get-SubkeyName -Hive $System -Key ($key + '\JoinInfo'))
+    if ($joins.Count -eq 0) { return (New-HostFact -Reason 'no JoinInfo subkey; what a join not shown there leaves is not known') }
+    $texts = @()
+    $shorts = @()
+    $notes = @()
+    foreach ($join in $joins) {
+        $tenant = Get-ValueData -Hive $System -Place ('{0}\JoinInfo\{1}|TenantId' -f $key, $join)
+        $user = Get-ValueData -Hive $System -Place ('{0}\JoinInfo\{1}|UserEmail' -f $key, $join)
+        $name = $null
+        if ($null -ne $tenant) { $name = Get-ValueData -Hive $System -Place ('{0}\TenantInfo\{1}|DisplayName' -f $key, $tenant) }
+        if ($null -ne $name) {
+            $texts += 'joined: {0} (tenant {1})' -f $name, $tenant
+            $shorts += 'joined: {0}' -f $name
+        } elseif ($null -ne $tenant) {
+            $texts += 'joined: tenant {0}' -f $tenant
+            $shorts += 'joined: tenant {0}' -f $tenant
+        } else {
+            $texts += 'joined (a JoinInfo subkey)'
+            $shorts += 'joined'
+        }
+        if ($null -eq $user) { continue }
+        if ($null -ne $Domain -and -not $Domain.Joined) { $notes += 'joined for {0}: not shown to be who uses the host, or who made the join' -f $user }
+        else { $notes += 'UserEmail of the join: {0}; whom it names is not known for a host that is, or may be, in an Active Directory domain too' -f $user }
+    }
+    return (New-HostFact -Text ($texts -join "`n") -Short ($shorts -join "`n") -Data $true -Notes $notes)
+}
+
+function Get-SubkeyName {
+    # The names of the keys right below a hive's key, of the values read, each
+    # once, in order of name. Pure.
+    param([hashtable]$Hive, [string]$Key)
+    $prefix = $Key + '\'
+    return @($Hive.Values.Keys | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } |
+            ForEach-Object { ($_.Substring($prefix.Length) -split '[\\|]')[0] } | Sort-Object -Unique)
+}
+
+function Get-EnrolmentFact {
+    # The host's enrolments in device management: the keys of Enrollments that
+    # name a service, ProviderID; Windows has others there of its own. UPN: whom
+    # it was enrolled for. No such key does not show that the host was not
+    # enrolled, and one can be left of an enrolment that has ended. Pure.
+    param([hashtable]$Software)
+    if ($null -eq $Software) { return (New-HostFact -Reason 'no SOFTWARE hive was read') }
+    $key = 'Microsoft\Enrollments'
+    $texts = @()
+    $shorts = @()
+    $namesUser = $false
+    foreach ($enrolment in (Get-SubkeyName -Hive $Software -Key $key)) {
+        $provider = Get-ValueData -Hive $Software -Place ('{0}\{1}|ProviderID' -f $key, $enrolment)
+        if ($null -eq $provider) { continue }
+        $service = $provider
+        $serviceText = $provider
+        if ($ManagementServices.ContainsKey($provider)) {
+            $service = $ManagementServices[$provider]
+            $serviceText = $service
+            if (-not $service.StartsWith($provider, [StringComparison]::Ordinal)) { $serviceText = '{0} ({1})' -f $service, $provider }
+        }
+        $user = Get-ValueData -Hive $Software -Place ('{0}\{1}|UPN' -f $key, $enrolment)
+        $for = 'no user named'
+        $forText = $for
+        if ($null -ne $user -and $user.StartsWith($EnrolmentPlaceholder, [StringComparison]::OrdinalIgnoreCase)) {
+            $forText = 'no user named ({0}, a placeholder)' -f $user
+        } elseif ($null -ne $user) {
+            $namesUser = $true
+            $for = 'enrolled for {0}' -f $user
+            $forText = $for
+        }
+        $texts += '{0}, {1}' -f $serviceText, $forText
+        $shorts += '{0}, {1}' -f $service, $for
+    }
+    if ($texts.Count -eq 0) {
+        return (New-HostFact -Text 'no enrolment found (no key of Enrollments in the SOFTWARE hive names a service)' -Short 'no enrolment found' `
+            -Notes 'that does not show that the host was not enrolled')
+    }
+    $notes = @('a key of an enrolment can outlast it', 'when it was enrolled is not in the hive')
+    if ($namesUser) { $notes += 'whom it was enrolled for is not shown to be who uses it, or who enrolled it' }
+    return (New-HostFact -Text ($texts -join "`n") -Short ($shorts -join "`n") -Data $true -Notes $notes)
+}
+
+function Get-MacAddressFact {
+    # The MAC address of each network adapter SYSTEM holds, a removed one's
+    # included: PermanentAddress and CurrentAddress of its key in NetworkSetup2,
+    # 6 bytes each; what has another length is none. The adapter's kind, and an
+    # address set for it in Windows, from the class entry of the same GUID.
+    # Short: every adapter's but the virtual ones', or theirs where there is
+    # no other. Not there before Windows 10 and Windows Server 2016. Pure.
     param([hashtable]$System)
-    $prefix = '{0}\Control\CloudDomainJoin\JoinInfo\' -f $System.ControlSet
-    $places = @($System.Values.Keys | Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) })
-    if ($places.Count -gt 0) { return (New-HostFact -Text 'joined (a JoinInfo subkey)' -Short 'joined' -Data $true) }
-    return (New-HostFact -Reason 'no JoinInfo subkey; what a join not shown there leaves is not known')
+    $class = '{0}\Control\Class\{1}' -f $System.ControlSet, $AdapterClass
+    $entries = @{}   # each class entry's key by the GUID of its interface, letter case aside
+    foreach ($number in (Get-SubkeyName -Hive $System -Key $class)) {
+        $guid = Get-ValueData -Hive $System -Place ('{0}\{1}|NetCfgInstanceId' -f $class, $number)
+        if ($null -ne $guid) { $entries[$guid] = '{0}\{1}' -f $class, $number }
+    }
+    $interfaces = '{0}\Control\NetworkSetup2\Interfaces' -f $System.ControlSet
+    $adapters = @(foreach ($guid in (Get-SubkeyName -Hive $System -Key $interfaces)) {
+        $permanent = Get-ValueData -Hive $System -Place ('{0}\{1}\Kernel|PermanentAddress' -f $interfaces, $guid)
+        $current = Get-ValueData -Hive $System -Place ('{0}\{1}\Kernel|CurrentAddress' -f $interfaces, $guid)
+        if (-not (Test-MacText -Text $current)) { $current = $null }
+        if (-not (Test-MacText -Text $permanent)) { $permanent = $current }
+        if ($null -eq $permanent) { continue }
+        $flags = $null
+        $set = $null
+        if ($entries.ContainsKey($guid)) {
+            $flags = Get-ValueData -Hive $System -Place ($entries[$guid] + '|Characteristics')
+            $set = Get-ValueData -Hive $System -Place ($entries[$guid] + '|NetworkAddress')
+        }
+        $kind = 'adapter of a kind not known'
+        $place = 2
+        if ($flags -match '^\d{1,9}$') {
+            if ([int]$flags -band 4) { $kind = 'physical adapter'; $place = 1 }
+            elseif ([int]$flags -band 2) { $kind = 'software-enumerated adapter'; $place = 3 }
+            elseif ([int]$flags -band 1) { $kind = 'virtual adapter'; $place = 4 }
+        }
+        $words = @($kind)
+        if (Test-LocalMac -Text $permanent) { $words += 'given locally' }
+        if ($null -ne $set) { $words += 'one set for it in Windows: {0}' -f $set }
+        $short = $permanent
+        if ($null -ne $current -and $current -cne $permanent) {
+            $other = 'current when recorded: {0}' -f $current
+            $short += ', ' + $other
+            if (Test-LocalMac -Text $current) { $other += ', given locally' }
+            $words += $other
+        }
+        @{ Text = '{0} ({1})' -f $permanent, ($words -join '; '); Short = $short; Place = $place; Address = $permanent }
+    })
+    if ($adapters.Count -eq 0) { return (New-HostFact -Reason 'no adapter''s address in NetworkSetup2') }
+    $adapters = @($adapters | Sort-Object -Property { $_['Place'] }, { $_['Address'] })
+    $shorts = @($adapters | Where-Object { $_['Place'] -ne 4 } | ForEach-Object { $_['Short'] } | Select-Object -Unique)
+    if ($shorts.Count -eq 0) { $shorts = @($adapters | ForEach-Object { '{0} (virtual adapter)' -f $_['Short'] } | Select-Object -Unique) }
+    return (New-HostFact -Text (@($adapters | ForEach-Object { $_['Text'] }) -join "`n") -Short ($shorts -join "`n") -Data @($adapters | ForEach-Object { $_['Address'] } | Select-Object -Unique) `
+        -Notes 'as each adapter''s driver gave it: neither the card maker''s own nor in use at collection is shown')
+}
+
+function Test-MacText {
+    # Whether a text is 6 bytes as RECmd writes them. Pure.
+    param([string]$Text)
+    return $Text -match '^[0-9A-F]{2}(-[0-9A-F]{2}){5}$'
+}
+
+function Test-LocalMac {
+    # Whether a MAC address has the local bit, that of an address not from a
+    # maker's range; without it nothing is shown. Pure.
+    param([string]$Text)
+    return ([Convert]::ToByte($Text.Substring(0, 2), 16) -band 2) -ne 0
 }
 
 function Get-HostAddressFact {

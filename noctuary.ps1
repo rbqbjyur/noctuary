@@ -1320,7 +1320,7 @@ $DisplayLeastWidth = 80
 $DisplayLeastHeight = 24
 # The least width it is drawn in two panes in: Windows Terminal's own default.
 $DisplayPanesWidth = 120
-# How many of the host's addresses it shows.
+# How many of the host's IP addresses, and of its MAC addresses, it shows.
 $DisplayAddresses = 3
 # How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
 $StopWaitSeconds = 5
@@ -1628,7 +1628,9 @@ $HiveKinds = @(
 # users' keys, the folders and the profile list: the same (runs of RECmd on
 # Linux over the user hives of ten used hosts). RecentApps is read with what
 # lies below an entry, which for mstsc.exe holds where Remote Desktop went and
-# when. The Run box's key: the knowledge base at dd92e963, inferred. The files
+# when. The Run box's key: the knowledge base at dd92e963, inferred. The
+# network adapters' addresses: at 91349be5, and the enrolments: at ce0f1ad3,
+# inferred both, the enrolments from no host that had one. The files
 # of every service are read, though $ServiceFiles names 41: an entry for each of
 # those took RECmd no less time (the project's own measure).
 # The folders and the profile list tell what a known folder's GUID in a
@@ -1670,8 +1672,15 @@ $HiveBatchEntries = @(
     @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'LeaseObtainedTime'; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\7'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\10'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\NetworkSetup2\Interfaces\*\Kernel'; ValueName = 'PermanentAddress'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\NetworkSetup2\Interfaces\*\Kernel'; ValueName = 'CurrentAddress'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\*'; ValueName = 'NetCfgInstanceId'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\*'; ValueName = 'Characteristics'; Recursive = $false }
+    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\*'; ValueName = 'NetworkAddress'; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\JoinInfo\*'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\TenantInfo\*'; ValueName = $null; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'MDM enrolment'; KeyPath = 'Microsoft\Enrollments\*'; ValueName = 'ProviderID'; Recursive = $false }
+    @{ HiveType = 'Software'; Fact = 'MDM enrolment'; KeyPath = 'Microsoft\Enrollments\*'; ValueName = 'UPN'; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*'; ValueName = 'ImagePath'; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*'; ValueName = 'ServiceDll'; Recursive = $false }
     @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*\Parameters'; ValueName = 'ServiceDll'; Recursive = $false }
@@ -2355,14 +2364,25 @@ $ProgramPathFields = @{
 # knowledge base at 1c513dcc, inferred: 22000 is Windows 11 21H2).
 $FirstWindows11Build = 22000
 # What each fact is called where no control set can be read, or no hive.
-$HostFactLabels = @('Host name', 'Host release', 'Host zone', 'Host role', 'Host domain', 'Host Entra ID', 'Host addresses')
+$HostFactLabels = @('Host name', 'Host release', 'Host zone', 'Host role', 'Host domain', 'Host Entra ID', 'Host MDM', 'Host addresses', 'Host MAC addresses')
 # What a fact's Short says where it is not determined.
 $HostFactNotDetermined = 'not determined'
 # Change d-panes: those the display shows, in its order, each to its label there.
 $DisplayHostLabels = [ordered]@{
     'Host name' = 'Name'; 'Host release' = 'Release'; 'Host role' = 'Role'; 'Host zone' = 'Time zone'; 'Host domain' = 'Domain'
-    'Host Entra ID' = 'Entra ID'; 'Host addresses' = 'Addresses'
+    'Host Entra ID' = 'Entra ID'; 'Host MDM' = 'MDM'; 'Host addresses' = 'Addresses'; 'Host MAC addresses' = 'MAC'
 }
+# The services a host is enrolled in device management with, by the ProviderID
+# an enrolment's key has (the knowledge base at ce0f1ad3, inferred): what an
+# output calls it. Any other is called by its ProviderID.
+$ManagementServices = @{
+    'MS DM Server'      = 'Microsoft Intune'
+    'MAM SyncML Server' = 'MAM SyncML Server (apps alone)'   # by its name it manages apps, not the host
+}
+# How the name begins that stands in an enrolment where no user made it.
+$EnrolmentPlaceholder = 'fooUser@'
+# The network adapter class, whose entries tell a physical adapter from a virtual one.
+$AdapterClass = '{4d36e972-e325-11ce-bfc1-08002be10318}'
 
 # How many days, up to that of the last event record read, the days with a logon are
 # counted over, and how many accounts the display and the overview show of them.
@@ -2577,7 +2597,9 @@ $LaterKnowledge = @(
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
     @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
-    @{ Commit = '8a2d0acc'; Of = 'which logons show that an account was used at the host itself' } # Get-OwnLogonSid
+    @{ Commit = 'ad030946'; Of = 'which logons show that an account was used at the host itself' } # Get-OwnLogonSid
+    @{ Commit = '91349be5'; Of = 'the host''s MAC addresses' } # Get-MacAddressFact
+    @{ Commit = 'ce0f1ad3'; Of = 'the host''s enrolment in device management, and the tenant and user of its Entra ID join' } # Get-EnrolmentFact, Get-EntraJoinFact
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge

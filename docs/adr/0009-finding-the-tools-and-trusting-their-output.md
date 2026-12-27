@@ -271,7 +271,15 @@ time on provenance alone.
   2026-12-20). What these values show is mostly inferred, from few
   hosts: the addresses' from one Windows 11 25H2 host, an Entra ID
   join's from one Windows 10 1803 host (the knowledge base, at
-  `630ffe85`).
+  `630ffe85`). Three more are read (added 2026-12-27). The MAC addresses
+  are those each adapter's driver gave: none is shown to be the maker's
+  own, or of an adapter still in the host (at `91349be5`). An enrolment in
+  device management is stated with the user it was enrolled for, never as
+  who enrolled it or who uses the host, and none found is stated as that,
+  never as "not enrolled" (at `ce0f1ad3`, from no host that had one). An
+  Entra ID join has its tenant and, as whom the host was joined for, its
+  user; on a host in an Active Directory domain too, whom that names is
+  not known, and the overview says so.
 - **Hives and their transaction logs.** Each hive is read with its
   logs applied where they are in the input. RECmd's own lines show
   which hives it found holding changes not yet written into them and

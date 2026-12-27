@@ -842,8 +842,9 @@ _Avoid_: server type, machine role
 
 **Host facts**:
 What a run establishes about the examined host, such as its name, its
-Windows release, its time zone, its host role, the domain it belongs to
-and the addresses last recorded for it, each with what it rests on.
+Windows release, its time zone, its host role, the domain and the tenant
+it belongs to, its enrolment in device management, and the IP and MAC
+addresses last recorded for it, each with what it rests on.
 The display shows them in short, without that.
 _Avoid_: host profile, target info
 

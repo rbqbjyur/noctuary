@@ -236,8 +236,8 @@ function Get-DisplaySetting {
 
 function Get-DisplayHost {
     # The examined host, as @{ Fields; Instead }: its facts in short, @{ Label;
-    # Value } each, the name first, a further address under the one before with
-    # no label; or none, and what is said instead: after which row they come,
+    # Value } each, the name first, a further address, or another fact's further
+    # line, under the one before with no label; or none, and what is said instead: after which row they come,
     # or that they were not read or not determined, once for all of them.
     # LogonDays: Get-DisplayLogonDay's. Pure.
     param([hashtable]$Run)
@@ -250,7 +250,7 @@ function Get-DisplayHost {
     $fields = @(foreach ($label in $DisplayHostLabels.Keys) {
         $lines = @($facts[$label].Short -split "`n")
         if ($lines[0] -cne $HostFactNotDetermined) { $determined = $true }
-        $more = $lines.Count - $DisplayAddresses   # only the addresses have several lines
+        $more = $lines.Count - $DisplayAddresses
         if ($more -gt 0) { $lines = @($lines[0..($DisplayAddresses - 1)]) + ('and {0} more' -f (Format-Count $more)) }
         @{ Label = $DisplayHostLabels[$label]; Value = $lines[0] }
         for ($i = 1; $i -lt $lines.Count; $i++) { @{ Label = ''; Value = $lines[$i] } }

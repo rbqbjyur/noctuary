@@ -251,9 +251,11 @@ function Get-LastFrameLine {
             $closing
             return
         }
-        # Beside the block, and past it as far as leaves the lists their headings.
+        # Beside the block, and past it as far as leaves the lists their headings
+        # and the counts, with the rule above them, their lines.
         if ($shown['Host']['Fields'].Count -gt 0 -or $shown['Host']['LogonDays']['Counted']) {
-            $hostLines = @(Get-FittingLine -Lines $hostLines -Room ($block.Count + [Math]::Max(0, $left - 2)) -Width ($leftWidth + 1))
+            $past = [Math]::Max(0, $left - 2 - @(Format-EndLine -Lines $Ended['Counts'] -Width $Width).Count - 1)
+            $hostLines = @(Get-FittingLine -Lines $hostLines -Room ($block.Count + $past) -Width ($leftWidth + 1))
             $left -= [Math]::Max(0, $hostLines.Count - $block.Count)
             $block = @(Join-PaneLine -Left $hostLines -Right $block -LeftWidth $leftWidth)
             $ruleLines = 1   # above the two
@@ -414,12 +416,16 @@ function Get-HostPaneLine {
 }
 
 function Get-LogonDayPaneLine {
-    # The days with a logon under their heading, a long name broken under its
-    # own beginning. Pure.
+    # The days with a logon under their heading. A name too long to stand beside
+    # its days goes on a line of its own, broken only where that is too short. Pure.
     param([hashtable]$LogonDays, [int]$Width)
     foreach ($part in (Split-PanelText -Text $LogonDays['Heading'] -Width $Width -Indent 2)) { New-FrameLine -Text $part -Width $Width }
     foreach ($line in $LogonDays['Lines']) {
         $before = $line['Before']
+        if ($before.Trim() -ne '' -and $before.Length + $line['Text'].Length -ge $Width) {
+            New-FrameLine -Text $before.TrimEnd() -Width $Width
+            $before = '    '
+        }
         foreach ($part in (Split-PanelText -Text $line['Text'] -Width ($Width - $before.Length) -Indent 1)) {
             New-FrameLine -Text ($before + $part) -Width $Width
             $before = ' ' * $before.Length
@@ -507,7 +513,7 @@ function Get-FittingLine {
     if ($Lines.Count -le $Room) { return $Lines }
     if ($Room -lt 1) { return }
     Get-FirstLine -Lines $Lines -Count ($Room - 1)
-    New-FrameLine -Text ('  {0} more lines, shown in a taller window' -f ($Lines.Count - $Room + 1)) -Width $Width
+    New-FrameLine -Text ('  {0} more lines in a taller window' -f ($Lines.Count - $Room + 1)) -Width $Width
 }
 
 function Get-QuestionFrameLine {

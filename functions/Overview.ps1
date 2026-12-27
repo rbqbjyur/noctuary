@@ -714,19 +714,19 @@ function Get-HostLine {
     # Host: a line a fact of the examined host, its value or why it is not
     # determined, with its notes, and what it was read from: for the role each
     # test of the statements it rests on (-RoleTests: $HostRoleTests by
-    # Statement), for the release its SOFTWARE hive, else the host basis; the
+    # Statement), for the release and the enrolment the SOFTWARE hive, else the host basis; the
     # name each other host basis gives; then
     # the clock, in its own words.
     param($HostFacts, $HostClock, $RoleTests)
     $lines = [System.Collections.Generic.List[object]]::new()
     if ($null -ne $HostFacts) {
         foreach ($fact in @('Host name', 'name'), @('Host release', 'release'), @('Host zone', 'zone'), @('Host role', 'role'),
-            @('Host domain', 'domain'), @('Host addresses', 'addresses'), @('Host Entra ID', 'Entra ID join')) {
+            @('Host domain', 'domain'), @('Host addresses', 'addresses'), @('Host MAC addresses', 'MAC addresses'), @('Host Entra ID', 'Entra ID join'), @('Host MDM', 'MDM enrolment')) {
             $label, $item = $fact
             $stated = $HostFacts['Facts'][$label]
             $value = $stated['Text']
             $restsOn = $HostFacts['Basis']
-            if ($label -ceq 'Host release') {
+            if ($label -cin 'Host release', 'Host MDM') {
                 $restsOn = @(foreach ($hive in $HostFacts['Hives']) { if ($hive['Kind'] -ceq 'SOFTWARE') { 'the hive ' + $hive['InputPath'] } }) -join '; '
                 if ($restsOn -ceq '') { $restsOn = 'no SOFTWARE hive' }
             }
