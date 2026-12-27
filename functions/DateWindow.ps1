@@ -140,3 +140,14 @@ function Get-DateWindowPlacement {
     if ($null -ne $to -and $Time -gt $to) { return 'Outside' }
     return $kept
 }
+
+function Get-PeriodPlacement {
+    # Where a period falls against the date window, in Get-DateWindowPlacement's
+    # words: in it where any part of the period is, both ends and both bounds
+    # included. -Start, -End: its times, in UTC where -KnownUtc. Pure.
+    param([DateTime]$Start, [DateTime]$End, [bool]$KnownUtc, [ValidateNotNull()][hashtable]$DateWindow)
+    $from = $DateWindow.MarginStart; $to = $DateWindow.MarginEnd; $kept = 'KeptOnMargin'
+    if ($KnownUtc) { $from = $DateWindow.Start; $to = $DateWindow.End; $kept = 'Inside' }
+    if (($null -ne $from -and $End -lt $from) -or ($null -ne $to -and $Start -gt $to)) { return 'Outside' }
+    return $kept
+}

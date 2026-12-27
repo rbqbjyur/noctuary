@@ -1032,11 +1032,15 @@ function Get-RecordPlacement {
     # Where a record falls against the date window, by the time a row made
     # from it alone is sorted by (ADR 0004): the TimeField of its foundational
     # trace, a narrower kind's before its event's own; its own time where there
-    # is none, or the field gives no time. '' with no date window. -Traces:
+    # is none, or the field gives no time. One that shows a period is placed by
+    # the whole of it. '' with no date window. -Traces:
     # the held traces by RecordKind. An event record is placed by the same rule
     # in src\EventRecordKinds.cs. Pure.
     param([hashtable]$Record, $Traces, $UtcFields, [hashtable]$DateWindow)
     if ($null -eq $DateWindow) { return '' }
+    if ($null -ne $Record['PeriodEnd']) {
+        return Get-PeriodPlacement -Start $Record['PeriodStart'] -End $Record['PeriodEnd'] -KnownUtc $Record['PeriodKnownUtc'] -DateWindow $DateWindow
+    }
     $field = $Record['TimeField']
     foreach ($kind in $Record['Kinds']) {
         if (-not $Traces.ContainsKey($kind)) { continue }

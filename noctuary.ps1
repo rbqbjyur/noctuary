@@ -2212,14 +2212,12 @@ $SrumUse = @{
 # The uses of programs that SRUM counts, as an action (functions\ProgramUses.ps1).
 #   Action     - the kind of action of a use that no run is known of
 #   RunActions - the kinds of action whose row a use goes with
-#   GapMinutes - the longest time between two rows of one program and account in
-#                one period: our own choice; SRUM writes about once an hour
 #   Kinds      - a row a table: Table, as in $ToolCsvForms; the Name of its
 #                record; TimeField, the column that dates it; Caveat, its row's
 #   Via, TimeLabel, Brings - how a run's row cites such a use, and the fields
 #                it takes: what they count is of every run in the period
 $SrumPeriodUse = @{
-    Action = 'program used in a period'; RunActions = @('process created', 'process exited'); GapMinutes = 120
+    Action = 'program used in a period'; RunActions = @('process created', 'process exited')
     Kinds = @(
         @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'
            Caveat = 'time: the end of a period in which it was used, not a start' }
@@ -2471,6 +2469,7 @@ $LaterKnowledge = @(
     @{ Commit = '473f1a24'; Of = 'the use of a program or an app in a period, from SRUM' } # $LaterTables, $SrumPeriodUse
     @{ Commit = 'abec3f4c'; Of = 'which uses in a period are ordinary by their values' } # $LaterTables' noise rules
     @{ Commit = '4d8e0100'; Of = 'the zone of the times of SRUM''s uses, by release' } # $LaterTables' time fields
+    @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -4559,7 +4558,7 @@ function New-RunState {
         NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
-        UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; Outside; NetworkAlone }
+        UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
         UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)
         NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
                                     # input's first and last record can be one of them, and bounds an active window

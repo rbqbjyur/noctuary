@@ -92,7 +92,6 @@ function Get-RecordCount {
         $notInRows['of SRUM, of nothing that is a program or an app'] = $UseRowCounts['NoProgram']
         $notInRows['of SRUM, with no time'] = $UseRowCounts['NoTime']
         $notInRows['of SRUM, network use tied to no such use'] = $UseRowCounts['NetworkAlone']
-        $notInRows['outside the date window'] = $UseRowCounts['Outside']
         foreach ($count in $UseRowCounts.Values) { $useRows += $count }
     }
     # The uses whose run is in a row, which cites them.

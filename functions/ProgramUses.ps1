@@ -7,9 +7,10 @@
 # Windows shuts down, it writes a row for each program and account that used the
 # host since the writing before. Such a row shows that the program ran in that
 # time, and gives no start (the knowledge base at 473f1a24, inferred). The rows
-# of one program and account with no long gap between them are one period, one
-# record. A period in which another record shows a run of the program goes with
-# that run's row; any other is a row of its own.
+# of one program and account with no writing between them that lacks it, and no
+# start of Windows, are one period, one record. A period in which another record
+# shows a run of the program goes with that run's row; any other is a row of its
+# own.
 
 function Get-UsedProgramPath {
     # The path in the text by which SRUM names what was used, the name of the
@@ -50,24 +51,68 @@ function Test-UsedProgram {
     return $true
 }
 
+function Get-WindowsStart {
+    # The times Windows started at, ticks in UTC, ascending: by the host's own
+    # System log, as New-HostClock takes it, and by Windows.old's, since after an
+    # upgrade in place the database can go back to before it. None of a time not
+    # known to be UTC.
+    # -Traces, -UtcFields, -LooseSystemLog, -LogReach: $Run's. Pure.
+    param($RecordsByKind, $Traces, $UtcFields, [hashtable]$LooseSystemLog, $LogReach)
+    $startTraces = @(Get-WindowsStartTrace -Traces $Traces | Where-Object { $RecordsByKind.ContainsKey($_['RecordKind']) })
+    $ofStart = @{}
+    foreach ($trace in $startTraces) { $ofStart[$trace['RecordKind']] = $RecordsByKind[$trace['RecordKind']] }
+    $systemLogs = Get-SystemLogFile -RecordsByKind $ofStart -LogReach $LogReach
+    $systemLog = $LooseSystemLog
+    if ($systemLogs.Count -eq 1) { $systemLog = $systemLogs[0] }
+    $starts = [System.Collections.Generic.SortedSet[long]]::new()
+    foreach ($trace in $startTraces) {
+        foreach ($record in $ofStart[$trace['RecordKind']]) {
+            if ($record['Installation'] -cne 'previous' -and -not [object]::ReferenceEquals($record['File'], $systemLog)) { continue }
+            $time = @{ Time = $null }
+            if ($trace['TimeField'] -cne '') { $time = Get-RecordTime -Record $record -RecordKind $record['Kinds'][0] -Field $trace['TimeField'] -UtcFields $UtcFields }
+            if ($null -eq $time['Time']) { $time = Get-RecordTime -Record $record -RecordKind $record['Kinds'][0] -Field $record['TimeField'] -UtcFields $UtcFields }
+            if ($time['KnownUtc']) { $null = $starts.Add($time['Time'].Ticks) }
+        }
+    }
+    return ,[long[]]@($starts)
+}
+
+function Get-SrumWriting {
+    # The times SRUM wrote at, ticks, ascending, by one database's application
+    # resource use, whatever programs its rows name. -Read: Read-ToolCsv's. Pure.
+    param([hashtable]$Read)
+    $written = [long[]]@(foreach ($time in $Read['Times']['Timestamp'].Values) { if ($null -ne $time.Utc) { $time.Utc.Ticks } })
+    [Array]::Sort($written)
+    return ,$written
+}
+
 function Join-UsePeriod {
     # The periods of one program and account, from the times of its rows: a List
-    # of @{ First; Last; Line; Times; At }, First and Last in ticks, Line that of
-    # the first row, Times the number of different times in it, At those times,
-    # a List of ticks from the first on. A period ends where the
-    # next row's use begins more than -GapTicks after the last time.
-    # -Ticks, -Lines: a row's time and line, in any order; -Lengths: how long
-    # before its time a row's use began, $null where the rows do not say. Pure.
-    param([long[]]$Ticks, [long[]]$Lines, [long]$GapTicks, [long[]]$Lengths = $null)
+    # of @{ First; Last; Line; Times; At; Length }, First and Last in ticks, Line
+    # and Length those of the first row, Times the number of different times in
+    # it, At those times, a List of ticks from the first on. A period ends where
+    # SRUM wrote without the program before its next use, or Windows started.
+    # -Ticks, -Lines: a row's time and line, in any order; -Writings, -Starts:
+    # Get-SrumWriting's and Get-WindowsStart's; -Lengths: how long before its time
+    # a row's use began, $null where the rows do not say. With no writing known,
+    # nothing shows two rows to be one period. Pure.
+    param([long[]]$Ticks, [long[]]$Lines, [long[]]$Writings, [long[]]$Starts, [long[]]$Lengths = $null)
     $order = [int[]]@(0..($Ticks.Length - 1))
     $sorted = [long[]]$Ticks.Clone()
     [Array]::Sort($sorted, $order)
     $periods = [System.Collections.Generic.List[object]]::new()
     $period = $null
+    $lastWriting = 0 # the place in -Writings of the one that counts the last use
+    $nextStart = 0   # and in -Starts of the first start after it
     for ($i = 0; $i -lt $sorted.Length; $i++) {
         $length = [long]0
         if ($null -ne $Lengths) { $length = $Lengths[$order[$i]] }
-        if ($null -eq $period -or $sorted[$i] - $length - $period['Last'] -gt $GapTicks) {
+        # Not found: the complement of the next later one's place.
+        $firstWriting = [Array]::BinarySearch($Writings, $sorted[$i] - $length)
+        if ($firstWriting -lt 0) { $firstWriting = -bnot $firstWriting }
+        if ($null -ne $period) { while ($nextStart -lt $Starts.Length -and $Starts[$nextStart] -le $period['Last']) { $nextStart++ } }
+        if ($null -eq $period -or $firstWriting -gt $lastWriting + 1 -or $Writings.Length -eq 0 -or
+            ($nextStart -lt $Starts.Length -and $Starts[$nextStart] -le $sorted[$i])) {
             $period = @{ First = $sorted[$i]; Last = $sorted[$i]; Line = $Lines[$order[$i]]; Times = 1; Length = $length; At = [System.Collections.Generic.List[long]]::new() }
             $period['At'].Add($sorted[$i])
             $periods.Add($period)
@@ -76,6 +121,11 @@ function Join-UsePeriod {
             $period['At'].Add($sorted[$i])
             $period['Times']++
         }
+        $lastWriting = $firstWriting
+        if ($length -gt 0) {
+            $lastWriting = [Array]::BinarySearch($Writings, $sorted[$i])
+            if ($lastWriting -lt 0) { $lastWriting = -bnot $lastWriting }
+        }
     }
     return ,$periods
 }
@@ -83,57 +133,55 @@ function Join-UsePeriod {
 function Read-SrumUse {
     # The periods of use in the rows of one database's application resource use,
     # a List of @{ Text; Sid; First; Last; Line; Times; At; Began; Sent; Received }.
-    # Text and Sid as SRUM has them; Began the time, in ticks, of the table's
-    # writing before the first one, whatever programs it names, -1 where that is
-    # the oldest held. -Read: Read-ToolCsv's result; -Seen: a HashSet of the
-    # rows met before, for one that a second database holds again; -Counts: the
-    # rows that go into no period, by why, added to. The date window is held
-    # against each row. -KnownUtc: whether these times are held in UTC.
-    param([hashtable]$Read, $Seen, [hashtable]$DateWindow, [bool]$KnownUtc, [hashtable]$Counts)
-    $rowsOf = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
-    $writings = [System.Collections.Generic.HashSet[long]]::new()
-    $placementOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+    # Text and Sid as SRUM has them; Began the time, in ticks, after which the
+    # use was: the table's writing before the first one, or a later start of
+    # Windows; -1 where neither is held. -Read: Read-ToolCsv's result; -Starts:
+    # Get-WindowsStart's; -Seen: a HashSet of the rows met before, for one that a
+    # second database holds again; -Counts: the rows that make no period of their
+    # own, by why, added to.
+    param([hashtable]$Read, [long[]]$Starts, $Seen, [hashtable]$Counts)
+    $rowsOf = [System.Collections.Generic.Dictionary[string, object]]::new() # by Get-UseKey's key
+    $ofName = [System.Collections.Generic.Dictionary[string, object]]::new() # and by the text and SID as written
     $times = $Read['Times']['Timestamp']
     # No call a row: a table can hold a hundred and fifty thousand.
     foreach ($row in $Read['Rows']) {
         $values = $row['Values']
-        $timeText = $values['Timestamp']
-        $utc = $times[$timeText].Utc
+        $utc = $times[$values['Timestamp']].Utc
         if ($null -eq $utc) { $Counts['NoTime']++; continue }
         $ticks = $utc.Ticks
-        $null = $writings.Add($ticks)
-        if ($null -ne $DateWindow) {
-            if (-not $placementOf.ContainsKey($timeText)) { $placementOf[$timeText] = Get-DateWindowPlacement -Time $utc -TimeKnownUtc $KnownUtc -DateWindow $DateWindow }
-            if ($placementOf[$timeText] -ceq 'Outside') { $Counts['Outside']++; continue }
-        }
         $text = $values['ExeInfo']
-        $key = $text + "`n" + $values['Sid']
+        $name = $text + "`n" + $values['Sid']
         $ofKey = $null
-        if (-not $rowsOf.TryGetValue($key, [ref]$ofKey)) {
-            $ofKey = @{
-                Text = $text; Sid = $values['Sid']; IsProgram = (Test-UsedProgram -Text $text)
-                Ticks = [System.Collections.Generic.List[long]]::new(); Lines = [System.Collections.Generic.List[long]]::new()
+        if (-not $ofName.TryGetValue($name, [ref]$ofKey)) {
+            $key = Get-UseKey -Text $text -Sid $values['Sid']
+            if (-not $rowsOf.TryGetValue($key, [ref]$ofKey)) {
+                $ofKey = @{
+                    Key = $key; Text = $text; Sid = $values['Sid']; IsProgram = (Test-UsedProgram -Text $text)
+                    Ticks = [System.Collections.Generic.List[long]]::new(); Lines = [System.Collections.Generic.List[long]]::new()
+                }
+                $rowsOf[$key] = $ofKey
             }
-            $rowsOf[$key] = $ofKey
+            $ofName[$name] = $ofKey
         }
         if (-not $ofKey['IsProgram']) { $Counts['NoProgram']++; continue }
-        if ($null -ne $Seen -and -not $Seen.Add($key + "`n" + $ticks)) { $Counts['Further']++; continue }
+        if ($null -ne $Seen -and -not $Seen.Add($ofKey['Key'] + "`n" + $ticks)) { $Counts['Further']++; continue }
         $ofKey['Ticks'].Add($ticks)
         $ofKey['Lines'].Add($row['Line'])
     }
 
-    $written = [long[]]@($writings)
-    [Array]::Sort($written)
-    $gapTicks = $SrumPeriodUse['GapMinutes'] * [TimeSpan]::TicksPerMinute
+    $written = Get-SrumWriting -Read $Read
     $periods = [System.Collections.Generic.List[object]]::new()
     foreach ($ofKey in $rowsOf.Values) {
         if ($ofKey['Ticks'].Count -eq 0) { continue }
-        $found = Join-UsePeriod -Ticks $ofKey['Ticks'].ToArray() -Lines $ofKey['Lines'].ToArray() -GapTicks $gapTicks
+        $found = Join-UsePeriod -Ticks $ofKey['Ticks'].ToArray() -Lines $ofKey['Lines'].ToArray() -Writings $written -Starts $Starts
         $Counts['Further'] += $ofKey['Ticks'].Count - $found.Count
         foreach ($period in $found) {
-            $before = [Array]::BinarySearch($written, $period['First']) - 1
             $began = [long]-1
-            if ($before -ge 0) { $began = $written[$before] }
+            foreach ($bounds in $written, $Starts) {
+                $before = [Array]::BinarySearch($bounds, $period['First'])
+                if ($before -lt 0) { $before = -bnot $before }
+                if ($before -gt 0) { $began = [Math]::Max($began, $bounds[$before - 1]) }
+            }
             $periods.Add(@{
                     Text = $ofKey['Text']; Sid = $ofKey['Sid']; First = $period['First']; Last = $period['Last']; Line = $period['Line']
                     Times = $period['Times']; At = $period['At']; Began = $began; Sent = [long]0; Received = [long]0
@@ -143,43 +191,41 @@ function Read-SrumUse {
     return ,$periods
 }
 
+function Get-UseKey {
+    # What tells one program's or app's rows of SRUM's from another's, in both
+    # tables: the text that names it and the account. Network use has a path in
+    # lower case; an app package's name is the same letter for letter (the
+    # knowledge base at 362e3e28, inferred). Pure.
+    param([string]$Text, [string]$Sid)
+    if ($Text.StartsWith('\Device\', [StringComparison]::OrdinalIgnoreCase)) { $Text = $Text.ToLowerInvariant() }
+    return $Text + "`n" + $Sid
+}
+
 function Add-SrumNetworkUse {
     # Adds the bytes of one database's network use to the periods of the same
-    # program and account, -Periods (Read-SrumUse's), one of whose rows was
-    # written within a minute of the network use's: SRUM writes the two tables
-    # together. Held of a program named by its path alone, so an app package's
-    # network use is tied to none (the knowledge base at 473f1a24, inferred).
-    # The date window is held against each row. The others: as there.
-    param([hashtable]$Read, $Periods, [hashtable]$DateWindow, [bool]$KnownUtc, [hashtable]$Counts)
-    $periodsOf = [System.Collections.Generic.Dictionary[string, object]]::new([StringComparer]::OrdinalIgnoreCase)
+    # program or app and account, -Periods (Read-SrumUse's), one of whose rows
+    # was written in the network use's minute, else the one before or after: SRUM
+    # writes the two tables together. A host of services has no such row (the
+    # knowledge base at 362e3e28, inferred). The others: as there.
+    param([hashtable]$Read, $Periods, [hashtable]$Counts)
+    $named = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($row in $Read['Rows']) { $null = $named.Add((Get-UseKey -Text $row['Values']['ExeInfo'] -Sid $row['Values']['Sid'])) }
+    $periodAt = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($period in $Periods) {
-        $key = $period['Text'] + "`n" + $period['Sid']
-        if (-not $periodsOf.ContainsKey($key)) { $periodsOf[$key] = [System.Collections.Generic.List[object]]::new() }
-        $periodsOf[$key].Add($period)
+        $key = Get-UseKey -Text $period['Text'] -Sid $period['Sid']
+        if ($named.Contains($key)) { foreach ($at in $period['At']) { $periodAt[$key + "`n" + $at] = $period } }
     }
     $times = $Read['Times']['Timestamp']
-    $placementOf = [System.Collections.Generic.Dictionary[string, string]]::new()
     $minute = [TimeSpan]::TicksPerMinute
     $style = [Globalization.NumberStyles]::None
     $culture = [Globalization.CultureInfo]::InvariantCulture
     foreach ($row in $Read['Rows']) {
         $values = $row['Values']
-        $timeText = $values['Timestamp']
-        $utc = $times[$timeText].Utc
-        if ($null -ne $utc -and $null -ne $DateWindow) {
-            if (-not $placementOf.ContainsKey($timeText)) { $placementOf[$timeText] = Get-DateWindowPlacement -Time $utc -TimeKnownUtc $KnownUtc -DateWindow $DateWindow }
-            if ($placementOf[$timeText] -ceq 'Outside') { $Counts['Outside']++; continue }
-        }
-        $held = $null
+        $utc = $times[$values['Timestamp']].Utc
         $use = $null
-        if ($null -ne $utc -and $values['ExeInfo'].StartsWith('\Device\', [StringComparison]::OrdinalIgnoreCase) -and
-            $periodsOf.TryGetValue($values['ExeInfo'] + "`n" + $values['Sid'], [ref]$held)) {
-            foreach ($period in $held) {
-                # The first row's time from a minute before on, or where it would stand.
-                $at = $period['At'].BinarySearch($utc.Ticks - $minute)
-                if ($at -lt 0) { $at = -bnot $at }
-                if ($at -lt $period['At'].Count -and $period['At'][$at] -le $utc.Ticks + $minute) { $use = $period; break }
-            }
+        if ($null -ne $utc) {
+            $key = Get-UseKey -Text $values['ExeInfo'] -Sid $values['Sid']
+            foreach ($apart in 0, (-$minute), $minute) { if ($periodAt.TryGetValue($key + "`n" + ($utc.Ticks + $apart), [ref]$use)) { break } }
         }
         if ($null -eq $use) { $Counts['NetworkAlone']++; continue }
         $sent = [long]0
@@ -195,7 +241,7 @@ function New-UseRecord {
     #   ExeInfo       what was used, as SRUM names it
     #   Program       the program's path in it (Get-UsedProgramPath), where one is
     #   Sid           the account it ran as
-    #   InUseAfter    the table's writing before the first one: the use is later
+    #   InUseAfter    the time the use is later than (Read-SrumUse's Began)
     #   LastRecorded, TimesRecorded   the last row's time and the number of
     #                 different times, where there are two or more
     #   BytesSent, BytesReceived      of network use, summed, where not 0
@@ -216,8 +262,13 @@ function New-UseRecord {
         if ($Period[$of] -gt 0) { $fields['Bytes' + $of] = $Period[$of].ToString([Globalization.CultureInfo]::InvariantCulture) }
     }
     $time = [DateTime]::new($Period['First'], [DateTimeKind]::Utc)
-    return New-KeptRecord -Id $Id -Kinds $Kind['Name'] -Fields $fields -Time $time -TimeText (ConvertTo-TimeText -Time $time -KnownUtc $KnownUtc) `
+    $record = New-KeptRecord -Id $Id -Kinds $Kind['Name'] -Fields $fields -Time $time -TimeText (ConvertTo-TimeText -Time $time -KnownUtc $KnownUtc) `
         -TimeField $Kind['TimeField'] -TimeLabel ('SrumECmd ' + $Kind['TimeField']) -File $File -OutputFile $OutputFile -Line $Period['Line'] -Caveat $Kind['Caveat']
+    $record['PeriodStart'] = $time
+    if ($Period['Began'] -ge 0) { $record['PeriodStart'] = [DateTime]::new($Period['Began'], [DateTimeKind]::Utc) }
+    $record['PeriodEnd'] = [DateTime]::new($Period['Last'], [DateTimeKind]::Utc)
+    $record['PeriodKnownUtc'] = $KnownUtc
+    return $record
 }
 
 function Get-NamedFile {
@@ -254,8 +305,10 @@ function Read-TimelineUse {
     # application timeline alone names, by their file name: those of -Records
     # (New-ToolRecord), a row with an account and a time, whose name no record
     # of -Known has. A row's use began DurationMs before its EndTime (the
-    # knowledge base at f9bf01a3, inferred).
-    param([object[]]$Records, $Known, [hashtable]$DateWindow, [bool]$KnownUtc)
+    # knowledge base at f9bf01a3, inferred). SRUM writes this table less often, so
+    # a period ends by the writings of application resource use. -BoundsOf: a
+    # database's record in $Run.FilesToRead to its @{ Writings; Starts }.
+    param([object[]]$Records, $Known, $BoundsOf)
     $names = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $nameOf = [System.Collections.Generic.Dictionary[string, string]]::new()
     foreach ($record in $Records) {
@@ -271,7 +324,6 @@ function Read-TimelineUse {
         if ($values['Sid'].Length -eq 0 -or $null -eq $record['TimeUtc'] -or -not $nameOf.ContainsKey($values['ExeInfo'])) { continue }
         $name = $nameOf[$values['ExeInfo']]
         if (-not $alone.Contains($name)) { continue }
-        if ($null -ne $DateWindow -and (Get-DateWindowPlacement -Time $record['TimeUtc'] -TimeKnownUtc $KnownUtc -DateWindow $DateWindow) -ceq 'Outside') { continue }
         $key = $name + "`n" + $values['Sid'] + "`n" + $record['OutputFile']
         if (-not $rowsOf.ContainsKey($key)) {
             $rowsOf[$key] = @{
@@ -287,8 +339,8 @@ function Read-TimelineUse {
     }
     $periods = [System.Collections.Generic.List[object]]::new()
     foreach ($ofKey in $rowsOf.Values) {
-        $gapTicks = $SrumPeriodUse['GapMinutes'] * [TimeSpan]::TicksPerMinute
-        foreach ($period in (Join-UsePeriod -Ticks $ofKey['Ticks'].ToArray() -Lines $ofKey['Lines'].ToArray() -Lengths $ofKey['Lengths'].ToArray() -GapTicks $gapTicks)) {
+        $bounds = $BoundsOf[$ofKey['File']]
+        foreach ($period in (Join-UsePeriod -Ticks $ofKey['Ticks'].ToArray() -Lines $ofKey['Lines'].ToArray() -Lengths $ofKey['Lengths'].ToArray() -Writings $bounds['Writings'] -Starts $bounds['Starts'])) {
             $periods.Add(@{
                     Text = $ofKey['Text']; Sid = $ofKey['Sid']; First = $period['First']; Last = $period['Last']; Line = $period['Line']; Times = $period['Times']
                     Began = $period['First'] - $period['Length']; Sent = [long]0; Received = [long]0; File = $ofKey['File']; OutputFile = $ofKey['OutputFile']
@@ -307,7 +359,7 @@ function Add-UseRecord {
     # What was read is in the run log. The other parameters: Add-OtherRecord's.
     param([hashtable]$Run, $Records, $RecordsByKind, $TimesNotRead, $TracesByKind)
     $Run.UsePeriods = [System.Collections.Generic.Dictionary[int, object]]::new()
-    $Run.UseRowCounts = @{ Further = 0; NoProgram = 0; NoTime = 0; Outside = 0; NetworkAlone = 0 }
+    $Run.UseRowCounts = @{ Further = 0; NoProgram = 0; NoTime = 0; NetworkAlone = 0 }
     $kindOf = @{}
     foreach ($kind in $SrumPeriodUse['Kinds']) { $kindOf[$kind['Table']] = $kind }
     $to = @{ Run = $Run; Records = $Records; RecordsByKind = $RecordsByKind; TimesNotRead = $TimesNotRead; TracesByKind = $TracesByKind }
@@ -317,15 +369,24 @@ function Add-UseRecord {
     $tables = @($Run.SrumUseTables)
     $ofUse = @($tables | Where-Object { $_['Table'] -ceq 'AppResourceUseInfo' })
     $seen = $null
-    if ($ofUse.Count -gt 1) { $seen = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase) }
+    if ($ofUse.Count -gt 1) { $seen = [System.Collections.Generic.HashSet[string]]::new() }
+    $starts = [long[]]@()
+    if ($knownUtc) { $starts = Get-WindowsStart -RecordsByKind $RecordsByKind -Traces $Run.HeldTraces -UtcFields $Run.UtcFields -LooseSystemLog $Run.LooseSystemLog -LogReach $Run.LogReach }
+    $boundsOf = [System.Collections.Generic.Dictionary[object, object]]::new()
+    foreach ($database in $Run.FilesToRead) {
+        if ($database.Role -cne 'SRUM database') { continue }
+        $boundsOf[$database] = @{ Writings = [long[]]@(); Starts = $starts }
+    }
     $rowCount = 0
     $periodCount = 0
     foreach ($table in $tables) { $rowCount += $table['Read']['Rows'].Count }
     foreach ($table in $ofUse) {
-        $periods = Read-SrumUse -Read $table['Read'] -Seen $seen -DateWindow $Run.DateWindow -KnownUtc $knownUtc -Counts $Run.UseRowCounts
+        $bounds = $boundsOf[$table['File']]
+        $bounds['Writings'] = Get-SrumWriting -Read $table['Read']
+        $periods = Read-SrumUse -Read $table['Read'] -Starts $bounds['Starts'] -Seen $seen -Counts $Run.UseRowCounts
         foreach ($network in $tables) {
             if ($network['Table'] -ceq 'NetworkUsages' -and [object]::ReferenceEquals($network['File'], $table['File'])) {
-                Add-SrumNetworkUse -Read $network['Read'] -Periods $periods -DateWindow $Run.DateWindow -KnownUtc $knownUtc -Counts $Run.UseRowCounts
+                Add-SrumNetworkUse -Read $network['Read'] -Periods $periods -Counts $Run.UseRowCounts
                 $network['Taken'] = $true
             }
         }
@@ -345,7 +406,7 @@ function Add-UseRecord {
     $timelineCount = 0
     if ($Run.ToolRecords.ContainsKey('SrumECmd') -and $Run.ToolRecords['SrumECmd'].Count -gt 0) {
         $knownUtc = $Run.UtcFields.Contains($kind['Name'] + '|' + $kind['TimeField'])
-        $periods = Read-TimelineUse -Records $Run.ToolRecords['SrumECmd'] -Known $Records -DateWindow $Run.DateWindow -KnownUtc $knownUtc
+        $periods = Read-TimelineUse -Records $Run.ToolRecords['SrumECmd'] -Known $Records -BoundsOf $boundsOf
         foreach ($period in $periods) {
             Add-OtherRecord -Record (New-UseRecord -Id $Records.Count -Kind $kind -Period $period -File $period['File'] -OutputFile $period['OutputFile'] -KnownUtc $knownUtc) @to
         }

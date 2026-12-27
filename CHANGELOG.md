@@ -22,8 +22,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   and why. A run given no other parameter still prompts.
 - A program or an app that SRUM shows was used in a period is on the timeline: one
   row for each program, account and period, at the end of the first of the hours
-  SRUM counts it in, with the bytes it sent and received. A period ends where two
-  hours pass without a row of it. It is informational unless an indicator on the
+  SRUM counts it in, with the bytes it sent and received. A period ends where SRUM
+  writes without it, or Windows starts, and is kept whole where any part of it is
+  in the date window. It is informational unless an indicator on the
   program's path or a case indicator matches. Where a start, an exit or a Prefetch
   run shows the program running in the period, the use is on that row, not on one
   of its own. A program that only SRUM's application timeline names has a row by
@@ -45,10 +46,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. Four things rest on later ones still, named beside it: which
+  `run.log` names. Five things rest on later ones still, named beside it: which
   values make event records read from two files one record, what a use that SRUM
-  counts shows, on which releases its times are known to be UTC, and which of
-  those uses are ordinary.
+  counts shows, on which releases its times are known to be UTC, which of those
+  uses are ordinary, and which network use belongs to an app's.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
