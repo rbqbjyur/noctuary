@@ -79,16 +79,18 @@ function Test-AccountAgree {
 function Test-AlsoAgree {
     # Whether two records can be a pair by the further fields a rule of
     # $TakenInRules names: not where two of -AlsoEqual (left field, right field,
-    # compare) are not equal, one without a value among them, nor where both
+    # compare) are not equal, one without a value among them, or are program
+    # paths on two volumes (Test-VolumeAgree), nor where both
     # of -NotDiffering (left field, right field) name something and differ,
     # ignoring case. '-' is what Windows writes for no name. Pure.
-    param([hashtable]$Left, [hashtable]$Right, [object[]]$AlsoEqual, [object[]]$NotDiffering)
+    param([hashtable]$Left, [hashtable]$Right, [object[]]$AlsoEqual, [object[]]$NotDiffering, [string]$WindowsFolder)
     foreach ($fields in $AlsoEqual) {
         $leftText = $Left['Fields'][$fields[0]]
         $rightText = $Right['Fields'][$fields[1]]
         if ($leftText -isnot [string] -or $rightText -isnot [string]) { return $false }
-        $compared = ConvertTo-ComparedValue -Value $leftText -Compare $fields[2]
-        if ($null -eq $compared -or -not [string]::Equals($compared, (ConvertTo-ComparedValue -Value $rightText -Compare $fields[2]), [StringComparison]::Ordinal)) { return $false }
+        $compared = ConvertTo-ComparedValue -Value $leftText -Compare $fields[2] -WindowsFolder $WindowsFolder
+        if ($null -eq $compared -or -not [string]::Equals($compared, (ConvertTo-ComparedValue -Value $rightText -Compare $fields[2] -WindowsFolder $WindowsFolder), [StringComparison]::Ordinal)) { return $false }
+        if ($fields[2] -ceq 'program path' -and -not (Test-VolumeAgree -One $leftText -Other $rightText -WindowsFolder $WindowsFolder)) { return $false }
     }
     foreach ($fields in $NotDiffering) {
         $named = @(foreach ($text in $Left['Fields'][$fields[0]], $Right['Fields'][$fields[1]]) {
@@ -463,7 +465,7 @@ function Find-PairedRecord {
                     if ($seedsLeft) { $left = $seed; $right = $candidate }
                     if ($Rule['SameAccount'] -and -not (Test-AccountAgree -Left $left -Right $right -SameAccount $Rule['SameAccount'])) { continue }
                     if ($Rule['LeftLogReachesBack'] -and -not (Test-LogReachesBack -Left $left -Right $right -LogFirstTimes $LogFirstTimes)) { continue }
-                    if ($asksMoreFields -and -not (Test-AlsoAgree -Left $left -Right $right -AlsoEqual $alsoEqual -NotDiffering $notDiffering)) { continue }
+                    if ($asksMoreFields -and -not (Test-AlsoAgree -Left $left -Right $right -AlsoEqual $alsoEqual -NotDiffering $notDiffering -WindowsFolder $WindowsFolder)) { continue }
                 }
                 if ($distance -eq 0 -and $partnerComes -cne 'either') {
                     # At one place only one log's record numbers tell the order.

@@ -146,8 +146,9 @@ name on every row would not help an analyst read it (added
   not: the row's own act answers for that, and has signs of its own. The
   exception is a session reconnected from a public address, where the
   network logon before it is what shows the sign. The knowledge base says
-  which of the two an indicator is. Case indicators are tested on every
-  value of such a record (added 2026-12-27).
+  which of the two an indicator is. Case indicators are tested on
+  such a record as on the row's own, never on the name of the host that
+  wrote it (added 2026-12-27).
 - A converted rule that the knowledge base has not weighed itself raises
   a row's criticality as any other match does, for as long as the
   knowledge base is replacing such rules with statements of its own

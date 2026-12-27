@@ -82,7 +82,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 
   Source on the row names these events, and `Records` in JSON Lines marks each
   `taken in`. An indicator of such a record still matches, on the row it stands on,
-  and case indicators are tested on all of its values. In the accounts output the
+  and case indicators are tested on it as on the row's own. In the accounts output the
   Source host of such a Remote Desktop session gains the client's name. That a
   record belongs to the act is inferred from the values they share and their times,
   so another act alike in these can be among them: the overview says so and counts
