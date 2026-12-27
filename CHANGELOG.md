@@ -24,7 +24,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   row for each program, account and period, at the end of the first of the hours
   SRUM counts it in, with the bytes it sent and received. A period ends where SRUM
   writes without it, or Windows starts, and is kept whole where any part of it is
-  in the date window. It is informational unless an indicator on the
+  in the date window. It is put down to the user SRUM names; one by Windows' own
+  accounts is `not determined`. It is informational unless an indicator on the
   program's path or a case indicator matches. Where a start, an exit or a Prefetch
   run shows the program running in the period, the use is on that row, not on one
   of its own. A program that only SRUM's application timeline names has a row by
