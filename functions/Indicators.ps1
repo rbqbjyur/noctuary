@@ -239,8 +239,38 @@ function Test-MatchWithinLines {
     return $false
 }
 
+function Select-SignOnTakenIn {
+    # What counts of -Found (Find-ClauseMatch's or Find-ProgramName's), of a
+    # record taken in from a row that folded into this one: @{ Matched;
+    # Undecided; ByAction }, the entries of those indicators alone that are a
+    # sign of a record ($Indicators' Of), or whose AlsoOn names a kind of the
+    # row's -Actions; ByAction: the latter's keys. A sign of an action tells of
+    # the row's own act, which such a record does not show. -Indicators: by
+    # Indicator. Pure.
+    param([hashtable]$Found, $Indicators, [string[]]$Actions)
+    $byAction = [System.Collections.Generic.List[string]]::new()
+    $counts = [System.Collections.Generic.HashSet[string]]::new()
+    $names = @($Found['Matched']; foreach ($entry in $Found['Undecided']) { if ($entry.ContainsKey('Owner')) { $entry['Owner'] } else { $entry['Indicator'] } })
+    foreach ($name in $names) {
+        if ($counts.Contains($name)) { continue }
+        $indicator = $Indicators[$name][0]
+        if ($indicator['Of'] -ceq 'record') { $null = $counts.Add($name); continue }
+        foreach ($action in $indicator['AlsoOn']) { if ($Actions -ccontains $action) { $null = $counts.Add($name); $byAction.Add($name); break } }
+    }
+    return @{
+        Matched = [string[]]@(foreach ($name in $Found['Matched']) { if ($counts.Contains($name)) { $name } })
+        Undecided = [object[]]@(foreach ($entry in $Found['Undecided']) {
+                $name = $entry['Indicator']
+                if ($entry.ContainsKey('Owner')) { $name = $entry['Owner'] }
+                if ($counts.Contains($name)) { $entry }
+            })
+        ByAction = $byAction.ToArray()
+    }
+}
+
 function Get-RowIndicator {
-    # What a row's own records give of the indicators, each once:
+    # What a row's own records give of the indicators, and those taken in from
+    # rows that folded into it (Select-SignOnTakenIn), each once:
     #   Matched    string[]: the keys of those matched, whatever another
     #              record of the row leaves undecided
     #   Undecided  object[] of @{ RecordKind; Field; Why; Indicators }: those
@@ -258,16 +288,26 @@ function Get-RowIndicator {
     # kept in -Remembered, @{ Numbers; Results; Unready }, dictionaries that
     # are empty at first: never change one. A row of several attempts is given
     # which of them meet each matched (Add-MeetingAttempt). -Store: of the ways
-    # of -Ways, which are those by Owner.
-    param([hashtable]$Row, $Store, $Ways, $ProgramFields, [hashtable]$Programs, [hashtable]$Reading, [hashtable]$Remembered)
+    # of -Ways, which are those by Owner. -Indicators: by Indicator, needed for
+    # a row with a record taken in.
+    param([hashtable]$Row, $Store, $Ways, $ProgramFields, [hashtable]$Programs, [hashtable]$Reading, [hashtable]$Remembered, $Indicators = $null)
     # Records that give the same, as those of many attempts do, are one part.
     $parts = [System.Collections.Generic.List[object]]::new()
     $partOfKey = [System.Collections.Generic.Dictionary[string, object]]::new()
     $isOfAttempts = $null -ne $Row['Attempts']
     $key = ''
-    $place = -1
-    foreach ($record in $Row['Records']) {
-        $place++
+    $own = $Row['Records']
+    $takenIn = $NoObjects
+    if ($Row['CrossReferences'].Count -gt 0) { $takenIn = [object[]]@(foreach ($reference in $Row['CrossReferences']) { if ($reference['TakenIn']) { $reference } }) }
+    for ($i = 0; $i -lt $own.Count + $takenIn.Count; $i++) {
+        $isTakenIn = $i -ge $own.Count
+        if ($isTakenIn) {
+            $record = $takenIn[$i - $own.Count]['Record']
+            $place = $takenIn[$i - $own.Count]['Attempt']
+        } else {
+            $record = $own[$i]
+            $place = $i
+        }
         if ($record['PartOf'] -ne -1) { continue }
         $fields = $record['Fields']
         foreach ($kind in $record['Kinds']) {
@@ -279,9 +319,15 @@ function Get-RowIndicator {
                 $part['Found'] = Find-ClauseMatch -Store $Store -RecordKind $kind -Fields $fields
                 if (-not $Remembered['Numbers'].ContainsKey($part['Found'])) { $Remembered['Numbers'][$part['Found']] = $Remembered['Numbers'].Count }
                 $partKey += [string]$Remembered['Numbers'][$part['Found']]
+                if ($isTakenIn) {
+                    # The number is that of what the record gives any row.
+                    $part['Found'] = Select-SignOnTakenIn -Found $part['Found'] -Indicators $Indicators -Actions $Row['Actions']
+                    $partKey += "`ttaken in`t" + ($part['Found']['ByAction'] -join "`t")
+                }
             }
             if ($ProgramFields.ContainsKey($kind)) {
                 $part['Names'] = Find-ProgramName -RecordKind $kind -Fields $fields -ProgramFields $ProgramFields -Programs $Programs -Reading $Reading
+                if ($isTakenIn) { $part['Names'] = Select-SignOnTakenIn -Found $part['Names'] -Indicators $Indicators -Actions $Row['Actions'] }
                 foreach ($name in $part['Names']['Matched']) { $partKey += "`t+" + $name }
                 foreach ($entry in $part['Names']['Undecided']) { $partKey += "`t?" + $entry['Field'] + "`t" + $entry['Indicator'] }
             }
@@ -298,7 +344,8 @@ function Get-RowIndicator {
         }
     }
     if ($isOfAttempts) {
-        # An attempt has one record: the two are in one order.
+        # An attempt has one record of its own: the two are in one order. One it
+        # took in says which attempt it is of.
         foreach ($part in $parts) {
             foreach ($from in 'Found', 'Names') {
                 if ($null -eq $part[$from]) { continue }
@@ -648,7 +695,7 @@ function Invoke-IndicatorTest {
     $sets = [System.Collections.Generic.List[object]]::new()
     $rowsWithMatch = 0
     foreach ($row in $Run.Rows) {
-        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered
+        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered -Indicators $byKey
         if (-not $given.ContainsKey($result)) {
             $found = [object[]]@(foreach ($name in $result['Matched']) {
                 if (-not $matchOf.ContainsKey($name)) {
@@ -748,7 +795,7 @@ function Invoke-IndicatorTest {
     foreach ($session in $Run['LogonSessions']) {
         $row = $session['LogonRow']
         if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside') { continue }
-        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered
+        $result = Get-RowIndicator -Row $row -Store $store -Ways $waysByKey -ProgramFields $programFieldsByKind -Programs $programs -Reading $reading -Remembered $remembered -Indicators $byKey
         $found = @(foreach ($name in $result['Matched']) {
             $indicator = $byKey[$name][0]
             New-Match -Name $indicator['Title'] -Indicator $name -Behaviour $indicator['Behaviour'] -Criticality $indicator['Criticality']
@@ -813,20 +860,29 @@ function New-CaseIndicatorSet {
 function Find-CaseIndicator {
     # The case indicators a row meets: string[], as the file writes them, each
     # once, in its order. A value is met where it equals, in any case, a value
-    # of one of the row's records or one a cross-reference brings, the part of
+    # of one of the row's records, of one taken in from a row that folded into
+    # it, or one a cross-reference brings, the part of
     # such a value after its last \ or /, the address of one of a field that
     # holds an address and a port (-RolesByKind: $FieldRoles by RecordKind),
     # or an account a definitive attribution gives the row, or its last part.
     # On a row of several attempts, keeps which of them meet each under the
     # name of its match (Add-MeetingAttempt): all, for what is not of one
-    # attempt's record. -Values, -List: Places and List of
+    # attempt's record, its own or taken in. -Values, -List: Places and List of
     # New-CaseIndicatorSet.
     param([hashtable]$Row, [System.Collections.Generic.Dictionary[string, int]]$Values, [string[]]$List, $RolesByKind)
     $separators = [char[]]@('\', '/')
     $textsOf = [System.Collections.Generic.List[object]]::new() # every value the row is tested by, a list a source, its records first
     $sources = [System.Collections.Generic.List[object]]::new()
     foreach ($record in $Row['Records']) { $sources.Add(@{ Record = $record; Brings = $null }) }
-    foreach ($reference in $Row['CrossReferences']) { $sources.Add(@{ Record = $reference['Record']; Brings = $reference['Brings'] }) }
+    $attemptOf = [System.Collections.Generic.Dictionary[int, int]]::new() # the place of a source after the row's own records to its attempt, where it is of one
+    foreach ($reference in $Row['CrossReferences']) {
+        $brings = $reference['Brings']
+        if ($reference['TakenIn']) {
+            $brings = $null
+            if ($null -ne $Row['Attempts']) { $attemptOf[$sources.Count] = $reference['Attempt'] }
+        }
+        $sources.Add(@{ Record = $reference['Record']; Brings = $brings })
+    }
     foreach ($source in $sources) {
         $fields = $source['Record']['Fields']
         $brings = $source['Brings']
@@ -881,7 +937,15 @@ function Find-CaseIndicator {
     if ($null -ne $Row['Attempts']) {
         foreach ($pair in $places.GetEnumerator()) {
             $attempts = [int[]]@($pair.Value)
-            if ($pair.Value.Max -ge $Row['Records'].Count) { $attempts = 0..($Row['Records'].Count - 1) }
+            if ($pair.Value.Max -ge $Row['Records'].Count) {
+                $ofAttempts = [System.Collections.Generic.SortedSet[int]]::new()
+                foreach ($i in $attempts) {
+                    if ($i -lt $Row['Records'].Count) { $null = $ofAttempts.Add($i) }
+                    elseif ($attemptOf.ContainsKey($i)) { $null = $ofAttempts.Add($attemptOf[$i]) }
+                    else { $ofAttempts.UnionWith([int[]](0..($Row['Records'].Count - 1))); break }
+                }
+                $attempts = [int[]]@($ofAttempts)
+            }
             Add-MeetingAttempt -Attempts $Row['Attempts'] -Match ('case indicator: ' + $List[$pair.Key]) -Places $attempts
         }
     }

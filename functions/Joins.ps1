@@ -76,12 +76,40 @@ function Test-AccountAgree {
     return $leftSid.Length -eq 0 -or $rightSid.Length -eq 0 -or [string]::Equals($leftSid, $rightSid, [StringComparison]::OrdinalIgnoreCase)
 }
 
+function Test-AlsoAgree {
+    # Whether two records can be a pair by the further fields a rule of
+    # $TakenInRules names: not where two of -AlsoEqual (left field, right field,
+    # compare) are not equal, one without a value among them, or are program
+    # paths on two volumes (Test-VolumeAgree), nor where both
+    # of -NotDiffering (left field, right field) name something and differ,
+    # ignoring case. '-' is what Windows writes for no name. Pure.
+    param([hashtable]$Left, [hashtable]$Right, [object[]]$AlsoEqual, [object[]]$NotDiffering, [string]$WindowsFolder)
+    foreach ($fields in $AlsoEqual) {
+        $leftText = $Left['Fields'][$fields[0]]
+        $rightText = $Right['Fields'][$fields[1]]
+        if ($leftText -isnot [string] -or $rightText -isnot [string]) { return $false }
+        $compared = ConvertTo-ComparedValue -Value $leftText -Compare $fields[2] -WindowsFolder $WindowsFolder
+        if ($null -eq $compared -or -not [string]::Equals($compared, (ConvertTo-ComparedValue -Value $rightText -Compare $fields[2] -WindowsFolder $WindowsFolder), [StringComparison]::Ordinal)) { return $false }
+        if ($fields[2] -ceq 'program path' -and -not (Test-VolumeAgree -One $leftText -Other $rightText -WindowsFolder $WindowsFolder)) { return $false }
+    }
+    foreach ($fields in $NotDiffering) {
+        $named = @(foreach ($text in $Left['Fields'][$fields[0]], $Right['Fields'][$fields[1]]) {
+                if ($text -is [string] -and $text.Length -gt 0 -and -not [string]::Equals($text, '-', [StringComparison]::Ordinal)) { $text }
+            })
+        if ($named.Count -eq 2 -and -not [string]::Equals($named[0], $named[1], [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    }
+    return $true
+}
+
 function ConvertTo-ComparedValue {
     # A field's value as a rule compares it ($JoinRules' Compare), so that two
     # tie where the texts are the same, case and all. $null: it ties nothing,
     # as '' never does, nor, as a number, what is none. A program's path is
     # what follows its volume: whether the volumes agree is asked of each pair
-    # (Test-VolumeAgree). -WindowsFolder: Split-ProgramPath's. Pure.
+    # (Test-VolumeAgree). 'hex, any case': hexadecimal digits and hyphens alone,
+    # braces round them aside. 'leading GUID': the GUID in braces that the bytes
+    # begin with, which EvtxECmd writes as pairs joined by hyphens.
+    # -WindowsFolder: Split-ProgramPath's. Pure.
     param([string]$Value, [string]$Compare, [string]$WindowsFolder)
     $compared = ''
     switch -CaseSensitive ($Compare) {
@@ -104,6 +132,18 @@ function ConvertTo-ComparedValue {
                 $compared = $number.ToString([Globalization.CultureInfo]::InvariantCulture)
             }
         }
+        'hex, any case' {
+            $digits = $Value.TrimStart('{').TrimEnd('}')
+            if ($digits -match '\A[0-9A-Fa-f-]+\z') { $compared = $digits.ToUpperInvariant() }
+        }
+        'leading GUID' {
+            # 38 characters, a byte each.
+            $bytes = ConvertFrom-HexText -Text $Value
+            $guid = [guid]::Empty
+            if ($null -ne $bytes -and $bytes.Length -ge 38 -and [guid]::TryParseExact([System.Text.Encoding]::ASCII.GetString($bytes, 0, 38), 'B', [ref]$guid)) {
+                $compared = $guid.ToString('B').ToUpperInvariant()
+            }
+        }
     }
     if ($compared.Length -eq 0) { return $null }
     return $compared
@@ -113,8 +153,8 @@ function Get-PairingKey {
     # What each record is looked up by: object[], a string for each of
     # -Records, equal for two the rule's values and boot allow to tie; $null
     # for one that ties nothing: a field left out, empty or repeated, a value
-    # that names nothing or recurs (-NothingValues, as written and as numbers),
-    # or, where the rule asks for one boot, no boot span. A process ID or a
+    # that names nothing or recurs (-NothingValues, as written, as numbers and
+    # as the rule compares), or, where the rule asks for one boot, no boot span. A process ID or a
     # logon ID ends with its boot, so no upgrade carries it: where the rule asks
     # for no one boot, it ties two records from below Windows.old or two that
     # are not. -WithoutBoot: a record in no boot span has a key too, one no record
@@ -141,7 +181,8 @@ function Get-PairingKey {
                 $compared = ConvertTo-ComparedValue -Value $value -Compare $compare -WindowsFolder $WindowsFolder
                 if ($NothingValues.Count -gt 0) {
                     $number = ConvertTo-ComparedValue -Value $value -Compare 'number'
-                    if ($NothingValues.Contains($value) -or ($null -ne $number -and $NothingValues.Contains($number))) { $compared = $null }
+                    if ($NothingValues.Contains($value) -or ($null -ne $number -and $NothingValues.Contains($number)) -or
+                        ($null -ne $compared -and $NothingValues.Contains($compared))) { $compared = $null }
                 }
                 $comparedValues[$value] = $compared
             }
@@ -155,15 +196,17 @@ function Get-PairingKey {
 }
 
 function Get-NothingValue {
-    # The values of an identifier that tie nothing, as written and as numbers:
-    # a HashSet[string], empty where none are held. Pure.
-    param([string]$Identifier, $IdentifierValues)
+    # The values of an identifier that tie nothing, as written, as numbers and
+    # as -Compare has them: a HashSet[string], empty where none are held. Pure.
+    param([string]$Identifier, $IdentifierValues, [string]$Compare)
     $values = [System.Collections.Generic.HashSet[string]]::new()
     if ($IdentifierValues.ContainsKey($Identifier)) {
         foreach ($row in $IdentifierValues[$Identifier]) {
             $null = $values.Add($row['Value'])
-            $number = ConvertTo-ComparedValue -Value $row['Value'] -Compare 'number'
-            if ($null -ne $number) { $null = $values.Add($number) }
+            foreach ($as in 'number', $Compare) {
+                $compared = ConvertTo-ComparedValue -Value $row['Value'] -Compare $as
+                if ($null -ne $compared) { $null = $values.Add($compared) }
+            }
         }
     }
     return ,$values
@@ -174,8 +217,10 @@ function Test-RuleOfOneField {
     # read off one clock, so that the distance is taken as written, whatever
     # their zone and also where the clock was set back over them (ADR 0012,
     # 'Order and distance'). Not TimeCreated: record numbers and boots say more
-    # of an event's. Pure.
+    # of an event's; but so too where the rule goes by the record numbers of
+    # one log, which tell the order themselves (First). Pure.
     param([hashtable]$Rule)
+    if ($Rule['First'] -ceq 'by record number') { return $true }
     return $Rule['LeftTime'] -ceq $Rule['RightTime'] -and $Rule['LeftTime'] -cne 'TimeCreated'
 }
 
@@ -267,7 +312,8 @@ function Select-PairedRecord {
 
 function Find-PairedRecord {
     # The candidates one rule ties to each seed. -Rule: a row of $JoinRules or
-    # $CrossReferences; -SeedSide: which side of it the seeds are, 'left' or
+    # $CrossReferences, or of $TakenInRules with what those have and it leaves
+    # out; -SeedSide: which side of it the seeds are, 'left' or
     # 'right'. -IdentifierValues: $IdentifierValues by Identifier.
     # @{ Partners; Distances; Undetermined }, an entry a seed: object[] of a
     # List of records (Choice 'nearest' one, 'every' all, nearest first) or
@@ -304,6 +350,10 @@ function Find-PairedRecord {
     $seedField = $Rule[$SeedSide + 'Field']
     $candidateField = $Rule[$candidateSide + 'Field']
     $comparesPaths = $Rule['Compare'] -ceq 'program path'
+    # The further fields of a row of $TakenInRules, each entry split at its '='.
+    $alsoEqual = @(foreach ($fields in $Rule['AlsoEqual']) { , $fields.Split([char[]]'=', 3) })
+    $notDiffering = @(foreach ($fields in $Rule['NotDiffering']) { , $fields.Split([char[]]'=', 2) })
+    $asksMoreFields = $alsoEqual.Count + $notDiffering.Count -gt 0
     $window = [long]$Rule['WindowSeconds'] * 10000000 # below 0: no limit
     $tiesWithoutBoot = $UnknownBootSeconds -ge 0 -and $Rule['SameBoot'] -and $Rule['Identifier'] -ceq 'logon ID'
     $ofOneField = Test-RuleOfOneField -Rule $Rule
@@ -316,7 +366,7 @@ function Find-PairedRecord {
         }
         $splits = $HostClock['Splits'][$Rule['NotAcross']]
     }
-    $nothingValues = Get-NothingValue -Identifier $Rule['Identifier'] -IdentifierValues $IdentifierValues
+    $nothingValues = Get-NothingValue -Identifier $Rule['Identifier'] -IdentifierValues $IdentifierValues -Compare $Rule['Compare']
 
     $seedKeys = Get-PairingKey -Records $Seeds -Field $seedField -Rule $Rule -NothingValues $nothingValues -WindowsFolder $WindowsFolder -WithoutBoot:$tiesWithoutBoot
     $seedPlaces = Get-PairingPlace -Records $Seeds -Field $Rule[$SeedSide + 'Time'] -HostClock $HostClock -WrittenWithoutBoot:$tiesWithoutBoot -AsWritten:$ofOneField
@@ -409,12 +459,13 @@ function Find-PairedRecord {
                 if ($candidate['Id'] -eq $seed['Id']) { continue }
                 if ($withoutBoot -and -not [object]::ReferenceEquals($candidate['File'], $seed['File'])) { continue }
                 if ($comparesPaths -and -not (Test-VolumeAgree -One $seed['Fields'][$seedField] -Other $candidate['Fields'][$candidateField] -WindowsFolder $WindowsFolder)) { continue }
-                if ($Rule['SameAccount'] -or $Rule['LeftLogReachesBack']) {
+                if ($Rule['SameAccount'] -or $Rule['LeftLogReachesBack'] -or $asksMoreFields) {
                     $left = $candidate
                     $right = $seed
                     if ($seedsLeft) { $left = $seed; $right = $candidate }
                     if ($Rule['SameAccount'] -and -not (Test-AccountAgree -Left $left -Right $right -SameAccount $Rule['SameAccount'])) { continue }
                     if ($Rule['LeftLogReachesBack'] -and -not (Test-LogReachesBack -Left $left -Right $right -LogFirstTimes $LogFirstTimes)) { continue }
+                    if ($asksMoreFields -and -not (Test-AlsoAgree -Left $left -Right $right -AlsoEqual $alsoEqual -NotDiffering $notDiffering -WindowsFolder $WindowsFolder)) { continue }
                 }
                 if ($distance -eq 0 -and $partnerComes -cne 'either') {
                     # At one place only one log's record numbers tell the order.
@@ -578,7 +629,7 @@ function Find-SeedTie {
     foreach ($rule in $Rules) {
         if ($rule['LeftKind'] -cne $RecordKind -or $rule['RightKind'] -cne $RecordKind) { continue }
         if ($rule['LeftField'] -ceq $rule['RightField'] -and $rule['Choice'] -ceq 'every' -and $rule['Order'] -ceq 'any' -and $rule['WindowSeconds'] -eq -1) {
-            $nothingValues = Get-NothingValue -Identifier $rule['Identifier'] -IdentifierValues $Joining['IdentifierValues']
+            $nothingValues = Get-NothingValue -Identifier $rule['Identifier'] -IdentifierValues $Joining['IdentifierValues'] -Compare $rule['Compare']
             $keys = Get-PairingKey -Records $Seeds -Field $rule['LeftField'] -Rule $rule -NothingValues $nothingValues
             $tieOf = [System.Collections.Generic.Dictionary[string, object]]::new()
             for ($i = 0; $i -lt $Seeds.Count; $i++) {

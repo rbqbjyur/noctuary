@@ -229,7 +229,7 @@ function Invoke-LogonSession {
         }
     }
     # A 4624's Id to the row of its logon: the one it shows an action in alone,
-    # not one it only adds to (an unlock).
+    # or that such a row folded into, not one it only adds to (an unlock).
     $logonRows = [System.Collections.Generic.Dictionary[int, object]]::new()
     foreach ($rows in $Run['Rows'], $made) {
         foreach ($row in $rows) {
@@ -238,6 +238,10 @@ function Invoke-LogonSession {
                 if ($record['Kinds'] -ccontains 'Security 4624' -and $row['Traces'][$i]['Part'] -ceq 'foundational') {
                     $logonRows[$record['Id']] = $row
                 }
+            }
+            foreach ($reference in $row['CrossReferences']) {
+                $id = $reference['Record']['Id']
+                if ($reference['TakenIn'] -and $reference['Record']['Kinds'] -ccontains 'Security 4624' -and -not $logonRows.ContainsKey($id)) { $logonRows[$id] = $row }
             }
         }
     }

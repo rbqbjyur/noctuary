@@ -40,9 +40,11 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
 - **Records joined into actions.** A start of Windows seen in System 12, System
   6005 and Security 4608 is one row, and so is a program's start seen in Security
   4688, Sysmon 1, Prefetch and UserAssist. Each row names the artefacts and event
-  IDs it rests on. Where no tie between two records is known, or their times lie
-  too far apart, one action can stand as two rows: the overview names the kinds
-  with no known tie.
+  IDs it rests on. What Windows writes on the way to an action stands on that
+  action's row too: the network logon and credential check a few seconds before a
+  Remote Desktop logon have no rows of their own. Where no tie between two
+  records is known, or their times lie too far apart, one action can stand as two
+  rows: the overview names the kinds with no known tie.
 - **An account for each row, and why.** The account the records name; else the
   accounts active on the host at the time; else `not determined`, with the
   reason. The active windows behind this are an output of their own.
