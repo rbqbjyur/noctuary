@@ -1528,6 +1528,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4624 type 3'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 over NTLM'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 where TargetUserName ends with $'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4624 type 3 where TargetUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1566,6 +1567,8 @@ $RecordKinds = @(
     @{ Name = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with UMFD-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4649'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4649; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4656'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4656; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4657'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4657; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1617,7 +1620,9 @@ $RecordKinds = @(
     @{ Name = 'Security 4727 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4727; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4728'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4728; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4728 where MemberSid ends with -504 and MemberSid starts with S-1-5-21- and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4728; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4728 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4728; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4729'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4729; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4729 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4729; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4730'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4730; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4731'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4731; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4731 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4731; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1676,10 +1681,14 @@ $RecordKinds = @(
     @{ Name = 'Security 4763'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4763; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4767'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4767; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4768'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4768; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4768 where IpAddress is ::1 and TargetSid is not S-1-0-0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4768; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4769'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4769; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4769 where IpAddress is ::1'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4769; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4770'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4770; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4771'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4771; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4776'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4776; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4776 where Status is 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4776; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4776 where Status is not 0x0'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4776; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4778'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4778 where SessionName is Console'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4778 where SessionName starts with RDP-Tcp#'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4778; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1926,6 +1935,9 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'IpAddress'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is - and TargetUserSid is S-1-5-7'; Field = 'TargetUserSid'; Test = 'equals'; Values = @('S-1-5-7'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; Field = 'IpPort'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'not-in'; Values = @('-', '0.0.0.0', '::1', '127.0.0.1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4624 type 3 where TargetUserName ends with $'; Field = 'LogonType'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -1976,6 +1988,12 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'TargetServerName'; Test = 'not-in'; Values = @('localhost', ''); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Field = 'ProcessName'; Test = 'ends-with'; Values = @('\PSEXESVC.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Field = 'TargetUserName'; Test = 'starts-with'; Values = @('DWM-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with UMFD-'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with UMFD-'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with UMFD-'; Field = 'TargetUserName'; Test = 'starts-with'; Values = @('UMFD-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\rdpclip.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4688 where SubjectUserName is not - or empty and TargetLogonId is 0x0'; Field = 'SubjectUserName'; Test = 'not-in'; Values = @('-', ''); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
@@ -2021,6 +2039,10 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4728 where MemberSid ends with -504 and MemberSid starts with S-1-5-21- and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4728 where MemberSid ends with -504 and MemberSid starts with S-1-5-21- and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4728 where MemberSid ends with -504 and MemberSid starts with S-1-5-21- and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'starts-with'; Values = @('S-1-5-21-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4728 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4728 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'starts-with'; Values = @('S-1-5-21-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4729 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4729 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'starts-with'; Values = @('S-1-5-21-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4731 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Field = 'SamAccountName'; Test = 'equals-field'; Values = @('TargetUserName'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4731 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Field = 'SidHistory'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4731 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 or S-1-5-7 and TargetSid starts with S-1-5-32-'; Field = 'SubjectUserSid'; Test = 'in'; Values = @('S-1-5-18', 'S-1-5-7'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2180,6 +2202,11 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4742 where SamAccountName is not -'; Field = 'SamAccountName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4742 where SidHistory is not - or %%1793'; Field = 'SidHistory'; Test = 'not-in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4742 where UserPrincipalName is not -'; Field = 'UserPrincipalName'; Test = 'not-in'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
+    @{ RecordKind = 'Security 4768 where IpAddress is ::1 and TargetSid is not S-1-0-0'; Field = 'IpAddress'; Test = 'equals'; Values = @('::1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4768 where IpAddress is ::1 and TargetSid is not S-1-0-0'; Field = 'TargetSid'; Test = 'not-in'; Values = @('S-1-0-0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4769 where IpAddress is ::1'; Field = 'IpAddress'; Test = 'equals'; Values = @('::1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4776 where Status is 0x0'; Field = 'Status'; Test = 'equals'; Values = @('0x0'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4776 where Status is not 0x0'; Field = 'Status'; Test = 'not-in'; Values = @('0x0'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4778 where SessionName is Console'; Field = 'SessionName'; Test = 'equals'; Values = @('Console'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'Security 4779 where SessionName is Console'; Field = 'SessionName'; Test = 'equals'; Values = @('Console'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
@@ -4728,6 +4755,157 @@ $CrossReferences = @(
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
        Via = 'application error'; Brings = @('TimeCreated', 'Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+)
+
+# $TakenInRules: a row whose record Windows writes as part of another act goes
+# into that act's row. Left: the record of the act that takes it in (Action,
+# or a narrower one); right: the record of the row that goes (RightAction, or
+# a narrower one); the fields shared with $JoinRules and $CrossReferences mean
+# the same. Name: what run.log and the overview call it. Compare also: 'hex,
+# any case', a GUID with or without braces; 'leading GUID', the one a Binary
+# value begins with. Choice: how many rows one record of the taking act takes.
+# AlsoEqual: more fields that must be equal, 'left field=right field=how they
+# are compared'; a side with no value ties nothing. NotDiffering: 'left
+# field=right field', which do not tie where both name something and differ.
+# OtherHostIn: a field of the left record that must name a host other than the
+# examined one, '' for none. WindowsPrograms: paths below the Windows folder,
+# one of which ProgramField of the right record must be in the host's own; @()
+# and '' where that is not asked. Roles: the roles one of which the host must
+# have, Releases: those it is held on; @() for every one of either. First: ''
+# or the order, 'by time' or 'by record number', by which the left record must
+# be the first of the kinds FirstOf after a right one ('right first'), or the
+# right record the first after a left one ('left first').
+$TakenInRules = @(
+    # Usually, never always.
+    @{ Name = 'credentials validated (Security 4776), part of network logon refused'; Action = 'network logon refused'; RightAction = 'credentials validated'
+       LeftKind = 'Security 4625 type 3'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4776 where Status is not 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 2; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'explicit credentials used (Security 4648), part of font driver host logon'; Action = 'font driver host logon'; RightAction = 'explicit credentials used'
+       LeftKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with UMFD-'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false
+       AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @('\System32\winlogon.exe', '\System32\wininit.exe'); ProgramField = 'ProcessName'
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'explicit credentials used'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'credentials validated (Security 4776), part of interactive logon'; Action = 'interactive logon'; RightAction = 'credentials validated'
+       LeftKind = 'Security 4624 type 2'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4776 where Status is 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 2; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'credentials validated (Security 4776), part of network logon'; Action = 'network logon'; RightAction = 'credentials validated'
+       LeftKind = 'Security 4624 type 3'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4776 where Status is 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 2; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'credentials validated (Security 4776), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'credentials validated'
+       LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4776 where Status is 0x0'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 2; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'service ticket requested (Security 4769), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'service ticket requested'
+       LeftKind = 'Security 4624 type 10'; LeftField = 'LogonGuid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4769 where IpAddress is ::1'; RightField = 'LogonGuid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = 'logon GUID'; Compare = 'hex, any case'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = 'IpAddress'
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @('domain controller'); Releases = @('Windows Server 2022'); First = ''; FirstOf = @()
+       Via = 'service ticket requested'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'network logon (Security 4624), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'network logon'
+       LeftKind = 'Security 4624 type 10'; LeftField = 'IpAddress'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; RightField = 'IpAddress'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'every'
+       WindowSeconds = 30; SameBoot = $true
+       AlsoEqual = @('TargetUserSid=TargetUserSid=equal'); NotDiffering = @(); OtherHostIn = 'IpAddress'
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'credentials validated (Security 4768), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'credentials validated'
+       LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4768 where IpAddress is ::1 and TargetSid is not S-1-0-0'; RightField = 'TargetSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = 'IpAddress'
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @('domain controller'); Releases = @(); First = ''; FirstOf = @()
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'explicit credentials used (Security 4648), part of window manager logon'; Action = 'window manager logon'; RightAction = 'explicit credentials used'
+       LeftKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false
+       AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @('\System32\winlogon.exe', '\System32\wininit.exe'); ProgramField = 'ProcessName'
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'explicit credentials used'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'network logon (Security 4624), part of remote desktop session reconnected'; Action = 'remote desktop session reconnected'; RightAction = 'network logon'
+       LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'ClientAddress'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; RightField = 'IpAddress'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'every'
+       WindowSeconds = 30; SameBoot = $true
+       AlsoEqual = @('AccountName=TargetUserName=account name'); NotDiffering = @(); OtherHostIn = 'ClientAddress'
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'software installation finished (MsiInstaller 1033), part of software installed'; Action = 'software installed'; RightAction = 'software installation finished'
+       LeftKind = 'MsiInstaller 11707'; LeftField = 'Binary'; LeftTime = 'TimeCreated'
+       RightKind = 'MsiInstaller 1033'; RightField = 'Binary'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'leading GUID'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = 'by record number'; FirstOf = @('MsiInstaller 1033')
+       Via = 'software installation finished'; Brings = @('Version', 'Language', 'Status', 'Manufacturer'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'security group member added (Security 4728), part of user account created'; Action = 'user account created'; RightAction = 'security group member added'
+       LeftKind = 'Security 4720'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4728 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; RightField = 'MemberSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
+       Via = 'security group member added'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'security group member removed (Security 4729), part of user account deleted'; Action = 'user account deleted'; RightAction = 'security group member removed'
+       LeftKind = 'Security 4726'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4729 where TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; RightField = 'MemberSid'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
+       Via = 'security group member removed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
 )
 
 # $FieldRoles: the party a field's value names, in which form, on which side.
@@ -10059,21 +10237,6 @@ $NoiseRules = @(
        Words = 'logon type 2 of DWM-n or UMFD-n by winlogon.exe or wininit.exe, beside a person''s logon or sign-out'
        Caveat = 'that these records are routine is an opinion of the knowledge base'
        Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
-    @{ Name = 'explicit credentials of a dropped logon of the window manager or the font driver host'; Kinds = @('Security 4648'); Roles = @(); Releases = @()
-       Actions = @('explicit credentials used')
-       Clauses = @(
-           @(@{ Field = 'TargetUserName'; Test = 'starts-with'; Values = @('DWM-', 'UMFD-') }),
-           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18') }),
-           @(@{ Field = 'SubjectLogonId'; Test = 'equals'; Values = @('0x3e7') }),
-           @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
-           @(@{ Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost') }),
-           @(@{ Field = 'TargetUserName'; Test = 'equals'; Values = @('UMFD-0') },
-             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\winlogon.exe') }),
-           @(@{ Field = 'TargetUserName'; Test = 'not-equals'; Values = @('UMFD-0') },
-             @{ Field = 'ProcessName'; Test = 'equals'; Values = @('C:\Windows\System32\wininit.exe') }))
-       Words = 'DWM-n or UMFD-n named by winlogon.exe or wininit.exe on the host itself, up to 5 s before that account''s dropped logon, whatever domain it names'
-       Caveat = 'that Windows itself asked for this logon is inferred by the knowledge base'
-       Grade = 'inferred'; RestsOn = 'knowledge base, but for the domain name, which is not tested' }
     @{ Name = 'logoff of a dropped logon'; Kinds = @('Security 4634', 'Security 4647'); Roles = @(); Releases = @()
        Actions = @('logoff', 'user-initiated logoff')
        Clauses = @(
@@ -10107,20 +10270,6 @@ $NoiseRules = @(
        Words = 'a change by SYSTEM between the start types demand start and auto start, in the words of a Windows in English alone'
        Caveat = 'that these records are routine is an opinion of the knowledge base; the same change by a program that runs as SYSTEM looks the same'
        Grade = 'opinion'; RestsOn = 'knowledge base' }
-    @{ Name = 'new local account added to the host''s own group None'; Kinds = @('Security 4728'); Roles = @('member server', 'standalone server', 'workstation'); Releases = @()
-       Actions = @('security group member added', 'Windows default member added')
-       Clauses = @(
-           , @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513') }))
-       Words = 'the group of RID 513 on a host that is no domain controller, beside the creation of the member''s account'
-       Caveat = 'that this goes with the making of the account is inferred by the knowledge base'
-       Grade = 'inferred'; RestsOn = 'knowledge base, but for the domain name, which is not tested' }
-    @{ Name = 'deleted local account removed from the host''s own group None'; Kinds = @('Security 4729'); Roles = @('member server', 'standalone server', 'workstation'); Releases = @()
-       Actions = @('security group member removed')
-       Clauses = @(
-           , @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513') }))
-       Words = 'the group of RID 513 on a host that is no domain controller, beside the deletion of the member''s account'
-       Caveat = 'that this goes with the deleting of the account is inferred by the knowledge base'
-       Grade = 'inferred'; RestsOn = 'knowledge base, but for the domain name, which is not tested' }
     @{ Name = 'built-in group created as SYSTEM or ANONYMOUS LOGON'; Kinds = @('Security 4727', 'Security 4731'); Roles = @(); Releases = @()
        Actions = @('Windows built in group created')
        Clauses = @()
@@ -10479,12 +10628,6 @@ $NoiseContext = @(
            , @(@{ Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-21-', 'S-1-12-1-') }))
        SecondsBefore = 10; SecondsAfter = 10
        Grade = 'inferred'; RestsOn = 'our own unreviewed test' }
-    @{ Rule = 'explicit credentials of a dropped logon of the window manager or the font driver host'
-       Needs = 'a dropped logon beside'; Field = 'TargetUserName'; RecordKind = 'Security 4624'; RecordField = 'TargetUserName'
-       Clauses = @(
-           , @(@{ Field = 'TargetUserSid'; Test = 'starts-with'; Values = @('S-1-5-90-0-', 'S-1-5-96-0-') }))
-       SecondsBefore = 0; SecondsAfter = 5
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'logoff of a dropped logon'
        Needs = 'a dropped logon'; Field = 'TargetLogonId'; RecordKind = ''; RecordField = ''
        Clauses = @()
@@ -10495,16 +10638,6 @@ $NoiseContext = @(
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0
        Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Rule = 'new local account added to the host''s own group None'
-       Needs = 'a record beside'; Field = 'MemberSid'; RecordKind = 'Security 4720'; RecordField = 'TargetSid'
-       Clauses = @()
-       SecondsBefore = 1; SecondsAfter = 1
-       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
-    @{ Rule = 'deleted local account removed from the host''s own group None'
-       Needs = 'a record beside'; Field = 'MemberSid'; RecordKind = 'Security 4726'; RecordField = 'TargetSid'
-       Clauses = @()
-       SecondsBefore = 1; SecondsAfter = 1
-       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
     @{ Rule = 'start of a Windows service that comes and goes'
        Needs = 'the service''s own file'; Field = 'Binary'; RecordKind = ''; RecordField = ''
        Clauses = @()

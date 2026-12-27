@@ -126,6 +126,7 @@ namespace HELPER_NAMESPACE {
                 if (seen.Count > 1) { to.Append(','); }
                 AppendText(to, '{', "file", place.OutputFile);
                 AppendNumber(to, ',', "line", place.Line);
+                if (place.IsTakenIn) { AppendName(to, ',', "taken in"); to.Append("true"); }
                 if (place.IsCrossReferenced) { AppendName(to, ',', "cross-referenced"); to.Append("true"); }
                 to.Append('}');
             }

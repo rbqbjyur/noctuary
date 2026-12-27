@@ -284,14 +284,17 @@ function Join-AttemptRun {
     # attempt's records and caveats, and Attempts: Count, how many; Last, the
     # last one's @{ Time; KnownUtc }; Shared and Differ, Get-SharedRecord's;
     # Rows, the attempts' own rows, which it leaves as they are; MetBy, empty
-    # here (Add-MeetingAttempt). The other side is what all name. -Attempts: a run of Find-AttemptRun's. -FieldRoles,
-    # -SpecialValues: by RecordKind. Pure.
+    # here (Add-MeetingAttempt). Each record an attempt took in is on the run's
+    # row, its entry of CrossReferences a copy with Attempt, the attempt's place
+    # in Rows, in their order. The other side is what all name. -Attempts: a run
+    # of Find-AttemptRun's. -FieldRoles, -SpecialValues: by RecordKind. Pure.
     param($Attempts, $FieldRoles, $SpecialValues, $HostNaming)
     $first = $Attempts[0]
     $last = $Attempts[$Attempts.Count - 1]
     $records = [object[]]::new($Attempts.Count)
     $traces = [object[]]::new($Attempts.Count)
     $caveats = [System.Collections.Generic.List[string]]::new()
+    $takenIn = [System.Collections.Generic.List[object]]::new()
     $row = $first.Clone()
     $isOneSide = $true
     for ($i = 0; $i -lt $Attempts.Count; $i++) {
@@ -299,12 +302,19 @@ function Join-AttemptRun {
         $records[$i] = $attempt['Records'][0]
         $traces[$i] = $attempt['Traces'][0]
         foreach ($caveat in $attempt['Caveats']) { if (-not $caveats.Contains($caveat)) { $caveats.Add($caveat) } }
+        # An attempt has no other entry: Invoke-RefusedLogonRun's $isWhole.
+        foreach ($reference in $attempt['CrossReferences']) {
+            $entry = $reference.Clone()
+            $entry['Attempt'] = $i
+            $takenIn.Add($entry)
+        }
         if ($attempt['Placement'] -ceq 'KeptOnMargin') { $row['Placement'] = 'KeptOnMargin' }
         if (-not [string]::Equals($attempt['OtherSide'], $first['OtherSide'], [StringComparison]::Ordinal)) { $isOneSide = $false }
     }
     $shared = Get-SharedRecord -Records $records -FieldRoles $FieldRoles -SpecialValues $SpecialValues
     $row['Records'] = $records
     $row['Traces'] = $traces
+    $row['CrossReferences'] = $takenIn.ToArray()
     $row['Caveats'] = $caveats.ToArray()
     $row['Attempts'] = @{
         Count = $Attempts.Count; Last = @{ Time = $last['Time']; KnownUtc = $last['TimeKnownUtc'] }
@@ -340,7 +350,9 @@ function Add-RefusedBefore {
     # RecordKind }, First and Last each a time, @{ Time; KnownUtc }; with a
     # caveat where one of them is outside the date window, and one where only
     # the client's name ties one to the logon's address. The row is the
-    # logon's own, else the first its record stands in, such as a reconnect's.
+    # logon's own, or the one its own folded into, else the first its record
+    # stands in, such as a reconnect's. Of two such logons on one row the
+    # larger number stands, with its times and caveats.
     # None for a logon from an address of -Held, the examined host's
     # (Get-OtherSidePlace).
     param($Rows, $Accepted, $Held, [string]$RecordKind)
@@ -357,12 +369,23 @@ function Add-RefusedBefore {
             if ($isOwn) { $null = $own.Add($id) }
             if ($isOwn -or $null -eq $rowOf[$id]) { $rowOf[$id] = $row }
         }
+        foreach ($reference in $row['CrossReferences']) {
+            if (-not $reference['TakenIn'] -or -not $rowOf.ContainsKey($reference['Record']['Id'])) { continue }
+            $null = $own.Add($reference['Record']['Id'])
+            $rowOf[$reference['Record']['Id']] = $row
+        }
     }
+    $beforeOf = [System.Collections.Generic.Dictionary[object, object]]::new() # a row, by reference, to the RefusedBefore of its logon that has most
     foreach ($success in $Accepted) {
         $before = $success['RefusedBefore']
         if ($null -eq $before) { continue }
         $row = $rowOf[$success['Id']]
         if ($null -eq $row -or (Get-OtherSidePlace -OtherSide $row['OtherSide'] -Held $Held)['IsHeld']) { continue }
+        if (-not $beforeOf.ContainsKey($row) -or $before['Count'] -gt $beforeOf[$row]['Count']) { $beforeOf[$row] = $before }
+    }
+    foreach ($pair in $beforeOf.GetEnumerator()) {
+        $row = $pair.Key
+        $before = $pair.Value
         $row['RefusedBefore'] = @{
             Count = $before['Count']; RecordKind = $RecordKind
             First = @{ Time = $before['First']['Time']; KnownUtc = $before['First']['TimeKnownUtc'] }
@@ -390,8 +413,8 @@ function Invoke-RefusedLogonRun {
     # $AttemptRuns, every run of several attempts is one row, in the place of
     # its first; run.log says how many attempts are on how many rows. A row
     # that is not one attempt by one record that holds the account and the
-    # reason, or that has no place on the clock, is left as it is. A logon
-    # that got in directly after refused ones gets their number
+    # reason, whatever that attempt took in, or that has no place on the clock,
+    # is left as it is. A logon that got in directly after refused ones gets their number
     # (Add-RefusedBefore), for which those outside the date window count too.
     param([hashtable]$Run)
     $held = @(foreach ($text in $Run['HostFacts']['Addresses']) {
@@ -424,7 +447,8 @@ function Invoke-RefusedLogonRun {
             if (-not $isOfAction[$action]) { continue }
             $seen++
             if ($row['OrderTicks'] -lt 0) { continue }
-            $isWhole = $row['Records'].Count -eq 1 -and $row['CrossReferences'].Count + $row['OtherTimes'].Count -eq 0
+            $isWhole = $row['Records'].Count -eq 1 -and $row['OtherTimes'].Count -eq 0
+            foreach ($reference in $row['CrossReferences']) { if (-not $reference['TakenIn']) { $isWhole = $false } }
             foreach ($name in $needed) { if (-not $record['Fields'].ContainsKey($name) -or $record['Fields'][$name] -isnot [string]) { $isWhole = $false } }
             if ($isWhole) { $attempts.Add($row) } else { $countedOnly.Add($row) }
         }

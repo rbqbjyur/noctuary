@@ -256,7 +256,7 @@ function Test-TableReference {
         @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('OtherRecordKinds', 'Name'), @('EventLogs', 'Log'), @('EventLogs', 'File'),
         @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
         @('BroaderActions', 'Narrower', 'Broader'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
-        @('WrittenAt', 'Action', 'RecordKind'), @('EitherActionRecords', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
+        @('WrittenAt', 'Action', 'RecordKind'), @('EitherActionRecords', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TakenInRules', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
         @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
@@ -346,6 +346,9 @@ function Test-TableReference {
         @('RecordParts', 'RecordKind', 'record kind', $false),
         @('CrossReferences', 'LeftKind', 'record kind', $false), @('CrossReferences', 'RightKind', 'record kind', $false),
         @('CrossReferences', 'Identifier', 'identifier', $true), @('CrossReferences', 'NotAcross', 'kind of action', $true),
+        @('TakenInRules', 'Action', 'kind of action', $false), @('TakenInRules', 'RightAction', 'kind of action', $false),
+        @('TakenInRules', 'LeftKind', 'record kind', $false), @('TakenInRules', 'RightKind', 'record kind', $false),
+        @('TakenInRules', 'FirstOf', 'record kind', $false), @('TakenInRules', 'Identifier', 'identifier', $true), @('TakenInRules', 'Releases', 'release', $false),
         @('TimeFields', 'Releases', 'release', $false),
         @('FieldRoles', 'RecordKind', 'record kind', $false), @('SpecialValues', 'RecordKind', 'record kind', $false),
         @('AttributionFields', 'Action', 'kind of action', $false), @('AttributionFields', 'RecordKind', 'record kind', $false),
@@ -398,7 +401,8 @@ function Test-TableReference {
         @('JoinRules', 'LeftKind', 'LeftTime', $false), @('JoinRules', 'RightKind', 'RightTime', $false),
         @('JoinRules', 'LeftKind', 'BeforeLeftField', $true),
         @('CrossReferences', 'LeftKind', 'LeftTime', $false), @('CrossReferences', 'RightKind', 'RightTime', $false),
-        @('CrossReferences', 'LeftKind', 'BeforeLeftField', $true)
+        @('CrossReferences', 'LeftKind', 'BeforeLeftField', $true),
+        @('TakenInRules', 'LeftKind', 'LeftTime', $false), @('TakenInRules', 'RightKind', 'RightTime', $false)
     )
     foreach ($reference in $timeReferences) {
         $tableName, $kindField, $field, $emptyAllowed = $reference
@@ -439,7 +443,7 @@ function Test-TableReference {
             $problems.Add(('table RecordKindTests row {0} field Values: ''{1}'' names one field' -f $rowNumber, $row['Test']))
         }
     }
-    foreach ($tableName in @('JoinRules', 'CrossReferences')) {
+    foreach ($tableName in @('JoinRules', 'CrossReferences', 'TakenInRules')) {
         $rowNumber = 0
         foreach ($row in $Tables[$tableName]) {
             $rowNumber++
@@ -452,6 +456,21 @@ function Test-TableReference {
             $comparesNone = $row['Compare'] -ceq 'none'
             if ($comparesNone -ne ($row['Basis'] -ceq 'time') -or $noFields -ne $(if ($comparesNone) { 2 } else { 0 })) {
                 $problems.Add(('{0}: Basis ''{1}'', Compare ''{2}'' and its two fields do not go together' -f $where, $row['Basis'], $row['Compare']))
+            }
+            if ($tableName -ceq 'TakenInRules') {
+                if (@('equal', 'none', 'number', 'account name', 'hex, any case', 'leading GUID') -cnotcontains $row['Compare']) {
+                    $problems.Add(('{0} field Compare: ''{1}'' is no way to compare' -f $where, $row['Compare']))
+                }
+                if (($row['First'] -ceq '') -ne ($row['FirstOf'].Count -eq 0)) { $problems.Add(('{0}: First and FirstOf go together' -f $where)) }
+                if (($row['ProgramField'] -ceq '') -ne ($row['WindowsPrograms'].Count -eq 0)) { $problems.Add(('{0}: WindowsPrograms and ProgramField go together' -f $where)) }
+                foreach ($pair in $row['AlsoEqual']) {
+                    if ($pair -cnotmatch '\A[^=]+=[^=]+=(equal|number|account name|program path)\z') {
+                        $problems.Add(('{0} field AlsoEqual: ''{1}'' is not two fields and how they compare' -f $where, $pair))
+                    }
+                }
+                foreach ($pair in $row['NotDiffering']) {
+                    if ($pair -cnotmatch '\A[^=]+=[^=]+\z') { $problems.Add(('{0} field NotDiffering: ''{1}'' is not two fields' -f $where, $pair)) }
+                }
             }
             if ($tableName -cne 'JoinRules') { continue }
             $sameAccount = $row['SameAccount']
@@ -560,8 +579,8 @@ function Test-TableReference {
             @('TechniqueTies', 'Technique', 'technique', $null), @('GroupConditions', 'Techniques', 'technique', $null),
             @('TechniqueTies', 'Serves', 'tactic', 'none'), @('Techniques', 'Tactics', 'tactic', $null),
             @('TechniqueTies', 'Strength', 'strength', $null),
-            @('Indicators', 'Criticality', 'level', $null), @('GroupConditions', 'Criticality', 'level', $null), @('ActionLevels', 'Criticality', 'level', $null),
-            @('TechniqueTies', 'Roles', 'role', $null), @('ActionLevels', 'Roles', 'role', $null),
+            @('Indicators', 'AlsoOn', 'kind of action', $null), @('Indicators', 'Criticality', 'level', $null), @('GroupConditions', 'Criticality', 'level', $null), @('ActionLevels', 'Criticality', 'level', $null),
+            @('TechniqueTies', 'Roles', 'role', $null), @('ActionLevels', 'Roles', 'role', $null), @('TakenInRules', 'Roles', 'role', $null),
             @('HostRoleTests', 'Roles', 'role', $null), @('NoiseRules', 'Roles', 'role', $null), @('NoiseRules', 'Releases', 'release', $null),
             @('HostRoleTests', 'Releases', 'release', $null),
             @('ActionLevels', 'Action', 'kind of action', $null), @('NoiseRules', 'Actions', 'kind of action', $null),
@@ -693,7 +712,7 @@ function Assert-TableReference {
         RecordKinds = $RecordKinds; OtherRecordKinds = $OtherRecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
         EitherActionRecords = $EitherActionRecords; RecordParts = $RecordParts
-        ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences
+        ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences; TakenInRules = $TakenInRules
         FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
