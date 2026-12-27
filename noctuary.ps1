@@ -565,6 +565,25 @@ $TableShapes = @{
         }
     }
 
+    # Stage 2: 2-taken-in
+    TakenInRules = @{
+        Form   = 'rows'
+        Fields = @{
+            Name = 'string'; Action = 'string'; RightAction = 'string'
+            LeftKind = 'string'; LeftField = 'string'; LeftTime = 'string'
+            RightKind = 'string'; RightField = 'string'; RightTime = 'string'
+            Basis = 'one of: identifier, time, shared values'; Identifier = 'string'
+            Compare = 'string'   # its words are checked by Test-TableReference: one holds a comma
+            Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every'
+            WindowSeconds = 'integer'; SameBoot = 'boolean'; Between = 'string-list'
+            AlsoEqual = 'string-list'; NotDiffering = 'string-list'; OtherHostIn = 'string'
+            WindowsPrograms = 'string-list'; ProgramField = 'string'
+            Roles = 'string-list'; Releases = 'string-list'
+            First = 'one of: , by time, by record number'; FirstOf = 'string-list'
+            Via = 'string'; Brings = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+
     # Stage 2: 2-host
     FieldRoles = @{
         Form   = 'rows'
@@ -737,6 +756,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Indicator = 'string'; Title = 'string'; Behaviour = 'string'; Criticality = 'string'
+            Of = 'one of: record, action'; AlsoOn = 'string-list'
             LeftOut = 'one of: fails, unknown'; Rule = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -922,7 +942,7 @@ $DisplayRows = @(
     @{ Name = 'Processing check'; Tool = $null; Tells = $true; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
     @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
-            'making the rows' = 'rows'; 'accounting for the records' = 'records' } }
+            'making the rows' = 'rows'; 'accounting for the records' = 'records'; 'taking in records' = 'rows' } }
     @{ Name = 'Attribution'; Tool = $null; Tells = $false; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
             'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
@@ -3553,10 +3573,11 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #   'an event log not passed'  an outcome of FileOutcomes whose File is an event
 #                            log and whose Status is not PASS
 #   'another host'           a row whose OtherSide is not ''
-#   'a network logon from a public address'  a row with a record of Security
-#                            4624 type 3 where IpAddress is not -, 0.0.0.0,
-#                            ::1 or 127.0.0.1, whose IpAddress is a public
-#                            address, as Other hosts tells public from private
+#   'a network logon from a public address'  a row with a record of its own of
+#                            Security 4624 type 3 where IpAddress is not -,
+#                            0.0.0.0, ::1 or 127.0.0.1, whose IpAddress is a
+#                            public address, as Other hosts tells public from
+#                            private
 #   'a level not stated for the role'  HostFacts.Roles holds more than one
 #                            role, and a row's Criticality is '6 not stated'
 #   'attribution by active window'  a row whose AttributionBasis is 'active window'
@@ -3572,6 +3593,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            'join: not shown on this release'
 #   'a record that may repeat'  a row with a caveat beginning
 #                            'record: may repeat a record of'
+#   'a record taken in'      a row with one of CrossReferences marked TakenIn
 #   'a record on several rows'  one record among the Records of two rows
 #   'rows in the noise file' a row whose DroppedBy is not ''
 #   'a sign read on an engine start'  EngineSignRows is over 0
@@ -3585,7 +3607,7 @@ $GapConditionWords = @(
     'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
-    'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record on several rows'
+    'a tactic not stated', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record taken in', 'a record on several rows'
     'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
 # What the two words of $GapConditionWords read that name a kind of record with
@@ -3605,8 +3627,10 @@ $GapConditionValues = @(
 # Two sample rows until 5-overview/gaps writes them all.
 $GapStatements = @(
     # Remote access and other hosts
+    @{ Items = @(); Met = @('a record taken in')
+       Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these within seconds of it can be among them.' }
     @{ Items = @(); Met = @('a network logon from a public address')
-       Statement = 'A network logon from a public address may be the first step of a Remote Desktop connection: look for a remote interactive logon from the same address beside it.' }
+       Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 30 s before it and the input shows the host''s boot (a System log that covers it).' }
     @{ Items = @('host-intermediary'); Met = @('another host')
        Statement = 'The source host on a row can be a gateway, a relay or a jump host: no row says whether the action began further back.' }
     @{ Items = @('host-own-address-not-told', 'host-own-name-values', 'host-own-session-side'); Met = @('another host')
@@ -3629,8 +3653,8 @@ $GapStatements = @(
        Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, whose SID that is is not known.' }
-    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 800')
-       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
+    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
+       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
@@ -3703,7 +3727,7 @@ $GapStatements = @(
     @{ Items = @('multi-trace-activities-without-join', 'powershell-800-4103-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'PowerShell 4103', 'Windows PowerShell 800', 'Defender 1118', 'Defender 1119',
         'remote desktop connection started', 'remote desktop connection accepted',
         'remote desktop session reconnected', 'remote desktop session disconnected')
-       Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either.' }
+       Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either, bar any records taken in, which Joins counts.' }
     @{ Items = @('record-shows-several-actions'); Met = @('a record on several rows')
        Statement = 'One record can stand behind several rows, where it shows several actions: rows are not a count of records.' }
     @{ Items = @('task-run-joins', 'powershell-joins', 'identifier-bounds-others'); Met = @('a join caveat')
@@ -4282,6 +4306,9 @@ function New-RunState {
         # Stage 2: 2-joins/rows
         Rows          = @()         # the timeline's rows (New-Row); a List[object] once made
         RecordCounts  = $null       # each record counted once, @{ HandedOn; InRows; NotInRows; Dropped } (Get-RecordCount)
+
+        # Stage 2: 2-taken-in
+        TakenIn       = [ordered]@{}   # each rule of $TakenInRules, by name, to how many rows it took into another act's (Invoke-TakenInRow)
 
         # Stage 2: 2-cross-references
 
@@ -6173,6 +6200,9 @@ try {
     # Stage 2: 2-joins/rows
     Invoke-RunStep 'making the rows' { Invoke-ActionRow -Run $Run }
     Invoke-RunStep 'accounting for the records' { Invoke-RecordAccount -Run $Run }
+
+    # Stage 2: 2-taken-in, once each record is accounted for
+    Invoke-RunStep 'taking in records' { Invoke-TakenInRow -Run $Run }
 
     # Stage 2: 2-cross-references
     Invoke-RunStep 'taking values from other actions' { Invoke-CrossReference -Run $Run }

@@ -135,7 +135,10 @@ repeat on most rows and give the analyst nothing to act on.
   whatever their zone and also where the clock was set back over them:
   both were read off one clock. It is wrong only where the clock was
   changed between the two, which the times cannot show (added
-  2026-12-26). A
+  2026-12-26). So too where a record is taken in (below) by its record
+  number, as the one that ends an MSI install is: the numbers of one log
+  tell the order themselves, and the distance is that of the times as
+  written (added 2026-12-27). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's
@@ -281,7 +284,67 @@ repeat on most rows and give the analyst nothing to act on.
   shows that action: the special privileges assigned to a logon of
   SYSTEM are part of that logon's row. Two actions joined by time or by
   shared values alone keep a row each, such as the Event Log service's
-  start beside the operating system's (added 2026-12-22).
+  start beside the operating system's (added 2026-12-22), bar a record
+  taken in, below (amended 2026-12-27).
+- **A record taken in** (added 2026-12-27). Windows writes some records
+  as part of another act: the network logon and the credential check
+  before a Remote Desktop logon, the tickets a domain controller asks of
+  itself for one, the credentials check before a logon or a refused one,
+  the explicit credentials behind a logon of the window manager or the
+  font driver host, an installer's closing record, a new or deleted
+  account's place in the group None, the providers, console and listener
+  of a PowerShell engine as it starts. The knowledge base ties each to
+  its act, by the account, address or identifier they share, and within
+  some seconds unless the identifier is that act's alone, as a
+  PowerShell engine's is. A row whose every record that shows its action
+  is such a part of one other row's act has no row of its own: its
+  records stand on that row, all of them, marked as taken in. It goes to
+  the nearest such row, and on to that one's where it goes in turn.
+  Where the order or the nearest cannot be told, or a record belongs to
+  another act or to none, the row stays whole. So do a network logon and
+  a PowerShell console or listener where the host's boot is not known,
+  since the knowledge base ties them to their act within one boot alone:
+  where the input does not show it, and below `Windows.old`, since
+  noctuary tells the boots of the current System log only.
+  One such rule is no tie of the knowledge base's. A console and a
+  listener are tied to their engine by process ID, which of the releases
+  read only those of Windows 11 write into the engine's record. For the
+  others the knowledge base says in words what is most likely: the one
+  engine of a console host that started between the two records of one
+  console is that console's, and a listener's record of the same process
+  between them is too. noctuary ties them so, within one boot, and ties
+  nothing where there are two such engines or none, or where one lies
+  between the records of two consoles. The alternatives were to leave
+  those rows apart, the engine's `not determined` beside the console's
+  account, or to put a caveat on each such row; the overview says once
+  that these are tied by their times alone.
+  The row that takes them in keeps its own time, techniques and phrase,
+  and the account its own records name. Where they name none, and the
+  record taken in names who acted, the row is put down to that account:
+  the start of a PowerShell engine holds none, and its console's and its
+  listener's records do. The alternative was to leave such a row `not
+  determined`, with the account in its Details. It gains what the ties
+  bring, marked as through them (the client's name and the network
+  logon's ID and authentication package; a product's version, language
+  and manufacturer; the SID in a PowerShell record's header, and the
+  process ID where the engine's own record holds none), a Source
+  reference for each kind of record, and those indicators that are a
+  sign of a record (ADR 0008). A noise rule reads its own records alone,
+  and what it took in is dropped or kept with it.
+  Rows are folded once they are made. Joining these records as the act's
+  own was the alternative: every step that reads a row's records would
+  have had to tell them apart, and one that did not would have moved the
+  row's time or account without a word.
+  That such a record belongs to the act is inferred: another act alike in
+  the values that tie them, such as one by the same account from the same
+  address, in those seconds can be among them, which the overview says
+  once. Where a network logon from a public address keeps its row, the
+  overview says to look for the Remote Desktop logon after it. The logoff
+  of a network logon taken in keeps its row, as nothing held ties it.
+  The row does not show when a record it took in was written. For a
+  provider that a PowerShell engine loaded long after its start, tied by
+  the engine's ID with no bound of time, that can be hours, which the
+  overview says too.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from
@@ -313,7 +376,7 @@ repeat on most rows and give the analyst nothing to act on.
   any other row value). The cross-referenced artefact is named in Source
   after the row's own, and its
   record in the JSON Lines form's `Records`, marked as cross-referenced.
-  That record keeps its own row. Which records are cross-referenced,
+  That record keeps its own row; one taken in, above, has none. Which records are cross-referenced,
   and on what, is
   the knowledge base's.
   A process's start and its exit, two steps of one activity in the

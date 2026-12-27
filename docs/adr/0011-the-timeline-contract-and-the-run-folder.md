@@ -284,8 +284,11 @@ searching, not reading, so it takes no time on row heights or colour
   its setting up or last change, never its run (added 2026-12-22). An
   account that the row's own records, or a cross-reference the
   knowledge base holds, name as having acted is the attribution,
-  definitive, wherever it acted from. A row timed only by a tool's
-  column with no established meaning is the exception: it is `not
+  definitive, wherever it acted from. So is one that a record taken in
+  names (ADR 0012) where the row's own records name none, as in the
+  start of a PowerShell engine, also where the knowledge base gives the
+  rule that ties the two in words alone (added 2026-12-27). A row timed only by
+  a tool's column with no established meaning is the exception: it is `not
   determined (...)`, never definitive (ADR 0001). A failed logon is the
   requesting account's where that is a person's, neither the host's own
   nor a system account; else its records are taken as naming none. The
@@ -339,8 +342,10 @@ searching, not reading, so it takes no time on row heights or colour
   (...)` too: its records do not show who or what ended it (added
   2026-12-22). So are these, which the system may have carried out by
   itself, where the records name nobody: a WMI provider's start,
-  PowerShell's engine, providers and runspaces changing state, an
-  application's error or hang and its report, an antimalware scan,
+  PowerShell's engine, providers and runspaces changing state (an
+  engine's start only where no record of its console or listener stands
+  on its row: amended 2026-12-27), an application's error or hang and
+  its report, an antimalware scan,
   detection or failed update, a failed WinRM operation or connection, a
   synchronisation of the clock or a change of its time zone bias, a
   wireless network's connection, an unclean stop of the operating
@@ -586,7 +591,9 @@ searching, not reading, so it takes no time on row heights or colour
     number, `value` being the cell's text (added 2026-12-23); one of
     `Records` has `file` and `line`, and
     `cross-referenced`, true, where the row only takes values from that
-    record, the row's own records first and each place once, every
+    record, or `taken in`, true, where the record is part of the row's
+    act and has no row of its own (ADR 0012; added 2026-12-27), never
+    both, the row's own records first and each place once, every
     place of an event record that several files hold among them (added
     2026-12-26). A row that left indicators untested for a field (ADR
     0008) has one key more, `Indicators not tested`: for each such

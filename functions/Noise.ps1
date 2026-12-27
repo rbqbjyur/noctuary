@@ -439,7 +439,8 @@ function Get-NoiseCaveat {
 }
 
 function Get-NoiseRecordCount {
-    # The records whose every row was dropped, by the rule they are counted
+    # The records whose every row was dropped, one taken in from a row that
+    # folded into another being that one's too, by the rule they are counted
     # under, the first of -Rules that dropped a row of theirs, and by the tool
     # output they came from: @{ Dropped; ByRule }, ByRule each rule's name to
     # an ordered dictionary, each of -Outputs to its count, 0 too. Pure.
@@ -458,14 +459,18 @@ function Get-NoiseRecordCount {
     foreach ($row in $Rows) {
         if ($row['DroppedBy'] -ceq '') { continue }
         $position = $positionOf[$row['DroppedBy']]
-        foreach ($record in $row['Records']) {
+        $records = $row['Records']
+        if ($row['CrossReferences'].Count -gt 0) { $records = Get-RecordWithTakenIn -Row $row }
+        foreach ($record in $records) {
             if (-not $dropped.TryGetValue($record['Id'], [ref]$known)) { $dropped[$record['Id']] = @{ Position = $position; Output = $record['OutputFile'] } }
             elseif ($position -lt $known['Position']) { $known['Position'] = $position }
         }
     }
     foreach ($row in $Rows) {
         if ($row['DroppedBy'] -cne '') { continue }
-        foreach ($record in $row['Records']) { $null = $dropped.Remove($record['Id']) }
+        $records = $row['Records']
+        if ($row['CrossReferences'].Count -gt 0) { $records = Get-RecordWithTakenIn -Row $row }
+        foreach ($record in $records) { $null = $dropped.Remove($record['Id']) }
     }
     foreach ($record in $dropped.Values) {
         $byOutput = $byRule[$Rules[$record['Position']]['Name']]
