@@ -387,34 +387,74 @@ function Format-ProgressRow {
     if ($status -ceq 'done' -and $null -ne $Row['Verdict']) { $status = $Row['Verdict'] }
     $beside = $Row['Note']
     if ($status -ceq 'running') {
-        $beside = Format-Elapsed -Elapsed ($NowUtc - $Row['Since'])
         # With one step the row's own name says it.
-        if ($Row['Steps'].Count -gt 1) { $beside += '  ' + $Step }
-        $done = $Row['Counts'][0]
-        $total = $Row['Counts'][1]
-        if ($total -gt 0) {
-            $beside += '  {0} of {1} {2}' -f (Format-DisplayCount $done), (Format-DisplayCount $total), $Row['Unit']
-            # 34 columns before what stands beside the status, 2 between it and the bar.
-            $beside += '  ' + (Format-Bar -Done $done -Total $total -Width ($Width - 1 - 34 - $beside.Length - 2))
-        } elseif ($done -gt 0) {
-            $beside += '  {0} {1}' -f (Format-DisplayCount $done), $Row['Unit']
-        }
+        if ($Row['Steps'].Count -le 1) { $Step = '' }
+        # 34 columns before what stands beside the status, one left free.
+        $beside = Format-StepProgress -Elapsed ($NowUtc - $Row['Since']) -Step $Step -Done $Row['Counts'][0] -Total $Row['Counts'][1] `
+            -Unit $Row['Unit'] -Room ($Width - 1 - 34)
     }
     $word = ''
     if ($status -cin 'PASS', 'WARN', 'FAIL', 'STOPPED') { $word = $status }
     New-FrameLine -Text ('  {0}{1}{2}' -f $Row['Name'].PadRight(23), $status.PadRight(9), $beside).TrimEnd() -Width $Width -Word $word -At 25
 }
 
-function Format-Bar {
-    # '[####----]  45 %' in -Width columns, '45 %' alone where there is no room
-    # for a bar of ten. Never 100 % before all is done. Pure.
-    param([long]$Done, [long]$Total, [int]$Width)
-    $share = [Math]::Min(1.0, $Done / $Total)
-    $percent = '{0,3} %' -f [int][Math]::Floor(100 * $share)
-    $cells = $Width - $percent.Length - 4
-    if ($cells -lt 10) { return $percent.Trim() }
-    $filled = [int][Math]::Floor($cells * $share)
-    return '[' + ('#' * $filled) + ('-' * ($cells - $filled)) + ']  ' + $percent
+function Format-StepProgress {
+    # How far a running step is, in -Room columns: the row's time so far, the
+    # share done, the step's name; then, each only where there is room for it
+    # whole, the time left, the count and a bar over the rest. The time left is
+    # given for bytes alone, whose pace is even enough to tell it by, from the
+    # third second on. Pure.
+    param([TimeSpan]$Elapsed, [string]$Step, [long]$Done, [long]$Total, [string]$Unit, [int]$Room)
+    $text = Format-Elapsed -Elapsed $Elapsed
+    if ($Total -gt 0) { $text += '  ' + (Format-Share -Done $Done -Total $Total) }
+    if ($Step -cne '') { $text += '  ' + $Step }
+    $further = @()
+    if ($Unit -ceq 'bytes' -and $Done -gt 0 -and $Done -lt $Total -and $Elapsed.TotalSeconds -ge 3) {
+        $further += (Format-Elapsed -Elapsed ([TimeSpan]::FromSeconds($Elapsed.TotalSeconds * ($Total - $Done) / $Done))) + ' left'
+    }
+    if ($Total -gt 0 -or $Done -gt 0) { $further += Format-StepCount -Done $Done -Total $Total -Unit $Unit }
+    foreach ($part in $further) {
+        if ($text.Length + 2 + $part.Length -gt $Room) { return $text }
+        $text += '  ' + $part
+    }
+    # A bar of ten at least, in its brackets, two columns after the text.
+    $cells = $Room - $text.Length - 4
+    if ($Total -le 0 -or $cells -lt 10) { return $text }
+    $filled = [int][Math]::Floor($cells * [Math]::Min(1.0, $Done / $Total))
+    return $text + '  [' + ('#' * $filled) + ('-' * ($cells - $filled)) + ']'
+}
+
+function Format-Share {
+    # ' 45 %', never 100 % before all is done. Pure.
+    param([long]$Done, [long]$Total)
+    return '{0,3} %' -f [int][Math]::Floor(100 * [Math]::Min(1.0, $Done / $Total))
+}
+
+function Format-StepCount {
+    # '  9 of 342 files', '1.60 of 5.00 GiB', or '1,204 records' where the
+    # total is not known. What is done is as wide as the total, so that what
+    # stands after it keeps its place. Pure.
+    param([long]$Done, [long]$Total, [string]$Unit)
+    if ($Total -le 0) { return '{0} {1}' -f (Format-DisplayCount $Done), $Unit }
+    $doneText = Format-DisplayCount $Done
+    $totalText = Format-DisplayCount $Total
+    $counted = $Unit
+    if ($Unit -ceq 'bytes') {
+        $size = [long]1024
+        $counted = 'KiB'
+        foreach ($larger in 'MiB', 'GiB', 'TiB') {
+            if ($Total -ge $size * 1024) { $size *= 1024; $counted = $larger }
+        }
+        $doneText = Format-DisplaySize -Bytes $Done -Size $size
+        $totalText = Format-DisplaySize -Bytes $Total -Size $size
+    }
+    return '{0} of {1} {2}' -f $doneText.PadLeft($totalText.Length), $totalText, $counted
+}
+
+function Format-DisplaySize {
+    # -Bytes in units of -Size bytes, to two decimals. Pure.
+    param([long]$Bytes, [long]$Size)
+    return ($Bytes / $Size).ToString('#,0.00', [Globalization.CultureInfo]::InvariantCulture)
 }
 
 function Format-DisplayCount {

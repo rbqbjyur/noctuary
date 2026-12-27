@@ -1083,7 +1083,12 @@ function Invoke-Staging {
         $uploadRecords = Read-UploadRecord -Source $source -CollectorRecords $Run.CollectorRecords
         $Run.CollectorRecordProblems = $uploadRecords.Problems
         Set-FileDecision -Run $Run -Source $source -UploadRecords $uploadRecords
+        $counts = $Run.Progress.Counts
+        $counts[1] = $Run.FilesToRead.Count
+        $filesBefore = 0
         foreach ($file in $Run.FilesToRead) {
+            $counts[0] = $filesBefore
+            $filesBefore++
             if ($file.How -eq 'not needed') { continue }
             if ($null -ne $file.Main) { $setCopied = $file.Main.SetCopied } else { $setCopied = $file.SetCopied }
             $file.Reason = $file.Decision.Reason
@@ -1114,6 +1119,7 @@ function Invoke-Staging {
                 }
             }
         }
+        $counts[0] = $filesBefore
     } finally {
         Close-InputSource -Source $source
     }

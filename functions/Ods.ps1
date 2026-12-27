@@ -368,8 +368,9 @@ function Write-OdsSheet {
     # A sheet's rows, from its part file, as one table or, past -RowLimit, as
     # further ones (Get-OdsSheetSplit), each with the header. Returns each
     # table: @{ Name; Columns; Rows }, Rows without the header. Throws where
-    # the part file has not the rows the sheet is to have.
-    param([System.IO.StreamWriter]$Writer, [hashtable]$Sheet, [int]$RowLimit)
+    # the part file has not the rows the sheet is to have. -Counts: its [0]
+    # grows by the rows written.
+    param([System.IO.StreamWriter]$Writer, [hashtable]$Sheet, [int]$RowLimit, [long[]]$Counts = @(0, 0))
     $columns = -join @(foreach ($column in $Sheet['Columns']) { '<table:table-column table:style-name="width' + $column['Width'] + '"/>' })
     $header = '<table:table-row table:style-name="lines1">' +
         (-join @(foreach ($column in $Sheet['Columns']) { '<table:table-cell office:value-type="string"><text:p>' + $column['Name'] + '</text:p></table:table-cell>' })) + '</table:table-row>'
@@ -382,6 +383,7 @@ function Write-OdsSheet {
                 $line = $reader.ReadLine()
                 if ($null -eq $line) { throw $wrongRows }
                 $Writer.Write($line)
+                $Counts[0]++
             }
             $Writer.Write('</table:table>')
             @{ Name = $table['Name']; Columns = $Sheet['Columns'].Count; Rows = $table['Rows'] }
@@ -398,8 +400,8 @@ function Write-OdsWorkbook {
     # $OdsColumnForms, and PartPath's file has one row a line (New-OdsRowText),
     # Rows of them. Returns every table written (Write-OdsSheet). A file
     # already there is never written over. One not written whole is closed, and
-    # left for the caller to remove.
-    param([string]$Path, [string]$Title, [string]$Version, [DateTime]$CreatedUtc, [object[]]$Sheets, [int]$RowLimit)
+    # left for the caller to remove. -Counts: Write-OdsSheet's.
+    param([string]$Path, [string]$Title, [string]$Version, [DateTime]$CreatedUtc, [object[]]$Sheets, [int]$RowLimit, [long[]]$Counts = @(0, 0))
     Add-Type -AssemblyName System.IO.Compression
     $optimal = [System.IO.Compression.CompressionLevel]::Optimal
     $file = [System.IO.File]::Open($Path, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::ReadWrite)
@@ -415,7 +417,7 @@ function Write-OdsWorkbook {
         try {
             $writer.Write($OdsXmlDeclaration + '<office:document-content' + $OdsNamespaces + '>' + $OdsFontFaces + (Get-OdsAutomaticStyle -Sheets $Sheets))
             $writer.Write('<office:body><office:spreadsheet>')
-            $tables = @(foreach ($sheet in $Sheets) { Write-OdsSheet -Writer $writer -Sheet $sheet -RowLimit $RowLimit })
+            $tables = @(foreach ($sheet in $Sheets) { Write-OdsSheet -Writer $writer -Sheet $sheet -RowLimit $RowLimit -Counts $Counts })
             $writer.Write('<table:database-ranges>')
             for ($i = 0; $i -lt $tables.Count; $i++) {
                 $quoted = "'" + $tables[$i]['Name'] + "'"
@@ -456,6 +458,7 @@ function Invoke-WorkbookOutput {
     if ($parts.Count -eq 0) { return }
     $hostName = ''
     if ($null -ne $Run.HostFacts) { $hostName = [string]$Run.HostFacts['Name'] }
+    foreach ($part in $parts) { $Run.Progress.Counts[1] += $part['Rows'] }
     foreach ($workbook in $OdsWorkbooks) {
         $name = Get-OutputFileName -HostName $hostName -Output $workbook['Output'] -Extension 'ods'
         $file = New-OutputFile -Name $name -Path (Join-Path $Run.Folder $name) -Form 'ods' -Noise $false -Columns @()
@@ -466,7 +469,7 @@ function Invoke-WorkbookOutput {
                 @{ Name = $sheet['Name']; Columns = $part['SheetColumns']; PartPath = $part['Path']; Rows = $part['Rows']; Styled = $sheet['Styled'] }
             })
         $tables = @(Write-OdsWorkbook -Path $file['Path'] -Title ($hostName + ' ' + $workbook['Title']).Trim() -Version $NoctuaryVersion `
-                -CreatedUtc ([DateTime]::UtcNow) -Sheets $sheets -RowLimit $OdsSheetRowLimit)
+                -CreatedUtc ([DateTime]::UtcNow) -Sheets $sheets -RowLimit $OdsSheetRowLimit -Counts $Run.Progress.Counts)
         $lines = @($name) + @($tables | ForEach-Object { 'sheet {0}, rows: {1}' -f $_['Name'], (Format-Count $_['Rows']) })
         Add-RunLogField -Run $Run -Label 'Workbook' -Value ($lines -join "`n")
     }

@@ -401,7 +401,8 @@ function Invoke-ToolProcess {
         # The console files opened inside the block whose finally closes
         # them: one left open keeps the working folder from being removed.
         try {
-            $outputFile = [System.IO.File]::Open($StandardOutputPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
+            # Shared for reading: -BetweenWaits may look at what is there by then.
+            $outputFile = [System.IO.File]::Open($StandardOutputPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::Read)
             $errorFile = [System.IO.File]::Open($StandardErrorPath, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write)
             $process = New-Object System.Diagnostics.Process
             $process.StartInfo = New-ToolStartInfo -ProgramPath $ProgramPath -ArgumentLine $record.ArgumentLine -WorkingFolder $WorkingFolder
@@ -445,6 +446,52 @@ function Invoke-ToolProcess {
         }
     }
     return $record
+}
+
+function New-ConsoleLineCount {
+    # A count of the lines that match -Pattern in a tool's console file while
+    # the tool writes it (Update-ConsoleLineCount). For the run's progress
+    # alone: what a tool did is judged from its whole console, once it ended.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$Path, [string]$Pattern)
+    return @{
+        Path     = $Path
+        Pattern  = [regex]::new($Pattern)
+        Count    = 0
+        Position = [long]0  # the bytes of the file looked at
+        LastLine = ''       # its last line so far, not known to be whole
+        GivenUp  = $false   # the file could not be read: no more is counted
+    }
+}
+
+function Update-ConsoleLineCount {
+    # Counts the lines written since the last look. Never throws: it is run by
+    # Invoke-ToolProcess's -BetweenWaits, where a throw would stop the tool,
+    # and no run fails for its progress. Read as Latin-1, a character a byte,
+    # so that no character is cut in two: -Pattern looks at ASCII alone.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$LineCount)
+    if ($LineCount.GivenUp) { return }
+    try {
+        $file = [System.IO.File]::Open($LineCount.Path, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::ReadWrite)
+        try {
+            $bytes = New-Object byte[] ($file.Length - $LineCount.Position)
+            $file.Position = $LineCount.Position
+            $bytesRead = $file.Read($bytes, 0, $bytes.Length)
+        } finally {
+            $file.Dispose()
+        }
+        $LineCount.Position += $bytesRead
+        $lines = ($LineCount.LastLine + [System.Text.Encoding]::GetEncoding(28591).GetString($bytes, 0, $bytesRead)).Split("`n")
+        $LineCount.LastLine = $lines[$lines.Length - 1]
+        for ($i = 0; $i -lt $lines.Length - 1; $i++) {
+            if ($LineCount.Pattern.IsMatch($lines[$i].TrimEnd("`r"))) { $LineCount.Count++ }
+        }
+    } catch {
+        $LineCount.GivenUp = $true
+    }
 }
 
 function Close-ToolRun {
