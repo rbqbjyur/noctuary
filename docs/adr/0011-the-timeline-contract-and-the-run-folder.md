@@ -291,7 +291,14 @@ searching, not reading, so it takes no time on row heights or colour
   definitive, wherever it acted from. So is one that a record taken in
   names (ADR 0012) where the row's own records name none, as in the
   start of a PowerShell engine, also where the knowledge base gives the
-  rule that ties the two in words alone (added 2026-12-27). A row timed only by
+  rule that ties the two in words alone (added 2026-12-27). A use that SRUM
+  counts is its user's, where the account SRUM names is a user's, told by the
+  beginning of its SID: SRUM names who ran the program, also where two people
+  were active or no active window is known. It is `not determined (...)` where
+  SRUM names one of Windows' own accounts or none, never the accounts active
+  then: nothing in it shows a person's act. A program that a scheduled task or
+  a service ran as a user stands under that user too, since SRUM does not say
+  who set it up (added 2026-12-27). A row timed only by
   a tool's column with no established meaning is the exception: it is `not
   determined (...)`, never definitive (ADR 0001). A failed logon is the
   requesting account's where that is a person's, neither the host's own

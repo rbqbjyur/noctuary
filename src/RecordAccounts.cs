@@ -27,7 +27,8 @@ namespace HELPER_NAMESPACE {
         public NamedAccount OnSide(KeptRecord record, string side, string[] onlyFields) { return Read(record, side, null, onlyFields); }
 
         // The account a record gives in one field, a name, or null for none. Its
-        // domain and SID are those of the side the field has.
+        // domain and SID are those of the side the field has. Of a field that
+        // holds a SID, Name is that SID too.
         public NamedAccount InField(KeptRecord record, string field) {
             string side = "";
             foreach (string kind in record.Kinds) {
