@@ -65,7 +65,30 @@
     named in the Warnings and not graded, and processing is FAIL where the
     run read no other file. It says nothing of what the input lacks: the
     Warnings, before the result, name that, with each file or check that is
-    no PASS. The console and run.log end with the same Warnings and result.
+    no PASS. run.log ends with the Warnings and the result, and so does the
+    console in line mode; the display's last frame has the same result, and
+    as many of the Warnings as the window has room for.
+
+    A run is shown as the display, full screen, from its first question, or
+    once its run folder exists where it asks none, to its last frame: its
+    settings, a row for each part of the work, what the collection holds, the
+    Failures and Warnings as they come, and at the end the result, with the
+    counts where the window has room for them. It needs a window of 80 x 24 or
+    more. A smaller one shows a notice: the run goes on, but a question waits
+    until the window is large enough. The last frame stays until q or Ctrl+C
+    is pressed, whatever started the run; no other key leaves it. Then the
+    terminal is as it was before the run, with nothing printed, and the exit
+    code is the run's own. NO_COLOR, where set, takes the colours away in both
+    modes.
+
+    A run is shown in line mode, as lines that scroll, where -LineMode is
+    given; in a PowerShell host that is no console; where its input or output
+    is redirected or its shell was started with -NonInteractive; where nobody
+    can see the console's window; and where the console takes no VT sequences
+    or does not answer one. A display that ends by an error leaves the run in
+    line mode too. run.log says how the run was shown, and why in line mode.
+    A script that runs noctuary in a window someone can see waits at each
+    run's last frame, unless it gives -LineMode.
 
     A prompted run is one given no parameter bar -Ods, -JsonLines, -NoCsv
     and -LineMode. It asks for the input (a path, in double quotes or not)
@@ -83,14 +106,13 @@
     question waits and once the work has ended. It is left alone where
     the input or output is redirected. run.log names each change.
 
-    Where its window would close as the run ends (started from Explorer),
-    the run holds it open, however it ended: Ctrl+C or closing the window
-    finishes it, no other key does, and the exit code stays the run's own.
-    That is judged so: a visible console window with powershell.exe as its
-    only process, started with this script on its command line, without
-    -NonInteractive, and ending with it. A run in a language mode other
-    than FullLanguage, or one PowerShell refuses to load, does not hold its
-    window.
+    In line mode, where its window would close as the run ends (started from
+    Explorer), the run holds it open, however it ended: Ctrl+C or closing the
+    window finishes it, no other key does, and the exit code stays the run's
+    own. That is judged so: a visible console window with powershell.exe as
+    its only process, started with this script on its command line, without
+    -NonInteractive, and ending with it. A run in a language mode other than
+    FullLanguage, or one PowerShell refuses to load, does not hold its window.
 
     Every value is taken as text and checked by the script. A refusal
     declines the run before any analysis and exits 3 (STOPPED), naming
@@ -146,7 +168,8 @@
 
     A run that stops before its run folder exists (a refusal, the language
     mode, one of noctuary's own files, a table) says why on the console
-    alone; once the folder exists, run.log names where it stopped.
+    alone, on the last frame where the display is shown by then; once the
+    folder exists, run.log names where it stopped.
 
     Exit codes: 0 PASS, 1 WARN, 2 FAIL, 3 STOPPED (a refusal among its
     causes). Exit 1 with no run folder means PowerShell refused the call
@@ -156,15 +179,17 @@
     no exit code: $? is False.
 
     A run interrupted by Ctrl+C, or by its host stopping it, is STOPPED:
-    its console and run.log say so, and its PowerShell process ends at once
-    with exit code 3, whatever its -Command had still to run. A shell that
+    its console and run.log say so, and its PowerShell process ends with exit
+    code 3, whatever its -Command had still to run: at once in line mode, else
+    once its last frame is left, by q or a second Ctrl+C. A shell that
     stays open (a prompt, -NoExit) is left open, its $LASTEXITCODE 3; a
     prompt started without -NoExit and with an argument in a form
     $ShellStartArguments (CONFIG) does not list is closed. An interruption
     before the run's first step, while PowerShell still loads the script, or
     after its last line, just before it exits, can leave exit code 0: before
     the first step nothing is printed and there is no run folder; after the
-    last line the console and run.log hold the run's outcome.
+    last line run.log holds the run's outcome, as the console does in line
+    mode.
 
     Dot-sourced (as Pester does), the script defines its tables and
     functions and runs nothing.
@@ -208,7 +233,8 @@
     Write no CSV; refused unless -Ods or -JsonLines is given.
 .PARAMETER LineMode
     Show the run in line mode, as lines that scroll, whatever the console
-    can show.
+    can show. Started from a shell, such a run ends without waiting for a
+    key.
 .PARAMETER WithoutTool
     Go on without the named missing tools, comma-separated in one quoted
     value ('RECmd,EvtxECmd'): their files are not read, and processing is

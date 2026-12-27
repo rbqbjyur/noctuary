@@ -10,6 +10,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Added
+- A run is shown full screen, from its first question to its last frame: its
+  settings, a row for each part of the work, what the collection holds, the
+  failures and warnings as they come, and at the end the result, with the counts
+  where there is room for them. It never shows timeline rows. It needs a window of
+  80 x 24, and takes the width there is; in a smaller one the run goes on, but a
+  question waits until the window is large enough. `NO_COLOR` turns its colours off.
+- `-LineMode` shows a run as lines that scroll, as 2.1.0 did. A run is shown so
+  without it where its input or output is redirected, where nobody can see its
+  window, and where the console takes no VT sequences. `run.log` says which it was,
+  and why. A run given no other parameter still prompts.
 - A program or an app that SRUM shows was used in a period is on the timeline: one
   row for each program, account and period, at the end of the first of the hours
   SRUM counts it in, with the bytes it sent and received. A period ends where two
@@ -21,6 +31,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   file, by four new noise rules.
 
 ### Changed
+- A run shown full screen waits at its end, from an open shell too, until `q` or
+  Ctrl+C is pressed; its exit code is then the run's own. The terminal is as it was
+  before the run, with no result printed: that is in `run.log`. A script that runs
+  noctuary in a window someone can see gives `-LineMode`, or waits at each run's end.
 - Where a technique can serve several tactics, Tactics starts with the one the
   record's values tell: a service set to start with Windows, or a task that comes
   back, is Persistence; a task for one run is Execution. ATT&CK itself names none,
