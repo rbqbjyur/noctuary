@@ -5,8 +5,9 @@
 
 # Change t-srum: the SRUM databases read with SrumECmd, one process a database.
 # It works on a copy of the database, into which it replays the transaction
-# logs beside it. Its application timeline alone is read ($SrumTables): what
-# tells the account a program ran as.
+# logs beside it. Three of its tables are read ($SrumTables): the application
+# timeline, which tells the account a program ran as, and application resource
+# use and network use, which show that a program was used (ProgramUses.ps1).
 
 function Get-SrumArgument {
     # SrumECmd's arguments for one database: its CSVs into a folder of its
@@ -62,7 +63,7 @@ function Get-SrumJudgement {
     # its CSVs. The exit code tells little: it is 0 for a database that could
     # not be opened and for one read in part (the knowledge base at c8e0cc4f,
     # inferred). Nothing in a database gives the number of its rows, so a PASS
-    # says that SrumECmd reported none lost of the table noctuary reads, not
+    # says that SrumECmd reported none lost of the tables noctuary reads, not
     # that the database is whole.
     # -Tables: $SrumTables' rows; -Csv: Read-ToolCsvFolder's result; -Console:
     # ConvertFrom-ToolConsole's. Pure.
@@ -86,7 +87,7 @@ function Get-SrumJudgement {
             foreach ($problem in @(Get-SrumTableProblem -Table $table -Read $Csv[$table['Name']] -Console $Console)) { $judgement.Problems.Add($problem) }
         }
     }
-    if ($judgement.Problems.Count + $judgement.PartsRead.Count + $judgement.FileParts.Count -eq 0) { $judgement.Pass = 'SrumECmd reported no row lost of the table noctuary reads' }
+    if ($judgement.Problems.Count + $judgement.PartsRead.Count + $judgement.FileParts.Count -eq 0) { $judgement.Pass = 'SrumECmd reported no row lost of the tables noctuary reads' }
     return $judgement
 }
 
@@ -108,8 +109,9 @@ function Read-SrumCsv {
 function Invoke-SrumReading {
     # The step 'reading the SRUM databases': each database staged, a previous
     # installation's among them, through a SrumECmd process of its own into
-    # $Run.ToolOutputs, $Run.ToolRecords and $Run.ToolJudgements. What fails is
-    # in its judgement and the others still run. The date window leaves no
+    # $Run.ToolOutputs, $Run.ToolRecords and $Run.ToolJudgements, the rows of use
+    # as read into $Run.SrumUseTables. What fails is in its judgement and the
+    # others still run. The date window leaves no
     # record out and is not looked at: whether a program's runs are one
     # account's takes every row of the table.
     param([hashtable]$Run)
@@ -146,9 +148,13 @@ function Invoke-SrumReading {
             $output.Kept = $read.Rows.Count
             $output.Problems = $read.Problems
             $Run.ToolOutputs += $output
-            foreach ($row in $read.Rows) {
-                $records.Add((New-ToolRecord -Tool 'SrumECmd' -File $database -OutputFile $output.OutputFile -Line $row.Line -Values $row.Values `
-                    -TimeKey 'EndTime' -Times $read.Times))
+            if ($table['Name'] -cne 'AppTimelineProvider') {
+                $Run.SrumUseTables += @{ File = $database; Table = $table['Name']; OutputFile = $output.OutputFile; Read = $read }
+            } else {
+                foreach ($row in $read.Rows) {
+                    $records.Add((New-ToolRecord -Tool 'SrumECmd' -File $database -OutputFile $output.OutputFile -Line $row.Line -Values $row.Values `
+                        -TimeKey 'EndTime' -Times $read.Times))
+                }
             }
             $lines += '{0}: {1} rows read, {2} problems' -f $output.OutputFile, (Format-Count $output.Kept), (Format-Count $read.Problems.Count)
         }
@@ -189,7 +195,7 @@ function Get-SrumUseByProgram {
     # No call a row: a table holds twenty thousand.
     foreach ($record in $Records) {
         $values = $record['Values']
-        $name = $values['ExeInfo']
+        $name = $values['ExeInfo'] # Get-TimelineFileName, without a call
         if ($name.IndexOf('!') -ge 0) {
             $parts = $name.Split('!')
             if ($parts.Length -eq 6) { $name = $parts[2] }

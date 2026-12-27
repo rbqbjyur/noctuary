@@ -58,7 +58,7 @@
     Processing: PASS where every record of each event log was read and every
     entry counted in a ShimCache written out, RECmd reported no damage in a
     hive, AmcacheParser none in an Amcache hive, PECmd no error in a
-    Prefetch file, whose end is there, and SrumECmd no row lost of the table
+    Prefetch file, whose end is there, and SrumECmd no row lost of the tables
     noctuary reads of a SRUM database, and a RecentFileCache file's checksum
     is right and each entry read, WARN where a file was read in part or a
     tool gone without, FAIL otherwise; a Prefetch file of zeros alone is
@@ -409,6 +409,10 @@ $TableShapes = @{
     SrumTables = @{
         Form   = 'rows'
         Fields = @{ Name = 'string'; Id = 'string'; CountLine = 'string-or-null'; Read = 'boolean' }
+    }
+    ProgramRunFields = @{
+        Form   = 'rows'
+        Fields = @{ RecordKind = 'string'; Path = 'string'; Sid = 'string-list'; Name = 'string'; Proved = 'boolean' }
     }
     # Change 1-recmd
     HiveKinds = @{
@@ -920,6 +924,7 @@ $DisplayRows = @(
     @{ Name = 'Processing check'; Tool = $null; Tells = $true; Steps = @{ 'judging the processing' = 'files'; 'stating the host facts' = '' } }
     @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
+            'setting the uses beside the runs' = 'records'
             'making the rows' = 'rows'; 'accounting for the records' = 'records' } }
     @{ Name = 'Attribution'; Tool = $null; Tells = $false; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
@@ -969,7 +974,7 @@ $ToolTable = @(
     @{ Name = 'AppCompatCacheParser'; ProgramFile = 'AppCompatCacheParser.exe'; LibraryFile = 'AppCompatCacheParser.dll'; Reads = 'SYSTEM hives'; LastBuild = $null
         PassCounted = 'hives with a ShimCache: {0}, each entry noctuary counts written out' }
     @{ Name = 'SrumECmd'; ProgramFile = 'SrumECmd.exe'; LibraryFile = 'SrumECmd.dll'; Reads = 'SRUM databases'; LastBuild = $null
-        PassCounted = 'SRUM databases: {0}, SrumECmd reported no row lost of the table noctuary reads' }
+        PassCounted = 'SRUM databases: {0}, SrumECmd reported no row lost of the tables noctuary reads' }
     @{ Name = 'AmcacheParser'; ProgramFile = 'AmcacheParser.exe'; LibraryFile = 'AmcacheParser.dll'; Reads = 'Amcache hives'; LastBuild = $null
         PassCounted = 'Amcache hives: {0}, AmcacheParser reported no damage' }
 )
@@ -1419,6 +1424,18 @@ $ToolCsvForms = @(
             'InFocusS', 'PsmForegroundS', 'UserInputS', 'KeyboardInputS', 'MouseInputS', 'DisplayRequiredS', 'AudioInS', 'AudioOutS')
         Keep = @('ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'Sid', 'EndTime', 'DurationMs'); Times = @{ EndTime = 'csv'; ExeTimestamp = 'srum-exe' }
         NoTime = @('0001-01-01T00:00:00.0000000', '1601-01-01T00:00:00.0000000', '01/01/1970 00:00:00 +00:00'); JoinBy = @() }
+    @{ Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; NamePattern = '^SrumECmd_AppResourceUseInfo_Output\.csv$'
+        Header = @('Id', 'Timestamp', 'ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'SidType', 'Sid', 'UserName', 'UserId', 'AppId', 'BackgroundBytesRead'
+            'BackgroundBytesWritten', 'BackgroundContextSwitches', 'BackgroundCycleTime', 'BackgroundNumberOfFlushes', 'BackgroundNumReadOperations'
+            'BackgroundNumWriteOperations', 'FaceTime', 'ForegroundBytesRead', 'ForegroundBytesWritten', 'ForegroundContextSwitches', 'ForegroundCycleTime'
+            'ForegroundNumberOfFlushes', 'ForegroundNumReadOperations', 'ForegroundNumWriteOperations')
+        Keep = @('Timestamp', 'ExeInfo', 'Sid'); Times = @{ Timestamp = 'csv' }
+        NoTime = @('0001-01-01T00:00:00.0000000', '1601-01-01T00:00:00.0000000'); JoinBy = @() }
+    @{ Tool = 'SrumECmd'; Table = 'NetworkUsages'; NamePattern = '^SrumECmd_NetworkUsages_Output\.csv$'
+        Header = @('Id', 'Timestamp', 'ExeInfo', 'ExeInfoDescription', 'ExeTimestamp', 'SidType', 'Sid', 'UserName', 'UserId', 'AppId', 'BytesReceived', 'BytesSent'
+            'InterfaceLuid', 'InterfaceType', 'L2ProfileFlags', 'L2ProfileId', 'ProfileName')
+        Keep = @('Timestamp', 'ExeInfo', 'Sid', 'BytesReceived', 'BytesSent'); Times = @{ Timestamp = 'csv' }
+        NoTime = @('0001-01-01T00:00:00.0000000', '1601-01-01T00:00:00.0000000'); JoinBy = @() }
     @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; NamePattern = '^Amcache_UnassociatedFileEntries\.csv$'
         Header = @('ApplicationName', 'ProgramId', 'FileKeyLastWriteTimestamp', 'SHA1', 'IsOsComponent', 'FullPath', 'Name', 'FileExtension', 'LinkDate',
             'ProductName', 'Size', 'Version', 'ProductVersion', 'LongPathHash', 'BinaryType', 'IsPeFile', 'BinFileVersion', 'BinProductVersion', 'Usn',
@@ -1488,7 +1505,9 @@ $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'BAM'; Columns = @(); UsedFor = 'a program that was running' }
     @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
     @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Columns = @('ExeInfo', 'Sid', 'EndTime', 'DurationMs'); UsedFor = 'the account a run ran as' }
+    @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Columns = @('ExeInfo', 'Sid', 'EndTime', 'DurationMs'); UsedFor = 'the account a run ran as, and the use of a program it alone names' }
+    @{ Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Columns = @('Timestamp', 'ExeInfo', 'Sid'); UsedFor = 'the use of a program or an app in a period' }
+    @{ Tool = 'SrumECmd'; Table = 'NetworkUsages'; Columns = @('Timestamp', 'ExeInfo', 'Sid', 'BytesReceived', 'BytesSent'); UsedFor = 'the bytes a use sent and received' }
     @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
     @{ Tool = 'AmcacheParser'; Table = 'program files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
     @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; Columns = @('SHA1', 'FullPath', 'FileSize'); UsedFor = 'the look-up by path' }
@@ -2112,12 +2131,12 @@ $ToolConsoleLines = @(
 # resource use least of all.
 $SrumTables = @(
     @{ Name = 'AppTimelineProvider'; Id = '{5C8CF1C7-7257-4F13-B223-970EF5939312}'; CountLine = 'AppTimelineProvider count'; Read = $true }
-    @{ Name = 'AppResourceUseInfo'; Id = '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}'; CountLine = 'App Resource Usage count'; Read = $false }
+    @{ Name = 'AppResourceUseInfo'; Id = '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA89}'; CountLine = 'App Resource Usage count'; Read = $true }
     # Its second table's lines, {...}LT, are taken by it too.
     @{ Name = 'EnergyUsage'; Id = '{FEE4E14F-02A9-4550-B5CE-5FA2DA202E37}'; CountLine = 'Energy Usage count'; Read = $false }
     @{ Name = 'vfuprov'; Id = '{7ACBBAA3-D029-4BE4-9A7A-0885927F1D8F}'; CountLine = 'vfuprov count'; Read = $false }
     @{ Name = 'NetworkConnections'; Id = '{DD6636C4-8929-4683-974E-22C046A43763}'; CountLine = 'Network Connection count'; Read = $false }
-    @{ Name = 'NetworkUsages'; Id = '{973F5D5C-1D90-4944-BE8E-24B94231A174}'; CountLine = 'Network Usage count'; Read = $false }
+    @{ Name = 'NetworkUsages'; Id = '{973F5D5C-1D90-4944-BE8E-24B94231A174}'; CountLine = 'Network Usage count'; Read = $true }
     @{ Name = 'PushNotifications'; Id = '{D10CA2FE-6FCF-4F6D-848E-B2E99266FA86}'; CountLine = 'Push Notification count'; Read = $false }
     @{ Name = 'ProcessorTime'; Id = '{DC3D3B50-BB90-5066-FA4E-A5F90DD8B677}'; CountLine = 'ProcessorTime count'; Read = $false }
     @{ Name = 'SizeInBytes'; Id = '{841A7317-3805-518B-C2EA-AD224CB4AF84}'; CountLine = 'SizeInBytes count'; Read = $false }
@@ -2141,6 +2160,43 @@ $SrumUse = @{
     ConnectionSid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'
     Grade = 'inferred'; RestsOn = 'knowledge base'
 }
+
+# The uses of programs that SRUM counts, as an action (functions\ProgramUses.ps1).
+#   Action     - the kind of action of a use that no run is known of
+#   RunActions - the kinds of action whose row a use goes with
+#   GapMinutes - the longest time between two rows of one program and account in
+#                one period: our own choice; SRUM writes about once an hour
+#   Kinds      - a row a table: Table, as in $ToolCsvForms; the Name of its
+#                record; TimeField, the column that dates it; Caveat, its row's
+#   Via, TimeLabel, Brings - how a run's row cites such a use, and the fields
+#                it takes: what they count is of every run in the period
+$SrumPeriodUse = @{
+    Action = 'program used in a period'; RunActions = @('process created', 'process exited'); GapMinutes = 120
+    Kinds = @(
+        @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'
+           Caveat = 'time: the end of a period in which it was used, not a start' }
+        @{ Table = 'AppTimelineProvider'; Name = 'SRUM use by file name'; TimeField = 'EndTime'
+           Caveat = 'time: the end of a period in which a program of this file name was used, not a start; its folder is not recorded' }
+    )
+    Via = 'SRUM, by path, of every run in a period'; TimeLabel = 'Use in a period recorded'
+    Brings = @('Sid', 'InUseAfter', 'LastRecorded', 'TimesRecorded', 'BytesSent', 'BytesReceived')
+}
+# What SRUM names that is no program (the knowledge base at 473f1a24, inferred):
+# Windows' own parts, and a virtual machine's memory, whose name begins so.
+$SrumNoPrograms = @{ Names = @('Memory Compression', 'Registry', 'System', 'System Interrupts'); Prefix = 'vmmem' }
+# Where a record of a process's start or exit gives the program's path and the
+# account it ran as, by kind of record. Sid: the first with an account's SID; a
+# 4688's Target is set only where the new process has another token than its
+# creator. Name: the field of a record that gives a name alone. Proved: whether
+# the path counts only where the file proves it (Get-PrefetchRun).
+$ProgramRunFields = @(
+    @{ RecordKind = 'Security 4688'; Path = 'NewProcessName'; Sid = @('TargetUserSid', 'SubjectUserSid'); Name = ''; Proved = $false }
+    @{ RecordKind = 'Sysmon 1'; Path = 'Image'; Sid = @(); Name = 'User'; Proved = $false }
+    @{ RecordKind = 'Prefetch run'; Path = 'FullPath'; Sid = @(); Name = ''; Proved = $true }
+    @{ RecordKind = 'BAM value'; Path = 'ValueName'; Sid = @('SID'); Name = ''; Proved = $false }
+    @{ RecordKind = 'Security 4689'; Path = 'ProcessName'; Sid = @('SubjectUserSid'); Name = ''; Proved = $false }
+    @{ RecordKind = 'Sysmon 5'; Path = 'Image'; Sid = @(); Name = 'User'; Proved = $false }
+)
 
 # Change r2-look-ups.
 # How a row cites what it has of its program's file (Invoke-FileValue), in the
@@ -2170,6 +2226,7 @@ $AmcacheHashedBytes = 31457280
 $ProgramPathFields = @{
     'Security 4688' = @('NewProcessName'); 'Sysmon 1' = @('Image'); 'Prefetch run' = @('FullPath'); 'BAM value' = @('ValueName')
     'UserAssist value' = @('Program'); 'RecentApps entry' = @('Program', 'AppPath')
+    'SRUM use in a period' = @('Program')
 }
 
 # Change 1-host-facts.
@@ -2363,7 +2420,174 @@ $WindowsOwnSids = @(
 # Commit; Of: what rests on it.
 $LaterKnowledge = @(
     @{ Commit = '37a023e4'; Of = 'which values make event records read from two files one record' } # $EventRecordValues
+    @{ Commit = '473f1a24'; Of = 'the use of a program or an app in a period, from SRUM' } # $LaterTables, $SrumPeriodUse
+    @{ Commit = 'abec3f4c'; Of = 'which uses in a period are ordinary by their values' } # $LaterTables' noise rules
+    @{ Commit = '4d8e0100'; Of = 'the zone of the times of SRUM''s uses, by release' } # $LaterTables' time fields
 )
+
+# The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
+# names each), written by hand in those tables' forms, by table. They are put
+# after the knowledge file's own as it is read, once, so that every step and
+# every check of the tables has them as it has the others.
+$LaterTables = @{
+    OtherRecordKinds = @(
+        @{ Name = 'SRUM use in a period'; Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
+        @{ Name = 'SRUM use by file name'; Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
+    )
+    TimeFields = @(
+        @{ RecordKind = 'SRUM use in a period'; Field = 'Timestamp'; Verdict = 'shown'; Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 25H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'SRUM use in a period'; Field = 'Timestamp'; Verdict = 'interpolated'; Releases = @('Windows 10 1703', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 22H2', 'Windows 11 23H2', 'Windows 11 24H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+        # The weakest grade of its releases: on Windows Server 2016 and 2019 an opinion, on the others inferred.
+        @{ RecordKind = 'SRUM use in a period'; Field = 'Timestamp'; Verdict = 'extrapolated'; Releases = @('Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2025'); Grade = 'opinion'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'SRUM use by file name'; Field = 'EndTime'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 11 22H2', 'Windows 11 25H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'SRUM use by file name'; Field = 'EndTime'; Verdict = 'interpolated'; Releases = @('Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 23H2', 'Windows 11 24H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'SRUM use by file name'; Field = 'EndTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 26H1', 'Windows 11 26H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+    )
+    ActionKinds = @(
+        # Place: from 1001, past those of the knowledge file, which grows.
+        @{ Name = 'program used in a period'; Label = 'A program or an app was used in a period'; Place = 1001; Grade = 'none'; RestsOn = 'the name of the action' }
+    )
+    ActionTraces = @(
+        @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Part = 'foundational'; Side = 'local'; TimeField = 'Timestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+        @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Part = 'foundational'; Side = 'local'; TimeField = 'EndTime'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+    )
+    FieldRoles = @(
+        @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'SRUM use by file name'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+    )
+    DescriptorPieces = @(
+        @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+    )
+    DetailFields = @(
+        @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'Sid'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'Sid'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+    )
+    ActionLevels = @(
+        @{ Action = 'program used in a period'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    )
+    ProgramFields = @(
+        @{ RecordKind = 'SRUM use in a period'; Field = 'Program'; Holds = 'path'; Shows = 'match'
+           Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ RecordKind = 'SRUM use by file name'; Field = 'ExeInfo'; Holds = 'name'; Shows = 'match'
+           Where = @(); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    )
+    # Which uses are ordinary: on a use that is a row of its own alone.
+    NoiseRules = @(
+        @{ Name = 'listed program of Windows used, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
+           Actions = @('program used in a period')
+           Clauses = @(
+            , @(@{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @(
+                '\Microsoft.NET\Framework64\v2.0.50727\dw20.exe',
+                '\Microsoft.NET\Framework64\v4.0.30319\ngentask.exe',
+                '\Microsoft.NET\Framework\v4.0.30319\ngentask.exe', '\servicing\TrustedInstaller.exe',
+                '\System32\AggregatorHost.exe', '\System32\AppHostRegistrationVerifier.exe', '\System32\audiodg.exe',
+                '\System32\backgroundTaskHost.exe', '\System32\bdeuisrv.exe', '\System32\ClipUp.exe',
+                '\System32\Defrag.exe', '\System32\DeviceCensus.exe', '\System32\disksnapshot.exe',
+                '\System32\dmclient.exe', '\System32\drvinst.exe', '\System32\dstokenclean.exe', '\System32\dwm.exe',
+                '\System32\dxgiadaptercache.exe', '\System32\fontdrvhost.exe', '\System32\lpremove.exe',
+                '\System32\mcbuilder.exe', '\System32\MoUsoCoreWorker.exe', '\System32\MusNotification.exe',
+                '\System32\netcfg.exe', '\System32\NetCfgNotifyObjectHost.exe', '\System32\oobe\audit.exe',
+                '\System32\oobe\FirstLogonAnim.exe', '\System32\oobe\msoobe.exe', '\System32\oobe\oobeldr.exe',
+                '\System32\oobe\UserOOBEBroker.exe', '\System32\oobe\windeploy.exe', '\System32\pcaui.exe',
+                '\System32\PickerHost.exe', '\System32\poqexec.exe', '\System32\provtool.exe',
+                '\System32\RuntimeBroker.exe', '\System32\ServerManagerLauncher.exe', '\System32\sessionmsg.exe',
+                '\System32\SgrmBroker.exe', '\System32\sihost.exe', '\System32\smartscreen.exe', '\System32\smss.exe',
+                '\System32\Speech_OneCore\common\SpeechModelDownload.exe', '\System32\SppExtComObj.Exe',
+                '\System32\sppsvc.exe', '\System32\SrTasks.exe', '\System32\upfc.exe', '\System32\vds.exe',
+                '\System32\vdsldr.exe', '\System32\wbem\unsecapp.exe', '\System32\wbem\WMIADAP.exe',
+                '\System32\wimserv.exe', '\System32\wlanext.exe', '\System32\wsqmcons.exe', '\System32\WUDFHost.exe',
+                '\SystemApps\Microsoft.LockApp_cw5n1h2txyewy\LockApp.exe',
+                '\SystemApps\Microsoft.Windows.StartMenuExperienceHost_cw5n1h2txyewy\StartMenuExperienceHost.exe',
+                '\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\SearchHost.exe',
+                '\SystemApps\MicrosoftWindows.Client.CBS_cw5n1h2txyewy\TextInputHost.exe',
+                '\SystemApps\ShellExperienceHost_cw5n1h2txyewy\ShellExperienceHost.exe',
+                '\UUS\amd64\MoUsoCoreWorker.exe') }))
+           Words = 'one of 61 programs, by its path in the Windows folder, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a use by an intruder, a file put in the place of the program and an intruder''s code in it look the same'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Name = 'csrss.exe, lsass.exe or services.exe used as SYSTEM, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(, @{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\System32\csrss.exe', '\System32\lsass.exe', '\System32\services.exe') }),
+            @(, @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-18') }))
+           Words = 'one of the three by its path in the Windows folder, as SYSTEM, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a second copy started as SYSTEM, a file put in its place and an intruder''s code in it, as in a theft of credentials from lsass.exe, look the same'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Name = 'svchost.exe used, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
+           Actions = @('program used in a period')
+           Clauses = @(
+            , @(@{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @(
+                '\System32\svchost.exe', '\System32\svchost.exe [AarSvcGroup]', '\System32\svchost.exe [appmodel]',
+                '\System32\svchost.exe [AppReadiness]', '\System32\svchost.exe [AssignedAccessManagerSvc]',
+                '\System32\svchost.exe [autoTimeSvc]', '\System32\svchost.exe [AxInstSVGroup]',
+                '\System32\svchost.exe [BcastDVRUserService]', '\System32\svchost.exe [BthAppGroup]',
+                '\System32\svchost.exe [bthaudiosvc]', '\System32\svchost.exe [Camera]',
+                '\System32\svchost.exe [CameraMonitor]', '\System32\svchost.exe [ClipboardSvcGroup]',
+                '\System32\svchost.exe [CloudIdServiceGroup]', '\System32\svchost.exe [DcomLaunch]',
+                '\System32\svchost.exe [defragsvc]', '\System32\svchost.exe [DevicesFlow]',
+                '\System32\svchost.exe [diagnostics]', '\System32\svchost.exe [DialogBlockingService]',
+                '\System32\svchost.exe [GPSvcGroup]', '\System32\svchost.exe [GraphicsPerfSvcGroup]',
+                '\System32\svchost.exe [ICService]', '\System32\svchost.exe [imgsvc]',
+                '\System32\svchost.exe [InvSvcGroup]', '\System32\svchost.exe [KpsSvcGroup]',
+                '\System32\svchost.exe [LocalService]', '\System32\svchost.exe [LocalServiceAndNoImpersonation]',
+                '\System32\svchost.exe [LocalServiceAndNoImpersonationRedirectionGuard]',
+                '\System32\svchost.exe [LocalServiceHttp]', '\System32\svchost.exe [LocalServiceNetworkRestricted]',
+                '\System32\svchost.exe [LocalServiceNoNetwork]',
+                '\System32\svchost.exe [LocalServiceNoNetworkFirewall]',
+                '\System32\svchost.exe [LocalServicePeerNet]', '\System32\svchost.exe [LocalServiceRedirectionGuard]',
+                '\System32\svchost.exe [LocalSystemNetworkRestricted]',
+                '\System32\svchost.exe [McpManagementServiceGroup]', '\System32\svchost.exe [netprofm]',
+                '\System32\svchost.exe [netsvcs]', '\System32\svchost.exe [netsvcsRedirectionGuard]',
+                '\System32\svchost.exe [NetworkService]', '\System32\svchost.exe [NetworkServiceAndNoImpersonation]',
+                '\System32\svchost.exe [NetworkServiceNetworkRestricted]', '\System32\svchost.exe [osprivacy]',
+                '\System32\svchost.exe [osrss]', '\System32\svchost.exe [P9RdrService]',
+                '\System32\svchost.exe [PeerDist]', '\System32\svchost.exe [PenService]',
+                '\System32\svchost.exe [print]', '\System32\svchost.exe [PrintWorkflow]',
+                '\System32\svchost.exe [rdxgroup]', '\System32\svchost.exe [RPCSS]', '\System32\svchost.exe [sdrsvc]',
+                '\System32\svchost.exe [SessionEnvSvc]', '\System32\svchost.exe [smbsvcs]',
+                '\System32\svchost.exe [smphost]', '\System32\svchost.exe [swprv]', '\System32\svchost.exe [TapiSrv]',
+                '\System32\svchost.exe [termsvcs]', '\System32\svchost.exe [UdkSvcGroup]',
+                '\System32\svchost.exe [UnistackSvcGroup]', '\System32\svchost.exe [UserProfileService]',
+                '\System32\svchost.exe [utcsvc]', '\System32\svchost.exe [WbioSvcGroup]',
+                '\System32\svchost.exe [wcssvc]', '\System32\svchost.exe [WebThreatDefense]',
+                '\System32\svchost.exe [WepHostSvcGroup]', '\System32\svchost.exe [WerSvcGroup]',
+                '\System32\svchost.exe [WSAIFabricSvcGroup]', '\System32\svchost.exe [wsappx]',
+                '\System32\svchost.exe [wswpnservice]', '\System32\svchost.exe [wusvcs]') }))
+           Words = 'svchost.exe in System32, by its path in the Windows folder, with no group of services named or one of 70, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: SRUM names no service: an intruder''s service in one of these groups, a use of it as a cover and a file put in its place look the same'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Name = 'host of services with a made name used, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(, @{ Field = 'ExeInfo'; Test = 'starts-with'; Values = @('svc.') }),
+            @(, @{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('_1234567890abc') }))
+           Words = 'a text that begins svc. and ends _1234567890abc, which SRUM gives a host of services, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: that such a text is a host of services is inferred too, and it names no service: an intruder''s looks the same'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+    )
+    NoiseContext = @(
+        @{ Rule = 'listed program of Windows used, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'csrss.exe, lsass.exe or services.exe used as SYSTEM, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'svchost.exe used, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+    )
+}
 
 # Stage 2: 2-correlator
 # Conditions over several actions (ADR 0012), each a count: AtLeast rows of
@@ -2449,6 +2673,7 @@ $DescriptorSignLength = 101
 # And how often a launch was asked for, by each record of it, and on a start's
 # row what the launch names where that is no program, and the shortcut it was
 # launched through.
+# And of a use in a period since when it was, and how often and how much.
 $OwnDetailFields = @(
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
@@ -2460,6 +2685,14 @@ $OwnDetailFields = @(
     @{ Action = 'program launch asked for'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'program launch asked for'; RecordKind = 'RecentApps entry'; Field = 'LaunchCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'program launch asked for'; RecordKind = 'UserAssist shortcut'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'InUseAfter'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'LastRecorded'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'TimesRecorded'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'BytesSent'; Rank = 93; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'BytesReceived'; Rank = 94; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'InUseAfter'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'LastRecorded'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'TimesRecorded'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'NewTime'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'PreviousTime'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
@@ -3168,6 +3401,14 @@ $FieldLabels = @(
     @{ Label = 'Shortcut'; Field = 'Shortcut'; RecordKinds = @('UserAssist shortcut') }
     @{ Label = 'Runs as SID'; Field = 'SID'; RecordKinds = @('BAM value') }
     @{ Label = 'Runs as SID'; Field = 'Sid'; RecordKinds = @('SRUM application timeline row') }
+    @{ Label = 'Runs as SID'; Field = 'Sid'; RecordKinds = @('SRUM use in a period', 'SRUM use by file name') }
+    @{ Label = 'Program or app'; Field = 'ExeInfo'; RecordKinds = @('SRUM use in a period') }
+    @{ Label = 'Program (file name only)'; Field = 'ExeInfo'; RecordKinds = @('SRUM use by file name') }
+    @{ Label = 'Used after'; Field = 'InUseAfter'; RecordKinds = @('SRUM use in a period', 'SRUM use by file name') }
+    @{ Label = 'Use last recorded'; Field = 'LastRecorded'; RecordKinds = @('SRUM use in a period', 'SRUM use by file name') }
+    @{ Label = 'Times recorded'; Field = 'TimesRecorded'; RecordKinds = @('SRUM use in a period', 'SRUM use by file name') }
+    @{ Label = 'Bytes sent'; Field = 'BytesSent'; RecordKinds = @('SRUM use in a period') }
+    @{ Label = 'Bytes received'; Field = 'BytesReceived'; RecordKinds = @('SRUM use in a period') }
     @{ Label = 'File SHA-1'; Field = 'SHA1'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'Original file name'; Field = 'OriginalFileName'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'File last modified'; Field = 'LastModifiedTimeUTC'; RecordKinds = @('ShimCache entry') }
@@ -4245,6 +4486,9 @@ function New-RunState {
         RepeatedBamValues = 0       # how many repeat a BAM value that is in Records: the same program, SID and time
         NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
+        SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
+        UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; Outside; NetworkAlone }
+        UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)
         NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
                                     # input's first and last record can be one of them, and bounds an active window
         TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]
@@ -4263,6 +4507,8 @@ function New-RunState {
         SpanOccurrences = $null     # those of the actions that bound a span or change a task, over all records: action to its List[object]
         JoinRuleCounts = $null      # each join rule's name to the ties it made, Dictionary[string, int]
         PairsLeftApart = @()        # each record left untied, @{ Record; Rule; Why }
+        UsesOfRun     = $null       # a run's record's Id to the uses in a period its row cites, Dictionary[int, List[object]] (Invoke-UseJoin)
+        ProcessExits  = $null       # each process start with its own exit, @{ Start; Exit } (Get-ProcessExitPair), once made
 
         # Stage 2: 2-joins/rows
         Rows          = @()         # the timeline's rows (New-Row); a List[object] once made
@@ -5976,6 +6222,9 @@ if ($MyInvocation.InvocationName -eq '.') {
     $CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
     $KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
     . $KnowledgeTables
+    foreach ($later in $LaterTables.GetEnumerator()) {
+        Set-Variable -Name $later.Key -Value ([object[]]((Get-Variable -Name $later.Key -ValueOnly) + $later.Value))
+    }
     return
 }
 
@@ -6011,6 +6260,9 @@ try {
         $script:KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
     }
     . $KnowledgeTables
+    foreach ($later in $LaterTables.GetEnumerator()) {
+        Set-Variable -Name $later.Key -Value ([object[]]((Get-Variable -Name $later.Key -ValueOnly) + $later.Value))
+    }
     Invoke-RunStep 'reading the rules file' { Invoke-RulesFileReading -Run $Run }
     Invoke-RunStep 'checking the tables' {
         Assert-TableShape -LeftOut (@(Get-KnowledgeTableName) + $RulesFileTables)
@@ -6092,6 +6344,7 @@ try {
 
     # Stage 2: 2-joins/engine
     Invoke-RunStep 'joining the records' { Invoke-RecordJoin -Run $Run }
+    Invoke-RunStep 'setting the uses beside the runs' { Invoke-UseJoin -Run $Run }
 
     # Stage 2: 2-joins/rows
     Invoke-RunStep 'making the rows' { Invoke-ActionRow -Run $Run }

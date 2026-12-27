@@ -1421,7 +1421,8 @@ function Invoke-RecordKind {
     # kind a run reads is counted, its TimeCreated kept for the input's first
     # and last. After them come the runs of the Prefetch files
     # (Add-PrefetchRecord), then BAM's values (Add-BamRecord), then the launches
-    # asked for in the shell (Add-LaunchRecord).
+    # asked for in the shell (Add-LaunchRecord), then the uses in a period
+    # (Add-UseRecord).
     param([hashtable]$Run)
     $release = $Run.HostFacts['Release']
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
@@ -1523,6 +1524,7 @@ function Invoke-RecordKind {
     Add-PrefetchRecord @given
     Add-BamRecord @given
     Add-LaunchRecord @given
+    Add-UseRecord @given
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
     $Run.NoKindRecords = $noKind
