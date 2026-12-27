@@ -34,6 +34,7 @@ $OdsSheets = @(
     @{ Output = 'overview'; Workbook = 'noctuary'; Name = 'Overview'; Styled = $true }
     @{ Output = 'timeline'; Workbook = 'noctuary'; Name = 'Timeline'; Styled = $true }
     @{ Output = 'accounts'; Workbook = 'noctuary'; Name = 'Accounts'; Styled = $true }
+    @{ Output = 'programs'; Workbook = 'noctuary'; Name = 'Programs'; Styled = $true }
     @{ Output = 'noise'; Workbook = 'noise'; Name = 'Noise'; Styled = $false }
     @{ Output = 'accounts-noise'; Workbook = 'noise'; Name = 'Accounts noise'; Styled = $false }
 )
@@ -83,6 +84,17 @@ $OdsColumnForms = @(
     @{ Outputs = @('accounts', 'accounts-noise'); Name = 'Caveats'; Width = 90; Kind = 'text' }
     @{ Outputs = @('accounts', 'accounts-noise'); Name = 'Source'; Width = 65; Kind = 'text' }
     @{ Outputs = @('noise', 'accounts-noise'); Name = 'Noise rule'; Width = 55; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Program'; Width = 120; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Criticality'; Width = 30; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Indicator match'; Width = 55; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Host'; Width = 45; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Account'; Width = 45; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Named by'; Width = 45; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'SHA-1'; Width = 85; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Size'; Width = 30; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'File modified (UTC)'; Width = 56; Kind = 'time' }
+    @{ Outputs = @('programs'); Name = 'Caveats'; Width = 120; Kind = 'text' }
+    @{ Outputs = @('programs'); Name = 'Source'; Width = 65; Kind = 'text' }
     @{ Outputs = @('overview'); Name = 'Section'; Width = 45; Kind = 'text' }
     @{ Outputs = @('overview'); Name = 'Item'; Width = 90; Kind = 'text' }
     @{ Outputs = @('overview'); Name = 'Value'; Width = 160; Kind = 'text' }

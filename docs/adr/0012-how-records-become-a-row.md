@@ -343,7 +343,41 @@ repeat on most rows and give the analyst nothing to act on.
   current one from the first time in its own logs, and nothing between the two
   or where they overlap. Unlike an account from SRUM, a value is taken from a
   file read in part, since a missing entry changes none that is there.
-  RecentFileCache holds only paths and adds nothing.
+  RecentFileCache holds only paths and adds nothing to a row.
+- **A program that no other row names** (added 2026-12-27; the bullet above
+  said until then that these artefacts make no row). What Amcache, the
+  ShimCache, MUICache and RecentFileCache alone name is given, and said to
+  be no run:
+  - An Amcache file entry has a time, the last write of its key. It is a row at
+    that time, a file recorded in Amcache: the one kind of row that stands for no
+    action. Its caveat says that the file was there at some time up to then.
+    An entry written with 20 or more others of its hive within a second is
+    tied to no run, and says so. One written alone is no sign of a run, and
+    has no words on it. No account is put forward: `not determined`. No level
+    is held for it, so it is `6 not stated`.
+  - The others, and an Amcache entry without a time, have no place on a timeline.
+    They are lines of the programs output (ADR 0011), one for each program.
+  - A program is named by a row where a value of any of the row's records, the
+    noise file's rows among them, holds its path, whole or inside a command
+    line, on a volume that does not contradict it, of the same installation. So
+    a program that another one's command line only mentions is not here either.
+    A path with an environment variable other than the Windows folder's, or in
+    its 8.3 form, is not recognised as the same. A name with no folder (SRUM's
+    application timeline, a Prefetch file whose path is not known) could be
+    another file's: it takes no program away, and is a caveat.
+  - .dll and .sys files are left out. A case indicator is still tested on them,
+    and one that matches is a line. So is one on an entry with no path, and on a
+    value that Amcache holds of a program a row names where no row has the value:
+    the one case of a program that is both on a line and in a row.
+  - Whether a row names a program is asked of the rows of all times, before the
+    date window is applied (ADR 0004). The window then takes out Amcache's rows as
+    any other. The other sources give no time of the program, so it does not limit
+    the programs output. A program that only a row outside the window names is so
+    in neither: it is known at another time. A case indicator that matches its
+    entry by a value that no row left has still makes a line, Amcache's entries
+    among them: "not matched" would be said of a value that the host holds.
+  - The run log accounts for every entry read, and one it cannot account for
+    fails Processing.
 - **A record that shows several actions** gives one row for each, each
   row with its own time. Which of a record's times mark an action is
   the knowledge base's. Two kinds of action a record shows of one

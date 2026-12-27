@@ -144,7 +144,8 @@ action what would show when it began or that it was under way (added
   of the margin, and left out otherwise (amended 2026-12-27: it read
   "a record"). A time that is UTC by the
   analyser's own test, not yet reviewed, is compared as UTC.
-- Not limited by the date window: the joins (added 2026-12-27), the
+- Not limited by the date window: the joins and the programs output, whose
+  lines have no time (both added 2026-12-27, ADR 0012), the
   runs that read the host facts,
   and the records that open, close or split an active window or give a
   row its account through a cross-reference, or show whether a field of

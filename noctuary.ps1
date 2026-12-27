@@ -904,6 +904,7 @@ $TableShapes = @{
 
     # Stage 3: 4-accounts
     AccountsColumns = @{ Form = 'strings' }
+    ProgramsColumns = @{ Form = 'strings' }
     AccountsNoiseColumns = @{ Form = 'strings' }
     LogonTypes = @{
         Form   = 'rows'
@@ -978,17 +979,17 @@ $DisplayRows = @(
     @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
             'setting the uses beside the runs' = 'records'
-            'making the rows' = 'rows'; 'taking in records' = 'rows'; 'applying the date window' = 'rows' } }
+            'making the rows' = 'rows'; 'taking in records' = 'rows'; 'finding the programs no row names' = ''; 'applying the date window' = 'rows' } }
     @{ Name = 'Attribution'; Tool = $null; Tells = $false; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
             'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
             'finding the active windows' = ''; 'folding the refused logons' = 'rows'; 'accounting for the records' = 'records' } }
     @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
-            'testing the indicators' = 'rows'; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
+            'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
             'attributing by active window' = 'rows'; 'counting the rows' = 'rows' } }
     @{ Name = 'Outputs'; Tool = $null; Tells = $false; Steps = @{
-            'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'checking the value files' = 'files'
+            'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'writing the programs output' = ''; 'checking the value files' = 'files'
             'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
 )
 
@@ -1560,21 +1561,21 @@ $ToolCsvForms = @(
 #   UsedFor - what for, in words
 $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'BAM'; Columns = @(); UsedFor = 'a program that was running' }
-    @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries' }
-    @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'RECmd'; Table = 'ShimCache'; Columns = @(); UsedFor = 'the count of the cache''s entries, and when its key was last written' }
+    @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; Columns = @('ControlSet', 'Path', 'LastModifiedTimeUTC', 'Executed', 'FromSlack'); UsedFor = 'the look-up by path, and the programs no row names' }
     @{ Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Columns = @('ExeInfo', 'Sid', 'EndTime', 'DurationMs'); UsedFor = 'the account a run ran as, and the use of a program it alone names' }
     @{ Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Columns = @('Timestamp', 'ExeInfo', 'Sid'); UsedFor = 'the use of a program or an app in a period' }
     @{ Tool = 'SrumECmd'; Table = 'NetworkUsages'; Columns = @('Timestamp', 'ExeInfo', 'Sid', 'BytesReceived', 'BytesSent'); UsedFor = 'the bytes a use sent and received' }
-    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'program files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; Columns = @('SHA1', 'FullPath', 'FileSize'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'older program files'; Columns = @('SHA1', 'FullPath', 'FileSize'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
-    @{ Tool = 'AmcacheParser'; Table = 'database program files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
+    @{ Tool = 'AmcacheParser'; Table = 'unassociated files'; Columns = @('SHA1', 'FullPath', 'FileKeyLastWriteTimestamp', 'Size', 'OriginalFileName', 'ProductName', 'Publisher', 'Version'); UsedFor = 'the look-up by path, and a file recorded' }
+    @{ Tool = 'AmcacheParser'; Table = 'program files'; Columns = @('SHA1', 'FullPath', 'FileKeyLastWriteTimestamp', 'Size', 'OriginalFileName', 'ProductName', 'Publisher', 'Version'); UsedFor = 'the look-up by path, and a file recorded' }
+    @{ Tool = 'AmcacheParser'; Table = 'older unassociated files'; Columns = @('SHA1', 'FullPath', 'FileIDLastWriteTimestamp', 'FileSize', 'ProductName', 'CompanyName', 'FileVersionString'); UsedFor = 'the look-up by path, and a file recorded' }
+    @{ Tool = 'AmcacheParser'; Table = 'older program files'; Columns = @('SHA1', 'FullPath', 'FileIDLastWriteTimestamp', 'FileSize', 'ProductName', 'CompanyName', 'FileVersionString'); UsedFor = 'the look-up by path, and a file recorded' }
+    @{ Tool = 'AmcacheParser'; Table = 'database unassociated files'; Columns = @('SHA1', 'FullPath', 'FileKeyLastWriteTimestamp', 'Size', 'OriginalFileName', 'ProductName', 'Publisher', 'Version'); UsedFor = 'the look-up by path, and a file recorded' }
+    @{ Tool = 'AmcacheParser'; Table = 'database program files'; Columns = @('SHA1', 'FullPath', 'FileKeyLastWriteTimestamp', 'Size', 'OriginalFileName', 'ProductName', 'Publisher', 'Version'); UsedFor = 'the look-up by path, and a file recorded' }
     @{ Tool = 'RECmd'; Table = 'UserAssist'; Columns = @(); UsedFor = 'launches asked for in the shell' }
     @{ Tool = 'RECmd'; Table = 'RecentApps'; Columns = @(); UsedFor = 'launches asked for in the shell' }
     @{ Tool = 'RECmd'; Table = 'RunMRU'; Columns = @(); UsedFor = 'commands opened from the Run box' }
-    @{ Tool = 'RECmd'; Table = 'MUICache'; Columns = @(); UsedFor = 'the look-up by path' }
+    @{ Tool = 'RECmd'; Table = 'MUICache'; Columns = @(); UsedFor = 'the look-up by path, and the programs no row names' }
     @{ Tool = 'RECmd'; Table = 'program folders'; Columns = @(); UsedFor = 'the path of a known folder' }
     @{ Tool = 'RECmd'; Table = 'shortcut folders'; Columns = @(); UsedFor = 'the path of a known folder' }
     @{ Tool = 'RECmd'; Table = 'profiles'; Columns = @(); UsedFor = 'whose profile a hive is' }
@@ -2306,6 +2307,41 @@ $FileValueSources = @(
 # The first bytes of a file that Amcache's SHA-1 is of (there, inferred): of a
 # larger file it is no hash of the file, and is not given.
 $AmcacheHashedBytes = 31457280
+# The sources of the programs that no other row names (Invoke-UnnamedProgram),
+# in the order Named by gives them. What each shows: the knowledge base at
+# f9bf01a3, inferred. RecentFileCache's times: none is held there.
+#   Name       - the source
+#   RecordKind - what its record is called; Amcache's makes a row
+#   SourceKey  - as in $FileValueSources
+#   ByWords    - how the time by which the file was there bounds it: of
+#                Amcache and MUICache the last write of the key, of the ShimCache
+#                that of the cache's
+#   Action, TimeField, Caveat - of Amcache's rows: the kind of action, the field
+#                that dates it ($TimeFields), and what every such row says
+$ProgramSources = @(
+    @{ Name = 'Amcache'; RecordKind = 'Amcache file entry'; SourceKey = ''; ByWords = 'up to'
+       Action = 'file recorded in Amcache'; TimeField = 'KeyLastWriteTimestamp'
+       Caveat = 'no run shown: the file was there at some time up to this one' }
+    @{ Name = 'ShimCache'; RecordKind = 'ShimCache entry'; SourceKey = 'AppCompatCache'; ByWords = 'before'; Action = ''; TimeField = ''; Caveat = '' }
+    @{ Name = 'MUICache'; RecordKind = 'MUICache value'; SourceKey = 'MuiCache'; ByWords = 'up to'; Action = ''; TimeField = ''; Caveat = '' }
+    @{ Name = 'RecentFileCache'; RecordKind = 'RecentFileCache entry'; SourceKey = ''; ByWords = ''; Action = ''; TimeField = ''; Caveat = '' }
+)
+# How many other entries of its hive, within 1 s, make an Amcache entry's time
+# one that is tied to no run (there, inferred).
+$AmcacheWrittenTogether = 20
+# On a row or a line of a program whose file name another record gives with no folder.
+$NamedAloneCaveat = 'another record gives a program of this file name with no folder: it can be this one'
+# What comes of an entry of those sources, each of one: Fate, as the code calls
+# it; Words, the run log's; Note, the caveat of a line that is there for its case
+# indicator alone, '' where none is.
+$ProgramEntryFates = @(
+    @{ Fate = 'row'; Words = 'made a row'; Note = 'here for its match alone: a value it matched is on no row' }
+    @{ Fate = 'line'; Words = 'in the programs output'; Note = '' }
+    @{ Fate = 'named'; Words = 'of a program that a row names'; Note = 'here for its match alone: other records name the program, and a value it matched is on no row' }
+    @{ Fate = 'library'; Words = 'a .dll or .sys file'; Note = 'here for its match alone: a .dll or .sys file' }
+    @{ Fate = 'no file'; Words = 'no path, or a packaged app''s text'; Note = 'here for its match alone: no path recorded' }
+    @{ Fate = 'repeated'; Words = 'the same entry held again'; Note = '' }
+)
 # The fields that hold the path of the program a row is of, by kind of record:
 # the first of them a record has.
 $ProgramPathFields = @{
@@ -2491,6 +2527,7 @@ $NotDeterminedActions = @(
     @{ Action = 'software installation finished'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'software update installed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'program used in a period'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'file recorded in Amcache'; Note = 'Amcache does not show whose the file was'; DecidedBy = 'ADR 0012' }
 )
 
 # Stage 2: 2-active-windows/windows
@@ -2525,6 +2562,7 @@ $LaterKnowledge = @(
     @{ Commit = '4d8e0100'; Of = 'the zone of the times of SRUM''s uses, by release' } # $LaterTables' time fields
     @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
+    @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -2536,6 +2574,8 @@ $LaterTables = @{
         @{ Name = 'SRUM use in a period'; Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
         @{ Name = 'SRUM use by file name'; Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
         @{ Name = 'RunMRU key'; Tool = 'RECmd'; Table = 'RunMRU'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
+        # The older tables' too.
+        @{ Name = 'Amcache file entry'; Tool = 'AmcacheParser'; Table = 'unassociated files'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
     )
     TimeFields = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Timestamp'; Verdict = 'shown'; Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 25H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
@@ -2548,16 +2588,23 @@ $LaterTables = @{
         @{ RecordKind = 'RunMRU key'; Field = 'LastWriteTimestamp'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 10 1607', 'Windows 10 1803', 'Windows Server 2016'); Grade = 'research'; RestsOn = 'the zone of the field' }
         @{ RecordKind = 'RunMRU key'; Field = 'LastWriteTimestamp'; Verdict = 'interpolated'; Releases = @('Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1709', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2'); Grade = 'research'; RestsOn = 'the zone of the field' }
         @{ RecordKind = 'RunMRU key'; Field = 'LastWriteTimestamp'; Verdict = 'extrapolated'; Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
+        # The last write of any registry key; both of AmcacheParser's columns for it.
+        @{ RecordKind = 'Amcache file entry'; Field = 'KeyLastWriteTimestamp'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 10 1607', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2016'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'Amcache file entry'; Field = 'KeyLastWriteTimestamp'; Verdict = 'interpolated'; Releases = @('Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'Amcache file entry'; Field = 'KeyLastWriteTimestamp'; Verdict = 'extrapolated'; Releases = @('Windows 10 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
     )
     ActionKinds = @(
         # Place: from 1001, past those of the knowledge file, which grows.
         @{ Name = 'program used in a period'; Label = 'A program or an app was used in a period'; Place = 1001; Grade = 'none'; RestsOn = 'the name of the action' }
         @{ Name = 'command opened from the Run box'; Label = 'A command was opened from the Run box'; Place = 1002; Grade = 'none'; RestsOn = 'the name of the action' }
+        # No action: that a file was there. Its own kind, so that no rule for one takes it.
+        @{ Name = 'file recorded in Amcache'; Label = 'A program''s file was recorded in Amcache'; Place = 1003; Grade = 'none'; RestsOn = 'the name of the action' }
     )
     ActionTraces = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Part = 'foundational'; Side = 'local'; TimeField = 'Timestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Part = 'foundational'; Side = 'local'; TimeField = 'EndTime'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Part = 'foundational'; Side = 'local'; TimeField = 'LastWriteTimestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Part = 'foundational'; Side = 'local'; TimeField = 'KeyLastWriteTimestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
     )
     FieldRoles = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
@@ -2570,6 +2617,7 @@ $LaterTables = @{
         @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'command opened from the Run box'; Piece = 1; InsteadOfLabel = $true; Text = '{} was opened from the Run box'; FieldPlace = 1; RecordKind = 'RunMRU key'; Field = 'Command'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'file recorded in Amcache'; Piece = 1; InsteadOfLabel = $true; Text = '{} was recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'FullPath'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
     )
     DetailFields = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
@@ -2581,10 +2629,20 @@ $LaterTables = @{
         @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Field = 'Command'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Field = 'OtherCommands'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Field = 'CommandsNotOrdered'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'FullPath'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'SHA1'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'SHA1OfFirstBytes'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'OriginalFileName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Size'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'ProductName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Publisher'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Version'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     )
     ActionLevels = @(
         @{ Action = 'program used in a period'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
         @{ Action = 'command opened from the Run box'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+        # None is held.
+        @{ Action = 'file recorded in Amcache'; Roles = @(); Criticality = '6 not stated'; Grade = 'none'; RestsOn = 'knowledge base' }
     )
     ProgramFields = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Program'; Holds = 'path'; Shows = 'match'
@@ -3531,6 +3589,12 @@ $FieldLabels = @(
     @{ Label = 'Opened by'; Field = 'SID'; RecordKinds = @('RunMRU key') }
     @{ Label = 'File SHA-1'; Field = 'SHA1'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'Original file name'; Field = 'OriginalFileName'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'File path'; Field = 'FullPath'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'SHA-1 of its first 31,457,280 bytes'; Field = 'SHA1OfFirstBytes'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'File size in bytes'; Field = 'Size'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'Product'; Field = 'ProductName'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'Publisher'; Field = 'Publisher'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'File version'; Field = 'Version'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'File last modified'; Field = 'LastModifiedTimeUTC'; RecordKinds = @('ShimCache entry') }
     @{ Label = 'Friendly name'; Field = 'FriendlyAppName'; RecordKinds = @('MUICache value') }
     @{ Label = 'Company'; Field = 'ApplicationCompany'; RecordKinds = @('MUICache value') }
@@ -3864,6 +3928,11 @@ $AccountsColumns = @(
 $AccountsNoiseColumns = @(
     'Window', 'Kind', 'Account', 'Logon session', 'Logon kind', 'Source host', 'Start', 'Start because'
     'End', 'End because', 'Duration', 'Caveats', 'Noise rule', 'Source'
+)
+
+# The columns of the programs output (ADR 0011).
+$ProgramsColumns = @(
+    'Program', 'Criticality', 'Indicator match', 'Host', 'Account', 'Named by', 'SHA-1', 'Size', 'File modified (UTC)', 'Caveats', 'Source'
 )
 
 # Stage 3: 5-overview
@@ -4212,6 +4281,9 @@ $CaveatMeanings = @(
     @{ Holds = 'record: outside the date window'; Means = 'a value on the row comes from a record outside the date window' }
     @{ Holds = 'time: when the record was written; the action came before'; Means = 'the row stands later on the timeline than its action was' }
     @{ Holds = 'time: when the record was written; the action''s own time'; Means = 'the row may stand later on the timeline than its action was' }
+    @{ Holds = 'no run shown'; Means = 'the row shows a program''s file in Amcache, not that the program ran, nor when the file came' }
+    @{ Holds = 'or more other entries too, within 1 s'; Means = 'Windows wrote many of Amcache''s entries at once: the time is no sign of when the program ran' }
+    @{ Holds = 'another record gives a program of this file name'; Means = 'another row can be of the same program' }
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
     @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
@@ -4670,6 +4742,10 @@ function New-RunState {
         # Stage 2: 2-taken-in
         TakenIn       = [ordered]@{}   # each rule of $TakenInRules, by name, to how many rows it took into another act's (Invoke-TakenInRow)
 
+        # The programs that no other row names
+        ProgramEntries = @()        # what Amcache, the ShimCache, MUICache and RecentFileCache name (New-ProgramEntry); a List[object] once made
+        ProgramLines  = @()         # the programs no row names, @{ Entries; Matches; Note; DroppedBy } (Invoke-UnnamedProgram); a List[object] once made
+
         # Stage 2: 2-cross-references
 
         # Stage 2: 2-host
@@ -4707,6 +4783,7 @@ function New-RunState {
         # Stage 3: 3-indicators/match
         CaseIndicatorRows = $null   # each value of -IndicatorPath to the rows it is on, 0 too, in the file's order: an ordered
                                     # dictionary; $null with no -IndicatorPath
+        CaseIndicatorLines = $null  # and to the lines of the programs output it is on: as CaseIndicatorRows; $null with none tested
         CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
         ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
                                     # List[object] once made
@@ -6571,6 +6648,9 @@ try {
     # Stage 2: 2-taken-in
     Invoke-RunStep 'taking in records' { Invoke-TakenInRow -Run $Run }
 
+    # Last of the rows: every other one, of any time, has to be known.
+    Invoke-RunStep 'finding the programs no row names' { Invoke-UnnamedProgram -Run $Run }
+
     # The date window, once every row is whole
     Invoke-RunStep 'applying the date window' { Invoke-RowDateWindow -Run $Run }
 
@@ -6600,6 +6680,7 @@ try {
 
     # Stage 3: 3-indicators/match
     Invoke-RunStep 'testing the indicators' { Invoke-IndicatorTest -Run $Run }
+    Invoke-RunStep 'testing the case indicators on the programs' { Invoke-ProgramIndicator -Run $Run }
 
     # Stage 2: 2-correlator
     Invoke-RunStep 'testing conditions over several actions' { Invoke-ConditionGroup -Run $Run }
@@ -6631,6 +6712,7 @@ try {
 
     # Stage 3: 4-accounts
     Invoke-RunStep 'writing the accounts output' { Invoke-AccountsOutput -Run $Run }
+    Invoke-RunStep 'writing the programs output' { Invoke-ProgramsOutput -Run $Run }
 
     # The files of long values, as late as the grades allow
     Invoke-RunStep 'checking the value files' { Invoke-ValueFileCheck -Run $Run }

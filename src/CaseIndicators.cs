@@ -81,6 +81,14 @@ namespace HELPER_NAMESPACE {
             return met;
         }
 
+        // The values, in the file's order, that some texts of no row meet: what the
+        // step 'testing the case indicators on the programs' has of one.
+        public string[] ValuesMetBy(string[] texts) {
+            List<string> met = new List<string>();
+            foreach (int place in SourcesMeeting(new List<List<string>> { new List<string>(texts) }).Keys) { met.Add(values[place]); }
+            return met.ToArray();
+        }
+
         // Every value the row is tested by, a list a source: its records, those of
         // its cross-references, then its accounts.
         private List<List<string>> TextsOf(Row row, out List<int> attemptOf) {

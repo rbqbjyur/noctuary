@@ -39,6 +39,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the time as its own, and a caveat says why. The row is put down to the user whose
   hive holds it, is informational unless a case indicator matches, and is no sign
   that a program started.
+- A program that no other row names is no longer left in the tools' output alone.
+  - A file Amcache recorded is a row at its entry's own time. It says that the file
+    was there, not that it ran, and says where Windows wrote the entry together
+    with many others.
+  - A program that only the ShimCache, MUICache or `RecentFileCache.bcf` names is a
+    line of a new output, `<host>_programs`, in the formats of the others: the CSV,
+    a sheet of `<host>_noctuary.ods` and JSON Lines. So is an Amcache entry with no
+    time.
+  - Case indicators are tested on every entry of the four. A .dll or .sys file,
+    otherwise neither a row nor a line, is a line where one matches. A line that
+    matches is critical and stands first. The overview counts lines beside rows.
+  - The date window limits the rows as it does any other. The lines have no time to
+    hold against it, so the programs output is the same with a window and without, but for a line there
+    for its case indicator alone where every row with that value is outside the window.
+  - `run.log` says what came of every entry read.
 
 ### Changed
 - A run shown full screen waits at its end, from an open shell too, until `q` or
@@ -82,11 +97,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. Six things rest on later ones still, named beside it: which
+  `run.log` names. Seven things rest on later ones still, named beside it: which
   values make event records read from two files one record, what a use that SRUM
   counts shows, on which releases its times are known to be UTC, which of those
-  uses are ordinary, which network use belongs to an app's, and what the Run box's
-  key shows.
+  uses are ordinary, which network use belongs to an app's, what the Run box's key
+  shows, and what Amcache, the ShimCache and MUICache show of when a file was there.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of

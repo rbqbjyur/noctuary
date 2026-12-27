@@ -313,7 +313,10 @@ name on every row would not help an analyst read it (added
   2026-12-22). A SHA-1 matches the one Amcache holds of the program's file,
   which a row takes by the file's path (ADR 0012); a hash that is
   only a part of a record's value is not compared (added 2.1.0: it read
-  "no file hashes"). A row matching
+  "no file hashes"). They are tested on the programs that no row names too,
+  by path, file name, original file name and SHA-1, where a match makes the
+  line of the programs output critical (added 2026-12-27; ADR 0012); no other
+  indicator is, since a line shows no action. A row matching
   one has an indicator match, is never
   dropped by a noise rule, and is critical. A file that cannot be read,
   or a line holding a control character, is refused before the run

@@ -128,7 +128,7 @@ version, so replace the folder as a whole.
 | `-OutputPath` | Where the run folder is created. Default: the current directory, then the script's folder, then `%TEMP%`, passing over one that is inside the input or the Windows folder. |
 | `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. A scheduled task's run, a PowerShell script block's whose stop is logged and a use from SRUM are shown whole where any part of them is inside. A task's or script block's run that began before the start, with no end in the records noctuary reads, is not shown. |
 | `-ToolsFolder` | A folder holding the tools, used instead of `PATH`. |
-| `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account, a file's SHA-1). A file is found by its SHA-1 only where its row gives one from Amcache (see [What the output shows](#what-the-output-shows)). `#` starts a comment line. |
+| `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account, a file's SHA-1). A file is found by its SHA-1 only where Amcache holds one (see [What the output shows](#what-the-output-shows)). `#` starts a comment line. |
 | `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
 | `-JsonLines` | Also write each output as JSON Lines. |
 | `-NoCsv` | Write no CSV of the outputs; needs `-Ods` or `-JsonLines`. `not-read.csv` is still written. |
@@ -223,12 +223,13 @@ From these it reads:
   and received by a program it names by its path; and for the account a program
   ran as, by its file name;
 - `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows of
-  program starts, runs, uses and launches. An entry for a program that no such row
-  names makes no row of its own;
+  program starts, runs, uses and launches;
+- these three and `RecentFileCache.bcf`, for the programs that no other row names:
+  a row for each file Amcache recorded, and the rest in the programs output;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
 
-`RecentFileCache.bcf` is read and checked; no row shows its entries yet. What lies
+What lies
 below `Windows.old` is read as well, and the host's facts come from the current
 installation alone.
 
@@ -250,6 +251,7 @@ A new folder, `noctuary_<yyyyMMddTHHmmss>Z`:
 | `<host>_noise.csv` | The rows a noise rule dropped, with the rule |
 | `<host>_accounts.csv` | When each account was active, and when the host was running |
 | `<host>_accounts-noise.csv` | The active windows set aside as noise |
+| `<host>_programs.csv` | Programs that no row names, from Amcache, the ShimCache, MUICache and `RecentFileCache.bcf` |
 | `<host>_overview.csv` | Warnings, counts, matched rules and their authors, other hosts seen, host facts, what was searched, knowledge gaps |
 | `<host>_noctuary.ods`, `<host>_noise.ods` | With `-Ods`: the same outputs as two workbooks, the noise files in the second |
 | `values\` | Each value of Details over 1,000 characters, such as a script block, whole in a text file of its own; the row names the file |
@@ -284,6 +286,22 @@ The timeline's columns:
 
 With `-JsonLines`, each row also gives the place of every record behind it: the
 file under `native\` and the line in it.
+
+The programs output has a line for each program, one that matches a case indicator
+first:
+
+| Column | Holds |
+|---|---|
+| Program | Its path. The ShimCache can also hold a folder, a name alone or a file on installation media. |
+| Criticality | `1 critical` where a case indicator matched, else `6 not stated` |
+| Indicator match | The case indicators that matched |
+| Host | The examined host |
+| Account | The user in whose hive MUICache names it |
+| Named by | The artefacts that name it |
+| SHA-1, Size | From Amcache |
+| File modified (UTC) | From the ShimCache |
+| Caveats | By when the file was there, and what else to bear in mind |
+| Source | As in the timeline |
 
 ## Who a row is put down to
 
@@ -368,7 +386,7 @@ does not open a CSV that holds only its header, which is what an output with no
 rows is.
 
 **LibreOffice Calc.** With `-Ods`, `<host>_noctuary.ods` holds the overview, the
-timeline and the accounts output, a sheet each, and `<host>_noise.ods` the two
+timeline, the accounts output and the programs output, a sheet each, and `<host>_noise.ods` the two
 noise files. Times are date-time cells and every other value but the overview's
 counts is text, so no cell is evaluated as a formula. The Tactics and
 Criticality cells of the timeline have the colours below.
@@ -443,12 +461,29 @@ the first tactic in the cell.
   record shows that program running in the period, by its path and, where it gives
   one, its account, the use is on that run's row instead. A program that SRUM's
   application timeline alone names is known by its file name, with no folder.
+- **A file recorded in Amcache** is a row where no other row names the program. It
+  shows that the file was there at some time up to the row's time, not that it ran
+  and not when it came. Windows writes many entries at once: a row whose entry was
+  written with 20 or more others within a second says so.
+- **A line of the programs output** shows as little: that a file of that path was
+  there, by the time given where one is known. Where Amcache, the ShimCache,
+  MUICache or `RecentFileCache.bcf` name a program that a row names, wherever in the
+  row's records, `run.log` counts it and no line shows it. The date window does not
+  limit this output: its lines have no time. A program that only a row outside the
+  window names is in neither the timeline nor this output, unless a case indicator
+  matches it by a value that no row left has: then it is a line, whose caveat says so.
+  A row that names a program by its file name alone does not take its line away;
+  the line says so.
+- **A .dll or .sys file** in these four has no row and no line, unless a case
+  indicator matches it.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its
   program's path and records the file's size, up to 30 MiB: Amcache hashes no
   more than that of a file. A SHA-1 given as a case indicator is compared, as any
   other, with each whole value of a row and the last part of a path, so it also
   matches a file named by it, but never a hash inside a longer value, such as
-  Sysmon's `Hashes`. No match does not show that the file was not there.
+  Sysmon's `Hashes`. No match does not show that the file was not there. What
+  Amcache holds of a larger file is the SHA-1 of its first 31,457,280 bytes: the
+  file's own row or line gives it as that, and a case indicator matches it there.
 - **A log cut short** by the collector is reported where the collector recorded
   the file's size or the log itself shows it. Where neither does, a cut can go
   unseen.
@@ -466,8 +501,8 @@ the first tactic in the cell.
 - Collect, or read a live system. Collect first, then run it on the result.
 - Read artefacts other than those [above](#what-it-reads): no MFT, USN journal,
   shortcut files, Jump Lists, ShellBags or browser history in this release.
-- List programs that only Amcache, the ShimCache or MUICache names. Look
-  for those in the tools' output under `native\`.
+- Test programs that only the ShimCache, MUICache or `RecentFileCache.bcf` names
+  against its rules. Case indicators alone are tested on them.
 - Build a super-timeline. It holds the actions it knows, not every record: a
   Remote Desktop logon that only the Remote Desktop logs show has no row.
 - Correct a wrong clock on the host.
