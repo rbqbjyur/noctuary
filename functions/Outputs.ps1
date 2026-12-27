@@ -308,6 +308,7 @@ function Get-DetailTable {
         KindTests             = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $WindowsFolder) -Field 'RecordKind'
         ActionKinds           = $KindsByName
         OpenValueLabels       = $OpenValueLabels
+        ActionPeriods         = $ActionPeriods
         FieldLabels           = Get-FieldLabelTable -Rows $FieldLabels
         ValueMeanings         = Get-ValueMeaningTable -Rows $ValueMeanings
         MessageReferences     = Get-MessageReferenceTable -Rows $MessageReferences

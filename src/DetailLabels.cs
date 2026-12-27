@@ -14,19 +14,23 @@ namespace HELPER_NAMESPACE {
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
 
-        // details: RowDetails' entries, changed in place. firstAction, rowTicks: the
+        // details: RowDetails' entries, changed in place. actions, rowTicks: the
         // row's, and its OrderTicks.
-        public List<Detail> Apply(List<Detail> details, string firstAction, KeptRecord[] records, long rowTicks) {
+        public List<Detail> Apply(List<Detail> details, string[] actions, KeptRecord[] records, long rowTicks) {
             string logonsType = null; // of a 4634, its logon's type where that is another
             foreach (KeptRecord record in records) { if (tables.LogonTypeOfLogoff.TryGetValue(record.Id, out logonsType)) { break; } }
             foreach (Detail detail in details) {
                 // A payload time's field is the field's own name from here on, not its time label.
                 if (detail.Field.StartsWith(RowDetails.PayloadLabel, StringComparison.Ordinal)) { detail.Field = detail.Field.Substring(RowDetails.PayloadLabel.Length); }
-                AddMeaning(detail, firstAction, logonsType, rowTicks);
+                AddMeaning(detail, actions[0], logonsType, rowTicks);
             }
             Dictionary<string, string> openLabelOf = FindOpenLabels(records);
+            string endLabel;
+            KeptRecord end = FindEnd(actions, records, out endLabel);
             foreach (Detail detail in details) {
-                string label = FindLabel(detail, records, openLabelOf);
+                string label;
+                if (!PowerShellValue.IsSame(detail.Field, "EvtxECmd TimeCreated")) { label = FindLabel(detail, records, openLabelOf); }
+                else { label = end != null && IsOwnTime(end, detail.Value) ? endLabel : "Record written"; }
                 if (string.IsNullOrEmpty(label)) { continue; }
                 detail.Label = detail.Via == "" ? label : label + " (via " + detail.Via + ")";
             }
@@ -100,6 +104,23 @@ namespace HELPER_NAMESPACE {
             return labelOf;
         }
 
+        // The record that shows when one of those actions ended, the latest written of
+        // its end's kinds (as Get-RowPeriod has it), and that time's label; null for
+        // none, or where that action's end has no label of its own.
+        private KeptRecord FindEnd(string[] actions, KeptRecord[] records, out string label) {
+            KeptRecord end = null;
+            label = null;
+            foreach (DetailTables.LabelledEnd labelled in tables.LabelledEnds) {
+                if (Array.IndexOf(actions, labelled.Action) < 0) { continue; }
+                foreach (KeptRecord record in records) {
+                    if (record.Time == null || (end != null && record.Time <= end.Time) || !HoldsKindOf(new[] { record }, labelled.EndKinds)) { continue; }
+                    end = record;
+                    label = labelled.Label;
+                }
+            }
+            return end;
+        }
+
         private static bool HoldsKindOf(KeptRecord[] records, string[] kinds) {
             foreach (KeptRecord record in records) {
                 foreach (string kind in record.Kinds) { if (Array.IndexOf(kinds, kind) >= 0) { return true; } }
@@ -107,9 +128,8 @@ namespace HELPER_NAMESPACE {
             return false;
         }
 
-        // The label of a value's field, null or "" for none.
+        // The label of a value's field, null or "" for none; not of when a record was written.
         private string FindLabel(Detail detail, KeptRecord[] records, Dictionary<string, string> openLabelOf) {
-            if (PowerShellValue.IsSame(detail.Field, "EvtxECmd TimeCreated")) { return "Record written"; }
             string label = null;
             if (detail.RecordKind != "") {
                 string key = detail.RecordKind + "\n" + detail.Field;

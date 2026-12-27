@@ -559,7 +559,7 @@ $TableShapes = @{
     }
     ActionPeriods = @{
         Form   = 'rows'
-        Fields = @{ Action = 'string'; EndKinds = 'string-list' }
+        Fields = @{ Action = 'string'; EndKinds = 'string-list'; EndLabel = 'string' }
     }
     RecordParts = @{
         Form   = 'rows'
@@ -2242,13 +2242,15 @@ $SrumPeriodUse = @{
 # The kinds of action that go on for a time and whose end a record of the row
 # gives, for the date window (Get-RowPeriod): such a row is kept where any part
 # of that time is in it. A use of a program in SRUM is one too, by its own
-# record.
+# record. For the label of that end in Details too (src\DetailLabels.cs).
 #   Action   - the kind of action; its row's time is the start
 #   EndKinds - the kinds of record that show the end, by when each was written:
 #              the latest there is taken
+#   EndLabel - what Details calls the time of that end; '' for the label of any
+#              other record's time, 'Record written'
 $ActionPeriods = @(
-    @{ Action = 'scheduled task ran'; EndKinds = @('TaskScheduler 201', 'TaskScheduler 102') }
-    @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106') }
+    @{ Action = 'scheduled task ran'; EndKinds = @('TaskScheduler 201', 'TaskScheduler 102'); EndLabel = 'Ended' }
+    @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = '' }
 )
 # What a row says that reaches past a bound of the date window (Get-PeriodCaveat).
 $PeriodCaveats = @{
