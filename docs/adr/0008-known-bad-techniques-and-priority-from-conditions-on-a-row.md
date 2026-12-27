@@ -219,7 +219,18 @@ name on every row would not help an analyst read it (added
   programs in that folder are on it and on no other; any other volume and a
   name with no folder hold no form. A path the Prefetch file's hash does not
   prove holds none either, and shows no volume. The run log and the overview count the rows by indicator and form;
-  the rows themselves say nothing (added 2.1.0).
+  the rows themselves say nothing (added 2.1.0). An act told by its record's
+  own values is such a form too, for the indicator it names, where the
+  knowledge base holds those values as ordinary: the built-in Administrator
+  disabled as SYSTEM while the computer still has the name `MINWINPC`, as
+  Windows is set up, and Domain Admins or Enterprise Admins put into the
+  host's Administrators, as a domain join or a promotion to domain
+  controller does. Every record of that kind on the row must hold them. The
+  first row then goes by its noise rule (ADR 0005). The second stays on the
+  timeline, without the match: its record says nothing of a join, and whose
+  domain the member's SID is of is not tested, so an intruder who puts that
+  group back, or who joins the host to a domain of their own, leaves the same
+  record (added 2.2.0).
 - An indicator is unknown, with a caveat that says why, in four more
   cases: its test needs the examined host's Windows folder, which is not
   known; the value it tests for cannot be read; a pattern was not tested

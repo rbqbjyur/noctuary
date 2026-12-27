@@ -463,7 +463,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, is-address, is-not-address, is-not-loopback, is-not-multicast'
+            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, not-exists, is-address, is-not-address, is-not-loopback, is-not-multicast'
             Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -497,7 +497,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Action = 'string'; RecordKind = 'string'; Part = 'one of: foundational, complementary'
-            Side = 'one of: local, source, destination, domain controller, domain controller or local, either'
+            Side = 'one of: local, no domain controller, source, destination, domain controller, domain controller or local, either'
             TimeField = 'string'; SeedPlace = 'integer'; OwnTimePlace = 'integer'; Releases = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -819,7 +819,7 @@ $TableShapes = @{
     NoiseRules = @{
         Form   = 'clause rows'
         Fields = @{
-            Name = 'string'; Kinds = 'string-list'; Roles = 'string-list'; Actions = 'string-list'; Clauses = 'clauses'
+            Name = 'string'; Kinds = 'string-list'; Roles = 'string-list'; Releases = 'string-list'; Actions = 'string-list'; Clauses = 'clauses'
             Words = 'string'; Caveat = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -2437,6 +2437,11 @@ $DescriptorSignLength = 101
 # session: the knowledge base ranks them for logon alone. A narrower kind it
 # ranks nothing for (system logon) takes logon's fields, and has no row here:
 # one would stand in their place (Get-DetailRank).
+# And a change of the clock in the form of Windows' own time service, ranked as
+# the knowledge base ranks any change of the clock, less who acted, which the
+# form gives: it ranks nothing for this narrower kind.
+# And an account of Windows' own setup written or deleted, as the knowledge base
+# ranks any account's: with nothing else to tell, the whole record would stand.
 # And, among the ranked fields, a driver service's display name, which only its
 # 7045 has: the knowledge base ranks 4697's fields alone for that action.
 # And of a Prefetch run the paths that may be its program's, where the file
@@ -2456,6 +2461,32 @@ $OwnDetailFields = @(
     @{ Action = 'program launch asked for'; RecordKind = 'RecentApps entry'; Field = 'LaunchCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'program launch asked for'; RecordKind = 'UserAssist shortcut'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'NewTime'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'PreviousTime'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'ProcessName'; Rank = 3; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'ProcessId'; Rank = 4; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'SubjectLogonId'; Rank = 5; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'NewTime'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'OldTime'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'ProcessName'; Rank = 3; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'ProcessID'; Rank = 4; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'Header/UserId'; Rank = 6; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'TimeDeltaInMs'; Rank = 7; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetUserName'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetDomainName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetSid'; Rank = 3; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectUserName'; Rank = 4; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'UserAccountControl'; Rank = 8; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetUserName'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetDomainName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetSid'; Rank = 3; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectUserName'; Rank = 4; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
@@ -2491,7 +2522,11 @@ $OwnDetailFields = @(
 # cabinet's ID follow: none where the text does not end so. The event's name is
 # the value before the response, known by its English words. The first
 # parameter follows the cabinet's ID, and is taken for the events whose first
-# parameter names a program, which its version follows.
+# parameter names a program, which its version follows. Of a failed update or
+# servicing the parameter that names who asked is taken (P1, P8 or P10, by the
+# event), where it is one that the kinds of record ask for and every value
+# before it has its own form: EvtxECmd leaves an empty value out, so a count
+# alone would not tell its place.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -2531,6 +2566,7 @@ $DataParts = @(
        ) }
     @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
+           '\A(?<Rest>)(?:\d+, ){1,2}(?:(?<EventName>StoreAgent(?:ScanForUpdatesFailure0|DownloadFailure1|InstallFailure1)), Not available, \d+, (?<P1>Update;(?:[^,]|,(?! ))*), [0-9A-Fa-f]{8}|(?<EventName>WindowsUpdateFailure3), Not available, \d+, \d+(?:\.\d+){3}, [0-9A-Fa-f]{8}, [0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}, \w+, \d+, \d+, [0-9A-Fa-f]+, (?<P8>AutomaticUpdates|UpdateOrchestrator|Update;(?:[^,]|,(?! ))*), \{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|(?<EventName>CbsPackageServicingFailure2), Not available, \d+, \d+(?:\.\d+){3}, [^,]+, \d+(?:\.\d+){3}, [^,]+, [^,]+, [0-9A-Fa-f]{8}, [^,]+, [^,]+, [^,]+, (?<P10>WindowsUpdateAgent|FodHelper\(LanguageFeaturesOnDemand\))(?=, \s*(?:\\\\\?\\)?[A-Za-z]:\\)), (?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
            '\A(?<Rest>)(?:.*?, )?(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
            '\A(?<Rest>)(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z'
        ) }
@@ -2569,6 +2605,8 @@ $OwnDescriptorPieces = @(
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by application'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time adjusted to time zone'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'system time changed by Windows time'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time synchronised with hardware clock'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
 )
 # The fields Details gives, in this order, for these records, the record's
@@ -3649,7 +3687,7 @@ $GapStatements = @(
     @{ Items = @('noise-case-service-logon', 'noise-case-system-logon', 'noise-case-system-privileges'); Met = @('service logon of a built-in account', 'system logon', 'special privileges assigned to a System logon')
        Statement = 'Most logons by SYSTEM, LOCAL SERVICE and NETWORK SERVICE are in the noise file, none of them with an indicator match. Whether a person''s act, such as starting a service, can lie behind one is not known.' }
     @{ Items = @('noise-case-anonymous-logon'); Met = @('anonymous network logon', 'anonymous network logon with no address')
-       Statement = 'Anonymous network logons of one form (NTLM V1, key length 0, no address, no workstation name) up to 60 s after a start of Windows are in the noise file, none of them with an indicator match; they were read on Windows 7, on Windows 10 1511 to 1607 and on one domain controller of Windows Server 2012 R2 alone, never more than one a start. Any other, one with a loopback address among them, stays on the timeline.' }
+       Statement = 'Anonymous network logons of one form (NTLM V1, key length 0, no address, no workstation name) up to 60 s after a start of Windows are in the noise file on a workstation of Windows 7 to Windows 10 1607 and on a domain controller of Windows Server 2012 R2, none of them with an indicator match; the domain controller''s were read on one host, and Windows 8, 8.1 and 10 1507 are taken to be as the releases beside them. Any other, one with a loopback address or on another host among them, stays on the timeline.' }
     @{ Items = @('noise-case-dollar-name-logon'); Met = @('network logon of a name ending in $')
        Statement = 'An account name ending in $ does not show a computer account: attackers create such names too. Its rows are never dropped for the name.' }
     @{ Items = @('noise-case-no-word'); Met = @('Sysmon service stopped')
@@ -4211,7 +4249,7 @@ function New-RunState {
                                     # input's first and last record can be one of them, and bounds an active window
         TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]
         UtcFields     = $null       # '<kind>|<field>' of each time held in UTC on this host's release (Get-UtcField)
-        HeldTraces    = @()         # the rows of $ActionTraces that stand on this host's release (Get-HeldTrace)
+        HeldTraces    = @()         # the rows of $ActionTraces that stand on this host's release and role (Get-HeldTrace)
         LooseSystemLog = $null      # the loose file taken as the host's own System log, its record in FilesToRead (Find-LooseSystemLog)
         LogReach      = $null       # how far each event log's file reaches (Get-EventLogReach), made only where two hold one record or are one log
 

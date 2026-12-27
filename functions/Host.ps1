@@ -114,7 +114,7 @@ function Get-RowHost {
     $eitherSide = $false
     $roleNotTold = $false # whether a record's side waits on a role that is not told
     foreach ($trace in $Row['Traces']) {
-        if ($trace['Part'] -cne 'foundational' -or $trace['Side'] -ceq 'local') { continue }
+        if ($trace['Part'] -cne 'foundational' -or $trace['Side'] -cin 'local', 'no domain controller') { continue }
         if ($trace['Side'] -ceq 'either') { $eitherSide = $true; continue }
         $side = $trace['Side']
         if ($side -clike 'domain controller*' -and (Test-ClientRelease -Release $HostFacts['Release'])) { continue }

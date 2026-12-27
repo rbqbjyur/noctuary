@@ -135,6 +135,29 @@ reach.
   hash does not prove counts too, and its row says so in Details. The
   knowledge base has seen these records with Windows on C: alone; on
   another drive the row's caveat says it (added 2026-12-25).
+- A rule can leave its form to the kind of record: where a narrower kind
+  of record shows an action of its own, told by the record's values, the
+  rule names that action and has no condition besides. What Windows'
+  setup writes of accounts and groups, its reports of failed updates,
+  Defender's bookkeeping values and Windows' own WMI consumer are told so.
+  A row that shows none of a rule's actions is in none of its counts
+  (added 2026-12-26).
+- What such a form cannot tell, the caveat on each row says. Of the
+  accounts and groups: an intruder's code that runs as SYSTEM writes the
+  same record; a 4735 or 4737 does not say what changed; an account an
+  intruder names `defaultuser0`, made before any other, looks the same.
+  Of the reports: three of the eight names do not say who asked for the
+  update. Of Defender's values and the WMI consumer: whoever can write
+  one leaves the same record. A step of the clean-up of Defender's parts
+  is left out of its form, since it can be a sign that Defender was shut
+  down (added 2026-12-26).
+- Where the values of a report have no names, who asked is taken from its
+  place in the text only when every value before it has its own form and
+  what follows it is what a report has there; else the row stays (added
+  2026-12-26).
+- A change of the clock in the form of the Windows Time service is
+  dropped where it is less than a minute. The bound is the analyser's own,
+  and nobody has reviewed it (added 2026-12-26).
 - The privileges assigned to SYSTEM's own logon session (logon ID
   `0x3e7`, which its service logons share) are noise even beside a logon
   of SYSTEM that stays: an analyst learns nothing more from them than
@@ -157,7 +180,10 @@ reach.
   row there (added 2026-12-22).
 - Where a row holds several records of a kind the rule tests, each must
   meet it; a row that also shows an action the rule does not name is
-  kept (added 2026-12-22).
+  kept (added 2026-12-22). So is one where a single record holds a value
+  that speaks against the rule's action, though another record of the row
+  shows it; a record that only leaves a value out does not keep it (added
+  2026-12-26).
 - Dropping a row changes where it is written, and where the active
   windows of a logon it shows are (ADR 0011), and nothing else: its
   records still serve logon sessions, active windows, attribution and
@@ -174,7 +200,10 @@ reach.
   from the collection with what it rests on. Where a run does not
   establish the role, a rule scoped to a role is not applied and its
   rows are kept. Where the host may still be one of several roles, a
-  rule that holds on every one of them is applied (added 2026-12-22).
+  rule that holds on every one of them is applied (added 2026-12-22). A
+  rule may in the same way hold only on some releases of Windows; where
+  the host's is another, or is not determined, it is not applied, and the
+  run log and the overview say so (added 2026-12-26).
 - A row with an indicator match is never dropped, nor is that of a logon
   that got in directly after refused ones (ADR 0011; the last added
   2026-12-22). An event's tie to an

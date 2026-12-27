@@ -1385,7 +1385,8 @@ function Invoke-OverviewOutput {
     $tracesNotUsed = 0
     $releaseStated = $false
     if ($null -ne $Run.HostFacts -and $Run.HostFacts['Release'] -ceq '') {
-        $tracesNotUsed = $ActionTraces.Count - $Run.HeldTraces.Count
+        foreach ($trace in $ActionTraces) { if ($trace['Releases'].Count -gt 0) { $tracesNotUsed++ } }
+        foreach ($trace in $Run.HeldTraces) { if ($trace['Releases'].Count -gt 0) { $tracesNotUsed-- } }
         $releaseStated = $null -ne $Run.HostFacts['Facts']['Host release']['Data']
     }
     # Checks not graded give FAIL, as in Complete-Run.
