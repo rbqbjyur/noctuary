@@ -208,12 +208,14 @@ function Get-RatedActionLine {
 }
 
 function Get-CaseIndicatorLine {
-    # Case indicators: a line a value of -IndicatorPath's file that a row
-    # matched, in the file's order, then one with the number of the rest: the
-    # file can hold any number. A line counts the attempts a value is on, as
-    # Get-MatchLine does. -CaseIndicatorRows, -CaseIndicatorAttempts: $Run's.
+    # Case indicators: a line a value of -IndicatorPath's file that a row or a
+    # line of the programs output matched, in the file's order, then one with the
+    # number of the rest: the file can hold any number. A line counts the
+    # attempts a value is on, as Get-MatchLine does, and the lines of the
+    # programs output, and says how many those are. -CaseIndicatorRows,
+    # -CaseIndicatorAttempts, -CaseIndicatorLines: $Run's.
     # Read by their enumerator: a value can be a word such as Count or Keys.
-    param($CaseIndicatorRows, $CaseIndicatorAttempts)
+    param($CaseIndicatorRows, $CaseIndicatorAttempts, $CaseIndicatorLines = $null)
     $lines = [System.Collections.Generic.List[object]]::new()
     if ($null -eq $CaseIndicatorRows) {
         $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'none' -Value 'no case indicator file was given (-IndicatorPath)'))
@@ -221,13 +223,17 @@ function Get-CaseIndicatorLine {
     }
     $notMatched = 0
     foreach ($pair in $CaseIndicatorRows.GetEnumerator()) {
-        if ($pair.Value -eq 0) { $notMatched++; continue }
+        $inPrograms = 0
+        if ($null -ne $CaseIndicatorLines) { $inPrograms = $CaseIndicatorLines[[string]$pair.Key] }
+        if ($pair.Value + $inPrograms -eq 0) { $notMatched++; continue }
         $counted = $CaseIndicatorAttempts[[string]$pair.Key]
         $value = ('matched; ' + (Format-AttemptCount -Counted $counted -Rows $pair.Value)).TrimEnd([char[]]'; ')
+        if ($inPrograms -gt 0) { $value += '; of them in the programs output: ' + (Format-Count $inPrograms) }
+        $counted += $inPrograms
         $lines.Add((New-OverviewLine -Section 'Case indicators' -Item $pair.Key -Value $value -Count $counted -RestsOn 'case-indicators.txt'))
     }
     if ($notMatched -gt 0) {
-        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'not matched' -Value 'values of the file that no row matched' -Count $notMatched -RestsOn 'case-indicators.txt'))
+        $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'not matched' -Value 'values of the file that no row and no line of the programs output matched' -Count $notMatched -RestsOn 'case-indicators.txt'))
     }
     if ($lines.Count -eq 0) {
         $lines.Add((New-OverviewLine -Section 'Case indicators' -Item 'none' -Value 'the case indicator file holds no value' -Count 0 -RestsOn 'case-indicators.txt'))
@@ -1079,7 +1085,8 @@ function Get-SearchedLine {
 
     if ($null -ne $CaseIndicators) {
         & $add 'case indicators' ('compared, letter case apart, with each whole value of a row''s records and of those it takes values from, a value''s part after its last \ or /, ' +
-            'the address before a port, and each account its records name; not with one given by active window, nor inside a value') $null ''
+            'the address before a port, and each account its records name; not with one given by active window, nor inside a value; ' +
+            'and with each path, file name and SHA-1 of Amcache, the ShimCache, MUICache and RecentFileCache') $null ''
     }
     return ,$lines
 }
@@ -1455,11 +1462,13 @@ function Invoke-OverviewOutput {
         'Indicator matches'     = Get-MatchLine -Rows $Run.Rows -Indicators $indicatorsByKey -DetectionRules (Group-TableRow -Rows $DetectionRules -Field 'Rule') `
             -RuleSets (Group-TableRow -Rows $RuleSets -Field 'Set')
         'Actions rated high'    = Get-RatedActionLine -Rows $Run.Rows -KindsByName $kindsByName
-        'Case indicators'       = Get-CaseIndicatorLine -CaseIndicatorRows $Run.CaseIndicatorRows -CaseIndicatorAttempts $Run.CaseIndicatorAttempts
+        'Case indicators'       = Get-CaseIndicatorLine -CaseIndicatorRows $Run.CaseIndicatorRows -CaseIndicatorAttempts $Run.CaseIndicatorAttempts `
+            -CaseIndicatorLines $Run.CaseIndicatorLines
         'Other hosts'           = Get-OtherHostLine @hostTables -Shown $OtherHostLinesShown
         'Host'                  = Get-HostLine -HostFacts $Run.HostFacts -HostClock $Run.HostClock -RoleTests (Group-TableRow -Rows $HostRoleTests -Field 'Statement')
         'Accounts'              = Get-AccountsLine -AccountsCounts $Run.AccountsCounts -RowsByWindow $rowsByWindow -LockStatement $Run.LockStatement `
             -AccountNames (Get-AccountName -Sessions $Run.LogonSessions) -KnownUtc $knownUtc
+        'Programs'              = Get-ProgramsLine -Lines $Run.ProgramLines -Rows $Run.Rows -HasDateWindow ($null -ne $Run.DateWindow)
         'Searched'              = Get-SearchedLine @searched -EachLog $false
         'Indicators not tested' = Get-UntestedLine @untestedTables
         'Noise rules'           = Get-NoiseLine -NoiseRules $hostRules -NoiseCounts $Run.NoiseCounts -Folded $true -NotCovered $notCovered

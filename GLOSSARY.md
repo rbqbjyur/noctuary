@@ -176,7 +176,9 @@ On its own, always a timeline row. It stands for one action, whether
 one record shows it or several, from one artefact or more. What Windows
 writes as part of the action stands on its row (**Record taken in**). Refused
 logons that follow one another, alike in what ADR 0011 names, are one
-action there: so many attempts over a period.
+action there: so many attempts over a period. One kind of row stands for
+no action: a file recorded in Amcache, which shows that a program's file
+was there and not that it ran (ADR 0012).
 
 **Source** (the column):
 The timeline's last column: a quick reference to the artefacts an
@@ -934,6 +936,12 @@ The analyser's main output for one examined host: its actions, one row
 each, in order of row time, each row naming last the artefacts its
 records come from. It is never a super-timeline.
 _Avoid_: super-timeline, merged timeline, unified timeline, report
+
+**Programs output**:
+The analyser's output of the programs that no row names, a line each,
+from Amcache, the ShimCache, MUICache and RecentFileCache. They have no
+place on the timeline: what names them gives no time of their own.
+_Avoid_: program inventory, execution evidence
 
 **Overview**:
 The analyser's output that sums up one run for the analyst: the host

@@ -585,7 +585,8 @@ searching, not reading, so it takes no time on row heights or colour
   product may block a script, and remove it later; how one that is gone
   or cannot be read is graded: ADR 0003.
 - **What a run writes.** The timeline, the noise file, the accounts
-  output, the accounts noise file and the overview, each in up to three
+  output, the accounts noise file, the programs output (added 2026-12-27)
+  and the overview, each in up to three
   formats. The two noise files have one more column than the timeline
   and the accounts output, `Noise rule`, just before `Source` (added
   2026-12-21: it had no name and no place). A run with no rows writes
@@ -609,7 +610,9 @@ searching, not reading, so it takes no time on row heights or colour
     `Techniques`, `Indicator match`, `Caveats` and `Source` are arrays
     whatever they hold, one value or none too, and the other columns
     text; in the accounts output `Caveats` and `Source` are arrays, and
-    `Records` gives the records at the two ends. An entry of Details has
+    `Records` gives the records at the two ends; in the programs output
+    every column but `Program` and `Criticality` is an array, and `Records`
+    gives each entry's place (added 2026-12-27). An entry of Details has
     `label`, `value`, `record` (the kind of record, empty for one of the
     row's other times) and `field` (empty for what the analyser counted
     itself, and for the time of a process's exit or start taken from
@@ -630,8 +633,9 @@ searching, not reading, so it takes no time on row heights or colour
     `first` and `last`, and its `Records` give every attempt's place; a
     logon that got in directly after refused ones has `Refused before`,
     with the same three.
-  - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline
-    and Accounts; `<host>_noise.ods`, sheets Noise and Accounts noise.
+  - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline,
+    Accounts and Programs (added 2026-12-27); `<host>_noise.ods`, sheets
+    Noise and Accounts noise.
     Each line of Details is its own paragraph, and a tab written as
     four spaces, and U+FFFE and U+FFFF, which no XML file can hold, are
     each U+FFFD (added 2026-12-23) (amended 2026-12-12 from here):
@@ -673,7 +677,8 @@ searching, not reading, so it takes no time on row heights or colour
       2026-12-23).
 - **Names.** The run folder is `noctuary_<yyyyMMddTHHmmss>Z` in the
   output parent. The outputs are `<host>_timeline`, `<host>_noise`,
-  `<host>_accounts`, `<host>_accounts-noise` and `<host>_overview`, the
+  `<host>_accounts`, `<host>_accounts-noise`, `<host>_programs` (added
+  2026-12-27) and `<host>_overview`, the
   host as the host facts give it, characters other than letters,
   decimal digits (of any script) and `-` written `_`; where the host
   was not determined, no host part and no `_` before the name
@@ -708,7 +713,8 @@ searching, not reading, so it takes no time on row heights or colour
 - **The overview** is a long-form table (Section, Item, Value, Count,
   Rests on), Warnings first, then the results, the indicator matches,
   the actions rated high by their own level, the case indicators, the
-  other hosts, the host, the accounts, what was searched, the indicators
+  other hosts, the host, the accounts, the programs (added 2026-12-27),
+  what was searched, the indicators
   not tested, the noise rules, the joins, the records, the knowledge,
   the notices and the run (added 2026-12-22). The CSV counts what would
   bury the rest, and the JSON Lines form has every line: past 40 lines
@@ -746,6 +752,19 @@ searching, not reading, so it takes no time on row heights or colour
   set that this one holds whole, only the rest of its titles being in
   `Value` (added
   2026-12-22).
+- **The programs output** (added 2026-12-27) has one line for each program
+  that no row names, by its path without regard to case and for each
+  installation, those with a match first and then by path. Its columns:
+  Program (the path, as the ShimCache or MUICache writes it where one does),
+  Criticality, Indicator match, Host, Account (the user in whose hive MUICache
+  names it, else empty), Named by, SHA-1 (where it is of the whole file), Size,
+  File modified (UTC), Caveats and Source. It has neither a time nor an
+  attribution, since what names these programs gives no time of their own and
+  shows no act. A cell with nothing recorded is empty. The first caveat says
+  that no run is shown, and by when the file was there: up to the last write
+  of the entry's key (Amcache) or the user's (MUICache), before the last write
+  of the cache's key (ShimCache), the earliest of each. Which programs are in
+  it: ADR 0012.
 - **The accounts output** has one row per active window and one per
   host running period, a `Kind` column telling them apart (`active
   window`, `running period`), sorted by start on the host's clock, a
