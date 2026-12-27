@@ -14,8 +14,8 @@ The timeline opens in Timeline Explorer or a spreadsheet, and can also be
 written as LibreOffice Calc workbooks (ODS), and as JSON Lines for scripts and
 AI agents.
 
-This release reads event logs, Prefetch, BAM, UserAssist, RecentApps, SRUM,
-Amcache, the ShimCache and MUICache. Other artefacts follow in later 2.x
+This release reads event logs, Prefetch, BAM, UserAssist, RecentApps, RunMRU,
+SRUM, Amcache, the ShimCache and MUICache. Other artefacts follow in later 2.x
 releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
 
 ![Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured](docs/images/timeline.webp)
@@ -213,6 +213,7 @@ From these it reads:
   as;
 - UserAssist and RecentApps, in each user's `NTUSER.DAT`, for a launch asked for
   in the shell;
+- RunMRU, in the same hives, for the commands opened from the Run box;
 - SRUM, for a program or an app that was used in a period, with the bytes sent
   and received by a program it names by its path; and for the account a program
   ran as, by its file name;
@@ -298,6 +299,8 @@ The aim is the account a responder would hold responsible, in this order:
   service's start is `not determined` in this release: its records do not say
   who set the service up. A process that a task or a service starts has the
   account its own record names, often the computer's.
+- A command opened from the Run box is put down to the user whose hive holds it, and
+  is `not determined` where the input does not show whose that is.
 - A launch asked for in the shell is put down to the user whose hive holds it.
   One of Microsoft Edge's or Teams' app ID within four minutes of the profile's
   creation is `not determined`, where the hive still shows when that was: clean
@@ -417,6 +420,14 @@ the first tactic in the cell.
   [above](#who-a-row-is-put-down-to), not that it started. What Amcache, the ShimCache and
   MUICache add is matched by path alone, and does not show that the file there is
   the one that ran.
+- **A command from the Run box** (RunMRU) shows that it was opened there, not that
+  a program started, and is tied to no start. A user's key is one row, at its last
+  write, which dates the newest command alone; opening that same command again
+  does not change it. Details list the others, the last opened first, as opened at
+  or before that time. Where MRUList and the values do not agree, no command has
+  the time as its own, and a caveat says why. No sign is read on the command; case
+  indicators are. A date window goes by the row's time, so the earlier commands
+  are kept or left out with the newest.
 - **A use from SRUM** shows that a program or an app was used in a period, not when
   it started or how many times. SRUM writes about once an hour and as Windows shuts
   down. A use is one row, at the first of those times, until SRUM writes without the

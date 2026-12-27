@@ -541,8 +541,8 @@ The second of the two checks a run's verdict rests on, after intake:
 that everything the run read went through its tool and into the
 outputs without error, the records each event log holds read by its
 tool, no damage reported in a hive, each tool's output read, every
-event record, every run time of a Prefetch file, every value of BAM and
-of UserAssist, every entry of RecentApps and every row of SRUM's
+event record, every run time of a Prefetch file, every value of BAM,
+of UserAssist and of RunMRU, every entry of RecentApps and every row of SRUM's
 application resource use and network use accounted for, and the outputs written. It says nothing of what the
 collection holds.
 

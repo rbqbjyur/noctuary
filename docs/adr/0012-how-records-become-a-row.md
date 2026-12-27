@@ -238,6 +238,21 @@ repeat on most rows and give the analyst nothing to act on.
   has the caveat. Leaving these launches out, as before, hid every app and
   console a user opened; a row for each shortcut beside its program's would
   show one launch twice.
+- **A command opened from the Run box** (added 2026-12-27). RunMRU keeps the
+  commands a user opened from the Run box and, in MRUList, their order. The
+  key's last write dates the newest alone (the knowledge base, inferred). So a
+  user's key is one row, at that time, and the others are in its Details as
+  opened at or before it. A row for each command would put all but one at a
+  time that is not theirs. The row is an action of its own: a value shows no
+  start, and none ties it to one. It is put down to the user whose hive holds
+  it, or to nobody where the input does not show whose that is, never to the
+  accounts active then. Where MRUList is missing, or it and the values do not name each other one
+  for one, or a value was deleted, something other than the Run box changed the
+  key: its last write then dates no command. The row still stands there, the
+  latest that any of them can be, names none in its descriptor and has a caveat.
+  A hive read with its transaction logs and without, or a copy of it below
+  `Windows.old`, gives a second row only where the key differs in it: that
+  dates an earlier command.
 - **The account from SRUM** (added 2026-12-24). A start that only Prefetch
   shows does not say what account the program ran as. SRUM's application
   timeline counts a program's use by account and period, and names the

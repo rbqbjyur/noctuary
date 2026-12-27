@@ -108,7 +108,8 @@ cannot be filled says so. The rule itself is unchanged.
   records are), every
   event record its tools wrote, every run time a Prefetch file keeps,
   every value RECmd wrote of BAM's and of UserAssist's and every entry of
-  RecentApps (all added 2026-12-24), is accounted
+  RecentApps (all added 2026-12-24), every value of RunMRU (added
+  2026-12-27), is accounted
   for (in a row,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own

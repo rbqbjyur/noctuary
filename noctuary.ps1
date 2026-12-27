@@ -1564,6 +1564,7 @@ $RecordUses = @(
     @{ Tool = 'AmcacheParser'; Table = 'database program files'; Columns = @('SHA1', 'FullPath', 'Size', 'OriginalFileName'); UsedFor = 'the look-up by path' }
     @{ Tool = 'RECmd'; Table = 'UserAssist'; Columns = @(); UsedFor = 'launches asked for in the shell' }
     @{ Tool = 'RECmd'; Table = 'RecentApps'; Columns = @(); UsedFor = 'launches asked for in the shell' }
+    @{ Tool = 'RECmd'; Table = 'RunMRU'; Columns = @(); UsedFor = 'commands opened from the Run box' }
     @{ Tool = 'RECmd'; Table = 'MUICache'; Columns = @(); UsedFor = 'the look-up by path' }
     @{ Tool = 'RECmd'; Table = 'program folders'; Columns = @(); UsedFor = 'the path of a known folder' }
     @{ Tool = 'RECmd'; Table = 'shortcut folders'; Columns = @(); UsedFor = 'the path of a known folder' }
@@ -1617,11 +1618,15 @@ $HiveKinds = @(
 # users' keys, the folders and the profile list: the same (runs of RECmd on
 # Linux over the user hives of ten used hosts). RecentApps is read with what
 # lies below an entry, which for mstsc.exe holds where Remote Desktop went and
-# when. The files of every service are read, though $ServiceFiles names 41: an
-# entry for each of those took RECmd no less time (the project's own measure).
+# when. The Run box's key: the knowledge base at dd92e963, inferred. The files
+# of every service are read, though $ServiceFiles names 41: an entry for each of
+# those took RECmd no less time (the project's own measure).
 # The folders and the profile list tell what a known folder's GUID in a
 # program's path stands for, and whose profile a user's hive is.
 $HiveReadFact = 'hive read'
+# The fact whose values are dated by their key's last write alone, so that two
+# readings of a hive with another last write hold two states of it.
+$KeyTimedFact = 'RunMRU'
 $HiveBatchEntries = @(
     @{ HiveType = 'System'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'Software'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
@@ -1667,6 +1672,7 @@ $HiveBatchEntries = @(
     @{ HiveType = 'UsrClass'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'NTUSER'; Fact = 'UserAssist'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\*\Count'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'NTUSER'; Fact = 'RecentApps'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Search\RecentApps'; ValueName = $null; Recursive = $true }
+    @{ HiveType = 'NTUSER'; Fact = 'RunMRU'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'UsrClass'; Fact = 'MUICache'; KeyPath = 'Local Settings\Software\Microsoft\Windows\Shell\MuiCache'; ValueName = $null; Recursive = $false }
     @{ HiveType = 'Software'; Fact = 'program folders'; KeyPath = 'Microsoft\Windows\CurrentVersion'; ValueName = 'ProgramFilesDir'; Recursive = $false }
     @{ HiveType = 'Software'; Fact = 'program folders'; KeyPath = 'Microsoft\Windows\CurrentVersion'; ValueName = 'ProgramFilesDir (x86)'; Recursive = $false }
@@ -2406,6 +2412,7 @@ $NotDeterminedActions = @(
     @{ Action = 'service state changed'; Note = 'the records do not show who or what changed the service''s state'; DecidedBy = 'ADR 0011' }
     @{ Action = 'service terminated unexpectedly'; Note = 'the records do not show who or what ended the service'; DecidedBy = 'ADR 0011' }
     @{ Action = 'driver loaded'; Note = 'who installed the driver is not tied to its load'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'command opened from the Run box'; Note = 'the input does not show whose hive holds it'; DecidedBy = 'ADR 0012' }
     @{ Action = 'WMI provider started'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'PowerShell provider state changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'PowerShell engine started'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
@@ -2477,6 +2484,7 @@ $LaterKnowledge = @(
     @{ Commit = 'abec3f4c'; Of = 'which uses in a period are ordinary by their values' } # $LaterTables' noise rules
     @{ Commit = '4d8e0100'; Of = 'the zone of the times of SRUM''s uses, by release' } # $LaterTables' time fields
     @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
+    @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -2487,6 +2495,7 @@ $LaterTables = @{
     OtherRecordKinds = @(
         @{ Name = 'SRUM use in a period'; Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
         @{ Name = 'SRUM use by file name'; Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
+        @{ Name = 'RunMRU key'; Tool = 'RECmd'; Table = 'RunMRU'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
     )
     TimeFields = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Timestamp'; Verdict = 'shown'; Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 25H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
@@ -2496,33 +2505,46 @@ $LaterTables = @{
         @{ RecordKind = 'SRUM use by file name'; Field = 'EndTime'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 11 22H2', 'Windows 11 25H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
         @{ RecordKind = 'SRUM use by file name'; Field = 'EndTime'; Verdict = 'interpolated'; Releases = @('Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 23H2', 'Windows 11 24H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
         @{ RecordKind = 'SRUM use by file name'; Field = 'EndTime'; Verdict = 'extrapolated'; Releases = @('Windows 11 26H1', 'Windows 11 26H2'); Grade = 'inferred'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'RunMRU key'; Field = 'LastWriteTimestamp'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 10 1607', 'Windows 10 1803', 'Windows Server 2016'); Grade = 'research'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'RunMRU key'; Field = 'LastWriteTimestamp'; Verdict = 'interpolated'; Releases = @('Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1709', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2'); Grade = 'research'; RestsOn = 'the zone of the field' }
+        @{ RecordKind = 'RunMRU key'; Field = 'LastWriteTimestamp'; Verdict = 'extrapolated'; Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
     )
     ActionKinds = @(
         # Place: from 1001, past those of the knowledge file, which grows.
         @{ Name = 'program used in a period'; Label = 'A program or an app was used in a period'; Place = 1001; Grade = 'none'; RestsOn = 'the name of the action' }
+        @{ Name = 'command opened from the Run box'; Label = 'A command was opened from the Run box'; Place = 1002; Grade = 'none'; RestsOn = 'the name of the action' }
     )
     ActionTraces = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Part = 'foundational'; Side = 'local'; TimeField = 'Timestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Part = 'foundational'; Side = 'local'; TimeField = 'EndTime'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+        @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Part = 'foundational'; Side = 'local'; TimeField = 'LastWriteTimestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
     )
     FieldRoles = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'SRUM use by file name'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'RunMRU key'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
     )
     DescriptorPieces = @(
         @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'command opened from the Run box'; Piece = 1; InsteadOfLabel = $true; Text = '{} was opened from the Run box'; FieldPlace = 1; RecordKind = 'RunMRU key'; Field = 'Command'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
     )
     DetailFields = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'Sid'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'Sid'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        # The command, whichever of the record's three fields has it: one the
+        # key's last write does not date can be all the row has.
+        @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Field = 'Command'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Field = 'OtherCommands'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Field = 'CommandsNotOrdered'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     )
     ActionLevels = @(
         @{ Action = 'program used in a period'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+        @{ Action = 'command opened from the Run box'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
     )
     ProgramFields = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Program'; Holds = 'path'; Shows = 'match'
@@ -3463,6 +3485,10 @@ $FieldLabels = @(
     @{ Label = 'Times recorded'; Field = 'TimesRecorded'; RecordKinds = @('SRUM use in a period', 'SRUM use by file name') }
     @{ Label = 'Bytes sent'; Field = 'BytesSent'; RecordKinds = @('SRUM use in a period') }
     @{ Label = 'Bytes received'; Field = 'BytesReceived'; RecordKinds = @('SRUM use in a period') }
+    @{ Label = 'Command'; Field = 'Command'; RecordKinds = @('RunMRU key') }
+    @{ Label = 'Opened at or before this time'; Field = 'OtherCommands'; RecordKinds = @('RunMRU key') }
+    @{ Label = 'Opened at or before this time, order not known'; Field = 'CommandsNotOrdered'; RecordKinds = @('RunMRU key') }
+    @{ Label = 'Opened by'; Field = 'SID'; RecordKinds = @('RunMRU key') }
     @{ Label = 'File SHA-1'; Field = 'SHA1'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'Original file name'; Field = 'OriginalFileName'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'File last modified'; Field = 'LastModifiedTimeUTC'; RecordKinds = @('ShimCache entry') }
@@ -4147,6 +4173,7 @@ $CaveatMeanings = @(
     @{ Holds = 'time: when the record was written; the action came before'; Means = 'the row stands later on the timeline than its action was' }
     @{ Holds = 'time: when the record was written; the action''s own time'; Means = 'the row may stand later on the timeline than its action was' }
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
+    @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
     @{ Holds = 'time: active windows taken by when the record was written'; Means = 'the accounts put forward were active when the record was written, perhaps not at the action' }
     @{ Holds = 'time: the host''s clock was set back over it'; Means = 'the time was on the clock more than once: the accounts put forward were active at any of the times it can be' }
@@ -4564,6 +4591,7 @@ function New-RunState {
         RepeatedBamValues = 0       # how many repeat a BAM value that is in Records: the same program, SID and time
         NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
+        RunBoxCounts  = $null       # the values of RunMRU that are no record of their own, by why, @{ Further; Repeated; NoCommand } (Add-RunBoxRecord)
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
         UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
         UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)

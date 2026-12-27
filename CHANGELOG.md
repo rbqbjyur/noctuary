@@ -31,6 +31,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   of its own. A program that only SRUM's application timeline names has a row by
   its file name. Uses that are ordinary by their path and account go to the noise
   file, by four new noise rules.
+- The commands a user opened from the Run box (RunMRU, in `NTUSER.DAT`) are on the
+  timeline: one row for each user's key, at its last write, for the command opened
+  last. The earlier ones are in Details, the last opened first, as opened at or
+  before that time. Where MRUList and the values do not agree, no command is given
+  the time as its own, and a caveat says why. The row is put down to the user whose
+  hive holds it, is informational unless a case indicator matches, and is no sign
+  that a program started.
 
 ### Changed
 - A run shown full screen waits at its end, from an open shell too, until `q` or
@@ -47,10 +54,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. Five things rest on later ones still, named beside it: which
+  `run.log` names. Six things rest on later ones still, named beside it: which
   values make event records read from two files one record, what a use that SRUM
   counts shows, on which releases its times are known to be UTC, which of those
-  uses are ordinary, and which network use belongs to an app's.
+  uses are ordinary, which network use belongs to an app's, and what the Run box's
+  key shows.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of

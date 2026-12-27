@@ -47,10 +47,11 @@ function Get-RecordCount {
     # -JoinRules: the table; -BroaderActions: table by Narrower;
     # -NoKindRecords, -RepeatedEventRecords, -NoProgramRuns,
     # -NoProgramBamValues, -RepeatedBamValues, -NoLaunches, -RepeatedLaunches,
-    # -UseRowCounts: $Run's, records counted and not kept; -UsesOfRun: $Run's. Pure.
+    # -RunBoxCounts, -UseRowCounts: $Run's, records counted and not kept;
+    # -UsesOfRun: $Run's. Pure.
     param($Records, $Rows, $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$RepeatedEventRecords = 0, [int]$NoProgramRuns = 0,
         [int]$NoProgramBamValues = 0, [int]$RepeatedBamValues = 0,
-        [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0, [hashtable]$UseRowCounts = $null, $UsesOfRun = $null)
+        [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0, [hashtable]$UseRowCounts = $null, $UsesOfRun = $null, [hashtable]$RunBoxCounts = $null)
     $inRows = New-Object 'System.Collections.Generic.HashSet[int]'
     foreach ($row in $Rows) {
         foreach ($record in $row['Records']) { $null = $inRows.Add($record['Id']) }
@@ -80,11 +81,21 @@ function Get-RecordCount {
         'the same BAM value held again'                           = $RepeatedBamValues
         'of UserAssist or RecentApps, with no launch''s time'      = $NoLaunches
         'the same launch asked for held again'                    = $RepeatedLaunches
+        'of RunMRU, a further value of a key'                     = 0
+        'of RunMRU, the same key held again'                      = 0
+        'of RunMRU, a key with no command'                        = 0
         'of SRUM, a use of a program shown with a run of it'      = 0
         'of SRUM, a further row of a use'                         = 0
         'of SRUM, of nothing that is a program or an app'         = 0
         'of SRUM, with no time'                                   = 0
         'of SRUM, network use tied to no such use'                = 0
+    }
+    $runBoxValues = 0
+    if ($null -ne $RunBoxCounts) {
+        $notInRows['of RunMRU, a further value of a key'] = $RunBoxCounts['Further']
+        $notInRows['of RunMRU, the same key held again'] = $RunBoxCounts['Repeated']
+        $notInRows['of RunMRU, a key with no command'] = $RunBoxCounts['NoCommand']
+        foreach ($count in $RunBoxCounts.Values) { $runBoxValues += $count }
     }
     $useRows = 0
     if ($null -ne $UseRowCounts) {
@@ -134,7 +145,7 @@ function Get-RecordCount {
             $notInRows['no tie to its action is held']++
         }
     }
-    $handedOn = $Records.Count + $NoKindRecords + $RepeatedEventRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches + $useRows
+    $handedOn = $Records.Count + $NoKindRecords + $RepeatedEventRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches + $runBoxValues + $useRows
     return @{ HandedOn = $handedOn; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
 }
 
@@ -192,5 +203,6 @@ function Invoke-ActionRow {
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $made.Rows -Traces $tracesByKind -JoinRules $JoinRules `
         -BroaderActions $broaderByNarrower -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords `
         -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
-        -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches -UseRowCounts $Run['UseRowCounts'] -UsesOfRun $Run['UsesOfRun']
+        -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches -UseRowCounts $Run['UseRowCounts'] -UsesOfRun $Run['UsesOfRun'] `
+        -RunBoxCounts $Run['RunBoxCounts']
 }
