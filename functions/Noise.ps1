@@ -19,14 +19,12 @@ function Get-NoiseContext {
     # every record of the input, those outside the date window too. By the
     # rule's name: @{ Needs; Field; Beside; Starts; Usual; DroppedLogons;
     # ServicesAsSet; ServiceOf; RowKinds; Programs; WindowsPlaces }.
-    # Beside: for each row @{ Records; Field; Places; Stayed; Before; After }:
-    # the records that meet it; their field that is to hold what the rule's
-    # record holds in Field; their places by it (Get-NoisePlace), of 'a dropped
-    # logon beside' empty until Invoke-NoiseRule knows which were dropped; its
-    # places of those that stayed; and ticks. Starts: each
-    # log to the record numbers a start of Windows begins at. Usual: each start
-    # (Get-NoiseStart) to the value more than half of the rule's records there
-    # hold. DroppedLogons: the keys of logon sessions, empty until
+    # Beside: for each row @{ Places; Before; After }: the places of the records
+    # that meet it (Get-NoisePlace), by their field that is to hold what the
+    # rule's record holds in Field; and ticks. Starts: each log to the record
+    # numbers a start of Windows begins at. Usual: each start (Get-NoiseStart)
+    # to the value more than half of the rule's records there hold.
+    # DroppedLogons: the keys of logon sessions, empty until
     # Get-DroppedLogonKey. ServicesAsSet: -HostFacts' own, $null where the hive
     # does not tell; ServiceOf: a record's bytes to the service they name, as
     # Test-NoiseContext meets them. RowKinds: the kinds of record a row may
@@ -60,7 +58,7 @@ function Get-NoiseContext {
                 foreach ($clause in $rule['Clauses']) { foreach ($test in $clause) { $byRule[$row['Rule']]['Programs'].UnionWith([string[]]$test['Values']) } }
             }
         }
-        if ($row['Needs'] -cin @('a record beside', 'a dropped logon beside')) {
+        if ($row['Needs'] -ceq 'a record beside') {
             $way = @{ Owner = $i; Kinds = @($row['RecordKind']); Clauses = $row['Clauses']; LeftOut = 'fails' }
             $previousWay = $way
         } elseif ($row['Needs'] -ceq 'the usual value') {
@@ -88,10 +86,8 @@ function Get-NoiseContext {
         $row = $Context[$i]
         $needed = $byRule[$row['Rule']]
         if ($row['Needs'] -cne 'the usual value') {
-            $now = @()
-            if ($row['Needs'] -ceq 'a record beside') { $now = $met[$i] }
             $needed['Beside'].Add(@{
-                    Records = $met[$i]; Field = $row['RecordField']; Places = (Get-NoisePlace -Records $now -Field $row['RecordField']); Stayed = (Get-NoisePlace)
+                    Places = (Get-NoisePlace -Records $met[$i] -Field $row['RecordField'])
                     Before = $row['SecondsBefore'] * [TimeSpan]::TicksPerSecond; After = $row['SecondsAfter'] * [TimeSpan]::TicksPerSecond
                 })
             continue
@@ -147,23 +143,6 @@ function Test-NoisePlace {
     $at = $under.BinarySearch($From)
     if ($at -lt 0) { $at = -bnot $at }
     return ($at -lt $under.Count -and $under[$at] -le $To)
-}
-
-function Split-DroppedRecord {
-    # -Records as @{ Dropped; Stayed }. Dropped: those that stand in a row of
-    # -Rows, and in none that no noise rule dropped. Stayed: the others. Pure.
-    param($Records, $Rows)
-    $ids = [System.Collections.Generic.HashSet[int]]::new()
-    foreach ($record in $Records) { $null = $ids.Add($record['Id']) }
-    $dropped = [System.Collections.Generic.HashSet[int]]::new()
-    $kept = [System.Collections.Generic.HashSet[int]]::new()
-    foreach ($row in $Rows) {
-        $of = $dropped
-        if ($row['DroppedBy'] -ceq '') { $of = $kept }
-        foreach ($record in $row['Records']) { if ($ids.Contains($record['Id'])) { $null = $of.Add($record['Id']) } }
-    }
-    $dropped.ExceptWith($kept)
-    return @{ Dropped = @($Records | Where-Object { $dropped.Contains($_['Id']) }); Stayed = @($Records | Where-Object { -not $dropped.Contains($_['Id']) }) }
 }
 
 function Get-NoiseStart {
@@ -235,7 +214,7 @@ function Test-NoiseContext {
     if ($Needed['Beside'].Count -gt 0) {
         foreach ($beside in $Needed['Beside']) {
             $near = @{ Value = $value; From = $Record['OrderTicks'] - $beside['Before']; To = $Record['OrderTicks'] + $beside['After'] }
-            if ((Test-NoisePlace -Places $beside['Places'] @near) -and -not (Test-NoisePlace -Places $beside['Stayed'] @near)) { return 1 }
+            if (Test-NoisePlace -Places $beside['Places'] @near) { return 1 }
         }
         return 0
     }
@@ -578,7 +557,7 @@ function Invoke-NoiseRule {
     $afterLogons = [System.Collections.Generic.List[object]]::new()
     foreach ($rule in $hostRules) {
         if ($Run.NoiseCounts[$rule['Name']]['OffRelease']) { continue }
-        if ($context.ContainsKey($rule['Name']) -and $context[$rule['Name']]['Needs'] -clike 'a dropped logon*') { $afterLogons.Add($rule) } else { $first.Add($rule) }
+        if ($context.ContainsKey($rule['Name']) -and $context[$rule['Name']]['Needs'] -ceq 'a dropped logon') { $afterLogons.Add($rule) } else { $first.Add($rule) }
     }
     $keptKey = @{ match = 'KeptByMatch'; value = 'KeptForValue'; action = 'KeptForAction'; context = 'KeptForContext' }
     foreach ($rules in $first, $afterLogons) {
@@ -586,23 +565,13 @@ function Invoke-NoiseRule {
         if ([object]::ReferenceEquals($rules, $afterLogons)) {
             # The row of a logon outside the date window is in no output and no
             # count; what goes with it is.
-            $withOutside = [System.Collections.Generic.List[object]]::new($rows)
             foreach ($session in $Run['LogonSessions']) {
                 $row = $session['LogonRow']
                 if ($null -eq $row -or $session['Logon']['Placement'] -cne 'Outside' -or $row['DroppedBy'] -cne '') { continue }
                 $row['DroppedBy'] = (Find-NoiseRule -Row $row -Rules $first -Store $store -PreviousStore $previousStore -HostRoles $hostRoles -Context $context @kindsOf)['Rule']
-                $withOutside.Add($row)
             }
             $keys = Get-DroppedLogonKey -Sessions $Run['LogonSessions']
-            foreach ($rule in $rules) {
-                $needed = $context[$rule['Name']]
-                $needed['DroppedLogons'] = $keys
-                foreach ($beside in $needed['Beside']) {
-                    $split = Split-DroppedRecord -Records $beside['Records'] -Rows $withOutside
-                    $beside['Places'] = Get-NoisePlace -Records $split['Dropped'] -Field $beside['Field']
-                    $beside['Stayed'] = Get-NoisePlace -Records $split['Stayed'] -Field $beside['Field']
-                }
-            }
+            foreach ($rule in $rules) { $context[$rule['Name']]['DroppedLogons'] = $keys }
         }
         foreach ($row in $rows) {
             if ($row['DroppedBy'] -cne '') { continue }
