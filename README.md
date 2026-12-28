@@ -194,10 +194,12 @@ One run each on a Windows 11 virtual machine, to give an idea of the time:
 
 One host per run, in one of these forms:
 
-- **A Velociraptor offline collection** made with `Windows.Triage.Targets` (the
-  `_SANS_Triage` target): the zip, the folder of a split zip's parts, or the
-  extracted folder (WARN at best). Keep the collector's `.log` beside the zip,
-  under the same name: it holds the SHA-256 the zip is checked against.
+- **A Velociraptor offline collection**, whatever artefact made it
+  (`Windows.Triage.Targets` with `_SANS_Triage`, `Windows.Triage.Latro`, one of
+  your own): the zip, the folder of a split zip's parts, or the extracted folder
+  (WARN at best). Keep the collector's `.log` beside the zip, under the same name:
+  it holds the SHA-256 the zip is checked against. Files taken from a shadow copy
+  are not read; `not-read.csv` names those that would be on the live volume.
 - **Anything else**, as loose files: a folder, a zip or a single file. Event
   logs and hives are recognised by file name, with no collector's record behind
   them, and are taken as one host's. Such a run is WARN at best.

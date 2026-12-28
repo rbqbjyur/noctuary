@@ -148,6 +148,21 @@ inside it, as the analyst's own retrieval.
   Velociraptor collection's manifest (`uploads.json`) for either
   (amended 2026-12-23: all of this was said of every collection, the
   source path always from the manifest row).
+- A Velociraptor collection, of whatever artefact, is told by four files side
+  by side at its root: `client_info.json`, `collection_context.json`,
+  `requests.json` and `log.json`. The collector writes them itself, so they do
+  not depend on the artefact, while `uploads.json` and the uploads' folder are
+  not there where no file was stored (the knowledge base, inferred, at
+  `20935ea7`). An input with some of the four is read by the loose fallback,
+  and Warnings names those it lacks (added 2026-12-28: until 2.2.0 the results
+  of `Windows.Triage.Targets` had to be there too).
+- Of such a collection the files of the host's live volumes are read. A file
+  taken from a shadow copy is not: its stored name gives the shadow copy's
+  device, whose number names no volume, and its content is of another time.
+  Nor is a file whose stored name gives no path on a drive, since its place on
+  the host is not known. Each that would be read otherwise is in
+  `not-read.csv`, and Warnings counts them, with no grade: nothing was read
+  badly (added 2026-12-28).
 - With no reference hash (no log, a log that names no hash, a hash the
   collector could not calculate), the zip is read as it is, not hashed,
   and reported as unverified, "no reference hash"; the run log names it

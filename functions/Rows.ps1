@@ -567,7 +567,7 @@ function Test-TableReference {
             @('EmptyMeansNotRecorded', 'RecordKind', 'kind of record', $null), @('HeaderFields', 'RecordKind', 'kind of record', $null),
             @('NoiseRules', 'Kinds', 'kind of record', $null), @('NoiseContext', 'Rule', 'noise rule', $null), @('NoiseContext', 'RecordKind', 'kind of record', ''),
             @('GapStatements', 'Items', 'knowledge gap', $null), @('GapStatements', 'Met', $metBy, $null),
-            @('GapConditionValues', 'Word', 'condition of the run', $null), @('GapConditionValues', 'RecordKind', 'kind of record', '')
+            @('GapConditionValues', 'Word', 'condition of the run', $null), @('GapConditionValues', 'RecordKind', 'kind of record', $null)
         )) {
         $tableName, $field, $what, $nothing = $reference
         $said = New-Object 'System.Collections.Generic.HashSet[string]'
@@ -610,15 +610,6 @@ function Test-TableReference {
             'its place in the Windows folder' = @('100', '110') }
         if ($read[$row['Needs']] -cnotcontains $given) {
             $problems.Add(('table NoiseContext: ''{0}'' of ''{1}'': a Field, a RecordKind or a RecordField missing, or given where it says nothing' -f $row['Needs'], $row['Rule']))
-        }
-    }
-
-    $rowNumber = 0
-    foreach ($row in $Tables['GapConditionValues']) {
-        $rowNumber++
-        $named = @($row['RecordKind'], $row['Field'], $row['Folder'] | ForEach-Object { [int]($_ -cne '') }) -join ''
-        if ($named -cnotin @('110', '001')) {
-            $problems.Add(('table GapConditionValues row {0}: a kind of record with its field, or a folder' -f $rowNumber))
         }
     }
 

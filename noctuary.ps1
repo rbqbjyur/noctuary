@@ -16,7 +16,7 @@
     run.log there (what ran, the knowledge it carries, when, by whom, where
     and on what), unwraps a zip or zip part that is in a .gz into a working
     folder in %TEMP%, lists the input, recognising a Velociraptor
-    Windows.Triage.Targets collection (zipped, split over zip parts, or
+    collection of any artefact (zipped, split over zip parts, or
     extracted) or else reading it by the loose fallback, writes
     not-read.csv, chooses the files it reads (event logs; the SYSTEM,
     SOFTWARE and SECURITY hives and each user's NTUSER.DAT and UsrClass.dat,
@@ -368,6 +368,7 @@ $TableShapes = @{
         }
     }
     # Change 1-intake-forms.
+    VelociraptorRootMark = @{ Form = 'strings' }
     VelociraptorCollectionRoot = @{
         Form   = 'rows'
         Fields = @{
@@ -941,7 +942,7 @@ $TableShapes = @{
     GapConditionWords = @{ Form = 'strings' }
     GapConditionValues = @{
         Form   = 'rows'
-        Fields = @{ Word = 'string'; Folder = 'string'; RecordKind = 'string'; Field = 'string' }
+        Fields = @{ Word = 'string'; RecordKind = 'string'; Field = 'string' }
     }
     CaveatMeanings = @{
         Form   = 'rows'
@@ -1144,6 +1145,13 @@ $DateWindowBoundForms = @(
 # default, so it only raises the limit (ticket "Command line and removed
 # behaviours", Q23).
 $IndexLimitLeast = 100000
+# The files that side by side mark the root of a Velociraptor collection,
+# whatever artefact it is of: the collector writes the four itself, client_info.json
+# at times with nothing in it (the knowledge base at 20935ea7, inferred from
+# the code of 0.77.3 to 0.77.6; every collection held or listed has them). No other
+# name at the root is asked for: uploads.json, its index and uploads/ are not
+# there in a collection that stored no file.
+$VelociraptorRootMark = @('client_info.json', 'collection_context.json', 'requests.json', 'log.json')
 # The run folder's list of what was found and not read, and its columns
 # (ADR 0011, "Names").
 $NotReadFileName = 'not-read.csv'
@@ -2620,6 +2628,7 @@ $LaterKnowledge = @(
     @{ Commit = 'ad030946'; Of = 'which logons show that an account was used at the host itself' } # Get-OwnLogonSid
     @{ Commit = '91349be5'; Of = 'the host''s MAC addresses' } # Get-MacAddressFact
     @{ Commit = 'ce0f1ad3'; Of = 'the host''s enrolment in device management, and the tenant and user of its Entra ID join' } # Get-EnrolmentFact, Get-EntraJoinFact
+    @{ Commit = '20935ea7'; Of = 'what marks a Velociraptor collection of any artefact, and a file of a shadow copy in it' } # $VelociraptorRootMark, Get-ShadowCopyPath
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -4173,9 +4182,6 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            Path of Intake.Files or Intake.NotRead has a
 #                            character above '~' (an entry whose name could not
 #                            be read stands in NotRead, with U+FFFD in it)
-#   'a file under uploads/ntfs_vss'  a Path of Intake.Files or Intake.NotRead,
-#                            its \ read as /, holds uploads/ntfs_vss/ at its
-#                            start or after a /, letter case apart
 #   'a cut file'             a file of FilesToRead whose Decision.Cut is $true
 #   'a padded file'          one whose Decision.Padded is $true
 #   'a hive read'            HiveReadings is not empty
@@ -4219,7 +4225,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            and kind of record (Get-HeldKind)
 $GapConditionWords = @(
     'always', 'role not determined', 'a server', 'loose input', 'a collection', 'extracted input', 'a zip name outside ASCII'
-    'a file under uploads/ntfs_vss', 'a network logon from a public address', 'a level not stated for the role'
+    'a network logon from a public address', 'a level not stated for the role'
     'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
@@ -4227,12 +4233,11 @@ $GapConditionWords = @(
     'a connection with its end', 'a record on several rows'
     'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
-# What the two words of $GapConditionWords read that name a kind of record with
-# its field, or a folder of the input ('/' between folders).
+# What the word of $GapConditionWords reads that names a kind of record with its
+# field.
 $GapConditionValues = @(
-    @{ Word = 'a network logon from a public address'; Folder = ''
+    @{ Word = 'a network logon from a public address'
        RecordKind = 'Security 4624 type 3 where IpAddress is not -, 0.0.0.0, ::1 or 127.0.0.1'; Field = 'IpAddress' }
-    @{ Word = 'a file under uploads/ntfs_vss'; Folder = 'uploads/ntfs_vss'; RecordKind = ''; Field = '' }
 )
 # What a knowledge gap means to a responder, in one sentence. Items: of
 # $KnowledgeGaps, each in one row; @() where the script stands in for the
@@ -4407,8 +4412,9 @@ $GapStatements = @(
     # Not shown: a run claims a clearing only from a record of it, and no step keeps where a log's numbers start.
     @{ Items = @('evtx-cleared-log-first-id'); Met = @()
        Statement = 'An event log whose record numbers do not start at 1 is not reported as cleared: only the record of a clearing shows one.' }
-    @{ Items = @('ntfs-vss-tree', 'vr-accessor-rule'); Met = @('a file under uploads/ntfs_vss')
-       Statement = 'If the collection was made with VSS_MAX_AGE_DAYS above 0, event logs and hives it stored under uploads/ntfs_vss may not have been read.' }
+    # Not shown: each such file is in not-read.csv, and the Warnings and the overview count them.
+    @{ Items = @('ntfs-vss-tree', 'vr-accessor-rule'); Met = @()
+       Statement = 'Files that a Velociraptor collection took from a shadow copy are not read; those of the live volume stored beside them under uploads/ntfs_vss are.' }
     @{ Items = @('manifest-row-without-entry', 'extraction-awkward-names', 'stored-name-other-collisions-and-extraction', 'vr-stored-name-case-collision'); Met = @('extracted input')
        Statement = 'A file that the collector stored and the input does not hold, such as one lost when the zip was extracted, is not pointed out: compare with the collector''s uploads.json, or run on the zip.' }
     # Not shown: no step reads the collector's log for the sign, and the host's name comes from its hives.
@@ -5048,7 +5054,8 @@ function New-RunState {
         # Stage 3: 5-overview
         # (none: $Run.Warnings is stage 1's, each entry added with +=)
         KindsNotRead = @()          # what the input holds that a tool not run by this release reads (Get-KindNotRead)
-        LogsWithNoHive = @()        # not-read.csv's rows of the side files, hive logs, with no main file beside them (Invoke-FileChoice)
+        FilesPassedOver = @()       # not-read.csv's rows of the files Select-FileToRead passes over: a side file with no main file
+                                    # beside it, one in a shadow copy, one whose stored name gives no path on a drive (Invoke-FileChoice)
     }
 }
 
@@ -6221,6 +6228,9 @@ function Get-StageWarning {
             @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
         })
     }
+    Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.FilesPassedOver | Where-Object { $_.Reason -ceq $ShadowCopyReason -or $_.Reason -ceq $NoDrivePathReason } | ForEach-Object {
+        @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
+    })
     if ($null -ne $Run['HostFacts']) { foreach ($text in $Run['HostFacts']['Warnings']) { ConvertTo-WarningEntry -Item 'host' -Value $text } }
     foreach ($text in $Run.ToolWarnings) { ConvertTo-WarningEntry -Item 'tool signature' -Value $text -Whole @($Run.Tools.Values | ForEach-Object { $_.Files } | ForEach-Object { $_['Path'] }) }
     # The path is in the first line.
