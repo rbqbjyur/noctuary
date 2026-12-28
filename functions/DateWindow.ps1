@@ -156,11 +156,12 @@ function Get-PeriodPlacement {
 function Get-RowPeriod {
     # The time a row's action went on for, @{ Start; End; KnownUtc; Use }, or
     # $null for an action that is a moment, one whose end no record of the row
-    # gives among them. Use: '' where a record shows the start and another the
-    # end, or the first and the last of several refused logons; of a program's
-    # use in SRUM 'from' where the record gives its start, 'after' where Start
-    # is only a time it came after. -EndKindsOf: $ActionPeriods, an action to
-    # its EndKinds. Pure.
+    # gives among them; where the action has no EndKinds, the end is the time a
+    # record taken in brings. Use: '' where a record shows the start and another
+    # the end, or the first and the last of several refused logons; of a
+    # program's use in SRUM 'from' where the record gives its start, 'after'
+    # where Start is only a time it came after. -EndKindsOf: $ActionPeriods, an
+    # action to its EndKinds. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
@@ -176,6 +177,10 @@ function Get-RowPeriod {
     $ended = $null
     foreach ($action in $Row['Actions']) {
         if (-not $EndKindsOf.ContainsKey($action)) { continue }
+        if ($EndKindsOf[$action].Count -eq 0) {
+            foreach ($entry in $Row['CrossReferences']) { if ($entry['TakenIn'] -and $null -ne $entry['Time']) { $ended = $entry['Time'] } }
+            continue
+        }
         foreach ($record in $Row['Records']) {
             $endKind = @($record['Kinds'] | Where-Object { $EndKindsOf[$action] -ccontains $_ })
             if ($endKind.Count -eq 0) { continue }

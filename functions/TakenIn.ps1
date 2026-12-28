@@ -289,9 +289,10 @@ function Select-TakenInPair {
 function Get-LastTaker {
     # The place of the row that a row's records end up on: its own where it
     # stays, which is where one of its records that show its action is no part
-    # of another act, or they go to two rows or back to it; else its taker's, or
-    # that one's own. -PairOf: Select-TakenInPair's. -LastOf: int[], the answers
-    # by place, -1 for one not asked yet, filled here.
+    # of another act, or only of one that keeps its row (Onward), or they go to
+    # two rows or back to it; else its taker's, or that one's own. -PairOf:
+    # Select-TakenInPair's. -LastOf: int[], the answers by place, -1 for one not
+    # asked yet, filled here.
     param([int]$Place, $Rows, $PairOf, [int[]]$LastOf)
     if ($LastOf[$Place] -ge 0) { return $LastOf[$Place] }
     $LastOf[$Place] = $Place
@@ -303,6 +304,7 @@ function Get-LastTaker {
         if (-not $PairOf.ContainsKey($id)) { return $Place }
         $of = Get-LastTaker -Place $PairOf[$id]['Taker'] -Rows $Rows -PairOf $PairOf -LastOf $LastOf
         if ($of -eq $Place -or ($last -ne $Place -and $of -ne $last)) { return $Place }
+        if ($PairOf[$id]['Rule']['Onward'] -and $of -eq $PairOf[$id]['Taker']) { return $Place }
         $last = $of
     }
     $LastOf[$Place] = $last
@@ -316,8 +318,10 @@ function Join-TakenInRow {
     # record go with them, not those on its time or host. Any other row stays
     # whole. @{ Rows; Counts }: a List of the rows left, in their order, and the
     # rows folded, by the name of the rule that ties the first such record of each.
-    # -PairOf: Select-TakenInPair's. Changes the rows it is given alone.
-    param($Rows, $PairOf, [string[]]$RuleNames)
+    # Of a row's entries whose rule brings TimeCreated, the latest one written
+    # after the row's own time alone has Label and Time, as Get-CrossReference
+    # gives them. -PairOf: Select-TakenInPair's. Changes the rows it is given alone.
+    param($Rows, $PairOf, [string[]]$RuleNames, $UtcFields)
     $counts = [ordered]@{}
     foreach ($name in $RuleNames) { $counts[$name] = 0 }
     $lastOf = [int[]]::new($Rows.Count)
@@ -350,7 +354,18 @@ function Join-TakenInRow {
             if ($caveat.StartsWith('record: ', [StringComparison]::Ordinal)) { Add-RowCaveat -Row $Rows[$taker] -Caveat $caveat }
         }
     }
-    foreach ($taker in $entriesOf.Keys) { $Rows[$taker]['CrossReferences'] = [object[]]($Rows[$taker]['CrossReferences'] + $entriesOf[$taker].ToArray()) }
+    foreach ($taker in $entriesOf.Keys) {
+        $latest = $null
+        foreach ($entry in $entriesOf[$taker]) {
+            if ($entry['Brings'] -cnotcontains 'TimeCreated' -or $entry['Record']['OrderTicks'] -le $Rows[$taker]['OrderTicks']) { continue }
+            if ($null -eq $latest -or $entry['Record']['OrderTicks'] -gt $latest['Record']['OrderTicks']) { $latest = $entry }
+        }
+        if ($null -ne $latest) {
+            $latest['Label'] = $latest['Via'].Substring(0, 1).ToUpperInvariant() + $latest['Via'].Substring(1)
+            $latest['Time'] = Get-RecordTime -Record $latest['Record'] -RecordKind $latest['RecordKind'] -Field 'TimeCreated' -UtcFields $UtcFields
+        }
+        $Rows[$taker]['CrossReferences'] = [object[]]($Rows[$taker]['CrossReferences'] + $entriesOf[$taker].ToArray())
+    }
 
     $left = [System.Collections.Generic.List[object]]::new($Rows.Count)
     for ($i = 0; $i -lt $Rows.Count; $i++) { if (-not $going.Contains($i)) { $left.Add($Rows[$i]) } }
@@ -421,7 +436,9 @@ function Invoke-TakenInRow {
         }
     }
     $pairOf = Select-TakenInPair -Pairs $pairs -NotSettled $notSettled -HostClock $Run.HostClock
-    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] })
+    $utcFields = $null
+    if ($null -ne $Run.HostClock) { $utcFields = $Run.HostClock['UtcFields'] }
+    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }) -UtcFields $utcFields
     $Run.Rows = $folded['Rows']
     $Run.TakenIn = $folded['Counts']
     Write-RunLogField 'Taken in' (@(foreach ($name in $Run.TakenIn.Keys) {

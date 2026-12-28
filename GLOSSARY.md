@@ -276,8 +276,9 @@ _Avoid_: link, join (for this), reference, lookup
 A record that Windows writes as part of another act, such as the network
 logon before a Remote Desktop logon, and that stands on that act's row
 instead of having one. Unlike a cross-reference it has no row of its own;
-unlike the act's own records it dates nothing, and it names the account
-only where they name none, as in the start of a PowerShell engine.
+unlike the act's own records it dates nothing but the end of a Remote
+Desktop connection, and it names the account only where they name none,
+as in the start of a PowerShell engine.
 _Avoid_: merged, folded, absorbed record
 
 **Role of a field** *(knowledge base)*:
