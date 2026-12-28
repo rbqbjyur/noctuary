@@ -119,6 +119,18 @@ inside it, as the analyst's own retrieval.
   of zip parts from a log: a missing last zip part is not named as
   missing (amended 2026-12-23: the list was said to be checked for every
   collection).
+- A zip or a zip part in a `.gz`, which a download can add (a transfer
+  wrapper), is unwrapped into the working folder and read as if it lay in
+  the `.gz`'s place: the reference hash is the zip's or the zip part's own,
+  so it is checked unwrapped, against the log in the folder given, and the
+  `.gz` is not hashed. What is unwrapped is held to the length and the
+  CRC-32 the `.gz` records for it, on the bytes as they are written, since
+  .NET Framework's reader takes a `.gz` cut short for a whole one; one that
+  does not match is refused, as a zip that cannot be read is. It is told by
+  its name, `.zip.gz` or `.zip.<number>.gz`; any other `.gz` is not opened,
+  nor is one whose zip or zip part lies beside it under its own name, which
+  `not-read.csv` names. A wrapped zip given by its own path is the input, and
+  is read whatever lies beside it (added 2026-12-27).
 - The analyst may skip the hash checks, the zip's or its zip parts'
   against the log, by a parameter, for
   results before the input is verified; a split zip is still refused

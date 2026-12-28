@@ -73,6 +73,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     hold against it, so the programs output is the same with a window and without, but for a line there
     for its case indicator alone where every row with that value is outside the window.
   - `run.log` says what came of every entry read.
+- A collection's zip, or a part of a split zip, that a download put in a `.gz`
+  (`x.zip.gz`, `x.zip.001.gz`) is read as it is, given by its path or by its folder. It
+  is unwrapped into the working folder first, and the zip inside is checked against
+  its collector's log as ever. A `.gz` that is cut or damaged is refused. One whose
+  zip lies unpacked beside it is not opened, and `not-read.csv` says so, unless that
+  `.zip.gz` is itself the path given.
 
 ### Changed
 - A run shown full screen waits at its end, from an open shell too, until `q` or

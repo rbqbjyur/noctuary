@@ -10,6 +10,9 @@
 # any other input is read by the loose fallback. Nothing here reads a
 # file's content: a zip's directory is its listing.
 
+# not-read.csv's reason for a .gz that Select-WrappedFile passes over.
+$WrapperNotOpenedReason = 'a .gz of a zip or a zip part that lies beside it: not opened'
+
 function ConvertTo-IndexLimit {
     # -IndexLimit's value, checked once: $null (not given) gives the least,
     # the default; otherwise digits only, a whole number of at least the
@@ -220,7 +223,7 @@ function Get-FolderListing {
                 $notRead.Add((New-NotReadRow -Path $path -Reason 'a junction or link, not followed'))
             } elseif ($child -is [System.IO.DirectoryInfo]) {
                 $pending.Push($child)
-            } elseif ($Loose -and ($child.Name -like '*.zip' -or $child.Name -match $ZipPartNamePattern)) {
+            } elseif ($Loose -and ($child.Name -like '*.zip' -or $child.Name -match $ZipPartNamePattern -or $child.Name -match $WrappedZipNamePattern)) {
                 $notRead.Add((New-NotReadRow -Path $path -Reason 'a zip, not read by the loose fallback: give its path'))
             } else {
                 $files.Add(@{ Path = $path; Length = $child.Length })
@@ -258,47 +261,61 @@ function Test-ReparsePoint {
 
 function Find-ZipCollection {
     # The collections among one folder's zips and split zips: a row each,
-    # Packing ('zip' or 'split zip'), Paths (the zip parts' paths), Names
-    # (their names in the folder), Name (as shown: -Shown, then the zip's
-    # name) and Read (Read-ZipInput's). -Files: the folder's files, links
-    # left out. A zip whose directory cannot be read, or a split zip not
-    # complete, is refused with -RefuseBroken (the folder given), else
-    # passed over (one level down, where the listing names its folder).
-    param([string]$Folder, [object[]]$Files, [string]$Shown, [switch]$RefuseBroken)
+    # Packing ('zip' or 'split zip'), Files (the zip's or the zip parts'
+    # rows, Get-ZipFile's), Names (their names in the folder), Name (as shown:
+    # -Shown, then the zip's name) and Read (Read-ZipInput's). -Files: the
+    # folder's rows (Get-ZipFile), links left out. A zip whose directory
+    # cannot be read, or a split zip not complete, is refused with
+    # -RefuseBroken (the folder given), else passed over (one level down,
+    # where the listing names its folder).
+    param([object[]]$Files, [string]$Shown, [switch]$RefuseBroken)
     $found = @()
     foreach ($zip in @($Files | Where-Object { $_.Name -like '*.zip' })) {
         try {
-            $read = Read-ZipInput -Paths @($zip.FullName) -Shown ($Shown + $zip.Name)
+            Assert-ZipFileUnwrapped -Files @($zip) -Shown $Shown
+            $read = Read-ZipInput -Paths @($zip.Path) -Shown ($Shown + $zip.GivenName)
         } catch {
             if ($RefuseBroken) { throw }
             continue
         }
-        if ($read.Recognised) { $found += @{ Packing = 'zip'; Paths = @($zip.FullName); Names = @($zip.Name); Name = $Shown + $zip.Name; Read = $read } }
+        if ($read.Recognised) { $found += @{ Packing = 'zip'; Files = @($zip); Names = @($zip.GivenName); Name = $Shown + $zip.GivenName; Read = $read } }
     }
     foreach ($set in @(Get-ZipPartSet -Names @($Files | ForEach-Object { $_.Name }))) {
         try {
-            $parts = Get-SplitZipPart -Folder $Folder -Set $set
-            $read = Read-ZipInput -Paths $parts -Shown ($Shown + $set.Zip)
+            $parts = Get-SplitZipPart -Files $Files -Set $set -Shown $Shown
+            $read = Read-ZipInput -Paths @($parts | ForEach-Object { $_.Path }) -Shown ($Shown + $set.Zip)
         } catch {
             if ($RefuseBroken) { throw }
             continue
         }
-        if ($read.Recognised) { $found += @{ Packing = 'split zip'; Paths = $parts; Names = $set.Parts; Name = $Shown + $set.Zip; Read = $read } }
+        if ($read.Recognised) {
+            $found += @{ Packing = 'split zip'; Files = $parts; Names = @($parts | ForEach-Object { $_.GivenName }); Name = $Shown + $set.Zip; Read = $read }
+        }
     }
     return $found
 }
 
+function Assert-ZipFileUnwrapped {
+    # Throws for the first of -Files (Get-ZipFile's rows) whose .gz could not
+    # be unwrapped, naming it and why.
+    param([object[]]$Files, [string]$Shown)
+    foreach ($file in $Files) {
+        if ($null -ne $file.Problem) { throw ("{0}{1}:`nits .gz could not be unwrapped:`n{2}" -f $Shown, $file.GivenName, $file.Problem) }
+    }
+}
+
 function Get-SplitZipPart {
-    # A split zip's zip parts as extended-length paths, in order, once their
-    # numbering and lengths fit; otherwise the split zip is refused, naming
-    # the zip part (ADR 0002).
-    param([string]$Folder, [hashtable]$Set)
+    # A split zip's zip parts, in order, each its row of -Files
+    # (Get-ZipFile), once their numbering and lengths fit; otherwise the split
+    # zip is refused, naming the zip part (ADR 0002).
+    param([object[]]$Files, [hashtable]$Set, [string]$Shown = '')
     if ($null -ne $Set.Problem) { throw ("the split zip {0}`nis not complete or not in order:`n{1}" -f $Set.Zip, $Set.Problem) }
-    $paths = @($Set.Parts | ForEach-Object { [System.IO.Path]::Combine($Folder, $_) })
-    $lengths = [long[]]@($paths | ForEach-Object { (New-Object System.IO.FileInfo -ArgumentList $_).Length })
+    $parts = @(foreach ($name in $Set.Parts) { @($Files | Where-Object { $_.Name -eq $name })[0] })
+    Assert-ZipFileUnwrapped -Files $parts -Shown $Shown
+    $lengths = [long[]]@($parts | ForEach-Object { (New-Object System.IO.FileInfo -ArgumentList $_.Path).Length })
     $problem = Get-ZipPartLengthProblem -Names $Set.Parts -Lengths $lengths
     if ($null -ne $problem) { throw ("the split zip {0}`nis not complete or not in order:`n{1}" -f $Set.Zip, $problem) }
-    return ,$paths
+    return ,$parts
 }
 
 function Read-InputListing {
@@ -313,20 +330,21 @@ function Read-InputListing {
     # Recognised, Packing ('zip', 'split zip' or 'extracted' for a
     # collection; 'folder', 'zip', 'split zip' or 'file' for the loose
     # fallback), CollectionRoot (the subfolder that is an extracted
-    # collection's root, one level down; '' otherwise), ZipParts (their
-    # paths, \\?\ form), Files (Path: a zip's
+    # collection's root, one level down; '' otherwise), ZipParts (the paths
+    # they are read at, \\?\ form), ZipPartsGiven (their paths in the input,
+    # a wrapped one's its .gz), Files (Path: a zip's
     # entry name, '/' between parts, or a path relative to the folder given,
     # '\'; Length; Beside, on a loose file beside a collection), NotRead
     # (rows for not-read.csv), Unlisted (folders not listed) and Indexed
     # (the loose fallback's count, else $null), and RootMembersAbsent (where
     # the input given holds part of a collection's root: the members not
     # there; it is read by the loose fallback). -InputPath is the full path
-    # the command line's step checked.
-    param([string]$InputPath, [long]$IndexLimit)
+    # the command line's step checked. -Unwrapped: $Run.UnwrappedFiles.
+    param([string]$InputPath, [long]$IndexLimit, [System.Collections.IDictionary]$Unwrapped = @{})
     $fullPath = $InputPath
     $extended = ConvertTo-ExtendedLengthPath $fullPath
     $intake = @{
-        InputPath = $fullPath; Recognised = $false; Packing = $null; CollectionRoot = ''; ZipParts = @(); Indexed = $null
+        InputPath = $fullPath; Recognised = $false; Packing = $null; CollectionRoot = ''; ZipParts = @(); ZipPartsGiven = @(); Indexed = $null
         RootMembersAbsent = @()
         Files     = New-Object 'System.Collections.Generic.List[object]'
         NotRead   = New-Object 'System.Collections.Generic.List[object]'
@@ -338,7 +356,7 @@ function Read-InputListing {
         # collection, or the loose fallback's walk, name it.
         $topFiles = @($top | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
         # Each collection found, a row: Packing and Name (as a refusal shows
-        # it); Root and Listing for an extracted one, Paths and Read for a
+        # it); Root and Listing for an extracted one, Files and Read for a
         # zip or split zip; Folder ('' for the folder given, else the
         # subfolder it sits in), its Names there and Entries, all that folder
         # holds.
@@ -354,7 +372,7 @@ function Read-InputListing {
                 $intake.RootMembersAbsent = $match.Absent
             }
         }
-        foreach ($found in @(Find-ZipCollection -Folder $extended -Files $topFiles -Shown '' -RefuseBroken)) {
+        foreach ($found in @(Find-ZipCollection -Files @(Get-ZipFile -Files $topFiles -Unwrapped $Unwrapped) -Shown '' -RefuseBroken)) {
             $found['Folder'] = ''
             $found['Entries'] = $top
             $collections += $found
@@ -377,7 +395,7 @@ function Read-InputListing {
                         Folder = ''; Names = @($subfolder.Name); Entries = $top }
                 }
             }
-            foreach ($found in @(Find-ZipCollection -Folder $subfolder.FullName -Files $files -Shown ($subfolder.Name + '\'))) {
+            foreach ($found in @(Find-ZipCollection -Files @(Get-ZipFile -Files $files -Unwrapped $Unwrapped) -Shown ($subfolder.Name + '\'))) {
                 $found['Folder'] = $subfolder.Name
                 $found['Entries'] = $children
                 $collections += $found
@@ -397,7 +415,8 @@ function Read-InputListing {
                 if ($collection.Root -eq '') { return $intake }   # the input is the collection: nothing sits beside it
                 $readSubfolder = $collection.Root
             } else {
-                $intake.ZipParts = $collection.Paths
+                $intake.ZipParts = @($collection.Files | ForEach-Object { $_.Path })
+                $intake.ZipPartsGiven = @($collection.Files | ForEach-Object { $_.GivenPath })
                 Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
                 $readSubfolder = $collection.Folder
             }
@@ -406,7 +425,7 @@ function Read-InputListing {
                 # In the subfolder now read, it is refused as at the top.
                 $subfolder = New-Object System.IO.DirectoryInfo -ArgumentList ([System.IO.Path]::Combine($extended, $readSubfolder))
                 $files = @($subfolder.EnumerateFiles() | Where-Object { -not (Test-ReparsePoint $_) })
-                $null = Find-ZipCollection -Folder $subfolder.FullName -Files $files -Shown ($readSubfolder + '\') -RefuseBroken
+                $null = Find-ZipCollection -Files @(Get-ZipFile -Files $files -Unwrapped $Unwrapped) -Shown ($readSubfolder + '\') -RefuseBroken
             }
             Add-NeighbourToIntake -Intake $intake -Entries $collection.Entries -CollectionNames $collection.Names -Under $collection.Folder
             if ($collection.Folder -ne '') {
@@ -422,22 +441,32 @@ function Read-InputListing {
     }
     if (-not [System.IO.File]::Exists($extended)) { throw ("the input is not found:`n{0}" -f $fullPath) }
     $name = [System.IO.Path]::GetFileName($fullPath)
-    if ($name -like '*.zip' -or $name -match $ZipPartNamePattern) {
-        $paths = @($extended)
-        $packing = 'zip'
-        if ($name -match $ZipPartNamePattern) {
+    $zipFileName = Get-UnwrappedName -Name $name
+    if ($null -eq $zipFileName) { $zipFileName = $name }
+    if ($zipFileName -like '*.zip' -or $zipFileName -match $ZipPartNamePattern) {
+        if ($zipFileName -match $ZipPartNamePattern) {
             $zipName = $Matches['zip']
             $folder = [System.IO.Path]::GetDirectoryName($extended)
-            $siblings = @((New-Object System.IO.DirectoryInfo -ArgumentList $folder).EnumerateFiles() | ForEach-Object { $_.Name })
-            $set = @(Get-ZipPartSet -Names $siblings | Where-Object { $_.Zip -eq $zipName })[0]
-            $paths = Get-SplitZipPart -Folder $folder -Set $set
+            $siblings = @(Get-ZipFile -Files @((New-Object System.IO.DirectoryInfo -ArgumentList $folder).EnumerateFiles()) -Unwrapped $Unwrapped)
+            $set = @(Get-ZipPartSet -Names @($siblings | ForEach-Object { $_.Name }) | Where-Object { $_.Zip -eq $zipName })[0]
+            $zipFiles = Get-SplitZipPart -Files $siblings -Set $set
             $packing = 'split zip'
+        } else {
+            $zipFiles = @(Get-ZipFile -Files @(New-Object System.IO.FileInfo -ArgumentList $extended) -Unwrapped $Unwrapped)
+            Assert-ZipFileUnwrapped -Files $zipFiles
+            $packing = 'zip'
         }
+        $paths = @($zipFiles | ForEach-Object { $_.Path })
         $read = Read-ZipInput -Paths $paths -Shown $name
         $intake.Recognised = $read.Recognised
         $intake.RootMembersAbsent = $read.RootMembersAbsent
         $intake.Packing = $packing
         $intake.ZipParts = $paths
+        $intake.ZipPartsGiven = @($zipFiles | ForEach-Object { $_.GivenPath })
+        if (@($zipFiles | ForEach-Object { $_.GivenName }) -notcontains $name) {
+            # The .gz of a zip part that lies beside it: that zip part is read.
+            $intake.NotRead.Add((New-NotReadRow -Path $name -Reason $WrapperNotOpenedReason))
+        }
         Add-ListingToIntake -Intake $intake -Listing $read.Listing
         if (-not $read.Recognised) {
             $intake.Indexed = [long]$read.Listing.Files.Count
@@ -462,6 +491,7 @@ function Add-NeighbourToIntake {
     # count, and a junction or link, a row not read. -Under: the folder's
     # path in the input, '' for the folder given.
     param([hashtable]$Intake, [object[]]$Entries, [string[]]$CollectionNames, [string]$Under = '', [switch]$FilesNotRead)
+    $entryNames = @($Entries | ForEach-Object { $_.Name })
     foreach ($entry in $Entries) {
         if ($CollectionNames -contains $entry.Name) { continue }
         if ($Under -eq '') { $path = $entry.Name } else { $path = $Under + '\' + $entry.Name }
@@ -474,6 +504,8 @@ function Add-NeighbourToIntake {
                 $holds = 'which could not be listed'
             }
             $reason = 'a subfolder beside a collection, {0}: only the files at the top of its folder are read' -f $holds
+        } elseif ($entryNames -contains (Get-UnwrappedName -Name $entry.Name)) {
+            $reason = $WrapperNotOpenedReason
         } elseif ($FilesNotRead) {
             $reason = 'a file outside the subfolder the collection is in: only the files at the top of that subfolder are read'
         } else {
@@ -554,8 +586,8 @@ function Write-IntakeRecord {
     # The collection read is named also where the input given is a folder
     # holding it.
     if ($Intake.CollectionRoot -ne '') { Write-RunLogField 'Collection at' $Intake.CollectionRoot }
-    if ($Intake.ZipParts.Count -eq 1) { Write-RunLogField 'Zip' $Intake.ZipParts[0] }
-    if ($Intake.ZipParts.Count -gt 1) { Write-RunLogField 'Zip parts' ($Intake.ZipParts -join "`n") }
+    if ($Intake.ZipPartsGiven.Count -eq 1) { Write-RunLogField 'Zip' $Intake.ZipPartsGiven[0] }
+    if ($Intake.ZipPartsGiven.Count -gt 1) { Write-RunLogField 'Zip parts' ($Intake.ZipPartsGiven -join "`n") }
     $beside = @($Intake.Files | Where-Object { $_.ContainsKey('Beside') }).Count
     if ($Intake.Recognised) {
         Write-RunLogField 'Found' ('{0} files in the collection, {1} beside it' -f (Format-Count ($Intake.Files.Count - $beside)), (Format-Count $beside))
@@ -614,7 +646,7 @@ function Get-IntakeCheck {
         $check.Reason = "unverified, no reference hash:`n{0}: the hash in a`ncollector's log is its zip's" -f $kind
         return $check
     }
-    $logPath = Get-CollectorLogPath -ZipPath $Intake.ZipParts[0]
+    $logPath = Get-CollectorLogPath -ZipPath $Intake.ZipPartsGiven[0]
     $reference = Read-ReferenceHash -LogPath $logPath
     if ($null -eq $reference.Sha256) {
         $check.Reason = "unverified, no reference hash:`n{0}`n{1}" -f $reference.Problem, $logPath
@@ -644,9 +676,10 @@ function Get-CollectorLogPath {
     # zip's name.
     # A renamed zip or log is not looked for: the log's hash line names no
     # file, so nothing else would tie the two. -ZipPath ends in .zip, or
-    # .zip.<three digits>, in any letter case. Pure.
+    # .zip.<three digits>, in any letter case, and in .gz after either where
+    # it is wrapped. Pure.
     param([string]$ZipPath)
-    return [System.IO.Path]::ChangeExtension(($ZipPath -replace '\.[0-9]{3}$', ''), '.log')
+    return [System.IO.Path]::ChangeExtension(($ZipPath -replace '(\.[0-9]{3})?(\.gz)?$', ''), '.log')
 }
 
 function Read-ReferenceHash {
@@ -737,11 +770,11 @@ function Write-IntakeCheckRecord {
 
 function Get-UnverifiedInputDescription {
     # What was given, by path, size and times: one text for the zip, each zip
-    # part or the one loose file; for a folder, one text with its files'
+    # part (a wrapped one's .gz) or the one loose file; for a folder, one text with its files'
     # count and lengths as listed and the folder's own times. The time last
     # accessed is left out: listing the input may have changed it.
     param([hashtable]$Intake)
-    $filePaths = @($Intake.ZipParts)
+    $filePaths = @($Intake.ZipPartsGiven)
     if ($Intake.Packing -ceq 'file') { $filePaths = @(ConvertTo-ExtendedLengthPath $Intake.InputPath) }
     foreach ($filePath in $filePaths) {
         $file = New-Object System.IO.FileInfo -ArgumentList $filePath
