@@ -40,7 +40,7 @@ namespace HELPER_NAMESPACE {
         internal readonly Dictionary<string, string> MessageTexts;  // by %% and the message's number
         internal readonly AccountNames NameOfSid;                   // that of no session where the run has made none
         internal readonly Dictionary<int, string> LogonTypeOfLogoff; // by the record's Id
-        internal readonly string ReturnCodeKind;
+        internal readonly string[] ReturnCodeKinds;
         internal readonly string ReturnCodeField;
         internal readonly int DescriptorValueLength; // the longest value a Descriptor gives whole
 
@@ -86,7 +86,7 @@ namespace HELPER_NAMESPACE {
             NameOfSid = (AccountNames)PowerShellValue.Unwrap(tables["NameOfSid"]) ?? new AccountNames(Empty.Objects);
             LogonTypeOfLogoff = (Dictionary<int, string>)PowerShellValue.Unwrap(tables["LogonTypeOfLogoff"]);
             IDictionary returnCode = PowerShellValue.ReadTable(tables["ReturnCode"]);
-            ReturnCodeKind = Read(returnCode, "RecordKind");
+            ReturnCodeKinds = PowerShellValue.ReadTexts(returnCode["RecordKinds"]);
             ReturnCodeField = Read(returnCode, "Field");
             DescriptorValueLength = ReadInt(tables, "DescriptorValueLength");
         }

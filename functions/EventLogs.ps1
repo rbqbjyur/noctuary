@@ -5,7 +5,7 @@
 
 # Change 1-evtx-run: the event logs read with EvtxECmd: its plain JSON, with
 # the records it recovers (ADR 0010), each line counted for its file. What
-# is said of EvtxECmd here is the knowledge base's at 1c513dcc, with its
+# is said of EvtxECmd here is the knowledge base's, with its
 # grade: its options, filters and exit codes of 2026.10.2 or 2026.11.0,
 # carried to 2026.12.0 (extrapolated); the form of its JSON (keys, types,
 # times, line breaks) of 2026.11.0, for 2026.12.0 as $ToolOutputKeys says.

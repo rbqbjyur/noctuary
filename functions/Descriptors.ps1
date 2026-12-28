@@ -143,7 +143,7 @@ function Get-RowDescriptor {
             if ($field['RecordKind'] -ceq 'Application Error 1000' -and $field['Field'] -ceq 'AppName' -and $value -imatch '\A(svchost\.exe)_(.+)\z') {
                 $value = $Matches[1] + ' (read as service ' + $Matches[2] + ')'
             }
-            if ($field['Field'] -ceq $ReturnCode['Field'] -and $field['RecordKind'] -ceq $ReturnCode['RecordKind']) {
+            if ($field['Field'] -ceq $ReturnCode['Field'] -and $ReturnCode['RecordKinds'] -ccontains $field['RecordKind']) {
                 $hexadecimal = ConvertTo-HexadecimalCode -Value $value
                 if ($hexadecimal -cne '') { $value = $hexadecimal }
             }

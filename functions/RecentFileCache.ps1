@@ -6,7 +6,7 @@
 # Change t-recentfilecache: each RecentFileCache.bcf read with
 # RecentFileCacheParser, one process a file, and judged by the one JSON object
 # it writes. What is said of the tool and the file here is the knowledge
-# base's at c8e0cc4f, for 2026.11.0, with its grade.
+# base's, for 2026.11.0, with its grade.
 
 function Get-RecentFileCacheArgument {
     # RecentFileCacheParser's arguments for one file. JSON, since the CSV shows

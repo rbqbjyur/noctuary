@@ -59,7 +59,7 @@ namespace HELPER_NAMESPACE {
                 if (isLogonType && tables.LabelOfAction.TryGetValue(firstAction, out actionLabel) &&
                         actionLabel.Contains("(logon type " + detail.Value + ")")) { return; }
                 detail.Value = words + " (" + detail.Value + ")";
-            } else if (detail.RecordKind == tables.ReturnCodeKind && PowerShellValue.IsSame(detail.Field, tables.ReturnCodeField)) {
+            } else if (Array.IndexOf(tables.ReturnCodeKinds, detail.RecordKind) >= 0 && PowerShellValue.IsSame(detail.Field, tables.ReturnCodeField)) {
                 string hexadecimal = ToHexadecimal(detail.Value);
                 if (hexadecimal != "" && hexadecimal != "0x0") { detail.Value += " (" + hexadecimal + ")"; }
             } else if (IsMessageNumber(detail.Value) && tables.MessageReferences.Contains(key)) {

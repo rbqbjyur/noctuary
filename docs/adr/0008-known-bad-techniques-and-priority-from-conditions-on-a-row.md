@@ -206,6 +206,22 @@ name on every row would not help an analyst read it (added
   were put to how many rows and how many were not looked at, and the overview,
   where a row has such a match, that the quotes may be missing; the row says
   nothing of it (added 2.2.0).
+- Each command of a Run box key (RunMRU) is tested on its own, those with no
+  time of their own too: on the value as the hive holds it by the knowledge
+  base's two indicators of such a command, and on the text as typed by those on
+  a process's start that test the command line, the path or both and nothing
+  else (inferred). The text can lack what the start's own line holds, so an
+  indicator is met or not known, never told to be absent: a test that a text is
+  not there counts only on a whole path that was typed. What is not known gives
+  no caveat, and the run log says once how many indicators were not looked at.
+  A match says that the command was opened. One by an indicator on a start reads
+  `(if it started)`, as on a launch asked for, and puts no technique on the row;
+  one of the other two shows a technique where the tie's condition holds on a
+  command of the key. Where the key's last write dates a command, a match
+  that this one does not give has `(by another command)` after its title,
+  before any `(if it started)`. A caveat names each command that meets an indicator and
+  whose own time is not known; its match raises the row all the same. SigmaHQ's
+  rules on Sysmon's record of the key are not used on the value (added 2.2.0).
 - Where Sysmon wrote that it could not name the parent of a process (`-`,
   or `?` in older logs), no indicator of the knowledge base's own takes
   that as another parent, and the row carries the caveat `parent name not
@@ -240,22 +256,30 @@ name on every row would not help an analyst read it (added
   timeline, without the match: its record says nothing of a join, and whose
   domain the member's SID is of is not tested, so an intruder who puts that
   group back, or who joins the host to a domain of their own, leaves the same
-  record (added 2.2.0).
+  record (added 2.2.0). The third is the PowerShell that Windows' compatibility
+  appraiser starts, no match for the converted rule "Potential PowerShell
+  Command Line Obfuscation": a Security 4688 or a Sysmon 1 with the two
+  programs at their paths in the host's Windows folder, started as SYSTEM, and
+  the whole command line, compared whole with letter case ignored. A record
+  without the parent's path keeps the match (added 2026-12-28).
 - An indicator is unknown, with a caveat that says why, in four more
   cases: its test needs the examined host's Windows folder, which is not
   known; the value it tests for cannot be read; a pattern was not tested
   to its end within the time limit; or the name of a program made for
   attack stands inside a text, such as a command line, or in a field not
   known to name the program that acted: there it can be an argument or a
-  folder, not what ran (added 2026-12-22).
+  folder, not what ran (added 2026-12-22). That is of the indicators that are a
+  program's name alone. The knowledge base's own on a command line that names
+  an attack tool, one of its commands or its script tests the line for those
+  names and is met there (added 2026-12-28).
 - EvtxECmd writes the line breaks and tabs in a value that is one text as a
   comma and a space, and nothing in its output tells them from the text's own
-  (the knowledge base at `2473a56c`, runs). A pattern that takes no line
-  break may then have read on into the next line. Such a match stays, and its
-  row has one caveat, whatever the number of such matches, with their titles:
-  leaving the match out could hide a real one. A match is told so where it no
-  longer holds with each comma and space read as a line break; an exclusion
-  that such a pattern makes is not looked at (added 2.1.0).
+  (the knowledge base, runs). A pattern that takes no line break may then have
+  read on into the next line. Such a match stays, and its row has one caveat,
+  whatever the number of such matches, with their titles: leaving the match out
+  could hide a real one. A match is told so where it no longer holds with each
+  comma and space read as a line break; an exclusion that such a pattern makes
+  is not looked at (added 2.1.0).
 - A program is matched by its name, never by a file hash: it is as
   noteworthy in every artefact that names it as in one that records its
   hash.
@@ -275,7 +299,17 @@ name on every row would not help an analyst read it (added
   the row cannot show that the restriction is met (added 2026-12-20).
   Nor does a tie whose test reads a field the record left out; a
   technique not told because a pattern was not tested to its end is
-  named in the Warnings section (added 2026-12-22).
+  named in the Warnings section (added 2026-12-22). A tie of an indicator
+  can take only a part of the indicator's rows: its condition is then tested
+  on the record that the indicator matched, by the path or the command line
+  alone where that is what matched, and no other record of the row makes up
+  for a value that record lacks. So a command line with PowerShell's download
+  in it shows PowerShell's technique only where PowerShell is the program that
+  started, not on the `schtasks.exe` that was given the line. A row whose only
+  action is a launch asked for has no technique by an indicator, one met by the
+  program's name included. Where the knowledge base has not stated which tactic
+  an indicator's technique serves, the row takes what the row's own record
+  tells for the same technique (added 2.2.0).
 - Every row has a criticality, one of the knowledge base's five levels
   (Sigma's: informational, low, medium, high, critical), rating how far
   the row, its action with its values, calls for an analyst's review:

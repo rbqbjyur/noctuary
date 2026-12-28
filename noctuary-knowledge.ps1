@@ -26,7 +26,7 @@
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = '2473a56c'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
+$KnowledgePointInTime = @{ Commit = 'b5046bfe'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
 
 $KnowledgeGaps = @(
     @{
@@ -48,10 +48,10 @@ $KnowledgeGaps = @(
     @{
         Item    = 'ntfs-vss-tree'
         State   = 'holds'
-        Grade   = 'run'
+        Grade   = 'inferred'
         Scope   = 'Velociraptor 0.77.6, lab, Windows 11 26H1 and 26H2 and Windows Server 2025; the layout run with one shadow copy on the system, of a second volume, the accessor''s cache made after it; more than one shadow copy not run. The stored-name rule (read from the code at 0.77.4) and the parser''s reading are inferred'
         RestsOn = 'knowledge base'
-        Gap     = 'The stored folder names that a shadow copy''s device path becomes under uploads/ntfs_vss/ are not given; more than one shadow copy was not run. Default for the stage session: intake lists every uploads/ subtree it does not read; requests.json records the setting.'
+        Gap     = 'Which volume a shadow copy''s files are of is in no record that Velociraptor makes of itself, and whether the files themselves tell it is not known. Default: they are not read, and each is named as not read'
     }
     @{
         Item    = 'stored-name-other-collisions-and-extraction'
@@ -59,7 +59,7 @@ $KnowledgeGaps = @(
         Grade   = $null
         Scope   = 'Open question; no statement.'
         RestsOn = 'knowledge base'
-        Gap     = 'Missing: collisions other than by case, and an extraction''s effect on reserved names, a trailing dot or space and long paths. Default for the stage session: fixtures include such names and the reader reads the zip, not an extraction; an extracted tree may differ from the zip.'
+        Gap     = 'Missing: which differences other than letter case can bring two paths of the host to one stored name, and an extraction''s effect on reserved names, a trailing dot or space and long paths. Default for the stage session: fixtures include such names and the reader reads the zip, not an extraction; an extracted tree may differ from the zip.'
     }
     @{
         Item    = 'idx-rebuild-rule'
@@ -129,7 +129,7 @@ $KnowledgeGaps = @(
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 2473a56c'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -156,14 +156,6 @@ $KnowledgeGaps = @(
         Scope   = 'Open question; the documented live-command reading applies to Windows 11 24H2 and Windows Server 2025'
         RestsOn = 'knowledge base'
         Gap     = 'The Entra ID join beyond what the JoinInfo subkey shows is not held. Default (the plan''s): not determined'
-    }
-    @{
-        Item    = 'vr-accessor-rule'
-        State   = 'holds'
-        Grade   = 'inferred'
-        Scope   = 'Read from the code of Velociraptor 0.77.4 (the collector built for Windows): the accessor by glob at Windows.Triage.Targets build 78968d0 only, the fallback at builds 78968d0 and 85bb175 (their lines read are the same), not run for ntfs_vss; carried to 0.77.5 (extrapolated). The setting''s recording in requests.json is run, 0.77.3, ten collections'
-        RestsOn = 'knowledge base'
-        Gap     = 'The layout of an ntfs_vss tree is not held, default: for the stage session'
     }
     @{
         Item    = 'vr-zip-zip64-bit11'
@@ -206,22 +198,6 @@ $KnowledgeGaps = @(
         Gap     = 'A content test for DEFAULT, COMPONENTS, BCD, ELAM, DRIVERS and Syscache.hve is not held; default: an unnamed hive is reported with RECmd''s type Other or not determined'
     }
     @{
-        Item    = 'latro-zip-form'
-        State   = 'holds'
-        Grade   = 'run'
-        Scope   = 'The collector (latro) run of 2026-10-27 and the collector''s rounds; event logs on Windows 11 25H2, hives on Windows 11 24H2; the collector''s release is not named in the statements'
-        RestsOn = 'knowledge base'
-        Gap     = 'Of the collector''s output only this layout, its zip name and its run header''s host field are held, not the files'' forms; default: for the stage session'
-    }
-    @{
-        Item    = 'told-apart-collectors'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'The question was recorded 2026-12-13 and is open; the marks: inferred, the member names, as the zip holds them, which an unpacker could change, of 15 collections of Windows.Triage.Targets with _SANS_Triage by Velociraptor 0.77.3 to 0.77.5; no KAPE output with event logs or NTFS metafiles compared'
-        RestsOn = 'knowledge base'
-        Gap     = 'latro''s and KAPE''s layouts are not held and follow 2.0.0; default: an unrecognised root falls to the loose fallback'
-    }
-    @{
         Item    = 'extraction-levels'
         State   = 'holds'
         Grade   = 'inferred'
@@ -230,28 +206,12 @@ $KnowledgeGaps = @(
         Gap     = 'Whether an unpacker changes the names the marks are read from is not held; default: a level given below the root is not recognised as a collection and is read by the loose fallback'
     }
     @{
-        Item    = 'split-collection'
+        Item    = 'kape-form'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Velociraptor: read from the code of 0.77.5, not run, where the collector''s call of collect() returns a row; of the targets the collector can be built for, only ZIP was seen in a run. The collector (latro): asked, no statement'
+        Scope   = 'KAPE 1.3.0.2: target runs by themselves, no module, of one drive, and four zips of one host; documented, the root''s mark inferred. A run with shadow copies, and VHD and VHDX containers, are documented and were not run'
         RestsOn = 'knowledge base'
-        Gap     = 'Whether the collector (latro) splits a collection over several zips is not held; default: for the stage session'
-    }
-    @{
-        Item    = 'kape-form'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'KAPE follows 2.0.0'
-        RestsOn = 'knowledge base'
-        Gap     = 'KAPE''s output layout is not held; default: KAPE follows 2.0.0 and falls to the loose fallback'
-    }
-    @{
-        Item    = 'latro-kape-reference-hash'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'Asked for the collector (latro) and KAPE; neither follows 2.0.0''s SANS_Triage read except latro''s layout (see the forms change)'
-        RestsOn = 'knowledge base'
-        Gap     = 'A reference hash for latro and KAPE collections is not held; default: for the stage session'
+        Gap     = 'Whether KAPE puts a skip log in its zip, how it names a shadow copy''s folder and what stands at the root of its VHDX is not known; default: a KAPE collection with no skip log is said to have none, a shadow copy''s files and a VHDX are not read'
     }
     @{
         Item    = 'vr-cut-file-sign'
@@ -347,7 +307,7 @@ $KnowledgeGaps = @(
         Grade   = 'inferred'
         Scope   = 'Read from the code of Velociraptor 0.77.4 (the collector built for Windows, auto_windows.go) and Windows.Triage.Targets at 85bb175 and 78968d0, not run; the count of no case equal names: ten collections 0.77.3 (run); carried (extrapolated)'
         RestsOn = 'knowledge base'
-        Gap     = 'Collisions of stored names other than by case are not held; default: for the stage session'
+        Gap     = 'Which differences other than letter case can bring two paths of the host to one stored name is not held; default: for the stage session'
     }
     @{
         Item    = 'extraction-awkward-names'
@@ -433,7 +393,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-audit-off'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 2473a56c; lab, Windows 11 25H2'
+        Scope   = 'The knowledge base''s open question at b5046bfe; lab, Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'A lock or unlock where Audit Other Logon/Logoff Events is off; default: for the stage session'
     }
@@ -441,7 +401,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-other-releases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open questions at 2473a56c'
+        Scope   = 'The knowledge base''s open questions at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Lock and unlock records in every case but the run cases (other ways of locking and unlocking, other releases and accounts); default: for the stage session'
     }
@@ -449,7 +409,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-fast-startup-logon-id'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 2473a56c'
+        Scope   = 'The knowledge base''s open question at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Logon ID uniqueness across a fast-startup stop; default: for the stage session'
     }
@@ -513,9 +473,9 @@ $KnowledgeGaps = @(
         Item    = 'activity-initiated-by'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The property''s definition and the statements at 2473a56c: ten either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; a Windows update or servicing failure reported: client Windows 11 26H1 and Server 2025; the others unknown'
+        Scope   = 'The property''s definition and the statements at b5046bfe: the one of a person and the eleven either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; a Windows update or servicing failure reported: client Windows 11 26H1 and Server 2025; the others unknown'
         RestsOn = 'knowledge base'
-        Gap     = 'No activity is held as person- or system-initiated alone; where it is either, its records do not say which, and forty-two are unknown; default: for the stage session'
+        Gap     = 'One activity alone is held as person-initiated, a command opened from the Run box, and none as system-initiated; where it is either, its records do not say which, and forty-seven are unknown; default: for the stage session'
     }
     @{
         Item    = 'xref-other-activities'
@@ -561,7 +521,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-values-differ'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details (its rule on the seed''s value has no statement grade), and its notes on a process''s start and on a Remote Desktop logon''s WorkstationName, at 2473a56c. The process-start notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2). The WorkstationName note: inferred, reach client Windows 11 25H2 and Server 2022; over Kerberos the network logon had - in the knowledge base''s runs'
+        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details (its rule on the seed''s value has no statement grade), and its notes on a process''s start and on a Remote Desktop logon''s WorkstationName, at b5046bfe. The process-start notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2). The WorkstationName note: inferred, reach client Windows 11 25H2 and Server 2022; over Kerberos the network logon had - in the knowledge base''s runs'
         RestsOn = 'knowledge base'
         Gap     = 'Which value wins where different fields that carry one thing differ, outside a descriptor piece, a detail, the action''s own time and the process-start ties named, is not said; default: for the stage session'
     }
@@ -569,7 +529,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-no-value-not-researched'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s special values at 2473a56c; the ParentProcessName value: inferred, reach client Windows 11 25H2 and Server 2022'
+        Scope   = 'The knowledge base''s special values at b5046bfe; the ParentProcessName value: inferred, reach client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'Special values of 4648 TargetServerName and SubjectUserName, 4688 SubjectUserSid, 4756 MemberName and 5145 RelativeTargetName; default: the value shown as the record writes it (the knowledge base''s value rule)'
     }
@@ -601,7 +561,7 @@ $KnowledgeGaps = @(
         Item    = 'host-own-name-values'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s special values at 2473a56c. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022. The empty Address of LocalSessionManager 21 and 24: inferred, reach client Windows 10 1809'
+        Scope   = 'The knowledge base''s special values at b5046bfe. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022. The empty Address of LocalSessionManager 21 and 24: inferred, reach client Windows 10 1809'
         RestsOn = 'knowledge base'
         Gap     = 'No value is held that marks a host''s own non-loopback address or its own name, or an Address of LocalSessionManager that names the recording host (for 21 and 24 only the empty value is held, as no value); default: for the stage session'
     }
@@ -609,7 +569,7 @@ $KnowledgeGaps = @(
         Item    = 'host-equal-under'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 2473a56c. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
+        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at b5046bfe. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -617,7 +577,7 @@ $KnowledgeGaps = @(
         Item    = 'host-intermediary'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 2473a56c; the side is in the vocabulary'
+        Scope   = 'Searched at b5046bfe; the side is in the vocabulary'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -641,7 +601,7 @@ $KnowledgeGaps = @(
         Item    = 'record-shows-several-actions'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The rule on broader and narrower and its exceptions: the knowledge base''s README (no statement grade); the three routine kinds'' traces inferred; the other traces, by the events'' own lists of the traces that name them: 6006 research for the event log service stopped, the others inferred; Kernel-General 1 research (no predicate, Reason 2 synchronised), run (Reason 2 for the host started running, resumed from sleep and from hibernation) and inferred (Reasons 1 and 3, the Windows Time service, started from fast startup); the Windows Time service''s traces: with its ProcessName reach client Windows 11 25H2 and Server 2022, with none reach client Windows 10 1803; 4625 reported with no predicate, run for type 3, inferred for the other types; no statement says how many rows such a record gives'
+        Scope   = 'The rule on broader and narrower and its exceptions: the knowledge base''s README (no statement grade); the six routine kinds'' traces inferred; the other traces, by the events'' own lists of the traces that name them: 6006 research for the event log service stopped, the others inferred; Kernel-General 1 research (no predicate, Reason 2 synchronised), run (Reason 2 for the host started running, resumed from sleep and from hibernation) and inferred (Reasons 1 and 3, the Windows Time service, started from fast startup); the Windows Time service''s traces: with its ProcessName reach client Windows 11 25H2 and Server 2022, with none reach client Windows 10 1803; 4625 reported with no predicate, run for type 3, inferred for the other types; no statement says how many rows such a record gives'
         RestsOn = 'knowledge base'
         Gap     = 'How many rows a record makes where it shows activities neither of which is broader than the other is not stated (the row rules are the Patron''s); default: for the stage session'
     }
@@ -652,14 +612,6 @@ $KnowledgeGaps = @(
         Scope   = 'Grades per field as in the answer; reach releases are the latest each is evidenced on'
         RestsOn = 'knowledge base'
         Gap     = 'The zone of a 4616 version 0 PreviousTime is not held; default: for the stage session'
-    }
-    @{
-        Item    = 'foundational-sets-none-held'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'A search for the property at this point in time'
-        RestsOn = 'knowledge base'
-        Gap     = 'No foundational set is held; default: for the stage session'
     }
     @{
         Item    = 'multi-trace-activities-without-join'
@@ -673,25 +625,25 @@ $KnowledgeGaps = @(
         Item    = 'identifier-bounds-others'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Logon GUID: documented, Windows 10 21H1 and Server 2022; the task-run GUID: the README''s rule and the task joins'' reasoning (inferred); session ID: no statement'
+        Scope   = 'Logon GUID: documented, Windows 10 21H1 and Server 2022; the task-run GUID: inferred, the all-zero value from Windows Server 2012 R2; session ID: no statement'
         RestsOn = 'knowledge base'
-        Gap     = 'The uniqueness of a logon GUID and of a terminal services session ID is not held; default: for the stage session. That of a task-run GUID is taken from a later commit'
+        Gap     = 'The uniqueness of a logon GUID and of a terminal services session ID is not held; default: for the stage session'
     }
     @{
         Item    = 'record-identity-across-inputs'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'One record-identity statement, on BAM values (inferred, from data sets; reach Windows Server 2022); none on any other kind of record'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Inferred, from data sets. Not read: an export made with a query or by Event Viewer, an export beside the live file, and forwarded events; the BAM one reaches Windows Server 2022'
         RestsOn = 'knowledge base'
-        Gap     = 'Which fields identify one record read from two files or two runs is not held, but for a BAM value in two control sets of one hive; default: for the stage session'
+        Gap     = 'Whether two event records equal in computer, log, record number and time but not in every other value are one is not held, nor were an export made with a query or by Event Viewer, an export beside the live file, or forwarded events read; default: kept as two, each with a caveat'
     }
     @{
         Item    = 'task-run-joins'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Task Scheduler Operational log enabled; 119 only at a logon trigger''s launch; 102 and 201 only where the run''s action ended, whatever code it returned, or Task Scheduler ended a program''s run (where Task Scheduler says that the action failed to complete or to launch, other events stand in their place); data sets Server 2012 R2, Windows 10 1809, Server 2022; the four ties: reach client 10 1809 and Server 2022, on Windows 10 22H2 extrapolated; the seed order: reach client Windows 10 1607 and Server 2016'
+        Scope   = 'Task Scheduler Operational log enabled; 119 only at a logon trigger''s launch; 102 and 201 only where the run''s action ended, whatever code it returned, or Task Scheduler ended a program''s run (where Task Scheduler says that the action failed to complete or to launch, other events stand in their place); data sets Server 2012 R2, Windows 10 1809, Server 2022; the four ties: reach client 10 1809 and Server 2022, on Windows 10 22H2 extrapolated; those of the six more: reach client Windows 11 25H2, and Server 2022 for 103, 202 and 329; the seed order: reach client Windows 10 1607 and Server 2016'
         RestsOn = 'knowledge base'
-        Gap     = 'Whether the log of a previous installation (Windows.old) can hold a GUID that the current one holds too is not known, and none is expected; default: one GUID is one run, on the events the knowledge base names. That it is unique on one host is taken from a later commit'
+        Gap     = 'Whether the log of a previous installation (Windows.old) can hold a GUID that the current one holds too is not known, and none is expected; default: one GUID is one run, on the events the knowledge base names'
     }
     @{
         Item    = 'task-registration-writes-140'
@@ -769,7 +721,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-xref-account-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s cross-reference statements at 2473a56c'
+        Scope   = 'The knowledge base''s cross-reference statements at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'No account comes to a row through its logon ID''s logon; default: for the stage session'
     }
@@ -785,7 +737,7 @@ $KnowledgeGaps = @(
         Item    = 'role-task-106-140'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'At 2473a56c. Our runs on Windows 11 25H2 (hosts in a workgroup), each act done on the host itself, and used hosts (Windows Server 2022, Windows Server 2012 R2, Windows 10 1809). Not read beside its Security record: an act from another host or one by Group Policy. No 140 read is of a task whose definition is known to name a group'
+        Scope   = 'At b5046bfe. Our runs on Windows 11 25H2 (hosts in a workgroup), each act done on the host itself, and used hosts (Windows Server 2022, Windows Server 2012 R2, Windows 10 1809). Not read beside its Security record: an act from another host or one by Group Policy. No 140 read is of a task whose definition is known to name a group'
         RestsOn = 'knowledge base'
         Gap     = 'Which account the record names in a given case, and what decides it, is not held; default: shown as neither'
     }
@@ -793,7 +745,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-creator-tie-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s process start activity and field roles at 2473a56c'
+        Scope   = 'The knowledge base''s process start activity and field roles at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'The tie from a process start to its creator''s own start record; default: the condition tested where that record is found, else no definitive attribution from that field'
     }
@@ -801,7 +753,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-sysmon5-user'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 2473a56c'
+        Scope   = 'The knowledge base''s field role at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'The role of a process end''s User; default: for the stage session'
     }
@@ -809,7 +761,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-terminal-session'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 2473a56c'
+        Scope   = 'The knowledge base''s field role at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'The session of TerminalSessionId; default: for the stage session'
     }
@@ -857,7 +809,7 @@ $KnowledgeGaps = @(
         Item    = 'rv-zone-defender-detection-time'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Release verdicts of the knowledge base at 2473a56c; extrapolated is an expectation, not evidence'
+        Scope   = 'Release verdicts of the knowledge base at b5046bfe; extrapolated is an expectation, not evidence'
         RestsOn = 'knowledge base'
         Gap     = 'The zone on the releases before the evidence is not held; default: for the stage session'
     }
@@ -873,7 +825,7 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-not-settled'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 2473a56c; the counts from ten collections and its own runs, inferred'
+        Scope   = 'The knowledge base''s open question at b5046bfe; the counts from ten collections and its own runs, inferred'
         RestsOn = 'knowledge base'
         Gap     = 'The header''s account is shown in Details, labelled as the record header''s account, and never attributed'
     }
@@ -881,7 +833,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-combine'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 2473a56c'
+        Scope   = 'The knowledge base''s own schema and README at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'How several levels on one row combine; default: for the stage session'
     }
@@ -889,7 +841,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-role-unknown'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every simple action held at 2473a56c'
+        Scope   = 'Every simple action held at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'The level of these 15 actions where the role is unknown; default: for the stage session'
     }
@@ -897,7 +849,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every composite action held at 2473a56c'
+        Scope   = 'Every composite action held at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'The level of a composite action, which has only its steps''; default: for the stage session'
     }
@@ -905,7 +857,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-case-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked at 2473a56c; not researched'
+        Scope   = 'Asked at b5046bfe; not researched'
         RestsOn = 'knowledge base'
         Gap     = 'No level for a remote desktop session as a whole; default: for the stage session'
     }
@@ -913,7 +865,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-missing-field-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 2473a56c'
+        Scope   = 'The rules for reading a test at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a negative test in a technique tie on an event holds, fails or is unknown on a record without the field; default: for the stage session'
     }
@@ -921,7 +873,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-hex-odd-operands'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 2473a56c'
+        Scope   = 'The rules for reading a test at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'The reading of such a test value, and of a zero read in part; default: for the stage session'
     }
@@ -953,7 +905,7 @@ $KnowledgeGaps = @(
         Item    = 'role-polprdms-empty-data'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The tests: one Windows Server 2022 Standard lab server. The value''s presence and type (run): Windows Server 2022 and Windows 11 25H2 Enterprise lab hosts'
+        Scope   = 'The tests: one Windows Server 2022 Standard lab server and, for the empty value, one clean install of Windows Server 2012 R2 Standard. The value''s presence and type (run): Windows Server 2022 and Windows 11 25H2 Enterprise lab hosts'
         RestsOn = 'knowledge base'
         Gap     = 'What a hive without the value shows of the role is not held; default: for the stage session'
     }
@@ -969,9 +921,9 @@ $KnowledgeGaps = @(
         Item    = 'role-tests-by-server-release'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The LanmanNT statement is research, its evidence reaching Windows Server 2016, and names the server line and no release, so it is given for 2019 and 2025 with no release-reach verdict; the three others one Windows Server 2022 21H2 lab run, Standard edition (Evaluation, build 20348.587). Asked by release for Windows Server 2019, 2022 and 2025'
+        Scope   = 'The LanmanNT statement is research, its evidence reaching Windows Server 2016, and names the server line and no release, so it is given for 2019 and 2025 with no release-reach verdict; the three others one Windows Server 2022 21H2 lab run, Standard edition (Evaluation, build 20348.587); the standalone server test on Windows Server 2012 R2: one clean install, Standard edition (inferred). Asked by release for Windows Server 2019, 2022 and 2025'
         RestsOn = 'knowledge base'
-        Gap     = 'The member server, standalone server and NTDS key tests on server releases other than Windows Server 2022: not held; default: for the stage session'
+        Gap     = 'The member server and NTDS key tests on server releases other than Windows Server 2022, and the standalone server test on those other than it and Windows Server 2012 R2: not held; default: for the stage session'
     }
     @{
         Item    = 'role-other-controllers'
@@ -1001,7 +953,7 @@ $KnowledgeGaps = @(
         Item    = 'ind-name-missing'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 2473a56c'
+        Scope   = 'At b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'An image name for evil-winrm, jlaive and responder, and for the other four an indicator or why there is none; default: for the stage session'
     }
@@ -1033,9 +985,9 @@ $KnowledgeGaps = @(
         Item    = 'noise-initiator-held'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Each of the ten inferred; reach: a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at; a failed update or servicing reported: Windows 11 26H1 and Server 2025, where that it comes with a person''s act and with none rests on Microsoft''s page on how Windows Update works, and what the callers'' names on the records say of who asked is not established. Counted over the 296 simple actions at 2473a56c'
+        Scope   = 'The one of a person and each of the eleven inferred; reach (a program used in a period not given here): a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at; a failed update or servicing reported: Windows 11 26H1 and Server 2025, where that it comes with a person''s act and with none rests on Microsoft''s page on how Windows Update works, and what the callers'' names on the records say of who asked is not established. Counted over the 305 simple actions at b5046bfe'
         RestsOn = 'knowledge base'
-        Gap     = 'No action is held as started by a person alone or by the system alone: on ten both happen and the action''s records do not say which, on forty-two it is unknown; default: for the stage session'
+        Gap     = 'One action alone is held as a person''s, a command opened from the Run box, and none as the system''s: on eleven both happen and the action''s records do not say which, on forty-seven it is unknown; default: for the stage session'
     }
     @{
         Item    = 'noise-initiator-open'
@@ -1065,9 +1017,9 @@ $KnowledgeGaps = @(
         Item    = 'noise-case-anonymous-logon'
         State   = 'holds'
         Grade   = 'opinion'
-        Scope   = 'At 2473a56c. How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host. Reach Windows 11 24H2 and Server 2025. The kind with no address: record and tests inferred, three hosts (Windows 7, Windows 10 1511 to 1607, Windows Server 2012 R2)'
+        Scope   = 'At b5046bfe. How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host. Reach Windows 11 24H2 and Server 2025. The kind with no address: record and tests inferred, three hosts (Windows 7, Windows 10 1511 to 1607, Windows Server 2012 R2)'
         RestsOn = 'knowledge base'
-        Gap     = 'Who starts it is unknown; that one with no address comes from the host itself is inferred, near a start of Windows alone; default: for the stage session'
+        Gap     = 'Who starts it is unknown; whether one with no address is ordinary on a workstation in a domain, on a member server of Windows Server 2012 R2, on Windows 10 1703 or on Windows Server 2012, 2016, 2019 or 2025 is not known; that one with no address comes from the host itself is inferred, near a start of Windows alone; default: for the stage session'
     }
     @{
         Item    = 'noise-case-dollar-name-logon'
@@ -1105,7 +1057,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-ordinary-counts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README and every alert threshold held at 2473a56c'
+        Scope   = 'The knowledge base''s README and every alert threshold held at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
     }
@@ -1129,7 +1081,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-normal-on-events'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted at 2473a56c; the README says so of the property'
+        Scope   = 'Counted at b5046bfe; the README says so of the property'
         RestsOn = 'knowledge base'
         Gap     = 'How normal is read from the action, not the event; default: for the stage session'
     }
@@ -1153,7 +1105,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-words-restriction'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 2473a56c'
+        Scope   = 'The knowledge base''s own schema and README at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'No test is held for a restriction held in words; default: for the stage session'
     }
@@ -1161,7 +1113,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-no-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted over every event, action and indicator held at 2473a56c'
+        Scope   = 'Counted over every event, action and indicator held at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Which technique these events, actions and indicators show is not held; default: for the stage session'
     }
@@ -1169,7 +1121,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-strength-ties-order'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 2473a56c: its strength vocabulary and its rules of inheritance'
+        Scope   = 'The knowledge base''s own schema and README at b5046bfe: its strength vocabulary and its rules of inheritance'
         RestsOn = 'knowledge base'
         Gap     = 'Order within a rank, the place of a tie with no strength, and two ties to one technique outside that one case; default: for the stage session'
     }
@@ -1177,9 +1129,9 @@ $KnowledgeGaps = @(
         Item    = 'tec-tactic-statements'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Every event (328), action (307) and indicator (2,476) held at 2473a56c asked. The statements name no release'
+        Scope   = 'Every event (342), action (317) and indicator (2,488) held at b5046bfe asked. The statements name no release'
         RestsOn = 'knowledge base'
-        Gap     = 'The tactic served for the other 92 ties to a technique with several tactics; default: for the stage session'
+        Gap     = 'The tactic served for the other 110 ties to a technique with several tactics; default: for the stage session'
     }
     @{
         Item    = 'tec-case-tests-and-words'
@@ -1209,7 +1161,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-service-logon-names-open'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 2473a56c'
+        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'How often the type 5 logons of the three system accounts occur on a host of each role; default: for the stage session'
     }
@@ -1217,7 +1169,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-first-user-rid'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 2473a56c. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016; the defaultuser0 records inferred, reach client Windows 11 21H2'
+        Scope   = 'The knowledge base''s open question at b5046bfe. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016; the defaultuser0 records inferred, reach client Windows 11 21H2'
         RestsOn = 'knowledge base'
         Gap     = 'The RID of the first account made on a Windows 11 host; default: for the stage session'
     }
@@ -1225,7 +1177,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-sids-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 2473a56c'
+        Scope   = 'Searched at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'A well-known SID outside the 44 has no name or kind; default: for the stage session'
     }
@@ -1233,7 +1185,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-name-compare'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 2473a56c. The five session joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the four to a credential check reach no further than client Windows 11 25H2 and Server 2022, some only client Windows 10 20H2 or Server 2019; the reconnect''s name rule stands on a join that reaches client Windows 11 25H2 and Server 2022, the Remote Desktop logon''s tie on one that reaches client Windows 10 20H2 and Server 2022; the no-account values are each held on their own fields'
+        Scope   = 'At b5046bfe. The five session joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the four to a credential check reach no further than client Windows 11 25H2 and Server 2022, some only client Windows 10 20H2 or Server 2019; the reconnect''s name rule stands on a join that reaches client Windows 11 25H2 and Server 2022, the Remote Desktop logon''s tie on one that reaches client Windows 10 20H2 and Server 2022; the no-account values are each held on their own fields'
         RestsOn = 'knowledge base'
         Gap     = 'The general rule for comparing account names and SIDs; default: for the stage session'
     }
@@ -1241,23 +1193,23 @@ $KnowledgeGaps = @(
         Item    = 'acc-names-localised'
         State   = 'holds'
         Grade   = 'opinion'
-        Scope   = 'At 2473a56c. Groups: the signs on group changes (a member added to Administrators, a remote access group or a privileged domain group, or removed from a privileged domain group), inferred, evidence reaches client Windows 11 24H2 and Server 2025. SYSTEM and LOCAL SERVICE: the reasoning of a technique tie on 4616 (research, client Windows 10 1909 and Server 2019). SYSTEM on 141: the reasoning of the sign on a protecting task deleted, the knowledge base''s opinion, with no release. Window Manager: a note on its logon (inferred, client Windows 11 25H2 and Server 2022)'
+        Scope   = 'At b5046bfe. Groups: the signs on group changes (a member added to Administrators, a remote access group or a privileged domain group, or removed from a privileged domain group), inferred, evidence reaches client Windows 11 24H2 and Server 2025. SYSTEM and LOCAL SERVICE: the reasoning of a technique tie on 4616 (research, client Windows 10 1909 and Server 2019). SYSTEM on 141: the reasoning of the sign on a protecting task deleted, the knowledge base''s opinion, with no release. Window Manager: a note on its logon (inferred, client Windows 11 25H2 and Server 2022)'
         RestsOn = 'knowledge base'
         Gap     = 'The names of system accounts and groups on a Windows of another language, and, but for SYSTEM and LOCAL SERVICE, whether the system accounts'' names differ; default (the owner''s rule for the logon rows): told by the SID'
     }
     @{
         Item    = 'jl-id-differ-open'
-        State   = 'unknown'
-        Grade   = $null
-        Scope   = 'The knowledge base''s open question at 2473a56c'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'Inferred; the exports on Windows 11 25H2, one host. The rest is an open question at b5046bfe'
         RestsOn = 'knowledge base'
-        Gap     = 'The rule for when the two differ, by how the log was taken; default: for the stage session'
+        Gap     = 'Whether an export made with a query, or by Event Viewer, keeps each record''s EventRecordID and counts the header''s number from 1 is not known; default: for the stage session'
     }
     @{
         Item    = 'jl-pair-one-process'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 2473a56c'
+        Scope   = 'The knowledge base''s open question at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Whether the CSV and the JSON of one process hold the same records in the same order; default: for the stage session'
     }
@@ -1265,7 +1217,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-recmd-equal-rows'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 2473a56c'
+        Scope   = 'At b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a row of the batch CSV can be told by its values alone; default: for the stage session'
     }
@@ -1273,7 +1225,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-match'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 2473a56c, its reading of the DRL 1.1'
+        Scope   = 'The knowledge base''s README on licences at b5046bfe, its reading of the DRL 1.1'
         RestsOn = 'knowledge base'
         Gap     = 'Whether naming each matched rule''s author once, away from the row, meets the condition is left open by the licence''s text; default: for the stage session'
     }
@@ -1281,7 +1233,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 2473a56c'
+        Scope   = 'The knowledge base''s README on licences at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'Both questions are open in law; default: for the stage session'
     }
@@ -1289,7 +1241,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-licence-texts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s records of the three sources at 2473a56c'
+        Scope   = 'The knowledge base''s records of the three sources at b5046bfe'
         RestsOn = 'knowledge base'
         Gap     = 'The texts have to be taken from the named files and checked against the hashes; default: for the stage session'
     }
@@ -1305,7 +1257,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-logs-default-install'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The open question, as held at 2473a56c; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
+        Scope   = 'The open question, as held at b5046bfe; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a log that a collection does not hold would be there on that release, so whether its absence is normal; default: for the stage session'
     }
@@ -1313,7 +1265,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-log-file-names-open'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'MBAM/Operational and WMI-Activity/Trace: asked of the 26 channels held, at 2473a56c. Sysmon/Operational''s file: run, reach Server 2022'
+        Scope   = 'MBAM/Operational and WMI-Activity/Trace: asked of the 26 channels held, at b5046bfe. Sysmon/Operational''s file: run, reach Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'The log file of MBAM/Operational and WMI-Activity/Trace; default: for the stage session'
     }
@@ -1416,6 +1368,7 @@ $RecordKinds = @(
     @{ Name = 'Kernel-General 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName ends with \Windows\System32\svchost.exe and Reason is 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName is not recorded and Reason is 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Kernel-General 1 where Reason is 1'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Kernel-General 1 where Reason is 2'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Kernel-General 1 where Reason is 3'; Provider = 'Microsoft-Windows-Kernel-General'; EventId = 1; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
@@ -1567,6 +1520,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4648 where IpAddress is not loopback and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with UMFD-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4649'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4649; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1638,6 +1592,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4737 where SamAccountName is - and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4737; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4737 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4737; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and NewUacValue is -, 0x11, 0x211 or 0x215 and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is - and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -500 and TargetSid starts with S-1-5-21- and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and NewUacValue is -, 0x11, 0x211 or 0x215 and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is - and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -501 and TargetSid starts with S-1-5-21- and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and NewUacValue is -, 0x11, 0x211 or 0x215 and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is - and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -504 and TargetSid starts with S-1-5-21- and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1804,13 +1759,21 @@ $RecordKinds = @(
     @{ Name = 'System 7045 where ServiceType is kernel mode driver'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TZUtil 20001'; Provider = 'Microsoft-Windows-TZUtil'; EventId = 20001; FieldsHeld = $true; Logs = @('Microsoft-Windows-TZUtil/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 100'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 100; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 101'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 101; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 102'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 102; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 103'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 103; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 106'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 106; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 111'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 111; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 119'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 119; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 140'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 141'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 141; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 200'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 200; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 201'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 201; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 202'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 202; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 203'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 203; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 328'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 328; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 329'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 329; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 330'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 330; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'User32 1074'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'User32 1074 where param5 is power off'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'User32 1074 where param5 is restart'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
@@ -1884,6 +1847,8 @@ $RecordKindTests = @(
     @{ RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName is not recorded and Reason is 1'; Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-19'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName is not recorded and Reason is 1'; Field = 'ProcessName'; Test = 'not-exists'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName is not recorded and Reason is 1'; Field = 'Reason'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded'; Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-19'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded'; Field = 'Reason'; Test = 'not-exists'; Values = @(); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Kernel-General 1 where Reason is 1'; Field = 'Reason'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Kernel-General 1 where Reason is 2'; Field = 'Reason'; Test = 'equals'; Values = @('2'); AnyCase = $false; Grade = 'run'; RestsOn = 'the record that shows the action' }
     @{ RecordKind = 'Kernel-General 1 where Reason is 3'; Field = 'Reason'; Test = 'equals'; Values = @('3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -1991,6 +1956,8 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'IpPort'; Test = 'not-in'; Values = @('0', '-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4648 where IpPort is not 0 or - and TargetServerName is not localhost or empty'; Field = 'TargetServerName'; Test = 'not-in'; Values = @('localhost', ''); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the condition of a role' } # inferred
     @{ RecordKind = 'Security 4648 where ProcessName ends with \PSEXESVC.exe'; Field = 'ProcessName'; Test = 'ends-with'; Values = @('\PSEXESVC.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost and TargetUserName starts with DWM-'; Field = 'TargetUserName'; Test = 'starts-with'; Values = @('DWM-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2074,6 +2041,25 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4737 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4737 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'ends-with'; Values = @('-513'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4737 where SamAccountName is the same as TargetUserName and SidHistory is - and SubjectUserSid is S-1-5-18 and TargetSid ends with -513 and TargetSid starts with S-1-5-21-'; Field = 'TargetSid'; Test = 'starts-with'; Values = @('S-1-5-21-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'AccountExpires'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'AllowedToDelegateTo'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'DisplayName'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'HomeDirectory'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'HomePath'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'LogonHours'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'NewUacValue'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'OldUacValue'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'PasswordLastSet'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'PrimaryGroupId'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'ProfilePath'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'SamAccountName'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'ScriptPath'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'SidHistory'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'SubjectUserName'; Test = 'not-in'; Values = @('MINWINPC$'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'UserAccountControl'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'UserParameters'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'UserPrincipalName'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Field = 'UserWorkstations'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and NewUacValue is -, 0x11, 0x211 or 0x215 and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is - and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -500 and TargetSid starts with S-1-5-21- and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Field = 'AccountExpires'; Test = 'in'; Values = @('-', '%%1794'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and NewUacValue is -, 0x11, 0x211 or 0x215 and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is - and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -500 and TargetSid starts with S-1-5-21- and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Field = 'AllowedToDelegateTo'; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4738 where AccountExpires is - or %%1794 and AllowedToDelegateTo is - and DisplayName is - or %%1793 and HomeDirectory is - or %%1793 and HomePath is - or %%1793 and LogonHours is - or %%1797 and NewUacValue is -, 0x11, 0x211 or 0x215 and PasswordLastSet is - or %%1794 and PrimaryGroupId is - or 513 and ProfilePath is - or %%1793 and SamAccountName is - and ScriptPath is - or %%1793 and SidHistory is - and SubjectUserName is MINWINPC$ and SubjectUserSid is S-1-5-18 and TargetSid ends with -500 and TargetSid starts with S-1-5-21- and UserParameters is - or %%1793 and UserPrincipalName is - and UserWorkstations is - or %%1793'; Field = 'DisplayName'; Test = 'in'; Values = @('-', '%%1793'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -3152,6 +3138,10 @@ $ActionTraces = @(
     @{ Action = 'scheduled task disabled'; RecordKind = 'Security 4701'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Other Object Access Events is enabled for Success, by local or group policy.
     @{ Action = 'scheduled task enabled'; RecordKind = 'Security 4700'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 203'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 101'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled; The task's
     # instance was launched by a logon trigger.
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 119'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
@@ -3167,6 +3157,18 @@ $ActionTraces = @(
     # ended, whatever code it returned, or Task Scheduler ended a program's run; where Task Scheduler says
     # that the action failed to complete or to launch, other events stand in its place.
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 102'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 5; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 103'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 6; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 202'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 7; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 328'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 8; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 329'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 9; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 330'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 10; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 111'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 11; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
     @{ Action = 'scheduled task updated'; RecordKind = 'TaskScheduler 140'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: Audit Other Object Access Events is enabled for Success, by local or group policy.
@@ -3297,9 +3299,10 @@ $ActionTraces = @(
     @{ Action = 'system time changed'; RecordKind = 'Kernel-General 1'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'system time changed'; RecordKind = 'Security 4616'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'system time changed by application'; RecordKind = 'Kernel-General 1 where Reason is 1'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName ends with \Windows\System32\svchost.exe and Reason is 1'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName is not recorded and Reason is 1'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616 where ProcessName is C:\Windows\System32\svchost.exe and SubjectUserSid is S-1-5-19'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded'; Part = 'complementary'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName ends with \Windows\System32\svchost.exe and Reason is 1'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and ProcessName is not recorded and Reason is 1'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'system time synchronised with hardware clock'; RecordKind = 'Kernel-General 1 where Reason is 2'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'tamper protection blocked change'; RecordKind = 'Defender 5013'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'time zone bias changed'; RecordKind = 'Kernel-General 22'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'catalogued'; RestsOn = 'the record that shows the action' } # catalogued
@@ -3317,6 +3320,7 @@ $ActionTraces = @(
     @{ Action = 'user account locked out'; RecordKind = 'Security 4740'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit User Account Management is enabled for Success, by local or group policy.
     @{ Action = 'user account unlocked'; RecordKind = 'Security 4767'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738 where AccountExpires is - and AllowedToDelegateTo is - and DisplayName is - and HomeDirectory is - and HomePath is - and LogonHours is - and NewUacValue is - and OldUacValue is - and PasswordLastSet is - and PrimaryGroupId is - and ProfilePath is - and SamAccountName is - and ScriptPath is - and SidHistory is - and SubjectUserName is not MINWINPC$ and UserAccountControl is - and UserParameters is - and UserPrincipalName is - and UserWorkstations is -'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logoff (success).
     @{ Action = 'user-initiated logoff'; RecordKind = 'Security 4647'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the logon session is a Remote Desktop Services session; the remote desktop session's client is on
@@ -4193,7 +4197,22 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
+    @{ Name = 'scheduled task not started, TaskScheduler 203 and TaskScheduler 101 by TaskName'; Action = 'scheduled task not started'
+       LeftKind = 'TaskScheduler 203'; LeftField = 'TaskName'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 101'; RightField = 'TaskName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task ran, TaskScheduler 330 and TaskScheduler 100 by TaskInstanceId'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 330'; LeftField = 'TaskInstanceId'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 119 and TaskScheduler 100 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 119'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
@@ -4202,7 +4221,6 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
     @{ Name = 'scheduled task ran, TaskScheduler 102 and TaskScheduler 201 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 102'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
@@ -4211,7 +4229,14 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
+    @{ Name = 'scheduled task ran, TaskScheduler 103 and TaskScheduler 100 by InstanceId'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 103'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 100 and TaskScheduler 200 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 100'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 200'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
@@ -4220,11 +4245,50 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    # Its identifier is unique on one host (the knowledge base at 5a7a8f34).
+    @{ Name = 'scheduled task ran, TaskScheduler 202 and TaskScheduler 100 by TaskInstanceId'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 202'; LeftField = 'TaskInstanceId'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task ran, TaskScheduler 103 and TaskScheduler 202 by InstanceId'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 103'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 202'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task ran, TaskScheduler 111 and TaskScheduler 100 by InstanceId'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 111'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task ran, TaskScheduler 329 and TaskScheduler 100 by TaskInstanceId'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 329'; LeftField = 'TaskInstanceId'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 100 and TaskScheduler 102 by InstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 100'; LeftField = 'InstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 102'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task ran, TaskScheduler 328 and TaskScheduler 100 by TaskInstanceId'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 328'; LeftField = 'TaskInstanceId'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
@@ -4272,6 +4336,14 @@ $JoinRules = @(
     @{ Name = 'system time changed, Security 4616 and Kernel-General 1 by PreviousTime'; Action = 'system time changed'
        LeftKind = 'Security 4616'; LeftField = 'PreviousTime'; LeftTime = 'TimeCreated'
        RightKind = 'Kernel-General 1'; RightField = 'OldTime'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'system time changed by Windows time, Security 4616 where ProcessName is C:\Windows\System32\svchost.exe and SubjectUserSid is S-1-5-19 and Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded by PreviousTime'; Action = 'system time changed by Windows time'
+       LeftKind = 'Security 4616 where ProcessName is C:\Windows\System32\svchost.exe and SubjectUserSid is S-1-5-19'; LeftField = 'PreviousTime'; LeftTime = 'TimeCreated'
+       RightKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded'; RightField = 'OldTime'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
@@ -4472,7 +4544,7 @@ $ActionKinds = @(
     @{ Name = 'PowerShell engine stopped'; Label = 'A PowerShell engine was stopped'; Place = 158; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'PowerShell IPC listener started'; Label = 'A PowerShell named pipe IPC listener was started'; Place = 159; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'PowerShell pipeline executed'; Label = 'A PowerShell pipeline was run'; Place = 160; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider was started or stopped'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider started'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'PowerShell runspace created'; Label = 'A PowerShell runspace was created'; Place = 162; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'PowerShell runspace pool created'; Label = 'A PowerShell runspace pool was created'; Place = 163; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'PowerShell runspace state changed'; Label = 'A PowerShell runspace changed state'; Place = 164; Grade = 'none'; RestsOn = 'the name of the action' }
@@ -4513,92 +4585,94 @@ $ActionKinds = @(
     @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service started'; Label = 'A service started'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became active'; Label = 'A session became active'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed in the form of the Windows Time service'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task not started'; Label = 'A scheduled task did not start'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service started'; Label = 'A service started'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became active'; Label = 'A session became active'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed in the form of the Windows Time service'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account written no change shown'; Label = 'A user account was written to, no change shown'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM connection failed'; Label = 'A WinRM connection or authentication attempt failed'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 288; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 289; Grade = 'none'; RestsOn = 'the name of the action' }
 )
 
 # $BroaderActions: each kind of action and the next broader ones it is a case
@@ -4703,6 +4777,7 @@ $BroaderActions = @(
     @{ Narrower = 'system time changed by Windows time'; Broader = 'system time changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'system time changed by Windows time'; Broader = 'system time changed by application'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'system time synchronised with hardware clock'; Broader = 'system time changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'user account written no change shown'; Broader = 'user account changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'user-initiated logoff'; Broader = 'logoff'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'virus scanning disabled'; Broader = 'antimalware configuration changed'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'Windows built in group created'; Broader = 'security group created'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
@@ -4856,6 +4931,16 @@ $TakenInRules = @(
        Roles = @('domain controller'); Releases = @('Windows Server 2022'); First = ''; FirstOf = @()
        Via = 'service ticket requested'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
+    @{ Name = 'explicit credentials used (Security 4648), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'explicit credentials used'
+       LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 5; SameBoot = $false; Between = @()
+       AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number', 'IpAddress=IpAddress=equal', 'TargetDomainName=TargetDomainName=equal'); NotDiffering = @(); OtherHostIn = 'IpAddress'
+       WindowsPrograms = @('\System32\svchost.exe', '\System32\winlogon.exe'); ProgramField = 'ProcessName'
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'explicit credentials used'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
     @{ Name = 'network logon (Security 4624), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'network logon'
        LeftKind = 'Security 4624 type 10'; LeftField = 'IpAddress'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; RightField = 'IpAddress'; RightTime = 'TimeCreated'
@@ -4979,6 +5064,16 @@ $TakenInRules = @(
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
        Via = 'security group member removed'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'logoff (Security 4634), part of network logon'; Action = 'network logon'; RightAction = 'logoff'
+       LeftKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4634'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = -1; SameBoot = $true; Between = @()
+       AlsoEqual = @('LogonType=LogonType=equal'); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'connection ended'; Brings = @('TimeCreated'); Onward = $true; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Most likely, never always: given in words, by no tie.
     @{ Name = 'PowerShell console started (PowerShell 40961), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
        LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'
@@ -5639,9 +5734,12 @@ $FieldRoles = @(
     # Holds where: The installation was not asked for from another host. No field of the record tells it.
     @{ RecordKind = 'System 7045'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 100'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'TaskScheduler 101'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 102'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'TaskScheduler 103'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 119'; Field = 'UserName'; Party = 'account'; Form = 'qualified name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'TaskScheduler 141'; Field = 'UserName'; Party = 'account'; Form = 'qualified name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'TaskScheduler 330'; Field = 'UserContext'; Party = 'account'; Form = 'qualified name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'User32 1074'; Field = 'param2'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'User32 1074'; Field = 'param7'; Party = 'account'; Form = 'qualified name'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'WLAN-AutoConfig 11000'; Field = 'LocalMac'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -5738,6 +5836,7 @@ $SpecialValues = @(
     @{ RecordKind = 'Sysmon 8'; Field = 'TargetImage'; Value = '<unknown process>'; Means = 'no value'; Grade = 'opinion'; RestsOn = 'what the value means' } # opinion
     @{ RecordKind = 'Sysmon 16'; Field = 'ConfigurationFileHash'; Value = '-'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'TaskScheduler 100'; Field = 'UserContext'; Value = '(NONE)'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'TaskScheduler 101'; Field = 'UserContext'; Value = '(default user)'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'TaskScheduler 102'; Field = 'UserContext'; Value = '(NONE)'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'UserAssist shortcut'; Field = 'LastRunTime'; Value = '0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'UserAssist value'; Field = 'LastRunTime'; Value = '0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
@@ -5746,6 +5845,40 @@ $SpecialValues = @(
 # $ValueMeanings: what a field's value given as a code means, in short. A code
 # with no row is shown as it stands.
 $ValueMeanings = @(
+    @{ RecordKind = 'Application Hang 1002'; Field = 'HangType'; Value = 'Quiesce'; Meaning = 'likely not suspended or closed in time'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Application Hang 1002'; Field = 'HangType'; Value = 'Cross-process'; Meaning = 'waiting on another process'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1000'; Field = 'Scan Parameters'; Value = '%%806'; Meaning = 'Quick Scan'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1000'; Field = 'Scan Type'; Value = '%%801'; Meaning = 'AntiSpyware'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1000'; Field = 'Scan Type'; Value = '%%802'; Meaning = 'Antimalware'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1001'; Field = 'Scan Parameters'; Value = '%%806'; Meaning = 'Quick Scan'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1001'; Field = 'Scan Type'; Value = '%%802'; Meaning = 'Antimalware'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1001'; Field = 'Scan Type'; Value = '%%801'; Meaning = 'AntiSpyware'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1002'; Field = 'Scan Parameters'; Value = '%%806'; Meaning = 'Quick Scan'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1002'; Field = 'Scan Type'; Value = '%%802'; Meaning = 'Antimalware'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Action Name'; Value = '%%887'; Meaning = 'Not Applicable'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Execution Name'; Value = '%%848'; Meaning = 'Executing'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Execution Name'; Value = '%%812'; Meaning = 'Unknown'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Execution Name'; Value = '%%813'; Meaning = 'Suspended'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Execution Name'; Value = '%%814'; Meaning = 'Allowed'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Origin Name'; Value = '%%845'; Meaning = 'Local machine'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Origin Name'; Value = '%%844'; Meaning = 'Unknown'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Source Name'; Value = '%%885'; Meaning = 'Unknown'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Source Name'; Value = '%%820'; Meaning = 'System'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Source Name'; Value = '%%818'; Meaning = 'Real-Time Protection'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Type Name'; Value = '%%822'; Meaning = 'Concrete'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Type Name'; Value = '%%862'; Meaning = 'FastPath'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Action Name'; Value = '%%808'; Meaning = 'Remove'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Action Name'; Value = '%%809'; Meaning = 'Quarantine'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Execution Name'; Value = '%%812'; Meaning = 'Unknown'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Execution Name'; Value = '%%813'; Meaning = 'Suspended'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Execution Name'; Value = '%%848'; Meaning = 'Executing'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Origin Name'; Value = '%%845'; Meaning = 'Local machine'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Origin Name'; Value = '%%844'; Meaning = 'Unknown'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Source Name'; Value = '%%820'; Meaning = 'System'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Source Name'; Value = '%%818'; Meaning = 'Real-Time Protection'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Source Name'; Value = '%%885'; Meaning = 'Unknown'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Type Name'; Value = '%%862'; Meaning = 'FastPath'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Type Name'; Value = '%%822'; Meaning = 'Concrete'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x8024402c'; Meaning = 'proxy''s or server''s name not resolved'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80072f8f'; Meaning = 'response not decoded, a wrong clock the likely cause'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80072efd'; Meaning = 'no connection made'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
@@ -5754,6 +5887,11 @@ $ValueMeanings = @(
     @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80072ee2'; Meaning = 'network timeout'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80070102'; Meaning = 'a wait timed out'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Defender 2001'; Field = 'Error Code'; Value = '0x80240438'; Meaning = 'server''s name resolved, server not reached'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Signature Type'; Value = '%%800'; Meaning = 'AntiVirus'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Update Source'; Value = '%%859'; Meaning = 'Microsoft Update Server'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Update State'; Value = '%%852'; Meaning = 'Search'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 2001'; Field = 'Update Type'; Value = '%%803'; Meaning = 'Full'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
+    @{ RecordKind = 'Defender 5004'; Field = 'Feature Name'; Value = '%%886'; Meaning = 'Network Inspection System'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '0'; Meaning = 'system'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '9'; Meaning = 'new credentials'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4624'; Field = 'LogonType'; Value = '8'; Meaning = 'network cleartext'; Grade = 'documented'; RestsOn = 'what the code means' }
@@ -5881,7 +6019,7 @@ $ValueMeanings = @(
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x41'; Meaning = 'a higher encryption level is needed'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x1'; Meaning = 'client''s entry in KDC database has expired'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x32'; Meaning = 'inappropriate type of checksum in message'; Grade = 'documented'; RestsOn = 'what the code means' }
-    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x42'; Meaning = 'user-to-user authorisation is required'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'Status'; Value = '0x1A'; Meaning = 'KDC does not know about the requested server'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Value = '0x17'; Meaning = 'RC4-HMAC'; Grade = 'documented'; RestsOn = 'what the code means' }
@@ -5968,7 +6106,7 @@ $ValueMeanings = @(
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x25'; Meaning = 'clocks of client and server too far apart'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x9'; Meaning = 'client or server has no key'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0xC'; Meaning = 'refused by policy'; Grade = 'documented'; RestsOn = 'what the code means' }
-    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'documented'; RestsOn = 'what the code means' }
+    @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x17'; Meaning = 'password expired'; Grade = 'inferred'; RestsOn = 'what the code means' } # inferred
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x18'; Meaning = 'wrong password'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x12'; Meaning = 'account disabled, expired or locked out'; Grade = 'documented'; RestsOn = 'what the code means' }
     @{ RecordKind = 'Security 4771'; Field = 'Status'; Value = '0x7'; Meaning = 'server not found in the Kerberos database'; Grade = 'documented'; RestsOn = 'what the code means' }
@@ -6193,6 +6331,7 @@ $DescriptorPieces = @(
     @{ Action = 'file deleted and archived'; Piece = 1; InsteadOfLabel = $true; Text = 'File {} was deleted and a copy of it kept'; FieldPlace = 1; RecordKind = 'Sysmon 23'; Field = 'TargetFilename'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'file deleted and archived'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Sysmon 23'; Field = 'User'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'file deleted and archived'; Piece = 3; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Sysmon 23'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'file system filter loaded'; Piece = 1; InsteadOfLabel = $true; Text = 'File system filter driver {} was loaded'; FieldPlace = 1; RecordKind = 'FilterManager 6'; Field = 'DeviceName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'group policy object created'; Piece = 1; InsteadOfLabel = $true; Text = 'Group policy object {} was created'; FieldPlace = 1; RecordKind = 'Security 5137'; Field = 'ObjectDN'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'group policy object created'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 5137'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'group policy object deleted'; Piece = 1; InsteadOfLabel = $true; Text = 'Group policy object {} was deleted'; FieldPlace = 1; RecordKind = 'Security 5141'; Field = 'ObjectDN'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6351,6 +6490,8 @@ $DescriptorPieces = @(
     @{ Action = 'PowerShell engine started'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 400'; Field = 'HostApplication'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'PowerShell engine stopped'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 403'; Field = 'HostApplication'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'PowerShell pipeline executed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'PowerShell 4103'; Field = 'Payload'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {} started'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ', by {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'PowerShell runspace created'; Piece = 1; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'PowerShell 8193'; Field = 'param1'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'PowerShell runspace pool created'; Piece = 1; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'PowerShell 8194'; Field = 'InstanceId'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'PowerShell script block run'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'PowerShell 4104'; Field = 'ScriptBlockText'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6435,11 +6576,20 @@ $DescriptorPieces = @(
     @{ Action = 'scheduled task disabled'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4701'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task enabled'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} was enabled'; FieldPlace = 1; RecordKind = 'Security 4700'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task enabled'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4700'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task not started'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} did not start'; FieldPlace = 1; RecordKind = 'TaskScheduler 101'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task not started'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} did not start'; FieldPlace = 2; RecordKind = 'TaskScheduler 203'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task not started'; Piece = 2; InsteadOfLabel = $false; Text = ' (error {})'; FieldPlace = 1; RecordKind = 'TaskScheduler 101'; Field = 'ResultCode'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task not started'; Piece = 2; InsteadOfLabel = $false; Text = ' (error {})'; FieldPlace = 2; RecordKind = 'TaskScheduler 203'; Field = 'ResultCode'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 1; RecordKind = 'TaskScheduler 102'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 2; RecordKind = 'TaskScheduler 100'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 3; RecordKind = 'TaskScheduler 119'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 4; RecordKind = 'TaskScheduler 200'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 5; RecordKind = 'TaskScheduler 201'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 6; RecordKind = 'TaskScheduler 103'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 7; RecordKind = 'TaskScheduler 328'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 8; RecordKind = 'TaskScheduler 329'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 9; RecordKind = 'TaskScheduler 330'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'scheduled task ran'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} ran'; FieldPlace = 10; RecordKind = 'TaskScheduler 111'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task ran'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 102'; Field = 'UserContext'; NoValue = @('(NONE)'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task ran'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 2; RecordKind = 'TaskScheduler 100'; Field = 'UserContext'; NoValue = @('(NONE)'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task updated'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} was updated'; FieldPlace = 1; RecordKind = 'Security 4702'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6555,6 +6705,8 @@ $DescriptorPieces = @(
     @{ Action = 'user account locked out'; Piece = 2; InsteadOfLabel = $false; Text = ' (from {})'; FieldPlace = 1; RecordKind = 'Security 4740'; Field = 'TargetDomainName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'user account unlocked'; Piece = 1; InsteadOfLabel = $true; Text = 'User account {} was unlocked'; FieldPlace = 1; RecordKind = 'Security 4767'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'user account unlocked'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4767'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'user account written no change shown'; Piece = 1; InsteadOfLabel = $true; Text = 'User account {} was written to, no change shown'; FieldPlace = 1; RecordKind = 'Security 4738'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'user account written no change shown'; Piece = 2; InsteadOfLabel = $false; Text = ', by {}'; FieldPlace = 1; RecordKind = 'Security 4738'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'user-initiated logoff'; Piece = 1; InsteadOfLabel = $true; Text = 'Account {} logged off'; FieldPlace = 1; RecordKind = 'Security 4647'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'user local group membership enumerated'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Security 4798'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'user local group membership enumerated'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4798'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6622,6 +6774,13 @@ $DetailFields = @(
     @{ Action = 'account name changed'; RecordKind = 'Security 4781'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'account name changed'; RecordKind = 'Security 4781'; Field = 'SubjectUserSid'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'account name changed'; RecordKind = 'Security 4781'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'account name written unchanged'; RecordKind = 'Security 4781'; Field = 'NewTargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'account name written unchanged'; RecordKind = 'Security 4781'; Field = 'TargetSid'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'account name written unchanged'; RecordKind = 'Security 4781'; Field = 'TargetDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'account name written unchanged'; RecordKind = 'Security 4781'; Field = 'SubjectUserName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'account name written unchanged'; RecordKind = 'Security 4781'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'account name written unchanged'; RecordKind = 'Security 4781'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'account name written unchanged'; RecordKind = 'Security 4781'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'account password change attempted'; RecordKind = 'Security 4723'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'account password change attempted'; RecordKind = 'Security 4723'; Field = 'TargetDomainName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'account password change attempted'; RecordKind = 'Security 4723'; Field = 'TargetSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6734,6 +6893,7 @@ $DetailFields = @(
     @{ Action = 'credentials validated'; RecordKind = 'Security 4768'; Field = 'TargetDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'credentials validated'; RecordKind = 'Security 4768'; Field = 'TargetSid'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'credentials validated'; RecordKind = 'Security 4776'; Field = 'PackageName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'credentials validated'; RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'device driver install concluded'; RecordKind = 'UserPnp 20001'; Field = 'InstallDeviceID/DeviceInstanceID'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'device driver install concluded'; RecordKind = 'UserPnp 20001'; Field = 'InstallDeviceID/InstallStatus'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'device driver install concluded'; RecordKind = 'UserPnp 20001'; Field = 'InstallDeviceID/DriverDescription'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6772,6 +6932,7 @@ $DetailFields = @(
     @{ Action = 'directory object created'; RecordKind = 'Security 5137'; Field = 'SubjectUserSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object created'; RecordKind = 'Security 5137'; Field = 'SubjectUserName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object created'; RecordKind = 'Security 5137'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'directory object created'; RecordKind = 'Security 5137'; Field = 'SubjectLogonId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object deleted'; RecordKind = 'Security 5141'; Field = 'ObjectDN'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object deleted'; RecordKind = 'Security 5141'; Field = 'ObjectClass'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object deleted'; RecordKind = 'Security 5141'; Field = 'SubjectUserName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6779,6 +6940,7 @@ $DetailFields = @(
     @{ Action = 'directory object deleted'; RecordKind = 'Security 5141'; Field = 'SubjectUserSid'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object deleted'; RecordKind = 'Security 5141'; Field = 'TreeDelete'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object deleted'; RecordKind = 'Security 5141'; Field = 'DSName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'directory object deleted'; RecordKind = 'Security 5141'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object modified'; RecordKind = 'Security 5136'; Field = 'ObjectDN'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object modified'; RecordKind = 'Security 5136'; Field = 'AttributeLDAPDisplayName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object modified'; RecordKind = 'Security 5136'; Field = 'AttributeValue'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6787,12 +6949,14 @@ $DetailFields = @(
     @{ Action = 'directory object modified'; RecordKind = 'Security 5136'; Field = 'SubjectUserName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object modified'; RecordKind = 'Security 5136'; Field = 'SubjectDomainName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object modified'; RecordKind = 'Security 5136'; Field = 'ObjectClass'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'directory object modified'; RecordKind = 'Security 5136'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object moved'; RecordKind = 'Security 5139'; Field = 'OldObjectDN'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object moved'; RecordKind = 'Security 5139'; Field = 'NewObjectDN'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object moved'; RecordKind = 'Security 5139'; Field = 'ObjectClass'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object moved'; RecordKind = 'Security 5139'; Field = 'SubjectUserSid'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object moved'; RecordKind = 'Security 5139'; Field = 'SubjectUserName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object moved'; RecordKind = 'Security 5139'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'directory object moved'; RecordKind = 'Security 5139'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object operation performed'; RecordKind = 'Security 4662'; Field = 'ObjectName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object operation performed'; RecordKind = 'Security 4662'; Field = 'AccessList'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object operation performed'; RecordKind = 'Security 4662'; Field = 'AccessMask'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6809,6 +6973,7 @@ $DetailFields = @(
     @{ Action = 'directory object undeleted'; RecordKind = 'Security 5138'; Field = 'SubjectUserSid'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object undeleted'; RecordKind = 'Security 5138'; Field = 'SubjectUserName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'directory object undeleted'; RecordKind = 'Security 5138'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'directory object undeleted'; RecordKind = 'Security 5138'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group changed'; RecordKind = 'Security 4750'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group changed'; RecordKind = 'Security 4745'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group changed'; RecordKind = 'Security 4760'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6833,6 +6998,9 @@ $DetailFields = @(
     @{ Action = 'distribution group changed'; RecordKind = 'Security 4750'; Field = 'SubjectDomainName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group changed'; RecordKind = 'Security 4745'; Field = 'SubjectDomainName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group changed'; RecordKind = 'Security 4760'; Field = 'SubjectDomainName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group changed'; RecordKind = 'Security 4750'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group changed'; RecordKind = 'Security 4760'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group changed'; RecordKind = 'Security 4745'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group created'; RecordKind = 'Security 4749'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group created'; RecordKind = 'Security 4744'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group created'; RecordKind = 'Security 4759'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6854,6 +7022,9 @@ $DetailFields = @(
     @{ Action = 'distribution group created'; RecordKind = 'Security 4749'; Field = 'SamAccountName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group created'; RecordKind = 'Security 4744'; Field = 'SamAccountName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group created'; RecordKind = 'Security 4759'; Field = 'SamAccountName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group created'; RecordKind = 'Security 4759'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group created'; RecordKind = 'Security 4749'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group created'; RecordKind = 'Security 4744'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group deleted'; RecordKind = 'Security 4753'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group deleted'; RecordKind = 'Security 4748'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group deleted'; RecordKind = 'Security 4763'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6872,6 +7043,9 @@ $DetailFields = @(
     @{ Action = 'distribution group deleted'; RecordKind = 'Security 4753'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group deleted'; RecordKind = 'Security 4748'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group deleted'; RecordKind = 'Security 4763'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group deleted'; RecordKind = 'Security 4753'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group deleted'; RecordKind = 'Security 4748'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group deleted'; RecordKind = 'Security 4763'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member added'; RecordKind = 'Security 4751'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member added'; RecordKind = 'Security 4746'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member added'; RecordKind = 'Security 4761'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6899,6 +7073,9 @@ $DetailFields = @(
     @{ Action = 'distribution group member added'; RecordKind = 'Security 4751'; Field = 'MembershipExpirationTime'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member added'; RecordKind = 'Security 4746'; Field = 'MembershipExpirationTime'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member added'; RecordKind = 'Security 4761'; Field = 'MembershipExpirationTime'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group member added'; RecordKind = 'Security 4746'; Field = 'SubjectLogonId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group member added'; RecordKind = 'Security 4751'; Field = 'SubjectLogonId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group member added'; RecordKind = 'Security 4761'; Field = 'SubjectLogonId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member removed'; RecordKind = 'Security 4752'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member removed'; RecordKind = 'Security 4747'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member removed'; RecordKind = 'Security 4762'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6923,6 +7100,9 @@ $DetailFields = @(
     @{ Action = 'distribution group member removed'; RecordKind = 'Security 4752'; Field = 'SubjectDomainName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member removed'; RecordKind = 'Security 4747'; Field = 'SubjectDomainName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'distribution group member removed'; RecordKind = 'Security 4762'; Field = 'SubjectDomainName'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group member removed'; RecordKind = 'Security 4762'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group member removed'; RecordKind = 'Security 4747'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'distribution group member removed'; RecordKind = 'Security 4752'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DNS query made'; RecordKind = 'Sysmon 22'; Field = 'QueryName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DNS query made'; RecordKind = 'Sysmon 22'; Field = 'Image'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DNS query made'; RecordKind = 'Sysmon 22'; Field = 'QueryResults'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6935,6 +7115,7 @@ $DetailFields = @(
     @{ Action = 'domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'DnsHostName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data protection attempted'; RecordKind = 'Security 4694'; Field = 'DataDescription'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data protection attempted'; RecordKind = 'Security 4694'; Field = 'MasterKeyId'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data protection attempted'; RecordKind = 'Security 4694'; Field = 'SubjectUserSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6943,6 +7124,7 @@ $DetailFields = @(
     @{ Action = 'DPAPI auditable data protection attempted'; RecordKind = 'Security 4694'; Field = 'CryptoAlgorithms'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data protection attempted'; RecordKind = 'Security 4694'; Field = 'ProtectedDataFlags'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data protection attempted'; RecordKind = 'Security 4694'; Field = 'FailureReason'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'DPAPI auditable data protection attempted'; RecordKind = 'Security 4694'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data unprotection attempted'; RecordKind = 'Security 4695'; Field = 'DataDescription'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data unprotection attempted'; RecordKind = 'Security 4695'; Field = 'MasterKeyId'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data unprotection attempted'; RecordKind = 'Security 4695'; Field = 'SubjectUserSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6951,6 +7133,7 @@ $DetailFields = @(
     @{ Action = 'DPAPI auditable data unprotection attempted'; RecordKind = 'Security 4695'; Field = 'CryptoAlgorithms'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data unprotection attempted'; RecordKind = 'Security 4695'; Field = 'ProtectedDataFlags'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI auditable data unprotection attempted'; RecordKind = 'Security 4695'; Field = 'FailureReason'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'DPAPI auditable data unprotection attempted'; RecordKind = 'Security 4695'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key backup attempted'; RecordKind = 'Security 4692'; Field = 'MasterKeyId'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key backup attempted'; RecordKind = 'Security 4692'; Field = 'RecoveryServer'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key backup attempted'; RecordKind = 'Security 4692'; Field = 'SubjectUserSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6958,6 +7141,7 @@ $DetailFields = @(
     @{ Action = 'DPAPI master key backup attempted'; RecordKind = 'Security 4692'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key backup attempted'; RecordKind = 'Security 4692'; Field = 'FailureReason'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key backup attempted'; RecordKind = 'Security 4692'; Field = 'RecoveryKeyId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'DPAPI master key backup attempted'; RecordKind = 'Security 4692'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key recovery attempted'; RecordKind = 'Security 4693'; Field = 'MasterKeyId'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key recovery attempted'; RecordKind = 'Security 4693'; Field = 'RecoveryServer'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key recovery attempted'; RecordKind = 'Security 4693'; Field = 'SubjectUserSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -6966,6 +7150,7 @@ $DetailFields = @(
     @{ Action = 'DPAPI master key recovery attempted'; RecordKind = 'Security 4693'; Field = 'FailureId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key recovery attempted'; RecordKind = 'Security 4693'; Field = 'RecoveryReason'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'DPAPI master key recovery attempted'; RecordKind = 'Security 4693'; Field = 'RecoveryKeyId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'DPAPI master key recovery attempted'; RecordKind = 'Security 4693'; Field = 'SubjectLogonId'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'driver loaded'; RecordKind = 'Sysmon 6'; Field = 'ImageLoaded'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'driver loaded'; RecordKind = 'Sysmon 6'; Field = 'SignatureStatus'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'driver loaded'; RecordKind = 'Sysmon 6'; Field = 'Signature'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7035,12 +7220,14 @@ $DetailFields = @(
     @{ Action = 'group policy object created'; RecordKind = 'Security 5137'; Field = 'SubjectUserSid'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object created'; RecordKind = 'Security 5137'; Field = 'SubjectUserName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object created'; RecordKind = 'Security 5137'; Field = 'SubjectDomainName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'group policy object created'; RecordKind = 'Security 5137'; Field = 'SubjectLogonId'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object deleted'; RecordKind = 'Security 5141'; Field = 'ObjectDN'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object deleted'; RecordKind = 'Security 5141'; Field = 'SubjectUserName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object deleted'; RecordKind = 'Security 5141'; Field = 'SubjectDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object deleted'; RecordKind = 'Security 5141'; Field = 'SubjectUserSid'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object deleted'; RecordKind = 'Security 5141'; Field = 'TreeDelete'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'group policy object deleted'; RecordKind = 'Security 5141'; Field = 'DSName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'group policy object deleted'; RecordKind = 'Security 5141'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'host entered sleep'; RecordKind = 'Kernel-Power 42'; Field = 'Reason'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'host resumed from sleep'; RecordKind = 'Power-Troubleshooter 1'; Field = 'WakeSourceType'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'host resumed from sleep'; RecordKind = 'Power-Troubleshooter 1'; Field = 'WakeSourceText'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7381,21 +7568,25 @@ $DetailFields = @(
     @{ Action = 'network share accessed'; RecordKind = 'Security 5140'; Field = 'SubjectUserSid'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share accessed'; RecordKind = 'Security 5140'; Field = 'IpAddress'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share accessed'; RecordKind = 'Security 5140'; Field = 'ShareLocalPath'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'network share accessed'; RecordKind = 'Security 5140'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share accessed locally'; RecordKind = 'Security 5140'; Field = 'ShareName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share accessed locally'; RecordKind = 'Security 5140'; Field = 'SubjectUserName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share accessed locally'; RecordKind = 'Security 5140'; Field = 'SubjectDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share accessed locally'; RecordKind = 'Security 5140'; Field = 'SubjectUserSid'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share accessed locally'; RecordKind = 'Security 5140'; Field = 'ShareLocalPath'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'network share accessed locally'; RecordKind = 'Security 5140'; Field = 'SubjectLogonId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share created'; RecordKind = 'Security 5142'; Field = 'ShareName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share created'; RecordKind = 'Security 5142'; Field = 'ShareLocalPath'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share created'; RecordKind = 'Security 5142'; Field = 'SubjectUserName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share created'; RecordKind = 'Security 5142'; Field = 'SubjectDomainName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share created'; RecordKind = 'Security 5142'; Field = 'SubjectUserSid'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'network share created'; RecordKind = 'Security 5142'; Field = 'SubjectLogonId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share deleted'; RecordKind = 'Security 5144'; Field = 'ShareName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share deleted'; RecordKind = 'Security 5144'; Field = 'SubjectUserName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share deleted'; RecordKind = 'Security 5144'; Field = 'SubjectDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share deleted'; RecordKind = 'Security 5144'; Field = 'SubjectUserSid'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share deleted'; RecordKind = 'Security 5144'; Field = 'ShareLocalPath'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'network share deleted'; RecordKind = 'Security 5144'; Field = 'SubjectLogonId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share file accessed'; RecordKind = 'Security 5145'; Field = 'RelativeTargetName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share file accessed'; RecordKind = 'Security 5145'; Field = 'ShareName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share file accessed'; RecordKind = 'Security 5145'; Field = 'SubjectUserName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7405,6 +7596,7 @@ $DetailFields = @(
     @{ Action = 'network share file accessed'; RecordKind = 'Security 5145'; Field = 'AccessList'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share file accessed'; RecordKind = 'Security 5145'; Field = 'AccessReason'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share file accessed'; RecordKind = 'Security 5145'; Field = 'ShareLocalPath'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'network share file accessed'; RecordKind = 'Security 5145'; Field = 'SubjectLogonId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share modified'; RecordKind = 'Security 5143'; Field = 'ShareName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share modified'; RecordKind = 'Security 5143'; Field = 'SubjectUserName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share modified'; RecordKind = 'Security 5143'; Field = 'SubjectDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7418,6 +7610,7 @@ $DetailFields = @(
     @{ Action = 'network share modified'; RecordKind = 'Security 5143'; Field = 'NewRemark'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share modified'; RecordKind = 'Security 5143'; Field = 'OldSD'; Rank = 12; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'network share modified'; RecordKind = 'Security 5143'; Field = 'NewSD'; Rank = 13; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'network share modified'; RecordKind = 'Security 5143'; Field = 'SubjectLogonId'; Rank = 14; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object access requested'; RecordKind = 'Security 4656'; Field = 'ObjectName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object access requested'; RecordKind = 'Security 4656'; Field = 'AccessList'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object access requested'; RecordKind = 'Security 4656'; Field = 'AccessMask'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7429,6 +7622,7 @@ $DetailFields = @(
     @{ Action = 'object access requested'; RecordKind = 'Security 4656'; Field = 'ObjectType'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object access requested'; RecordKind = 'Security 4656'; Field = 'AccessReason'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object access requested'; RecordKind = 'Security 4656'; Field = 'PrivilegeList'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'object access requested'; RecordKind = 'Security 4656'; Field = 'SubjectLogonId'; Rank = 12; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object accessed'; RecordKind = 'Security 4663'; Field = 'ObjectName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object accessed'; RecordKind = 'Security 4663'; Field = 'AccessList'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object accessed'; RecordKind = 'Security 4663'; Field = 'AccessMask'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7444,6 +7638,8 @@ $DetailFields = @(
     @{ Action = 'object accessed'; RecordKind = 'Security 4658'; Field = 'ProcessId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object accessed'; RecordKind = 'Security 4663'; Field = 'ObjectType'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object accessed'; RecordKind = 'Security 4663'; Field = 'ResourceAttributes'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'object accessed'; RecordKind = 'Security 4663'; Field = 'SubjectLogonId'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'object accessed'; RecordKind = 'Security 4658'; Field = 'SubjectLogonId'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object deleted'; RecordKind = 'Security 4660'; Field = 'HandleId'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object deleted'; RecordKind = 'Security 4660'; Field = 'ProcessName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object deleted'; RecordKind = 'Security 4660'; Field = 'ProcessId'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7461,6 +7657,7 @@ $DetailFields = @(
     @{ Action = 'object permissions changed'; RecordKind = 'Security 4670'; Field = 'ProcessName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object permissions changed'; RecordKind = 'Security 4670'; Field = 'ProcessId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'object permissions changed'; RecordKind = 'Security 4670'; Field = 'ObjectType'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'object permissions changed'; RecordKind = 'Security 4670'; Field = 'SubjectLogonId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'operating system shut down'; RecordKind = 'Kernel-General 13'; Field = 'StopTime'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'operating system started'; RecordKind = 'Kernel-General 12'; Field = 'BootMode'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'operating system started'; RecordKind = 'Kernel-General 12'; Field = 'MajorVersion'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7515,6 +7712,7 @@ $DetailFields = @(
     @{ Action = 'privileged object operation attempted'; RecordKind = 'Security 4674'; Field = 'ObjectServer'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'privileged object operation attempted'; RecordKind = 'Security 4674'; Field = 'AccessMask'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'privileged object operation attempted'; RecordKind = 'Security 4674'; Field = 'ObjectName'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'privileged object operation attempted'; RecordKind = 'Security 4674'; Field = 'SubjectLogonId'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'privileged service called'; RecordKind = 'Security 4673'; Field = 'PrivilegeList'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'privileged service called'; RecordKind = 'Security 4673'; Field = 'SubjectUserName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'privileged service called'; RecordKind = 'Security 4673'; Field = 'SubjectDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7522,6 +7720,7 @@ $DetailFields = @(
     @{ Action = 'privileged service called'; RecordKind = 'Security 4673'; Field = 'ProcessName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'privileged service called'; RecordKind = 'Security 4673'; Field = 'Service'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'privileged service called'; RecordKind = 'Security 4673'; Field = 'ObjectServer'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'privileged service called'; RecordKind = 'Security 4673'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process blocked from binding local port'; RecordKind = 'Security 5159'; Field = 'Application'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process blocked from binding local port'; RecordKind = 'Security 5159'; Field = 'ProcessId'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process blocked from binding local port'; RecordKind = 'Security 5159'; Field = 'SourcePort'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7553,6 +7752,9 @@ $DetailFields = @(
     @{ Action = 'process created'; RecordKind = 'Security 4688'; Field = 'CommandLine'; Rank = 15; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; Rank = 16; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process created'; RecordKind = 'BAM value'; Field = 'SID'; Rank = 17; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process created'; RecordKind = 'Security 4688'; Field = 'SubjectLogonId'; Rank = 18; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process created'; RecordKind = 'Security 4688'; Field = 'TargetLogonId'; Rank = 19; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process created'; RecordKind = 'Sysmon 1'; Field = 'LogonId'; Rank = 19; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'ProcessName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Sysmon 5'; Field = 'Image'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'Status'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7561,6 +7763,7 @@ $DetailFields = @(
     @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectUserSid'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'Sysmon 5'; Field = 'User'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process exited'; RecordKind = 'BAM value'; Field = 'SID'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Field = 'Image'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Field = 'DestinationIp'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'process network connection'; RecordKind = 'Sysmon 3'; Field = 'DestinationPort'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7626,6 +7829,7 @@ $DetailFields = @(
     @{ Action = 'remote desktop session disconnected'; RecordKind = 'LocalSessionManager 40'; Field = 'EventXML/Session'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop session disconnected'; RecordKind = 'LocalSessionManager 40'; Field = 'EventXML/Reason'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop session disconnected'; RecordKind = 'Security 4779'; Field = 'AccountDomain'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop session disconnected'; RecordKind = 'Security 4779'; Field = 'LogonID'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop session reconnected'; RecordKind = 'Security 4778'; Field = 'AccountName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop session reconnected'; RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param1'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop session reconnected'; RecordKind = 'Security 4624'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7648,6 +7852,7 @@ $DetailFields = @(
     @{ Action = 'read-only domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'read-only domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'read-only domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'DnsHostName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'read-only domain controller computer account created'; RecordKind = 'Security 4741'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'real-time protection disabled'; RecordKind = 'Defender 5001'; Field = 'Product Version'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'real-time protection disabled'; RecordKind = 'Defender 5001'; Field = 'Product Name'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'real-time protection feature configuration changed'; RecordKind = 'Defender 5004'; Field = 'Feature Name'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7672,6 +7877,7 @@ $DetailFields = @(
     @{ Action = 'registry value changed'; RecordKind = 'Security 4657'; Field = 'SubjectDomainName'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'registry value changed'; RecordKind = 'Security 4657'; Field = 'OldValue'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'registry value changed'; RecordKind = 'Security 4657'; Field = 'OldValueType'; Rank = 12; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'registry value changed'; RecordKind = 'Security 4657'; Field = 'SubjectLogonId'; Rank = 13; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'registry value set'; RecordKind = 'Sysmon 13'; Field = 'TargetObject'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'registry value set'; RecordKind = 'Sysmon 13'; Field = 'Details'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'registry value set'; RecordKind = 'Sysmon 13'; Field = 'Image'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7723,21 +7929,41 @@ $DetailFields = @(
     @{ Action = 'scheduled task enabled'; RecordKind = 'Security 4700'; Field = 'SubjectUserSid'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task enabled'; RecordKind = 'Security 4700'; Field = 'TaskContent'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task enabled'; RecordKind = 'Security 4700'; Field = 'SubjectLogonId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 101'; Field = 'TaskName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 203'; Field = 'TaskName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 101'; Field = 'ResultCode'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 203'; Field = 'ResultCode'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 203'; Field = 'ActionName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task not started'; RecordKind = 'TaskScheduler 101'; Field = 'UserContext'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 100'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 119'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 200'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 201'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 102'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 103'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 328'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 329'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 330'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 111'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 100'; Field = 'UserContext'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 102'; Field = 'UserContext'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 103'; Field = 'UserContext'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 201'; Field = 'ResultCode'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 103'; Field = 'ResultCode'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 202'; Field = 'ResultCode'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 119'; Field = 'UserName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 100'; Field = 'InstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 119'; Field = 'InstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 200'; Field = 'TaskInstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 201'; Field = 'TaskInstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 102'; Field = 'InstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 103'; Field = 'InstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 202'; Field = 'TaskInstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 328'; Field = 'TaskInstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 329'; Field = 'TaskInstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 330'; Field = 'TaskInstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 111'; Field = 'InstanceId'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 201'; Field = 'ActionName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task updated'; RecordKind = 'Security 4702'; Field = 'TaskContentNew'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task updated'; RecordKind = 'Security 4702'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7831,6 +8057,9 @@ $DetailFields = @(
     @{ Action = 'security group deleted'; RecordKind = 'Security 4730'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'security group deleted'; RecordKind = 'Security 4734'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'security group deleted'; RecordKind = 'Security 4758'; Field = 'SubjectDomainName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'security group deleted'; RecordKind = 'Security 4734'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'security group deleted'; RecordKind = 'Security 4758'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'security group deleted'; RecordKind = 'Security 4730'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'security group member added'; RecordKind = 'Security 4728'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'security group member added'; RecordKind = 'Security 4732'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'security group member added'; RecordKind = 'Security 4756'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -7931,6 +8160,7 @@ $DetailFields = @(
     @{ Action = 'service ticket requested'; RecordKind = 'Security 4769'; Field = 'Status'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service ticket requested'; RecordKind = 'Security 4769'; Field = 'TargetDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'service ticket requested'; RecordKind = 'Security 4769'; Field = 'IpPort'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'service ticket requested'; RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'session locked'; RecordKind = 'Security 4800'; Field = 'TargetUserSid'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'session locked'; RecordKind = 'Security 4800'; Field = 'TargetUserName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'session locked'; RecordKind = 'Security 4800'; Field = 'TargetDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -8036,6 +8266,13 @@ $DetailFields = @(
     @{ Action = 'user account unlocked'; RecordKind = 'Security 4767'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'user account unlocked'; RecordKind = 'Security 4767'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'user account unlocked'; RecordKind = 'Security 4767'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738'; Field = 'TargetDomainName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738'; Field = 'TargetSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738'; Field = 'SubjectUserName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'user account written no change shown'; RecordKind = 'Security 4738'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'user-initiated logoff'; RecordKind = 'Security 4647'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'user-initiated logoff'; RecordKind = 'LocalSessionManager 23'; Field = 'EventXML/User'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'user-initiated logoff'; RecordKind = 'Security 4647'; Field = 'TargetDomainName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -8056,6 +8293,21 @@ $DetailFields = @(
     @{ Action = 'virtual disk mounted'; RecordKind = 'VHDMP 1'; Field = 'VhdDiskNumber'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'virus scanning disabled'; RecordKind = 'Defender 5012'; Field = 'Product Version'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'virus scanning disabled'; RecordKind = 'Defender 5012'; Field = 'Product Name'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetDomainName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectUserName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetDomainName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectUserName'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'UserAccountControl'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'authFailureMessage'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'operationName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'errorCode'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -8458,9 +8710,9 @@ $KnownNormalCases = @(
            @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544'); Exact = $true }))
        Caveat = ''
        Grade = 'reported'; RestsOn = 'knowledge base' } # reported
-    @{ Indicator = 'Sysmon_1_High_ProcExec_NonExeProcExec'
+    @{ Indicator = 'A started file whose path does not end in .exe'
        Form = 'soffice.bin of OpenOffice 4 or LibreOffice in its usual folder'; Clears = $true
-       Kinds = @('Sysmon 1')
+       Kinds = @('Security 4688', 'Sysmon 1')
        Clauses = @(, @(@{ Field = 'Image'; Test = 'equals'; Values = @('C:\Program Files (x86)\OpenOffice 4\program\soffice.bin', 'C:\Program Files\LibreOffice\program\soffice.bin') }))
        Caveat = ''
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
@@ -8472,7 +8724,7 @@ $KnownNormalCases = @(
            @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-500'); Exact = $true }),
            @(@{ Field = 'TargetSid'; Test = 'starts-with'; Values = @('S-1-5-21-'); Exact = $true }))
        Caveat = ''
-       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+       Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Indicator = 'explorer.exe started by a parent other than userinit.exe'
        Form = 'Explorer started elevated with no shell running'; Clears = $false
        Kinds = @('Security 4688', 'Sysmon 1')
@@ -8480,6 +8732,24 @@ $KnownNormalCases = @(
            @(@{ Field = 'Image'; Test = 'matches'; Values = @('\A{SystemRoot}\\explorer\.exe\z') }),
            @(@{ Field = 'ParentImage'; Test = 'matches'; Values = @('\A{SystemRoot}\\System32\\svchost\.exe\z') }))
        Caveat = 'parent of explorer.exe: Windows makes this start itself when Explorer is started elevated with no shell running'
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Indicator = 'proc_creation_win_powershell_cmdline_special_characters'
+       Form = 'PowerShell started as SYSTEM by Windows'' compatibility appraiser, with a script of its own'; Clears = $true
+       Kinds = @('Security 4688')
+       Clauses = @(@(@{ Field = 'CommandLine'; Test = 'equals'; Values = @('powershell.exe -ExecutionPolicy Restricted -Command ,                         $Res = 0,                         $InboxIMEs = (@(,                           ''{0000897b-83df-4b96-be07-0fb58b01c4a4}'',''{03b5835f-f03c-411b-9ce2-aa23e1171e36}'',,                           ''{531fdebf-9b4c-4a43-a2aa-960e8fcdc732}'',''{6a498709-e00b-4c45-a018-8f9e4081ae40}'',,                           ''{7c472071-36a7-4709-88cc-859513e583a9}'',''{81d4e9c9-1d3b-41bc-9e6c-4b40bf79e35e}'',,                           ''{81ea0a17-aa39-455b-ba20-ea79a8f98966}'',''{8613e14c-d0c0-4161-ac0f-1dd2563286bc}'',,                           ''{a028ae76-01b1-46c2-99c4-acd9858ae02f}'',''{a1e2b86b-924a-4d43-80f6-8a820df7190f}'',,                           ''{b115690a-ea02-48d5-a231-e3578d2fdf80}'',''{c2cb2cf0-af47-413e-9780-8bc3a3c16068}'',,                           ''{dcbd6fa8-032f-11d3-b5b1-00c04fc324a1}'',''{e429b25a-e5d3-4d1f-9be3-0c608477e3a1}'',,                           ''{f25e9f57-2fc8-4eb3-a41a-cce5f08541e6}'',''{fa445657-9379-11d6-b41a-00065b83ee53}'',                         ) | ForEach-Object { [regex]::Escape($_) }) -join ''|'',                         $InboxPattern = ''TIP\\(?:'' + $InboxIMEs + '')'',                         $LanguageProfiles = Get-Item ''HKLM:\SOFTWARE\Microsoft\CTF\TIP\{????????-????-????-????-????????????}\LanguageProfile\0x*\{????????-????-????-????-????????????}'' -EA SilentlyContinue,                         foreach ($prof in @($LanguageProfiles)) {,                           if ($prof.PSPath -match $InboxPattern) { continue },                           $pp = Get-ItemProperty $prof.PSPath -EA SilentlyContinue,                           $hasEnable = ($pp.PSObject.Properties.Name -contains ''Enable''),                           if ((-not $hasEnable) -or ($pp.Enable -eq 1)) {,                             $Res = 1,                             break,                           },                         },                         Write-Host ''Final result:'',$Res,                     '); Exact = $true }),
+           @(@{ Field = 'Image'; Test = 'matches'; Values = @('\A{SystemRoot}\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe\z') }),
+           @(@{ Field = 'ParentImage'; Test = 'matches'; Values = @('\A{SystemRoot}\\System32\\CompatTelRunner\.exe\z') }),
+           @(@{ Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); Exact = $true }))
+       Caveat = ''
+       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Indicator = 'proc_creation_win_powershell_cmdline_special_characters'
+       Form = 'PowerShell started as SYSTEM by Windows'' compatibility appraiser, with a script of its own'; Clears = $true
+       Kinds = @('Sysmon 1')
+       Clauses = @(@(@{ Field = 'CommandLine'; Test = 'equals'; Values = @('powershell.exe -ExecutionPolicy Restricted -Command                          $Res = 0                         $InboxIMEs = (@(                           ''{0000897b-83df-4b96-be07-0fb58b01c4a4}'',''{03b5835f-f03c-411b-9ce2-aa23e1171e36}'',                           ''{531fdebf-9b4c-4a43-a2aa-960e8fcdc732}'',''{6a498709-e00b-4c45-a018-8f9e4081ae40}'',                           ''{7c472071-36a7-4709-88cc-859513e583a9}'',''{81d4e9c9-1d3b-41bc-9e6c-4b40bf79e35e}'',                           ''{81ea0a17-aa39-455b-ba20-ea79a8f98966}'',''{8613e14c-d0c0-4161-ac0f-1dd2563286bc}'',                           ''{a028ae76-01b1-46c2-99c4-acd9858ae02f}'',''{a1e2b86b-924a-4d43-80f6-8a820df7190f}'',                           ''{b115690a-ea02-48d5-a231-e3578d2fdf80}'',''{c2cb2cf0-af47-413e-9780-8bc3a3c16068}'',                           ''{dcbd6fa8-032f-11d3-b5b1-00c04fc324a1}'',''{e429b25a-e5d3-4d1f-9be3-0c608477e3a1}'',                           ''{f25e9f57-2fc8-4eb3-a41a-cce5f08541e6}'',''{fa445657-9379-11d6-b41a-00065b83ee53}''                         ) | ForEach-Object { [regex]::Escape($_) }) -join ''|''                         $InboxPattern = ''TIP\\(?:'' + $InboxIMEs + '')''                         $LanguageProfiles = Get-Item ''HKLM:\SOFTWARE\Microsoft\CTF\TIP\{????????-????-????-????-????????????}\LanguageProfile\0x*\{????????-????-????-????-????????????}'' -EA SilentlyContinue                         foreach ($prof in @($LanguageProfiles)) {                           if ($prof.PSPath -match $InboxPattern) { continue }                           $pp = Get-ItemProperty $prof.PSPath -EA SilentlyContinue                           $hasEnable = ($pp.PSObject.Properties.Name -contains ''Enable'')                           if ((-not $hasEnable) -or ($pp.Enable -eq 1)) {                             $Res = 1                             break                           }                         }                         Write-Host ''Final result:'',$Res                     '); Exact = $true }),
+           @(@{ Field = 'Image'; Test = 'matches'; Values = @('\A{SystemRoot}\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe\z') }),
+           @(@{ Field = 'ParentImage'; Test = 'matches'; Values = @('\A{SystemRoot}\\System32\\CompatTelRunner\.exe\z') }),
+           @(@{ Field = 'User'; Test = 'equals'; Values = @('NT AUTHORITY\SYSTEM') }))
+       Caveat = ''
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
 )
 #endregion KNOWLEDGE: reading of fields
@@ -8493,16 +8763,17 @@ $KnownNormalCases = @(
 # stated, @('none') where the knowledge base states that there is no one
 # tactic. Roles: the roles of the host it is held for, @() for every one.
 # FromOtherHost: only on a row whose action came from another host. A tie of an
-# indicator has no test, role or scope: it holds wherever the indicator does. A
-# tie whose tactic a record's values tell has a row for each answer beside its
-# own.
+# indicator has no role; it holds wherever the indicator does, or, with Clauses,
+# on a record of one of Kinds that meets the indicator and them. Kinds: @() for
+# every other tie. A tie whose tactic a record's values tell has a row for each
+# answer beside its own.
 $TechniqueTies = @(
     @{ Of = 'record'; Subject = 'Defender 5001'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Defender 5007'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'New Value'; Test = 'contains'; Values = @('\Microsoft\Windows Defender\Exclusions',
                '\Windows Defender\DisableAntiSpyware = 0x1',
@@ -8512,89 +8783,89 @@ $TechniqueTies = @(
            @(@{ Field = 'New Value'; Test = 'not-contains'; Values = @('\Exclusions\DisableAutoExclusions ') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Defender 5010'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Defender 5012'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'LocalSessionManager 21'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'LocalSessionManager 22'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'LocalSessionManager 24'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'LocalSessionManager 25'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'EventXML/Address'; Test = 'not-equals'; Values = @('', 'LOCAL'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'RDPClient 1025'; Technique = 'T1021.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'RDPClient 1027'; Technique = 'T1021.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 1102'; Technique = 'T1685.005'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('10'); Exact = $true }),
            @(@{ Field = 'IpAddress'; Test = 'not-equals'; Values = @('-', '0.0.0.0', '127.0.0.1', '::1'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('10'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('12'); Exact = $true }),
            @(@{ Field = 'IpAddress'; Test = 'not-equals'; Values = @('-', '0.0.0.0', '127.0.0.1', '::1'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4624'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            @(@{ Field = 'LogonType'; Test = 'equals'; Values = @('7'); Exact = $true }),
            @(@{ Field = 'IpAddress'; Test = 'not-equals'; Values = @('-', '0.0.0.0', '127.0.0.1', '::1'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1505.005'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\services\TermService\Parameters') }),
            @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('ServiceDll') }),
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1546.007'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'equals'; Values = @('\REGISTRY\MACHINE\SOFTWARE\Microsoft\Netsh') }),
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1546.009'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\Control\Session Manager\AppCertDlls') }),
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1546.012'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'contains'; Values = @(
                '\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\') }),
@@ -8602,7 +8873,7 @@ $TechniqueTies = @(
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1547.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'starts-with'; Values = @('\REGISTRY\MACHINE\SOFTWARE\',
                '\REGISTRY\USER\S-1-') }),
@@ -8611,21 +8882,21 @@ $TechniqueTies = @(
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1547.002'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\Control\Lsa') }),
            @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('Authentication Packages') }),
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1547.005'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @('\Control\Lsa', '\Control\Lsa\OSConfig') }),
            @(@{ Field = 'ObjectValueName'; Test = 'equals'; Values = @('Security Packages') }),
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1553.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'contains'; Values = @(
                '\Microsoft\Cryptography\OID\EncodingType 0\CryptSIPDllGetSignedDataMsg\',
@@ -8635,7 +8906,7 @@ $TechniqueTies = @(
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1574.011'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'matches'; Values = @(
                '\A\\REGISTRY\\MACHINE\\SYSTEM\\[^\\]+\\Services\\[^\\]+\\Parameters\z') }),
@@ -8643,7 +8914,7 @@ $TechniqueTies = @(
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1574.011'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'matches'; Values = @(
                '\A\\REGISTRY\\MACHINE\\SYSTEM\\[^\\]+\\Services\\[^\\]+\z') }),
@@ -8651,7 +8922,7 @@ $TechniqueTies = @(
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4657'; Technique = 'T1690'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ObjectName'; Test = 'ends-with'; Values = @(
                '\Microsoft\Windows\CurrentVersion\Policies\System\Audit') }),
@@ -8660,1158 +8931,1651 @@ $TechniqueTies = @(
            @(@{ Field = 'OperationType'; Test = 'equals'; Values = @('%%1904', '%%1905'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4688'; Technique = 'T1003.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\reg.exe') }),
            @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @(' save ') }),
            @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('HKLM\SAM ') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4688'; Technique = 'T1059.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'NewProcessName'; Test = 'ends-with'; Values = @('\cmd.exe') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ServiceStartType'; Test = 'equals'; Values = @('0', '1', '2') }),
            @(@{ Field = 'ServiceType'; Test = 'not-equals'; Values = @('0xE0', '0xD0') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ServiceStartType'; Test = 'equals'; Values = @('3', '4') }),
            @(@{ Field = 'ServiceType'; Test = 'not-equals'; Values = @('0xE0', '0xD0') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'ServiceType'; Test = 'equals'; Values = @('0xE0', '0xD0') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4697'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
-       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'TaskContent'; Test = 'contains'; Values = @('<BootTrigger', '<LogonTrigger',
                '<CalendarTrigger', '<EventTrigger', '<IdleTrigger', '<SessionStateChangeTrigger',
-               '<WnfStateChangeTrigger', '<Repetition>') }),
+               '<WnfStateChangeTrigger', '<Repetition>', '<MaintenanceSettings>') }),
            @(@{ Field = 'TaskContent'; Test = 'not-contains'; Values = @('<Enabled>false</Enabled>') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'TaskContent'; Test = 'contains'; Values = @('<Enabled>false</Enabled>') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
-       Serves = @('TA0002'); Roles = @(); FromOtherHost = $false
+       Serves = @('TA0002'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'TaskContent'; Test = 'contains'; Values = @('<Task') }),
            @(@{ Field = 'TaskContent'; Test = 'not-contains'; Values = @('<BootTrigger', '<LogonTrigger',
                '<CalendarTrigger', '<EventTrigger', '<IdleTrigger', '<SessionStateChangeTrigger',
-               '<WnfStateChangeTrigger', '<Repetition>') }),
+               '<WnfStateChangeTrigger', '<Repetition>', '<MaintenanceSettings>') }),
            @(@{ Field = 'TaskContent'; Test = 'not-contains'; Values = @('<Enabled>false</Enabled>') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4698'; Technique = 'T1053.005'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4720'; Technique = 'T1136.001'; Strength = 'with others'
-       Serves = @(); Roles = @('member server', 'standalone server', 'workstation'); FromOtherHost = $false
+       Serves = @(); Roles = @('member server', 'standalone server', 'workstation'); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4720'; Technique = 'T1136.002'; Strength = 'with others'
-       Serves = @(); Roles = @('domain controller'); FromOtherHost = $false
+       Serves = @(); Roles = @('domain controller'); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4728'; Technique = 'T1098.007'; Strength = 'not judged'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'TargetSid'; Test = 'ends-with'; Values = @('-512'); Exact = $true }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4732'; Technique = 'T1098.007'; Strength = 'not judged'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544', 'S-1-5-32-555'); Exact = $true }),
            @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544'); Exact = $true }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4732'; Technique = 'T1098.007'; Strength = 'not judged'
-       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544', 'S-1-5-32-555'); Exact = $true }),
            @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-555'); Exact = $true }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4732'; Technique = 'T1098.007'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'TargetSid'; Test = 'equals'; Values = @('S-1-5-32-544', 'S-1-5-32-555'); Exact = $true }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4778'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 4779'; Technique = 'T1021.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'SessionName'; Test = 'starts-with'; Values = @('RDP-Tcp#'); Exact = $true }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 5136'; Technique = 'T1484.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 5136'; Technique = 'T1484.002'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'AttributeLDAPDisplayName'; Test = 'equals'; Values = @('trustDirection', 'trustType',
                'trustAttributes') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 5145'; Technique = 'T1021.002'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $true
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'ShareName'; Test = 'ends-with'; Values = @('\ADMIN$') }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Sysmon 1'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Sysmon 2'; Technique = 'T1070.006'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'reported'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Sysmon 8'; Technique = 'T1055'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'reported'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Sysmon 9'; Technique = 'T1006'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'reported'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Sysmon 13'; Technique = 'T1547.001'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'TargetObject'; Test = 'contains'; Values = @('\Microsoft\Windows\CurrentVersion\Run\',
                '\Microsoft\Windows\CurrentVersion\RunOnce\', '\Microsoft\Windows\CurrentVersion\RunOnceEx\',
                '\Microsoft\Windows\CurrentVersion\Policies\Explorer\Run\') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Sysmon 23'; Technique = 'T1070.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'TargetFilename'; Test = 'ends-with'; Values = @('\ConsoleHost_history.txt') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Sysmon 23'; Technique = 'T1070.008'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'TargetFilename'; Test = 'ends-with'; Values = @('\Unistore.db') }))
        Grade = 'catalogued'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'System 104'; Technique = 'T1685.005'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'StartType'; Test = 'equals'; Values = @('auto start', 'boot start', 'system start') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'StartType'; Test = 'equals'; Values = @('demand start', 'disabled') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'System 7045'; Technique = 'T1564.003'; Strength = 'not judged'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            @(@{ Field = 'ImagePath'; Test = 'contains'; Values = @('%COMSPEC%') }),
            @(@{ Field = 'ImagePath'; Test = 'contains'; Values = @('powershell') }),
            @(@{ Field = 'ImagePath'; Test = 'contains'; Values = @('-w hidden', '-windowstyle hidden') }))
        Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'TaskScheduler 106'; Technique = 'T1053.005'; Strength = 'with others'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'WMI-Activity 5861'; Technique = 'T1546.003'; Strength = 'with others'
-       Serves = @('none'); Roles = @(); FromOtherHost = $false
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'not-starts-with'; Values = @(
                'CommandLineEventConsumer', 'ActiveScriptEventConsumer') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'WMI-Activity 5861'; Technique = 'T1546.003'; Strength = 'with others'
-       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @(
            , @(@{ Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @(
                'CommandLineEventConsumer', 'ActiveScriptEventConsumer') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'WMI-Activity 5861'; Technique = 'T1546.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'research'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'create_stream_hash_regedit_export_to_ads'; Technique = 'T1564.004'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+    @{ Of = 'indicator'; Subject = 'A Defender exclusion added'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A Defender setting changed so that it scans, blocks or reports less'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Defender 5007')
+       Clauses = @(
+           @(@{ Field = 'New Value'; Test = 'contains'; Values = @(
+               '\Windows Defender\Scan\DisableRemovableDriveScanning ',
+               '\Windows Defender\Scan\DisableScanningMappedNetworkDrivesForFullScan ',
+               '\Windows Defender\SpyNet\DisableBlockAtFirstSeen ') }),
+           @(@{ Field = 'New Value'; Test = 'not-ends-with'; Values = @(' = 0x0') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A Remote Desktop logon by the built-in Administrator or an account named Admin...'; Technique = 'T1021.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A Remote Desktop logon from a public address'; Technique = 'T1021.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A Windows program''s file name outside the Windows folders'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\atbroker.exe', '\audiodg.exe', '\certutil.exe',
+               '\conhost.exe', '\consent.exe', '\defrag.exe', '\dllhost.exe', '\dwm.exe', '\fsquirt.exe',
+               '\logonui.exe', '\msiexec.exe', '\powershell.exe', '\rundll32.exe', '\schtasks.exe', '\sihost.exe',
+               '\smartscreen.exe', '\spoolsv.exe', '\taskmgr.exe', '\userinit.exe', '\wmic.exe', '\wscript.exe') }),
+           @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'atbroker.exe', 'audioadg.exe',
+               'audiodg.exe', 'certutil.exe', 'conhost.exe', 'consent.exe', 'defrag.exe', 'dllhost.exe', 'dwm.exe',
+               'fsquirt.exe', 'logonui.exe', 'msiexec.exe', 'powershell.exe', 'rundll32.exe', 'schtasks.exe',
+               'sihost.exe', 'smartscreen.exe', 'spoolsv.exe', 'taskmgr.exe', 'userinit.exe', 'wmic.exe',
+               'wscript.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A changed task of defendnot, a tool that turns Defender off'; Technique = 'T1053.005'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4702')
+       Clauses = @(
+           , @(@{ Field = 'TaskContentNew'; Test = 'not-matches'; Values = @(
+               '<Settings>[\s\S]*<Enabled>false</Enabled>[\s\S]*</Settings>') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A changed task that names a shell, a script host or a like tool, or a shell''s switch, and an unusual folder'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4702')
+       Clauses = @(
+           , @(@{ Field = 'TaskContentNew'; Test = 'not-matches'; Values = @(
+               '<Settings>[\s\S]*<Enabled>false</Enabled>[\s\S]*</Settings>') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A changed task that names defendnot or takes its argument'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4702')
+       Clauses = @(
+           , @(@{ Field = 'TaskContentNew'; Test = 'not-matches'; Values = @(
+               '<Settings>[\s\S]*<Enabled>false</Enabled>[\s\S]*</Settings>') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A changed task whose program lies in a temporary or another unusual folder'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4702')
+       Clauses = @(
+           , @(@{ Field = 'TaskContentNew'; Test = 'not-matches'; Values = @(
+               '<Settings>[\s\S]*<Enabled>false</Enabled>[\s\S]*</Settings>') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A command in the Run box that hides its text from the user'; Technique = 'T1027.010'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('RunMRU key')
+       Clauses = @(
+           @(@{ Field = 'Command'; Test = 'contains'; Values = @('#') }),
+           @(@{ Field = 'Command'; Test = 'matches'; Values = @(
+               '[ \u00A0\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A]{12,}') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A command line that downloads with PowerShell'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A command line that downloads with PowerShell'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'pwsh.dll') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A command line that downloads with PowerShell'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('-OutFile ', 'Invoke-Expression (i',
+               'Invoke-Expression(i', 'iex ((i', 'iex (i', 'iex((i', 'iex(i', '| Invoke-Expression', '| iex',
+               '|Invoke-Expression', '|iex') }),
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('Invoke-RestMethod', 'Invoke-WebRequest',
+               'irm "http', 'irm ''http', 'irm http', 'iwr ') }),
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @(' 0.0.0.0', ' 127.', ' [::1]', ' localhost',
+               '"0.0.0.0', '"127.', '"[::1]', '"localhost', '''0.0.0.0', '''127.', '''[::1]', '''localhost',
+               '//0.0.0.0', '//127.', '//[::1]', '//localhost') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A command line that downloads with PowerShell'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('-OutFile ', 'Invoke-Expression (i',
+               'Invoke-Expression(i', 'iex ((i', 'iex (i', 'iex((i', 'iex(i', '| Invoke-Expression', '| iex',
+               '|Invoke-Expression', '|iex') }),
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('Invoke-RestMethod', 'Invoke-WebRequest',
+               'irm "http', 'irm ''http', 'irm http', 'iwr ') }),
+           @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'pwsh.dll') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @(' 0.0.0.0', ' 127.', ' [::1]', ' localhost',
+               '"0.0.0.0', '"127.', '"[::1]', '"localhost', '''0.0.0.0', '''127.', '''[::1]', '''localhost',
+               '//0.0.0.0', '//127.', '//[::1]', '//localhost') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A command line that downloads with PowerShell'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('.DownloadData(', '.DownloadFile(',
+               '.DownloadString(') }),
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @(' 0.0.0.0', ' 127.', ' [::1]', ' localhost',
+               '"0.0.0.0', '"127.', '"[::1]', '"localhost', '''0.0.0.0', '''127.', '''[::1]', '''localhost',
+               '//0.0.0.0', '//127.', '//[::1]', '//localhost') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A command line that downloads with PowerShell'; Technique = 'T1105'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('.DownloadData(', '.DownloadFile(',
+               '.DownloadString(') }),
+           @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'pwsh.dll') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @(' 0.0.0.0', ' 127.', ' [::1]', ' localhost',
+               '"0.0.0.0', '"127.', '"[::1]', '"localhost', '''0.0.0.0', '''127.', '''[::1]', '''localhost',
+               '//0.0.0.0', '//127.', '//[::1]', '//localhost') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A disguised command line: encoded code with a hidden window or shortened options, or words written backwards'; Technique = 'T1027.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @(' -ec ', ' -en ', ' -enco ', ' -encod ',
+               ' -encode ', ' -encoded ', ' -encodedc ', ' -encodedco ', ' -encodedcom ', ' -encodedcomm ',
+               ' -encodedcomma ', ' -encodedcomman ', ' -ep bypass', ' -ex bypass', ' -exe bypass', ' -exec bypass',
+               ' -execu bypass', ' -execut bypass', ' -executi bypass', ' -executio bypass', ' -execution bypass',
+               ' -executionp ', ' -executionpo ', ' -executionpol ', ' -executionpoli ', ' -executionpolic ',
+               ' -noni ', ' -nonin ', ' -nonint ', ' -noninte ', ' -noninter ', ' -nonintera ', ' -noninterac ',
+               ' -noninteract ', ' -noninteracti ', ' -noninteractiv ', ' -nop ', ' -nopr ', ' -nopro ', ' -noprof ',
+               ' -noprofi ', ' -noprofil ', ' -w h', ' -wi h', ' -win h', ' -wind h', ' -windo h', ' -window h',
+               ' -windows h', ' -windowst h', ' -windowsty h', ' -windowstyl h', ' -windowstyle h ', 'hidden'); Dashes = $true }),
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('powershell', 'pwsh') }),
+           @(@{ Field = 'CommandLine'; Test = 'matches'; Values = @(
+               ' [\-/\u2013\u2014\u2015](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)[^+/=0-9A-Za-z]{1,3}[+/=0-9A-Za-z]{16}') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A disguised command line: encoded code with a hidden window or shortened options, or words written backwards'; Technique = 'T1027.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('daolnwod', 'dnammoc', 'elifotevas', 'esnopser',
+               'hcaerof', 'htaPpmeTteG', 'llehsrewop', 'retupmoc', 'ssecorp') }),
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A disguised command line: encoded code with a hidden window or shortened options, or words written backwards'; Technique = 'T1027.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('daolnwod', 'dnammoc', 'elifotevas', 'esnopser',
+               'hcaerof', 'htaPpmeTteG', 'llehsrewop', 'retupmoc', 'ssecorp') }),
+           @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'pwsh.dll') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A disguised command line: encoded code with a hidden window or shortened options, or words written backwards'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A disguised command line: encoded code with a hidden window or shortened options, or words written backwards'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'pwsh.dll') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A driver that captures packets, makes a tunnel or gives access to hardware'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A member was added to Domain Admins, Schema Admins, Enterprise Admins or Group Policy Creator Owners'; Technique = 'T1098.007'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A member was added to Remote Desktop Users or Remote Management Users'; Technique = 'T1098.007'; Strength = 'with others'
+       Serves = @('TA0003'); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A member was added to the local Administrators group'; Technique = 'T1098.007'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A new task of defendnot, a tool that turns Defender off'; Technique = 'T1053.005'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A new task that names a shell, a script host or a like tool, or a shell''s switch, and an unusual folder'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A new task that names defendnot or takes its argument'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A new task whose program lies in a temporary or another unusual folder'; Technique = 'T1053.005'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1033'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\quser.exe', '\qwinsta.exe', '\whoami.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @('-?', '/?') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1033'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688')
+       Clauses = @(
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\quser.exe', '\qwinsta.exe', '\whoami.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-exists'; Values = @() }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1033'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('quser.exe', 'qwinsta.exe', 'whoami.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @('-?', '/?') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1082'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\hostname.exe', '\systeminfo.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @('-?', '/?') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1082'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688')
+       Clauses = @(
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\hostname.exe', '\systeminfo.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-exists'; Values = @() }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1082'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('sysinfo.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @('-?', '/?') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1087'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains-all'; Values = @('get', 'useraccount') }),
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\wmic.exe') }),
+           @(@{ Field = 'CommandLine'; Test = 'not-contains'; Values = @('-?', '/?', 'where') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1087.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'ends-with'; Values = @('net  user', 'net user', 'net.exe  user',
+               'net.exe user', 'net.exe"  user', 'net.exe" user', 'net1  user', 'net1 user', 'net1.exe  user',
+               'net1.exe user', 'net1.exe"  user', 'net1.exe" user') }),
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\net.exe', '\net1.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A program that lists accounts, sessions or the host''s details started'; Technique = 'T1555.004'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @(' /l') }),
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\cmdkey.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A script engine, or its options, on a command line that names a temporary, a shared or a media folder'; Technique = 'T1059'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\cscript.exe', '\mshta.exe', '\powershell.exe',
+               '\pwsh.exe', '\wscript.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A script engine, or its options, on a command line that names a temporary, a shared or a media folder'; Technique = 'T1059'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'cscript.exe', 'mshta.exe',
+               'pwsh.dll', 'wscript.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service in the form of a known attack tool'; Technique = 'T1543.003'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service installed by a call that gives 0 as its process or its parent'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service of PsExec or a tool like it'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service of a tool that dumps passwords'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service of software for remote access or deployment'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service whose command names a share of the host itself, or a program of eight letters right under %SystemRoot%'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service whose command names a shell, a script host or another program that runs or fetches code, or hides code'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service whose command names a temporary, a user''s or another unusual folder'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service whose display name is 16 letters'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A started file whose path does not end in .exe'; Technique = 'T1036.008'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('.gif', '.jpe', '.jpeg', '.jpg', '.txt') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A user account was created under a name that ends in $ or is like ANONYMOUS LOGON'; Technique = 'T1136'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A user account''s password or Kerberos protection was weakened'; Technique = 'T1556.005'; Strength = 'with others'
+       Serves = @('none'); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4738')
+       Clauses = @(
+           @(@{ Field = 'NewUacValue'; Test = 'matches'; Values = @('8[\s\S][\s\S]\z', '9[\s\S][\s\S]\z',
+               'A[\s\S][\s\S]\z', 'B[\s\S][\s\S]\z', 'C[\s\S][\s\S]\z', 'D[\s\S][\s\S]\z', 'E[\s\S][\s\S]\z',
+               'F[\s\S][\s\S]\z') }),
+           @(@{ Field = 'OldUacValue'; Test = 'not-equals'; Values = @('', '-') }),
+           @(@{ Field = 'OldUacValue'; Test = 'not-matches'; Values = @('8[\s\S][\s\S]\z', '9[\s\S][\s\S]\z',
+               'A[\s\S][\s\S]\z', 'B[\s\S][\s\S]\z', 'C[\s\S][\s\S]\z', 'D[\s\S][\s\S]\z', 'E[\s\S][\s\S]\z',
+               'F[\s\S][\s\S]\z') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Defender or the event log service set not to start with Windows'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('System 7040')
+       Clauses = @(
+           @(@{ Field = 'param3'; Test = 'equals'; Values = @('demand start', 'disabled') }),
+           @(@{ Field = 'param4'; Test = 'equals'; Values = @('WdBoot', 'WdFilter', 'WinDefend') }),
+           @(@{ Field = 'param2'; Test = 'not-equals'; Values = @('disabled') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Defender or the event log service set not to start with Windows'; Technique = 'T1685.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('System 7040')
+       Clauses = @(
+           @(@{ Field = 'param1'; Test = 'equals'; Values = @('Windows Event Log') }),
+           @(@{ Field = 'param3'; Test = 'equals'; Values = @('disabled') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Defender or the event log service set not to start with Windows'; Technique = 'T1685.001'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('System 7040')
+       Clauses = @(
+           @(@{ Field = 'param3'; Test = 'equals'; Values = @('demand start', 'disabled') }),
+           @(@{ Field = 'param4'; Test = 'equals'; Values = @('EventLog') }),
+           @(@{ Field = 'param2'; Test = 'not-equals'; Values = @('disabled') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'Defender''s setting DisableAntiSpyware put to other than 0'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'PowerShell code in base64 on a command line, or a name of what decodes or unpacks it'; Technique = 'T1027.010'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('powershell', 'pwsh') }),
+           @(@{ Field = 'CommandLine'; Test = 'matches'; Values = @(
+               ' [\-/\u2013\u2014\u2015](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)[^+/=0-9A-Za-z]{1,3}[+/=0-9A-Za-z]{16}') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'PowerShell code in base64 on a command line, or a name of what decodes or unpacks it'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'PowerShell code in base64 on a command line, or a name of what decodes or unpacks it'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'pwsh.dll') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'PowerShell code in base64 on a command line, or a name of what decodes or unpacks it'; Technique = 'T1140'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Security 4688', 'Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('FromBase64String(') }),
+           @(@{ Field = 'Image'; Test = 'ends-with'; Values = @('\powershell.exe', '\pwsh.exe') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'PowerShell code in base64 on a command line, or a name of what decodes or unpacks it'; Technique = 'T1140'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           @(@{ Field = 'CommandLine'; Test = 'contains'; Values = @('FromBase64String(') }),
+           @(@{ Field = 'OriginalFileName'; Test = 'equals'; Values = @('PowerShell.EXE', 'pwsh.dll') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'PowerShell started with shortened options'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'PowerShell started with the execution policy set aside'; Technique = 'T1059.001'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'RuntimeBroker.exe started by a parent other than svchost.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'runtimebroker.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'RuntimeBroker.exe started from a path other than %SystemRoot%\System32\RuntimeBroker.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'runtimebroker.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'akagi32.exe'; Technique = 'T1548.002'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'akagi64.exe'; Technique = 'T1548.002'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'coercedpotato.exe'; Technique = 'T1134.001'; Strength = 'alone'
+       Serves = @('TA0004'); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'create_stream_hash_regedit_export_to_ads'; Technique = 'T1564.004'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'csrss.exe started by a parent other than smss.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'csrss.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'csrss.exe started from a path other than %SystemRoot%\System32\csrss.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'csrss.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'doppelganger.exe'; Technique = 'T1003.001'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'edrsilencer.exe'; Technique = 'T1685'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'explorer.exe started by a parent other than userinit.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'explorer.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'explorer.exe started from a path other than %SystemRoot%\explorer.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'explorer.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_delete_win_delete_prefetch'; Technique = 'T1070.004'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_ntds_dit_uncommon_process'; Technique = 'T1003.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_office_startup_persistence'; Technique = 'T1137'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_powershell_startup_shortcuts'; Technique = 'T1547.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_powershell_startup_shortcuts'; Technique = 'T1547.009'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_ripzip_attack'; Technique = 'T1547'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_susp_right_to_left_override_extension_spoofing'; Technique = 'T1036.002'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_susp_startup_folder_persistence'; Technique = 'T1547.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_susp_task_write'; Technique = 'T1053'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_taskmgr_lsass_dump'; Technique = 'T1003.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_winrar_file_creation_in_startup_folder'; Technique = 'T1547.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'file_event_win_wmi_persistence_script_event_consumer_write'; Technique = 'T1546.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'hollowreaper.exe'; Technique = 'T1055.012'; Strength = 'alone'
+       Serves = @('TA0005'); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'image_load_cmstp_load_dll_from_susp_location'; Technique = 'T1218.003'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'image_load_uac_bypass_iscsicpl'; Technique = 'T1548.002'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'image_load_win_trusted_path_bypass'; Technique = 'T1548.002'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'localpotato.exe'; Technique = 'T1068'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'lsaiso.exe started by a parent other than wininit.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'lsaiso.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'lsaiso.exe started from a path other than %SystemRoot%\System32\lsaiso.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'lsaiso.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'lsass.exe started by a parent other than wininit.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'lsass.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'lsass.exe started from a path other than %SystemRoot%\System32\lsass.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'lsass.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_access_win_lsass_dump_comsvcs_dll'; Technique = 'T1003.001'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_access_win_lsass_python_based_tool'; Technique = 'T1003.001'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_access_win_lsass_remote_access_trough_winrm'; Technique = 'T1021.006'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_addinutil_suspicious_cmdline'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_agentexecutor_susp_usage'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_at_interactive_execution'; Technique = 'T1053.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_autorun_registry_modified_via_wmic'; Technique = 'T1047'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_autorun_registry_modified_via_wmic'; Technique = 'T1547.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_bcdedit_boot_conf_tamper'; Technique = 'T1490'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_bginfo_suspicious_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_direct_ip'; Technique = 'T1197'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_file_sharing_domains'; Technique = 'T1197'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_susp_extensions'; Technique = 'T1197'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_bitsadmin_download_susp_targetfolder'; Technique = 'T1197'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_browsers_chromium_headless_file_download'; Technique = 'T1105'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_browsers_chromium_susp_load_extension'; Technique = 'T1176.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_browsers_tor_execution'; Technique = 'T1090.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_certoc_load_dll_susp_locations'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_certutil_decode'; Technique = 'T1140'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_certutil_encode_susp_extensions'; Technique = 'T1027'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_certutil_encode_susp_location'; Technique = 'T1027'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_mklink_osk_cmd'; Technique = 'T1546.008'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_no_space_execution'; Technique = 'T1059.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_ping_del_combined_execution'; Technique = 'T1070.004'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_sticky_key_like_backdoor_execution'; Technique = 'T1546.008'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_cmd_sticky_keys_replace'; Technique = 'T1546.008'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_conhost_susp_winshell_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_defender_remove_context_menu'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_driverquery_recon'; Technique = 'T1652'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_event_logging_disable_via_key_minint'; Technique = 'T1112'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_event_logging_disable_via_key_minint'; Technique = 'T1685.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_eventvwr_susp_child_process'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_findstr_gpp_passwords'; Technique = 'T1552.006'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_fltmc_unload_driver_sysmon'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_gup_download'; Technique = 'T1105'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hh_chm_remote_download_or_execution'; Technique = 'T1218.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_adcspwn'; Technique = 'T1557.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_c3_rundll32_pattern'; Technique = 'T1218.011'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_cobaltstrike_load_by_rundll32'; Technique = 'T1218.011'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_edrsilencer'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_hollowreaper'; Technique = 'T1055.012'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_invoke_obfuscation_clip'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_invoke_obfuscation_via_var'; Technique = 'T1027'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_hktl_powersploit_empire_default_schtasks'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_ieexec_download'; Technique = 'T1105'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_logman_disable_eventlog'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_devtoolslauncher'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_mavinject_process_injection'; Technique = 'T1055.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_mavinject_process_injection'; Technique = 'T1218.013'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_openwith'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_pcwrun_follina'; Technique = 'T1202'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_pcwrun_follina'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_lolbin_tttracer_mod_load'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_mmc_rlo_abuse_pattern'; Technique = 'T1218.014'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_mpcmdrun_download_arbitrary_file'; Technique = 'T1105'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_mpcmdrun_remove_windows_defender_definition'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_mshta_http'; Technique = 'T1218.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_mshta_javascript'; Technique = 'T1218.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_mshta_susp_execution'; Technique = 'T1218.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_msxsl_remote_execution'; Technique = 'T1220'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_netsh_fw_allow_program_in_susp_location'; Technique = 'T1686.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_netsh_fw_allow_rdp'; Technique = 'T1686.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_odbcconf_register_dll_regsvr_susp'; Technique = 'T1218.008'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_office_arbitrary_cli_download'; Technique = 'T1105'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_plink_susp_tunneling'; Technique = 'T1572'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_amsi_init_failed_bypass'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_encoded_cmd'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_encoded_cmd_patterns'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_hidden_flag'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_invoke'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_reflection_assembly_load_obfusc'; Technique = 'T1027'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_base64_wmi_classes'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_cmdlet_invocation_via_exported_commands_array_index'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_cmdline_reversed_strings'; Technique = 'T1027'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_cmdline_reversed_strings'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_comobject_msi'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_disable_defender_av_security_monitoring'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_download_cradle_obfuscated'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_download_iex'; Technique = 'T1059'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_frombase64string'; Technique = 'T1140'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_iex_patterns'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_import_cert_susp_locations'; Technique = 'T1553.004'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_kerberos_kerberos_ticket_request_via_cli'; Technique = 'T1558.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_public_folder'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_remove_mppreference'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_reverse_shell_connection'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_sam_access'; Technique = 'T1003.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_shadowcopy_deletion'; Technique = 'T1490'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_snapins_hafnium'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_susp_download_patterns'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_susp_parameter_variation'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_susp_parent_process'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_uninstall_defender_feature'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_powershell_webclient_casing'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_provlaunch_susp_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_pua_advancedrun_priv_user'; Technique = 'T1134.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_python_base64_encoded_execution'; Technique = 'T1059.006'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_python_pty_spawn'; Technique = 'T1059'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_reg_delete_runmru'; Technique = 'T1070.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_reg_rdp_keys_tamper'; Technique = 'T1112'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_regedit_export_critical_keys'; Technique = 'T1012'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_regsvr32_http_ip_pattern'; Technique = 'T1218.010'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_regsvr32_remote_share'; Technique = 'T1218.010'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_regsvr32_susp_extensions'; Technique = 'T1218.010'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_remote_access_tools_anydesk_susp_exec'; Technique = 'T1219.002'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_remote_access_tools_renamed_meshagent_execution'; Technique = 'T1036.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_remote_access_tools_renamed_meshagent_execution'; Technique = 'T1219.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_binary_highly_relevant'; Technique = 'T1036.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_browsercore'; Technique = 'T1036.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_jusched'; Technique = 'T1036.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_megasync'; Technique = 'T1036.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_msdt'; Technique = 'T1036.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_renamed_whoami'; Technique = 'T1033'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_shell32_susp_execution'; Technique = 'T1218.011'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_susp_shellexec_ordinal_execution'; Technique = 'T1218.011'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_sys'; Technique = 'T1218.011'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_rundll32_unc_path'; Technique = 'T1218.011'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_sc_service_path_modification'; Technique = 'T1543.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_appdata_local_system'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_change'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_creation_temp_folder'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_folder_combos'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_one_time_only_midnight_task'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_openssh_tunnelling'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_powershell_persistence'; Technique = 'T1059.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_reg_loader_encoded'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_schedule_type'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_susp_pattern'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_system'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_schtasks_system_process'; Technique = 'T1053.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_setres_uncommon_child_process'; Technique = 'T1202'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_setres_uncommon_child_process'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_sqlcmd_veeam_dump'; Technique = 'T1005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_sqlite_chromium_profile_data'; Technique = 'T1005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_sqlite_firefox_gecko_profile_data'; Technique = 'T1005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_ssh_rdp_tunneling'; Technique = 'T1572'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_add_user_privileged_group'; Technique = 'T1098'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_add_user_remote_desktop_group'; Technique = 'T1098.007'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_clickfix_filefix_whitespace_padding'; Technique = 'T1027.010'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_disable_raccine'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_double_extension_parent'; Technique = 'T1036.007'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_download_office_domain'; Technique = 'T1105'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
-       Clauses = @()
-       Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_script_exec_from_env_folder'; Technique = 'T1059'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_service_creation'; Technique = 'T1543.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_susp_workfolders'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_taskkill_sep'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_cleanmgr'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_dismhost'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_icmluautil'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_idiagnostic_profile'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_ieinstal'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_msconfig_gui'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_trustedpath'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_winsat'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uac_bypass_wmp'; Technique = 'T1548.002'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_ultravnc_susp_execution'; Technique = 'T1021.005'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_uninstall_crowdstrike_falcon'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_user_shell_folders_registry_modification'; Technique = 'T1112'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_user_shell_folders_registry_modification'; Technique = 'T1547.001'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wbadmin_delete_all_backups'; Technique = 'T1490'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_webshell_chopper'; Technique = 'T1505.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_whoami_execution_from_high_priv_process'; Technique = 'T1033'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_winrs_local_command_execution'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_eventconsumer_creation'; Technique = 'T1546.003'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_susp_execution_via_office_process'; Technique = 'T1047'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_susp_process_creation'; Technique = 'T1047'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wmic_uninstall_security_products'; Technique = 'T1685'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wsl_binary_hijack_execution'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wsl_installlocation_modification_via_cmdline'; Technique = 'T1112'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'proc_creation_win_wuauclt_dll_loading'; Technique = 'T1218'; Strength = 'beyond execution'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_defender_threat_action_modified'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint'; Technique = 'T1685.001'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint 2'; Technique = 'T1112'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_disable_security_events_logging_adding_reg_key_minint 2'; Technique = 'T1685.001'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_disable_wdigest_credential_guard'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_disable_wdigest_credential_guard 2'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_redmimicry_winnti_reg'; Technique = 'T1112'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_redmimicry_winnti_reg 2'; Technique = 'T1112'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_runkey_winekey'; Technique = 'T1547'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_susp_download_run_key'; Technique = 'T1547.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_event_susp_lsass_dll_load'; Technique = 'T1547.008'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_amsi_disable'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_cobaltstrike_service_installs'; Technique = 'T1543.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_create_minint_key'; Technique = 'T1112'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_create_minint_key'; Technique = 'T1685.001'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_credential_guard_disabled'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_devdrv_disallow_antivirus_filter'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_disable_windows_defender_service'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_disabled_microsoft_defender_eventlog'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_disabled_pua_protection_on_microsoft_defender'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_dot_net_etw_tamper'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_exploit_guard_susp_allowed_apps'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_lsa_disablerestrictedadmin'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_net_cli_ngenassemblyusagelog'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_netsh_help_dll_persistence_susp_location'; Technique = 'T1546.007'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_office_access_vbom_tamper'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_office_trust_record_susp_location'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_office_trusted_location_uncommon'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_office_vba_warnings_tamper'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_com_hijacking_builtin'; Technique = 'T1546.015'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_comhijack_psfactorybuffer'; Technique = 'T1546.015'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_outlook_homepage'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_outlook_homepage'; Technique = 'T1137.004'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_outlook_todaypage'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_shim_database_susp_application'; Technique = 'T1546.011'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_shim_database_uncommon_location'; Technique = 'T1546.011'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_persistence_xll'; Technique = 'T1137.006'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_potential_oci_dll_redirection'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_powershell_logging_disabled'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_sophos_av_tamper'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_special_accounts'; Technique = 'T1564.002'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_susp_run_key_img_folder'; Technique = 'T1547.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_susp_runmru_space_character'; Technique = 'T1027.010'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_susp_typedpaths_space_characters'; Technique = 'T1027.010'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_system_lsa_nolmhash'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_terminal_server_tampering'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_timeproviders_dllname'; Technique = 'T1547.003'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_vulnerable_driver_blocklist_disable'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_wdigest_enable_uselogoncredential'; Technique = 'T1112'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'registry_set_winlogon_notify_key'; Technique = 'T1547.004'; Strength = 'alone'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'services.exe started by a parent other than wininit.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'services.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'services.exe started from a path other than %SystemRoot%\System32\services.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'services.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'sharpsuccessor.exe'; Technique = 'T1098'; Strength = 'alone'
+       Serves = @('TA0004'); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'smss.exe started by a parent other than System or smss.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'smss.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'smss.exe started from a path other than %SystemRoot%\System32\smss.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'smss.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'stracciatella.exe'; Technique = 'T1059.001'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'svchost.exe started by a parent other than services.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'svchost.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'svchost.exe started from a path other than %SystemRoot%\System32\svchost.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'svchost.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'sysmoneop.exe'; Technique = 'T1068'; Strength = 'alone'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'taskhostw.exe started by a parent other than svchost.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'taskhostw.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'taskhostw.exe started from a path other than %SystemRoot%\System32\taskhostw.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'taskhostw.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'win_security_disable_event_auditing_critical'; Technique = 'T1685.001'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'win_security_dot_net_etw_tamper'; Technique = 'T1685'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'win_security_wmiprvse_wbemcomn_dll_hijack'; Technique = 'T1021.002'; Strength = 'with others'
-       Serves = @(); Roles = @(); FromOtherHost = $false
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'wininit.exe started by a parent other than smss.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'wininit.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'wininit.exe started from a path other than %SystemRoot%\System32\wininit.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'wininit.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'winlogon.exe started by a parent other than smss.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'winlogon.exe') }))
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'winlogon.exe started from a path other than %SystemRoot%\System32\winlogon.exe'; Technique = 'T1036.005'; Strength = 'beyond execution'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Sysmon 1')
+       Clauses = @(
+           , @(@{ Field = 'OriginalFileName'; Test = 'not-equals'; Values = @('', '-', 'winlogon.exe') }))
        Grade = 'inferred'; RestsOn = 'knowledge base' }
 )
 
@@ -9832,7 +10596,9 @@ $Techniques = @(
     @{ Technique = 'T1033'; Name = 'System Owner/User Discovery'; Tactics = @('TA0007') }
     @{ Technique = 'T1036.002'; Name = 'Masquerading: Right-to-Left Override'; Tactics = @('TA0005') }
     @{ Technique = 'T1036.003'; Name = 'Masquerading: Rename Legitimate Utilities'; Tactics = @('TA0005') }
+    @{ Technique = 'T1036.005'; Name = 'Masquerading: Match Legitimate Resource Name or Location'; Tactics = @('TA0005') }
     @{ Technique = 'T1036.007'; Name = 'Masquerading: Double File Extension'; Tactics = @('TA0005') }
+    @{ Technique = 'T1036.008'; Name = 'Masquerading: Masquerade File Type'; Tactics = @('TA0005') }
     @{ Technique = 'T1047'; Name = 'Windows Management Instrumentation'; Tactics = @('TA0002') }
     @{ Technique = 'T1053'; Name = 'Scheduled Task/Job'; Tactics = @('TA0002', 'TA0003', 'TA0004') }
     @{ Technique = 'T1053.002'; Name = 'Scheduled Task/Job: At'; Tactics = @('TA0002', 'TA0003', 'TA0004') }
@@ -9844,16 +10610,22 @@ $Techniques = @(
     @{ Technique = 'T1059.001'; Name = 'Command and Scripting Interpreter: PowerShell'; Tactics = @('TA0002') }
     @{ Technique = 'T1059.003'; Name = 'Command and Scripting Interpreter: Windows Command Shell'; Tactics = @('TA0002') }
     @{ Technique = 'T1059.006'; Name = 'Command and Scripting Interpreter: Python'; Tactics = @('TA0002') }
+    @{ Technique = 'T1068'; Name = 'Exploitation for Privilege Escalation'; Tactics = @('TA0004') }
     @{ Technique = 'T1070.003'; Name = 'Indicator Removal: Clear Command History'; Tactics = @('TA0005') }
     @{ Technique = 'T1070.004'; Name = 'Indicator Removal: File Deletion'; Tactics = @('TA0005') }
     @{ Technique = 'T1070.006'; Name = 'Indicator Removal: Timestomp'; Tactics = @('TA0005') }
     @{ Technique = 'T1070.008'; Name = 'Indicator Removal: Clear Mailbox Data'; Tactics = @('TA0005') }
+    @{ Technique = 'T1082'; Name = 'System Information Discovery'; Tactics = @('TA0007') }
+    @{ Technique = 'T1087'; Name = 'Account Discovery'; Tactics = @('TA0007') }
+    @{ Technique = 'T1087.001'; Name = 'Account Discovery: Local Account'; Tactics = @('TA0007') }
     @{ Technique = 'T1090.003'; Name = 'Proxy: Multi-hop Proxy'; Tactics = @('TA0011') }
     @{ Technique = 'T1098'; Name = 'Account Manipulation'; Tactics = @('TA0003', 'TA0004') }
     @{ Technique = 'T1098.007'; Name = 'Account Manipulation: Additional Local or Domain Groups'; Tactics = @('TA0003', 'TA0004') }
     @{ Technique = 'T1105'; Name = 'Ingress Tool Transfer'; Tactics = @('TA0011') }
     @{ Technique = 'T1112'; Name = 'Modify Registry'; Tactics = @('TA0003', 'TA0112') }
+    @{ Technique = 'T1134.001'; Name = 'Access Token Manipulation: Token Impersonation/Theft'; Tactics = @('TA0004', 'TA0005') }
     @{ Technique = 'T1134.002'; Name = 'Access Token Manipulation: Create Process with Token'; Tactics = @('TA0004', 'TA0005') }
+    @{ Technique = 'T1136'; Name = 'Create Account'; Tactics = @('TA0003') }
     @{ Technique = 'T1136.001'; Name = 'Create Account: Local Account'; Tactics = @('TA0003') }
     @{ Technique = 'T1136.002'; Name = 'Create Account: Domain Account'; Tactics = @('TA0003') }
     @{ Technique = 'T1137'; Name = 'Office Application Startup'; Tactics = @('TA0003') }
@@ -9899,6 +10671,8 @@ $Techniques = @(
     @{ Technique = 'T1552.006'; Name = 'Unsecured Credentials: Group Policy Preferences'; Tactics = @('TA0006') }
     @{ Technique = 'T1553.003'; Name = 'Subvert Trust Controls: SIP and Trust Provider Hijacking'; Tactics = @('TA0112') }
     @{ Technique = 'T1553.004'; Name = 'Subvert Trust Controls: Install Root Certificate'; Tactics = @('TA0112') }
+    @{ Technique = 'T1555.004'; Name = 'Credentials from Password Stores: Windows Credential Manager'; Tactics = @('TA0006') }
+    @{ Technique = 'T1556.005'; Name = 'Modify Authentication Process: Reversible Encryption'; Tactics = @('TA0003', 'TA0112', 'TA0006') }
     @{ Technique = 'T1557.001'; Name = 'Adversary-in-the-Middle: Name Resolution Poisoning and SMB Relay'; Tactics = @('TA0006', 'TA0009') }
     @{ Technique = 'T1558.003'; Name = 'Steal or Forge Kerberos Tickets: Kerberoasting'; Tactics = @('TA0006') }
     @{ Technique = 'T1564.002'; Name = 'Hide Artifacts: Hidden Users'; Tactics = @('TA0005') }
@@ -10167,6 +10941,7 @@ $ActionLevels = @(
     @{ Action = 'scheduled task deleted'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'scheduled task disabled'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'scheduled task enabled'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'scheduled task not started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'scheduled task ran'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'scheduled task updated'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'screen saver dismissed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
@@ -10225,6 +11000,7 @@ $ActionLevels = @(
     @{ Action = 'user account locked out'; Roles = @('domain controller'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'user account locked out'; Roles = @('member server', 'standalone server', 'workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'user account unlocked'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'user account written no change shown'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'user-initiated logoff'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
     @{ Action = 'user local group membership enumerated'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'virtual disk dismounted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
@@ -10279,10 +11055,10 @@ $HostRoleTests = @(
        HiveType = 'Security'; KeyPath = 'Policy\PolPrDmS'; ValueName = '(default)'; Test = 'not-empty'; Value = ''; Releases = @('Windows Server 2022')
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Statement = 'a standalone server, by the domain SID it does not hold'; Roles = @('standalone server')
-       HiveType = 'System'; KeyPath = 'Control\ProductOptions'; ValueName = 'ProductType'; Test = 'equals'; Value = 'ServerNT'; Releases = @('Windows Server 2022')
+       HiveType = 'System'; KeyPath = 'Control\ProductOptions'; ValueName = 'ProductType'; Test = 'equals'; Value = 'ServerNT'; Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Statement = 'a standalone server, by the domain SID it does not hold'; Roles = @('standalone server')
-       HiveType = 'Security'; KeyPath = 'Policy\PolPrDmS'; ValueName = '(default)'; Test = 'empty'; Value = ''; Releases = @('Windows Server 2022')
+       HiveType = 'Security'; KeyPath = 'Policy\PolPrDmS'; ValueName = '(default)'; Test = 'empty'; Value = ''; Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
 )
 
@@ -10343,7 +11119,7 @@ $NoiseRules = @(
        Words = 'logon type 5 by vmcompute.exe, with no address'
        Caveat = 'that these records are routine is an opinion of the knowledge base'
        Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
-    @{ Name = 'anonymous network logon with no address'; Kinds = @('Security 4624'); Roles = @('domain controller', 'workstation'); Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607',
+    @{ Name = 'anonymous network logon with no address'; Kinds = @('Security 4624'); Roles = @('domain controller', 'standalone server', 'workstation'); Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607',
            'Windows Server 2012 R2')
        Actions = @('logon', 'network logon', 'anonymous network logon', 'anonymous network logon with no address')
        Clauses = @(
@@ -10358,7 +11134,7 @@ $NoiseRules = @(
            @(@{ Field = 'IpAddress'; Test = 'equals'; Values = @('-') }),
            @(@{ Field = 'WorkstationName'; Test = 'equals'; Values = @('') }))
        Words = 'logon type 3 of the anonymous account over NTLM V1, address -, workstation name empty, up to 60 s after a start of Windows'
-       Caveat = 'that these records are routine is an opinion of the knowledge base; the record does not say where the logon came from, and one of another host written in this form in that minute would look the same'
+       Caveat = 'that these records are routine is an opinion of the knowledge base; the record does not say where the logon came from, and one of another host written in this form in that minute would look the same; on a workstation in a domain it is not known whether such a logon is routine'
        Grade = 'opinion'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
     @{ Name = 'network logon of the examined host''s own computer account'; Kinds = @('Security 4624'); Roles = @(); Releases = @()
        Actions = @('logon', 'network logon', 'network logon of SYSTEM to its own host',
@@ -10759,6 +11535,12 @@ $NoiseRules = @(
        Words = 'one of 44 programs, by its path in the Windows folder, on a row with no event and no launch asked for'
        Caveat = 'that these records are routine is inferred by the knowledge base; BAM names no parent or command line: a start by an intruder, a file put in the place of the program and an intruder''s code in it look the same'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'run of a scheduled task that clean installs of Windows have'; Kinds = @('TaskScheduler 200', 'TaskScheduler 201'); Roles = @(); Releases = @()
+       Actions = @('scheduled task ran')
+       Clauses = @()
+       Words = 'a path and the action clean installs of Windows have under it, one of 238 pairs, on a release that has the pair where that release was read; a run that somebody asked to be stopped stays, and so does one where the last the input shows of the task before it is its creation, or a change by an account not Windows'' own'
+       Caveat = 'that these records are routine is inferred by the knowledge base; the record does not say who started the run, nor the arguments, nor the file or class behind the action: a run that a person or an intruder asked for, and other arguments or a file or class put in the place of Windows'' own, look the same'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
 )
 
 # $NoiseContext: what a rule asks beyond the record's own values, for each of
@@ -10781,6 +11563,13 @@ $NoiseRules = @(
 #                       record's own installation and on that folder's volume,
 #                       and the row holds records of the rule's Kinds and of
 #                       RecordKind alone; not met where either is not known
+#   'a task of a clean install'   the path in TaskName has the action in Field
+#                       in $CleanInstallTasks on the host's release, or, where
+#                       that has no row there or is not known and on a record
+#                       of Windows.old, on any; the row holds no record of
+#                       RecordKind, a request to stop the run; and its
+#                       cross-reference shows no creation of the task, nor a
+#                       change by an account that is not Windows' own
 $NoiseContext = @(
     @{ Rule = 'service logon of SYSTEM, LOCAL SERVICE or NETWORK SERVICE'
        Needs = 'the usual value'; Field = 'ProcessId'; RecordKind = 'Security 4608'; RecordField = ''
@@ -10842,6 +11631,11 @@ $NoiseContext = @(
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'listed program of Windows running, by BAM'
        Needs = 'its place in the Windows folder'; Field = 'ValueName'; RecordKind = ''; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'run of a scheduled task that clean installs of Windows have'
+       Needs = 'a task of a clean install'; Field = 'ActionName'; RecordKind = 'TaskScheduler 330'; RecordField = ''
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0
        Grade = 'inferred'; RestsOn = 'knowledge base' }
@@ -11223,6 +12017,1178 @@ $ServiceFiles = @(
        ParametersDll = '%systemroot%\system32\wuauserv.dll'; KeyDll = ''
        Releases = @('Windows 11 22H2')
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+)
+
+# $CleanInstallTasks: the scheduled tasks clean installs of Windows have whose
+# runs a noise rule drops, a row an action and the releases it is held for.
+#   ActionName - as Task Scheduler's log names the action: a program with its
+#                folder, or a COM class by its display name
+#   TaskNames  - the paths of the tasks that have it, each whole
+#   Releases   - as $ServiceFiles'
+$CleanInstallTasks = @(
+    @{ ActionName = 'AD RMS Rights Policy Template Management (Automated) Task Handler'
+       TaskNames = @(
+           '\Microsoft\Windows\Active Directory Rights Management Services Client\AD RMS Rights Policy Template Management (Automated)')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'AD RMS Rights Policy Template Management (Manual) Task Handler'
+       TaskNames = @(
+           '\Microsoft\Windows\Active Directory Rights Management Services Client\AD RMS Rights Policy Template Management (Manual)')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Certificate Services Client Task Handler'
+       TaskNames = @('\Microsoft\Windows\CertificateServicesClient\SystemTask',
+           '\Microsoft\Windows\CertificateServicesClient\UserTask',
+           '\Microsoft\Windows\CertificateServicesClient\UserTask-Roam')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Proactive Scan'
+       TaskNames = @('\Microsoft\Windows\Chkdsk\ProactiveScan')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'UsbCeip'
+       TaskNames = @('\Microsoft\Windows\Customer Experience Improvement Program\UsbCeip')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Data Integrity Scan'
+       TaskNames = @('\Microsoft\Windows\Data Integrity Scan\Data Integrity Scan',
+           '\Microsoft\Windows\Data Integrity Scan\Data Integrity Scan for Crash Recovery')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'DsmRefreshTask Class'
+       TaskNames = @('\Microsoft\Windows\Device Setup\Metadata Refresh')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'MemoryDiagnosticTaskHandler'
+       TaskNames = @('\Microsoft\Windows\MemoryDiagnostic\ProcessMemoryDiagnosticEvents',
+           '\Microsoft\Windows\MemoryDiagnostic\RunFullMemoryDiagnostic')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Microsoft PlaySoundService Class'
+       TaskNames = @('\Microsoft\Windows\Multimedia\SystemSoundsService')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'TPM Maintenance Task Handler'
+       TaskNames = @('\Microsoft\Windows\PI\Secure-Boot-Update', '\Microsoft\Windows\PI\Sqm-Tasks',
+           '\Microsoft\Windows\TPM\Tpm-Maintenance')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Device Installation Group Policy Task Handler'
+       TaskNames = @('\Microsoft\Windows\Plug and Play\Device Install Group Policy')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Device Installation Reboot Dialog Task'
+       TaskNames = @('\Microsoft\Windows\Plug and Play\Device Install Reboot Required')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'RasMobilityManager'
+       TaskNames = @('\Microsoft\Windows\Ras\MobilityManager')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'RegistryIdleBackupHandler'
+       TaskNames = @('\Microsoft\Windows\Registry\RegIdleBackup')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Shell Create Object Task Delegate'
+       TaskNames = @('\Microsoft\Windows\Shell\CreateObjectTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'SppSvcRestartTaskHandler Class'
+       TaskNames = @('\Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTask',
+           '\Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTaskLogon',
+           '\Microsoft\Windows\SoftwareProtectionPlatform\SvcRestartTaskNetwork')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'RunTask'
+       TaskNames = @('\Microsoft\Windows\Task Manager\Interactive')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'MsCtfMonitor task handler'
+       TaskNames = @('\Microsoft\Windows\TextServicesFramework\MsCtfMonitor')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'User hive background upload task handler'
+       TaskNames = @('\Microsoft\Windows\User Profile Service\HiveUploadTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'DiagnosticInfrastructureCustomHandler'
+       TaskNames = @('\Microsoft\Windows\WDI\ResolutionHost')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Color Calibration Loader'
+       TaskNames = @('\Microsoft\Windows\WindowsColorSystem\Calibration Loader')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Wininet Cache task object'
+       TaskNames = @('\Microsoft\Windows\Wininet\CacheTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'EDP Policy Manager Task Handler'
+       TaskNames = @('\Microsoft\Windows\AppID\EDP Policy Manager')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'NGC Pregeneration Task Handler'
+       TaskNames = @('\Microsoft\Windows\CertificateServicesClient\AikCertEnrollTask',
+           '\Microsoft\Windows\CertificateServicesClient\KeyPreGenTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'CloudExperienceHost Create System Object Task'
+       TaskNames = @('\Microsoft\Windows\CloudExperienceHost\CreateObjectTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'ScheduledDiagnosticCustomHandler'
+       TaskNames = @('\Microsoft\Windows\Diagnosis\Scheduled')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Language Components Installer'
+       TaskNames = @('\Microsoft\Windows\LanguageComponentsInstaller\Installation',
+           '\Microsoft\Windows\LanguageComponentsInstaller\Uninstallation')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'WinSAT Task Manger Task'
+       TaskNames = @('\Microsoft\Windows\Maintenance\WinSAT')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Offline Files Background Synchronization Task Handler'
+       TaskNames = @('\Microsoft\Windows\Offline Files\Background Synchronization',
+           '\Microsoft\Windows\Offline Files\Logon Synchronization')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'ReAgentTaskHandler'
+       TaskNames = @('\Microsoft\Windows\RecoveryEnvironment\VerifyWinRE')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Automatic Maintenance task to enable Windows Search to make progress while in Connected Standby'
+       TaskNames = @('\Microsoft\Windows\Shell\IndexerAutomaticMaintenance')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Time Synchronization Task Handler'
+       TaskNames = @('\Microsoft\Windows\Time Synchronization\ForceSynchronizeTime')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'TPM Maintenance Task Handler'
+       TaskNames = @('\Microsoft\Windows\TPM\Tpm-HASCertRetr')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Windows SmartScreen Task Handler'
+       TaskNames = @('\Microsoft\Windows\AppID\SmartScreenSpecific')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows Server 2012',
+           'Windows Server 2012 R2', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'AppList Backup Launcher'
+       TaskNames = @('\Microsoft\Windows\AppListBackup\Backup')
+       Releases = @('Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'NGC Pregeneration Task Handler'
+       TaskNames = @('\Microsoft\Windows\CertificateServicesClient\CryptoPolicyTask')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'TempSignedLicenseExchangeTask'
+       TaskNames = @('\Microsoft\Windows\License Manager\TempSignedLicenseExchange')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Cloud Restore Launcher'
+       TaskNames = @('\Microsoft\Windows\CloudRestore\Restore')
+       Releases = @('Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'PrintJobCleanupTask'
+       TaskNames = @('\Microsoft\Windows\Printing\PrintJobCleanupTask')
+       Releases = @('Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Intelligent Pwdless Task Handler'
+       TaskNames = @('\Microsoft\Windows\Security\Pwdless\IntelligentPwdlessTask')
+       Releases = @('Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Theme Asset Task'
+       TaskNames = @('\Microsoft\Windows\Shell\ThemeAssetTask_SyncFODState')
+       Releases = @('Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'MoProfileManagementTask'
+       TaskNames = @('\Microsoft\Windows\WlanSvc\MoProfileManagement')
+       Releases = @('Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'KernelCeipCustomHandler'
+       TaskNames = @('\Microsoft\Windows\Customer Experience Improvement Program\KernelCeipTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows Server 2012',
+           'Windows Server 2012 R2', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Data Integrity Scan'
+       TaskNames = @('\Microsoft\Windows\Data Integrity Scan\Data Integrity Check And Scan')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Feature Usage Data Flushing Task Handler'
+       TaskNames = @('\Microsoft\Windows\Flighting\FeatureConfig\UsageDataFlushing')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Feature Usage Data Reporting Task Handler'
+       TaskNames = @('\Microsoft\Windows\Flighting\FeatureConfig\UsageDataReporting')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'InputToCdsTaskHandler'
+       TaskNames = @('\Microsoft\Windows\Input\LocalUserSyncDataAvailable')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'CdsToInputTaskHandler'
+       TaskNames = @('\Microsoft\Windows\Input\MouseSyncDataAvailable',
+           '\Microsoft\Windows\Input\PenSyncDataAvailable', '\Microsoft\Windows\Input\TouchpadSyncDataAvailable')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Sync Language Data From Cloud Task'
+       TaskNames = @('\Microsoft\Windows\International\Synchronize Language Settings')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'User Tile Store'
+       TaskNames = @('\Microsoft\Windows\Shell\UpdateUserPictureTask')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'OobeEsimTaskManager'
+       TaskNames = @('\Microsoft\Windows\WwanSvc\OobeDiscovery')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Device Directory Client Handler'
+       TaskNames = @('\Microsoft\Windows\DeviceDirectoryClient\HandleCommand',
+           '\Microsoft\Windows\DeviceDirectoryClient\HandleWnsCommand',
+           '\Microsoft\Windows\DeviceDirectoryClient\LocateCommandUserSession',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceLocationRightsChange',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDevicePolicyChange')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'FamilySafetyRefreshTask'
+       TaskNames = @('\Microsoft\Windows\Shell\FamilySafetyRefreshTask')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Device Directory Client Handler'
+       TaskNames = @('\Microsoft\Windows\DeviceDirectoryClient\IntegrityCheck',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceAccountChange',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDevicePeriodic24',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceSettingChange',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterUserDevice')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Device Directory Client Handler'
+       TaskNames = @('\Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceConnectedToNetwork',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDevicePeriodic1',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDevicePeriodic6',
+           '\Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceScreenOnOff')
+       Releases = @('Windows 10 1511', 'Windows 10 1607')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Device Directory Client Handler'
+       TaskNames = @('\Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceProtectionStateChanged')
+       Releases = @('Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903',
+           'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2',
+           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Device Directory Client Handler'
+       TaskNames = @('\Microsoft\Windows\DeviceDirectoryClient\RegisterDeviceWnsFallback')
+       Releases = @('Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Mitigation Scanner Task Handler'
+       TaskNames = @('\Microsoft\Windows\Diagnosis\RecommendedTroubleshootingScanner')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'StorageUsage State Reporter Task Handler'
+       TaskNames = @('\Microsoft\Windows\DiskFootprint\StorageSense')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Error Details Task Enabler Class'
+       TaskNames = @('\Microsoft\Windows\ErrorDetails\EnableErrorDetailsUpdate')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Error Details Update Class'
+       TaskNames = @('\Microsoft\Windows\ErrorDetails\ErrorDetailsUpdate')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'FciAdSyncTaskHandler'
+       TaskNames = @('\Microsoft\Windows\File Classification Infrastructure\Property Definition Sync')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'FhTaskHandler Class'
+       TaskNames = @('\Microsoft\Windows\FileHistory\File History (maintenance mode)')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Hybrid Drive Cache Prepopulation Task'
+       TaskNames = @('\Microsoft\Windows\Sysmain\HybridDriveCachePrepopulate')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Hybrid Drive Cache Rebalance Task'
+       TaskNames = @('\Microsoft\Windows\Sysmain\HybridDriveCacheRebalance')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Reserved Priority Static Db Sync Task'
+       TaskNames = @('\Microsoft\Windows\Sysmain\ResPriStaticDbSync')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'WOF Task Handler'
+       TaskNames = @('\Microsoft\Windows\WOF\WIM-Hash-Management', '\Microsoft\Windows\WOF\WIM-Hash-Validation')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Work Folder Maintenance Task Class'
+       TaskNames = @('\Microsoft\Windows\Work Folders\Work Folders Maintenance Work')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Feature Configuration Reconciliation Task Handler'
+       TaskNames = @('\Microsoft\Windows\Flighting\FeatureConfig\ReconcileFeatures')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'ScanForUpdates InstallService Task'
+       TaskNames = @('\Microsoft\Windows\InstallService\ScanForUpdates',
+           '\Microsoft\Windows\InstallService\ScanForUpdatesAsUser')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'SmartRetry InstallService Task'
+       TaskNames = @('\Microsoft\Windows\InstallService\SmartRetry')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'DownloadAndInstallPendingUpdates InstallService Task'
+       TaskNames = @('\Microsoft\Windows\InstallService\WakeUpAndContinueUpdates')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'WakeUpAndScanForUpdates InstallService Task'
+       TaskNames = @('\Microsoft\Windows\InstallService\WakeUpAndScanForUpdates')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'WaaSRemediation'
+       TaskNames = @('\Microsoft\Windows\WaaSMedic\PerformRemediation')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'OneSettings Refresh Cache Task Handler'
+       TaskNames = @('\Microsoft\Windows\Flighting\OneSettings\RefreshCache')
+       Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'IMECFM'
+       TaskNames = @('\Microsoft\Windows\IME\SQM data sender')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'ReliabilityAnalysisCustomHandler'
+       TaskNames = @('\Microsoft\Windows\RAC\RacTask')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Maintenance Launcher Handler'
+       TaskNames = @('\Microsoft\Windows\TaskScheduler\Idle Maintenance',
+           '\Microsoft\Windows\TaskScheduler\Manual Maintenance',
+           '\Microsoft\Windows\TaskScheduler\Regular Maintenance')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Maintenance Configurator'
+       TaskNames = @('\Microsoft\Windows\TaskScheduler\Maintenance Configurator')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'AUScheduledInstallTaskHandler Class 1.0'
+       TaskNames = @('\Microsoft\Windows\WindowsUpdate\AUScheduledInstall')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'AUSessionConnectTaskHandler Class 1.0'
+       TaskNames = @('\Microsoft\Windows\WindowsUpdate\AUSessionConnect')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'LanguageOverlayServer'
+       TaskNames = @('\Microsoft\Windows\LanguageComponentsInstaller\ReconcileLanguageResources')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'DetectHardwareChangeHandler'
+       TaskNames = @('\Microsoft\Windows\Management\Autopilot\DetectHardwareChange',
+           '\Microsoft\Windows\Management\Autopilot\RemediateHardwareChange')
+       Releases = @('Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'PrinterCleanupTask'
+       TaskNames = @('\Microsoft\Windows\Printing\PrinterCleanupTask')
+       Releases = @('Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Synced Themes Download Task Handler'
+       TaskNames = @('\Microsoft\Windows\Shell\ThemesSyncedImageDownload')
+       Releases = @('Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Binding Engine Task Handler'
+       TaskNames = @('\Microsoft\Windows\NetCfg\BindingWorkItemQueueHandler')
+       Releases = @('Windows 10 1507', 'Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Microsoft.Windows.NetworkController.SDNDiagnosticsTask.SDNDiagnosticsTask'
+       TaskNames = @('\Microsoft\Windows\Network Controller\SDN Diagnostics Task')
+       Releases = @('Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Plug and Play Maintenance Task'
+       TaskNames = @('\Microsoft\Windows\Plug and Play\Plug and Play Cleanup')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows Server 2012 R2',
+           'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'RetailDemo Cleanup offline content Task Handler'
+       TaskNames = @('\Microsoft\Windows\RetailDemo\CleanupOfflineContent')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Component Based Servicing Session'
+       TaskNames = @('\Microsoft\Windows\Servicing\StartComponentCleanup')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019',
+           'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Delayed Background Upload Task Handler'
+       TaskNames = @('\Microsoft\Windows\SettingSync\BackgroundUploadTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Network State Change Task Handler'
+       TaskNames = @('\Microsoft\Windows\SettingSync\NetworkStateChangeTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Backup Upload Task Handler'
+       TaskNames = @('\Microsoft\Windows\SettingSync\BackupTask')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Setup Cleanup Task'
+       TaskNames = @('\Microsoft\Windows\Setup\SetupCleanupTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'FamilySafetyToastTask'
+       TaskNames = @('\Microsoft\Windows\Shell\FamilySafetyMonitorToastTask')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'FamilySafety.WebSync'
+       TaskNames = @('\Microsoft\Windows\Shell\FamilySafetyRefresh')
+       Releases = @('Windows 10 1507', 'Windows 10 1511')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'Storage Tiers Management Initialization'
+       TaskNames = @('\Microsoft\Windows\Storage Tiers Management\Storage Tiers Management Initialization')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'AUFirmwareInstallTaskHandler Class 1.0'
+       TaskNames = @('\Microsoft\Windows\WindowsUpdate\AUFirmwareInstall')
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'WlanSyncTaskCommon'
+       TaskNames = @('\Microsoft\Windows\WlanSvc\CDSSync')
+       Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'AAD Device Sync Task Handler'
+       TaskNames = @('\Microsoft\Windows\Workplace Join\Device-Sync')
+       Releases = @('Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'OobeEsimDiscoveryTask'
+       TaskNames = @('\Microsoft\Windows\WwanSvc\OobeDiscovery')
+       Releases = @('Windows 10 2004')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\directxdatabaseupdater.exe'
+       TaskNames = @('\Microsoft\OneCore\DirectX\DirectXDatabaseUpdater')
+       Releases = @('Windows 10 1903')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\appidpolicyconverter.exe'
+       TaskNames = @('\Microsoft\Windows\AppID\PolicyConverter')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\appidcertstorecheck.exe'
+       TaskNames = @('\Microsoft\Windows\AppID\VerifiedPublisherCertStoreCheck')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\wsqmcons.exe'
+       TaskNames = @('\Microsoft\Windows\Customer Experience Improvement Program\Consolidator')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\defrag.exe'
+       TaskNames = @('\Microsoft\Windows\Defrag\ScheduledDefrag')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\lpremove.exe'
+       TaskNames = @('\Microsoft\Windows\MUI\LPRemove')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\drvinst.exe'
+       TaskNames = @('\Microsoft\Windows\Plug and Play\Sysprep Generalize Drivers')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\SpaceAgent.exe'
+       TaskNames = @('\Microsoft\Windows\SpacePort\SpaceAgentTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\wermgr.exe'
+       TaskNames = @('\Microsoft\Windows\Windows Error Reporting\QueueReporting')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\sdbinst.exe'
+       TaskNames = @('\Microsoft\Windows\Application Experience\SdbinstMergeDbTask')
+       Releases = @('Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScan_LicenseAccepted')
+       Releases = @('Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\AppHostRegistrationVerifier.exe'
+       TaskNames = @('\Microsoft\Windows\ApplicationData\appuriverifierdaily',
+           '\Microsoft\Windows\ApplicationData\appuriverifierinstall')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\devicecensus.exe'
+       TaskNames = @('\Microsoft\Windows\Device Information\Device')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\speech_onecore\common\SpeechModelDownload.exe'
+       TaskNames = @('\Microsoft\Windows\Speech\SpeechModelDownloadTask')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\dstokenclean.exe'
+       TaskNames = @('\Microsoft\Windows\ApplicationData\DsSvcCleanup')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\system32\ClipUp.exe'
+       TaskNames = @('\Microsoft\Windows\Clip\License Validation')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\DFDWiz.exe'
+       TaskNames = @('\Microsoft\Windows\DiskDiagnostic\Microsoft-Windows-DiskDiagnosticResolver')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\disksnapshot.exe'
+       TaskNames = @('\Microsoft\Windows\DiskFootprint\Diagnostics')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\LocationNotificationWindows.exe'
+       TaskNames = @('\Microsoft\Windows\Location\Notifications')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\WindowsActionDialog.exe'
+       TaskNames = @('\Microsoft\Windows\Location\WindowsActionDialog')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Schedule Scan')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\dsregcmd.exe'
+       TaskNames = @('\Microsoft\Windows\Workplace Join\Automatic-Device-Join')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\bcdboot.exe'
+       TaskNames = @('\Microsoft\Windows\Chkdsk\SyspartRepair')
+       Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909',
+           'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\dsregcmd.exe'
+       TaskNames = @('\Microsoft\Windows\Workplace Join\Recovery-Check')
+       Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909',
+           'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\system32\fclip.exe'
+       TaskNames = @('\Microsoft\Windows\Clip\LicenseImdsIntegration')
+       Releases = @('Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\ceipdata.exe'
+       TaskNames = @('\Microsoft\Windows\Customer Experience Improvement Program\Server\ServerCeipAssistant',
+           '\Microsoft\Windows\Customer Experience Improvement Program\Server\ServerRoleCollector-RunOnce')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\devicecensus.exe'
+       TaskNames = @('\Microsoft\Windows\Device Information\Device User')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Report policies',
+           '\Microsoft\Windows\UpdateOrchestrator\Schedule Maintenance Work',
+           '\Microsoft\Windows\UpdateOrchestrator\Schedule Wake To Work',
+           '\Microsoft\Windows\UpdateOrchestrator\Schedule Work')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\mitigationscanner.exe'
+       TaskNames = @('\Microsoft\Windows\Diagnosis\RecommendedTroubleshootingScanner')
+       Releases = @('Windows 10 1903', 'Windows 10 1909')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Universal Orchestrator Start')
+       Releases = @('Windows 10 1903', 'Windows 10 1909')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\sihclient.exe'
+       TaskNames = @('\Microsoft\Windows\WindowsUpdate\sihpostreboot')
+       Releases = @('Windows 10 1903', 'Windows 10 1909')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\directxdatabaseupdater.exe'
+       TaskNames = @('\Microsoft\Windows\DirectX\DirectXDatabaseUpdater')
+       Releases = @('Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe'
+       TaskNames = @('\MicrosoftEdgeUpdateTaskMachineUA')
+       Releases = @('Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\dxgiadaptercache.exe'
+       TaskNames = @('\Microsoft\Windows\DirectX\DXGIAdapterCache')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\dusmtask.exe'
+       TaskNames = @('\Microsoft\Windows\DUSM\dusmtask')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\ProvTool.exe'
+       TaskNames = @('\Microsoft\Windows\Management\Provisioning\Logon')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\WiFiTask.exe'
+       TaskNames = @('\Microsoft\Windows\NlaSvc\WiFiTask')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\dmclient.exe'
+       TaskNames = @('\Microsoft\Windows\Feedback\Siuf\DmClient')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\RAServer.exe'
+       TaskNames = @('\Microsoft\Windows\RemoteAssistance\RemoteAssistanceTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\wpcmon.exe'
+       TaskNames = @('\Microsoft\Windows\Shell\FamilySafetyMonitor')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\srtasks.exe'
+       TaskNames = @('\Microsoft\Windows\SystemRestore\SR')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\WiFiTask.exe'
+       TaskNames = @('\Microsoft\Windows\WCM\WiFiTask')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\dmclient.exe'
+       TaskNames = @('\Microsoft\Windows\Feedback\Siuf\DmClientOnScenarioDownload')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%WinDir%\System32\WinBioPlugIns\FaceFodUninstaller.exe'
+       TaskNames = @('\Microsoft\Windows\HelloFace\FODCleanupTask')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\la57setup.exe'
+       TaskNames = @('\Microsoft\Windows\Kernel\La57Cleanup')
+       Releases = @('Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\MdmDiagnosticsTool.exe'
+       TaskNames = @('\Microsoft\Windows\Management\Provisioning\MdmDiagnosticsCleanup')
+       Releases = @('Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Start Oobe Expedite Work',
+           '\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScanAfterUpdate',
+           '\Microsoft\Windows\UpdateOrchestrator\UUS Failover Task')
+       Releases = @('Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\ProvTool.exe'
+       TaskNames = @('\Microsoft\Windows\Management\Provisioning\Cellular')
+       Releases = @('Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903',
+           'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2',
+           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\system32\ClipRenew.exe'
+       TaskNames = @('\Microsoft\Windows\Subscription\EnableLicenseAcquisition',
+           '\Microsoft\Windows\Subscription\LicenseAcquisition')
+       Releases = @('Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903',
+           'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2',
+           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\WiFiTask.exe'
+       TaskNames = @('\Microsoft\Windows\WwanSvc\NotificationTask')
+       Releases = @('Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903',
+           'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2',
+           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\ProvTool.exe'
+       TaskNames = @('\Microsoft\Windows\Management\Provisioning\Retry',
+           '\Microsoft\Windows\Management\Provisioning\RunOnReboot')
+       Releases = @('Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\MbaeParserTask.exe'
+       TaskNames = @('\Microsoft\Windows\Mobile Broadband Accounts\MNO Metadata Parser')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows Server 2016',
+           'Windows Server 2019')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\SDNDiagnosticsTask.exe'
+       TaskNames = @('\Microsoft\Windows\Network Controller\SDN Diagnostics Task')
+       Releases = @('Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\srvinitconfig.exe'
+       TaskNames = @('\Microsoft\Windows\Server Initial Configuration Task')
+       Releases = @('Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%WINDIR%\system32\SecureBootEncodeUEFI.exe'
+       TaskNames = @('\Microsoft\Windows\PI\SecureBootEncodeUEFI')
+       Releases = @('Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\eduprintprov.exe'
+       TaskNames = @('\Microsoft\Windows\Printing\EduPrintProv')
+       Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909',
+           'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\UNP\UpdateNotificationMgr.exe'
+       TaskNames = @('\Microsoft\Windows\UNP\RunUpdateNotificationMgr')
+       Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909',
+           'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%ProgramFiles%\rempl\sedlauncher.exe'
+       TaskNames = @('\Microsoft\Windows\rempl\shell')
+       Releases = @('Windows 10 1607')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\system32\UpgradeSubscription.exe'
+       TaskNames = @('\Microsoft\Windows\Subscription\EnableLicenseAcquisition',
+           '\Microsoft\Windows\Subscription\LicenseAcquisition')
+       Releases = @('Windows 10 1607')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\ServerManagerLauncher.exe'
+       TaskNames = @('\Microsoft\Windows\Server Manager\ServerManager')
+       Releases = @('Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019',
+           'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\SpaceMan.exe'
+       TaskNames = @('\Microsoft\Windows\SpacePort\SpaceManagerTask')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\speech_onecore\common\SpeechRuntime.exe'
+       TaskNames = @('\Microsoft\Windows\Speech\HeadsetButtonPress')
+       Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows Server 2019')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\defrag.exe'
+       TaskNames = @('\Microsoft\Windows\Storage Tiers Management\Storage Tiers Optimization')
+       Releases = @('Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803',
+           'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\RemoteFXvGPUDisablement.exe'
+       TaskNames = @('\Microsoft\Windows\termsrv\RemoteFX\RemoteFXvGPUDisableTask',
+           '\Microsoft\Windows\termsrv\RemoteFX\RemoteFXWarningTask')
+       Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 20H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\system32\tzsync.exe'
+       TaskNames = @('\Microsoft\Windows\Time Zone\SynchronizeTimeZone')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019',
+           'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\AC Power Install')
+       Releases = @('Windows 10 1809')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '"%ProgramFiles%\ruxim\ruximics.exe"'
+       TaskNames = @('\Microsoft\Windows\WindowsUpdate\RUXIM\RUXIMDisplay',
+           '\Microsoft\Windows\WindowsUpdate\RUXIM\RUXIMSync')
+       Releases = @('Windows 10 1809')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Backup Scan')
+       Releases = @('Windows 10 1809', 'Windows 10 1909', 'Windows Server 2019')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Battery Saver Deferred Install')
+       Releases = @('Windows 10 1507')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Combined Scan Download Install')
+       Releases = @('Windows 10 1703')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Maintenance Install')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1809',
+           'Windows 10 1909', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\MusNotification.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\MusUx_UpdateInterval')
+       Releases = @('Windows Server 2019')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Policy Install',
+           '\Microsoft\Windows\UpdateOrchestrator\Resume On Boot')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\MusNotification.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Reboot')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\System32\sihclient.exe'
+       TaskNames = @('\Microsoft\Windows\WindowsUpdate\sih')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\MusNotification.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Reboot_AC')
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\failover.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\UUS Failover Task')
+       Releases = @('Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Refresh Settings')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\MusNotification.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker_Display',
+           '\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker_ReadyToReboot')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Schedule Retry Scan')
+       Releases = @('Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\Schedule Scan Static Task')
+       Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\MusNotification.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker')
+       Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2',
+           'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\StartOobeAppsScan')
+       Releases = @('Windows 11 21H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\usoclient.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\UpdateModelTask')
+       Releases = @('Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2',
+           'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\system32\MusNotification.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\USO_Broker_Display')
+       Releases = @('Windows 10 1709', 'Windows 10 1803')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'C:\windows\system32\MusNotification.exe'
+       TaskNames = @('\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker_Display',
+           '\Microsoft\Windows\UpdateOrchestrator\USO_UxBroker_ReadyToReboot')
+       Releases = @('Windows 10 1507', 'Windows 10 1511')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\System32\WaaSMedic.exe'
+       TaskNames = @('\Microsoft\Windows\WaaSMedic\PerformRemediation')
+       Releases = @('Windows 10 1709')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '"%ProgramFiles%\Windows Media Player\wmpnscfg.exe"'
+       TaskNames = @('\Microsoft\Windows\Windows Media Sharing\UpdateLibrary')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004',
+           'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2',
+           'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%systemroot%\System32\sihclient.exe'
+       TaskNames = @('\Microsoft\Windows\WindowsUpdate\sihboot')
+       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709',
+           'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%SystemRoot%\System32\AutoWorkplace.exe'
+       TaskNames = @('\Microsoft\Windows\Workplace Join\Automatic-Workplace-Join')
+       Releases = @('Windows Server 2012 R2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\XblGameSaveTask.exe'
+       TaskNames = @('\Microsoft\XblGameSave\XblGameSaveTask')
+       Releases = @('Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809',
+           'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = '%windir%\System32\XblGameSaveTask.exe'
+       TaskNames = @('\Microsoft\XblGameSave\XblGameSaveTaskLogon')
+       Releases = @('Windows 10 1607', 'Windows Server 2016')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ ActionName = 'C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe'
+       TaskNames = @('\MicrosoftEdgeUpdateTaskMachineCore')
+       Releases = @('Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1',
+           'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2')
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
 )
 
 # $LogonTypes: a logon type in words, for the accounts output.

@@ -6,7 +6,7 @@
 # Change 1-processing: each file a tool is run for judged by the records the
 # tool wrote out (ADR 0009). An event log's records are counted here, from
 # its chunks; a hive's are not, so a hive passes on RECmd's word alone. What
-# is said of the event log format is the knowledge base's at 1c513dcc,
+# is said of the event log format is the knowledge base's,
 # research unless marked: some 850 logs up to Windows 11 26H1 and Windows
 # Server 2025.
 
@@ -239,7 +239,7 @@ function Find-ConsolePath {
     # The path a console line names, of those with characters outside ASCII
     # (-Patterns: a pattern by path); $null where none fits, or more than one.
     # A tool writes in the code page of its console, and gives a character
-    # that one lacks as '?' or another (the knowledge base at 1c513dcc,
+    # that one lacks as '?' or another (the knowledge base,
     # inferred from runs of EvtxECmd 2026.11.0 on Windows 11 25H2, no other
     # code page tried), so what stands for them is not compared, only that
     # it ends no folder. Pure.
@@ -388,7 +388,7 @@ function Add-EventLogOutcome {
         # this case. Or it drops it, by the event ID it then has, and no line
         # is there to leave out. Or it gives an error, which fails the file
         # below. The record's number, right each time, is the one no whole
-        # record has (the knowledge base, inferred, at c8e0cc4f).
+        # record has (the knowledge base, inferred).
         $Outcome.CutRecordNumber = $numbersOfNoRecord[0]
         $Judgement.Notes.Add(('one line, with record number {0}, is of the record the file is cut in, and is left out: its values are not all the record''s own' -f $Outcome.CutRecordNumber))
     } elseif ($linesOfNoRecord -gt 0) {
@@ -504,8 +504,8 @@ function Remove-CutRecord {
     # Takes the record a cut event log ends in out of $Run.EventRecords,
     # and out of its log's other channel (New-EventLogOutput): values that may
     # not be the record's own are never shown as if they were (ADR 0002). Its
-    # line is the last of its log's (the knowledge base, inferred, at
-    # c8e0cc4f), so a channel it was the first to name is named by no other.
+    # line is the last of its log's (the knowledge base, inferred),
+    # so a channel it was the first to name is named by no other.
     # The log's first and last time are left: EvtxECmd takes them from the
     # records' headers, and gives a record cut inside its header no line (the
     # knowledge base, by its code; inferred).

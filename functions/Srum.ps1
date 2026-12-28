@@ -61,7 +61,7 @@ function Get-SrumTableProblem {
 function Get-SrumJudgement {
     # SrumECmd's judgement of one database, from its process, its console and
     # its CSVs. The exit code tells little: it is 0 for a database that could
-    # not be opened and for one read in part (the knowledge base at c8e0cc4f,
+    # not be opened and for one read in part (the knowledge base,
     # inferred). Nothing in a database gives the number of its rows, so a PASS
     # says that SrumECmd reported none lost of the tables noctuary reads, not
     # that the database is whole.
@@ -166,7 +166,7 @@ function Invoke-SrumReading {
 
 # Change r2-srum: the account a program ran as, from SRUM's application
 # timeline, on a start whose own records do not say. The rule is the knowledge
-# base's (at 2473a56c, inferred; Windows 10 1709 to Windows 11).
+# base's (inferred; Windows 10 1709 to Windows 11).
 
 function Get-StartFileName {
     # The file name of the program a Prefetch run is of, from its record's

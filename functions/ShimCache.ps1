@@ -7,7 +7,7 @@
 # AppCompatCacheParser (HiveParsers.ps1). The tool does not say when it stops
 # short in a cache, so its rows are held against the entries noctuary counts
 # in the cache's own bytes, which RECmd gives. What is said of the cache's
-# format is the knowledge base's at c8e0cc4f, inferred unless marked.
+# format is the knowledge base's, inferred unless marked.
 
 function Get-ShimCacheArgument {
     # AppCompatCacheParser's arguments for one hive; -Alone: its transaction

@@ -53,8 +53,8 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
   when it was last modified from the ShimCache, and a friendly name and company
   from MUICache. For a start that only Prefetch shows, SRUM can give, by the
   program's file name alone, the account it ran as.
-- **Known bad raised.** Rows are tested against 2,122 detection rules from
-  SigmaHQ and Hayabusa and 115 further indicators, and against a list of your
+- **Known bad raised.** Rows are tested against 2,097 detection rules from
+  SigmaHQ and Hayabusa and 128 further indicators, and against a list of your
   own for the case. One more rule is shipped and not used: `run.log` names it
   with the reason.
 - **Known normal set aside.** Rows that fit a noise rule go to a noise file,
@@ -222,7 +222,7 @@ One host per run, in one of these forms:
 
 From these it reads:
 
-- event logs (`.evtx`), for 285 events: logons and logoffs, Remote Desktop,
+- event logs (`.evtx`), for 293 events: logons and logoffs, Remote Desktop,
   Kerberos, account and group changes, processes, services, scheduled tasks,
   PowerShell, WMI, WinRM, SMB shares, Windows Filtering Platform connections,
   Defender, AppLocker, Sysmon, software installation, starts, stops and sleep,
@@ -311,7 +311,7 @@ first:
 
 | Column | Holds |
 |---|---|
-| Program | Its path. The ShimCache can also hold a folder, a name alone or a file on installation media. |
+| Program | Its path. The ShimCache can also hold a folder, a name alone or, as `SIGN.MEDIA=` and a number, a file on a removable, optical or mapped network drive. |
 | Criticality | `1 critical` where a case indicator matched, else `6 not stated` |
 | Indicator match | The case indicators that matched |
 | Host | The examined host |
@@ -336,11 +336,13 @@ The aim is the account a responder would hold responsible, in this order:
    the accounts output.
 3. Otherwise `not determined`, with the reason.
 
-- A scheduled task's run is put down to whoever created or last changed the
-  task, where the logs hold that change, never to the account it ran as. A
-  service's start is `not determined` in this release: its records do not say
-  who set the service up. A process that a task or a service starts has the
-  account its own record names, often the computer's.
+- A scheduled task's run is put down to whoever created or last changed the task,
+  where the logs hold that change, never to the account it ran as, nor to one that
+  asked for the run to be stopped. A task that did not start is put down to them
+  where a record of that change names them, else it is `not determined`. A
+  service's start is `not determined` in this release: its records do not say who
+  set the service up. A process that a task or a service starts has the account
+  its own record names, often the computer's.
 - A command opened from the Run box is put down to the user whose hive holds it, and
   is `not determined` where the input does not show whose that is.
 - A launch asked for in the shell is put down to the user whose hive holds it.
@@ -390,6 +392,15 @@ logons and says how many of them are in the window.
   confirmed: a run's Warnings say how many rows that concerns. A program that
   Windows starts as a matter of course goes there where Prefetch and BAM, or SRUM,
   alone show it; so would an intruder's start of that same program.
+- The runs of scheduled tasks that clean installs of the host's Windows release have,
+  with the action they have there, go to the noise file too, failed and ended ones
+  among them; where that release is not known or its clean installs were not read, those
+  of any release that was. One stays where it has an indicator match, where the last the
+  logs show of the task before it is its creation, or a change that Security 4698 or 4702
+  puts down to an account not Windows' own, where the order of the run and the task's
+  changes cannot be told, or where somebody asked for the run to be stopped. A change
+  that only TaskScheduler 140 shows does not keep it. The records do not say who started
+  a run, or with what arguments: one that an intruder asked for looks the same.
 
 What noctuary knows of these artefacts (what they mean, how they join, what is
 normal) is fixed for each release. `run.log` names its version, and the overview
@@ -464,14 +475,20 @@ the first tactic in the cell.
   [above](#who-a-row-is-put-down-to), not that it started. What Amcache, the ShimCache and
   MUICache add is matched by path alone, and does not show that the file there is
   the one that ran.
-- **A command from the Run box** (RunMRU) shows that it was opened there, not that
-  a program started, and is tied to no start. A user's key is one row, at its last
-  write, which dates the newest command alone; opening that same command again
-  does not change it. Details list the others, the last opened first, as opened at
-  or before that time. Where MRUList and the values do not agree, no command has
-  the time as its own, and a caveat says why. No sign is read on the command; case
-  indicators are. A date window goes by the row's time, so the earlier commands
-  are kept or left out with the newest.
+- **A command from the Run box** (RunMRU) shows that it was opened there, not that a
+  program started, and is tied to no start. A user's key is one row, at its last
+  write, which dates the newest command alone; opening that same command again does
+  not change it. Details list the others, the last opened first, as opened at or
+  before that time. Where MRUList and the values do not agree, no command has the
+  time as its own, and a caveat says why. Each command is tested, the earlier ones
+  too, against your case indicators, the indicators that a command line or a
+  program's path can meet by itself, and two for Run box commands alone. A match
+  says that the command was opened; one by an indicator on a program's start reads
+  `if it started`. Where a command other than the one the time is of meets one, the
+  row has the match all the same, and a caveat names the command. That none matches
+  shows little: the program's own command line can hold more than was typed. A date
+  window goes by the row's time, so the earlier commands are kept or left out with
+  the newest.
 - **A use from SRUM** shows that a program or an app was used in a period, not when
   it started or how many times. SRUM writes about once an hour and as Windows shuts
   down. A use is one row, at the first of those times, until SRUM writes without the

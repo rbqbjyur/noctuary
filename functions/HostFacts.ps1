@@ -5,7 +5,7 @@
 
 # Change 1-host-facts: the examined host's facts, from the registry values
 # RECmd gave ($Run.HiveRecords), and a time converted by the host's zone.
-# What each value holds: the knowledge base at 1c513dcc, inferred bar where a
+# What each value holds: the knowledge base, inferred bar where a
 # function says otherwise, mostly from Windows 10 and 11 and Windows Server
 # 2022. A fact is a hashtable: Text, what the outputs show; Data, what later
 # steps read, $null where it is not determined, bar the host role's, which
@@ -929,7 +929,7 @@ function Get-HostRole {
     # all where none is told; RestsOn, the statements that held }; Reason says
     # why no role is told. A test that does not hold states nothing.
     # Between a promotion or a demotion and its restart the hive reads as after
-    # the restart (the knowledge base at daee857a, inferred: Windows Server
+    # the restart (the knowledge base, inferred: Windows Server
     # 2022), and nothing read tells that state: a server's note. Pure.
     param([hashtable]$System, [hashtable]$Security, [object[]]$Tests, [string]$Release)
     $held = @()
@@ -982,7 +982,7 @@ function Get-HostRoleSet {
 
 function Get-HostSystemRoot {
     # The host's Windows folder as its registry holds it, or $null (the
-    # knowledge base at daee857a, catalogued; the form it takes is not held).
+    # knowledge base, catalogued; the form it takes is not held).
     # Pure.
     param([hashtable]$Software)
     return (Get-ValueData -Hive $Software -Place 'Microsoft\Windows NT\CurrentVersion|SystemRoot')

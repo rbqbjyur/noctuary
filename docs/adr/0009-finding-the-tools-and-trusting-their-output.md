@@ -196,63 +196,55 @@ time on provenance alone.
   each chunk's header numbers, and a walk of them. It never takes the
   number from the file's header, whose chunk count can be out of date in
   a log not closed cleanly, nor from the tool's console, whose count is of the
-  records the tool itself found, and is what this number is set against (the knowledge base, research and
-  inferred, at `c2d47083`). A chunk header gives its first and last
-  record twice, as record numbers and as identifiers, which can differ
-  in a log not closed cleanly (the knowledge base, research, at
-  `c2d47083`): a chunk whose two give a different number of records, or
-  whose walk finds another number, fails the file, bar what a cut leaves
-  in the last block of a file taken as cut (below; amended 2026-12-23:
-  it said that every such chunk does). The chunks are taken in order of
-  identifier, not of their place in the file: a log that wraps steps
-  back once in file order, and a log's identifiers can begin past 1, and
-  neither is a gap in them (the knowledge base, inferred, at
-  `c2d47083`). A block that is not empty and has no chunk signature may
-  hold records, and a gap in the identifiers shows records that no
-  signed chunk holds: either fails the file, since the count cannot
-  account for them. The exceptions are for a file taken as cut alone.
-  One is what a cut leaves in the last block that is not empty: too few
-  bytes for a chunk signature, a chunk cut inside its header, or a chunk
-  cut inside a record, where its header's two give the same number of
+  records the tool itself found, and is what this number is set against (the
+  knowledge base, research and inferred). A chunk header gives its first and
+  last record twice, as record numbers and as identifiers, which can differ
+  in a log not closed cleanly (the knowledge base, research): a chunk whose two
+  give a different number of records, or whose walk finds another number, fails
+  the file, bar what a cut leaves in the last block of a file taken as cut
+  (below; amended 2026-12-23: it said that every such chunk does). The chunks
+  are taken in order of identifier, not of their place in the file: a log that
+  wraps steps back once in file order, and a log's identifiers can begin past
+  1, and neither is a gap in them (the knowledge base, inferred). A block that
+  is not empty and has no chunk signature may hold records, and a gap in the
+  identifiers shows records that no signed chunk holds: either fails the file,
+  since the count cannot account for them. The exceptions are for a file taken
+  as cut alone. One is what a cut leaves in the last block that is not empty:
+  too few bytes for a chunk signature, a chunk cut inside its header, or a
+  chunk cut inside a record, where its header's two give the same number of
   records. The other is a gap between the last chunk in the file that
   holds records and the chunk in its first block, which is what a cut of
   a wrapped log leaves: that file is read as ADR 0002 says (the
-  knowledge base, inferred, at `c2d47083`; amended 2026-12-20: what
-  shows the records was still to be asked of the knowledge base;
-  amended 2026-12-21: the order the chunks are taken in, the two header
-  numbers and a cut's gap were not stated; amended 2026-12-23: it gave
-  the gap as the one exception). What shows the records a hive holds is
-  the knowledge base's to state.
-  A hive's records are not counted, so a hive that passes is one RECmd
-  reported no damage in, and no more: nothing in a hive file checks the
-  part that holds its keys and values (the knowledge base, research, at
-  `c2d47083`), so records lost there with no line from RECmd are not
-  seen (added 2026-12-22).
-  A RecentFileCache file holds no number of its entries, but a checksum of
-  every other byte of it (the knowledge base, inferred, at `c8e0cc4f`), so
-  it passes only where RecentFileCacheParser wrote one record for it, found
-  the checksum right and reported no entry it could not read; the tool's
-  exit code 0 shows none of that (added 2026-12-24).
-  A SRUM database's rows are not counted either: the knowledge base
-  holds no number in it to check against. For one that passes, SrumECmd
-  reported no row lost of what the analyser reads, and no more is known.
-  The analyser reads the application timeline, application resource use
-  and network use (amended 2026-12-26, ADR 0012: until then the first
-  alone), so what SrumECmd says it lost of another table is in the run
-  log and grades nothing. A row lost of those three, or of the table that gives every
-  row its account and program (`SruDbIdMapTable`), fails the file, and
-  so does a console line on a loss that names no table known, a read
-  that did not finish, a missing CSV, or a CSV whose rows are not as
-  many as SrumECmd counts.
-  Its exit code is no sign: it is 0 also for a database read in part or
-  not opened (the knowledge base, inferred, at `c8e0cc4f`; added
-  2026-12-24).
-  Outputs a tool wrote are read even where it exits 1, the failure put
-  to its file, or, where one process read several event logs, to the
-  run, naming the output (amended 2026-12-23: it said to its file in
-  every case). The outcome for each file goes into the analyser's
-  records and is summed up in the overview. The console itself is not
-  kept, and a tool's own console-log file is turned off where the tool
+  knowledge base, inferred; amended 2026-12-20: what shows the records was
+  still to be asked of the knowledge base; amended 2026-12-21: the order the
+  chunks are taken in, the two header numbers and a cut's gap were not stated;
+  amended 2026-12-23: it gave the gap as the one exception). What shows the
+  records a hive holds is the knowledge base's to state. A hive's records are
+  not counted, so a hive that passes is one RECmd reported no damage in, and no
+  more: nothing in a hive file checks the part that holds its keys and values
+  (the knowledge base, research), so records lost there with no
+  line from RECmd are not seen (added 2026-12-22). A RecentFileCache file holds
+  no number of its entries, but a checksum of every other byte of it (the
+  knowledge base, inferred), so it passes only where RecentFileCacheParser
+  wrote one record for it, found the checksum right and reported no entry it
+  could not read; the tool's exit code 0 shows none of that (added 2026-12-24).
+  A SRUM database's rows are not counted either: the knowledge base holds no
+  number in it to check against. For one that passes, SrumECmd reported no row
+  lost of what the analyser reads, and no more is known. The analyser reads the
+  application timeline, application resource use and network use (amended
+  2026-12-26, ADR 0012: until then the first alone), so what SrumECmd says it
+  lost of another table is in the run log and grades nothing. A row lost of
+  those three, or of the table that gives every row its account and program
+  (`SruDbIdMapTable`), fails the file, and so does a console line on a loss
+  that names no table known, a read that did not finish, a missing CSV, or a
+  CSV whose rows are not as many as SrumECmd counts. Its exit code is no sign:
+  it is 0 also for a database read in part or not opened (the knowledge base,
+  inferred; added 2026-12-24). Outputs a tool wrote are read even where it
+  exits 1, the failure put to its file, or, where one process read several
+  event logs, to the run, naming the output (amended 2026-12-23:
+  it said to its file in every case). The outcome for each file goes into the
+  analyser's records and is summed up in the overview. The console itself is
+  not kept, and a tool's own console-log file is turned off where the tool
   has an option for it, otherwise left as the tool wrote it.
 - **The registry host facts.** The registry values the host facts need
   are read by the analyser's own batch file for RECmd, defined in the
@@ -270,16 +262,16 @@ time on provenance alone.
   as the knowledge base can state it, else "not determined" (added
   2026-12-20). What these values show is mostly inferred, from few
   hosts: the addresses' from one Windows 11 25H2 host, an Entra ID
-  join's from one Windows 10 1803 host (the knowledge base, at
-  `630ffe85`). Three more are read (added 2026-12-27). The MAC addresses
-  are those each adapter's driver gave: none is shown to be the maker's
-  own, or of an adapter still in the host (at `91349be5`). An enrolment in
-  device management is stated with the user it was enrolled for, never as
-  who enrolled it or who uses the host, and none found is stated as that,
-  never as "not enrolled" (at `ce0f1ad3`, from no host that had one). An
-  Entra ID join has its tenant and, as whom the host was joined for, its
-  user; on a host in an Active Directory domain too, whom that names is
-  not known, and the overview says so.
+  join's from one Windows 10 1803 host (the knowledge base). Three more are
+  read (added 2026-12-27). The MAC addresses are those each adapter's driver
+  gave: none is shown to be the maker's own, or of an adapter still in the host
+  (the knowledge base, inferred). An enrolment in device management is stated
+  with the user it was enrolled for, never as who enrolled it or who uses the
+  host, and none found is stated as that, never as "not enrolled" (the
+  knowledge base, inferred, from no host that had one). An Entra ID join has
+  its tenant and, as whom the host was joined for, its user; on a host in an
+  Active Directory domain too, whom that names is not known, and the overview
+  says so.
 - **Hives and their transaction logs.** Each hive is read with its
   logs applied where they are in the input. RECmd's own lines show
   which hives it found holding changes not yet written into them and
@@ -298,14 +290,13 @@ time on provenance alone.
   a database beside `Amcache.hve` is named as the database's (added
   2026-12-24). Such a
   hive whose logs are not in the input is read as it is (RECmd given
-  `--nl true`, without which it refuses the hive and exits 1: the
-  knowledge base, run, at `2a97852`), with the caveat "read from a hive
-  RECmd found no transaction logs for" on what rests on it (amended
-  2026-12-21: it said the logs were not in the input, which RECmd's line
-  does not show, since it passes over a log of 0 bytes too),
-  and processing WARN. The same applies to each tool that reads hives.
-  AppCompatCacheParser and AmcacheParser replay no log given `--nl true`,
-  so they are given it from the start only for a hive of which no log
+  `--nl true`, without which it refuses the hive and exits 1: the knowledge
+  base, run), with the caveat "read from a hive RECmd found no transaction logs
+  for" on what rests on it (amended 2026-12-21: it said the logs were not in
+  the input, which RECmd's line does not show, since it passes over a log of 0
+  bytes too), and processing WARN. The same applies to each tool that reads
+  hives. AppCompatCacheParser and AmcacheParser replay no log given `--nl
+  true`, so they are given it from the start only for a hive of which no log
   that holds anything was staged. That is told from the input, since what
   they print of such a hive without it differs between an elevated run
   and one that is not; the part read is then "read from a dirty hive with
@@ -319,13 +310,12 @@ time on provenance alone.
   SOFTWARE hive, whose names no row needs (added 2026-12-24).
 - **What a replay leaves out.** RECmd says that logs were applied also
   where one of the two is missing or gave no entry, and no line of its
-  says that one is missing (the knowledge base at `c8e0cc4f`,
-  inferred). So for a dirty hive that program runs come from (SYSTEM
-  and the users' hives, not SOFTWARE or SECURITY) the analyser looks at the
-  logs itself, and each of these is a part read, processing WARN: a
-  `.LOG1` or `.LOG2` that is not in the input or is empty; a log that
-  gave no entry to apply; logs that hold an entry above the sequence
-  number the replay ended at. In four dirty SYSTEM hives the logs held
+  says that one is missing (the knowledge base, inferred). So for a dirty hive
+  that program runs come from (SYSTEM and the users' hives, not SOFTWARE or
+  SECURITY) the analyser looks at the logs itself, and each of these is a part
+  read, processing WARN: a `.LOG1` or `.LOG2` that is not in the input or is
+  empty; a log that gave no entry to apply; logs that hold an entry above the
+  sequence number the replay ended at. In four dirty SYSTEM hives the logs held
   7 to 21 of 41 to 65 last program runs, and no host fact (the project's
   own measure). Logs with none of these signs are not shown whole, and
   the analyser does not say so (added 2026-12-24).
@@ -339,8 +329,8 @@ time on provenance alone.
   cache's own number is taken. A form the analyser cannot count, and
   bytes after the last entry that are neither zeros nor an entry, are a
   part read, processing WARN. A cache cut or zeroed at the end of an
-  entry looks whole, and the PASS says so (the knowledge base at
-  `c8e0cc4f`, inferred; added 2026-12-24).
+  entry looks whole, and the PASS says so (the knowledge base, inferred; added
+  2026-12-24).
 - **Previous installations.** SYSTEM and SOFTWARE below `Windows.old`
   are read too, for the timeline; the host facts come from the current
   installation alone (added 2026-12-24). A SRUM database there is read
@@ -358,10 +348,9 @@ time on provenance alone.
   records each command line. A tool that takes a folder for its own
   temporary copies of the evidence (`--temp`) is given one under the
   run's working folder, removed with it: without it, several write
-  such copies into their own install folder (AmcacheParser: the
-  knowledge base, at `2a97852`; SQLECmd, SrumECmd, SumECmd and WxTCmd:
-  the project's findings, not yet reviewed by the knowledge base;
-  added 2026-12-12).
+  such copies into their own install folder (AmcacheParser: the knowledge base;
+  SQLECmd, SrumECmd, SumECmd and WxTCmd: the project's findings, not yet
+  reviewed by the knowledge base; added 2026-12-12).
 - **The network.** Each tool process is started with
   `Exceptionless__Enabled=false` in its own environment, never in the
   machine's, to turn off its error reporting, since an error report
@@ -369,20 +358,18 @@ time on provenance alone.
   option for it is known. That the setting stops the network attempts is
   inferred from the code of EvtxECmd and RECmd, and a run of EvtxECmd
   with it showed none, all at version 2026.11.0, EvtxECmd's extrapolated
-  to 2026.12.0 (the knowledge base, at `1c513dcc`); it is not shown for
-  their .NET Framework 4.7.2 builds, and whether it changes a tool's
-  outputs is an open question (amended 2026-12-23: it said that both are
-  checked).
+  to 2026.12.0 (the knowledge base); it is not shown for their .NET Framework
+  4.7.2 builds, and whether it changes a tool's outputs is an open question
+  (amended 2026-12-23: it said that both are checked).
 - **The culture.** Each tool process is also started with
   `DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1` in its own environment,
   .NET's invariant globalisation mode, so that what a tool writes does
   not depend on the analysis machine's culture: the analyst reads
   ISO 8601 times on a UTC timeline wherever the analysis is done (a
   tool that writes the analysis machine's local time, as SQLECmd's JSON
-  over the Windows Timeline database does (the knowledge base,
-  inferred, at `2a97852`), is not changed by it: ADR
-  0010; added 2026-12-12); the run log records it (added 2026-12-12;
-  the times read: ADR 0010). The tools still read artefacts written
+  over the Windows Timeline database does (the knowledge base, inferred), is
+  not changed by it: ADR 0010; added 2026-12-12); the run log records it (added
+  2026-12-12; the times read: ADR 0010). The tools still read artefacts written
   under any culture: what they parse is theirs.
 - **Hashing.** The input is checked once, at intake (ADR 0002), unless
   the analyst skips that check (below). Nothing in an extracted

@@ -47,16 +47,16 @@ TLEFileNoctuary-LICENSE.txt, given out with the plugin.
 ===============================================================================
 3. Detection rules
 
-SigmaHQ: 2089 rules
+SigmaHQ: 2065 rules
   https://github.com/SigmaHQ/sigma
   commit 05d1031f537e830b76da53bae2400c5814c89165
-Hayabusa: 34 rules
+Hayabusa: 33 rules
   https://github.com/Yamato-Security/hayabusa-rules
   commit 97b3fd90cb87ad7087ed4259151839b64eadb978
 
 The rules are licensed under the Detection Rule License (DRL) 1.1, below.
 noctuary holds them changed: converted to its own form, in
-noctuary-rules.json. The file's other 115 indicators come from neither set.
+noctuary-rules.json. The file's other 128 indicators come from neither set.
 
 # Detection Rule License (DRL) 1.1
 
@@ -2263,8 +2263,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious PowerShell Encoded Command Patterns
     proc_creation_win_powershell_base64_encoded_obfusc.yml
       Suspicious Obfuscated PowerShell Code
-    proc_creation_win_powershell_base64_frombase64string.yml
-      PowerShell Base64 Encoded FromBase64String Cmdlet
     proc_creation_win_powershell_base64_iex.yml
       PowerShell Base64 Encoded IEX Cmdlet
     proc_creation_win_powershell_base64_mppreference.yml
@@ -2275,10 +2273,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Powershell Defender Exclusion
     proc_creation_win_powershell_disable_ie_features.yml
       Disabled IE Security Features
-    proc_creation_win_powershell_download_iex.yml
-      PowerShell Download and Execution Cradles
-    proc_creation_win_powershell_frombase64string.yml
-      Base64 Encoded PowerShell Command Detected
     proc_creation_win_powershell_getprocess_lsass.yml
       PowerShell Get-Process LSASS
     proc_creation_win_powershell_mailboxexport_share.yml
@@ -2289,8 +2283,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       PowerShell SAM Copy
     proc_creation_win_powershell_script_engine_parent.yml
       Suspicious PowerShell Invocation From Script Engines
-    proc_creation_win_powershell_susp_download_patterns.yml
-      Suspicious PowerShell Download and Execute Pattern
     proc_creation_win_powershell_webclient_casing.yml
       Net WebClient Casing Anomalies
     proc_creation_win_pua_3proxy_execution.yml
@@ -2389,8 +2381,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious Process Parents
     proc_creation_win_susp_privilege_escalation_cli_patterns.yml
       Suspicious RunAs-Like Flag Combination
-    proc_creation_win_susp_progname.yml
-      Suspicious Program Names
     proc_creation_win_susp_redirect_local_admin_share.yml
       Suspicious Redirection to Local Admin Share
     proc_creation_win_susp_service_dir.yml
@@ -2447,9 +2437,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Florian Roth (Nextron Systems), @twjackomo, Jonhnathan Ribeiro, oscd.community
     proc_creation_win_cmd_sticky_key_like_backdoor_execution.yml
       Sticky Key Like Backdoor Execution
-  Florian Roth (Nextron Systems), Daniel Bohannon (idea), Roberto Rodriguez (Fix)
-    proc_creation_win_powershell_susp_parameter_variation.yml
-      Suspicious PowerShell Parameter Substring
   Florian Roth (Nextron Systems), David ANDRE (additional keywords)
     proc_creation_win_susp_system_user_anomaly.yml
       Suspicious SYSTEM User Process Creation
@@ -2489,15 +2476,9 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Florian Roth (Nextron Systems), Markus Neis, FPT.EagleEye Team, Vadim Khrykov, Cyb3rEng, Michael Haag, Christopher Peacock @securepeacock, @scythe_io
     proc_creation_win_office_susp_child_processes.yml
       Suspicious Microsoft Office Child Process
-  Florian Roth (Nextron Systems), Markus Neis, Jonhnathan Ribeiro, Daniil Yugoslavskiy, Anton Kutepov, oscd.community
-    proc_creation_win_powershell_base64_encoded_cmd.yml
-      Suspicious Encoded PowerShell Command Line
   Florian Roth (Nextron Systems), Markus Neis, Tim Shelton (HAWK.IO), Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_susp_copy_system_dir.yml
       Suspicious Copy From or To System Directory
-  Florian Roth (Nextron Systems), Max Altgelt (Nextron Systems), Tim Shelton
-    proc_creation_win_powershell_script_exec_from_temp_folder.yml
-      Potentially Suspicious Powershell Script Execution From Temp Folder
   Florian Roth (Nextron Systems), Michael Haag, Teymur Kheirkhabarov, Daniil Yugoslavskiy, oscd.community, Andreas Hunkeler (@Karneades)
     proc_creation_win_susp_shadow_copies_deletion.yml
       Shadow Copies Deletion Using Operating Systems Utilities
@@ -2551,8 +2532,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious Download from Office Domain
     proc_creation_win_susp_execution_from_public_folder_as_parent.yml
       Potentially Suspicious Execution From Parent Process In Public Folder
-    proc_creation_win_susp_script_exec_from_env_folder.yml
-      Script Interpreter Execution From Suspicious Folder
     proc_creation_win_sysinternals_psexec_paexec_escalate_system.yml
       PsExec/PAExec Escalation to LOCAL SYSTEM
     proc_creation_win_sysinternals_psexec_remote_execution.yml
@@ -2576,9 +2555,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Florian Roth (Nextron Systems), Nasreddine Bencherchali (Nextron Systems), X__Junior (Nextron Systems)
     proc_creation_win_csc_susp_parent.yml
       Csc.EXE Execution Form Potentially Suspicious Parent
-  Florian Roth (Nextron Systems), Patrick Bareiss, Anton Kutepov, oscd.community, Nasreddine Bencherchali (Nextron Systems)
-    proc_creation_win_susp_system_exe_anomaly.yml
-      System File Execution Location Anomaly
   Florian Roth (Nextron Systems), Samir Bousseaden
     proc_creation_win_lsass_process_clone.yml
       Potential Credential Dumping Via LSASS Process Clone
@@ -2625,8 +2601,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_netsh_port_forwarding_3389.yml
       RDP Port Forwarding Rule Added Via Netsh.EXE
   Florian Roth (Nextron Systems), oscd.community, Jonhnathan Ribeiro
-    proc_creation_win_powershell_download_patterns.yml
-      PowerShell Download Pattern
     proc_creation_win_registry_install_reg_debugger_backdoor.yml
       Suspicious Debugger Registration Cmdline
   Florian Roth (Nextron Systems), oscd.community, Teymur Kheirkhabarov @HeirhabarovT, Zach Stanford @svch0st, Nasreddine Bencherchali
@@ -2659,8 +2633,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_rundll32_ads_stored_dll_execution.yml
       Potential Rundll32 Execution With DLL Stored In ADS
   Hieu Tran
-    proc_creation_win_powershell_decode_gzip.yml
-      Gzip Archive Decode Via PowerShell
     proc_creation_win_rundll32_susp_execution_with_image_extension.yml
       Suspicious Rundll32 Execution With Image Extension
   Hugh Ryan (HueCodes), Swachchhanda Shrawan Poudel (Nextron Systems)
@@ -2681,8 +2653,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Jakob Weinzettl, oscd.community, Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_net_stop_service.yml
       Stop Windows Service Via Net.EXE
-    proc_creation_win_powershell_stop_service.yml
-      Stop Windows Service Via PowerShell Stop-Service
     proc_creation_win_sc_stop_service.yml
       Stop Windows Service Via Sc.EXE
   James Pemberton / @4A616D6573, Endgame, JHasenbusch, oscd.community, Austin Songer @austinsonger
@@ -2714,9 +2684,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Jimmy Bayne (@bohops)
     proc_creation_win_dotnet_trace_lolbin_execution.yml
       Binary Proxy Execution Via Dotnet-Trace.EXE
-  John Lambert (rule)
-    proc_creation_win_powershell_base64_hidden_flag.yml
-      Malicious Base64 Encoded PowerShell Keywords in Command Lines
   Jonathan Cheong, oscd.community
     proc_creation_win_hktl_invoke_obfuscation_clip.yml
       Invoke-Obfuscation CLIP+ Launcher
@@ -3228,14 +3195,10 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Import PowerShell Modules From Suspicious Directories - ProcCreation
     proc_creation_win_powershell_install_unsigned_appx_packages.yml
       Unsigned AppX Installation Attempt Using Add-AppxPackage
-    proc_creation_win_powershell_invocation_specific.yml
-      Suspicious PowerShell Invocations - Specific - ProcessCreation
     proc_creation_win_powershell_invoke_webrequest_direct_ip.yml
       Suspicious Invoke-WebRequest Execution With DirectIP
     proc_creation_win_powershell_invoke_webrequest_download.yml
       Suspicious Invoke-WebRequest Execution
-    proc_creation_win_powershell_malicious_cmdlets.yml
-      Malicious PowerShell Commandlets - ProcessCreation
     proc_creation_win_powershell_remove_mppreference.yml
       Tamper Windows Defender Remove-MpPreference
     proc_creation_win_powershell_service_dacl_modification_set_service.yml
@@ -3862,8 +3825,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Teymur Kheirkhabarov (idea), Vasiliy Burov (rule), oscd.community, Tim Shelton
     proc_creation_win_powershell_cmdline_convertto_securestring.yml
       ConvertTo-SecureString Cmdlet Usage Via CommandLine
-    proc_creation_win_powershell_cmdline_reversed_strings.yml
-      Potential PowerShell Obfuscation Via Reversed Commands
     proc_creation_win_powershell_encoding_patterns.yml
       Potential Encoded PowerShell Patterns In CommandLine
   Teymur Kheirkhabarov (idea), Vasiliy Burov (rule), oscd.community, Tim Shelton (fp)
@@ -3889,9 +3850,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Teymur Kheirkhabarov, oscd.community
     proc_creation_win_cmd_mklink_shadow_copies_access_symlink.yml
       VolumeShadowCopy Symlink Creation Via Mklink
-  Teymur Kheirkhabarov, oscd.community, David ANDRE (additional keywords), Tim Shelton
-    proc_creation_win_hktl_mimikatz_command_line.yml
-      HackTool - Mimikatz Execution
   The DFIR Report
     proc_creation_win_notepad_local_passwd_discovery.yml
       Notepad Password Files Discovery
@@ -3953,8 +3911,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       New Service Creation Using PowerShell
     proc_creation_win_sc_create_service.yml
       New Service Creation Using Sc.EXE
-    proc_creation_win_susp_local_system_owner_account_discovery.yml
-      Local Accounts Discovery
   Timur Zinniatullin, E.M. Anhaus, oscd.community
     proc_creation_win_rar_compress_data.yml
       Files Added To An Archive Using Rar.EXE
@@ -4149,8 +4105,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       HackTool - TruffleSnout Execution
     proc_creation_win_hktl_zipexec.yml
       Suspicious ZipExec Execution
-    proc_creation_win_hostname_execution.yml
-      Suspicious Execution of Hostname
     proc_creation_win_icacls_deny.yml
       Use Icacls to Hide File to Everyone
     proc_creation_win_iis_appcmd_http_logging.yml
@@ -4227,12 +4181,8 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious Execution of Powershell with Base64
     proc_creation_win_powershell_exec_data_file.yml
       Powershell Inline Execution From A File
-    proc_creation_win_powershell_frombase64string_archive.yml
-      Suspicious FromBase64String Usage On Gzip Archive - Process Creation
     proc_creation_win_powershell_remotefxvgpudisablement_abuse.yml
       RemoteFXvGPUDisablement Abuse Via AtomicTestHarnesses
-    proc_creation_win_powershell_set_policies_to_unsecure_level.yml
-      Change PowerShell Policies to an Insecure Level
     proc_creation_win_powershell_token_obfuscation.yml
       Powershell Token Obfuscation - Process Creation
     proc_creation_win_powershell_x509enrollment.yml
@@ -4311,8 +4261,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Potential File Overwrite Via Sysinternals SDelete
     proc_creation_win_sysinternals_sysmon_uninstall.yml
       Uninstall Sysinternals Sysmon
-    proc_creation_win_systeminfo_execution.yml
-      Suspicious Execution of Systeminfo
     proc_creation_win_takeown_recursive_own.yml
       Suspicious Recursive Takeown
     proc_creation_win_ultravnc.yml
@@ -4441,8 +4389,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   omkar72
     proc_creation_win_conhost_susp_child_process.yml
       Uncommon Child Process Of Conhost.EXE
-    proc_creation_win_sysinternals_psexec_execution.yml
-      Psexec Execution
   oscd.community, @redcanary, Zach Stanford @svch0st
     proc_creation_win_certmgr_certificate_installation.yml
       New Root Certificate Installed Via CertMgr.EXE
@@ -5141,8 +5087,6 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
       Pipe Created (Sysmon Alert)
     Sysmon_18_PipeConn_RuleAlert.yml
       Pipe Connected (Sysmon Alert)
-    Sysmon_1_High_ProcExec_NonExeProcExec.yml
-      Proc Exec (Non-Exe Filetype)
     Sysmon_1_High_ProcExec_RuleAlert.yml
       Proc Exec (Sysmon Alert)
     Sysmon_1_Low_ExeFileRenamed.yml

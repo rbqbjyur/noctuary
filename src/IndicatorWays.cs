@@ -112,7 +112,7 @@ namespace HELPER_NAMESPACE {
         // A record's fields with each comma and space in a text read as the line
         // break it may have been, or null where no text has one. EvtxECmd writes a
         // run of line breaks and tabs in a value that is one text so (the knowledge
-        // base at 2473a56c, runs of 2026.12.0). Data is left as it is: its texts
+        // base, runs of 2026.12.0). Data is left as it is: its texts
         // keep their line breaks, and are joined by a comma and a space.
         internal static Dictionary<string, object> ReadOnLines(Dictionary<string, object> fields) {
             Dictionary<string, object> onLines = new Dictionary<string, object>(StringComparer.Ordinal);

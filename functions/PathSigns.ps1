@@ -5,7 +5,7 @@
 
 # The signs of a process's creation that the new process's path alone can meet,
 # put to the path a Prefetch run, a BAM value, a UserAssist value or a
-# RecentApps entry gives (ADR 0008; the knowledge base at c9a9dd6f, inferred).
+# RecentApps entry gives (ADR 0008; the knowledge base, inferred).
 # Such a record often names the volume by a number or an ID, or the program by
 # its name alone. A sign is then a match only where every path the value can
 # stand for meets it, and the volume as written is never tested: it would pass

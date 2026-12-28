@@ -6,7 +6,7 @@
 # The signs of a process's creation that its command line, alone or with the
 # new process's path, can meet, put to the HostApplication of a Windows
 # PowerShell 400: the command line of the process the engine started in (ADR
-# 0008; the knowledge base at 2473a56c, inferred). It can lack the double
+# 0008; the knowledge base, inferred). It can lack the double
 # quotes the line had, and the path is only what its first word says. A sign is
 # a match there only where neither leaves it open.
 

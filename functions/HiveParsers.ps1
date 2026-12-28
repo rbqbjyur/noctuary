@@ -7,7 +7,7 @@
 # AmcacheParser share. Each reads one hive a process and writes CSV files. A
 # dirty hive is read twice, as by RECmd (Hives.ps1), but the way there is
 # another: given --nl true neither replays a log, and without it neither reads
-# a dirty hive that has none (the knowledge base at c8e0cc4f). What the console
+# a dirty hive that has none (the knowledge base). What the console
 # then shows differs between an elevated run and one that is not, so whether a
 # hive has a log is told from what was staged, not from the console: one with
 # none is read once, as it is, given --nl true. Any other is read without it
