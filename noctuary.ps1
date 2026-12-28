@@ -740,6 +740,10 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ RecordKind = 'string'; Field = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
+    MessageTexts = @{
+        Form   = 'rows'
+        Fields = @{ Number = 'integer'; Text = 'string'; Grade = $KnowledgeGradeWords }
+    }
     FieldLabels = @{
         Form   = 'rows'
         Fields = @{ Label = 'string'; Field = 'string'; RecordKinds = 'string-list' }
@@ -2603,6 +2607,13 @@ $LaterKnowledge = @(
     @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
     @{ Commit = '362e3e28'; Of = 'that a network logon up to 2 minutes before a Remote Desktop logon or reconnect is part of it, with its logoff' } # $TakenInRules, $LaterTables
     @{ Commit = '362e3e28'; Of = 'which explicit credentials are part of a Remote Desktop logon' } # $LaterTables
+    @{ Commit = '362e3e28'; Of = 'that a Kerberos ticket''s encryption type is worth showing, after the values that say most' } # $OwnDetailFields
+    @{ Commit = '362e3e28'; Of = 'what a 4738 with no attribute given shows' } # $LaterTables, $OwnDescriptorPieces
+    @{ Commit = '362e3e28'; Of = 'that a PowerShell provider''s record (600) says that it started' } # $OwnDescriptorPieces
+    @{ Commit = '362e3e28'; Of = 'what the record beside an account''s or a group''s rename can look like' } # $NoiseRules' caveats
+    @{ Commit = '362e3e28'; Of = 'which events tell of a scheduled task''s run that failed, was ended or did not start' } # $GapStatements
+    @{ Commit = '362e3e28'; Of = 'what the messages say that Defender''s records name by number' } # $MessageTexts
+    @{ Commit = '362e3e28'; Of = 'what a crash''s and a hang''s record without names holds after its report''s ID' } # $DataParts
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
     @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
@@ -2618,10 +2629,18 @@ $LaterKnowledge = @(
 $LaterTables = @{
     RecordKinds = @(
         @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+        # The account was written to, and the record does not say what changed.
+        @{ Name = 'Security 4738 where every attribute is -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     )
     RecordKindTests = @(
         @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+        # Every field but those that name the account and who wrote it.
+        foreach ($attribute in 'Dummy', 'PrivilegeList', 'SamAccountName', 'DisplayName', 'UserPrincipalName', 'HomeDirectory', 'HomePath', 'ScriptPath',
+            'ProfilePath', 'UserWorkstations', 'PasswordLastSet', 'AccountExpires', 'PrimaryGroupId', 'AllowedToDelegateTo', 'OldUacValue', 'NewUacValue',
+            'UserAccountControl', 'UserParameters', 'SidHistory', 'LogonHours') {
+            @{ RecordKind = 'Security 4738 where every attribute is -'; Field = $attribute; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'what the record shows' }
+        }
     )
     TakenInRules = @(
         @{ Name = 'explicit credentials used (Security 4648), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'explicit credentials used'
@@ -2921,7 +2940,11 @@ $DescriptorSignLength = 101
 # row what the launch names where that is no program, and the shortcut it was
 # launched through.
 # And of a use in a period since when it was, and how often and how much.
+# And the encryption type of a Kerberos ticket, RC4 being the one worth a look:
+# a later answer of the knowledge base ($LaterKnowledge) ranks it last.
 $OwnDetailFields = @(
+    @{ Action = 'credentials validated'; RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Rank = 90; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+    @{ Action = 'service ticket requested'; RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Rank = 90; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
@@ -2995,18 +3018,22 @@ $OwnDetailFields = @(
 # groups name. An 11707 names the product after a word in the language of
 # Windows, so any word is taken there. A 1000 and a 1002 have their values in
 # the order of the names later releases of Windows give them (the knowledge
-# base, inferred), told by the form of those that have one; of a text of
-# another form the report's ID alone is taken, the one GUID that stands alone
-# in it, none where two do; one all zeros is not counted. A 1001's report ID is
-# the GUID with a number each side of it that at most a hash or a number and a
-# cabinet's ID follow: none where the text does not end so. The event's name is
-# the value before the response, known by its English words. The first
-# parameter follows the cabinet's ID, and is taken for the events whose first
-# parameter names a program, which its version follows. Of a failed update or
-# servicing the parameter that names who asked is taken (P1, P8 or P10, by the
-# event), where it is one that the kinds of record ask for and every value
-# before it has its own form: EvtxECmd leaves an empty value out, so a count
-# alone would not tell its place.
+# base, inferred), told by the form of those that have one. After the report's
+# ID stand the package and the app's ID in it, both or neither, and last, in a
+# 1002 alone, the kind of hang; any other number of values there names none of
+# them. The three ends such a text can have exclude each other, so that a
+# crafted one is not read again for each. Of a text of another form the
+# report's ID alone is taken, the one GUID that stands alone in it, none where
+# two do; one all zeros is not counted. A 1001's report ID is the GUID with a
+# number each side of it that at most a hash or a number and a cabinet's ID
+# follow: none where the text does not end so. The event's name is the value
+# before the response, known by its English words. The first parameter follows
+# the cabinet's ID, and is taken for the events whose first parameter names a
+# program, which its version follows. Of a failed update or servicing the
+# parameter that names who asked is taken (P1, P8 or P10, by the event), where
+# it is one that the kinds of record ask for and every value before it has its
+# own form: EvtxECmd leaves an empty value out, so a count alone would not tell
+# its place.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -3036,12 +3063,12 @@ $DataParts = @(
        Patterns = @(, '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z') }
     @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
-           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:(?<Rest>(?!(?:, (?:[^,]|,(?! ))+){2}\z), .*)|, (?<PackageFullName>(?:[^,]|,(?! ))+), (?<PackageRelativeAppId>(?:[^,]|,(?! ))+))?\z'
            '\A(?<Rest>)(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
        ) }
     @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
-           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<ProcessId>[0-9A-Fa-f]+), (?<StartTime>[0-9A-Fa-f]{16}), (?<TerminationTime>\d+), (?<ExeFileName>.+?), (?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<ProcessId>[0-9A-Fa-f]+), (?<StartTime>[0-9A-Fa-f]{16}), (?<TerminationTime>\d+), (?<ExeFileName>.+?), (?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:(?<Rest>(?!(?:(?:, (?:[^,]|,(?! ))+){2})?, (?:[^,]|,(?! ))+\z), .*)|(?:, (?<PackageFullName>(?:[^,]|,(?! ))+), (?<PackageRelativeAppId>(?:[^,]|,(?! ))+))?, (?<HangType>(?:[^,]|,(?! ))+))?\z'
            '\A(?<Rest>)(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
        ) }
     @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
@@ -3062,16 +3089,119 @@ $ClockFields = @(
 # Details both ways (ConvertTo-HexadecimalCode). Never a meaning: a program's
 # own exit status can be the same number. By the record's kind and field.
 $ReturnCode = @{ RecordKind = 'TaskScheduler 201'; Field = 'ResultCode' }
+# What the messages of Defender say that a record names by %% and their number
+# alone ($MessageReferences): Details gives the text with the number beside it.
+# One number is the same message in every field. The texts are those of one
+# version of Defender (the knowledge base at 362e3e28, inferred for the others).
+# Not here, so shown as not in the record: 827, the product's name, and 863,
+# whose texts are known to differ by version; and 836 to 842, 858, 892 and 896,
+# which are sentences that the knowledge base gives in its own words.
+$MessageTexts = @(
+    @{ Number = 800; Text = 'AntiVirus'; Grade = 'inferred' }
+    @{ Number = 801; Text = 'AntiSpyware'; Grade = 'inferred' }
+    @{ Number = 802; Text = 'Antimalware'; Grade = 'inferred' }
+    @{ Number = 803; Text = 'Full'; Grade = 'inferred' }
+    @{ Number = 804; Text = 'Delta'; Grade = 'inferred' }
+    @{ Number = 805; Text = 'Full Scan'; Grade = 'inferred' }
+    @{ Number = 806; Text = 'Quick Scan'; Grade = 'inferred' }
+    @{ Number = 807; Text = 'Custom Scan'; Grade = 'inferred' }
+    @{ Number = 808; Text = 'Remove'; Grade = 'inferred' }
+    @{ Number = 809; Text = 'Quarantine'; Grade = 'inferred' }
+    @{ Number = 810; Text = 'Clean'; Grade = 'inferred' }
+    @{ Number = 811; Text = 'Allow'; Grade = 'inferred' }
+    @{ Number = 812; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 813; Text = 'Suspended'; Grade = 'inferred' }
+    @{ Number = 814; Text = 'Allowed'; Grade = 'inferred' }
+    @{ Number = 815; Text = 'User'; Grade = 'inferred' }
+    @{ Number = 816; Text = 'Scheduled'; Grade = 'inferred' }
+    @{ Number = 817; Text = 'Signature Update Folder'; Grade = 'inferred' }
+    @{ Number = 818; Text = 'Real-Time Protection'; Grade = 'inferred' }
+    @{ Number = 819; Text = 'Downloads and attachments'; Grade = 'inferred' }
+    @{ Number = 820; Text = 'System'; Grade = 'inferred' }
+    @{ Number = 821; Text = 'Heuristics'; Grade = 'inferred' }
+    @{ Number = 822; Text = 'Concrete'; Grade = 'inferred' }
+    @{ Number = 823; Text = 'Generic'; Grade = 'inferred' }
+    @{ Number = 824; Text = 'Current'; Grade = 'inferred' }
+    @{ Number = 825; Text = 'Backup'; Grade = 'inferred' }
+    @{ Number = 826; Text = 'Default'; Grade = 'inferred' }
+    @{ Number = 828; Text = 'Microsoft Forefront Endpoint Protection'; Grade = 'inferred' }
+    @{ Number = 829; Text = 'Microsoft Standalone System Sweeper'; Grade = 'inferred' }
+    @{ Number = 830; Text = 'Crash'; Grade = 'inferred' }
+    @{ Number = 831; Text = 'Hang'; Grade = 'inferred' }
+    @{ Number = 832; Text = 'Not Applicable'; Grade = 'inferred' }
+    @{ Number = 833; Text = 'IE Downloads and Outlook Express Attachments'; Grade = 'inferred' }
+    @{ Number = 834; Text = 'On Access'; Grade = 'inferred' }
+    @{ Number = 835; Text = 'Behavior Monitoring'; Grade = 'inferred' }
+    @{ Number = 843; Text = 'Suspicious'; Grade = 'inferred' }
+    @{ Number = 844; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 845; Text = 'Local machine'; Grade = 'inferred' }
+    @{ Number = 846; Text = 'Network share'; Grade = 'inferred' }
+    @{ Number = 847; Text = 'Internet'; Grade = 'inferred' }
+    @{ Number = 848; Text = 'Executing'; Grade = 'inferred' }
+    @{ Number = 849; Text = 'Internal Definition Update Server'; Grade = 'inferred' }
+    @{ Number = 850; Text = 'File Share'; Grade = 'inferred' }
+    @{ Number = 851; Text = 'Microsoft Malware Protection Center'; Grade = 'inferred' }
+    @{ Number = 852; Text = 'Search'; Grade = 'inferred' }
+    @{ Number = 853; Text = 'Download'; Grade = 'inferred' }
+    @{ Number = 854; Text = 'Install'; Grade = 'inferred' }
+    @{ Number = 855; Text = 'Low'; Grade = 'inferred' }
+    @{ Number = 856; Text = 'Medium'; Grade = 'inferred' }
+    @{ Number = 857; Text = 'High'; Grade = 'inferred' }
+    @{ Number = 859; Text = 'Microsoft Update Server'; Grade = 'inferred' }
+    @{ Number = 860; Text = 'Microsoft Antimalware'; Grade = 'inferred' }
+    @{ Number = 861; Text = 'Microsoft Antimalware'; Grade = 'inferred' }
+    @{ Number = 862; Text = 'FastPath'; Grade = 'inferred' }
+    @{ Number = 864; Text = 'Signature disable notification'; Grade = 'inferred' }
+    @{ Number = 865; Text = 'VDM version'; Grade = 'inferred' }
+    @{ Number = 866; Text = 'Timestamp'; Grade = 'inferred' }
+    @{ Number = 867; Text = 'No limit'; Grade = 'inferred' }
+    @{ Number = 868; Text = 'Manual'; Grade = 'inferred' }
+    @{ Number = 869; Text = 'Automatic'; Grade = 'inferred' }
+    @{ Number = 870; Text = 'Duration'; Grade = 'inferred' }
+    @{ Number = 871; Text = 'None'; Grade = 'inferred' }
+    @{ Number = 872; Text = 'Grace period'; Grade = 'inferred' }
+    @{ Number = 873; Text = 'Windows Activation Technologies genuine validation failed'; Grade = 'inferred' }
+    @{ Number = 874; Text = 'Information Protection Control'; Grade = 'inferred' }
+    @{ Number = 875; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 876; Text = 'Detected'; Grade = 'inferred' }
+    @{ Number = 877; Text = 'Cleaned'; Grade = 'inferred' }
+    @{ Number = 878; Text = 'Quarantined'; Grade = 'inferred' }
+    @{ Number = 879; Text = 'Removed'; Grade = 'inferred' }
+    @{ Number = 880; Text = 'Allowed'; Grade = 'inferred' }
+    @{ Number = 881; Text = 'Clean Failed'; Grade = 'inferred' }
+    @{ Number = 882; Text = 'Quarantine Failed'; Grade = 'inferred' }
+    @{ Number = 883; Text = 'Remove Failed'; Grade = 'inferred' }
+    @{ Number = 884; Text = 'Allow Failed'; Grade = 'inferred' }
+    @{ Number = 885; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 886; Text = 'Network Inspection System'; Grade = 'inferred' }
+    @{ Number = 887; Text = 'Not Applicable'; Grade = 'inferred' }
+    @{ Number = 888; Text = 'Outgoing traffic'; Grade = 'inferred' }
+    @{ Number = 889; Text = 'Incoming traffic'; Grade = 'inferred' }
+    @{ Number = 890; Text = 'Block'; Grade = 'inferred' }
+    @{ Number = 891; Text = 'Internet Explorer Extension Validation'; Grade = 'inferred' }
+    @{ Number = 893; Text = 'Early Launch Antimalware'; Grade = 'inferred' }
+    @{ Number = 894; Text = 'TCG Log Inspection'; Grade = 'inferred' }
+    @{ Number = 895; Text = 'Remote Server'; Grade = 'inferred' }
+    @{ Number = 897; Text = 'AMSI'; Grade = 'inferred' }
+    @{ Number = 898; Text = 'AMSI UAC provider'; Grade = 'inferred' }
+    @{ Number = 899; Text = 'Windows Defender Advanced Threat Protection'; Grade = 'inferred' }
+    @{ Number = 900; Text = 'Shared Signature Root'; Grade = 'inferred' }
+    @{ Number = 901; Text = 'Enabled'; Grade = 'inferred' }
+    @{ Number = 902; Text = 'Disabled'; Grade = 'inferred' }
+)
 # The phrases of our own choice, in $DescriptorPieces' form. A row stands
 # where the knowledge base has no piece for its action and kind of record, one
 # from Piece 90 on beside its pieces too, after them, and one from FieldPlace 90
 # on in the knowledge base's own piece, where none of its fields has a value
 # (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
+# One of FieldPlace 0, for a narrower kind of record, stands before the
+# knowledge base's own piece.
 $OwnDescriptorPieces = @(
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ' changed to {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'NewProviderState'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 3; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {} started'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+    @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ', by {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+    @{ Action = 'user account changed'; Piece = 1; InsteadOfLabel = $true; Text = 'User account {} was written to'; FieldPlace = 0; RecordKind = 'Security 4738 where every attribute is -'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'user account changed'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}, no change shown'; FieldPlace = 0; RecordKind = 'Security 4738 where every attribute is -'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 90; InsteadOfLabel = $false; Text = ' from script {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'ScriptName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 91; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'CommandLine'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -3875,7 +4005,7 @@ $FieldLabels = @(
         'Defender 1006', 'Defender 1007', 'Defender 1008', 'Defender 1010', 'Defender 1015', 'Defender 1116', 'Defender 1117', 'Defender 1118'
         'Defender 1119'
     ) }
-    @{ Label = 'Ticket encryption type'; Field = 'TicketEncryptionType'; RecordKinds = @('Security 4770') }
+    @{ Label = 'Ticket encryption type'; Field = 'TicketEncryptionType'; RecordKinds = @('Security 4768', 'Security 4769', 'Security 4770') }
     @{ Label = 'Ticket options'; Field = 'TicketOptions'; RecordKinds = @('Security 4770', 'Security 4771') }
     @{ Label = 'New time zone'; Field = 'Time Zone'; RecordKinds = @('TZUtil 20001') }
     @{ Label = 'Time delta in milliseconds'; Field = 'TimeDeltaInMs'; RecordKinds = @('Kernel-General 1') }
@@ -4148,6 +4278,8 @@ $GapStatements = @(
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
        Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one.' }
+    @{ Items = @(); Met = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 106', 'TaskScheduler 119', 'TaskScheduler 140', 'TaskScheduler 141', 'TaskScheduler 200', 'TaskScheduler 201')
+       Statement = 'A scheduled task''s run that failed, or that Task Scheduler ended, reads as any other run, and a task that did not start has no row: look for the events 101, 103, 111, 202, 203, 328, 329 and 330 in the log TaskScheduler/Operational itself.' }
     @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')
        Statement = 'A row whose record gives a logon ID and no account does not name the account behind that logon ID: look it up in the Logon session column of the accounts output.' }
     @{ Items = @(); Met = @('always')

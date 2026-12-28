@@ -148,6 +148,9 @@ reach.
   accounts and groups: an intruder's code that runs as SYSTEM writes the
   same record; a 4735 or 4737 does not say what changed; an account an
   intruder names `defaultuser0`, made before any other, looks the same.
+  The 4735, 4737 or 4738 that Windows writes beside a rename can look like
+  one whose name is unchanged, and goes too; the rename, its 4781, keeps
+  its own row (added 2026-12-27).
   Of the reports: three of the eight names do not say who asked for the
   update. Of Defender's values and the WMI consumer: whoever can write
   one leaves the same record. A step of the clean-up of Defender's parts

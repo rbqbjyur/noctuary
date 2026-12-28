@@ -312,6 +312,7 @@ function Get-DetailTable {
         FieldLabels           = Get-FieldLabelTable -Rows $FieldLabels
         ValueMeanings         = Get-ValueMeaningTable -Rows $ValueMeanings
         MessageReferences     = Get-MessageReferenceTable -Rows $MessageReferences
+        MessageTexts          = Get-MessageTextTable -Rows $MessageTexts
         LogonTypeOfLogoff     = Get-LogonTypeOfLogoff -Sessions $LogonSessions
         ReturnCode            = $ReturnCode
         DescriptorValueLength = $DescriptorValueLength

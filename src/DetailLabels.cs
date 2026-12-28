@@ -40,8 +40,9 @@ namespace HELPER_NAMESPACE {
         // A code whose meaning is held has it before it, "<meaning> (<code>)"; the
         // code of a logon type stands alone where the action's own label says both.
         // A return code that is not 0 is followed by the same in hexadecimal, a
-        // reference to a message the record does not hold by those words. An
-        // account given by its SID alone has its name at the row's time before it.
+        // reference to a message has that message's text before it, or is followed by
+        // the words that the record does not hold it. An account given by its SID
+        // alone has its name at the row's time before it.
         private void AddMeaning(Detail detail, string firstAction, string logonsType, long rowTicks) {
             string key = detail.RecordKind + "\n" + detail.Field;
             bool isLogonType = PowerShellValue.IsSame(detail.Field, "LogonType");
@@ -62,7 +63,7 @@ namespace HELPER_NAMESPACE {
                 string hexadecimal = ToHexadecimal(detail.Value);
                 if (hexadecimal != "" && hexadecimal != "0x0") { detail.Value += " (" + hexadecimal + ")"; }
             } else if (IsMessageNumber(detail.Value) && tables.MessageReferences.Contains(key)) {
-                detail.Value += " (message not in the record)";
+                detail.Value = tables.MessageTexts.TryGetValue(detail.Value, out words) ? words + " (" + detail.Value + ")" : detail.Value + " (message not in the record)";
             } else if (tables.LoneSidFields.Contains(key) && (words = tables.NameOfSid.Find(detail.Value, rowTicks)) != null) {
                 detail.Sid = detail.Value;
                 detail.Value = words + " (" + detail.Value + ")";

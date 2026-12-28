@@ -140,7 +140,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - the host's MAC addresses, and its enrolment in device management with the tenant
     and user of its Entra ID join;
   - which network logon, with its logoff, and which explicit credentials are part of
-    a Remote Desktop logon.
+    a Remote Desktop logon;
+  - that a Kerberos ticket's encryption type is worth showing;
+  - what a 4738 with no attribute given and a PowerShell 600 show, and what the
+    record beside a rename can look like;
+  - which events tell of a scheduled task's run that failed, was ended or did not
+    start;
+  - what the messages say that Defender's records name by number;
+  - what a crash's and a hang's record without names holds after its report's ID.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
@@ -174,7 +181,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     but the flags of a disabled account; the default members of Users, IIS_IUSRS
     and None. All but the deletion only as SYSTEM, a built-in group also as
     ANONYMOUS LOGON. A 4735 or 4737 does not say what changed, so a new
-    description or access list of Administrators is there too;
+    description or access list of Administrators is there too. So can be the 4735,
+    4737 or 4738 that Windows writes beside a rename; the rename keeps its row;
   - error reports (Application 1001) of failed updates by Windows Update, the
     Microsoft Store and Windows' servicing. Where the report names DISM, Windows
     Defender or another program as the one that asked, it stays, and so do crashes
@@ -280,15 +288,26 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   indicator's title (`matches: ...`), and the overview gives the whole text once, on
   the indicator's line under Indicator matches.
 - More codes have words before them in Details: the Kerberos results of a 4768,
-  4769 or 4771 (`no error (0x0)`), the encryption type of a renewed ticket
+  4769 or 4771 (`no error (0x0)`), the encryption type of a ticket
   (`AES256-CTS-HMAC-SHA1-96 (0x12)`), eight error codes of a failed update of
   Defender's (`network timeout (0x80072ee2)`), and a refused logon's sub-status
   0xC0000380, `wrong PIN, a smart card's or another`.
+- Details give the encryption type of every Kerberos ticket (4768, 4769), after the
+  values that say most; it was given of a renewed one (4770) alone.
+- A 4738 whose every attribute is `-` reads `User account X was written to by Y, no
+  change shown`, no longer `was changed`: the record does not say what was. One with
+  an attribute given reads as before.
+- A PowerShell provider's start (Windows PowerShell 600) reads `PowerShell provider
+  ActiveDirectory started, by powershell.exe ...`, no longer `changed to Started`.
+- The overview says that a scheduled task's run that failed or was ended reads as
+  any other, that one that did not start has no row, and which events tell.
 - The return code of a scheduled task's run is in hexadecimal in the Descriptor
   (`, return code 0x8007052E`) and both ways in Details
   (`2147943726 (0x8007052E)`).
-- A Defender value that is only a reference to a message, such as `%%827`, says so
-  in Details: `%%827 (message not in the record)`.
+- A Defender value that is only a reference to a message has that message's text
+  before it in Details: `Quick Scan (%%806)`. The texts are those of one version of
+  Defender; another version can word one differently. Where the text is not held, or
+  is known to differ by version, Details says so: `%%827 (message not in the record)`.
 - A Defender 5013 is described as `A change to an antimalware setting was blocked,
   ignored or reverted by tamper protection`.
 - Where the Windows folder of an installation is not known, as with loose event logs
@@ -351,8 +370,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A crash or hang whose record gives its values without names now names its
   program, module and exception, where the text can be read in one way only. The
   text itself is left out of Details where every value of it stands there under a
-  name. An error report of a program's crash, hang or leak gives that program as
-  `P1`.
+  name, the app's package and the kind of a hang (`Quiesce`) among them. An error
+  report of a program's crash, hang or leak gives that program as `P1`.
 - A crash for which Windows names no module is no longer described as "in module
   unknown".
 - The overview says that the account a TaskScheduler 106 or 140 names can be the

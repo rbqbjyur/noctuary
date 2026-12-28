@@ -5016,8 +5016,8 @@ $TakenInRules = @(
 # the examined one for the role to hold, '' for none. A role held only under
 # a test of the record's own fields stands on a narrower kind of record; one
 # whose condition no field shows has no row, bar a 4688's Subject, whose
-# condition Get-RowAccount tests. Form 'address and port': an address, and a
-# port where one follows it; the readers of the value test which it is.
+# condition src\RowAttribution.cs tests. Form 'address and port': an address,
+# and a port where one follows it; the readers of the value test which it is.
 $FieldRoles = @(
     @{ RecordKind = 'LocalSessionManager 21 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'LocalSessionManager 22 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -10458,7 +10458,7 @@ $NoiseRules = @(
        Actions = @('Windows built in group written')
        Clauses = @()
        Words = 'a group of a SID S-1-5-32-n, or as SYSTEM alone the group None (RID 513) of a host that is no domain controller; no SID history set'
-       Caveat = 'that these records are routine is inferred by the knowledge base; the record does not say what changed: a new description or access list of a group, Administrators among them, looks the same; an intruder''s code that runs as SYSTEM can write the same record'
+       Caveat = 'that these records are routine is inferred by the knowledge base; the record does not say what changed: a new description or access list of a group, Administrators among them, looks the same; the record that Windows writes beside a rename looks the same; the rename keeps its own row; an intruder''s code that runs as SYSTEM can write the same record'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'name of an account or a group written again unchanged as SYSTEM'; Kinds = @('Security 4781'); Roles = @(); Releases = @()
        Actions = @('account name written unchanged')
@@ -10495,7 +10495,7 @@ $NoiseRules = @(
        Actions = @('Windows setup account written')
        Clauses = @()
        Words = 'Administrator, Guest or DefaultAccount (RID 500, 501, 503) with its name and flags unchanged; or, before the computer has its own name (MINWINPC), Administrator, Guest or WDAGUtilityAccount (RID 504) with the flags of a disabled account or none given'
-       Caveat = 'that these records are routine is inferred by the knowledge base; a change that the record does not show looks the same; so does, before the computer has its own name, one of these accounts disabled, or an enabled one written with no flags given; an intruder''s code that runs as SYSTEM can write the same record'
+       Caveat = 'that these records are routine is inferred by the knowledge base; a change that the record does not show looks the same; so does, before the computer has its own name, one of these accounts disabled, or an enabled one written with no flags given; the record that Windows writes beside a rename looks the same; the rename keeps its own row; an intruder''s code that runs as SYSTEM can write the same record'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'user''s groups looked up by svchost.exe as SYSTEM'; Kinds = @('Security 4798'); Roles = @(); Releases = @()
        Actions = @('user local group membership enumerated', 'svchost system looked up user groups')

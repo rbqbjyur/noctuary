@@ -210,3 +210,12 @@ function Get-MessageReferenceTable {
     foreach ($row in $Rows) { $null = $references.Add($row['RecordKind'] + "`n" + $row['Field']) }
     return ,$references
 }
+
+function Get-MessageTextTable {
+    # $MessageTexts as the Details look a value up: a Dictionary of %% and a
+    # message's number, as a record has it, to its text. Pure.
+    param($Rows)
+    $textOf = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($row in $Rows) { $textOf['%%' + $row['Number']] = $row['Text'] }
+    return ,$textOf
+}
