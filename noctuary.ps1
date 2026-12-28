@@ -2601,6 +2601,11 @@ $LaterKnowledge = @(
     @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
     @{ Commit = '362e3e28'; Of = 'that a network logon up to 2 minutes before a Remote Desktop logon or reconnect is part of it, with its logoff' } # $TakenInRules, $LaterTables
     @{ Commit = '362e3e28'; Of = 'which explicit credentials are part of a Remote Desktop logon' } # $LaterTables
+    @{ Commit = '362e3e28'; Of = 'that a Kerberos ticket''s encryption type is worth showing, after the values that say most' } # $OwnDetailFields
+    @{ Commit = '362e3e28'; Of = 'what a 4738 with no attribute given shows' } # $LaterTables, $OwnDescriptorPieces
+    @{ Commit = '362e3e28'; Of = 'that a PowerShell provider''s record (600) says that it started' } # $OwnDescriptorPieces
+    @{ Commit = '362e3e28'; Of = 'what the record beside an account''s or a group''s rename can look like' } # $NoiseRules' caveats
+    @{ Commit = '362e3e28'; Of = 'which events tell of a scheduled task''s run that failed, was ended or did not start' } # $GapStatements
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
     @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
@@ -2616,10 +2621,18 @@ $LaterKnowledge = @(
 $LaterTables = @{
     RecordKinds = @(
         @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+        # The account was written to, and the record does not say what changed.
+        @{ Name = 'Security 4738 where every attribute is -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     )
     RecordKindTests = @(
         @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+        # Every field but those that name the account and who wrote it.
+        foreach ($attribute in 'Dummy', 'PrivilegeList', 'SamAccountName', 'DisplayName', 'UserPrincipalName', 'HomeDirectory', 'HomePath', 'ScriptPath',
+            'ProfilePath', 'UserWorkstations', 'PasswordLastSet', 'AccountExpires', 'PrimaryGroupId', 'AllowedToDelegateTo', 'OldUacValue', 'NewUacValue',
+            'UserAccountControl', 'UserParameters', 'SidHistory', 'LogonHours') {
+            @{ RecordKind = 'Security 4738 where every attribute is -'; Field = $attribute; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'what the record shows' }
+        }
     )
     TakenInRules = @(
         @{ Name = 'explicit credentials used (Security 4648), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'explicit credentials used'
@@ -2919,7 +2932,11 @@ $DescriptorSignLength = 101
 # row what the launch names where that is no program, and the shortcut it was
 # launched through.
 # And of a use in a period since when it was, and how often and how much.
+# And the encryption type of a Kerberos ticket, RC4 being the one worth a look:
+# a later answer of the knowledge base ($LaterKnowledge) ranks it last.
 $OwnDetailFields = @(
+    @{ Action = 'credentials validated'; RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Rank = 90; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+    @{ Action = 'service ticket requested'; RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Rank = 90; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
@@ -3065,11 +3082,14 @@ $ReturnCode = @{ RecordKind = 'TaskScheduler 201'; Field = 'ResultCode' }
 # from Piece 90 on beside its pieces too, after them, and one from FieldPlace 90
 # on in the knowledge base's own piece, where none of its fields has a value
 # (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
+# One of FieldPlace 0, for a narrower kind of record, stands before the
+# knowledge base's own piece.
 $OwnDescriptorPieces = @(
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ' changed to {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'NewProviderState'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 3; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {} started'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+    @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ', by {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+    @{ Action = 'user account changed'; Piece = 1; InsteadOfLabel = $true; Text = 'User account {} was written to'; FieldPlace = 0; RecordKind = 'Security 4738 where every attribute is -'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'user account changed'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}, no change shown'; FieldPlace = 0; RecordKind = 'Security 4738 where every attribute is -'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 90; InsteadOfLabel = $false; Text = ' from script {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'ScriptName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 91; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'CommandLine'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -3873,7 +3893,7 @@ $FieldLabels = @(
         'Defender 1006', 'Defender 1007', 'Defender 1008', 'Defender 1010', 'Defender 1015', 'Defender 1116', 'Defender 1117', 'Defender 1118'
         'Defender 1119'
     ) }
-    @{ Label = 'Ticket encryption type'; Field = 'TicketEncryptionType'; RecordKinds = @('Security 4770') }
+    @{ Label = 'Ticket encryption type'; Field = 'TicketEncryptionType'; RecordKinds = @('Security 4768', 'Security 4769', 'Security 4770') }
     @{ Label = 'Ticket options'; Field = 'TicketOptions'; RecordKinds = @('Security 4770', 'Security 4771') }
     @{ Label = 'New time zone'; Field = 'Time Zone'; RecordKinds = @('TZUtil 20001') }
     @{ Label = 'Time delta in milliseconds'; Field = 'TimeDeltaInMs'; RecordKinds = @('Kernel-General 1') }
@@ -4146,6 +4166,8 @@ $GapStatements = @(
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
        Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one.' }
+    @{ Items = @(); Met = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 106', 'TaskScheduler 119', 'TaskScheduler 140', 'TaskScheduler 141', 'TaskScheduler 200', 'TaskScheduler 201')
+       Statement = 'A scheduled task''s run that failed, or that Task Scheduler ended, reads as any other run, and a task that did not start has no row: look for the events 101, 103, 111, 202, 203, 328, 329 and 330 in the log TaskScheduler/Operational itself.' }
     @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')
        Statement = 'A row whose record gives a logon ID and no account does not name the account behind that logon ID: look it up in the Logon session column of the accounts output.' }
     @{ Items = @(); Met = @('always')
