@@ -832,8 +832,8 @@ What the examined host's name rests on: a SYSTEM hive inside the
 collection, one beside it, one among loose files in an input with no
 collection, the collector's log tied by hash, or the zip's or folder's
 name; for other loose files, the analyst's placement; otherwise not
-determined. 2.0.0 takes it from a SYSTEM hive alone, and with none read
-it is not determined; the others are for a later release.
+determined. A SYSTEM hive and, from 2.2.0, latro's log are taken, and
+with neither it is not determined; the others are for a later release.
 _Avoid_: host source
 
 **Host role** *(provisional)*:

@@ -923,6 +923,23 @@ function Test-WindowsOldInInput {
     return $false
 }
 
+function Get-CollectorOutcome {
+    # The collector's own words for each place of $FilesToReadRules it failed
+    # on, by the place as Get-SearchedLine writes it: each outcome once, of the
+    # main files not collected (-UncollectedFiles, $Run's). Pure.
+    param([object[]]$UncollectedFiles)
+    $outcomes = @{}
+    foreach ($file in $UncollectedFiles) {
+        if ($null -eq $file['Rule'] -or $null -ne (Get-FileRole -Name $file['Rule']['Role'])['Main']) { continue }
+        $folder = $file['Rule']['HostFolder']
+        if ($file['Installation'] -ceq 'previous') { $folder = 'Windows.old\' + $folder }
+        $place = @($ToolTable | Where-Object { $_['Name'] -ceq $file['Rule']['Tools'][0] })[0]['Reads'] + ' in ' + $folder
+        if (-not $outcomes.ContainsKey($place)) { $outcomes[$place] = $file['Outcome'] }
+        elseif (($outcomes[$place] -split '; ') -cnotcontains $file['Outcome']) { $outcomes[$place] += '; ' + $file['Outcome'] }
+    }
+    return $outcomes
+}
+
 function Get-SearchedLine {
     # Searched: what the run looked at, and what it did not. -CollectorFiles:
     # the listing rows of the collector's own records, $null for none;
@@ -1199,8 +1216,10 @@ function Get-MetCondition {
 
     if ($null -ne $Intake) {
         if ($Intake['Recognised'] -eq $false) { $null = $met.Add('loose input') }
-        if ($Intake['Recognised'] -eq $true) { $null = $met.Add('a collection') }
-        if ($Intake['Packing'] -ceq 'extracted') { $null = $met.Add('extracted input') }
+        if ($Intake['Layout'] -ceq 'Velociraptor') {
+            $null = $met.Add('a Velociraptor collection')
+            if ($Intake['Packing'] -ceq 'extracted') { $null = $met.Add('an extracted Velociraptor collection') }
+        }
         $isZip = $Intake['Packing'] -cin @('zip', 'split zip')
         foreach ($listed in $Intake['Files'], $Intake['NotRead']) {
             foreach ($file in $listed) {
@@ -1430,8 +1449,8 @@ function Invoke-OverviewOutput {
 
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; FilesPassedOver = $Run.FilesPassedOver
-        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log']); Rules = $FilesToReadRules
-        CollectorOutcomes = @{} # Nothing in $Run holds the collector's own outcomes: none is quoted.
+        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest']); Rules = $FilesToReadRules
+        CollectorOutcomes = (Get-CollectorOutcome -UncollectedFiles $Run.UncollectedFiles)
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
         KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
         CaseIndicators = $Run.CaseIndicatorRows; LogSpans = (Get-EventLogSpan -EventLogOutputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes -Rows $Run.Rows)

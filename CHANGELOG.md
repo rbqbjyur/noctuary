@@ -87,6 +87,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   shadow copy is not read, nor one whose stored name gives no path on a drive: each
   that would be read otherwise is in `not-read.csv`, and the Warnings and the overview
   count them.
+- The zip of latro's `collector.ps1` is read as a collection, told by its
+  `collection.csv` beside a drive folder; until now its files were read as loose ones.
+  It is read whole, as numbered volumes, in a `.gz` or extracted:
+  - the zip, or each volume, is checked against its own SHA-256 in latro's log, and a
+    volume that the log lists and the folder lacks is named;
+  - each file has its path on the host, and its length is held to latro's record of it:
+    one cut short is WARN;
+  - a file that noctuary reads and latro could not collect is in `not-read.csv` with
+    latro's own words, and the Warnings and the overview give them;
+  - with no SYSTEM hive, the host's name is the one in latro's log, where the zip matches
+    the log's hash.
 
 ### Changed
 - A run shown full screen waits at its end, from an open shell too, until `q` or
@@ -157,7 +168,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - what the messages say that Defender's records name by number;
   - what a crash's and a hang's record without names holds after its report's ID;
   - what marks a Velociraptor collection of any artefact, and a file of a shadow copy
-    in it.
+    in it;
+  - what marks latro's zip, how it names what it holds, and what its `collection.csv`
+    says of each file.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of

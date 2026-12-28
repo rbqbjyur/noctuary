@@ -4,11 +4,11 @@
 # Functions of noctuary, read by noctuary.ps1; not a script to run.
 
 # Change 1-intake-forms: the input's form, recognised from its listing, and
-# the listing (ADR 0002; ticket "Collections: what is accepted"). 2.0.0
-# recognises one form, a Velociraptor collection (from 2.2.0 of any artefact),
-# zipped, as the zip parts of one split zip, or extracted (its root given);
-# any other input is read by the loose fallback. Nothing here reads a
-# file's content: a zip's directory is its listing.
+# the listing (ADR 0002; ticket "Collections: what is accepted"). A
+# collection of Velociraptor's or latro's is recognised, zipped, as the zip
+# parts of one split zip, or extracted (its root given); any other input is
+# read by the loose fallback. A zip's directory is its listing: no file's
+# content is read here but the collector's log beside a zip.
 
 # not-read.csv's reason for a .gz that Select-WrappedFile passes over.
 $WrapperNotOpenedReason = 'a .gz of a zip or a zip part that lies beside it: not opened'
@@ -51,13 +51,19 @@ function Test-HoldsCollectionRootFile {
 }
 
 function Get-CollectionRootMatch {
-    # Whether names (a folder's children, or a zip's root entries) are those of
-    # a collection's root: Recognised where every file of $VelociraptorRootMark
-    # is there; otherwise Absent names each that is not. Compared without case.
-    # Pure.
-    param([string[]]$Names)
+    # Whose collection's root holds these files (-Names) and folders (-Folders):
+    # @{ Recognised; Layout; Absent }. Layout: 'Velociraptor' where every file
+    # of $VelociraptorRootMark is there; 'latro' where its manifest stands
+    # beside a drive folder (one alone is KAPE's as well, the knowledge base at
+    # 461e2ddb); else $null, and Absent names each file of Velociraptor's that
+    # is not there. Compared without case. Pure.
+    param([string[]]$Names, [string[]]$Folders = @())
     $absent = @($VelociraptorRootMark | Where-Object { $Names -notcontains $_ })
-    return @{ Recognised = ($absent.Count -eq 0); Absent = $absent }
+    if ($absent.Count -eq 0) { return @{ Recognised = $true; Layout = 'Velociraptor'; Absent = @() } }
+    if ($Names -contains $LatroManifestName -and @($Folders | Where-Object { $_ -match $DriveFolderPattern }).Count -gt 0) {
+        return @{ Recognised = $true; Layout = 'latro'; Absent = @() }
+    }
+    return @{ Recognised = $false; Layout = $null; Absent = $absent }
 }
 
 function Get-CollectionArtefactName {
@@ -180,7 +186,9 @@ function Get-FolderListing {
     # against -IndexLimit, one past it throws (STOPPED, ADR 0003); a folder
     # that is a collection's root, a zip and a zip part are never
     # read into (ticket "Collections", question 2): each goes to NotRead.
-    param([string]$Folder, [switch]$Loose, [long]$IndexLimit, [string]$ShownFolder)
+    # -TopNames: the only names at the folder's top that are listed; every one
+    # where it is not given.
+    param([string]$Folder, [switch]$Loose, [long]$IndexLimit, [string]$ShownFolder, [string[]]$TopNames = $null)
     $files = New-Object 'System.Collections.Generic.List[object]'
     $notRead = New-Object 'System.Collections.Generic.List[object]'
     $unlisted = New-Object 'System.Collections.Generic.List[object]'
@@ -201,11 +209,13 @@ function Get-FolderListing {
             $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason ('its folder could not be listed: {0}' -f (Get-ErrorMessage $_.Exception))))
             continue
         }
-        if ($Loose -and $relativeFolder -ne '' -and (Get-CollectionRootMatch -Names @($children | ForEach-Object { $_.Name })).Recognised) {
+        if ($Loose -and $relativeFolder -ne '' -and (Get-CollectionRootMatch -Names @($children | ForEach-Object { $_.Name }) `
+                    -Folders @($children | Where-Object { $_ -is [System.IO.DirectoryInfo] } | ForEach-Object { $_.Name })).Recognised) {
             $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason 'a collection, not read by the loose fallback: give this path'))
             continue
         }
         foreach ($child in $children) {
+            if ($null -ne $TopNames -and $relativeFolder -eq '' -and $TopNames -notcontains $child.Name) { continue }
             $indexed++
             if ($Loose -and $indexed -gt $IndexLimit) {
                 throw ("the loose fallback indexed {0} files and folders,`nits limit, and stops before analysis; -IndexLimit raises it:`n{1}" -f
@@ -228,7 +238,7 @@ function Get-FolderListing {
 
 function Read-ZipInput {
     # A zip or a split zip's zip parts: its listing, whether it is a
-    # collection, and, where its root holds a root file of a collection but
+    # collection and whose (Layout), and, where its root holds a root file of a collection but
     # not every one that marks it, those not there (RootMembersAbsent): such a
     # zip is not a collection, and goes to the loose fallback (ticket
     # "Collections": a form that does not match goes to the fallback).
@@ -238,11 +248,34 @@ function Read-ZipInput {
     } catch {
         throw ("{0}:`nits zip directory could not be read:`n{1}" -f $Shown, (Get-ErrorMessage $_.Exception))
     }
-    $rootNames = @($listing.Files | ForEach-Object { $_.Path } | Where-Object { -not $_.Contains('/') })
-    $match = Get-CollectionRootMatch -Names $rootNames
+    $rootNames = New-Object 'System.Collections.Generic.List[string]'
+    $rootFolders = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($file in $listing.Files) {
+        $folderEnd = $file.Path.IndexOf('/')
+        if ($folderEnd -lt 0) { $rootNames.Add($file.Path) } else { $null = $rootFolders.Add($file.Path.Substring(0, $folderEnd)) }
+    }
+    $match = Get-CollectionRootMatch -Names $rootNames.ToArray() -Folders @($rootFolders)
     $absent = @()
-    if (-not $match.Recognised -and (Test-HoldsCollectionRootFile -Names $rootNames)) { $absent = $match.Absent }
-    return @{ Listing = $listing; Recognised = $match.Recognised; RootMembersAbsent = $absent }
+    if (-not $match.Recognised -and (Test-HoldsCollectionRootFile -Names $rootNames.ToArray())) { $absent = $match.Absent }
+    return @{ Listing = $listing; Recognised = $match.Recognised; Layout = $match.Layout; RootMembersAbsent = $absent }
+}
+
+function Get-ExtractedCollection {
+    # An extracted collection, if -Entries, what -Folder holds, are the root of
+    # one: a row as Read-InputListing keeps it (Packing, Name, Root, Layout,
+    # Listing, RootEntries, RootNames); else none. Of latro's, only the manifest and
+    # the drive folders are the collection's: RootNames names them, and what
+    # else stands at the root was put there since, such as a hive fetched by
+    # hand, and is beside the collection. A link at the root marks nothing.
+    param([string]$Folder, [object[]]$Entries, [string]$Name, [string]$Root)
+    $there = @($Entries | Where-Object { -not (Test-ReparsePoint $_) })
+    $folderNames = @($there | Where-Object { $_ -is [System.IO.DirectoryInfo] } | ForEach-Object { $_.Name })
+    $match = Get-CollectionRootMatch -Names @($there | Where-Object { $_ -is [System.IO.FileInfo] } | ForEach-Object { $_.Name }) -Folders $folderNames
+    if (-not $match.Recognised) { return }
+    $rootNames = $null
+    if ($match.Layout -ceq 'latro') { $rootNames = [string[]](@($LatroManifestName) + @($folderNames | Where-Object { $_ -match $DriveFolderPattern })) }
+    return @{ Packing = 'extracted'; Name = $Name; Root = $Root; Layout = $match.Layout; RootEntries = $Entries; RootNames = $rootNames
+        Listing = (Get-FolderListing -Folder $Folder -TopNames $rootNames) }
 }
 
 function Test-ReparsePoint {
@@ -299,15 +332,33 @@ function Assert-ZipFileUnwrapped {
 function Get-SplitZipPart {
     # A split zip's zip parts, in order, each its row of -Files
     # (Get-ZipFile), once their numbering and lengths fit; otherwise the split
-    # zip is refused, naming the zip part (ADR 0002).
+    # zip is refused, naming the zip part (ADR 0002). Where latro's log lists
+    # the zip parts, they are those: without its last one a split zip cannot be
+    # opened, and nothing else says which is not there.
     param([object[]]$Files, [hashtable]$Set, [string]$Shown = '')
     if ($null -ne $Set.Problem) { throw ("the split zip {0}`nis not complete or not in order:`n{1}" -f $Set.Zip, $Set.Problem) }
     $parts = @(foreach ($name in $Set.Parts) { @($Files | Where-Object { $_.Name -eq $name })[0] })
     Assert-ZipFileUnwrapped -Files $parts -Shown $Shown
+    $latroLog = (Read-ReferenceHash -LogPath (Get-CollectorLogPath -ZipPath $parts[0].GivenPath)).Latro
+    if ($null -ne $latroLog) {
+        $problem = Get-ZipPartListProblem -Names $Set.Parts -Listed @($latroLog.Hashes.Keys)
+        if ($null -ne $problem) { throw ("the split zip {0}`nis not the one its collector's log lists:`n{1}" -f $Set.Zip, $problem) }
+    }
     $lengths = [long[]]@($parts | ForEach-Object { (New-Object System.IO.FileInfo -ArgumentList $_.Path).Length })
     $problem = Get-ZipPartLengthProblem -Names $Set.Parts -Lengths $lengths
     if ($null -ne $problem) { throw ("the split zip {0}`nis not complete or not in order:`n{1}" -f $Set.Zip, $problem) }
     return ,$parts
+}
+
+function Get-ZipPartListProblem {
+    # Why the zip parts in a folder (-Names) are not those that latro's log
+    # lists, or $null; $null too where it lists none of them, and so is not the
+    # log of this split zip. Compared without case. Pure.
+    param([string[]]$Names, [string[]]$Listed)
+    if (@($Names | Where-Object { $Listed -contains $_ }).Count -eq 0) { return $null }
+    foreach ($name in $Listed) { if ($Names -notcontains $name) { return ('zip part {0}, which the log lists, is not in the folder' -f $name) } }
+    foreach ($name in $Names) { if ($Listed -notcontains $name) { return ('zip part {0} is not in the log''s list' -f $name) } }
+    return $null
 }
 
 function Read-InputListing {
@@ -319,7 +370,8 @@ function Read-InputListing {
     # that zip or split zip, else the loose fallback over its entries. Any
     # other file: the loose fallback, that file alone. Two collections are
     # refused. Returns the intake's state for $Run.Intake: InputPath (full),
-    # Recognised, Packing ('zip', 'split zip' or 'extracted' for a
+    # Recognised, Layout (whose collection it is, as Get-CollectionRootMatch
+    # gives it, else $null), Packing ('zip', 'split zip' or 'extracted' for a
     # collection; 'folder', 'zip', 'split zip' or 'file' for the loose
     # fallback), CollectionRoot (the subfolder that is an extracted
     # collection's root, one level down; '' otherwise), ZipParts (the paths
@@ -336,7 +388,7 @@ function Read-InputListing {
     $fullPath = $InputPath
     $extended = ConvertTo-ExtendedLengthPath $fullPath
     $intake = @{
-        InputPath = $fullPath; Recognised = $false; Packing = $null; CollectionRoot = ''; ZipParts = @(); ZipPartsGiven = @(); Indexed = $null
+        InputPath = $fullPath; Recognised = $false; Layout = $null; Packing = $null; CollectionRoot = ''; ZipParts = @(); ZipPartsGiven = @(); Indexed = $null
         RootMembersAbsent = @()
         Files     = New-Object 'System.Collections.Generic.List[object]'
         NotRead   = New-Object 'System.Collections.Generic.List[object]'
@@ -348,21 +400,19 @@ function Read-InputListing {
         # collection, or the loose fallback's walk, name it.
         $topFiles = @($top | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
         # Each collection found, a row: Packing and Name (as a refusal shows
-        # it); Root and Listing for an extracted one, Files and Read for a
+        # it); for an extracted one Get-ExtractedCollection's, Files and Read for a
         # zip or split zip; Folder ('' for the folder given, else the
         # subfolder it sits in), its Names there and Entries, all that folder
         # holds.
         $collections = @()
         $topNames = @($topFiles | ForEach-Object { $_.Name })
-        if (Test-HoldsCollectionRootFile -Names $topNames) {
-            $match = Get-CollectionRootMatch -Names $topNames
-            if ($match.Recognised) {
-                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Root = ''; Listing = (Get-FolderListing -Folder $extended) }
-            } else {
-                # Part of a collection's root: not a collection; the folder
-                # goes on to its zips, then to the loose fallback.
-                $intake.RootMembersAbsent = $match.Absent
-            }
+        $extracted = Get-ExtractedCollection -Folder $extended -Entries $top -Name ([System.IO.Path]::GetFileName($fullPath)) -Root ''
+        if ($null -ne $extracted) {
+            $collections += $extracted
+        } elseif (Test-HoldsCollectionRootFile -Names $topNames) {
+            # Part of a collection's root: not a collection; the folder
+            # goes on to its zips, then to the loose fallback.
+            $intake.RootMembersAbsent = (Get-CollectionRootMatch -Names $topNames).Absent
         }
         foreach ($found in @(Find-ZipCollection -Files @(Get-ZipFile -Files $topFiles -Unwrapped $Unwrapped) -Shown '' -RefuseBroken)) {
             $found['Folder'] = ''
@@ -380,9 +430,12 @@ function Read-InputListing {
                 continue   # named by the rows beside a collection or the loose fallback's walk
             }
             $files = @($children | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
-            if ((Get-CollectionRootMatch -Names @($files | ForEach-Object { $_.Name })).Recognised) {
-                $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Root = $subfolder.Name; Listing = (Get-FolderListing -Folder $subfolder.FullName)
-                    Folder = ''; Names = @($subfolder.Name); Entries = $top }
+            $extracted = Get-ExtractedCollection -Folder $subfolder.FullName -Entries $children -Name $subfolder.Name -Root $subfolder.Name
+            if ($null -ne $extracted) {
+                $extracted['Folder'] = ''
+                $extracted['Names'] = @($subfolder.Name)
+                $extracted['Entries'] = $top
+                $collections += $extracted
             }
             foreach ($found in @(Find-ZipCollection -Files @(Get-ZipFile -Files $files -Unwrapped $Unwrapped) -Shown ($subfolder.Name + '\'))) {
                 $found['Folder'] = $subfolder.Name
@@ -399,11 +452,16 @@ function Read-InputListing {
             $intake.Recognised = $true
             $intake.Packing = $collection.Packing
             if ($collection.Packing -eq 'extracted') {
+                $intake.Layout = $collection.Layout
                 $intake.CollectionRoot = $collection.Root
                 Add-ListingToIntake -Intake $intake -Listing $collection.Listing -Under $collection.Root
-                if ($collection.Root -eq '') { return $intake }   # the input is the collection: nothing sits beside it
+                if ($null -ne $collection.RootNames) {
+                    Add-NeighbourToIntake -Intake $intake -Entries $collection.RootEntries -CollectionNames $collection.RootNames -Under $collection.Root
+                }
+                if ($collection.Root -eq '') { return $intake }   # the input is the collection: nothing else sits beside it
                 $readSubfolder = $collection.Root
             } else {
+                $intake.Layout = $collection.Read.Layout
                 $intake.ZipParts = @($collection.Files | ForEach-Object { $_.Path })
                 $intake.ZipPartsGiven = @($collection.Files | ForEach-Object { $_.GivenPath })
                 Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
@@ -448,6 +506,7 @@ function Read-InputListing {
         $paths = @($zipFiles | ForEach-Object { $_.Path })
         $read = Read-ZipInput -Paths $paths -Shown $name
         $intake.Recognised = $read.Recognised
+        $intake.Layout = $read.Layout
         $intake.RootMembersAbsent = $read.RootMembersAbsent
         $intake.Packing = $packing
         $intake.ZipParts = $paths
@@ -548,18 +607,22 @@ function Format-CsvLine {
 
 function Write-IntakeRecord {
     # The run log's lines on the input: its form and packing, the artefacts a
-    # collection's results are of, what was found and not read, the index limit, and, for the loose fallback, that one
+    # Velociraptor collection's results are of, what was found and not read, the index limit, and, for the loose fallback, that one
     # host is assumed.
     param([hashtable]$Intake, [long]$IndexLimit)
     Write-RunLogField 'Input' $Intake.InputPath
     if ($Intake.Recognised) {
-        Write-RunLogField 'Form' ('a Velociraptor collection ({0})' -f $Intake.Packing)
-        $rootLength = 0
-        if ($Intake.CollectionRoot -ne '') { $rootLength = $Intake.CollectionRoot.Length + 1 }
-        $artefacts = @(Get-CollectionArtefactName -Paths @($Intake.Files | Where-Object { -not $_.ContainsKey('Beside') } | ForEach-Object { $_.Path.Substring($rootLength) }))
-        if ($artefacts.Count -eq 0) { $artefacts = @('not told: it holds no results') }
-        Write-RunLogField 'Artefacts' ($artefacts -join "`n")
+        Write-RunLogField 'Form' ('a {0} collection ({1})' -f $Intake.Layout, $Intake.Packing)
+        if ($Intake.Layout -ceq 'Velociraptor') {
+            $rootLength = 0
+            if ($Intake.CollectionRoot -ne '') { $rootLength = $Intake.CollectionRoot.Length + 1 }
+            $artefacts = @(Get-CollectionArtefactName -Paths @($Intake.Files | Where-Object { -not $_.ContainsKey('Beside') } | ForEach-Object { $_.Path.Substring($rootLength) }))
+            if ($artefacts.Count -eq 0) { $artefacts = @('not told: it holds no results') }
+            Write-RunLogField 'Artefacts' ($artefacts -join "`n")
+        }
         Write-RunLogField 'Index limit' ('{0} (not used: a collection was recognised)' -f (Format-Count $IndexLimit))
+    }
+    if ($Intake.Layout -ceq 'Velociraptor') {
         # The knowledge base (inferred, Velociraptor 0.77.5's code and the
         # collections of 0.77.3): client_info.json names the machine the
         # collector ran on, the examined host only in a live collection, and
@@ -568,7 +631,8 @@ function Write-IntakeRecord {
         # code): whoever builds the collector can change it (0.77.5's).
         Write-RunLogField 'Collector' ("client_info.json names the machine the collector ran on,`n" +
             "shown as the collector's, never as the examined host's")
-    } else {
+    }
+    if (-not $Intake.Recognised) {
         Write-RunLogField 'Form' ('no collection recognised: the loose fallback ({0})' -f $Intake.Packing)
         if ($Intake.RootMembersAbsent.Count -gt 0) {
             Write-RunLogField 'Part of a root' ("it holds part of a Velociraptor collection's root; not there:`n" +
@@ -596,8 +660,9 @@ function Write-IntakeRecord {
 }
 
 # Change 1-intake-verify: the input against its reference hash (ADR 0002,
-# 0003; ADR 0009, "Skipping the intake check"). In 2.0.0 that is the
-# SHA-256 a Velociraptor offline collector's log gives for its zip.
+# 0003; ADR 0009, "Skipping the intake check"): the SHA-256 that the
+# collector's log gives, a Velociraptor offline collector's for its zip,
+# split or not, latro's for its zip or for each of its zip parts.
 
 function Invoke-IntakeCheck {
     # The step 'checking the input': checks the input, or skips the check at
@@ -615,21 +680,29 @@ function Invoke-IntakeCheck {
 }
 
 function Get-IntakeCheck {
-    # The input's intake check: @{ Result; Expected; Actual; Reason;
-    # ReferencePath }. Result:
-    #   'verified'          - the zip's SHA-256 is the reference hash
-    #   'mismatch'          - it is not
-    #   'no reference hash' - nothing to check against; nothing is hashed
+    # The input's intake check: @{ Result; Expected; Actual; PartHashes; Reason;
+    # ReferencePath; CollectorVersion; CollectorHost }. Result:
+    #   'verified'          - the zip's SHA-256 is the reference hash, or each
+    #                         of latro's zip parts' is its own
+    #   'mismatch'          - it is not, or one of them is not
+    #   'no reference hash' - nothing to check against, and nothing is hashed;
+    #                         or a zip part of latro's without one, and those
+    #                         that have one match
     #   'not checked'       - skipped, at the analyst's request
     # Expected is the reference hash and ReferencePath the log it came from;
-    # Actual is the zip's own SHA-256 (hex, $null where not hashed). Reason
+    # Actual is the zip's own SHA-256 (hex, $null where not hashed). For several
+    # zip parts of latro's both are $null, and PartHashes has a row for each one
+    # hashed, @{ Name; Expected; Actual }. CollectorVersion and CollectorHost:
+    # what latro's log says of itself and of the machine it ran on, only
+    # where the check is 'verified', else $null. Reason
     # says the result in words, "`n" between its lines. A zip is checked
     # whether or not it is recognised as a collection (with a password, the
     # zip the log's hash covers holds the collection inside another zip). A
     # zip that has a reference hash and cannot be read throws: its check
     # cannot run. -Counts: the step's progress, bytes hashed and to hash.
     param([hashtable]$Intake, [bool]$Skip, [long[]]$Counts = @(0, 0))
-    $check = @{ Result = 'no reference hash'; Expected = $null; Actual = $null; Reason = $null; ReferencePath = $null }
+    $check = @{ Result = 'no reference hash'; Expected = $null; Actual = $null; PartHashes = @(); Reason = $null; ReferencePath = $null
+        CollectorVersion = $null; CollectorHost = $null }
     if ($Skip) {
         $check.Result = 'not checked'
         $check.Reason = 'intake not checked, at the analyst''s request: not verified'
@@ -642,6 +715,10 @@ function Get-IntakeCheck {
     }
     $logPath = Get-CollectorLogPath -ZipPath $Intake.ZipPartsGiven[0]
     $reference = Read-ReferenceHash -LogPath $logPath
+    if ($null -ne $reference.Latro) {
+        Set-LatroIntakeCheck -Check $check -Intake $Intake -LatroLog $reference.Latro -LogPath $logPath -Counts $Counts
+        return $check
+    }
     if ($null -eq $reference.Sha256) {
         $check.Reason = "unverified, no reference hash:`n{0}`n{1}" -f $reference.Problem, $logPath
         return $check
@@ -660,6 +737,55 @@ function Get-IntakeCheck {
     return $check
 }
 
+function Set-LatroIntakeCheck {
+    # Get-IntakeCheck's -Check of a zip beside latro's log: each zip part (a
+    # whole zip is one) against the hash the log gives for the file of its
+    # name. A log that names none of them is not tied to them, and nothing of it
+    # is used. That it lists every zip part: Get-SplitZipPart.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of a hashtable in memory; changes nothing outside it.')]
+    param([hashtable]$Check, [hashtable]$Intake, [hashtable]$LatroLog, [string]$LogPath, [long[]]$Counts)
+    $parts = @(for ($i = 0; $i -lt $Intake.ZipParts.Count; $i++) {
+        $name = [System.IO.Path]::GetFileName($Intake.ZipPartsGiven[$i]) -replace '\.gz$', ''
+        @{ Name = $name; Path = $Intake.ZipParts[$i]; Expected = $LatroLog.Hashes[$name]; Actual = $null }
+    })
+    if (@($parts | Where-Object { $LatroLog.Hashes.Contains($_.Name) }).Count -eq 0) {
+        $problem = $LatroLog.Problem
+        if ($null -eq $problem) { $problem = 'the collector''s log names no hash for a file of its name:' }
+        $Check.Reason = "unverified, no reference hash:`n{0}`n{1}" -f $problem, $LogPath
+        return
+    }
+    $Check.ReferencePath = $LogPath
+    $hashed = @($parts | Where-Object { $null -ne $_.Expected })
+    if ($hashed.Count -gt 0) {
+        $actual = @(Get-ZipSha256 -Paths @($hashed | ForEach-Object { $_.Path }) -Counts $Counts -Each)
+        for ($i = 0; $i -lt $hashed.Count; $i++) { $hashed[$i].Actual = $actual[$i] }
+    }
+    if ($parts.Count -eq 1) {
+        $Check.Expected = $parts[0].Expected
+        $Check.Actual = $parts[0].Actual
+        $what = 'the zip''s SHA-256'
+    } else {
+        $Check.PartHashes = $hashed
+        $what = 'each zip part''s SHA-256'
+    }
+    $differing = @($hashed | Where-Object { $_.Actual -cne $_.Expected } | ForEach-Object { $_.Name })
+    $withNone = @($parts | Where-Object { $null -eq $_.Expected } | ForEach-Object { $_.Name })
+    if ($differing.Count -gt 0) {
+        $Check.Result = 'mismatch'
+        if ($parts.Count -gt 1) { $what = "the SHA-256 of`n{0}" -f ($differing -join "`n") }
+        $Check.Reason = "mismatch, nothing is analysed:`n{0}`nis not the one its collector's log gives" -f $what
+    } elseif ($withNone.Count -gt 0) {
+        $Check.Reason = "unverified, no reference hash for`n{0}`nthe collector's log: not calculated" -f ($withNone -join "`n")
+        if ($hashed.Count -gt 0) { $Check.Reason += "`nthe other zip parts match theirs: {0}" -f (Format-Count $hashed.Count) }
+    } else {
+        $Check.Result = 'verified'
+        $Check.Reason = "verified:`n{0}`nis the one its collector's log gives" -f $what
+        $Check.CollectorVersion = $LatroLog.Version
+        $Check.CollectorHost = $LatroLog.HostName
+    }
+}
+
 function Get-CollectorLogPath {
     # Where a zip's collector's log lies: in the zip's folder (the knowledge
     # base at 1c513dcc, for an offline collector made by Velociraptor's
@@ -667,8 +793,8 @@ function Get-CollectorLogPath {
     # extrapolated), under the zip's name with .log for .zip, whatever name
     # the collector was built to give (inferred, 0.77.5's code, for that
     # version alone; seen in one run of it); for a zip part, by its split
-    # zip's name.
-    # A renamed zip or log is not looked for: the log's hash line names no
+    # zip's name. latro's lies there too (the outputs of 2.3.0 and 2.4.1).
+    # A renamed zip or log is not looked for: Velociraptor's hash line names no
     # file, so nothing else would tie the two. -ZipPath ends in .zip, or
     # .zip.<three digits>, in any letter case, and in .gz after either where
     # it is wrapped. Pure.
@@ -677,19 +803,62 @@ function Get-CollectorLogPath {
 }
 
 function Read-ReferenceHash {
-    # The reference hash in a collector's log: @{ Sha256; Problem }, one of
-    # them $null. A log that is not there, is a link (never followed, as in
-    # the listing) or cannot be read gives none, and Problem says so.
+    # The reference hash in a collector's log: @{ Sha256; Latro; Problem }, two
+    # of them $null. Latro: what latro's log holds (Get-LatroLog), told by its
+    # first line; Sha256: the hash in a Velociraptor collector's. A log that is
+    # not there, is a link (never followed, as in the listing) or cannot be read
+    # gives none, and Problem says so.
     param([string]$LogPath)
+    $reference = @{ Sha256 = $null; Latro = $null; Problem = $null }
     $log = New-Object System.IO.FileInfo -ArgumentList $LogPath
-    if (-not $log.Exists) { return @{ Sha256 = $null; Problem = 'no collector''s log was found at' } }
-    if (Test-ReparsePoint $log) { return @{ Sha256 = $null; Problem = 'the collector''s log is a junction or link, not followed:' } }
+    if (-not $log.Exists) { $reference.Problem = 'no collector''s log was found at'; return $reference }
+    if (Test-ReparsePoint $log) { $reference.Problem = 'the collector''s log is a junction or link, not followed:'; return $reference }
     try {
-        # ReadLines gives the lines one at a time, as UTF-8.
-        return (Get-ReferenceHashFromLine -Lines ([System.IO.File]::ReadLines($LogPath)))
+        $lines = [System.IO.File]::ReadAllLines($LogPath)   # as UTF-8
+        $reference.Latro = Get-LatroLog -Lines $lines
+        if ($null -eq $reference.Latro) {
+            $given = Get-ReferenceHashFromLine -Lines $lines
+            $reference.Sha256 = $given.Sha256
+            $reference.Problem = $given.Problem
+        }
     } catch {
-        return @{ Sha256 = $null; Problem = "the collector's log could not be read:`n{0}" -f (Get-ErrorMessage $_.Exception) }
+        $reference.Problem = "the collector's log could not be read:`n{0}" -f (Get-ErrorMessage $_.Exception)
     }
+    return $reference
+}
+
+function Get-LatroLog {
+    # What the lines of latro's log say: @{ Version; HostName; Hashes; Problem },
+    # or $null where the first is not latro's. Hashes: each output file's name to
+    # its SHA-256, $null where latro could not calculate it; taken only where the
+    # log holds one of $LatroHashHeadings once, from the lines right below it.
+    # Problem: why there is none, else $null. Pure.
+    param([System.Collections.IEnumerable]$Lines)
+    $latroLog = $null
+    $headings = 0
+    $inHashes = $false
+    foreach ($line in $Lines) {
+        if ($null -eq $latroLog) {
+            if ($line -cnotmatch $LatroLogFirstLineForm) { return $null }
+            $latroLog = @{ Version = $Matches['version']; HostName = $null; Problem = $null
+                Hashes = (New-Object System.Collections.Specialized.OrderedDictionary -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)) }
+        } elseif ($LatroHashHeadings -ccontains $line) {
+            $headings++
+            $inHashes = $true
+        } elseif ($inHashes -and $line -cmatch $LatroHashLineForm) {
+            $sha256 = $null
+            if ($Matches['sha256'] -cne $LatroHashNotCalculated) { $sha256 = $Matches['sha256'] }
+            $latroLog.Hashes[$Matches['name']] = $sha256
+        } else {
+            $inHashes = $false
+            if ($null -eq $latroLog.HostName -and $line -cmatch $LatroHostLineForm) { $latroLog.HostName = $Matches['host'] }
+        }
+    }
+    if ($null -eq $latroLog -or ($headings -eq 1 -and $latroLog.Hashes.Count -gt 0)) { return $latroLog }
+    $latroLog.Hashes.Clear()
+    $latroLog.Problem = 'the collector''s log lists no hash:'
+    if ($headings -gt 1) { $latroLog.Problem = 'the collector''s log holds {0} lists of hashes, not one:' -f (Format-Count $headings) }
+    return $latroLog
 }
 
 function Get-ReferenceHashFromLine {
@@ -712,19 +881,20 @@ function Get-ReferenceHashFromLine {
 
 function Get-ZipSha256 {
     # A zip's SHA-256, or that of a split zip's zip parts read in order as
-    # one stream, lower-case hex. Throws where a byte cannot be read.
-    # -Counts: as Get-IntakeCheck's.
-    param([string[]]$Paths, [long[]]$Counts = @(0, 0))
+    # one stream, lower-case hex; with -Each, that of each of them, in order.
+    # Throws where a byte cannot be read. -Counts: as Get-IntakeCheck's.
+    param([string[]]$Paths, [long[]]$Counts = @(0, 0), [switch]$Each)
+    $reading = $Paths[0]
     try {
         foreach ($path in $Paths) { $Counts[1] += [System.IO.FileInfo]::new($path).Length }
-        if ($Paths.Count -eq 1) {
-            $stream = [System.IO.File]::Open($Paths[0], [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
-        } else {
-            $stream = New-ZipPartStream -Paths $Paths
+        if ($Each) { $streamPaths = $Paths } else { $streamPaths = @($Paths[0]) }
+        foreach ($path in $streamPaths) {
+            $reading = $path
+            if ($Each) { $stream = Open-ZipStream -Paths @($path) } else { $stream = Open-ZipStream -Paths $Paths }
+            try { Get-StreamSha256 -Stream $stream -Counts $Counts } finally { $stream.Dispose() }
         }
-        try { return (Get-StreamSha256 -Stream $stream -Counts $Counts) } finally { $stream.Dispose() }
     } catch {
-        throw ("the zip could not be hashed against its collector's log:`n{0}`n{1}" -f $Paths[0], (Get-ErrorMessage $_.Exception))
+        throw ("the zip could not be hashed against its collector's log:`n{0}`n{1}" -f $reading, (Get-ErrorMessage $_.Exception))
     }
 }
 
@@ -751,15 +921,23 @@ function Write-IntakeCheckRecord {
     # The run log's lines on the intake check: its result; the reference
     # hash, the log it came from and the zip's own hash, where there is one;
     # else the input by path, size and times (ADR 0002, 0009), which help
-    # match a later check to it and do not show its bytes unchanged.
+    # match a later check to it and do not show its bytes unchanged. For
+    # latro's zip parts, both hashes of each that has one.
     param([hashtable]$IntakeCheck, [hashtable]$Intake)
     Write-RunLogField 'Intake check' $IntakeCheck.Reason
+    if ($null -ne $IntakeCheck['CollectorVersion']) { Write-RunLogField 'Collector' ('latro {0}, by its log' -f $IntakeCheck['CollectorVersion']) }
+    $partHashes = @($IntakeCheck['PartHashes'] | Where-Object { $null -ne $_ })
+    if ($partHashes.Count -gt 0) {
+        Write-RunLogField 'Reference hashes' ('from {0}' -f $IntakeCheck.ReferencePath)
+        foreach ($part in $partHashes) { Write-RunLogField 'Zip part' ("{0}`nthe log's: {1}`nits own:   {2}" -f $part.Name, $part.Expected, $part.Actual) }
+        if ($partHashes.Count -eq $Intake.ZipParts.Count) { return }
+    }
     if ($null -ne $IntakeCheck.Expected) {
         Write-RunLogField 'Reference hash' ("{0}`nfrom {1}" -f $IntakeCheck.Expected, $IntakeCheck.ReferencePath)
         Write-RunLogField 'Zip SHA-256' $IntakeCheck.Actual
         return
     }
-    foreach ($description in (Get-UnverifiedInputDescription -Intake $Intake)) { Write-RunLogField 'Not hashed' $description }
+    foreach ($description in (Get-UnverifiedInputDescription -Intake $Intake -NamesHashed @($partHashes | ForEach-Object { $_.Name }))) { Write-RunLogField 'Not hashed' $description }
 }
 
 function Get-UnverifiedInputDescription {
@@ -767,8 +945,9 @@ function Get-UnverifiedInputDescription {
     # part (a wrapped one's .gz) or the one loose file; for a folder, one text with its files'
     # count and lengths as listed and the folder's own times. The time last
     # accessed is left out: listing the input may have changed it.
-    param([hashtable]$Intake)
-    $filePaths = @($Intake.ZipPartsGiven)
+    # -NamesHashed: the zip parts left out, whose hashes are there.
+    param([hashtable]$Intake, [string[]]$NamesHashed = @())
+    $filePaths = @($Intake.ZipPartsGiven | Where-Object { $NamesHashed -notcontains ([System.IO.Path]::GetFileName($_) -replace '\.gz$', '') })
     if ($Intake.Packing -ceq 'file') { $filePaths = @(ConvertTo-ExtendedLengthPath $Intake.InputPath) }
     foreach ($filePath in $filePaths) {
         $file = New-Object System.IO.FileInfo -ArgumentList $filePath

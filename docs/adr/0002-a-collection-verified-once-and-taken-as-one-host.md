@@ -118,7 +118,8 @@ inside it, as the analyst's own retrieval.
   size, so the first zip part's length stands for it, and takes no list
   of zip parts from a log: a missing last zip part is not named as
   missing (amended 2026-12-23: the list was said to be checked for every
-  collection).
+  collection). From 2.2.0 the list in a latro log is compared before the zip
+  is opened, since without its last zip part it cannot be (added 2026-12-28).
 - A zip or a zip part in a `.gz`, which a download can add (a transfer
   wrapper), is unwrapped into the working folder and read as if it lay in
   the `.gz`'s place: the reference hash is the zip's or the zip part's own,
@@ -138,9 +139,11 @@ inside it, as the analyst's own retrieval.
   not verified and gives WARN (amended 2026-12-07, ADR 0009; amended
   2026-12-23: it read "the zip's or each zip part's").
 - A verified zip is taken as written. Each entry the run reads takes
-  its source path from its manifest row in a latro collection (the
-  collector's `collection.csv`), from its stored name in a Velociraptor
-  one; an entry it reads with no manifest row is named in the Warnings
+  its source path from its stored name, which latro does not escape and
+  Velociraptor does (amended 2026-12-28: in a latro collection it was to come
+  from the manifest row; the name gave that row's path for each of the
+  12,460 files of two collections, and still does where the manifest cannot be
+  read); an entry it reads with no manifest row is named in the Warnings
   section when met. In a latro collection, so is a manifest row it needs
   whose entry is not in the zip. There, a manifest row that records a
   file the collector could not write is an uncollected file, reported as
@@ -156,7 +159,14 @@ inside it, as the analyst's own retrieval.
   `20935ea7`). An input with some of the four is read by the loose fallback,
   and Warnings names those it lacks (added 2026-12-28: until 2.2.0 the results
   of `Windows.Triage.Targets` had to be there too).
-- Of such a collection the files of the host's live volumes are read. A file
+- A latro collection, the zip of its `collector.ps1`, is told by its manifest,
+  `collection.csv`, at the root beside at least one drive folder. A drive
+  folder alone tells no collector, since KAPE's output has them too (the
+  knowledge base, inferred, at `461e2ddb`), and such an input is read by the
+  loose fallback. Extracted, the manifest and the drive folders are the
+  collection, and any other file at its root is a loose file beside it, such as
+  a hive the analyst fetched later (added 2026-12-28).
+- Of a Velociraptor collection the files of the host's live volumes are read. A file
   taken from a shadow copy is not: its stored name gives the shadow copy's
   device, whose number names no volume, and its content is of another time.
   Nor is a file whose stored name gives no path on a drive, since its place on
@@ -203,7 +213,10 @@ inside it, as the analyst's own retrieval.
   loose file that shares a name with a file in a latro collection is
   hashed against that file's manifest hash, to find a duplicate; beside
   a Velociraptor collection, 2.0.0 reads it without looking for one
-  (amended 2026-12-23: it was said of every collection).
+  (amended 2026-12-23: it was said of every collection). 2.2.0 looks for none
+  beside a latro collection either: what is fetched by hand is what latro
+  could not collect, and an event record read from two files is made one
+  (added 2026-12-28).
 - Each file the run reads, in a zip or an extracted collection, has its
   stored length set against the size the collector recorded for it as
   its copy began, where it recorded one; nothing is read or hashed for
@@ -225,6 +238,10 @@ inside it, as the analyst's own retrieval.
   2026-12-21: the sign was read as showing that the collector was
   stopped, and only with no index beside the file, and a cut file was
   said to have hashes matching its stored bytes, which no run showed).
+  latro records an outcome too: a file it gives as `size changed`, with as many
+  bytes stored as it copied, was read to its end, so it is no cut file, and
+  Warnings gives its lengths with no grade; one it gives as `incomplete` is cut
+  (added 2026-12-28).
 - An event log is held to the same sign, compared first, and to two of
   its own: a header counting more chunks than it holds with their
   signature, and a length other than 4,096 bytes plus n chunks of 64 KiB,
@@ -324,7 +341,9 @@ inside it, as the analyst's own retrieval.
   as a host basis, and shows another one only where the host name it
   gives differs; from 2.1.0 each other one is shown with the name it
   gives, in the overview and the run log (amended 2026-12-24), and the
-  collector's record and the zip's name are for a later release. In a Velociraptor
+  collector's record and the zip's name are for a later release. From 2.2.0
+  the host in latro's log is one, where the zip matches the hash that log gives
+  (added 2026-12-28). In a Velociraptor
   collection the collector's record and, by default, the zip's name give
   the machine the collector ran on, which is the examined host only in a
   live collection, so neither is a host basis there (the knowledge base,
@@ -354,7 +373,7 @@ inside it, as the analyst's own retrieval.
   looked for.
 - An input no reference hash vouches for is hashed only to find a loose
   file that duplicates a latro collection's file (amended 2026-12-23: it
-  read "a collection's file"); a zip of that kind is
+  read "a collection's file"), which no release does yet; a zip of that kind is
   checked entry by entry against its own CRC-32, which shows damage,
   not a change made with care, and the run's record
   names it by path, size and times, so it cannot later show which

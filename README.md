@@ -200,6 +200,13 @@ One host per run, in one of these forms:
   (WARN at best). Keep the collector's `.log` beside the zip, under the same name:
   it holds the SHA-256 the zip is checked against. Files taken from a shadow copy
   are not read; `not-read.csv` names those that would be on the live volume.
+- **The zip of [latro](https://github.com/rbqbjyur/latro)'s `collector.ps1`**, from
+  Live Response: the zip, the folder of its volumes, or the extracted folder (WARN at
+  best), with its `.log` beside the zip as above. It lacks what the running host held
+  open, the SYSTEM, SOFTWARE and SECURITY hives among them. Put those you fetch
+  beside the zip and give the folder: they are read, and the run is WARN, since
+  the log's hash does not cover them. `not-read.csv` names each file not collected,
+  with latro's own record of it.
 - **Anything else**, as loose files: a folder, a zip or a single file. Event
   logs and hives are recognised by file name, with no collector's record behind
   them, and are taken as one host's. Such a run is WARN at best.

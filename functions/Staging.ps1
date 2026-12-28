@@ -45,6 +45,9 @@ $RangeIndexSuffix = '.idx'
 # path on a drive (Get-FilePassedOver).
 $ShadowCopyReason = 'in a shadow copy: not read by this release'
 $NoDrivePathReason = 'its stored name gives no path on a drive, so its place on the host is not known'
+# not-read.csv's path of a file that the collection does not hold (Get-UncollectedFile):
+# one fetched by hand may lie beside it.
+$NotInCollectionPath = 'not in the collection'
 # The most the collector copies at once, 1 MiB: the most zeros a copy that was
 # ended can end in, and a plain copy recorded as stored in no more than this
 # can be whole (the knowledge base at 6ec82b13, inferred).
@@ -481,8 +484,14 @@ function Get-SourcePathText {
 
 function Get-StoredHostPath {
     # The host path (<letter>:\...) a collection's stored name stands for,
-    # the device form's \\.\ left out; $null where it stands for none. Pure.
-    param([string]$StoredName)
+    # the device form's \\.\ left out; $null where it stands for none. latro
+    # escapes nothing (the knowledge base at 461e2ddb): a % in its names, as in
+    # an event log's %4, is the file's own. -Layout: the intake's. Pure.
+    param([string]$StoredName, [string]$Layout = 'Velociraptor')
+    if ($Layout -ceq 'latro') {
+        if ($StoredName -notmatch '^(?<drive>[a-z])/(?<path>.+)$') { return $null }
+        return $Matches['drive'] + ':\' + $Matches['path'].Replace('/', '\')
+    }
     $decoded = ConvertFrom-StoredName -StoredName $StoredName
     if ($null -eq $decoded) { return $null }
     $uploadsFolder = [regex]::Escape($VelociraptorCollectionRoot[0]['UploadsFolder'])
@@ -510,7 +519,8 @@ function Get-FilePassedOver {
     # stored name gives no path on a drive; $null where it is not one to read:
     # not an upload, in a shadow copy but in no folder of a rule that names it,
     # or an event log left out by its name (-EventLogFiles: Select-FileToRead).
-    # -Rules: those whose NamePattern its name matches. Pure.
+    # -Rules: those whose NamePattern its name matches. Of a Velociraptor
+    # collection alone: every file of latro's is below a drive folder. Pure.
     param([hashtable]$File, [string]$StoredName, [object[]]$Rules, [string[]]$EventLogFiles)
     if (-not $StoredName.StartsWith($VelociraptorCollectionRoot[0]['UploadsFolder'], [StringComparison]::OrdinalIgnoreCase)) { return $null }
     $rule = $Rules[0]
@@ -588,10 +598,11 @@ function Select-FileToRead {
     # none is read in place: EvtxECmd takes a folder whole or one file, and a
     # process for each log takes longer than copying them (measured). Every
     # one where it is not given, and every loose one, whose name may not be
-    # its log's. -Kinds: what Get-KindNotRead tells of the files not chosen.
+    # its log's. -Layout: whose collection it is, the intake's; of latro's, the
+    # listing row of its manifest too (Manifest). -Kinds: what Get-KindNotRead tells of the files not chosen.
     # Pure.
     param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [object[]]$Roles = $FileRoles, [string]$CollectionRoot = '', [string[]]$EventLogFiles = $null,
-        [object[]]$Kinds = $KindsNotRead)
+        [object[]]$Kinds = $KindsNotRead, [string]$Layout = 'Velociraptor')
     $byRole = @{}
     foreach ($role in $Roles) { $byRole[$role['Role']] = New-Object 'System.Collections.Generic.List[object]' }
     $rootPrefix = "$CollectionRoot".Replace('\', '/').TrimEnd('/')
@@ -607,7 +618,8 @@ function Select-FileToRead {
         $inCollection = $Recognised -and -not $file.ContainsKey('Beside') -and
             $storedName.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)
         if ($inCollection) { $storedName = $storedName.Substring($rootPrefix.Length) }
-        if ($storedName.EndsWith($RangeIndexSuffix, [StringComparison]::OrdinalIgnoreCase)) {
+        # latro stores no file by ranges: there it is a file's own name.
+        if ($storedName.EndsWith($RangeIndexSuffix, [StringComparison]::OrdinalIgnoreCase) -and -not ($inCollection -and $Layout -ceq 'latro')) {
             $indexes[('{0}|{1}' -f $inCollection, $storedName)] = $file
             continue
         }
@@ -620,7 +632,7 @@ function Select-FileToRead {
             $hostPath = $null
             $installation = $null
             if ($inCollection) {
-                $hostPath = Get-StoredHostPath -StoredName $storedName
+                $hostPath = Get-StoredHostPath -StoredName $storedName -Layout $Layout
                 if ($null -eq $hostPath) { $rulesWithNoPath += $rule; continue }
                 $installation = Get-RuleInstallation -HostPath $hostPath -Rule $rule
                 if ($null -eq $installation) { continue }
@@ -639,7 +651,7 @@ function Select-FileToRead {
         if ($ruled -or $kindPatterns -eq '' -or $name -notmatch $kindPatterns) { continue }
         $hostPath = $null
         if ($inCollection) {
-            $hostPath = Get-StoredHostPath -StoredName $storedName
+            $hostPath = Get-StoredHostPath -StoredName $storedName -Layout $Layout
             if ($null -eq $hostPath) { continue }
         }
         $others.Add(@{ Name = $name; HostPath = $hostPath; IndexKey = ('{0}|{1}{2}' -f $inCollection, $storedName, $RangeIndexSuffix); HasIndex = $false })
@@ -690,8 +702,10 @@ function Select-FileToRead {
         }
     })
     $hivesRead = @($chosen | Where-Object { $_.Role -ceq 'hive' } | ForEach-Object { $_.StoredName.Substring($_.StoredName.LastIndexOf('/') + 1) })
+    $manifest = $null
+    if ($Layout -ceq 'latro') { $manifest = $collectorFiles[$LatroManifestName] }
     return @{
-        Files = $chosen; NotRead = @($notRead) + $passedOver.ToArray()
+        Files = $chosen; NotRead = @($notRead) + $passedOver.ToArray(); Manifest = $manifest
         KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others -HivesRead $hivesRead)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
@@ -705,9 +719,9 @@ function Invoke-FileChoice {
     param([hashtable]$Run)
     # CollectionRoot may be absent from the intake: $null is then taken as ''.
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
-        -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] })
+        -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] }) -Layout ([string]$Run.Intake['Layout'])
     $Run.FilesToRead = $chosen.Files
-    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
+    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest }
     $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
@@ -917,12 +931,22 @@ function Read-InputText {
 }
 
 function Read-UploadRecord {
-    # What the collector recorded of its uploads: @{ Rows; PaddingMessages;
-    # Problems }, from uploads.json and log.json (their listing rows, $null
-    # where the input is no collection). One of the two that cannot be read is
-    # a problem named, and what it records is not known.
+    # What the collector recorded of its files: @{ Rows; PaddingMessages;
+    # Problems; ManifestRows }, from Velociraptor's uploads.json and log.json,
+    # or latro's manifest (their listing rows, $null where the input holds
+    # none). One that cannot be read is a problem named, and what it records is
+    # not known. ManifestRows: the manifest's rows, in order.
     param([hashtable]$Source, [hashtable]$CollectorRecords)
-    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @() }
+    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @(); ManifestRows = @() }
+    if ($null -ne $CollectorRecords['Manifest']) {
+        try {
+            $manifest = ConvertFrom-LatroManifestText -Text (Read-InputText -Source $Source -File $CollectorRecords['Manifest'])
+            $records.Rows = $manifest.Rows
+            $records.ManifestRows = $manifest.InOrder
+        } catch {
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords['Manifest'].Path, (Get-EvidenceErrorMessage $_.Exception))
+        }
+    }
     if ($null -ne $CollectorRecords.Uploads) {
         try {
             $uploads = ConvertFrom-UploadRecordText -Text (Read-InputText -Source $Source -File $CollectorRecords.Uploads)
@@ -942,6 +966,155 @@ function Read-UploadRecord {
     return $records
 }
 
+function ConvertFrom-LatroManifestText {
+    # latro's collection.csv: @{ InOrder; Rows }, InOrder each row as it stands
+    # there, @{ Artefact; Outcome; Source; Entry; Size; BytesCopied; Detail },
+    # and Rows a dictionary (letter case aside) from each stored name to an
+    # array of its rows. Size and BytesCopied: a count of bytes, $null where
+    # empty or none. Throws where it holds no row or lacks a column. Pure.
+    param([string]$Text)
+    $inOrder = New-Object 'System.Collections.Generic.List[object]'
+    $rows = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($record in (ConvertFrom-Csv -InputObject $Text)) {
+        if ($inOrder.Count -eq 0) {
+            $columns = @($record.PSObject.Properties | ForEach-Object { $_.Name })
+            foreach ($column in $LatroManifestColumns) { if ($columns -cnotcontains $column) { throw ('it has no column {0}' -f $column) } }
+        }
+        $row = @{ Artefact = [string]$record.Artefact; Outcome = [string]$record.Outcome; Source = [string]$record.Source; Entry = [string]$record.Entry
+            Size = $null; BytesCopied = $null; Detail = [string]$record.Detail }
+        $count = [long]0
+        foreach ($column in 'Size', 'BytesCopied') {
+            if ([long]::TryParse([string]$record.$column, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$count)) { $row[$column] = $count }
+        }
+        $inOrder.Add($row)
+        if ($row.Entry -eq '') { continue }
+        if ($rows.ContainsKey($row.Entry)) { $rows[$row.Entry] = @($rows[$row.Entry]) + $row } else { $rows[$row.Entry] = @($row) }
+    }
+    if ($inOrder.Count -eq 0) { throw 'it holds no row' }
+    return @{ InOrder = $inOrder.ToArray(); Rows = $rows }
+}
+
+function Get-LatroFileDecision {
+    # What is known of one file of latro's collection, in Get-UploadDecision's
+    # form: always read as stored, since latro stores each file's bytes one
+    # after another. -Records: its rows of the manifest. Judged by the outcome
+    # and the lengths: S as stored, B the bytes latro counted, F the file's size
+    # as it was opened ($null: not known):
+    #   'collected', S = B, F the same or not known   whole
+    #   'size changed', S = B                         all of it was read as it
+    #                                                 changed: said, no grade
+    #   'incomplete', or S below B, or, of a          cut
+    #   'collected' one, S below F
+    #   anything else                                 not known to be whole
+    # (The outcomes: the knowledge base at 461e2ddb, inferred.) Pure.
+    param([long]$StoredLength, [object[]]$Records = @())
+    $decision = @{ Action = 'read as stored'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
+    if ($Records.Count -eq 0) {
+        $decision.Reason = 'the collector''s {0} holds no row for it: whether it is whole is not determined' -f $LatroManifestName
+        return $decision
+    }
+    if ($Records.Count -gt 1) {
+        $decision.WholeNotKnown = $true
+        $decision.Reason = 'the collector''s {0} holds {1} rows for it: whether it is whole is not known' -f $LatroManifestName, (Format-Count $Records.Count)
+        return $decision
+    }
+    $record = $Records[0]
+    $decision.WholeLength = $record.Size
+    $sizeText = 'not recorded'
+    if ($null -ne $record.Size) { $sizeText = Format-Count $record.Size }
+    $copiedText = 'not recorded'
+    if ($null -ne $record.BytesCopied) { $copiedText = Format-Count $record.BytesCopied }
+    $lengths = 'its size as its copy began: {0}, bytes copied: {1}, stored: {2}' -f $sizeText, $copiedText, (Format-Count $StoredLength)
+    $isCollected = $record.Outcome -ceq 'collected'
+    $storedAsCopied = $StoredLength -eq $record.BytesCopied
+    if ($isCollected -and $storedAsCopied -and ($null -eq $record.Size -or $record.Size -eq $StoredLength)) { return $decision }
+    if ($record.Outcome -ceq 'size changed' -and $storedAsCopied) {
+        $decision.Reason = 'its size changed while it was copied, and all there was of it was read ({0})' -f $lengths
+    } elseif ($record.Outcome -ceq 'incomplete' -or ($null -ne $record.BytesCopied -and $StoredLength -lt $record.BytesCopied) -or
+        ($isCollected -and $null -ne $record.Size -and $StoredLength -lt $record.Size)) {
+        $decision.Cut = $true
+        $decision.Reason = 'its copy ended before the file did ({0})' -f $lengths
+    } else {
+        $decision.WholeNotKnown = $true
+        $decision.Reason = 'whether it is whole is not known: the collector''s record of it is "{0}" ({1})' -f $record.Outcome, $lengths
+    }
+    return $decision
+}
+
+function Get-UncollectedFile {
+    # What latro's manifest (-ManifestRows, in order) says is not in the collection
+    # and this release would read: a row each, @{ Rule; Installation; Outcome;
+    # Item; Shown; Reason; Row }, Rule and Installation the rule of -Rules that
+    # names it and whose installation it is; Item, Shown (its path on the host)
+    # and Reason (the collector's own outcome) for the Warnings, Row for
+    # not-read.csv, which has Detail too.
+    # A row of one of $LatroOutcomesOfMany names no file: it is here, with no
+    # Rule, but for a folder that no rule's files are in or below. A stored file
+    # that the collection does not hold is here as well. -EventLogFiles: as in
+    # Select-FileToRead. Pure.
+    param([object[]]$ManifestRows, [hashtable]$Intake, [object[]]$Rules, [string[]]$EventLogFiles)
+    if ($ManifestRows.Count -eq 0) { return }
+    $rootLength = 0
+    if ("$($Intake['CollectionRoot'])" -ne '') { $rootLength = $Intake['CollectionRoot'].Length + 1 }
+    $storedNames = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($file in $Intake['Files']) {
+        if (-not $file.ContainsKey('Beside')) { $null = $storedNames.Add($file.Path.Substring($rootLength).Replace('\', '/')) }
+    }
+    foreach ($record in $ManifestRows) {
+        if ($record.Entry -ne '' -and $storedNames.Contains($record.Entry)) { continue }
+        $rule = $null
+        $installation = $null
+        $artefact = 'not determined (not collected)'
+        $shown = $record.Source
+        $item = 'not collected'
+        $reason = 'the collector''s record: "{0}"' -f $record.Outcome
+        if ($LatroOutcomesOfMany -ccontains $record.Outcome) {
+            if ($record.Source -eq '') { $shown = 'the collector''s "{0}"' -f $record.Artefact }
+            elseif (-not (Test-FolderOfRule -Folder $record.Source -Rules $Rules)) { continue }
+            $reason += ': what was there is not known'
+        } else {
+            if ($record.Source -notmatch '^[a-z]:\\.') { continue }
+            $name = $record.Source.Substring($record.Source.LastIndexOf('\') + 1)
+            foreach ($candidate in $Rules) {
+                if ($name -notmatch $candidate['NamePattern']) { continue }
+                $installation = Get-RuleInstallation -HostPath $record.Source -Rule $candidate
+                if ($null -ne $installation) { $rule = $candidate; break }
+            }
+            if ($null -eq $rule) { continue }
+            if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles -and -not (Test-EventLogToRead -Name $name -LogFiles $EventLogFiles)) { continue }
+            $artefact = (Get-FileRole -Name $rule['Role'])['Artefact']
+            if ($record.Entry -ne '') {
+                $item = 'not in the collection'
+                $reason = 'stored, by the collector''s record: "{0}"' -f $record.Outcome
+            }
+        }
+        $reasonWithDetail = '{0}; {1}' -f $item, $reason
+        if ($record.Detail -ne '') { $reasonWithDetail += ' ({0})' -f $record.Detail }
+        @{ Rule = $rule; Installation = $installation; Outcome = $record.Outcome; Item = $item; Shown = $shown; Reason = $reason
+            Row = (New-NotReadRow -Path $NotInCollectionPath -SourcePath $shown -Artefact $artefact -Reason $reasonWithDetail) }
+    }
+}
+
+function Test-FolderOfRule {
+    # Whether a folder of the examined host is one that a rule's files are in,
+    # or one above it, below Windows.old too where the rule takes it. Pure.
+    param([string]$Folder, [object[]]$Rules)
+    if ($Folder -notmatch '^[a-z]:(?:\\(?<below>.*))?$') { return $false }
+    $parts = @("$($Matches['below'])".Split('\') | Where-Object { $_ -ne '' })
+    foreach ($rule in $Rules) {
+        $places = @($rule['HostFolder'])
+        if ($rule['BelowWindowsOld']) { $places += 'Windows.old\' + $rule['HostFolder'] }
+        foreach ($place in $places) {
+            $placeParts = $place.Split('\')
+            if ($parts.Count -gt $placeParts.Count) { continue }
+            $same = $true
+            for ($i = 0; $i -lt $parts.Count; $i++) { if ($placeParts[$i] -ne '*' -and $placeParts[$i] -ne $parts[$i]) { $same = $false; break } }
+            if ($same) { return $true }
+        }
+    }
+    return $false
+}
+
 function Get-FileDecision {
     # What is done with one file to read, in Get-UploadDecision's form. A
     # loose file has no record to judge it by: read as stored, or, with an
@@ -957,6 +1130,11 @@ function Get-FileDecision {
         }
     } elseif ($File.Beside -or -not $Source.Intake.Recognised) {
         return @{ Action = 'read as stored'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
+    }
+    if (-not $File.Beside -and $Source.Intake['Layout'] -ceq 'latro') {
+        $rows = @()
+        if ($UploadRecords.Rows.ContainsKey($File.StoredName)) { $rows = @($UploadRecords.Rows[$File.StoredName]) }
+        return (Get-LatroFileDecision -StoredLength $File.Length -Records $rows)
     }
     $rows = @()
     $name = ConvertFrom-StoredName -StoredName $File.StoredName
@@ -1140,6 +1318,8 @@ function Invoke-Staging {
     try {
         $uploadRecords = Read-UploadRecord -Source $source -CollectorRecords $Run.CollectorRecords
         $Run.CollectorRecordProblems = $uploadRecords.Problems
+        $Run.UncollectedFiles = @(Get-UncollectedFile -ManifestRows $uploadRecords['ManifestRows'] -Intake $Run.Intake -Rules $FilesToReadRules `
+                -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] }))
         Set-FileDecision -Run $Run -Source $source -UploadRecords $uploadRecords
         $counts = $Run.Progress.Counts
         $counts[1] = $Run.FilesToRead.Count
@@ -1181,15 +1361,16 @@ function Invoke-Staging {
     } finally {
         Close-InputSource -Source $source
     }
-    Write-StagingRecord -Run $Run -Crc32Checked $checkCrc32 -PaddingMessages $uploadRecords.PaddingMessages
+    Write-StagingRecord -Run $Run -Crc32Checked $checkCrc32 -PaddingMessages $uploadRecords.PaddingMessages -ManifestRows $uploadRecords['ManifestRows']
 }
 
 function Write-StagingRecord {
     # The run log's lines on staging: how many files were staged how, what
     # was checked, each part read by staging and each
-    # file not staged with its reason, and what is to be known of another, once for all the files it is said of.
-    # Each file not read also goes to not-read.csv.
-    param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages)
+    # file not staged with its reason, and what is to be known of another, once for all the files it is said of;
+    # and of latro's manifest, its outcomes counted.
+    # Each file not read also goes to not-read.csv, as does each not collected.
+    param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages, [object[]]$ManifestRows = @())
     $counts = @($Run.FilesToRead | Group-Object { $_.How } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
     if ($counts.Count -eq 0) { $counts = @('no file') }
     Write-RunLogField 'Staged' ($counts -join "`n")
@@ -1199,6 +1380,13 @@ function Write-StagingRecord {
     }
     if ($null -ne $PaddingMessages -and $PaddingMessages.Count -gt 0) {
         Write-RunLogField 'Padded' ('{0} ranges of uploads the collector logged as not copied whole' -f (Format-Count $PaddingMessages.Count))
+    }
+    if ($null -ne $ManifestRows -and $ManifestRows.Count -gt 0) {
+        $outcomes = @($ManifestRows | Group-Object { $_.Outcome } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
+        Write-RunLogField 'Outcomes' ("by the collector's {0}:`n{1}" -f $LatroManifestName, ($outcomes -join "`n"))
+        Write-RunLogField 'Not collected' ("{0} that this release would read, each in`n{1} with the collector's record of it" -f
+            (Format-Count @($Run.UncollectedFiles).Count), $NotReadFileName)
+        foreach ($uncollected in $Run.UncollectedFiles) { Add-NotReadRow -Path $Run.NotReadPath -Row $uncollected.Row }
     }
     $problems = @($Run.CollectorRecordProblems)
     if ($problems.Count -gt 0) {
