@@ -2611,6 +2611,7 @@ $LaterKnowledge = @(
     @{ Commit = '362e3e28'; Of = 'what the record beside an account''s or a group''s rename can look like' } # $NoiseRules' caveats
     @{ Commit = '362e3e28'; Of = 'which events tell of a scheduled task''s run that failed, was ended or did not start' } # $GapStatements
     @{ Commit = '362e3e28'; Of = 'what the messages say that Defender''s records name by number' } # $MessageTexts
+    @{ Commit = '362e3e28'; Of = 'what a crash''s and a hang''s record without names holds after its report''s ID' } # $DataParts
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
     @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
@@ -3015,18 +3016,22 @@ $OwnDetailFields = @(
 # groups name. An 11707 names the product after a word in the language of
 # Windows, so any word is taken there. A 1000 and a 1002 have their values in
 # the order of the names later releases of Windows give them (the knowledge
-# base, inferred), told by the form of those that have one; of a text of
-# another form the report's ID alone is taken, the one GUID that stands alone
-# in it, none where two do; one all zeros is not counted. A 1001's report ID is
-# the GUID with a number each side of it that at most a hash or a number and a
-# cabinet's ID follow: none where the text does not end so. The event's name is
-# the value before the response, known by its English words. The first
-# parameter follows the cabinet's ID, and is taken for the events whose first
-# parameter names a program, which its version follows. Of a failed update or
-# servicing the parameter that names who asked is taken (P1, P8 or P10, by the
-# event), where it is one that the kinds of record ask for and every value
-# before it has its own form: EvtxECmd leaves an empty value out, so a count
-# alone would not tell its place.
+# base, inferred), told by the form of those that have one. After the report's
+# ID stand the package and the app's ID in it, both or neither, and last, in a
+# 1002 alone, the kind of hang; any other number of values there names none of
+# them. The three ends such a text can have exclude each other, so that a
+# crafted one is not read again for each. Of a text of another form the
+# report's ID alone is taken, the one GUID that stands alone in it, none where
+# two do; one all zeros is not counted. A 1001's report ID is the GUID with a
+# number each side of it that at most a hash or a number and a cabinet's ID
+# follow: none where the text does not end so. The event's name is the value
+# before the response, known by its English words. The first parameter follows
+# the cabinet's ID, and is taken for the events whose first parameter names a
+# program, which its version follows. Of a failed update or servicing the
+# parameter that names who asked is taken (P1, P8 or P10, by the event), where
+# it is one that the kinds of record ask for and every value before it has its
+# own form: EvtxECmd leaves an empty value out, so a count alone would not tell
+# its place.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -3056,12 +3061,12 @@ $DataParts = @(
        Patterns = @(, '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z') }
     @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
-           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:(?<Rest>(?!(?:, (?:[^,]|,(?! ))+){2}\z), .*)|, (?<PackageFullName>(?:[^,]|,(?! ))+), (?<PackageRelativeAppId>(?:[^,]|,(?! ))+))?\z'
            '\A(?<Rest>)(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
        ) }
     @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
-           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<ProcessId>[0-9A-Fa-f]+), (?<StartTime>[0-9A-Fa-f]{16}), (?<TerminationTime>\d+), (?<ExeFileName>.+?), (?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?<Rest>, .*)?\z'
+           '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<ProcessId>[0-9A-Fa-f]+), (?<StartTime>[0-9A-Fa-f]{16}), (?<TerminationTime>\d+), (?<ExeFileName>.+?), (?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:(?<Rest>(?!(?:(?:, (?:[^,]|,(?! ))+){2})?, (?:[^,]|,(?! ))+\z), .*)|(?:, (?<PackageFullName>(?:[^,]|,(?! ))+), (?<PackageRelativeAppId>(?:[^,]|,(?! ))+))?, (?<HangType>(?:[^,]|,(?! ))+))?\z'
            '\A(?<Rest>)(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
        ) }
     @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'

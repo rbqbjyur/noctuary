@@ -140,7 +140,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     record beside a rename can look like;
   - which events tell of a scheduled task's run that failed, was ended or did not
     start;
-  - what the messages say that Defender's records name by number.
+  - what the messages say that Defender's records name by number;
+  - what a crash's and a hang's record without names holds after its report's ID.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
@@ -363,8 +364,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A crash or hang whose record gives its values without names now names its
   program, module and exception, where the text can be read in one way only. The
   text itself is left out of Details where every value of it stands there under a
-  name. An error report of a program's crash, hang or leak gives that program as
-  `P1`.
+  name, the app's package and the kind of a hang (`Quiesce`) among them. An error
+  report of a program's crash, hang or leak gives that program as `P1`.
 - A crash for which Windows names no module is no longer described as "in module
   unknown".
 - The overview says that the account a TaskScheduler 106 or 140 names can be the
