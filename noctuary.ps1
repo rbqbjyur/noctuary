@@ -14,7 +14,8 @@
     helpers, checks where the input and the output parent lead, creates the
     run folder noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes
     run.log there (what ran, the knowledge it carries, when, by whom, where
-    and on what), lists the input, recognising a Velociraptor
+    and on what), unwraps a zip or zip part that is in a .gz into a working
+    folder in %TEMP%, lists the input, recognising a Velociraptor
     Windows.Triage.Targets collection (zipped, split over zip parts, or
     extracted) or else reading it by the loose fallback, writes
     not-read.csv, chooses the files it reads (event logs; the SYSTEM,
@@ -23,7 +24,7 @@
     databases; Prefetch files; RecentFileCache.bcf; SRUDB.dat with the files
     beside it), finds the tools those need and records them, checks a zip,
     or a split zip's parts read in order as one, against the SHA-256 in its
-    collector's log (the zip's name with .log for .zip, in its folder),
+    collector's log (the zip's name with .log for .zip, in the folder given),
     stages the files, and ends with an exit code.
 
     A zip that does not match the hash its collector's log gives is not
@@ -197,8 +198,9 @@
 .PARAMETER InputPath
     The input: a collection's zip, the folder of a split zip's parts, an
     extracted collection's folder, a folder holding one of these at its top
-    or one level down, or a loose file. Taken literally, never as a
-    wildcard. Position 0; every other parameter is given by name.
+    or one level down, or a loose file. A zip or a zip part can be in a .gz
+    named for it (x.zip.gz). Taken literally, never as a wildcard.
+    Position 0; every other parameter is given by name.
 .PARAMETER OutputPath
     The output parent: the folder the run folder is created in, created if
     it does not exist. Default: the current directory, then the script's
@@ -969,7 +971,7 @@ $DisplayRows = @(
             'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
             'compiling the helpers' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
             'creating the run folder' = ''; 'choosing how the run is shown' = ''; 'clearing QuickEdit' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
-            'recording the helpers' = ''; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
+            'recording the helpers' = ''; 'unwrapping the input' = 'bytes'; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
     @{ Name = 'Intake check'; Tool = $null; Tells = $true; Steps = @{ 'checking the input' = 'bytes' } }
     @{ Name = 'Staging'; Tool = $null; Tells = $true; Steps = @{ 'staging the files' = 'files' } }
     @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $true; Steps = @{ 'reading the hives' = 'files'; 'stating the host facts' = '' } }
@@ -4864,6 +4866,7 @@ function New-RunState {
         # Change 1-intake-forms.
         CompiledHelpers = @()       # one record a namespace of compiled helpers (Initialize-CompiledHelper)
         IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
+        UnwrappedFiles = @{}       # each .gz around a zip, by its path: where it is unwrapped to, or why not; Invoke-Unwrapping's
         Intake        = $null       # the input's form and listing (Read-InputListing)
         NotReadPath   = $null       # not-read.csv's path, once written; later steps add rows to it
         # Change 1-intake-verify
@@ -6810,8 +6813,9 @@ try {
     # Stage 3: 3-indicators/case-and-order
     Invoke-RunStep 'copying the case indicator file' { Copy-CaseIndicatorFile -Run $Run }
     Invoke-RunStep 'recording the helpers' { Write-CompiledHelperRecord -Records $Run.CompiledHelpers }
+    Invoke-RunStep 'unwrapping the input' { Invoke-Unwrapping -Run $Run }
     Invoke-RunStep 'listing the input' {
-        $Run.Intake = Read-InputListing -InputPath $Run.InputFullPath -IndexLimit $Run.IndexLimit
+        $Run.Intake = Read-InputListing -InputPath $Run.InputFullPath -IndexLimit $Run.IndexLimit -Unwrapped $Run.UnwrappedFiles
         $Run.NotReadPath = Join-Path $Run.Folder $NotReadFileName
         Write-NotReadFile -Path $Run.NotReadPath -Rows $Run.Intake.NotRead
         Write-IntakeRecord -Intake $Run.Intake -IndexLimit $Run.IndexLimit
