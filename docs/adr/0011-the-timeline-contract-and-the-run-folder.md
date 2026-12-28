@@ -328,9 +328,28 @@ searching, not reading, so it takes no time on row heights or colour
   the same name at the logon ended with, else the logon's. The logon's
   own row keeps the name its record gives, and the overview lists each
   name of a SID with the first and the last start or end of a session
-  that gives it (added 2026-12-27). Any other row
-  whose records name no account is attributed by active window: every
-  account with an active window containing the row's time. The accounts
+  that gives it (added 2026-12-27). Where no account is named as having
+  acted, and every account the row's records and cross-references do
+  name, in whatever part, is one of Windows' own, the row is `not
+  determined (...)`, never put down to the accounts active then, with the
+  account in Details: a start that SRUM says ran as SYSTEM is one such.
+  Such a row shows no act of the person signed in, and naming them read as
+  if it did. The cost is the few rows with a person behind them, such as
+  what an installer they started ran as SYSTEM; the installer's own rows
+  name them (added 2026-12-28; until then such rows went to the accounts
+  active then). Windows' own are those told by their SID or fixed name,
+  and the examined host's own computer account, told by the host's name,
+  never by a `$` alone. The account an installed service is to run as and
+  the service a Kerberos ticket is for do not count, nor does the SID in a
+  record's header where its part is not known, bar that of a change of the
+  clock. A task's run and an action from another host keep their own rules.
+  Any other row whose records name no account as having acted is attributed
+  by active window: every account with an active window containing the
+  row's time. Of a row that holds a value of BAM's it is the account of
+  that value's SID alone, with its own active windows; where that account
+  was not active then, the row is `not determined (...)`. It is never
+  definitive, since a scheduled task can have run the program (added
+  2026-12-28). The accounts
   of Windows itself (SYSTEM, the service accounts, anonymous logon, the
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names
@@ -382,7 +401,11 @@ searching, not reading, so it takes no time on row heights or colour
   update finished, failed or not (added 2026-12-22). Any other
   installing, creating, changing or deleting of something is an act,
   put down to the accounts active then where no record names one:
-  antimalware protection turned off is one such (added 2026-12-22). A
+  antimalware protection turned off is one such (added 2026-12-22). Two
+  are not: the deletion of Defender's detection history, and a change of a
+  value of Defender's configuration that is none of its settings, both of
+  which Defender may do by itself; a changed exclusion or setting stays an
+  act (added 2026-12-28). A
   process keeps the account its record names, and a service or batch
   logon the account that logged on, until a tie shows who set up the
   task or service behind it (added 2026-12-22). A row whose time is of

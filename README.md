@@ -350,15 +350,18 @@ The aim is the account a responder would hold responsible, in this order:
   creation is `not determined`, where the hive still shows when that was: clean
   installs hold one there that nobody need have asked for. A start that Prefetch
   alone shows and a program BAM shows running go by active window: neither says who
-  started the program. The account a program ran as is given in Details (`Runs as`),
-  and is not the one such a row is put down to.
+  started the program. The account a program ran as is given in Details (`Runs as`).
+  Where BAM gives it, only that account's active windows count, and the row is
+  `not determined` where it had none at that time.
+- A row whose records name none but Windows' own accounts, such as a start that ran
+  as SYSTEM, is `not determined`, not put down to whoever was logged on.
 - A use that SRUM counts is put down to the user SRUM names, a program that a task
   or a service ran as that user included. One by Windows' own accounts, or where
   SRUM names none, is `not determined`.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
-- What Windows may have done by itself, such as an antimalware scan, is
-  `not determined`.
+- What Windows may have done by itself, such as an antimalware scan or a change of
+  a Defender value that is no setting, is `not determined`.
 - Windows' own accounts (SYSTEM, the service accounts) are named only where a
   record names them.
 

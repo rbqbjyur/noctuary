@@ -126,6 +126,18 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   and in the Warnings; it was not named.
 
 ### Changed
+- Fewer rows are put down to whoever was logged on:
+  - a row whose records name none but Windows' own accounts (SYSTEM, the service
+    accounts, the host's own computer account) is `not determined`. Among them are
+    starts that SRUM says ran as SYSTEM, clock changes by SYSTEM and the host's own
+    Kerberos tickets;
+  - so is the deletion of Defender's detection history, and a changed Defender value
+    that is none of its settings. An exclusion or a setting still goes by active
+    window;
+  - a row with a BAM value names only the account BAM says the program ran as, where
+    that was active then, and else nobody. It named every account active then.
+
+  Many rows that were `not determined` before give this as their reason now.
 - A run shown full screen waits at its end, from an open shell too, until `q` or
   Ctrl+C is pressed; its exit code is then the run's own. The terminal is as it was
   before the run, with no result printed: that is in `run.log`. A script that runs

@@ -190,7 +190,9 @@ repeat on most rows and give the analyst nothing to act on.
   are equally near. One that goes to neither is a row that says the program
   was running, never that it was started or exited, and never counts as a
   run. The account it ran as is in Details and in the row's descriptor; it
-  is not put forward as the one that acted.
+  is not put forward as the one that acted. It does choose among the
+  accounts active then, and where it is one of Windows' own the row names
+  nobody (ADR 0011; amended 2026-12-28).
 - **A launch asked for in the shell** (added 2026-12-24). A value of
   UserAssist or an entry of RecentApps says that a user asked for a
   program and when, never that it started: a launch refused at the
@@ -276,7 +278,9 @@ repeat on most rows and give the analyst nothing to act on.
   account, nor from an account the OpenSSH server makes for a connection.
   Details labels the value as coming from SRUM by file name only; it is
   not put forward as the account that acted, and the run log counts the
-  starts that got none, by reason. Such a row of SRUM's is a
+  starts that got none, by reason. Where it is one of Windows' own, and no
+  person is named beside it, the start is put down to nobody (ADR 0011;
+  amended 2026-12-28). Such a row of SRUM's is a
   cross-referenced record: it makes no row of its own.
 - **A use from SRUM** (added 2026-12-26). SRUM's application resource use
   counts, about once an hour and as Windows shuts down, what each program

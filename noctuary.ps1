@@ -665,6 +665,12 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Action = 'string'; Note = 'string'; DecidedBy = 'string' }
     }
+    GivenAccounts = @{ Form = 'rows'; Fields = @{ Field = 'string'; Form = 'one of: qualified name, SID'; RecordKinds = 'string-list'; DecidedBy = 'string' } }
+    ServiceAccountFields = @{ Form = 'strings' }
+    DefenderSettings = @{
+        Form   = 'rows'
+        Fields = @{ Test = 'one of: equals, below'; Name = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+    }
 
     # Stage 2: 2-active-windows/windows
     WindowEdges = @{
@@ -2636,6 +2642,7 @@ $NotDeterminedActions = @(
     @{ Action = 'real-time protection feature failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'malware detected'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'malware action taken'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'malware history deleted'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'malware action failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'suspicious behaviour detected'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'WinRM operation failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
@@ -2657,6 +2664,41 @@ $NotDeterminedActions = @(
     @{ Action = 'program used in a period'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'file recorded in Amcache'; Note = 'Amcache does not show whose the file was'; DecidedBy = 'ADR 0012' }
 )
+# A row whose records name nobody as acting, and every account they do name is
+# one of Windows' own, is put down to nobody either (ADR 0011). The accounts are
+# those of $FieldRoles, in any part, bar $ServiceAccountFields: the service a
+# ticket is for and the account an installed service is to run as are neither
+# who acted nor whose the action was. With them the accounts below, whose part
+# in the action is not held: Field, in the Form of $FieldRoles, of RecordKinds.
+$ServiceAccountFields = @('ServiceAccount', 'ServiceName', 'ServiceSid')
+$GivenAccounts = @(
+    @{ Field = 'Header/UserId'; Form = 'SID'; RecordKinds = @('Kernel-General 1'); DecidedBy = 'ADR 0011' }
+    @{ Field = 'Operation_TemporaryEssStarted/User'; Form = 'qualified name'; RecordKinds = @('WMI-Activity 5860'); DecidedBy = 'ADR 0011' }
+    @{ Field = 'Sid'; Form = 'SID'; RecordKinds = @('SRUM application timeline row'); DecidedBy = 'ADR 0011' }
+    @{ Field = 'User'; Form = 'qualified name'; DecidedBy = 'ADR 0011'; RecordKinds = @(
+        'Defender 1000', 'Defender 1001', 'Defender 1002', 'Defender 1005', 'Defender 1006', 'Defender 1007', 'Defender 1008', 'Defender 1010'
+        'Defender 1013', 'Defender 2003', 'Sysmon 3', 'Sysmon 5'
+    ) }
+    @{ Field = 'UserContext'; Form = 'qualified name'; RecordKinds = @('TaskScheduler 106'); DecidedBy = 'ADR 0011' }
+    @{ Field = 'UserName'; Form = 'qualified name'; RecordKinds = @('TaskScheduler 140'); DecidedBy = 'ADR 0011' }
+)
+# Defender's settings, among the values a 5007 says were changed: such a change
+# is an act, left to who was active then; that of any other value, which Defender
+# may have written by itself, is put down to nobody (ADR 0011). Name: the value's,
+# whole, in any case, or, where Test is 'below', that of a key above it.
+$DefenderSettings = @(
+    @{ Test = 'below'; Name = 'Exclusions'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'DisableAntiSpyware'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'DisableRemovableDriveScanning'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'DisableScanningMappedNetworkDrivesForFullScan'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'DisableBlockAtFirstSeen'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'DisableAutoExclusions'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'SpyNetReporting'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'SubmitSamplesConsent'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'PUAProtection'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'DisableRealtimeMonitoring'; Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Test = 'equals'; Name = 'TamperProtection'; Grade = 'inferred'; RestsOn = 'knowledge base' }
+)
 
 # Stage 2: 2-active-windows/windows
 # Windows' own accounts, by SID: a logon session of one opens no active window
@@ -2664,7 +2706,8 @@ $NotDeterminedActions = @(
 # Never by name: that of an account that ends in $ can be a person's making.
 # A service's own account is one of them, the OpenSSH server's too.
 # Name, '' where it is not one account's: what Account gives for a record that
-# holds the SID alone, whatever a logon session names it.
+# holds the SID alone, whatever a logon session names it, and by what a record
+# that gives the name alone is told to be of it (src\RowAttribution.cs).
 # Caveat: what a row dropped as noise by such a SID says of the knowledge it
 # rests on, '' where that is settled.
 $WindowsOwnSids = @(
