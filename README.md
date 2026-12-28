@@ -207,9 +207,18 @@ One host per run, in one of these forms:
   beside the zip and give the folder: they are read, and the run is WARN, since
   the log's hash does not cover them. `not-read.csv` names each file not collected,
   with latro's own record of it.
+- **KAPE's target output** (`--tdest`), as release 1.3.0.2 writes it: the
+  folder with KAPE's copy log beside the drive folders. KAPE leaves out a file
+  whose content it has stored already, and names it in its skip log: noctuary
+  reads such a file from the one stored in its place, and `run.log` names both.
+  KAPE records no SHA-256 of its output, so the run is WARN at best. A zip KAPE
+  made (`--zip`) is refused, since Windows PowerShell 5.1 cannot read its
+  Deflate64: extract it and give the folder. Files from shadow copies are not
+  read; `not-read.csv` names them.
 - **Anything else**, as loose files: a folder, a zip or a single file. Event
   logs and hives are recognised by file name, with no collector's record behind
-  them, and are taken as one host's. Such a run is WARN at best.
+  them, and are taken as one host's. Such a run is WARN at best. A virtual disk
+  (`.vhd`, `.vhdx`) is not opened, and `not-read.csv` says so.
 
 From these it reads:
 

@@ -56,6 +56,11 @@ Verification:
 - For an upload stored by ranges, with an index of its ranges beside it
   (added 2026-12-21): read the stored bytes as the file; or lay the
   file out from its index before any tool reads it.
+- For a file KAPE left out because it had stored the same content under
+  another path (added 2026-12-28): name it as not collected; or read it from
+  the file stored in its place.
+- For a zip in Deflate64, which .NET Framework does not read (added
+  2026-12-28): carry a decoder; or refuse it, saying to extract it.
 
 The host:
 
@@ -166,6 +171,26 @@ inside it, as the analyst's own retrieval.
   loose fallback. Extracted, the manifest and the drive folders are the
   collection, and any other file at its root is a loose file beside it, such as
   a hive the analyst fetched later (added 2026-12-28).
+- KAPE's target output is told by a copy log, named by the run's start, at the
+  root beside at least one drive folder (the knowledge base, inferred, at
+  `20935ea7`). Its logs, its drive folders and its folders of shadow copies are
+  the collection, and any other file at its root is a loose file beside it. A
+  file of a shadow copy is not read, as in a Velociraptor collection. Several
+  runs into one folder are read as one collection, with every copy log's rows
+  (added 2026-12-28).
+- A file that KAPE's skip log gives as a duplicate is read from the stored file
+  that the copy log gives with the same SHA-1, under its own path: a file the
+  host held is then not missing from the results because another had its
+  content, as the empty transaction log of a hive has another's. The run log
+  names each and the file it was read from. SHA-1 is KAPE's own ground for
+  leaving it out, and the analyser hashes neither. A path that
+  two runs stored with two contents vouches for neither, since which is there is
+  not known. Where no stored file has that SHA-1, the file is named as not
+  collected (added 2026-12-28).
+- A zip of KAPE's in Deflate64 is refused before it is analysed, saying to
+  extract it and give the folder: a decoder of the analyser's own would stand
+  between the evidence and every result, for a step that common tools do
+  (added 2026-12-28).
 - Of a Velociraptor collection the files of the host's live volumes are read. A file
   taken from a shadow copy is not: its stored name gives the shadow copy's
   device, whose number names no volume, and its content is of another time.
@@ -241,7 +266,9 @@ inside it, as the analyst's own retrieval.
   latro records an outcome too: a file it gives as `size changed`, with as many
   bytes stored as it copied, was read to its end, so it is no cut file, and
   Warnings gives its lengths with no grade; one it gives as `incomplete` is cut
-  (added 2026-12-28).
+  (added 2026-12-28). KAPE's copy log gives the length it stored: a file shorter
+  than that is graded as a cut file, and of a longer one whether it is whole is
+  not known (added 2026-12-28).
 - An event log is held to the same sign, compared first, and to two of
   its own: a header counting more chunks than it holds with their
   signature, and a length other than 4,096 bytes plus n chunks of 64 KiB,

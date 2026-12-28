@@ -41,10 +41,16 @@
 
 $PaddingLogPhrase = 'Unable to fully copy range'
 $RangeIndexSuffix = '.idx'
+# The layouts that store a file under its own name, nothing escaped, below a
+# folder of its drive's letter, and none by ranges (Get-StoredHostPath).
+$PlainNameLayouts = @('latro', 'KAPE')
 # not-read.csv's reasons for a file of a collection whose stored name gives no
 # path on a drive (Get-FilePassedOver).
 $ShadowCopyReason = 'in a shadow copy: not read by this release'
 $NoDrivePathReason = 'its stored name gives no path on a drive, so its place on the host is not known'
+# ... and for a virtual disk among loose files, such as KAPE's --vhdx leaves.
+$VirtualDiskReason = 'a virtual disk, not opened by this release: give the files copied out of it'
+$VirtualDiskNamePattern = '\.vhdx?$'
 # not-read.csv's path of a file that the collection does not hold (Get-UncollectedFile):
 # one fetched by hand may lie beside it.
 $NotInCollectionPath = 'not in the collection'
@@ -420,10 +426,12 @@ function New-FileToRead {
         HostPath     = $HostPath        # its path on the examined host, or $null (loose files)
         Installation = $Installation    # the one it is of, 'current' or 'previous' (Windows.old); $null, not known (loose files)
         Length       = $File.Length     # its length as the input stores it
+        StoredAt     = $File['StoredAt'] # where in the input its content is, for one KAPE left out as a duplicate
+                                        # (Read-KapeRecord): InputPath is then where it would have been; else $null
         Beside       = $Beside          # whether it is a loose file beside a collection
         Index        = $null            # its index's listing row, where it is stored by ranges
         SetCopied    = $false           # a main file, for its side files too: whether it is not read in place, one of
-                                        # them stored by ranges, a side file not staged (Set-FileDecision), or an event
+                                        # them stored by ranges or under another path (StoredAt), a side file not staged (Set-FileDecision), or an event
                                         # log where another is left out (Select-FileToRead)
         Decision     = $null            # what is done with it, and why (Get-UploadDecision's form, and its Ranges)
         # Set by staging:
@@ -485,12 +493,16 @@ function Get-SourcePathText {
 function Get-StoredHostPath {
     # The host path (<letter>:\...) a collection's stored name stands for,
     # the device form's \\.\ left out; $null where it stands for none. latro
-    # escapes nothing (the knowledge base at 461e2ddb): a % in its names, as in
-    # an event log's %4, is the file's own. -Layout: the intake's. Pure.
+    # and KAPE escape nothing (the knowledge base at 461e2ddb): a % in their
+    # names, as in an event log's %4, is the file's own; KAPE stores a few files
+    # under another name ($KapeStoredNames). -Layout: the intake's. Pure.
     param([string]$StoredName, [string]$Layout = 'Velociraptor')
-    if ($Layout -ceq 'latro') {
+    if ($PlainNameLayouts -ccontains $Layout) {
         if ($StoredName -notmatch '^(?<drive>[a-z])/(?<path>.+)$') { return $null }
-        return $Matches['drive'] + ':\' + $Matches['path'].Replace('/', '\')
+        $drive = $Matches['drive'] + ':\'
+        $path = $Matches['path'].Replace('/', '\')
+        if ($Layout -ceq 'KAPE') { foreach ($name in $KapeStoredNames) { if ($path -eq $name['Stored']) { $path = $name['OnHost'] } } }
+        return $drive + $path
     }
     $decoded = ConvertFrom-StoredName -StoredName $StoredName
     if ($null -eq $decoded) { return $null }
@@ -505,8 +517,14 @@ function Get-ShadowCopyPath {
     # where it says none. Told by the device's name, never by the accessor's
     # folder: live files stand in uploads/ntfs_vss/ too (the knowledge base at
     # 20935ea7, inferred). No drive letter is known: the device's number names
-    # no volume. Pure.
-    param([string]$StoredName)
+    # no volume. In KAPE's output it is the folder at the root, named by the
+    # copy's number ($KapeShadowCopyFolderPattern). -Layout: the intake's. Pure.
+    param([string]$StoredName, [string]$Layout = 'Velociraptor')
+    if ($PlainNameLayouts -ccontains $Layout) {
+        $folder, $path = $StoredName -split '/', 2
+        if ($Layout -cne 'KAPE' -or $folder -notmatch $KapeShadowCopyFolderPattern) { return $null }
+        return @{ Device = $folder; Path = $path.Replace('/', '\') }
+    }
     $decoded = ConvertFrom-StoredName -StoredName $StoredName
     if ($null -eq $decoded) { return $null }
     $uploadsFolder = [regex]::Escape($VelociraptorCollectionRoot[0]['UploadsFolder'])
@@ -519,14 +537,17 @@ function Get-FilePassedOver {
     # stored name gives no path on a drive; $null where it is not one to read:
     # not an upload, in a shadow copy but in no folder of a rule that names it,
     # or an event log left out by its name (-EventLogFiles: Select-FileToRead).
-    # -Rules: those whose NamePattern its name matches. Of a Velociraptor
-    # collection alone: every file of latro's is below a drive folder. Pure.
-    param([hashtable]$File, [string]$StoredName, [object[]]$Rules, [string[]]$EventLogFiles)
-    if (-not $StoredName.StartsWith($VelociraptorCollectionRoot[0]['UploadsFolder'], [StringComparison]::OrdinalIgnoreCase)) { return $null }
+    # -Rules: those whose NamePattern its name matches. -Layout: the intake's;
+    # every file of latro's is below a drive folder, and of KAPE's output only
+    # a shadow copy's files are told. Pure.
+    param([hashtable]$File, [string]$StoredName, [object[]]$Rules, [string[]]$EventLogFiles, [string]$Layout = 'Velociraptor')
+    $shadowCopy = Get-ShadowCopyPath -StoredName $StoredName -Layout $Layout
+    $isPlainName = $PlainNameLayouts -ccontains $Layout
+    if ($isPlainName -and $null -eq $shadowCopy) { return $null }
+    if (-not $isPlainName -and -not $StoredName.StartsWith($VelociraptorCollectionRoot[0]['UploadsFolder'], [StringComparison]::OrdinalIgnoreCase)) { return $null }
     $rule = $Rules[0]
     $sourcePath = 'not determined (its stored name gives none)'
     $reason = $NoDrivePathReason
-    $shadowCopy = Get-ShadowCopyPath -StoredName $StoredName
     if ($null -ne $shadowCopy) {
         # A rule is held against the folders below the drive, whatever its letter.
         $rule = @($Rules | Where-Object { $null -ne (Get-RuleInstallation -HostPath ('C:\' + $shadowCopy.Path) -Rule $_) })[0]
@@ -535,7 +556,8 @@ function Get-FilePassedOver {
         $reason = $ShadowCopyReason
     }
     if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles) {
-        $name = ConvertFrom-StoredName -StoredName $StoredName.Substring($StoredName.LastIndexOf('/') + 1)
+        $name = $StoredName.Substring($StoredName.LastIndexOf('/') + 1)
+        if (-not $isPlainName) { $name = ConvertFrom-StoredName -StoredName $name }
         if ($null -ne $name -and -not (Test-EventLogToRead -Name $name -LogFiles $EventLogFiles)) { return $null }
     }
     return (New-NotReadRow -Path $File.Path -SourcePath $sourcePath -Artefact (Get-FileRole -Name $rule['Role'])['Artefact'] -Reason $reason)
@@ -590,7 +612,8 @@ function Select-FileToRead {
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
     # file beside them, and for the files of a collection that a rule names and
-    # no path on a drive is known of (Get-FilePassedOver); the listing rows
+    # no path on a drive is known of (Get-FilePassedOver), and for a virtual disk
+    # outside a collection; the listing rows
     # of the collector's uploads.json and log.json. -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
     # are taken from there. -EventLogFiles: in a collection, the event logs
@@ -599,7 +622,8 @@ function Select-FileToRead {
     # process for each log takes longer than copying them (measured). Every
     # one where it is not given, and every loose one, whose name may not be
     # its log's. -Layout: whose collection it is, the intake's; of latro's, the
-    # listing row of its manifest too (Manifest). -Kinds: what Get-KindNotRead tells of the files not chosen.
+    # listing row of its manifest too (Manifest), and of KAPE's output those of
+    # its logs (KapeLogs). -Kinds: what Get-KindNotRead tells of the files not chosen.
     # Pure.
     param([object[]]$Files, [bool]$Recognised, [object[]]$Rules, [object[]]$Roles = $FileRoles, [string]$CollectionRoot = '', [string[]]$EventLogFiles = $null,
         [object[]]$Kinds = $KindsNotRead, [string]$Layout = 'Velociraptor')
@@ -618,13 +642,17 @@ function Select-FileToRead {
         $inCollection = $Recognised -and -not $file.ContainsKey('Beside') -and
             $storedName.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)
         if ($inCollection) { $storedName = $storedName.Substring($rootPrefix.Length) }
-        # latro stores no file by ranges: there it is a file's own name.
-        if ($storedName.EndsWith($RangeIndexSuffix, [StringComparison]::OrdinalIgnoreCase) -and -not ($inCollection -and $Layout -ceq 'latro')) {
+        # latro and KAPE store no file by ranges: there it is a file's own name.
+        if ($storedName.EndsWith($RangeIndexSuffix, [StringComparison]::OrdinalIgnoreCase) -and -not ($inCollection -and $PlainNameLayouts -ccontains $Layout)) {
             $indexes[('{0}|{1}' -f $inCollection, $storedName)] = $file
             continue
         }
         if ($inCollection -and -not $storedName.Contains('/')) { $collectorFiles[$storedName] = $file; continue }
         $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
+        if (-not $inCollection -and $name -match $VirtualDiskNamePattern) {
+            $passedOver.Add((New-NotReadRow -Path $file.Path -SourcePath 'not determined (a loose file)' -Reason $VirtualDiskReason))
+            continue
+        }
         $ruled = $false
         $rulesWithNoPath = @()   # those that name the file, where its stored name gives no path on a drive
         foreach ($rule in $Rules) {
@@ -645,7 +673,7 @@ function Select-FileToRead {
             break
         }
         if ($rulesWithNoPath.Count -gt 0) {
-            $row = Get-FilePassedOver -File $file -StoredName $storedName -Rules $rulesWithNoPath -EventLogFiles $EventLogFiles
+            $row = Get-FilePassedOver -File $file -StoredName $storedName -Rules $rulesWithNoPath -EventLogFiles $EventLogFiles -Layout $Layout
             if ($null -ne $row) { $passedOver.Add($row) }
         }
         if ($ruled -or $kindPatterns -eq '' -or $name -notmatch $kindPatterns) { continue }
@@ -690,6 +718,9 @@ function Select-FileToRead {
         }
     }
     foreach ($file in $chosen) {
+        if ($null -ne $file.StoredAt) {
+            if ($null -ne $file.Main) { $file.Main.SetCopied = $true } else { $file.SetCopied = $true }
+        }
         $indexKey = '{0}|{1}{2}' -f ($Recognised -and -not $file.Beside), $file.StoredName, $RangeIndexSuffix
         if (-not $indexes.ContainsKey($indexKey)) { continue }
         $file.Index = $indexes[$indexKey]
@@ -704,8 +735,10 @@ function Select-FileToRead {
     $hivesRead = @($chosen | Where-Object { $_.Role -ceq 'hive' } | ForEach-Object { $_.StoredName.Substring($_.StoredName.LastIndexOf('/') + 1) })
     $manifest = $null
     if ($Layout -ceq 'latro') { $manifest = $collectorFiles[$LatroManifestName] }
+    $kapeLogs = @()
+    if ($Layout -ceq 'KAPE') { $kapeLogs = @($collectorFiles.Keys | Where-Object { $_ -match $KapeLogNamePattern } | ForEach-Object { $collectorFiles[$_] }) }
     return @{
-        Files = $chosen; NotRead = @($notRead) + $passedOver.ToArray(); Manifest = $manifest
+        Files = $chosen; NotRead = @($notRead) + $passedOver.ToArray(); Manifest = $manifest; KapeLogs = $kapeLogs
         KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others -HivesRead $hivesRead)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
@@ -714,14 +747,21 @@ function Select-FileToRead {
 
 function Invoke-FileChoice {
     # The step 'choosing the files to read': keeps the files in
-    # $Run.FilesToRead. Reads no file. Throws where there is none to read
-    # (ADR 0003).
+    # $Run.FilesToRead. Reads no file but KAPE's logs, whose duplicates are
+    # files to choose from too: they are added to $Run.Intake.Files. Throws
+    # where there is none to read (ADR 0003).
     param([hashtable]$Run)
+    $kapeRecord = $null
+    if ($Run.Intake['Layout'] -ceq 'KAPE') {
+        $kapeRecord = Read-KapeRecord -Intake $Run.Intake -Rules $FilesToReadRules -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] })
+        foreach ($duplicate in $kapeRecord.Duplicates) { $Run.Intake.Files.Add($duplicate) }
+        Write-KapeRecord -KapeRecord $kapeRecord
+    }
     # CollectionRoot may be absent from the intake: $null is then taken as ''.
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
         -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] }) -Layout ([string]$Run.Intake['Layout'])
     $Run.FilesToRead = $chosen.Files
-    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest }
+    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest; KapeLogs = $chosen.KapeLogs; Kape = $kapeRecord }
     $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
@@ -737,7 +777,7 @@ function Invoke-FileChoice {
     }
     $wherePassedOver = ''
     if ($chosen.NotRead.Count -gt 0) {
-        $wherePassedOver = "`nfiles it would read but for where they are: {0},`neach in {1} with its reason, the first:`n  {2}:`n  {3}" -f
+        $wherePassedOver = "`nfiles it passed over: {0},`neach in {1} with its reason, the first:`n  {2}:`n  {3}" -f
             (Format-Count $chosen.NotRead.Count), $NotReadFileName, $chosen.NotRead[0].Path, $chosen.NotRead[0].Reason
     }
     # Each line at most 61 columns: run.log and the console start it at 19.
@@ -769,10 +809,11 @@ function Read-StreamPart {
     return ,$bytes
 }
 
-function Get-ZipDirectoryCrc32 {
-    # Each entry's name and CRC-32 as the zip's central directory records
-    # them, in its order: @{ Names; Crc32s }. .NET Framework's zip reader
-    # neither checks a CRC-32 nor gives the recorded one. The layout: PKWARE's
+function Get-ZipDirectoryRecord {
+    # Each entry's name, CRC-32 and compression method as the zip's central
+    # directory records them, in its order: @{ Names; Crc32s; Methods }. .NET
+    # Framework's zip reader neither checks a CRC-32 nor gives the recorded one,
+    # nor the method. The layout: PKWARE's
     # APPNOTE.TXT 4.3.12 (an entry), 4.3.14 to 4.3.16 (the directory's end,
     # Zip64's among them). Throws where the directory does not follow it.
     param([System.IO.Stream]$Stream)
@@ -799,6 +840,7 @@ function Get-ZipDirectoryCrc32 {
     $directory = Read-StreamPart -Stream $Stream -Offset $start -Count $size
     $names = New-Object 'System.Collections.Generic.List[string]'
     $crc32s = New-Object 'System.Collections.Generic.List[uint32]'
+    $methods = New-Object 'System.Collections.Generic.List[int]'
     $at = 0
     for ($i = [long]0; $i -lt $count; $i++) {
         if ($at + 46 -gt $directory.Length -or [BitConverter]::ToUInt32($directory, $at) -ne 0x02014b50) {
@@ -806,10 +848,11 @@ function Get-ZipDirectoryCrc32 {
         }
         $nameLength = [BitConverter]::ToUInt16($directory, $at + 28)
         $crc32s.Add([BitConverter]::ToUInt32($directory, $at + 16))
+        $methods.Add([BitConverter]::ToUInt16($directory, $at + 10))
         $names.Add([System.Text.Encoding]::UTF8.GetString($directory, $at + 46, $nameLength))
         $at += 46 + $nameLength + [BitConverter]::ToUInt16($directory, $at + 30) + [BitConverter]::ToUInt16($directory, $at + 32)
     }
-    return @{ Names = $names; Crc32s = $crc32s }
+    return @{ Names = $names; Crc32s = $crc32s; Methods = $methods }
 }
 
 function Open-InputSource {
@@ -825,7 +868,7 @@ function Open-InputSource {
     Add-Type -AssemblyName System.IO.Compression
     $source.Stream = Open-ZipStream -Paths $Intake.ZipParts
     try {
-        if ($CheckCrc32) { $recorded = Get-ZipDirectoryCrc32 -Stream $source.Stream }
+        if ($CheckCrc32) { $recorded = Get-ZipDirectoryRecord -Stream $source.Stream }
         $source.Archive = New-Object System.IO.Compression.ZipArchive -ArgumentList @($source.Stream,
             [System.IO.Compression.ZipArchiveMode]::Read, $false, [System.Text.Encoding]::UTF8)
         $source.Entries = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
@@ -934,10 +977,14 @@ function Read-UploadRecord {
     # What the collector recorded of its files: @{ Rows; PaddingMessages;
     # Problems; ManifestRows }, from Velociraptor's uploads.json and log.json,
     # or latro's manifest (their listing rows, $null where the input holds
-    # none). One that cannot be read is a problem named, and what it records is
+    # none), or KAPE's logs, read already (Read-KapeRecord). One that cannot be read is a problem named, and what it records is
     # not known. ManifestRows: the manifest's rows, in order.
     param([hashtable]$Source, [hashtable]$CollectorRecords)
     $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @(); ManifestRows = @() }
+    if ($null -ne $CollectorRecords['Kape']) {
+        $kape = $CollectorRecords['Kape']
+        return @{ Rows = $kape.Rows; PaddingMessages = @(); Problems = $kape.Problems; ManifestRows = $kape.InOrder }
+    }
     if ($null -ne $CollectorRecords['Manifest']) {
         try {
             $manifest = ConvertFrom-LatroManifestText -Text (Read-InputText -Source $Source -File $CollectorRecords['Manifest'])
@@ -994,6 +1041,179 @@ function ConvertFrom-LatroManifestText {
     return @{ InOrder = $inOrder.ToArray(); Rows = $rows }
 }
 
+function Read-KapeRecord {
+    # What KAPE's logs at the root of its output record of its files:
+    # @{ Starts; Stored; LeftOut; Duplicates; Rows; InOrder; Problems }. Starts: each
+    # run's, as its copy log's name gives it. Rows and InOrder: as
+    # ConvertFrom-LatroManifestText's, of every copy log, and in InOrder of the
+    # files left out too, but for a duplicate whose content is here. Stored,
+    # LeftOut: how many files the copy logs, and the skip logs, name.
+    # Duplicates: listing rows of the files left out as duplicates that this
+    # release reads, each where KAPE would have stored it, with StoredAt, the
+    # path in the input of the file with the same content. A log that cannot be
+    # read is a problem named. -Rules, -EventLogFiles: as in Select-FileToRead.
+    param([hashtable]$Intake, [object[]]$Rules, [string[]]$EventLogFiles)
+    $record = @{ Starts = @(); Stored = 0; LeftOut = 0; Duplicates = @(); Problems = @(); InOrder = (New-Object 'System.Collections.Generic.List[object]')
+        Rows = (New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)) }
+    $rootLength = 0
+    if ("$($Intake['CollectionRoot'])" -ne '') { $rootLength = $Intake['CollectionRoot'].Length + 1 }
+    $listed = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($file in $Intake['Files']) { if (-not $file.ContainsKey('Beside')) { $listed[$file.Path.Substring($rootLength).Replace('\', '/')] = $file } }
+    $skipped = @()
+    $source = Open-InputSource -Intake $Intake -CheckCrc32 $true
+    try {
+        foreach ($name in @($listed.Keys | Sort-Object)) {
+            if ($name -notmatch $KapeLogNamePattern -or $Matches['log'] -eq 'ConsoleLog.txt') { continue }
+            $isCopyLog = $Matches['log'] -eq 'CopyLog.csv'
+            if ($isCopyLog) { $record.Starts += $Matches['start'] }
+            try {
+                $text = Read-InputText -Source $source -File $listed[$name]
+                if ($isCopyLog) { $record.InOrder.AddRange([object[]]@(ConvertFrom-KapeCopyLogText -Text $text)) }
+                else { $skipped += @(ConvertFrom-KapeSkipLogText -Text $text) }
+            } catch {
+                $record.Problems += ('{0} could not be read: {1}' -f $listed[$name].Path, (Get-EvidenceErrorMessage $_.Exception))
+            }
+        }
+    } finally {
+        Close-InputSource -Source $source
+    }
+    foreach ($row in $record.InOrder) {
+        if ($record.Rows.ContainsKey($row.Entry)) { $record.Rows[$row.Entry] = @($record.Rows[$row.Entry]) + $row } else { $record.Rows[$row.Entry] = @($row) }
+    }
+    $storedBySha1 = @{}   # SHA-1 to the stored name of a file of the input with that content
+    foreach ($entry in $record.Rows.Keys) {
+        # Of a path that two runs stored with two contents, which one is there is not known.
+        $sha1s = @($record.Rows[$entry] | ForEach-Object { $_.Sha1 } | Select-Object -Unique)
+        if ($sha1s.Count -eq 1 -and $listed.ContainsKey($entry) -and -not $storedBySha1.ContainsKey($sha1s[0])) { $storedBySha1[$sha1s[0]] = $entry }
+    }
+    $record.Stored = $record.Rows.Count   # before the duplicates' rows, below
+    $record.LeftOut = $skipped.Count
+    foreach ($row in $skipped) {
+        $storedName = ($row.Source -replace '^([a-z]):', '$1').Replace('\', '/')
+        if ($listed.ContainsKey($storedName)) { continue }   # another run into the same folder stored it
+        $twin = $null
+        if ($row.Outcome -ceq $KapeDuplicateReason) { $twin = $storedBySha1[$row.Sha1] }
+        if ($null -eq $twin) { $record.InOrder.Add($row); continue }
+        if ($null -eq (Find-FileRule -HostPath $row.Source -Rules $Rules -EventLogFiles $EventLogFiles)) { continue }
+        $path = $listed[$twin].Path
+        $separator = '\'
+        if ($Intake.ZipParts.Count -gt 0) { $separator = '/' }
+        $duplicate = @{ Path = $path.Substring(0, $rootLength) + $storedName.Replace('/', $separator); Length = $listed[$twin].Length; StoredAt = $path }
+        $listed[$storedName] = $duplicate
+        $record.Rows[$storedName] = $record.Rows[$twin]
+        $record.Duplicates += $duplicate
+    }
+    return $record
+}
+
+function Write-KapeRecord {
+    # The run log's lines on KAPE's logs: when each run began, how many files it
+    # stored and left out, and each file read from the one with its content.
+    param([hashtable]$KapeRecord)
+    Write-RunLogField 'KAPE started' ((@($KapeRecord.Starts | ForEach-Object { ConvertFrom-KapeStart -Start $_ }) -join "`n"))
+    Write-RunLogField 'KAPE''s logs' ("{0} files stored, {1} left out" -f (Format-Count $KapeRecord.Stored), (Format-Count $KapeRecord.LeftOut))
+    if ($KapeRecord.Duplicates.Count -eq 0) { return }
+    Write-RunLogField 'Duplicates' (("left out by KAPE, and read here from the file`nit stored with the same SHA-1: {0}" -f (Format-Count $KapeRecord.Duplicates.Count)))
+    foreach ($duplicate in $KapeRecord.Duplicates) { Write-RunLogField 'Duplicate' ("{0}`nread from {1}" -f $duplicate.Path, $duplicate.StoredAt) }
+}
+
+function ConvertFrom-KapeStart {
+    # The start of a run in a log's name (2026-12-23T12_46_12_6615719), UTC, as
+    # 2026-12-23T12:46:12Z. Pure.
+    param([string]$Start)
+    return ($Start.Substring(0, 19).Replace('_', ':') + 'Z')
+}
+
+function Get-KapeLogRow {
+    # A log of KAPE's text (CSV, UTF-8 with a byte order mark) as objects;
+    # throws where a column of -Columns is not there. None for a log with its
+    # header alone. Pure.
+    param([string]$Text, [string[]]$Columns)
+    $csv = $Text.TrimStart([char]0xFEFF)
+    $header = @(($csv -split '\r?\n', 2)[0].Split(','))
+    foreach ($column in $Columns) { if ($header -cnotcontains $column) { throw ('it has no column {0}' -f $column) } }
+    return (ConvertFrom-Csv -InputObject $csv)
+}
+
+function ConvertFrom-KapeCopyLogText {
+    # A copy log's rows, in ConvertFrom-LatroManifestText's form and with Sha1:
+    # Entry is DestinationFile below the folder KAPE wrote to, which is what
+    # stands before the drive's letter and the source path in a row stored under
+    # its own name. Throws where no row tells that folder. Pure.
+    param([string]$Text)
+    $records = @(Get-KapeLogRow -Text $Text -Columns $KapeCopyLogColumns)
+    if ($records.Count -eq 0) { return }
+    $folder = $null
+    foreach ($record in $records) {
+        if ($record.SourceFile -notmatch '^[a-z]:\\.') { continue }
+        $below = '\' + $record.SourceFile.Remove(1, 1)
+        if ($record.DestinationFile.EndsWith($below, [StringComparison]::OrdinalIgnoreCase)) {
+            $folder = $record.DestinationFile.Substring(0, $record.DestinationFile.Length - $below.Length + 1)
+            break
+        }
+    }
+    if ($null -eq $folder) { throw 'no row of it tells the folder KAPE wrote to' }
+    foreach ($record in $records) {
+        if (-not $record.DestinationFile.StartsWith($folder, [StringComparison]::OrdinalIgnoreCase)) { throw ('a row of it lies outside the folder {0}' -f $folder) }
+        $size = [long]0
+        if (-not [long]::TryParse($record.FileSize, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$size)) {
+            throw ('its FileSize ''{0}'' is not a count of bytes' -f $record.FileSize)
+        }
+        @{ Artefact = ''; Outcome = 'copied'; Source = $record.SourceFile; Entry = $record.DestinationFile.Substring($folder.Length).Replace('\', '/')
+            Size = $size; BytesCopied = $size; Detail = ''; Sha1 = $record.SourceFileSha1 }
+    }
+}
+
+function ConvertFrom-KapeSkipLogText {
+    # A skip log's rows, in the form of ConvertFrom-KapeCopyLogText's: Outcome
+    # is KAPE's reason, and nothing was stored. Pure.
+    param([string]$Text)
+    foreach ($record in (Get-KapeLogRow -Text $Text -Columns $KapeSkipLogColumns)) {
+        @{ Artefact = ''; Outcome = $record.Reason; Source = $record.SourceFile; Entry = ''; Size = $null; BytesCopied = $null; Detail = ''; Sha1 = $record.SourceFileSha1 }
+    }
+}
+
+function Get-KapeFileDecision {
+    # What is known of one file of KAPE's output, in Get-UploadDecision's form:
+    # always read as stored. -Records: its rows of the copy logs, one a run that
+    # stored it. FileSize is the length KAPE stored (the knowledge base at
+    # 20935ea7), so another length shows a change since. Pure.
+    param([long]$StoredLength, [object[]]$Records = @())
+    $decision = @{ Action = 'read as stored'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
+    if ($Records.Count -eq 0) {
+        $decision.Reason = 'KAPE''s copy log holds no row for it: whether it is whole is not determined'
+        return $decision
+    }
+    $sizes = @($Records | ForEach-Object { $_.Size } | Sort-Object)
+    $decision.WholeLength = $sizes[0]
+    if ($sizes -contains $StoredLength) { return $decision }
+    if ($StoredLength -lt $sizes[0]) {
+        $decision.Cut = $true
+        $decision.Reason = 'shorter than KAPE stored it: {0} of {1} bytes' -f (Format-Count $StoredLength), (Format-Count $sizes[0])
+    } else {
+        $decision.WholeNotKnown = $true
+        $decision.Reason = 'whether it is whole is not known: {0} bytes long, and KAPE stored {1}' -f (Format-Count $StoredLength),
+            (@($sizes | ForEach-Object { Format-Count $_ }) -join ' or ')
+    }
+    return $decision
+}
+
+function Find-FileRule {
+    # The rule of -Rules that reads the file of this path on the host, and whose
+    # installation it is of: @{ Rule; Installation }, or nothing where none
+    # does. -EventLogFiles: as in Select-FileToRead. Pure.
+    param([string]$HostPath, [object[]]$Rules, [string[]]$EventLogFiles)
+    if ($HostPath -notmatch '^[a-z]:\\.') { return }
+    $name = $HostPath.Substring($HostPath.LastIndexOf('\') + 1)
+    foreach ($rule in $Rules) {
+        if ($name -notmatch $rule['NamePattern']) { continue }
+        $installation = Get-RuleInstallation -HostPath $HostPath -Rule $rule
+        if ($null -eq $installation) { continue }
+        if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles -and -not (Test-EventLogToRead -Name $name -LogFiles $EventLogFiles)) { return }
+        return @{ Rule = $rule; Installation = $installation }
+    }
+}
+
 function Get-LatroFileDecision {
     # What is known of one file of latro's collection, in Get-UploadDecision's
     # form: always read as stored, since latro stores each file's bytes one
@@ -1042,7 +1262,7 @@ function Get-LatroFileDecision {
 }
 
 function Get-UncollectedFile {
-    # What latro's manifest (-ManifestRows, in order) says is not in the collection
+    # What latro's manifest, or KAPE's logs (-ManifestRows, in order), say is not in the collection
     # and this release would read: a row each, @{ Rule; Installation; Outcome;
     # Item; Shown; Reason; Row }, Rule and Installation the rule of -Rules that
     # names it and whose installation it is; Item, Shown (its path on the host)
@@ -1073,15 +1293,10 @@ function Get-UncollectedFile {
             elseif (-not (Test-FolderOfRule -Folder $record.Source -Rules $Rules)) { continue }
             $reason += ': what was there is not known'
         } else {
-            if ($record.Source -notmatch '^[a-z]:\\.') { continue }
-            $name = $record.Source.Substring($record.Source.LastIndexOf('\') + 1)
-            foreach ($candidate in $Rules) {
-                if ($name -notmatch $candidate['NamePattern']) { continue }
-                $installation = Get-RuleInstallation -HostPath $record.Source -Rule $candidate
-                if ($null -ne $installation) { $rule = $candidate; break }
-            }
-            if ($null -eq $rule) { continue }
-            if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles -and -not (Test-EventLogToRead -Name $name -LogFiles $EventLogFiles)) { continue }
+            $ruled = Find-FileRule -HostPath $record.Source -Rules $Rules -EventLogFiles $EventLogFiles
+            if ($null -eq $ruled) { continue }
+            $rule = $ruled.Rule
+            $installation = $ruled.Installation
             $artefact = (Get-FileRole -Name $rule['Role'])['Artefact']
             if ($record.Entry -ne '') {
                 $item = 'not in the collection'
@@ -1131,9 +1346,10 @@ function Get-FileDecision {
     } elseif ($File.Beside -or -not $Source.Intake.Recognised) {
         return @{ Action = 'read as stored'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $File.Length; WholeLength = $null; Reason = $null }
     }
-    if (-not $File.Beside -and $Source.Intake['Layout'] -ceq 'latro') {
+    if (-not $File.Beside -and $PlainNameLayouts -ccontains $Source.Intake['Layout']) {
         $rows = @()
         if ($UploadRecords.Rows.ContainsKey($File.StoredName)) { $rows = @($UploadRecords.Rows[$File.StoredName]) }
+        if ($Source.Intake['Layout'] -ceq 'KAPE') { return (Get-KapeFileDecision -StoredLength $File.Length -Records $rows) }
         return (Get-LatroFileDecision -StoredLength $File.Length -Records $rows)
     }
     $rows = @()
@@ -1230,12 +1446,14 @@ function Save-WorkingFile {
     param([hashtable]$Source, [hashtable]$File, [object[]]$Ranges, [string]$WorkingFolder)
     $problem = Get-WorkingFileProblem -StoredName $File.StoredName
     if ($null -ne $problem) { throw $problem }
+    $contentPath = $File.InputPath
+    if ($null -ne $File['StoredAt']) { $contentPath = $File.StoredAt }
     $root = ConvertTo-ExtendedLengthPath $WorkingFolder
     $unchecked = '{0}\unchecked-{1}' -f $root, [Guid]::NewGuid().ToString('N')
     $target = $root + '\' + $File.StoredName.Replace('/', '\')
     $stream = [System.IO.File]::Open($unchecked, [System.IO.FileMode]::CreateNew, [System.IO.FileAccess]::Write, [System.IO.FileShare]::None)
     try {
-        Copy-InputFile -Source $Source -InputPath $File.InputPath -Beside $File.Beside -Length $File.Length -Target $stream -Ranges $Ranges
+        Copy-InputFile -Source $Source -InputPath $contentPath -Beside $File.Beside -Length $File.Length -Target $stream -Ranges $Ranges
         $stream.Flush()
     } finally {
         $stream.Dispose()
@@ -1368,7 +1586,7 @@ function Write-StagingRecord {
     # The run log's lines on staging: how many files were staged how, what
     # was checked, each part read by staging and each
     # file not staged with its reason, and what is to be known of another, once for all the files it is said of;
-    # and of latro's manifest, its outcomes counted.
+    # and of latro's manifest, or KAPE's logs, the outcomes counted.
     # Each file not read also goes to not-read.csv, as does each not collected.
     param([hashtable]$Run, [bool]$Crc32Checked, [string[]]$PaddingMessages, [object[]]$ManifestRows = @())
     $counts = @($Run.FilesToRead | Group-Object { $_.How } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
@@ -1383,7 +1601,9 @@ function Write-StagingRecord {
     }
     if ($null -ne $ManifestRows -and $ManifestRows.Count -gt 0) {
         $outcomes = @($ManifestRows | Group-Object { $_.Outcome } | Sort-Object Name | ForEach-Object { '{0}: {1}' -f $_.Name, (Format-Count $_.Count) })
-        Write-RunLogField 'Outcomes' ("by the collector's {0}:`n{1}" -f $LatroManifestName, ($outcomes -join "`n"))
+        $recordName = $LatroManifestName
+        if ($Run.Intake['Layout'] -ceq 'KAPE') { $recordName = 'logs' }
+        Write-RunLogField 'Outcomes' ("by the collector's {0}:`n{1}" -f $recordName, ($outcomes -join "`n"))
         Write-RunLogField 'Not collected' ("{0} that this release would read, each in`n{1} with the collector's record of it" -f
             (Format-Count @($Run.UncollectedFiles).Count), $NotReadFileName)
         foreach ($uncollected in $Run.UncollectedFiles) { Add-NotReadRow -Path $Run.NotReadPath -Row $uncollected.Row }

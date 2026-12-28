@@ -463,7 +463,7 @@ collector's own records sit.
 
 **Drive folder** *(knowledge base)*:
 A folder below the collection root that stands for one of the host's
-drives (latro's: the drive letter as the first folder).
+drives (latro's and KAPE's: the drive letter as the first folder).
 
 **Mounted image**:
 A disk image the analyst has mounted, given at the root of its Windows
@@ -472,7 +472,8 @@ _Avoid_: volume root, image root
 
 **Manifest** *(knowledge base)*:
 A collection's own list of the files it took or set out to take, and
-what happened to each, such as latro's `collection.csv`.
+what happened to each, such as latro's `collection.csv`, or KAPE's copy log
+and skip log together.
 
 **Collector's log** *(knowledge base)*:
 A collector's own log of its run, such as latro's `.log`, with its
