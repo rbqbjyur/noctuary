@@ -27,6 +27,7 @@ namespace HELPER_NAMESPACE {
         internal string NotAcross = "";
         internal string First = "";
         internal bool TakesNearest;   // Choice: of the records it holds for the nearest alone, else every one
+        internal bool TakesLast;      // Choice: each right record goes with the last left one before it in its log, by record number, or with none
         internal long WindowTicks;    // below 0: no limit
         internal bool SameBoot;
         internal bool LeftLogReachesBack;
@@ -56,6 +57,7 @@ namespace HELPER_NAMESPACE {
                 NotAcross = ReadText(row, "NotAcross"),
                 First = ReadText(row, "First"),
                 TakesNearest = ReadText(row, "Choice") == "nearest",
+                TakesLast = ReadText(row, "Choice") == "last by record number",
                 WindowTicks = PowerShellValue.ReadNumber(row["WindowSeconds"]) * TimeSpan.TicksPerSecond,
                 SameBoot = PowerShellValue.ReadFlag(row["SameBoot"]),
                 LeftLogReachesBack = PowerShellValue.ReadFlag(row["LeftLogReachesBack"]),
@@ -86,8 +88,8 @@ namespace HELPER_NAMESPACE {
         // their zone and also where the clock was set back over them (ADR 0012,
         // "Order and distance"). Not TimeCreated: record numbers and boots say more
         // of an event's; but so too where the rule goes by the record numbers of
-        // one log, which tell the order themselves (First).
-        public bool IsOfOneField { get { return First == "by record number" || (LeftTime == RightTime && LeftTime != "TimeCreated"); } }
+        // one log, which tell the order themselves (First, Choice).
+        public bool IsOfOneField { get { return First == "by record number" || TakesLast || (LeftTime == RightTime && LeftTime != "TimeCreated"); } }
 
         // Whether what it compares ends with a boot, as a process ID and a logon ID
         // do, which is all that a rule compares as a number.

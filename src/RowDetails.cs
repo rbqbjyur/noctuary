@@ -240,7 +240,7 @@ namespace HELPER_NAMESPACE {
             if (PowerShellValue.Unwrap(reference["Label"]) == null) { return; }
             details.Entries.Add(new Detail {
                 Label = PowerShellValue.ReadText(reference["Label"]), Value = ReadTimeText(PowerShellValue.ReadTable(reference["Time"])),
-                RecordKind = PowerShellValue.ReadText(reference["RecordKind"])
+                RecordKind = record.Kinds[0]
             });
         }
 

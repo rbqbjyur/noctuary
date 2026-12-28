@@ -50,7 +50,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   run shows the program running in the period, the use is on that row, not on one
   of its own. A program that only SRUM's application timeline names has a row by
   its file name. Uses that are ordinary by their path and account go to the noise
-  file, by four new noise rules.
+  file, by four new noise rules. A use that SRUM recorded more than once reads
+  `<program> was in use from <a> to <b> (recorded <n> times) as <account>`, <a> the
+  row's own time, with the caveat that the use began earlier.
 - The commands a user opened from the Run box (RunMRU, in `NTUSER.DAT`) are on the
   timeline: one row for each user's key, at its last write, for the command opened
   last. The earlier ones are in Details, the last opened first, as opened at or
@@ -124,8 +126,36 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - a file in a shadow copy that would be read otherwise is in `not-read.csv`.
 - A virtual disk (`.vhd`, `.vhdx`) among loose files is in `not-read.csv` as not opened,
   and in the Warnings; it was not named.
+- A row written before the host's clock was set back by an hour or more, which so stands
+  later than rows written after it, says so in Caveats: `time: written before the host's
+  clock was set back by 02:00:00`. It is given where the order of the event log's records
+  shows it, for a change that the current System log records. The overview's Warnings
+  have the number of such rows on the timeline. The order of the rows is as before.
 
 ### Changed
+- Fewer rows are put down to whoever was logged on:
+  - a row whose records name none but Windows' own accounts (SYSTEM, the service
+    accounts, the host's own computer account) is `not determined`. Among them are
+    starts that SRUM says ran as SYSTEM, clock changes by SYSTEM and the host's own
+    Kerberos tickets;
+  - so is the deletion of Defender's detection history, and a changed Defender value
+    that is none of its settings. An exclusion or a setting still goes by active
+    window;
+  - a row with a BAM value names only the account BAM says the program ran as, where
+    that was active then, and else nobody. It named every account active then.
+
+  Many rows that were `not determined` before give this as their reason now.
+- A Remote Desktop connection's row (`A remote desktop connection was accepted`) has
+  the source address, the user name and its domain from RemoteConnectionManager 1149,
+  which stood on no row: the address in Host, all three in Details. The 1149 goes with
+  the last 261 before it in its log, by record number, at most 60 seconds before. The
+  row does not say that the user logged on. Where no 1149 is tied and no other record
+  names the source, the caveat that it is not named stays.
+- A bug check code of an unexpected restart is in hexadecimal with the recorded
+  number after it, in Details and the Descriptor: `0x3B (59)`. 0 stays `0`.
+- A FAIL whose outputs can be used says so, in the result block and the overview:
+  `The outputs are written and can be used; what is missing is limited to the files
+  that Warnings names or counts.`
 - A run shown full screen waits at its end, from an open shell too, until `q` or
   Ctrl+C is pressed; its exit code is then the run's own. The terminal is as it was
   before the run, with no result printed: that is in `run.log`. A script that runs
@@ -274,6 +304,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     logon or reconnect, the latest where there are several. The session can go on
     without that connection, which the overview says once. The logoff of any other
     network logon keeps its row;
+  - the logoff (4634) of an interactive, unlock, Remote Desktop or cached
+    interactive logon (types 2, 7, 10 and 11), on the row of the logon with its
+    logon ID in the same boot. Details give its time as `Logon session ended`, the
+    later one where the row stands for two linked logons. It is not shown to be the
+    user's sign-out, which the overview says once, and a date window treats the row
+    by the logon's time alone. A logoff that a 4647 shows too, one with no logon in
+    the input, and one whose boot or order cannot be told keep their row;
   - the explicit credentials (4648) that SYSTEM gives for the host itself up to 5 s
     before a Remote Desktop logon, by the same process, for the same account and
     address;

@@ -240,7 +240,12 @@ cannot be filled says so. The rule itself is unchanged.
   for the host with its host basis, and the number of Warnings and of
   Failures (amended 2026-12-23: it had information lines for the
   knowledge gaps and the caveats too; the gaps are in the overview, the
-  caveats in the Warnings section).
+  caveats in the Warnings section). Some FAILs also say, before those numbers
+  and in the overview, that the outputs are written and can be used and that
+  what is missing is limited to the files that Warnings names or counts: the
+  run not stopped, Intake no FAIL, Processing a judged FAIL, a file that failed
+  and no problem put to no one file (added 2026-12-28). A FAIL alone read as if
+  nothing of the run could be used.
   The Warnings section lists each caveat with its row count, host bases
   that differ, and the other entries decided for intake; the overview
   lists the rest. An event log with no record of the analyser's events

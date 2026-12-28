@@ -139,7 +139,13 @@ repeat on most rows and give the analyst nothing to act on.
   2026-12-26). So too where a record is taken in (below) by its record
   number, as the one that ends an MSI install is: the numbers of one log
   tell the order themselves, and the distance is that of the times as
-  written (added 2026-12-27). A
+  written (added 2026-12-27). A join can go by record number too: the
+  record that names a Remote Desktop connection's user and address
+  (RemoteConnectionManager 1149) goes with the last 261 before it in the
+  same log, at most 60 seconds before, never with the nearest by time; a
+  recovered record, or one with no number, is joined to nothing by it. The
+  row still says that a connection was accepted, never that anyone logged
+  on (added 2026-12-28). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's
@@ -190,7 +196,9 @@ repeat on most rows and give the analyst nothing to act on.
   are equally near. One that goes to neither is a row that says the program
   was running, never that it was started or exited, and never counts as a
   run. The account it ran as is in Details and in the row's descriptor; it
-  is not put forward as the one that acted.
+  is not put forward as the one that acted. It does choose among the
+  accounts active then, and where it is one of Windows' own the row names
+  nobody (ADR 0011; amended 2026-12-28).
 - **A launch asked for in the shell** (added 2026-12-24). A value of
   UserAssist or an entry of RecentApps says that a user asked for a
   program and when, never that it started: a launch refused at the
@@ -276,7 +284,9 @@ repeat on most rows and give the analyst nothing to act on.
   account, nor from an account the OpenSSH server makes for a connection.
   Details labels the value as coming from SRUM by file name only; it is
   not put forward as the account that acted, and the run log counts the
-  starts that got none, by reason. Such a row of SRUM's is a
+  starts that got none, by reason. Where it is one of Windows' own, and no
+  person is named beside it, the start is put down to nobody (ADR 0011;
+  amended 2026-12-28). Such a row of SRUM's is a
   cross-referenced record: it makes no row of its own.
 - **A use from SRUM** (added 2026-12-26). SRUM's application resource use
   counts, about once an hour and as Windows shuts down, what each program
@@ -296,7 +306,10 @@ repeat on most rows and give the analyst nothing to act on.
   - The row stands at the first writing's time, the one time by which the
     program is known to have been used. Details give what the use is later than
     (the writing before, or a later start of Windows), the last writing and how
-    many there were. It says used, never running throughout: a program closed
+    many there were. Where there were two or more, the Descriptor says from the
+    first to the last and how many, and the row's caveat that its time is the
+    first record of a use that began earlier (amended 2026-12-28: every use's
+    caveat said the end of a period, and no Descriptor its span). It says used, never running throughout: a program closed
     and opened again within the hour is in both writings. A sign-out ends no
     period either: SRUM names the account, which can have several sessions. Nor
     does a start of Windows from before the System log's first record, which is
@@ -408,14 +421,16 @@ repeat on most rows and give the analyst nothing to act on.
 - **A record taken in** (added 2026-12-27). Windows writes some records
   as part of another act: the network logon and the credential check
   before a Remote Desktop logon, the logoff of that network logon, the
-  explicit credentials that SYSTEM gives for one, the tickets a domain
+  logoff of an interactive, unlock, Remote Desktop or cached interactive
+  logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one, the tickets a domain
   controller asks of itself for one, the credentials check before a
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
   a new or deleted account's place in the group None, the providers,
   console and listener of a PowerShell engine as it starts. The
-  knowledge base ties each to its act, by the account, address or
-  identifier they share, and within some seconds, or 2 minutes for a
+  knowledge base ties each to its act, but for the logoff of a logon of
+  type 2, 7, 10 or 11, whose tie to its logon is noctuary's own choice, by
+  the account, address or identifier they share, and within some seconds, or 2 minutes for a
   network logon, unless the identifier is that act's alone, as a
   PowerShell engine's is, or a logon ID's within one boot. A row whose
   every record that shows its action is such a part of one other row's
@@ -425,8 +440,8 @@ repeat on most rows and give the analyst nothing to act on.
   where that logon does: where the logon keeps its row, so does its
   logoff.
   Where the order or the nearest cannot be told, or a record belongs to
-  another act or to none, the row stays whole. So do a network logon and
-  a PowerShell console or listener where the host's boot is not known,
+  another act or to none, the row stays whole. So do a logoff, a network
+  logon and a PowerShell console or listener where the host's boot is not known,
   since the knowledge base ties them to their act within one boot alone:
   where the input does not show it, and below `Windows.old`, since
   noctuary tells the boots of the current System log only.
@@ -473,6 +488,16 @@ repeat on most rows and give the analyst nothing to act on.
   reconnected, so this is not the session's end, which the overview says
   once. The logoff that is among a reconnect's own records is not that
   end.
+  The logoff of a logon of type 2, 7, 10 or 11 with no 4647 goes into the
+  row of the logon with its logon ID (added 2026-12-28). Details give the
+  latest such time as `Logon session ended`, beside `Connection ended`
+  where the row has both. It is the end of that logon session, often
+  seconds after the logon, and is not shown to be the user's sign-out:
+  what it ends is not settled, which the overview says once. A row of its
+  own read as if the user had signed out. So it gives the row no period,
+  and a date window treats the row by its own time. A logoff that a 4647
+  shows too keeps its row, `Account X logged off`. So does one after a
+  fast startup, since a logon ID is not tied across one.
   The row does not show when any other record it took in was written. For
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the

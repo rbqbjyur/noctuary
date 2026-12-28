@@ -26,6 +26,15 @@ namespace HELPER_NAMESPACE {
         // onlyFields: the fields that may be read, null for all.
         public NamedAccount OnSide(KeptRecord record, string side, string[] onlyFields) { return Read(record, side, null, onlyFields); }
 
+        // Each account a record gives, whatever its part; onlyFields as above. Of
+        // side "given" are those whose part is not held (Get-CountedAccountField).
+        public IEnumerable<NamedAccount> OnEverySide(KeptRecord record, string[] onlyFields) {
+            foreach (string side in new string[] { "acting", "acted-on", "runs-as", "given" }) {
+                NamedAccount account = Read(record, side, null, onlyFields);
+                if (account != null) { yield return account; }
+            }
+        }
+
         // The account a record gives in one field, a name, or null for none. Its
         // domain and SID are those of the side the field has. Of a field that
         // holds a SID, Name is that SID too.

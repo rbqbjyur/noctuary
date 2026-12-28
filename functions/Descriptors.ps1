@@ -102,7 +102,10 @@ function Get-RowDescriptor {
     # cell gives. Each match's addition goes on the end. An account given by
     # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name at the
     # row's time before it, where -NameOfSid (Get-NameOfSid's) holds one. A
-    # return code is in hexadecimal.
+    # return code is in hexadecimal, a bug check code other than 0 in
+    # hexadecimal with its decimal number after it. A use in SRUM recorded more
+    # than once says from when to when it was in use and how often
+    # ($SrumPeriodUse), in place of its program's piece.
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # Pure.
     param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null)
@@ -147,8 +150,19 @@ function Get-RowDescriptor {
                 $hexadecimal = ConvertTo-HexadecimalCode -Value $value
                 if ($hexadecimal -cne '') { $value = $hexadecimal }
             }
+            if ($field['Field'] -ceq $BugCheckCode['Field'] -and $BugCheckCode['RecordKinds'] -ccontains $field['RecordKind']) {
+                $hexadecimal = ConvertTo-HexadecimalCode -Value $value
+                if ($hexadecimal -cnotin @('', '0x0')) { $value = $hexadecimal + ' (' + $value + ')' }
+            }
             if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
-            $filled[$number] = @{ Place = $field['FieldPlace']; Replaces = $field['InsteadOfLabel']; Text = $field['Text'].Replace('{}', $value) }
+            $text = $field['Text']
+            # The row's time is the first writing, in the form Details give the last.
+            if ($number -eq 1 -and $action -ceq $SrumPeriodUse['Action'] -and $Row['Records'][0]['Fields'].ContainsKey('TimesRecorded')) {
+                $use = $Row['Records'][0]['Fields']
+                $text = $SrumPeriodUse['RepeatedText'] -f '{}', (ConvertTo-TimeText -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc']),
+                    $use['LastRecorded'], (Format-Count ([long]$use['TimesRecorded']))
+            }
+            $filled[$number] = @{ Place = $field['FieldPlace']; Replaces = $field['InsteadOfLabel']; Text = $text.Replace('{}', $value) }
         }
         foreach ($piece in $filled.Values) {
             if ($piece['Replaces']) { $phrase = $piece['Text'] } else { $phrase += $piece['Text'] }

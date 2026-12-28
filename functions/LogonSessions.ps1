@@ -66,6 +66,18 @@ function Invoke-LogonSession {
 
 # Stage 2: 2-logon-sessions/accounts
 
+function Get-CountedAccountField {
+    # The fields whose accounts, where every one is Windows' own, put a row that
+    # names nobody as acting down to nobody: rows in $FieldRoles' form, those of
+    # an account there bar -ServiceAccountFields, and those of -GivenAccounts, of
+    # Side 'given'. Pure.
+    param([object[]]$FieldRoles, [object[]]$GivenAccounts, [string[]]$ServiceAccountFields)
+    foreach ($role in $FieldRoles) { if ($role['Party'] -ceq 'account' -and $ServiceAccountFields -cnotcontains $role['Field']) { $role } }
+    foreach ($given in $GivenAccounts) {
+        foreach ($kind in $given['RecordKinds']) { @{ RecordKind = $kind; Field = $given['Field']; Party = 'account'; Form = $given['Form']; Side = 'given' } }
+    }
+}
+
 function Invoke-RowAccount {
     # The step 'attributing to the accounts the records name': writes each row's
     # Accounts, AttributionBasis, AttributionNote and their caveats
@@ -82,8 +94,10 @@ function Invoke-RowAccount {
         AttributionFields = (Group-TableRow -Rows $AttributionFields -Field 'Action'); NotDeterminedActions = (Group-TableRow -Rows $NotDeterminedActions -Field 'Action')
         BroaderActions = (Group-TableRow -Rows $BroaderActions -Field 'Narrower'); FieldRoles = (Group-TableRow -Rows $FieldRoles -Field 'RecordKind')
         SpecialValues = (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'); IdentifierValues = (Group-TableRow -Rows $IdentifierValues -Field 'Identifier')
+        CountedAccounts = (Group-TableRow -Rows (Get-CountedAccountField -FieldRoles $FieldRoles -GivenAccounts $GivenAccounts -ServiceAccountFields $ServiceAccountFields) -Field 'RecordKind')
+        WindowsOwnSids = $WindowsOwnSids; DefenderSettings = $DefenderSettings
     }
-    $rowAttribution = $CompiledHelperTypes['RowAttribution']::new($tables, $nameOfSid, $TaskChangeVia, $creatorShown)
+    $rowAttribution = $CompiledHelperTypes['RowAttribution']::new($tables, $nameOfSid, $TaskChangeVia, $creatorShown, [string]$Run.HostFacts['Name'])
     $rowAttribution.AttributeAll($Run.Rows, $counts, $stop)
 }
 

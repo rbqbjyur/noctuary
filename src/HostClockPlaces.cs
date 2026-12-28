@@ -212,5 +212,19 @@ namespace HELPER_NAMESPACE {
             }
             Interlocked.Add(ref counts[0], order.Length % RecordsBetweenChecks);
         }
+
+        // Of each file with a record written after a place, the earliest time, in
+        // ticks, that one of them has. records: $Run.Records, with their places.
+        public static Dictionary<Hashtable, long> EarliestTimesAfter(IList records, long place) {
+            Dictionary<Hashtable, long> earliest = new Dictionary<Hashtable, long>();
+            foreach (object given in records) {
+                KeptRecord record = ReadRecord(given);
+                if (record.OrderTicks <= place) { continue; }
+                long ticks = record.Time.Value.Ticks;
+                long soFar;
+                if (!earliest.TryGetValue(record.File, out soFar) || ticks < soFar) { earliest[record.File] = ticks; }
+            }
+            return earliest;
+        }
     }
 }

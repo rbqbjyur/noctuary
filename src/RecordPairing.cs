@@ -182,6 +182,7 @@ namespace HELPER_NAMESPACE {
             private readonly long[][] candidatePlaces;
             private readonly long[][] limits;    // of the left records, the places of the field the right one's time must be before; null for none
             private readonly Dictionary<string, CandidatePlaces> placesByKey = new Dictionary<string, CandidatePlaces>();
+            private readonly Dictionary<Hashtable, List<long>> leftNumbers = new Dictionary<Hashtable, List<long>>(); // of a rule with TakesLast, by the file, ascending
 
             public Search(RecordPairing pairing, List<KeptRecord> seeds, List<KeptRecord> candidates, PairingRule rule, bool seedsLeft, bool takesNearest,
                     int unknownBootSeconds, CancellationToken stop) {
@@ -206,6 +207,7 @@ namespace HELPER_NAMESPACE {
                 seedKeys = pairing.ReadKeys(seeds, seedsLeft ? rule.LeftField : rule.RightField, rule, tiesWithoutBoot, stop);
                 seedPlaces = ReadPlaces(seeds, seedsLeft ? rule.LeftTime : rule.RightTime);
                 candidatePlaces = ReadPlaces(candidates, seedsLeft ? rule.RightTime : rule.LeftTime);
+                if (rule.TakesLast) { IndexLeftNumbers(seedsLeft ? seeds : candidates); }
                 if (rule.BeforeLeftField != "") { limits = pairing.ReadPlaces(seedsLeft ? seeds : candidates, rule.BeforeLeftField, stop); }
                 IndexCandidates(pairing.ReadKeys(candidates, seedsLeft ? rule.RightField : rule.LeftField, rule, tiesWithoutBoot, stop));
             }
@@ -224,6 +226,30 @@ namespace HELPER_NAMESPACE {
                     }
                 }
                 return places;
+            }
+
+            private void IndexLeftNumbers(List<KeptRecord> lefts) {
+                foreach (KeptRecord left in lefts) {
+                    if (!NumberTells(left)) { continue; }
+                    List<long> ofFile;
+                    if (!leftNumbers.TryGetValue(left.File, out ofFile)) { ofFile = new List<long>(); leftNumbers.Add(left.File, ofFile); }
+                    ofFile.Add(left.RecordNumber);
+                }
+                foreach (List<long> ofFile in leftNumbers.Values) { ofFile.Sort(); }
+            }
+
+            // Whether a record's number says where in its log it was written: not a
+            // recovered one's.
+            private static bool NumberTells(KeptRecord record) { return record.RecordNumber >= 0 && record.Recovered == ""; }
+
+            // Whether the left record is the last of all the left ones before the right
+            // one in its log.
+            private bool IsLastBefore(KeptRecord left, KeptRecord right) {
+                if (!ReferenceEquals(left.File, right.File) || !NumberTells(left) || !NumberTells(right)) { return false; }
+                List<long> ofFile = leftNumbers[left.File];
+                int next = ofFile.BinarySearch(right.RecordNumber);
+                if (next < 0) { next = ~next; }
+                return next > 0 && ofFile[next - 1] == left.RecordNumber;
             }
 
             // Every place of every candidate, sorted once, then shared out by key, so
@@ -341,6 +367,7 @@ namespace HELPER_NAMESPACE {
                 if (rule.SameAccount.Length > 0 && !AccountsAgree(left, right)) { return false; }
                 if (rule.LeftLogReachesBack && !LogReachesBack(left, right)) { return false; }
                 if (!AlsoAgree(left, right)) { return false; }
+                if (rule.TakesLast && !IsLastBefore(left, right)) { return false; }
                 if (distance != 0 || !(partnerAfter || partnerBefore)) { return true; }
                 // At one place only one log's record numbers tell the order.
                 if (!isOneFile || candidate.RecordNumber < 0 || seed.RecordNumber < 0) { return false; }

@@ -277,7 +277,8 @@ A record that Windows writes as part of another act, such as the network
 logon before a Remote Desktop logon, and that stands on that act's row
 instead of having one. Unlike a cross-reference it has no row of its own;
 unlike the act's own records it dates nothing but the end of a Remote
-Desktop connection, and it names the account only where they name none,
+Desktop connection or of a logon session, and it names the account only
+where they name none,
 as in the start of a PowerShell engine.
 _Avoid_: merged, folded, absorbed record
 
@@ -796,7 +797,9 @@ It says who could have acted, not who did. For a scheduled task's run
 the time taken is that of the task's creation or last change. A
 service's start or stop, a driver's load, and the other kinds of action
 ADR 0011 lists as not determined where no record names who acted are
-never attributed this way.
+never attributed this way, nor is a row whose records name Windows' own
+accounts alone. A value of BAM's on the row leaves only the active windows
+of the account it names.
 
 **Attribution basis**:
 What a row's attribution rests on: definitive, by active window, or

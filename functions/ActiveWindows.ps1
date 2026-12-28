@@ -537,8 +537,10 @@ function Get-OpenWindowAttribution {
     # -Open that a lock ended at most -Seconds before the row, with a caveat.
     # That a crash's time is not known says nothing of a row before it: the
     # row shows the host still ran.
+    # -RanAs: the SID of the account a program ran as, '' for none held: those of
+    # its active windows alone, and where -Open has none, nobody.
     # An answer in Get-WindowAttribution's form. Pure.
-    param($Windows, [System.Collections.Generic.SortedSet[int]]$Open, [int[]]$LockedWith = @(), [int]$Seconds = 0)
+    param($Windows, [System.Collections.Generic.SortedSet[int]]$Open, [int[]]$LockedWith = @(), [int]$Seconds = 0, [string]$RanAs = '')
     if ($Open.Count -eq 0) {
         return @{
             Accounts = $NoStrings; Basis = 'not determined'; Note = 'no active window contains its time'
@@ -552,9 +554,10 @@ function Get-OpenWindowAttribution {
     $caveats = [System.Collections.Generic.List[string]]::new()
     foreach ($position in $Open) {
         $window = $Windows[$position]
-        $names.Add($window['Name'])
         $sid = ''
         if ($null -ne $window['Session']) { $sid = $window['Session']['Sid'] }
+        if ($RanAs.Length -gt 0 -and -not [string]::Equals($sid, $RanAs, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $names.Add($window['Name'])
         # Once each, in the order of the first active window that names it.
         if ($window['Account'].Length -eq 0) {
             $caveats.Add('active window ({}): its account is not recorded'.Replace('{}', $window['Name']))
@@ -576,6 +579,7 @@ function Get-OpenWindowAttribution {
     if ($accounts.Count -eq 0) {
         $basis = 'not determined'
         $note = 'no active window that contains its time names its account'
+        if ($names.Count -eq 0) { $note = 'the account it ran as was not active then, by the records' }
     }
     return @{
         Accounts = $accounts.ToArray(); Basis = $basis; Note = $note
@@ -641,6 +645,9 @@ function Get-WindowAttribution {
     # record, -1 for none: a row before it that is in no active window says so.
     # So does one whose boot is not established (Get-BootSpan): no logon
     # session of that boot has an active window (Get-ActiveWindow).
+    # A row with a value of BAM's goes to the account of its SID, where that was
+    # active then, else to nobody: it says whom the program ran as, never who
+    # started it, which a task can have done.
     param($Rows, $ActiveWindows, [bool]$WrittenKnownUtc, [System.Collections.Generic.HashSet[string]]$HostEdges, [hashtable]$LockSeconds = @{},
         [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock))
     $noPlace = @{
@@ -738,15 +745,18 @@ function Get-WindowAttribution {
             $endsPassed++
             $answer = $null
         }
+        $ranAs = ''
+        foreach ($record in $Rows[$positions[$k]]['Records']) { if ($record['Kinds'] -ccontains 'BAM value') { $ranAs = [string]$record['Fields']['SID'] } }
         if ($severalPlaces.ContainsKey($positions[$k])) {
             $atEach = [System.Collections.Generic.Dictionary[string, int[]]]::new() # the active windows of each, by their positions
             $atAny = [System.Collections.Generic.SortedSet[int]]::new()
             foreach ($place in $severalPlaces[$positions[$k]]) {
                 $openThen = [int[]]@(for ($i = 0; $i -lt $windows.Count; $i++) { if ($windows[$i]['StartTicks'] -le $place -and $windows[$i]['EndTicks'] -ge $place) { $i } })
-                $atEach[$openThen -join ' '] = $openThen
                 foreach ($position in $openThen) { $null = $atAny.Add($position) }
+                if ($ranAs.Length -gt 0) { $openThen = [int[]]@($openThen | Where-Object { $null -ne $windows[$_]['Session'] -and [string]::Equals($windows[$_]['Session']['Sid'], $ranAs, [StringComparison]::OrdinalIgnoreCase) }) }
+                $atEach[$openThen -join ' '] = $openThen
             }
-            $rowAnswer = Get-OpenWindowAttribution -Windows $windows -Open $atAny
+            $rowAnswer = Get-OpenWindowAttribution -Windows $windows -Open $atAny -RanAs $ranAs
             $caveat = ''
             if ($null -eq $Rows[$positions[$k]]['Attempts']) {
                 if ($atEach.Count -gt 1) { $caveat = 'time: the host''s clock was set back over it; active windows taken at each time it can be' }
@@ -778,6 +788,8 @@ function Get-WindowAttribution {
                 }
             }
             $rowAnswer = Get-OpenWindowAttribution -Windows $windows -Open $notBounded -LockedWith $lockedWith.ToArray() -Seconds $seconds
+        } elseif ($ranAs.Length -gt 0) {
+            $rowAnswer = Get-OpenWindowAttribution -Windows $windows -Open $open -RanAs $ranAs
         } else {
             if ($null -eq $answer) { $answer = Get-OpenWindowAttribution -Windows $windows -Open $open }
             $rowAnswer = $answer

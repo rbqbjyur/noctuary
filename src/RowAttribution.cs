@@ -25,6 +25,9 @@ namespace HELPER_NAMESPACE {
         // decision names, where its SID begins with one of SidBegins, any where none.
         private sealed class Decision { public string RecordKind; public string Field; public string RequesterField; public string[] SidBegins; }
 
+        // A row of $DefenderSettings: a value's name, or that of a key for any below it.
+        private sealed class DefenderSetting { public string Name; public bool IsKey; }
+
         // What the tables say of one kind of action and of its broader ones.
         private sealed class ActionFacts {
             public bool IsRefusedLogon;
@@ -41,6 +44,7 @@ namespace HELPER_NAMESPACE {
         }
 
         private const int RowsBetweenChecks = 1000; // for a stop, and for the count
+        private const string ActNotKnown = "whether a person's act was behind it is not known";
 
         private readonly Dictionary<string, List<Decision>> decisions; // by kind of action, as the next three
         private readonly Dictionary<string, List<string>> notDeterminedNotes;
@@ -49,18 +53,24 @@ namespace HELPER_NAMESPACE {
         private readonly HashSet<string> requesterKinds = new HashSet<string>();   // of record: its acting account asked for the action, a logon's
         private readonly HashSet<string> noPersonLogonIds = new HashSet<string>(); // as LogonIdNumber gives them
         private readonly RecordAccounts recordAccounts;
+        private readonly RecordAccounts countedAccounts;
+        private readonly IDictionary[] ownSids; // $WindowsOwnSids
+        private readonly DefenderSetting[] defenderSettings;
+        private readonly string hostName; // "" where not determined
         private readonly AccountNames nameOfSid;
         private readonly string taskChangeVia;
         private readonly bool creatorShown;
 
         // tables, by their names in the script, each as Group-TableRow gives it:
         // AttributionFields and NotDeterminedActions by Action, BroaderActions by
-        // Narrower, FieldRoles and SpecialValues by RecordKind, IdentifierValues by
-        // Identifier. nameOfSid: Get-NameOfSid's. taskChangeVia: $TaskChangeVia.
+        // Narrower, FieldRoles, CountedAccounts (Get-CountedAccountField) and
+        // SpecialValues by RecordKind, IdentifierValues by Identifier; WindowsOwnSids
+        // and DefenderSettings as they stand. nameOfSid: Get-NameOfSid's. taskChangeVia: $TaskChangeVia.
         // creatorShown: whether, on the host's release, a 4688 whose Target is set
         // is shown to name who started the process ($CreatorSubjectReleases); where
-        // not, an account taken so has a caveat that says it.
-        public RowAttribution(IDictionary tables, AccountNames nameOfSid, string taskChangeVia, bool creatorShown) {
+        // not, an account taken so has a caveat that says it. hostName: the examined
+        // host's.
+        public RowAttribution(IDictionary tables, AccountNames nameOfSid, string taskChangeVia, bool creatorShown, string hostName) {
             decisions = DetailTables.ReadGroups(tables["AttributionFields"], delegate(IDictionary row) {
                 return new Decision {
                     RecordKind = PowerShellValue.ReadText(row["RecordKind"]), Field = PowerShellValue.ReadText(row["Field"]),
@@ -73,12 +83,19 @@ namespace HELPER_NAMESPACE {
             notDeterminedNotes = DetailTables.ReadGroups(tables["NotDeterminedActions"], delegate(IDictionary row) { return PowerShellValue.ReadText(row["Note"]); });
             broaderActions = DetailTables.ReadBroaderActions(tables["BroaderActions"]);
             recordAccounts = new RecordAccounts(tables["FieldRoles"], tables["SpecialValues"]);
+            countedAccounts = new RecordAccounts(tables["CountedAccounts"], tables["SpecialValues"]);
+            ownSids = Array.ConvertAll(PowerShellValue.ReadList(tables["WindowsOwnSids"]), PowerShellValue.ReadTable);
+            defenderSettings = Array.ConvertAll(PowerShellValue.ReadList(tables["DefenderSettings"]), delegate(object row) {
+                IDictionary setting = (IDictionary)row;
+                return new DefenderSetting { Name = PowerShellValue.ReadText(setting["Name"]), IsKey = PowerShellValue.ReadText(setting["Test"]) == "below" };
+            });
             foreach (object row in PowerShellValue.ReadList(PowerShellValue.ReadTable(tables["IdentifierValues"])["logon ID"])) {
                 noPersonLogonIds.Add(LogonIdNumber.Of(PowerShellValue.ReadText(((IDictionary)row)["Value"])));
             }
             this.nameOfSid = nameOfSid;
             this.taskChangeVia = taskChangeVia;
             this.creatorShown = creatorShown;
+            this.hostName = hostName;
         }
 
         // Writes each row's Accounts, AttributionBasis, AttributionNote and their
@@ -145,10 +162,13 @@ namespace HELPER_NAMESPACE {
 
             // None, and a record's data could not be read.
             if (HasUnreadData(row)) { return NotDetermined("the record's data could not be read"); }
-            if (isUnasked) { return NotDetermined("whether a person's act was behind it is not known"); }
+            if (isUnasked) { return NotDetermined(ActNotKnown); }
 
             // None, and every kind of action of the row is in $NotDeterminedActions.
             if (!isLeftOpen) { return NotDetermined(note); }
+
+            // None, and Defender changed a value that is none of its settings.
+            if (Array.TrueForAll(row.Records, IsDefenderOwnValue)) { return NotDetermined(ActNotKnown); }
 
             // None, and the input shows no change of the task that ran, or its order
             // with the run cannot be told.
@@ -159,7 +179,52 @@ namespace HELPER_NAMESPACE {
 
             // None, and the action came from another host.
             if (row.ExaminedSide == "destination") { return NotDetermined("the action came from another host; its records do not say who acted"); }
+
+            // None, and every account that they name is one of Windows' own.
+            if (!isTaskRun && IsWindowsOwnAlone(row)) { return NotDetermined(ActNotKnown); }
             return new Attribution();
+        }
+
+        // Whether a record is a 5007 of a value that is not in $DefenderSettings: of
+        // the new one, of the old where that is empty.
+        private bool IsDefenderOwnValue(object item) {
+            KeptRecord record = RowTimes.ReadRecord(item);
+            if (Array.IndexOf(record.Kinds, "Defender 5007") < 0) { return false; }
+            string path = recordAccounts.ValueOf(record, "New Value");
+            if (path == "") { path = recordAccounts.ValueOf(record, "Old Value"); }
+            int dataAt = path.IndexOf(" = ", StringComparison.Ordinal);
+            if (dataAt >= 0) { path = path.Substring(0, dataAt); }
+            string name = path.Substring(path.LastIndexOf('\\') + 1);
+            return !Array.Exists(defenderSettings, delegate(DefenderSetting setting) {
+                return setting.IsKey ? path.IndexOf("\\" + setting.Name + "\\", StringComparison.OrdinalIgnoreCase) >= 0 :
+                    string.Equals(name, setting.Name, StringComparison.OrdinalIgnoreCase);
+            });
+        }
+
+        // Whether a row's records and what its cross-references bring name accounts,
+        // in any part, and none but Windows' own.
+        private bool IsWindowsOwnAlone(Row row) {
+            List<NamedAccount> named = new List<NamedAccount>();
+            foreach (object item in row.Records) { named.AddRange(countedAccounts.OnEverySide(RowTimes.ReadRecord(item), null)); }
+            foreach (object item in row.CrossReferences) {
+                IDictionary reference = PowerShellValue.ReadTable(item);
+                named.AddRange(countedAccounts.OnEverySide(RowTimes.ReadRecord(reference["Record"]), PowerShellValue.ReadTexts(reference["Brings"])));
+            }
+            return named.Count > 0 && named.TrueForAll(IsWindowsOwn);
+        }
+
+        // One of $WindowsOwnSids by its SID or its fixed name, or the examined host's
+        // own computer account, by the name the record gives or the SID's last.
+        private bool IsWindowsOwn(NamedAccount account) {
+            if (ClauseEvaluator.OwnSidOf(account.Sid, ownSids) != null) { return true; }
+            const string authority = "NT AUTHORITY\\";
+            string name = account.Name.StartsWith(authority, StringComparison.OrdinalIgnoreCase) ? account.Name.Substring(authority.Length) : account.Name;
+            if (name != "" && Array.Exists(ownSids, delegate(IDictionary own) { return string.Equals(name, (string)own["Name"], StringComparison.OrdinalIgnoreCase); })) { return true; }
+            return IsHostAccount(account.Name) || IsHostAccount(nameOfSid.Find(account.Sid, -1) ?? "");
+        }
+
+        private bool IsHostAccount(string account) {
+            return hostName != "" && ClauseEvaluator.IsHostAccount(account.Substring(account.LastIndexOf('\\') + 1), hostName);
         }
 
         // The account that asked for a refused logon, where its 4625 shows that to be

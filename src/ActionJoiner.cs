@@ -12,7 +12,8 @@
 //      each kind at most. So a Prefetch run near a start's Sysmon 1 but too far
 //      from its 4688, the seed, has a row of its own: accepted, as the two events
 //      are nearly always milliseconds apart.
-//   3. A rule by an identifier ties to any member, until none adds more.
+//   3. A rule by an identifier, or by the last record before one in its log,
+//      ties to any member, until none adds more.
 // A record several would take goes to the nearest.
 namespace HELPER_NAMESPACE {
     using System;
@@ -33,7 +34,7 @@ namespace HELPER_NAMESPACE {
 
         private readonly JoinSettings settings;
         private readonly OccurrenceBuilder builder;
-        private readonly List<PairingRule> identifierRules = new List<PairingRule>();
+        private readonly List<PairingRule> memberRules = new List<PairingRule>(); // those that tie to any member
         private readonly List<PairingRule> seedRules = new List<PairingRule>();
         private readonly Dictionary<string, List<KeptRecord>> recordsOfKind = new Dictionary<string, List<KeptRecord>>();
         private readonly HashSet<string> kindsToSeed = new HashSet<string>(); // whose records may still be free
@@ -44,7 +45,7 @@ namespace HELPER_NAMESPACE {
             builder = new OccurrenceBuilder(settings);
             foreach (PairingRule rule in rules) {
                 builder.RuleCounts[rule.Name] = 0;
-                (rule.IsByIdentifier ? identifierRules : seedRules).Add(rule);
+                (rule.IsByIdentifier || rule.TakesLast ? memberRules : seedRules).Add(rule);
             }
         }
 
@@ -83,7 +84,7 @@ namespace HELPER_NAMESPACE {
                 List<KeptRecord> seeds = StartOccurrences(action, trace, members, occurrences);
                 List<JoinClaim> claims = builder.SelectNearestOfSeed(FindClaims(seeds, seedRules));
                 members.AddRange(AddClaimed(claims));
-                while (members.Count > 0) { members = AddClaimed(FindClaims(members, identifierRules)); }
+                while (members.Count > 0) { members = AddClaimed(FindClaims(members, memberRules)); }
             }
             return occurrences;
         }
@@ -112,7 +113,7 @@ namespace HELPER_NAMESPACE {
         // ID: every record of the same value.
         private Dictionary<int, SeedTie> FindSeedTies(List<KeptRecord> records, string recordKind) {
             Dictionary<int, SeedTie> ties = new Dictionary<int, SeedTie>();
-            foreach (PairingRule rule in identifierRules) {
+            foreach (PairingRule rule in memberRules) {
                 if (rule.LeftKind != recordKind || rule.RightKind != recordKind) { continue; }
                 if (rule.LeftField == rule.RightField && !rule.TakesNearest && rule.Order == "any" && rule.WindowTicks < 0) {
                     string[] keys = settings.Pairing.ReadKeys(records, rule.LeftField, rule, false, settings.Progress.Stop);
@@ -148,8 +149,9 @@ namespace HELPER_NAMESPACE {
             List<JoinClaim> claims = new List<JoinClaim>();
             foreach (PairingRule rule in rules) {
                 AddClaims(claims, members, rule, true);
-                // One that holds both ways is asked on both sides at once.
-                if (!rule.BothWays) { AddClaims(claims, members, rule, false); }
+                // One that holds both ways is asked on both sides at once; one with
+                // TakesLast by the right records alone.
+                if (!rule.BothWays && !rule.TakesLast) { AddClaims(claims, members, rule, false); }
             }
             return claims;
         }
@@ -163,13 +165,15 @@ namespace HELPER_NAMESPACE {
             if (ofKind.Count == 0) { return; }
             bool membersAsk = rule.TakesNearest;
             List<KeptRecord> askers = membersAsk ? ofKind : recordsOfKind[otherKind].FindAll(builder.IsFree);
-            NearestPartner[] partners = FindNearestPartners(askers, membersAsk ? recordsOfKind[otherKind] : ofKind, rule, membersAsk == membersLeft);
+            // Which left record is the last one, only all of them tell.
+            List<KeptRecord> candidates = membersAsk ? recordsOfKind[otherKind] : rule.TakesLast ? recordsOfKind[memberKind] : ofKind;
+            NearestPartner[] partners = FindNearestPartners(askers, candidates, rule, membersAsk == membersLeft);
             for (int i = 0; i < partners.Length; i++) {
                 if (partners[i].Record == null) { continue; }
                 KeptRecord member = membersAsk ? askers[i] : partners[i].Record;
                 KeptRecord record = membersAsk ? partners[i].Record : askers[i];
-                if (!builder.IsFree(record)) { continue; }
-                Occurrence occurrence = builder.OccurrenceOf[member.Id];
+                Occurrence occurrence;
+                if (!builder.IsFree(record) || !builder.OccurrenceOf.TryGetValue(member.Id, out occurrence)) { continue; }
                 claims.Add(new JoinClaim {
                     Occurrence = occurrence, Record = record, RecordId = record.Id, Distance = partners[i].Distance, Rule = rule,
                     SeedAndKind = ((KeptRecord)occurrence.Records[0]).Id + "|" + otherKind,

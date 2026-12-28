@@ -339,7 +339,8 @@ namespace HELPER_NAMESPACE {
         internal bool IsOwnSid(string sid) { return OwnSidOf(sid) != null; }
 
         // The row of $WindowsOwnSids that a SID is one of, or null.
-        internal IDictionary OwnSidOf(string sid) {
+        internal IDictionary OwnSidOf(string sid) { return OwnSidOf(sid, ownSids); }
+        internal static IDictionary OwnSidOf(string sid, IDictionary[] ownSids) {
             foreach (IDictionary row in ownSids) {
                 string own = (string)row["Sid"];
                 if ((string)row["Test"] == "equals" ? sid == own : sid.StartsWith(own, StringComparison.Ordinal)) { return row; }
@@ -347,12 +348,16 @@ namespace HELPER_NAMESPACE {
             return null;
         }
 
-        // The examined host's own computer account: the first 15 characters of
-        // its name and a $.
         internal Answer IsHostAccount(string name) {
             if (string.IsNullOrEmpty(hostName)) { return Answer.CannotTell; }
+            return IsHostAccount(name, hostName) ? Answer.Holds : Answer.DoesNotHold;
+        }
+
+        // The examined host's own computer account: the first 15 characters of
+        // its name and a $.
+        internal static bool IsHostAccount(string name, string hostName) {
             string shortName = hostName.Length > 15 ? hostName.Substring(0, 15) : hostName;
-            return string.Equals(name, shortName + "$", StringComparison.OrdinalIgnoreCase) ? Answer.Holds : Answer.DoesNotHold;
+            return string.Equals(name, shortName + "$", StringComparison.OrdinalIgnoreCase);
         }
 
         // An address the examined host held. Where none of its family is
