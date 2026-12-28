@@ -234,7 +234,7 @@ function Test-TableReference {
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
         @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
-        @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value'), @('MessageReferences', 'RecordKind', 'Field')
+        @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value'), @('MessageReferences', 'RecordKind', 'Field'), @('MessageTexts', 'Number')
     )
     foreach ($unique in $uniqueFields) {
         $tableName = $unique[0]
@@ -694,7 +694,7 @@ function Assert-TableReference {
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields
-        ValueMeanings = $ValueMeanings; MessageReferences = $MessageReferences
+        ValueMeanings = $ValueMeanings; MessageReferences = $MessageReferences; MessageTexts = $MessageTexts
         AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; OpenValueLabels = $OpenValueLabels
         # Stage 3: 3-evaluator/forms
         CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; KnowledgeGaps = $KnowledgeGaps

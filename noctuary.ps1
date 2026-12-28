@@ -738,6 +738,10 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ RecordKind = 'string'; Field = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
+    MessageTexts = @{
+        Form   = 'rows'
+        Fields = @{ Number = 'integer'; Text = 'string'; Grade = $KnowledgeGradeWords }
+    }
     FieldLabels = @{
         Form   = 'rows'
         Fields = @{ Label = 'string'; Field = 'string'; RecordKinds = 'string-list' }
@@ -2606,6 +2610,7 @@ $LaterKnowledge = @(
     @{ Commit = '362e3e28'; Of = 'that a PowerShell provider''s record (600) says that it started' } # $OwnDescriptorPieces
     @{ Commit = '362e3e28'; Of = 'what the record beside an account''s or a group''s rename can look like' } # $NoiseRules' caveats
     @{ Commit = '362e3e28'; Of = 'which events tell of a scheduled task''s run that failed, was ended or did not start' } # $GapStatements
+    @{ Commit = '362e3e28'; Of = 'what the messages say that Defender''s records name by number' } # $MessageTexts
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
     @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
@@ -3077,6 +3082,106 @@ $ClockFields = @(
 # Details both ways (ConvertTo-HexadecimalCode). Never a meaning: a program's
 # own exit status can be the same number. By the record's kind and field.
 $ReturnCode = @{ RecordKind = 'TaskScheduler 201'; Field = 'ResultCode' }
+# What the messages of Defender say that a record names by %% and their number
+# alone ($MessageReferences): Details gives the text with the number beside it.
+# One number is the same message in every field. The texts are those of one
+# version of Defender (the knowledge base at 362e3e28, inferred for the others).
+# Not here, so shown as not in the record: 827, the product's name, and 863,
+# whose texts are known to differ by version; and 836 to 842, 858, 892 and 896,
+# which are sentences that the knowledge base gives in its own words.
+$MessageTexts = @(
+    @{ Number = 800; Text = 'AntiVirus'; Grade = 'inferred' }
+    @{ Number = 801; Text = 'AntiSpyware'; Grade = 'inferred' }
+    @{ Number = 802; Text = 'Antimalware'; Grade = 'inferred' }
+    @{ Number = 803; Text = 'Full'; Grade = 'inferred' }
+    @{ Number = 804; Text = 'Delta'; Grade = 'inferred' }
+    @{ Number = 805; Text = 'Full Scan'; Grade = 'inferred' }
+    @{ Number = 806; Text = 'Quick Scan'; Grade = 'inferred' }
+    @{ Number = 807; Text = 'Custom Scan'; Grade = 'inferred' }
+    @{ Number = 808; Text = 'Remove'; Grade = 'inferred' }
+    @{ Number = 809; Text = 'Quarantine'; Grade = 'inferred' }
+    @{ Number = 810; Text = 'Clean'; Grade = 'inferred' }
+    @{ Number = 811; Text = 'Allow'; Grade = 'inferred' }
+    @{ Number = 812; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 813; Text = 'Suspended'; Grade = 'inferred' }
+    @{ Number = 814; Text = 'Allowed'; Grade = 'inferred' }
+    @{ Number = 815; Text = 'User'; Grade = 'inferred' }
+    @{ Number = 816; Text = 'Scheduled'; Grade = 'inferred' }
+    @{ Number = 817; Text = 'Signature Update Folder'; Grade = 'inferred' }
+    @{ Number = 818; Text = 'Real-Time Protection'; Grade = 'inferred' }
+    @{ Number = 819; Text = 'Downloads and attachments'; Grade = 'inferred' }
+    @{ Number = 820; Text = 'System'; Grade = 'inferred' }
+    @{ Number = 821; Text = 'Heuristics'; Grade = 'inferred' }
+    @{ Number = 822; Text = 'Concrete'; Grade = 'inferred' }
+    @{ Number = 823; Text = 'Generic'; Grade = 'inferred' }
+    @{ Number = 824; Text = 'Current'; Grade = 'inferred' }
+    @{ Number = 825; Text = 'Backup'; Grade = 'inferred' }
+    @{ Number = 826; Text = 'Default'; Grade = 'inferred' }
+    @{ Number = 828; Text = 'Microsoft Forefront Endpoint Protection'; Grade = 'inferred' }
+    @{ Number = 829; Text = 'Microsoft Standalone System Sweeper'; Grade = 'inferred' }
+    @{ Number = 830; Text = 'Crash'; Grade = 'inferred' }
+    @{ Number = 831; Text = 'Hang'; Grade = 'inferred' }
+    @{ Number = 832; Text = 'Not Applicable'; Grade = 'inferred' }
+    @{ Number = 833; Text = 'IE Downloads and Outlook Express Attachments'; Grade = 'inferred' }
+    @{ Number = 834; Text = 'On Access'; Grade = 'inferred' }
+    @{ Number = 835; Text = 'Behavior Monitoring'; Grade = 'inferred' }
+    @{ Number = 843; Text = 'Suspicious'; Grade = 'inferred' }
+    @{ Number = 844; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 845; Text = 'Local machine'; Grade = 'inferred' }
+    @{ Number = 846; Text = 'Network share'; Grade = 'inferred' }
+    @{ Number = 847; Text = 'Internet'; Grade = 'inferred' }
+    @{ Number = 848; Text = 'Executing'; Grade = 'inferred' }
+    @{ Number = 849; Text = 'Internal Definition Update Server'; Grade = 'inferred' }
+    @{ Number = 850; Text = 'File Share'; Grade = 'inferred' }
+    @{ Number = 851; Text = 'Microsoft Malware Protection Center'; Grade = 'inferred' }
+    @{ Number = 852; Text = 'Search'; Grade = 'inferred' }
+    @{ Number = 853; Text = 'Download'; Grade = 'inferred' }
+    @{ Number = 854; Text = 'Install'; Grade = 'inferred' }
+    @{ Number = 855; Text = 'Low'; Grade = 'inferred' }
+    @{ Number = 856; Text = 'Medium'; Grade = 'inferred' }
+    @{ Number = 857; Text = 'High'; Grade = 'inferred' }
+    @{ Number = 859; Text = 'Microsoft Update Server'; Grade = 'inferred' }
+    @{ Number = 860; Text = 'Microsoft Antimalware'; Grade = 'inferred' }
+    @{ Number = 861; Text = 'Microsoft Antimalware'; Grade = 'inferred' }
+    @{ Number = 862; Text = 'FastPath'; Grade = 'inferred' }
+    @{ Number = 864; Text = 'Signature disable notification'; Grade = 'inferred' }
+    @{ Number = 865; Text = 'VDM version'; Grade = 'inferred' }
+    @{ Number = 866; Text = 'Timestamp'; Grade = 'inferred' }
+    @{ Number = 867; Text = 'No limit'; Grade = 'inferred' }
+    @{ Number = 868; Text = 'Manual'; Grade = 'inferred' }
+    @{ Number = 869; Text = 'Automatic'; Grade = 'inferred' }
+    @{ Number = 870; Text = 'Duration'; Grade = 'inferred' }
+    @{ Number = 871; Text = 'None'; Grade = 'inferred' }
+    @{ Number = 872; Text = 'Grace period'; Grade = 'inferred' }
+    @{ Number = 873; Text = 'Windows Activation Technologies genuine validation failed'; Grade = 'inferred' }
+    @{ Number = 874; Text = 'Information Protection Control'; Grade = 'inferred' }
+    @{ Number = 875; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 876; Text = 'Detected'; Grade = 'inferred' }
+    @{ Number = 877; Text = 'Cleaned'; Grade = 'inferred' }
+    @{ Number = 878; Text = 'Quarantined'; Grade = 'inferred' }
+    @{ Number = 879; Text = 'Removed'; Grade = 'inferred' }
+    @{ Number = 880; Text = 'Allowed'; Grade = 'inferred' }
+    @{ Number = 881; Text = 'Clean Failed'; Grade = 'inferred' }
+    @{ Number = 882; Text = 'Quarantine Failed'; Grade = 'inferred' }
+    @{ Number = 883; Text = 'Remove Failed'; Grade = 'inferred' }
+    @{ Number = 884; Text = 'Allow Failed'; Grade = 'inferred' }
+    @{ Number = 885; Text = 'Unknown'; Grade = 'inferred' }
+    @{ Number = 886; Text = 'Network Inspection System'; Grade = 'inferred' }
+    @{ Number = 887; Text = 'Not Applicable'; Grade = 'inferred' }
+    @{ Number = 888; Text = 'Outgoing traffic'; Grade = 'inferred' }
+    @{ Number = 889; Text = 'Incoming traffic'; Grade = 'inferred' }
+    @{ Number = 890; Text = 'Block'; Grade = 'inferred' }
+    @{ Number = 891; Text = 'Internet Explorer Extension Validation'; Grade = 'inferred' }
+    @{ Number = 893; Text = 'Early Launch Antimalware'; Grade = 'inferred' }
+    @{ Number = 894; Text = 'TCG Log Inspection'; Grade = 'inferred' }
+    @{ Number = 895; Text = 'Remote Server'; Grade = 'inferred' }
+    @{ Number = 897; Text = 'AMSI'; Grade = 'inferred' }
+    @{ Number = 898; Text = 'AMSI UAC provider'; Grade = 'inferred' }
+    @{ Number = 899; Text = 'Windows Defender Advanced Threat Protection'; Grade = 'inferred' }
+    @{ Number = 900; Text = 'Shared Signature Root'; Grade = 'inferred' }
+    @{ Number = 901; Text = 'Enabled'; Grade = 'inferred' }
+    @{ Number = 902; Text = 'Disabled'; Grade = 'inferred' }
+)
 # The phrases of our own choice, in $DescriptorPieces' form. A row stands
 # where the knowledge base has no piece for its action and kind of record, one
 # from Piece 90 on beside its pieces too, after them, and one from FieldPlace 90

@@ -139,7 +139,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - what a 4738 with no attribute given and a PowerShell 600 show, and what the
     record beside a rename can look like;
   - which events tell of a scheduled task's run that failed, was ended or did not
-    start.
+    start;
+  - what the messages say that Defender's records name by number.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
@@ -296,8 +297,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The return code of a scheduled task's run is in hexadecimal in the Descriptor
   (`, return code 0x8007052E`) and both ways in Details
   (`2147943726 (0x8007052E)`).
-- A Defender value that is only a reference to a message, such as `%%827`, says so
-  in Details: `%%827 (message not in the record)`.
+- A Defender value that is only a reference to a message has that message's text
+  before it in Details: `Quick Scan (%%806)`. The texts are those of one version of
+  Defender; another version can word one differently. Where the text is not held, or
+  is known to differ by version, Details says so: `%%827 (message not in the record)`.
 - A Defender 5013 is described as `A change to an antimalware setting was blocked,
   ignored or reverted by tamper protection`.
 - Where the Windows folder of an installation is not known, as with loose event logs
