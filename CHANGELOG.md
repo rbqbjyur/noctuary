@@ -87,8 +87,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   knowledge base has not answered. The Timeline Explorer layouts colour
   `not told` too: replace them with this release's.
 - The date window is applied to the rows, once the records of all times are joined,
-  no longer to each record. A row's own time decides. A scheduled task's run and a
-  PowerShell script block's whose stop is logged are, like a use from SRUM, there
+  no longer to each record. A row's own time decides. A scheduled task's run, a
+  PowerShell script block's whose stop is logged, and a Remote Desktop logon or
+  reconnect up to the end of its connection are, like a use from SRUM, there
   whole where any part of them is in the window, and a caveat says where they began
   before it or ended after it. So:
   - a task's run that began before the window and ended in it stands at its start. It
@@ -97,9 +98,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - any other action with records on both sides of a bound is there only where its own
     time is in the window. It had a row of the records inside alone: a host's resume
     could stand days early, at a record with the clock from before the sleep;
-  - a task's or script block's run that began before the window, with no end in the
-    records noctuary reads, is not shown. The overview says so and counts the rows
-    that reach past a bound; `run.log` counts the rows taken out (`Outside window`);
+  - a task's or script block's run, or a Remote Desktop logon or reconnect, that
+    began before the window, with no end in the records noctuary reads, is not
+    shown. The overview says so and counts the rows that reach past a bound;
+    `run.log` counts the rows taken out (`Outside window`);
   - a record in the window whose row was taken out is counted in `run.log` as `of an
     action outside the date window`, and the overview's counts of ties made, of
     records left apart and of those taken in are over all records read;
@@ -121,14 +123,18 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. Eleven things rest on later ones still, named beside it: which
-  values make event records read from two files one record, what a use that SRUM
-  counts shows, on which releases its times are known to be UTC, which of those
-  uses are ordinary, which network use belongs to an app's, what the Run box's key
-  shows, what Amcache, the ShimCache and MUICache show of when a file was there,
-  that the ID of a scheduled task's run is unique on one host, which logons show that
-  an account was used at the host itself, the host's MAC addresses, and its enrolment
-  in device management with the tenant and user of its Entra ID join.
+  `run.log` names. These rest on later ones still, named beside it:
+  - which values make event records read from two files one record;
+  - what a use that SRUM counts shows, on which releases its times are known to be
+    UTC, which uses are ordinary, and which network use belongs to an app's;
+  - what the Run box's key shows;
+  - what Amcache, the ShimCache and MUICache show of when a file was there;
+  - that the ID of a scheduled task's run is unique on one host;
+  - which logons show that an account was used at the host itself;
+  - the host's MAC addresses, and its enrolment in device management with the tenant
+    and user of its Entra ID join;
+  - which network logon, with its logoff, and which explicit credentials are part of
+    a Remote Desktop logon.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
@@ -180,13 +186,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     record names another account or program.
 - What Windows writes as part of another act stands on that act's row and has no
   row of its own:
-  - the network logon (Security 4624, port 0) up to 30 s before a Remote Desktop
-    logon or reconnect of the same account from the same address. The row gains the
-    client's name, the network logon's ID and its authentication package. Where the
-    address is public, that network logon stood at high beside the Remote Desktop
-    logon's medium: only the medium row is left. One with neither within 30 s after
-    it keeps its row, at high, as does each where the input does not show the host's
-    boot (no System log that covers it): the overview then says where to look;
+  - the network logon (Security 4624, port 0) up to 2 minutes before a Remote
+    Desktop logon or reconnect of the same account from the same address. The row
+    gains the client's name, the network logon's ID and its authentication package.
+    Where the address is public, that network logon stood at high beside the Remote
+    Desktop logon's medium: only the medium row is left. One with neither within 2
+    minutes after it keeps its row, at high, as does each where the input does not
+    show the host's boot (no System log that covers it): the overview then says
+    where to look;
+  - the logoff (4634) of such a network logon, however long after it. Details give
+    its time as `Connection ended` where it was written after the Remote Desktop
+    logon or reconnect, the latest where there are several. The session can go on
+    without that connection, which the overview says once. The logoff of any other
+    network logon keeps its row;
+  - the explicit credentials (4648) that SYSTEM gives for the host itself up to 5 s
+    before a Remote Desktop logon, by the same process, for the same account and
+    address;
   - the credentials check (4776) before a logon or a refused network logon;
   - on a domain controller, the tickets it asks of itself (4768, 4769) for a Remote
     Desktop logon;

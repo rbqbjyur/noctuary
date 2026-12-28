@@ -396,18 +396,23 @@ repeat on most rows and give the analyst nothing to act on.
   taken in, below (amended 2026-12-27).
 - **A record taken in** (added 2026-12-27). Windows writes some records
   as part of another act: the network logon and the credential check
-  before a Remote Desktop logon, the tickets a domain controller asks of
-  itself for one, the credentials check before a logon or a refused one,
-  the explicit credentials behind a logon of the window manager or the
-  font driver host, an installer's closing record, a new or deleted
-  account's place in the group None, the providers, console and listener
-  of a PowerShell engine as it starts. The knowledge base ties each to
-  its act, by the account, address or identifier they share, and within
-  some seconds unless the identifier is that act's alone, as a
-  PowerShell engine's is. A row whose every record that shows its action
-  is such a part of one other row's act has no row of its own: its
-  records stand on that row, all of them, marked as taken in. It goes to
-  the nearest such row, and on to that one's where it goes in turn.
+  before a Remote Desktop logon, the logoff of that network logon, the
+  explicit credentials that SYSTEM gives for one, the tickets a domain
+  controller asks of itself for one, the credentials check before a
+  logon or a refused one, the explicit credentials behind a logon of the
+  window manager or the font driver host, an installer's closing record,
+  a new or deleted account's place in the group None, the providers,
+  console and listener of a PowerShell engine as it starts. The
+  knowledge base ties each to its act, by the account, address or
+  identifier they share, and within some seconds, or 2 minutes for a
+  network logon, unless the identifier is that act's alone, as a
+  PowerShell engine's is, or a logon ID's within one boot. A row whose
+  every record that shows its action is such a part of one other row's
+  act has no row of its own: its records stand on that row, all of them,
+  marked as taken in. It goes to the nearest such row, and on to that
+  one's where it goes in turn. The logoff of a network logon goes only
+  where that logon does: where the logon keeps its row, so does its
+  logoff.
   Where the order or the nearest cannot be told, or a record belongs to
   another act or to none, the row stays whole. So do a network logon and
   a PowerShell console or listener where the host's boot is not known,
@@ -445,12 +450,20 @@ repeat on most rows and give the analyst nothing to act on.
   row's time or account without a word.
   That such a record belongs to the act is inferred: another act alike in
   the values that tie them, such as one by the same account from the same
-  address, in those seconds can be among them, which the overview says
+  address, in that time can be among them, which the overview says
   once. Where a network logon from a public address keeps its row, the
-  overview says to look for the Remote Desktop logon after it. The logoff
-  of a network logon taken in keeps its row, as nothing held ties it.
-  The row does not show when a record it took in was written. For a
-  provider that a PowerShell engine loaded long after its start, tied by
+  overview says to look for the Remote Desktop logon after it.
+  The logoff of a network logon taken in says when the connection ended,
+  and Details give the latest such time after the row's own as
+  `Connection ended`. After is told with the changes to the host's clock
+  taken out ("Order and distance", above), and both times stand as they
+  were written: where the clock was set back between the two, the end can
+  read earlier than the row. The session can go on without its connection and be
+  reconnected, so this is not the session's end, which the overview says
+  once. The logoff that is among a reconnect's own records is not that
+  end.
+  The row does not show when any other record it took in was written. For
+  a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the
   overview says too.
 - **Row values** are taken once from a row's records, each value kept

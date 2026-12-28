@@ -1236,6 +1236,7 @@ function Get-MetCondition {
         if ($row['CrossReferences'].Count -gt 0) {
             $records = Get-RecordWithTakenIn -Row $row
             if ($records.Count -gt $row['Records'].Count) { $null = $met.Add('a record taken in') }
+            foreach ($entry in $row['CrossReferences']) { if ($entry['TakenIn'] -and $null -ne $entry['Time']) { $null = $met.Add('a connection with its end') } }
         }
         $place = -1 # the row's own records come first
         foreach ($record in $records) {

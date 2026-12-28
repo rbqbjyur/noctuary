@@ -615,7 +615,7 @@ $TableShapes = @{
             WindowsPrograms = 'string-list'; ProgramField = 'string'
             Roles = 'string-list'; Releases = 'string-list'
             First = 'one of: , by time, by record number'; FirstOf = 'string-list'
-            Via = 'string'; Brings = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+            Via = 'string'; Brings = 'string-list'; Onward = 'boolean'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
 
@@ -2254,18 +2254,23 @@ $SrumPeriodUse = @{
     Via = 'SRUM, by path, of every run in a period'; TimeLabel = 'Use in a period recorded'
     Brings = @('Sid', 'InUseAfter', 'LastRecorded', 'TimesRecorded', 'BytesSent', 'BytesReceived')
 }
-# The kinds of action that go on for a time and whose end a record of the row
-# gives, for the date window (Get-RowPeriod): such a row is kept where any part
-# of that time is in it. A use of a program in SRUM is one too, by its own
-# record. For the label of that end in Details too (src\DetailLabels.cs).
+# The kinds of action that go on for a time and whose end a record of the row,
+# or one taken into it, gives, for the date window (Get-RowPeriod): such a row
+# is kept where any part of that time is in it. A use of a program in SRUM is
+# one too, by its own record. For the label of that end in Details too
+# (src\DetailLabels.cs).
 #   Action   - the kind of action; its row's time is the start
 #   EndKinds - the kinds of record that show the end, by when each was written:
-#              the latest there is taken
+#              the latest there is taken; @() where the end is the time that a
+#              record taken in brings ($TakenInRules), its connection's, and no
+#              record of the row's own: a reconnect's logoff is of its new logon
 #   EndLabel - what Details calls the time of that end; '' for the label of any
 #              other record's time, 'Record written'
 $ActionPeriods = @(
     @{ Action = 'scheduled task ran'; EndKinds = @('TaskScheduler 201', 'TaskScheduler 102'); EndLabel = 'Ended' }
     @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = '' }
+    @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = '' }
+    @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = '' }
 )
 # What a row says that reaches past a bound of the date window (Get-PeriodCaveat).
 $PeriodCaveats = @{
@@ -2594,6 +2599,8 @@ $LaterKnowledge = @(
     @{ Commit = 'abec3f4c'; Of = 'which uses in a period are ordinary by their values' } # $LaterTables' noise rules
     @{ Commit = '4d8e0100'; Of = 'the zone of the times of SRUM''s uses, by release' } # $LaterTables' time fields
     @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
+    @{ Commit = '362e3e28'; Of = 'that a network logon up to 2 minutes before a Remote Desktop logon or reconnect is part of it, with its logoff' } # $TakenInRules, $LaterTables
+    @{ Commit = '362e3e28'; Of = 'which explicit credentials are part of a Remote Desktop logon' } # $LaterTables
     @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
     @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
     @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
@@ -2607,6 +2614,33 @@ $LaterKnowledge = @(
 # after the knowledge file's own as it is read, once, so that every step and
 # every check of the tables has them as it has the others.
 $LaterTables = @{
+    RecordKinds = @(
+        @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    )
+    RecordKindTests = @(
+        @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+        @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+    )
+    TakenInRules = @(
+        @{ Name = 'explicit credentials used (Security 4648), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'explicit credentials used'
+           LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
+           RightKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
+           Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+           WindowSeconds = 5; SameBoot = $false; Between = @()
+           AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number', 'IpAddress=IpAddress=equal', 'TargetDomainName=TargetDomainName=equal')
+           NotDiffering = @(); OtherHostIn = 'IpAddress'; WindowsPrograms = @('\System32\svchost.exe', '\System32\winlogon.exe'); ProgramField = 'ProcessName'
+           Roles = @(); Releases = @(); First = ''; FirstOf = @()
+           Via = 'explicit credentials used'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' }
+        # Its time is when the connection ended, not the session.
+        @{ Name = 'logoff (Security 4634), part of network logon'; Action = 'network logon'; RightAction = 'logoff'
+           LeftKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
+           RightKind = 'Security 4634'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+           Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
+           WindowSeconds = -1; SameBoot = $true; Between = @()
+           AlsoEqual = @('LogonType=LogonType=equal'); NotDiffering = @(); OtherHostIn = ''; WindowsPrograms = @(); ProgramField = ''
+           Roles = @(); Releases = @(); First = ''; FirstOf = @()
+           Via = 'connection ended'; Brings = @('TimeCreated'); Onward = $true; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' }
+    )
     OtherRecordKinds = @(
         @{ Name = 'SRUM use in a period'; Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
         @{ Name = 'SRUM use by file name'; Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
@@ -4042,6 +4076,8 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #   'a record that may repeat'  a row with a caveat beginning
 #                            'record: may repeat a record of'
 #   'a record taken in'      a row with one of CrossReferences marked TakenIn
+#   'a connection with its end'  a row with one of CrossReferences marked
+#                            TakenIn that has a Time
 #   'a record on several rows'  one record among the Records of two rows
 #   'rows in the noise file' a row whose DroppedBy is not ''
 #   'a sign read on an engine start'  EngineSignRows is over 0
@@ -4055,7 +4091,8 @@ $GapConditionWords = @(
     'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
-    'a tactic not stated', 'a tactic not told', 'a tactic of several', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record taken in', 'a record on several rows'
+    'a tactic not stated', 'a tactic not told', 'a tactic of several', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record taken in'
+    'a connection with its end', 'a record on several rows'
     'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
 # What the two words of $GapConditionWords read that name a kind of record with
@@ -4076,9 +4113,11 @@ $GapConditionValues = @(
 $GapStatements = @(
     # Remote access and other hosts
     @{ Items = @(); Met = @('a record taken in')
-       Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these within seconds of it can be among them.' }
+       Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own but for the end of a Remote Desktop connection, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these and close to it in time can be among them.' }
     @{ Items = @(); Met = @('a network logon from a public address')
-       Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 30 s before it and the input shows the host''s boot (a System log that covers it).' }
+       Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 2 minutes before it and the input shows the host''s boot (a System log that covers it); where the log ends or was cleared within those 2 minutes, that none follows is not shown.' }
+    @{ Items = @(); Met = @('a connection with its end')
+       Statement = 'A connection''s end on a Remote Desktop logon or reconnect is not the end of its session: the session can go on without it and be reconnected.' }
     @{ Items = @('host-intermediary'); Met = @('another host')
        Statement = 'The source host on a row can be a gateway, a relay or a jump host: no row says whether the action began further back.' }
     @{ Items = @('host-own-address-not-told', 'host-own-name-values', 'host-own-session-side'); Met = @('another host')

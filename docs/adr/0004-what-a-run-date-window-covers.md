@@ -85,13 +85,14 @@ action what would show when it began or that it was under way (added
   and ended after it had no row.)
 - The actions taken to go on over a time are a scheduled task's run, to
   the record of its end, a PowerShell script block's run, to the record
-  of its stop, a use of a program that SRUM counts (ADR 0012), and
+  of its stop, a Remote Desktop logon or reconnect, to the end of its
+  connection, a use of a program that SRUM counts (ADR 0012), and
   refused logons told as one row, from the first to the last (ADR 0011).
   A caveat says which bound such a row reaches past; for a use, it says
   what SRUM recorded beyond the bound, since a use has no recorded end,
   and a start only where it is known by its file name. Without a record
-  of its end that the analyser reads, a run is a moment at its row's
-  time: one that began before the date window is then not shown, and
+  of its end that the analyser reads, such an action is a moment at its
+  row's time: one that began before the date window is then not shown, and
   the overview says so. Every other action is a moment, a process's
   start and its exit one each. A row of refused logons says how many of
   them are in the date window, where not all are; it is shown too where
