@@ -1220,6 +1220,10 @@ function Get-MetCondition {
             $null = $met.Add('a Velociraptor collection')
             if ($Intake['Packing'] -ceq 'extracted') { $null = $met.Add('an extracted Velociraptor collection') }
         }
+        if ($Intake['Layout'] -ceq 'KAPE' -and
+            @($Intake['Files'] | Where-Object { Test-KapeLog -Name ($_['Path'] -replace '^.*[/\\]') -Log 'SkipLog.csv.csv' }).Count -eq 0) {
+            $null = $met.Add('a KAPE collection with no skip log')
+        }
         $isZip = $Intake['Packing'] -cin @('zip', 'split zip')
         foreach ($listed in $Intake['Files'], $Intake['NotRead']) {
             foreach ($file in $listed) {
@@ -1449,7 +1453,7 @@ function Invoke-OverviewOutput {
 
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; FilesPassedOver = $Run.FilesPassedOver
-        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest']); Rules = $FilesToReadRules
+        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest']) + @($Run.CollectorRecords['KapeLogs']); Rules = $FilesToReadRules
         CollectorOutcomes = (Get-CollectorOutcome -UncollectedFiles $Run.UncollectedFiles)
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
         KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc

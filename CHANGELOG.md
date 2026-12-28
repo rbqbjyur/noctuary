@@ -98,6 +98,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     latro's own words, and the Warnings and the overview give them;
   - with no SYSTEM hive, the host's name is the one in latro's log, where the zip matches
     the log's hash.
+- KAPE's target output is read as a collection, told by its copy log beside a drive
+  folder; until now its files were read as loose ones:
+  - each file has its path on the host, and its length is held to the copy log's: one
+    shorter is WARN;
+  - a file KAPE left out because it had stored the same content already, such as an
+    empty transaction log, is read from the file stored in its place. `run.log` names
+    both. One left out for another reason that noctuary would read is in
+    `not-read.csv`, with KAPE's word for it;
+  - without a skip log in the input, the overview says that whether files were left
+    out is not known;
+  - a zip compressed with Deflate64, as KAPE's are, is refused with what to do:
+    Windows PowerShell 5.1 cannot read it, so extract it and give the folder;
+  - a file in a shadow copy that would be read otherwise is in `not-read.csv`.
+- A virtual disk (`.vhd`, `.vhdx`) among loose files is in `not-read.csv` as not opened,
+  and in the Warnings; it was not named.
 
 ### Changed
 - A run shown full screen waits at its end, from an open shell too, until `q` or
@@ -170,7 +185,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - what marks a Velociraptor collection of any artefact, and a file of a shadow copy
     in it;
   - what marks latro's zip, how it names what it holds, and what its `collection.csv`
-    says of each file.
+    says of each file;
+  - what marks KAPE's output, and what its logs say of the files it stored and left out.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of

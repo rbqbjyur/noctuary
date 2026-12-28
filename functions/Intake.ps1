@@ -5,8 +5,8 @@
 
 # Change 1-intake-forms: the input's form, recognised from its listing, and
 # the listing (ADR 0002; ticket "Collections: what is accepted"). A
-# collection of Velociraptor's or latro's is recognised, zipped, as the zip
-# parts of one split zip, or extracted (its root given); any other input is
+# collection of Velociraptor's, latro's or KAPE's is recognised, zipped, as the
+# zip parts of one split zip, or extracted (its root given); any other input is
 # read by the loose fallback. A zip's directory is its listing: no file's
 # content is read here but the collector's log beside a zip.
 
@@ -54,16 +54,25 @@ function Get-CollectionRootMatch {
     # Whose collection's root holds these files (-Names) and folders (-Folders):
     # @{ Recognised; Layout; Absent }. Layout: 'Velociraptor' where every file
     # of $VelociraptorRootMark is there; 'latro' where its manifest stands
-    # beside a drive folder (one alone is KAPE's as well, the knowledge base at
-    # 461e2ddb); else $null, and Absent names each file of Velociraptor's that
-    # is not there. Compared without case. Pure.
+    # beside a drive folder; 'KAPE' where a copy log of KAPE's does (a drive
+    # folder alone tells neither, the knowledge base at 461e2ddb); else $null,
+    # and Absent names each file of Velociraptor's that is not there. Compared
+    # without case. Pure.
     param([string[]]$Names, [string[]]$Folders = @())
     $absent = @($VelociraptorRootMark | Where-Object { $Names -notcontains $_ })
     if ($absent.Count -eq 0) { return @{ Recognised = $true; Layout = 'Velociraptor'; Absent = @() } }
-    if ($Names -contains $LatroManifestName -and @($Folders | Where-Object { $_ -match $DriveFolderPattern }).Count -gt 0) {
-        return @{ Recognised = $true; Layout = 'latro'; Absent = @() }
+    if (@($Folders | Where-Object { $_ -match $DriveFolderPattern }).Count -gt 0) {
+        if ($Names -contains $LatroManifestName) { return @{ Recognised = $true; Layout = 'latro'; Absent = @() } }
+        if (@($Names | Where-Object { Test-KapeLog -Name $_ -Log 'CopyLog.csv' }).Count -gt 0) { return @{ Recognised = $true; Layout = 'KAPE'; Absent = @() } }
     }
     return @{ Recognised = $false; Layout = $null; Absent = $absent }
+}
+
+function Test-KapeLog {
+    # Whether a file at a collection's root is this log of KAPE's, by its name:
+    # -Log 'CopyLog.csv', 'SkipLog.csv.csv' or 'ConsoleLog.txt'. Pure.
+    param([string]$Name, [string]$Log)
+    return ($Name -match $KapeLogNamePattern -and $Matches['log'] -eq $Log)
 }
 
 function Get-CollectionArtefactName {
@@ -260,13 +269,27 @@ function Read-ZipInput {
     return @{ Listing = $listing; Recognised = $match.Recognised; Layout = $match.Layout; RootMembersAbsent = $absent }
 }
 
+function Assert-KapeZipReadable {
+    # Throws where the zip to be read, or the split zip's zip parts, is KAPE's
+    # and holds a file compressed with Deflate64, by its directory. -Layout: as
+    # Get-CollectionRootMatch gives it; -Shown: the zip's name.
+    param([string[]]$Paths, [string]$Layout, [string]$Shown)
+    if ($Layout -cne 'KAPE') { return }
+    $stream = Open-ZipStream -Paths $Paths
+    try { $methods = (Get-ZipDirectoryRecord -Stream $stream).Methods } finally { $stream.Dispose() }
+    if ($methods -contains $ZipMethodDeflate64) {
+        throw ("{0}:`na zip of KAPE's, compressed with Deflate64,`nwhich Windows PowerShell 5.1 cannot read:`nextract it first, and give the folder" -f $Shown)
+    }
+}
+
 function Get-ExtractedCollection {
     # An extracted collection, if -Entries, what -Folder holds, are the root of
     # one: a row as Read-InputListing keeps it (Packing, Name, Root, Layout,
     # Listing, RootEntries, RootNames); else none. Of latro's, only the manifest and
     # the drive folders are the collection's: RootNames names them, and what
     # else stands at the root was put there since, such as a hive fetched by
-    # hand, and is beside the collection. A link at the root marks nothing.
+    # hand, and is beside the collection. So it is with KAPE's: its logs, the
+    # drive folders and those of shadow copies. A link at the root marks nothing.
     param([string]$Folder, [object[]]$Entries, [string]$Name, [string]$Root)
     $there = @($Entries | Where-Object { -not (Test-ReparsePoint $_) })
     $folderNames = @($there | Where-Object { $_ -is [System.IO.DirectoryInfo] } | ForEach-Object { $_.Name })
@@ -274,6 +297,10 @@ function Get-ExtractedCollection {
     if (-not $match.Recognised) { return }
     $rootNames = $null
     if ($match.Layout -ceq 'latro') { $rootNames = [string[]](@($LatroManifestName) + @($folderNames | Where-Object { $_ -match $DriveFolderPattern })) }
+    if ($match.Layout -ceq 'KAPE') {
+        $rootNames = [string[]](@($there | Where-Object { $_ -is [System.IO.FileInfo] -and $_.Name -match $KapeLogNamePattern } | ForEach-Object { $_.Name }) +
+            @($folderNames | Where-Object { $_ -match $DriveFolderPattern -or $_ -match $KapeShadowCopyFolderPattern }))
+    }
     return @{ Packing = 'extracted'; Name = $Name; Root = $Root; Layout = $match.Layout; RootEntries = $Entries; RootNames = $rootNames
         Listing = (Get-FolderListing -Folder $Folder -TopNames $rootNames) }
 }
@@ -463,6 +490,7 @@ function Read-InputListing {
             } else {
                 $intake.Layout = $collection.Read.Layout
                 $intake.ZipParts = @($collection.Files | ForEach-Object { $_.Path })
+                Assert-KapeZipReadable -Paths $intake.ZipParts -Layout $intake.Layout -Shown $collection.Name
                 $intake.ZipPartsGiven = @($collection.Files | ForEach-Object { $_.GivenPath })
                 Add-ListingToIntake -Intake $intake -Listing $collection.Read.Listing
                 $readSubfolder = $collection.Folder
@@ -505,6 +533,7 @@ function Read-InputListing {
         }
         $paths = @($zipFiles | ForEach-Object { $_.Path })
         $read = Read-ZipInput -Paths $paths -Shown $name
+        Assert-KapeZipReadable -Paths $paths -Layout $read.Layout -Shown $name
         $intake.Recognised = $read.Recognised
         $intake.Layout = $read.Layout
         $intake.RootMembersAbsent = $read.RootMembersAbsent
@@ -612,7 +641,9 @@ function Write-IntakeRecord {
     param([hashtable]$Intake, [long]$IndexLimit)
     Write-RunLogField 'Input' $Intake.InputPath
     if ($Intake.Recognised) {
-        Write-RunLogField 'Form' ('a {0} collection ({1})' -f $Intake.Layout, $Intake.Packing)
+        $packing = $Intake.Packing
+        if ($Intake.Layout -ceq 'KAPE' -and $packing -ceq 'extracted') { $packing = 'a folder' }   # as KAPE leaves it, or extracted: not known
+        Write-RunLogField 'Form' ('a {0} collection ({1})' -f $Intake.Layout, $packing)
         if ($Intake.Layout -ceq 'Velociraptor') {
             $rootLength = 0
             if ($Intake.CollectionRoot -ne '') { $rootLength = $Intake.CollectionRoot.Length + 1 }
@@ -706,6 +737,10 @@ function Get-IntakeCheck {
     if ($Skip) {
         $check.Result = 'not checked'
         $check.Reason = 'intake not checked, at the analyst''s request: not verified'
+        return $check
+    }
+    if ($Intake['Layout'] -ceq 'KAPE') {
+        $check.Reason = "unverified, no reference hash:`nKAPE records no SHA-256"
         return $check
     }
     if ($Intake.ZipParts.Count -eq 0) {
@@ -956,8 +991,10 @@ function Get-UnverifiedInputDescription {
     if ($filePaths.Count -eq 0) {
         $folder = New-Object System.IO.DirectoryInfo -ArgumentList (ConvertTo-ExtendedLengthPath $Intake.InputPath)
         $listedBytes = [long]0
-        foreach ($listedFile in $Intake.Files) { $listedBytes += $listedFile.Length }
-        "{0}`n{1} files listed, {2} bytes in all`nthe folder itself:`n{3}" -f $Intake.InputPath, (Format-Count $Intake.Files.Count),
+        # A file with StoredAt is not in the folder (Read-KapeRecord).
+        $listedFiles = @($Intake.Files | Where-Object { $null -eq $_['StoredAt'] })
+        foreach ($listedFile in $listedFiles) { $listedBytes += $listedFile.Length }
+        "{0}`n{1} files listed, {2} bytes in all`nthe folder itself:`n{3}" -f $Intake.InputPath, (Format-Count $listedFiles.Count),
             (Format-Count $listedBytes), (Format-EntryTime -Entry $folder)
     }
 }

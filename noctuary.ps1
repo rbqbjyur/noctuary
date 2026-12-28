@@ -16,9 +16,9 @@
     run.log there (what ran, the knowledge it carries, when, by whom, where
     and on what), unwraps a zip or zip part that is in a .gz into a working
     folder in %TEMP%, lists the input, recognising a Velociraptor
-    collection of any artefact or a collection of latro's (zipped, split
-    over zip parts, or extracted) or else reading it by the loose
-    fallback, writes
+    collection of any artefact, a collection of latro's or KAPE's target
+    output (zipped, split over zip parts, or in a folder) or else reading
+    it by the loose fallback, writes
     not-read.csv, chooses the files it reads (event logs; the SYSTEM,
     SOFTWARE and SECURITY hives and each user's NTUSER.DAT and UsrClass.dat,
     with their transaction logs; Amcache.hve with its transaction logs and
@@ -34,7 +34,7 @@
     check do not run, and the run ends FAIL.
     An input with no such hash (no log, a log without exactly one hash line
     in the collector's form, a log that cannot be read, an extracted
-    collection, loose files) is unverified, "no reference hash", and is not
+    collection, KAPE's output, loose files) is unverified, "no reference hash", and is not
     hashed; run.log says why and names it by path, size and times.
 
     A file on disk is read where it is, bar an extracted collection's event
@@ -375,6 +375,12 @@ $TableShapes = @{
     LatroManifestColumns = @{ Form = 'strings' }
     LatroHashHeadings = @{ Form = 'strings' }
     LatroOutcomesOfMany = @{ Form = 'strings' }
+    KapeCopyLogColumns = @{ Form = 'strings' }
+    KapeSkipLogColumns = @{ Form = 'strings' }
+    KapeStoredNames = @{
+        Form   = 'rows'
+        Fields = @{ Stored = 'string'; OnHost = 'string' }
+    }
     VelociraptorCollectionRoot = @{
         Form   = 'rows'
         Fields = @{
@@ -1209,6 +1215,32 @@ $LatroHashLineForm = '^(?<sha256>[0-9a-f]{64}|not calculated)  (?<name>.+)$'
 # The outcomes in latro's manifest that name no file: what was there is not
 # known (there, inferred).
 $LatroOutcomesOfMany = @('folder not listed', 'artefact failed', 'not collected')
+# KAPE's target output (the knowledge base at 20935ea7, documented unless said).
+#   $KapeLogNamePattern   - its logs at the root, each named by the run's start,
+#       in UTC: a copy log beside a drive folder marks the root (inferred). The
+#       skip log is there only where a file was left out; its doubled
+#       extension is KAPE's
+#   $KapeShadowCopyFolderPattern - a folder of a shadow copy's files, named by
+#       VSS and the copy's number (the exact name is not known)
+#   $KapeCopyLogColumns, $KapeSkipLogColumns - the logs' columns that are read
+#   $KapeDuplicateReason  - the skip log's reason for a file whose content was
+#       stored already, under another path
+#   $KapeStoredNames      - what it stores under another name than the host's:
+#       Stored and OnHost, both below the drive. Of those KapeFiles' targets
+#       name, the ones a row of $KindsNotRead looks for
+$KapeLogNamePattern = '^(?<start>[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}_[0-9]{2}_[0-9]{2}_[0-9]{7})_(?<log>CopyLog\.csv|SkipLog\.csv\.csv|ConsoleLog\.txt)$'
+$KapeShadowCopyFolderPattern = '^VSS.*[0-9]$'
+$KapeCopyLogColumns = @('SourceFile', 'DestinationFile', 'FileSize', 'SourceFileSha1')
+$KapeSkipLogColumns = @('SourceFile', 'SourceFileSha1', 'Reason')
+$KapeDuplicateReason = 'Deduped'
+$KapeStoredNames = @(
+    @{ Stored = '$Extend\$J'; OnHost = '$Extend\$UsnJrnl:$J' }
+    @{ Stored = '$Secure_$SDS'; OnHost = '$Secure:$SDS' }
+)
+# The method by which a zip's directory says that an entry is compressed with
+# Deflate64 (PKWARE's APPNOTE.TXT 4.4.5), as KAPE's zip is. .NET Framework does
+# not read it (seen on 5.1).
+$ZipMethodDeflate64 = 9
 # A zip is hashed in pieces of this many bytes (4 MiB): never held whole in
 # memory, and a stop of the run is acted on between two pieces.
 $HashPieceBytes = 4194304
@@ -2661,6 +2693,7 @@ $LaterKnowledge = @(
     @{ Commit = 'ce0f1ad3'; Of = 'the host''s enrolment in device management, and the tenant and user of its Entra ID join' } # Get-EnrolmentFact, Get-EntraJoinFact
     @{ Commit = '20935ea7'; Of = 'what marks a Velociraptor collection of any artefact, and a file of a shadow copy in it' } # $VelociraptorRootMark, Get-ShadowCopyPath
     @{ Commit = '461e2ddb'; Of = 'what marks latro''s zip, how it names what it holds, and what its manifest says of each file' } # $LatroManifestName, Get-LatroFileDecision
+    @{ Commit = '20935ea7'; Of = 'what marks KAPE''s output, and what its logs say of the files it stored and left out' } # $KapeLogNamePattern, Read-KapeRecord
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -4211,6 +4244,8 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #   'a Velociraptor collection'  Intake.Layout is 'Velociraptor'
 #   'an extracted Velociraptor collection'  the same, and Intake.Packing is
 #                            'extracted'
+#   'a KAPE collection with no skip log'  Intake.Layout is 'KAPE', and no skip
+#                            log stands at its root
 #   'a zip name outside ASCII'  Intake.Packing is 'zip' or 'split zip', and a
 #                            Path of Intake.Files or Intake.NotRead has a
 #                            character above '~' (an entry whose name could not
@@ -4257,7 +4292,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            where $DescriptorPieces has none for that action
 #                            and kind of record (Get-HeldKind)
 $GapConditionWords = @(
-    'always', 'role not determined', 'a server', 'loose input', 'a Velociraptor collection', 'an extracted Velociraptor collection', 'a zip name outside ASCII'
+    'always', 'role not determined', 'a server', 'loose input', 'a Velociraptor collection', 'an extracted Velociraptor collection', 'a KAPE collection with no skip log', 'a zip name outside ASCII'
     'a network logon from a public address', 'a level not stated for the role'
     'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
@@ -4454,7 +4489,9 @@ $GapStatements = @(
     @{ Items = @('vr-image-remap-signs', 'vr-host-name-source'); Met = @()
        Statement = 'The collector''s records name the machine it ran on, even where it read an image of the examined host there. A remapped image can show as a message in the collector''s log.json that begins with Applying remapping; one attached under a drive letter leaves no sign.' }
     @{ Items = @('latro-zip-form', 'latro-kape-reference-hash', 'told-apart-collectors', 'kape-form', 'split-collection', 'extraction-levels'); Met = @('loose input')
-       Statement = 'Output of KAPE, and a collection given below its top folder, is read by the loose fallback: files are chosen by name alone, and what the collector recorded of them is not used.' }
+       Statement = 'A collection given below its top folder is read by the loose fallback: files are chosen by name alone, and what the collector recorded of them is not used.' }
+    @{ Items = @(); Met = @('a KAPE collection with no skip log')
+       Statement = 'KAPE names a file whose content it has stored already only in its skip log, and the input holds none: whether files were left out so is not known. The last lines of its console log give their number, as Deduplicated.' }
     @{ Items = @('zip-bit11-non-ascii-names', 'vr-zip-zip64-bit11'); Met = @('a zip name outside ASCII')
        Statement = 'A file in a zip whose name has letters outside ASCII may not be recognised: not-read.csv lists those whose name could not be read.' }
     @{ Items = @('exceptionless-net472-off'); Met = @('a .NET Framework tool')
@@ -4914,9 +4951,9 @@ function New-RunState {
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
         CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null } # the listing rows of the collector's own records: Velociraptor's
-                                    # uploads.json and log.json, latro's collection.csv
+                                    # uploads.json and log.json, latro's collection.csv; for KAPE's output, Kape: Read-KapeRecord's
         CollectorRecordProblems = @() # each line, or file, of those that could not be read
-        UncollectedFiles = @()      # what latro's collection.csv says is not in the collection, of what this release reads (Get-UncollectedFile)
+        UncollectedFiles = @()      # what latro's collection.csv, or KAPE's logs, say is not in the collection, of what this release reads (Get-UncollectedFile)
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
         WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
         WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
@@ -6268,7 +6305,7 @@ function Get-StageWarning {
             @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
         })
     }
-    Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.FilesPassedOver | Where-Object { $_.Reason -ceq $ShadowCopyReason -or $_.Reason -ceq $NoDrivePathReason } | ForEach-Object {
+    Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.FilesPassedOver | Where-Object { @($ShadowCopyReason, $NoDrivePathReason, $VirtualDiskReason) -ccontains $_.Reason } | ForEach-Object {
         @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
     })
     Group-FileReason -NamedIn $NotReadFileName -Rows @($Run['UncollectedFiles'] | Where-Object { $null -ne $_ } | ForEach-Object {
