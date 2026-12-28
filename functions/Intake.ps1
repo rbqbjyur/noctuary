@@ -55,7 +55,7 @@ function Get-CollectionRootMatch {
     # @{ Recognised; Layout; Absent }. Layout: 'Velociraptor' where every file
     # of $VelociraptorRootMark is there; 'latro' where its manifest stands
     # beside a drive folder; 'KAPE' where a copy log of KAPE's does (a drive
-    # folder alone tells neither, the knowledge base at 461e2ddb); else $null,
+    # folder alone tells neither, the knowledge base); else $null,
     # and Absent names each file of Velociraptor's that is not there. Compared
     # without case. Pure.
     param([string[]]$Names, [string[]]$Folders = @())
@@ -823,7 +823,7 @@ function Set-LatroIntakeCheck {
 
 function Get-CollectorLogPath {
     # Where a zip's collector's log lies: in the zip's folder (the knowledge
-    # base at 1c513dcc, for an offline collector made by Velociraptor's
+    # base, for an offline collector made by Velociraptor's
     # CreateCollector artifact: inferred, 0.77.4's code, carried to 0.77.5,
     # extrapolated), under the zip's name with .log for .zip, whatever name
     # the collector was built to give (inferred, 0.77.5's code, for that

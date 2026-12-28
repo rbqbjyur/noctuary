@@ -330,9 +330,10 @@ hold, or cannot be told for another reason. It applies only to a row
 holding a record of a kind the indicator tests, or, for one that a
 started program's path alone can meet, a Prefetch, BAM, UserAssist,
 RecentApps or SRUM record of a path, or, for one that its command line can meet, a
-Windows PowerShell 400 that gives the line. It is no match where a **Known ordinary
-form** of that indicator holds on the row. Never a verdict that an action
-was malicious.
+Windows PowerShell 400 that gives the line, or, for one that either can meet, a
+command typed in the Run box, on which it is matched or unknown. It is no match
+where a **Known ordinary form** of that indicator holds on the row. Never a
+verdict that an action was malicious.
 _Avoid_: known-bad, hit, detection, alert, finding
 
 **Known ordinary form**:
@@ -713,9 +714,11 @@ release can make rows from.
 The analyser's rule that keeps one known ordinary form of an action off
 the timeline, told by its record's values and, where these do not settle
 it, by its context: a record beside it, a value most such records share,
-a dropped logon it belongs to, or a program's place in the host's own
-Windows folder. Written from a condition the knowledge
-base holds or from an unreviewed test, never on an account alone.
+a dropped logon it belongs to, the file a service is set to run, a
+program's place in the host's own Windows folder, or, for a scheduled task's
+run, the host's release, the task's last change and any request to stop the
+run. Written from a condition the knowledge base holds or from an unreviewed
+test, never on an account alone.
 
 **Drop**:
 What a noise rule keeps off the timeline.
@@ -776,8 +779,11 @@ tool's column with no established meaning. A logon, and a
 logon session reconnected, disconnected, switched away from or back to,
 or ended, is the session's own account's, never that of the account
 that requested it; a use that SRUM counts is that of the account it
-names, where that is a user's; any other action is that of the account in a field
-the knowledge base gives the acting role on that record. A role held
+names, where that is a user's; any other action is that of the account in a
+field the knowledge base gives the acting role on that record, bar a scheduled
+task's run: it is that of the account that created or last changed the task,
+never of one that the run's own records name, such as the one that asked for
+it to be stopped. A role held
 only under a condition counts where the records show the condition met.
 The account a failed logon tried is not its attribution. It names the
 account the records name, not the person at the keyboard.
@@ -1036,7 +1042,8 @@ extracted collection's event logs, where some are left out).
   tests; one that a started program's path alone can meet also to a row
   of Prefetch, BAM, UserAssist, RecentApps or SRUM records, and one that its
   command line can meet also to a PowerShell engine's start (Windows
-  PowerShell 400)
+  PowerShell 400); one that either can meet also to the commands of a Run box
+  key (RunMRU)
 
 ## Flagged ambiguities
 

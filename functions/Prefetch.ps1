@@ -5,8 +5,8 @@
 
 # Change t-pecmd: the Prefetch files read with PECmd, one process a folder, and
 # what each file's PASS rests on: a line of its own in PECmd's JSON, and an end
-# that is there. What is said of PECmd here is the knowledge base's at
-# c8e0cc4f, of 2026.11.0's .NET 10 build, with its grade.
+# that is there. What is said of PECmd here is the knowledge base's,
+# of 2026.11.0's .NET 10 build, with its grade.
 
 function Get-PrefetchArgument {
     # The arguments of one PECmd process: every *.pf in the folder and in the
@@ -343,8 +343,8 @@ function Invoke-PrefetchReading {
 }
 
 # r1-prefetch: the runs of a Prefetch file as records of the starts of its
-# program. What is said of PECmd's values here is the knowledge base's at
-# 2473a56c, of 2026.11.0, read from its code (inferred).
+# program. What is said of PECmd's values here is the knowledge base's,
+# of 2026.11.0, read from its code (inferred).
 
 function Split-CandidatePath {
     # The paths in PECmd's FullPath where the file does not prove one

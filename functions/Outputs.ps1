@@ -162,7 +162,8 @@ function Get-RowCount {
     # but Dropped is of the rows not dropped, bar MarginRecords, which counts
     # the records of -Records kept on the date window's margin, in a row or
     # not. ByCaveat: the rows that carry each caveat, its text taken without
-    # what stands in brackets. UnknownZoneByFile: under the file its first
+    # what stands in brackets, or the command of $RunBoxSignCaveat.
+    # UnknownZoneByFile: under the file its first
     # record was read from, by its path on the host where it has one. Accounts: of the rows attributed by active window. The
     # dictionaries are in the order first met. Pure.
     param($Rows, $Records)
@@ -178,6 +179,7 @@ function Get-RowCount {
         if ($row['Caveats'].Count -gt 0) {
             $texts = [System.Collections.Generic.HashSet[string]]::new()
             foreach ($caveat in $row['Caveats']) {
+                if ($caveat.StartsWith($RunBoxSignCaveat, [StringComparison]::Ordinal)) { $caveat = $RunBoxSignCaveat }
                 # Brackets within brackets go from the inside out.
                 do { $before = $caveat; $caveat = $before -creplace ' \([^()]*\)', '' } while ($caveat -cne $before)
                 if ($texts.Add($caveat)) { $byCaveat[$caveat] = 1 + $byCaveat[$caveat] }

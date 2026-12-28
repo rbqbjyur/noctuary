@@ -239,6 +239,17 @@ repeat on most rows and give the analyst nothing to act on.
   has the caveat. Leaving these launches out, as before, hid every app and
   console a user opened; a row for each shortcut beside its program's would
   show one launch twice.
+- **A scheduled task's run, and a task that did not start** (added
+  2026-12-28). A run's logon trigger (Task Scheduler 119, the one trigger whose
+  record is read), its start and end, the start and end of its action, its
+  failure (103, 202) and its being ended by Task Scheduler (111, 328, 329, 330)
+  are records of one action, tied by the ID of that run. A row of its own for
+  the failure or the end would show one run twice; left unread, as they were,
+  such a run read as any other. Nearly all are tied through the record of the
+  start (100): where the input does not hold that, they can stand on rows of
+  their own. A task that did not start (101, 203) is another action, since
+  nothing ran: its two records are one row where the 101 follows the 203 of the
+  same task within a second.
 - **A command opened from the Run box** (added 2026-12-27). RunMRU keeps the
   commands a user opened from the Run box and, in MRUList, their order. The
   key's last write dates the newest alone (the knowledge base, inferred). So a
@@ -480,12 +491,13 @@ repeat on most rows and give the analyst nothing to act on.
 - **The row time** of a joined row is the action's time from the field
   the knowledge base ranks highest for that kind of action, among those
   its records hold; every other time is in Details (ADR 0011 sets a
-  one-record row's), bar when the further parts of an event written in
-  parts were (amended 2026-12-22). An action recorded
-  only at a later one, such as a crash at the next start, and holding
-  no time of its own, has its record-written time with a caveat; among
-  active windows it is placed just before the action it was recorded at
-  (added 2026-12-21).
+  one-record row's), bar when the further parts of an event written in parts
+  were (amended 2026-12-22). Of two such times that are the same under one
+  label, one known to be UTC and one not, the one known is given (added
+  2026-12-28). An action recorded only at a later one, such as a crash at the
+  next start, and holding no time of its own, has its record-written time with
+  a caveat; among active windows it is placed just before the action it was
+  recorded at (added 2026-12-21).
 - **A cross-reference** brings values from a record of another action
   onto a row, each marked as coming through it ("via logon session")
   (amended 2026-12-16: "link", now the knowledge base's word
@@ -547,14 +559,13 @@ repeat on most rows and give the analyst nothing to act on.
   an event record that several files hold, such as a log and an older
   export of it, or a log and another log's file a copy was recovered
   from: records with the same computer, channel, EventRecordID and time
-  are one where every other value of the event is the same too (the
-  knowledge base, at `37a023e4`, inferred from the copies and exports
-  read; no source says it). It is counted once, and the row cites every
-  place (ADR 0011). The number in the record's header is no part of it,
-  since an export can count it anew. A live copy stays before a
-  recovered one; of several, that of the loose file taken as the host's
-  own System log (ADR 0002), else that of the log whose records reach
-  the highest EventRecordID, then of the one with more records, then
+  are one where every other value of the event is the same too (the knowledge
+  base, inferred from the copies and exports read; no source says it). It is
+  counted once, and the row cites every place (ADR 0011). The number in the
+  record's header is no part of it, since an export can count it anew. A live
+  copy stays before a recovered one; of several, that of the loose file taken
+  as the host's own System log (ADR 0002), else that of the log whose records
+  reach the highest EventRecordID, then of the one with more records, then
   the first read. The host's clock is read from the System log by the
   same order. Where one value differs, both stay, and a row on each says
   in a caveat that it may repeat the other's record; so does one with no

@@ -13,7 +13,7 @@ function Get-AmcacheArgument {
     # installed programs are not written. --temp: its copies of the databases go
     # there and not into its own folder. -Alone: --nl true, with which it reads
     # a dirty hive as it is; it applies no log then, so the first run over a
-    # hive that has one goes without (the knowledge base at c8e0cc4f, run). Pure.
+    # hive that has one goes without (the knowledge base, run). Pure.
     param([string]$HivePath, [string]$OutputFolder, [string]$TemporaryFolder, [bool]$Alone)
     $arguments = @('-f', $HivePath, '-i', '--csv', $OutputFolder, '--temp', $TemporaryFolder, '--dt', 'yyyy-MM-ddTHH:mm:ss.fffffff', '--co', 'false')
     if ($Alone) { $arguments += @('--nl', 'true') }

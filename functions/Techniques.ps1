@@ -11,8 +11,8 @@
 function Get-TieWay {
     # The ties of a kind of record as ways of the evaluator, for
     # New-ClauseStore: a List of @{ Owner; Kinds; Clauses; LeftOut }, Owner
-    # the row of -Ties ($TechniqueTies) itself. An indicator's tie has no
-    # test, so it is no way. Pure.
+    # the row of -Ties ($TechniqueTies) itself. An indicator's are
+    # Get-SignTieWay's. Pure.
     param([object[]]$Ties)
     $ways = [System.Collections.Generic.List[object]]::new()
     foreach ($tie in $Ties) {
@@ -22,18 +22,89 @@ function Get-TieWay {
     return ,$ways
 }
 
+function Get-SignTieWay {
+    # The ties of an indicator that have Clauses as such ways, one for each way
+    # the indicator matches (-Tests: $IndicatorTests by Indicator) on one of the
+    # tie's Kinds: the clauses of both, so that the record the indicator matches
+    # is the one that has to meet the tie's. Owner: the tie's place in -Ties, as
+    # text. Pure.
+    param([object[]]$Ties, $Tests)
+    $ways = [System.Collections.Generic.List[object]]::new()
+    for ($i = 0; $i -lt $Ties.Count; $i++) {
+        $tie = $Ties[$i]
+        if ($tie['Of'] -cne 'indicator' -or $tie['Clauses'].Count -eq 0) { continue }
+        foreach ($test in $Tests[$tie['Subject']]) {
+            $kinds = [string[]]@(foreach ($kind in $test['Kinds']) { if ($tie['Kinds'] -ccontains $kind) { $kind } })
+            if ($kinds.Count -gt 0) { $ways.Add(@{ Owner = [string]$i; Kinds = $kinds; Clauses = [object[]]($test['Clauses'] + $tie['Clauses']); LeftOut = 'unknown' }) }
+        }
+    }
+    return ,$ways
+}
+
+function New-SignTieSet {
+    # Those ways as Find-SignTie puts them to a row: @{ Ties; Store; Paths;
+    # Lines }, $null where there is none. Store: for the events; Paths, Lines:
+    # for a program's path alone and for the command line of a PowerShell
+    # engine's start, which can meet an indicator too. A Run box key is in
+    # Store, by each of its commands.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes objects in memory; changes nothing outside them.')]
+    param([object[]]$Ties, $Tests, [hashtable]$Reading)
+    $ways = Get-SignTieWay -Ties $Ties -Tests $Tests
+    if ($ways.Count -eq 0) { return $null }
+    $kinds = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($way in $ways) { $kinds.UnionWith([string[]]$way['Kinds']) }
+    return @{
+        Ties  = $Ties
+        Store = New-ClauseStore -Ways $ways -RecordKinds $kinds -Reading $Reading
+        Paths = New-PathSignSet -Ways $ways -Reading $Reading
+        Lines = New-CommandLineSignSet -Ways $ways -Reading $Reading
+    }
+}
+
+function Find-SignTie {
+    # The ties of -Set (New-SignTieSet's) that a row's own records hold:
+    # @{ Held; TimedOut }, a List of rows of $TechniqueTies each. TimedOut: those
+    # not told for a pattern past its time. They say nothing of whether the row
+    # still has the indicator's match.
+    param([hashtable]$Row, [hashtable]$Set)
+    $held = [System.Collections.Generic.HashSet[string]]::new()
+    $timedOut = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($record in $Row['Records']) {
+        if ($record['PartOf'] -ne -1) { continue }
+        foreach ($kind in $record['Kinds']) {
+            if (-not $Set['Store'].Kinds.ContainsKey($kind)) { continue }
+            $tested = @($record['Fields'])
+            if ($kind -ceq 'RunMRU key') { $tested = @(foreach ($reading in (Get-RunBoxReading -Record $record)) { $reading['Fields'] }) }
+            foreach ($fields in $tested) {
+                $found = Find-ClauseMatch -Store $Set['Store'] -RecordKind $kind -Fields $fields
+                $held.UnionWith([string[]]$found['Matched'])
+                foreach ($entry in $found['Undecided']) { if ($entry['TimedOut']) { $null = $timedOut.Add($entry['Owner']) } }
+            }
+        }
+    }
+    foreach ($given in (Get-RowPathSign -Row $Row -Set $Set['Paths']), (Get-RowCommandLineSign -Row $Row -Set $Set['Lines'])) {
+        if ($null -ne $given) { $held.UnionWith([string[]]$given['Matched']) }
+    }
+    $result = @{ Held = [System.Collections.Generic.List[object]]::new(); TimedOut = [System.Collections.Generic.List[object]]::new() }
+    foreach ($place in $held) { $result['Held'].Add($Set['Ties'][[int]$place]) }
+    foreach ($place in $timedOut) { $result['TimedOut'].Add($Set['Ties'][[int]$place]) }
+    return $result
+}
+
 function Find-TechniqueTie {
     # The rows of $TechniqueTies that hold on a row, a List, each once: of its
     # own records, one that a record of the kind meets, for every role the
-    # host may be (-HostRoles) and, with FromOtherHost, where the action came
-    # from another host the row names; and every tie of an indicator it
-    # matches (-IndicatorTies: those ties by Subject), bar one of a start met
-    # by a launch asked for alone. -Store: of Get-TieWay's
+    # host may be (-HostRoles); and of the indicators it matches (-IndicatorTies:
+    # those ties by Subject), each with no Clauses, or that a record the
+    # indicator matches meets (-SignTies: New-SignTieSet's), but none on a launch
+    # only asked for, which shows no start. With FromOtherHost, only where the
+    # action came from another host the row names. -Store: of Get-TieWay's
     # ways. A tie that cannot be told, a field left out, is not given; where
     # it is for a pattern past its time, and no other tie of that technique and
     # kind holds, -NotTold, a HashSet of texts, gets its words. A further part
     # of a text in parts is not read: its first part has the whole text.
-    param([hashtable]$Row, $Store, $IndicatorTies, [string[]]$HostRoles, $NotTold = $null)
+    param([hashtable]$Row, $Store, $IndicatorTies, [string[]]$HostRoles, $NotTold = $null, $SignTies = $null)
     $held = [System.Collections.Generic.List[object]]::new()
     $fromOtherHost = $Row['ExaminedSide'] -ceq 'destination' -and $Row['OtherSide'].Length -gt 0 -and -not [string]::Equals($Row['OtherSide'], '?', [StringComparison]::Ordinal)
     foreach ($record in $Row['Records']) {
@@ -53,14 +124,24 @@ function Find-TechniqueTie {
             }
         }
     }
+    $onlyAskedFor = $Row['Actions'].Count -eq 1 -and $Row['Actions'][0] -ceq 'program launch asked for'
+    $ofSigns = $null
+    foreach ($match in $Row['Matches']) {
+        if ($onlyAskedFor -or $match['OfLaunch'] -or -not $IndicatorTies.ContainsKey($match['Indicator'])) { continue }
+        foreach ($tie in $IndicatorTies[$match['Indicator']]) {
+            if ($held.Contains($tie) -or ($tie['FromOtherHost'] -and -not $fromOtherHost)) { continue }
+            if ($tie['Clauses'].Count -gt 0) {
+                if ($null -eq $ofSigns) { $ofSigns = Find-SignTie -Row $Row -Set $SignTies }
+                if (-not $ofSigns['Held'].Contains($tie)) {
+                    if ($null -ne $NotTold -and $ofSigns['TimedOut'].Contains($tie)) { $null = $NotTold.Add($tie['Technique'] + ' by ' + $tie['Subject']) }
+                    continue
+                }
+            }
+            $held.Add($tie)
+        }
+    }
     if ($null -ne $NotTold -and $NotTold.Count -gt 0) {
         foreach ($tie in $held) { $null = $NotTold.Remove($tie['Technique'] + ' by ' + $tie['Subject']) }
-    }
-    foreach ($match in $Row['Matches']) {
-        if ($match['OfLaunch'] -or -not $IndicatorTies.ContainsKey($match['Indicator'])) { continue }
-        foreach ($tie in $IndicatorTies[$match['Indicator']]) {
-            if (-not $held.Contains($tie)) { $held.Add($tie) }
-        }
     }
     return ,$held
 }
@@ -77,11 +158,17 @@ function Get-RowTechnique {
     # first technique's: those it serves there, 'not told' where the knowledge
     # base says the record does not tell ('none' in the tables), else its only
     # one, else 'not stated'; then every other tactic of every technique, by
-    # Place. Pure.
+    # Place. Where an indicator's tie states none, what a record's of the same
+    # technique does is its own too. Pure.
     param($Ties, [string[]]$ConditionTechniques, $Techniques, $Strengths, $Tactics)
     $claims = [System.Collections.Generic.List[object]]::new()
     foreach ($tie in $Ties) {
         $claims.Add(@{ Technique = $tie['Technique']; Strength = $tie['Strength']; Serves = $tie['Serves']; Source = [int]($tie['Of'] -cne 'record') })
+        if ($tie['Of'] -ceq 'record' -or $tie['Serves'].Count -gt 0) { continue }
+        foreach ($other in $Ties) {
+            if ($other['Of'] -cne 'record' -or $other['Technique'] -cne $tie['Technique'] -or $other['Serves'].Count -eq 0) { continue }
+            $claims.Add(@{ Technique = $tie['Technique']; Strength = $tie['Strength']; Serves = $other['Serves']; Source = 1 })
+        }
     }
     foreach ($technique in $ConditionTechniques) {
         $claims.Add(@{ Technique = $technique; Strength = 'not judged'; Serves = @(); Source = 2 })
@@ -145,6 +232,7 @@ function Invoke-RowTechnique {
     $reading = New-RunFieldReading -HostFacts $Run.HostFacts
     $store = New-ClauseStore -Ways $ways -RecordKinds $kinds -Reading $reading
     $indicatorTies = Group-TableRow -Rows @(foreach ($tie in $TechniqueTies) { if ($tie['Of'] -ceq 'indicator') { $tie } }) -Field 'Subject'
+    $signTies = New-SignTieSet -Ties $TechniqueTies -Tests (Group-TableRow -Rows $IndicatorTests -Field 'Indicator') -Reading $reading
     $byTechnique = Group-TableRow -Rows $Techniques -Field 'Technique'
     $byStrength = Group-TableRow -Rows $TieStrengths -Field 'Strength'
     $byTactic = Group-TableRow -Rows $Tactics -Field 'Tactic'
@@ -164,7 +252,7 @@ function Invoke-RowTechnique {
         }
         if (-not $mayShow) { continue }
         $notTold.Clear()
-        $held = Find-TechniqueTie -Row $row -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold
+        $held = Find-TechniqueTie -Row $row -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold -SignTies $signTies
         foreach ($name in $notTold) { $rowsNotTold[$name] += 1 }
         $ofConditions = [string[]]@(foreach ($match in $row['Matches']) { $match['Techniques'] })
         if ($held.Count + $ofConditions.Count -eq 0) { continue }

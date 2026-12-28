@@ -137,18 +137,25 @@ namespace HELPER_NAMESPACE {
             return places.Length == 0 ? -1 : places[0];
         }
 
-        // Every other time of the records, each value once a label, bar when the
-        // further parts of an event written in parts were.
+        // Every other time of the records, each value once a label, known to be UTC
+        // where it is so in any of them; bar when the further parts of an event
+        // written in parts were.
         private object[] FindOthers(Row row, Dating dated) {
             List<object> others = new List<object>();
-            HashSet<string> listed = new HashSet<string>(); // "<label>|<ticks>", the row's own time first
-            if (dated.Read.Time != null) { listed.Add(dated.Read.Label + "|" + dated.Read.Time.Value.Ticks); }
+            Dictionary<string, int> listed = new Dictionary<string, int>(); // "<label>|<ticks>" to its place in others, -1 for the row's own time
+            if (dated.Read.Time != null) { listed.Add(dated.Read.Label + "|" + dated.Read.Time.Value.Ticks, -1); }
             foreach (object given in row.Records) {
                 KeptRecord record = ReadRecord(given);
                 if (record.PartOf != -1) { continue; }
                 foreach (string field in TimeFieldsOf(record)) {
                     RecordTime read = RecordTime.Read(record, field, utcFields);
-                    if (read.Time != null && listed.Add(read.Label + "|" + read.Time.Value.Ticks)) { others.Add(read.ToTable()); }
+                    if (read.Time == null) { continue; }
+                    string key = read.Label + "|" + read.Time.Value.Ticks;
+                    int place;
+                    if (!listed.TryGetValue(key, out place)) {
+                        listed.Add(key, others.Count);
+                        others.Add(read.ToTable());
+                    } else if (place >= 0 && read.KnownUtc) { others[place] = read.ToTable(); }
                 }
             }
             return others.Count == 0 ? Empty.Objects : others.ToArray();

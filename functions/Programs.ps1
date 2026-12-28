@@ -6,7 +6,7 @@
 # The programs that no other row names, from Amcache, the ShimCache, MUICache
 # and RecentFileCache. Each shows that a file of that path was there, or that
 # Windows looked at one, and none that it ran, when, or as whom (the knowledge
-# base at f9bf01a3, inferred). An Amcache entry has a time, its key's last
+# base, inferred). An Amcache entry has a time, its key's last
 # write, and makes a row; the others have none that is the entry's own, so
 # their programs are lines of an output of their own ('programs').
 
@@ -36,7 +36,7 @@ function Get-ProgramIdentity {
 function Get-ProgramFileName {
     # The file's name in such a text: what follows its last backslash; of a
     # ShimCache entry SIGN.MEDIA=<number> <file>, which can have none, what
-    # follows the number (the knowledge base at f188770b). Pure.
+    # follows the number (the knowledge base). Pure.
     param([string]$Text)
     $start = $Text.LastIndexOf('\') + 1
     if ($start -eq 0 -and $Text.StartsWith('SIGN.MEDIA=', [StringComparison]::OrdinalIgnoreCase)) { $start = $Text.IndexOf(' ') + 1 }
@@ -97,8 +97,8 @@ function Get-AmcacheProgram {
 function Set-CrowdedEntry {
     # Marks each of -Entries, of Amcache with a time, that was written with
     # $AmcacheWrittenTogether or more others of its hive within 1 s, whatever
-    # their paths: such a time is tied to no run (the knowledge base at
-    # f9bf01a3, inferred).
+    # their paths: such a time is tied to no run (the knowledge base,
+    # inferred).
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Changes hashtables in memory; changes nothing outside them.')]
     param($Entries)
@@ -477,12 +477,17 @@ function Invoke-ProgramIndicator {
 function Get-ProgramCaveat {
     # What one line of the programs output leaves open: string[]. First, that it
     # shows no run, and by when the file was there: of each source that tells it
-    # the earliest such time. -KnownUtc: whether Amcache's times are known to be UTC. Pure.
+    # the earliest such time. Of a ShimCache entry SIGN.MEDIA=<number> <file>, the
+    # drives it can be of and what the number is (the knowledge base's, inferred).
+    # -KnownUtc: whether Amcache's times are known to be UTC. Pure.
     param([hashtable]$Line, [bool]$KnownUtc)
     $caveats = [System.Collections.Generic.List[string]]::new()
     $entries = $Line['Entries']
     if ($entries[0]['Text'].Length -eq 0) { $caveats.Add('no run shown: a file of this SHA-1 was there, no path recorded') }
-    elseif ($null -eq $entries[0]['Identity'] -or ($entries[0]['Identity']['Volume'] -ceq '' -and -not $entries[0]['Text'].StartsWith('\\', [StringComparison]::Ordinal))) {
+    elseif ($entries[0]['Text'].StartsWith('SIGN.MEDIA=', [StringComparison]::OrdinalIgnoreCase)) {
+        $caveats.Add('no run shown: a file on a removable, optical or mapped network drive (which of them, and its letter, not recorded)')
+        $caveats.Add('the number after SIGN.MEDIA= is made of file sizes: no serial number or ID of the medium')
+    } elseif ($null -eq $entries[0]['Identity'] -or ($entries[0]['Identity']['Volume'] -ceq '' -and -not $entries[0]['Text'].StartsWith('\\', [StringComparison]::Ordinal))) {
         $caveats.Add('no run shown, and no path recorded')
     } else {
         $said = [System.Collections.Generic.List[string]]::new()

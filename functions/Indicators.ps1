@@ -125,14 +125,15 @@ function Get-IndicatorLogText {
     # each indicator left out and why, and each field for want of which some
     # were not tested, their titles in the overview's JSON Lines alone.
     # -Counts: Measure-IndicatorResult's; -PathSigns: Get-PathSignLogText's;
-    # -CommandLineSigns: Get-CommandLineSignLogText's; -ClearedSigns: $Run's;
+    # -CommandLineSigns: Get-CommandLineSignLogText's; -RunBoxSigns:
+    # Get-RunBoxSignLogText's; -ClearedSigns: $Run's;
     # -Indicators: by Indicator; -ProgramFields: by RecordKind; -LeftOut:
     # $IndicatorsLeftOut; -RecordKinds: those the run read; -NarrowerKinds: of
     # them, those that are another's too ($RecordKindTests). Pure.
-    param([hashtable]$Counts, [int]$RowsWithMatch, $Indicators, [object[]]$LeftOut, $ProgramFields, [string[]]$RecordKinds, [string[]]$NarrowerKinds, [string[]]$PathSigns = @(), [string[]]$CommandLineSigns = @(), $ClearedSigns = @())
+    param([hashtable]$Counts, [int]$RowsWithMatch, $Indicators, [object[]]$LeftOut, $ProgramFields, [string[]]$RecordKinds, [string[]]$NarrowerKinds, [string[]]$PathSigns = @(), [string[]]$CommandLineSigns = @(), [string[]]$RunBoxSigns = @(), $ClearedSigns = @())
     $lines = [System.Collections.Generic.List[string]]::new()
     $tested = '{0} of {1} tested' -f (Format-Count ($Indicators.Count - $LeftOut.Count)), (Format-Count $Indicators.Count)
-    if ($LeftOut.Count -gt 0) { $tested += '; {0} left out until the knowledge base answers' -f $LeftOut.Count }
+    if ($LeftOut.Count -gt 0) { $tested += '; {0} left out, each named below' -f $LeftOut.Count }
     $lines.Add($tested)
     $lines.Add('kinds of record tested: ' + $Counts['Kinds'])
     $lines.Add('rows with a match: ' + (Format-Count $RowsWithMatch))
@@ -161,6 +162,7 @@ function Get-IndicatorLogText {
     $lines.Add('rows with such a name that is no match: ' + (Format-Count $Counts['Named']))
     foreach ($line in $PathSigns) { $lines.Add($line) }
     foreach ($line in $CommandLineSigns) { $lines.Add($line) }
+    foreach ($line in $RunBoxSigns) { $lines.Add($line) }
     foreach ($cleared in $ClearedSigns) {
         $lines.Add(('known ordinary form, no match there: {0}: {1}: {2}' -f $Indicators[$cleared['Indicator']][0]['Title'], $cleared['Form'], (Format-RowCount $cleared['Rows'])))
     }
@@ -180,8 +182,8 @@ function Invoke-IndicatorTest {
     # caveats, of the indicators, those a program's path alone can meet among
     # them (Get-RowPathSign), bar the signs a known ordinary form takes off
     # (Get-ClearedSign), then of those that the command line of a PowerShell
-    # engine's start meets (Get-RowCommandLineSign), and of the case
-    # indicators; the run's CaseIndicatorRows, CaseIndicatorAttempts,
+    # engine's start meets (Get-RowCommandLineSign), of those that a command
+    # typed in the Run box meets (Add-RunBoxMatch), and of the case indicators; the run's CaseIndicatorRows, CaseIndicatorAttempts,
     # ClearedSigns, EngineSignRows, UntestedSets, UntestedFields,
     # UntestedIndicators and PatternsTimedOut; and run.log's account of them.
     # With no row, the case indicators' rows and attempts alone, each 0.
@@ -209,10 +211,14 @@ function Invoke-IndicatorTest {
     }
     $reading = New-RunFieldReading -HostFacts $Run.HostFacts
     $ways = Get-IndicatorWay -Tests $IndicatorTests -Indicators $byKey -LeftOutNames $leftOutNames
-    $store = New-ClauseStore -Ways $ways -RecordKinds ([System.Collections.Generic.HashSet[string]]::new([string[]]@($Run.RecordsByKind.Keys))) -Reading $reading
+    # Bar a Run box key, whose commands are each put to the signs below.
+    $kindsTested = [string[]]@(foreach ($kind in $Run.RecordsByKind.Keys) { if ($kind -cne 'RunMRU key') { $kind } })
+    $store = New-ClauseStore -Ways $ways -RecordKinds ([System.Collections.Generic.HashSet[string]]::new($kindsTested)) -Reading $reading
     $pathSigns = New-PathSignSet -Ways $ways -Reading $reading
     $lineSigns = $null
     if ($Run.RecordsByKind.ContainsKey('Windows PowerShell 400')) { $lineSigns = New-CommandLineSignSet -Ways $ways -Reading $reading }
+    $runBoxSigns = $null
+    if ($Run.RecordsByKind.ContainsKey('RunMRU key')) { $runBoxSigns = New-RunBoxSignSet -Ways $ways -Reading $reading }
     $ordinaryForms = New-OrdinaryFormSet -Cases $KnownNormalCases -RecordsByKind $Run.RecordsByKind -Reading $reading
     $clearedSigns = [System.Collections.Generic.List[object]]::new()
     $pathCounts = @{ Rows = 0; RowsNotSettled = 0; NameAlone = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
@@ -277,6 +283,10 @@ function Invoke-IndicatorTest {
             $new = @(foreach ($name in $ofLine['Matched']) { if ($held -cnotcontains $name) { $tester.MatchOf($name) } })
             if ($new.Count -gt 0) { $row['Matches'] = [object[]]($row['Matches'] + $new); $engineSignRows++ }
         }
+        # Such a key is the one record of its row.
+        if ($asked.AsksPath -and $row['Records'][0]['Kinds'] -ccontains 'RunMRU key') {
+            Add-RunBoxMatch -Row $row -Record $row['Records'][0] -Set $runBoxSigns -Indicators $byKey
+        }
     }
     if ($noParent.Count -gt 0) { $CompiledHelperTypes['IndicatorTester']::AddUnnamedParents($Run.Rows, $noParent, $stop) }
     $caseTester = $null
@@ -308,7 +318,7 @@ function Invoke-IndicatorTest {
     Write-RunLogField 'Indicators' (Get-IndicatorLogText -Counts $counts -RowsWithMatch $rowsWithMatch -Indicators $byKey `
             -LeftOut $IndicatorsLeftOut -ProgramFields $programFieldsByKind -RecordKinds @($Run.RecordsByKind.Keys) `
             -NarrowerKinds @(foreach ($test in $RecordKindTests) { $test['RecordKind'] }) -PathSigns @(Get-PathSignLogText -Counts $pathCounts -Set $pathSigns) `
-            -CommandLineSigns @(Get-CommandLineSignLogText -Counts $lineCounts -Set $lineSigns) -ClearedSigns $clearedSigns)
+            -CommandLineSigns @(Get-CommandLineSignLogText -Counts $lineCounts -Set $lineSigns) -RunBoxSigns @(Get-RunBoxSignLogText -Set $runBoxSigns) -ClearedSigns $clearedSigns)
 }
 
 # Stage 3: 3-indicators/case-and-order

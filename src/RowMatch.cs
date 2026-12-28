@@ -15,7 +15,7 @@ namespace HELPER_NAMESPACE {
                                      // match alone
         public string Criticality;   // one of $CriticalityLevels
         public string[] Techniques;  // a condition's own, by ID; empty for an indicator, whose ties are found by Indicator
-        public bool OfLaunch;        // a sign of a start met by the path of a launch asked for, which may never have started:
-                                     // its Name and Addition say so, and it shows no technique
+        public bool OfLaunch;        // a sign of a start met by the path of a launch asked for or by a command typed in the
+                                     // Run box, which may never have started: its Name and Addition say so, and it shows no technique
     }
 }

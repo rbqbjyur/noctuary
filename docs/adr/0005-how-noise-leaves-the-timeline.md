@@ -135,6 +135,23 @@ reach.
   hash does not prove counts too, and its row says so in Details. The
   knowledge base has seen these records with Windows on C: alone; on
   another drive the row's caveat says it (added 2026-12-25).
+- The run of a scheduled task is dropped where the task's path and its
+  action are together one of the pairs the knowledge base found on clean
+  installs of Windows, never where each is only listed, whether the run
+  succeeded, failed or was ended, and with all its records. On a release
+  whose clean installs were read, only that release's pairs count; on any
+  other, or where the release is not known, as below `Windows.old`, all of
+  them. A run that somebody asked to be stopped stays, whoever the record
+  names: Windows ends its own tasks at their time limit as a matter of course,
+  and no such request has been seen of it. A run stays too where the last the
+  input shows of the task before it is its creation, or a change by an account
+  that is not Windows' own, as the run is put down to that change (ADR 0011),
+  and where the order of the run and the task's changes cannot be told. A
+  change that names nobody does not keep it, since Windows changes such tasks
+  by itself, nor does a person's earlier creation or change once an update that
+  names nobody, or by Windows' own account, has followed; each has its own row.
+  The rule's caveat says what it cannot tell: who started the run, its
+  arguments, and the file or class behind the action (added 2026-12-28).
 - A rule can leave its form to the kind of record: where a narrower kind
   of record shows an action of its own, told by the record's values, the
   rule names that action and has no condition besides. What Windows'
@@ -170,19 +187,22 @@ reach.
 - Refused logons are not noise, however many: those that follow one
   another are one row of the timeline (ADR 0011), so that their number
   buries nothing (added 2026-12-22).
-- A context is one of three: a record of a stated kind beside it, within
-  a stated number of seconds and, where the rule asks it, of the same
-  account; the value that more than half of the
-  rule's records share since the same start of Windows, such as the
-  process ID of `services.exe`; or the logon of the same logon session,
-  dropped by a rule, without which its logoff and its privileges stay.
-  A fourth, a dropped logon of the same account within a stated number
-  of seconds, is gone, and no rule asks for a record of the same account
-  now: the credentials a logon was asked for with, and a new or deleted
-  local account's place in the group None, stand on the row of the act
-  they are part of (ADR 0012; amended 2026-12-27). A context is looked for among all records of the input, those
-  outside the date window too, which give the row nothing and make no
-  row there (added 2026-12-22).
+- A context is one of these: a record of a stated kind beside it, within a
+  stated number of seconds and, where the rule asks it, of the same account;
+  the value that more than half of the rule's records share since the same
+  start of Windows, such as the process ID of `services.exe`; or the logon of
+  the same logon session, dropped by a rule, without which its logoff and its
+  privileges stay. A fourth, a dropped logon of the same account within a
+  stated number of seconds, is gone, and no rule asks for a record of the same
+  account now: the credentials a logon was asked for with, and a new or
+  deleted local account's place in the group None, stand on the row of the act
+  they are part of (ADR 0012; amended 2026-12-27). Three more are each of one
+  sort of rule: the program's place in the host's own Windows folder; the
+  service's file in the SYSTEM hive, the one Windows sets for it; and a
+  scheduled task and action of a clean install, with what the input shows of
+  the task before the run (added 2026-12-28). A context is looked for among
+  all records of the input, those outside the date window too, which give the
+  row nothing and make no row there (added 2026-12-22).
 - Where a row holds several records of a kind the rule tests, each must
   meet it; a row that also shows an action the rule does not name is
   kept (added 2026-12-22). So is one where a single record holds a value

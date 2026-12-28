@@ -49,6 +49,15 @@ function Get-OtherDriveCaveat {
     return 'the Windows folder is on ' + $Drive + ', and the knowledge base has seen such records with it on C: alone'
 }
 
+function Get-CleanInstallTask {
+    # The rows of $CleanInstallTasks for a run of -Release, '' where not known.
+    # On a release no row names, every row: nobody read a clean install of it. Pure.
+    param([string]$Release)
+    $rows = [object[]]@($CleanInstallTasks | Where-Object { $_['Releases'] -ccontains $Release })
+    if ($rows.Count -eq 0) { $rows = [object[]]$CleanInstallTasks }
+    return ,$rows
+}
+
 function Get-HostNoiseRule {
     # -Rules ($NoiseRules) for a host whose Windows folder is -WindowsFolder, ''
     # where not known, in their order. A rule with no value under C:\Windows\,
@@ -91,6 +100,7 @@ function Get-NoiseContextText {
     # the line calls the rule. Pure.
     param([hashtable]$Counts, [string]$Rule)
     if ($Counts['Needs'] -ceq 'its place in the Windows folder') { return 'kept, with another record on the row or not known to be in the host''s own Windows folder: ' }
+    if ($Counts['Needs'] -ceq 'a task of a clean install') { return 'kept, no such task and action on the host''s release, somebody asked for the run to be stopped, the last the input shows of the task before the run its creation or a change by an account not Windows'' own, or whether a change of the task came before the run not told: ' }
     if (@($Counts['ServicesKept'] | Where-Object { $null -ne $_ }).Count -eq 0) { return 'kept, what ' + $Rule + ' asks of other records not met: ' }
     return 'kept, no key of the service in the SYSTEM hive or another file than Windows sets for it (' + ($Counts['ServicesKept'] -join ', ') + '): '
 }
@@ -150,13 +160,15 @@ function Invoke-NoiseRule {
         $place = $windowsPlaces[$installation]
         if ($null -ne $place -and $place['Drive'] -ne 'C:') { $driveCaveats[$installation] = Get-OtherDriveCaveat -Drive $place['Drive'] }
     }
+    # By installation: the release Windows.old was of is not read.
+    $tasksByInstallation = @{ current = (Get-CleanInstallTask -Release $facts['Release']); previous = (Get-CleanInstallTask -Release '') }
     $stop = [System.Threading.CancellationToken]::None
     if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
     $progressCounts = $Run.Progress.Counts
     if ($null -eq $progressCounts) { $progressCounts = [long[]]@(0, 0) }
     # What each rule asks beyond its record's own values, by its name.
     $needs = $CompiledHelperTypes['NoiseNeeds']::Read($NoiseContext, $hostRules, $previousRules, $Run['RecordsByKind'], $reading['Evaluator'],
-        $facts['ServicesAsSet'], $windowsPlaces, $driveCaveats, $stop)
+        $facts['ServicesAsSet'], $windowsPlaces, $driveCaveats, $tasksByInstallation, $TaskChangeVia, $stop)
 
     $Run.NoiseCounts = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $rules = [System.Collections.Generic.List[object]]::new()

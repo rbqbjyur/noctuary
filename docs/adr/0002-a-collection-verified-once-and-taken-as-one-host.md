@@ -160,20 +160,20 @@ inside it, as the analyst's own retrieval.
   by side at its root: `client_info.json`, `collection_context.json`,
   `requests.json` and `log.json`. The collector writes them itself, so they do
   not depend on the artefact, while `uploads.json` and the uploads' folder are
-  not there where no file was stored (the knowledge base, inferred, at
-  `20935ea7`). An input with some of the four is read by the loose fallback,
-  and Warnings names those it lacks (added 2026-12-28: until 2.2.0 the results
-  of `Windows.Triage.Targets` had to be there too).
+  not there where no file was stored (the knowledge base, inferred). An input
+  with some of the four is read by the loose fallback, and Warnings names those
+  it lacks (added 2026-12-28: until 2.2.0 the results of
+  `Windows.Triage.Targets` had to be there too).
 - A latro collection, the zip of its `collector.ps1`, is told by its manifest,
   `collection.csv`, at the root beside at least one drive folder. A drive
   folder alone tells no collector, since KAPE's output has them too (the
-  knowledge base, inferred, at `461e2ddb`), and such an input is read by the
-  loose fallback. Extracted, the manifest and the drive folders are the
-  collection, and any other file at its root is a loose file beside it, such as
-  a hive the analyst fetched later (added 2026-12-28).
+  knowledge base, inferred), and such an input is read by the loose fallback.
+  Extracted, the manifest and the drive folders are the collection, and any
+  other file at its root is a loose file beside it, such as a hive the analyst
+  fetched later (added 2026-12-28).
 - KAPE's target output is told by a copy log, named by the run's start, at the
-  root beside at least one drive folder (the knowledge base, inferred, at
-  `20935ea7`). Its logs, its drive folders and its folders of shadow copies are
+  root beside at least one drive folder (the knowledge base, inferred). Its
+  logs, its drive folders and its folders of shadow copies are
   the collection, and any other file at its root is a loose file beside it. A
   file of a shadow copy is not read, as in a Velociraptor collection. Several
   runs into one folder are read as one collection, with every copy log's rows
@@ -223,8 +223,7 @@ inside it, as the analyst's own retrieval.
   outside the files it covers is a reference hash, so the collection
   is verified or fails the check. Velociraptor's offline collector
   gives the zip's SHA-256 in the log it writes beside the zip (the
-  knowledge base, inferred, at `c2d47083`; added 2026-12-21). Where
-  they hold per-file hashes
+  knowledge base, inferred; added 2026-12-21). Where they hold per-file hashes
   inside the collection only, or none, it is read as it is, "no
   reference hash", with no per-file compare (amended 2026-12-12). Only in a release
   shipped without knowing what those records hold is such a collection
@@ -249,13 +248,12 @@ inside it, as the analyst's own retrieval.
   ranges, below the lengths its index gives for its ranges of data
   added up, shows a copy shorter than the file was when its copy began:
   a cut file, or a file that shrank while it was copied, which the sign
-  does not tell apart (the knowledge base, inferred, at `c2d47083`). A
-  Velociraptor collection that reaches its time limit while copying a
-  file leaves a cut file with a row in the collection's records, no
-  error, and a collector that exits 0 (the knowledge base, run, at
-  `c2d47083`), so none of those shows the cut. The size compared is the
-  one recorded for the copy, never a size the host's file reached
-  later. Such a file is read and never reported as whole: Warnings
+  does not tell apart (the knowledge base, inferred). A Velociraptor collection
+  that reaches its time limit while copying a file leaves a cut file with a row
+  in the collection's records, no error, and a collector that exits 0 (the
+  knowledge base, run), so none of those shows the cut. The size
+  compared is the one recorded for the copy, never a size the host's file
+  reached later. Such a file is read and never reported as whole: Warnings
   names it as stored shorter than the file, with both lengths, says that
   the rest was not read and that up to 1 MiB before it may be zeros not
   the file's (below; added 2026-12-24), and
@@ -277,14 +275,12 @@ inside it, as the analyst's own retrieval.
   file, each a chunk with its signature, and is not marked in use, or its
   first chunk's number is above its last's, so that the log had wrapped at
   its maximum size, which can be any number of chunks (the knowledge base,
-  inferred, at `36379644`; amended 2026-12-23: a whole log that had
-  wrapped was said to be perhaps cut, in four collections of ten). A log
-  copied while it was
+  inferred; amended 2026-12-23: a whole log that had wrapped was said to be
+  perhaps cut, in four collections of ten). A log copied while it was
   written to can show neither, so where the collection records no size
-  such a cut can go unseen (the knowledge base, inferred, at
-  `c2d47083`). The gap a cut can leave in a log's record identifiers is
-  the cut's (ADR 0009) (amended 2026-12-21: the rule for event logs was
-  to be settled on real collections).
+  such a cut can go unseen (the knowledge base, inferred). The gap a cut can
+  leave in a log's record identifiers is the cut's (ADR 0009) (amended
+  2026-12-21: the rule for event logs was to be settled on real collections).
   Where a log is cut inside a record, that record is left out of what the
   run reads, of the log's record count, and of the channels that tell a
   loose System log (amended 2026-12-24: its time, its place in the count and
@@ -298,33 +294,31 @@ inside it, as the analyst's own retrieval.
   run log names it by its record number, which was right each time and is
   the one no whole record has. Or it gives an error and writes no line for
   it; that error fails processing for the file, as any error does (ADR 0009)
-  (the knowledge base, inferred, at `c8e0cc4f`) (added 2026-12-22; amended
-  2026-12-23: such a record was said to be always written out with no error;
-  amended 2026-12-24: the grounds were two runs).
+  (the knowledge base, inferred) (added 2026-12-22; amended 2026-12-23: such a
+  record was said to be always written out with no error; amended 2026-12-24:
+  the grounds were two runs).
 - An upload stored by ranges, with an index of its ranges beside it, is
   laid out from its index before any tool reads it: each range of data
   at its place, zeros for a range with none. On a live host the
   registry hives, among other files, were stored so; laid out, they
   matched the host's files wherever that was tested, while the stored
-  bytes alone were not the file (the knowledge base, run and inferred,
-  at `c2d47083`). A file whose index cannot be followed, or whose
-  collector logged a range it could not copy whole, is not laid out:
-  it is named in Warnings and fails processing (added 2026-12-21). The
-  same holds for a file stored longer than the size the collector
-  recorded as stored: the collector fills a range it could not read
+  bytes alone were not the file (the knowledge base, run and inferred). A file
+  whose index cannot be followed, or whose collector logged a range it could
+  not copy whole, is not laid out: it is named in Warnings and fails processing
+  (added 2026-12-21). The same holds for a file stored longer than the size the
+  collector recorded as stored: the collector fills a range it could not read
   whole with zeros it does not count, and the places its index then
-  gives for later ranges are wrong (the knowledge base, inferred, at
-  `c2d47083`), so a padded range shows even where that log line is
-  missing. Where the stored length matches the recorded size but both
-  end before the index's ranges do, the file is a cut file, whether or
-  not that line was logged: it is laid out as far as its bytes go, zeros
-  after them, and read (added 2026-12-21).
+  gives for later ranges are wrong (the knowledge base, inferred), so a padded
+  range shows even where that log line is missing. Where the stored length
+  matches the recorded size but both end before the index's ranges do, the file
+  is a cut file, whether or not that line was logged: it is laid out as far as
+  its bytes go, zeros after them, and read (added 2026-12-21).
 - A file with no index beside it can hold such zeros too. Nothing is laid
   out, so no place is wrong: each is read as stored. What its lengths
   leave open is named in Warnings, and processing gives WARN (ADR 0003).
   The zeros are told by the lengths, not by the log line, which the
-  collector writes for a cut file as well (the knowledge base, at
-  `6ec82b13`: cut files, run; the rest inferred, none seen):
+  collector writes for a cut file as well (the knowledge base: cut files, run;
+  the rest inferred, none seen):
   - as long as the file was, with fewer bytes recorded as stored: zeros
     stand for a range that could not be read whole. With 1 MiB or less
     recorded it may be whole instead: a plain copy records its last read
@@ -344,14 +338,13 @@ inside it, as the analyst's own retrieval.
   not the file's own. Of a cut file, Warnings says so (above). A file of
   full length can end in them too, with every length agreeing: 1 of
   12,448, and 5 of the 10 cut files with an index, in collections over disk
-  images; for a live host it is not known (the knowledge base, run, at
-  `6ec82b13`). The analyser does not look for such a file of full length,
-  nor for whether a time limit ended the collection: it is rare, and
-  no record the analyser reads says so. It analyses the collection as it is
-  given, and processing can then give PASS for such a file (added
-  2026-12-24; amended the same day: a run time just under a whole second
-  was taken as the sign of an ended collection, and its last file as a part
-  read where it ended in zeros; in no release).
+  images; for a live host it is not known (the knowledge base, run). The
+  analyser does not look for such a file of full length, nor for whether a time
+  limit ended the collection: it is rare, and no record the analyser reads says
+  so. It analyses the collection as it is given, and processing can then give
+  PASS for such a file (added 2026-12-24; amended the same day: a run time just
+  under a whole second was taken as the sign of an ended collection, and its
+  last file as a part read where it ended in zeros; in no release).
 - A whole file
   laid out with a range of no data before data, and not only at its end, is
   read, and Warnings says so with no grade: each rebuilt file that was
@@ -374,10 +367,9 @@ inside it, as the analyst's own retrieval.
   collection the collector's record and, by default, the zip's name give
   the machine the collector ran on, which is the examined host only in a
   live collection, so neither is a host basis there (the knowledge base,
-  inferred, at `944b91d6`) (added 2026-12-23). Two collections in one
-  input are refused. With no host basis, the host is "not determined". A run
-  through the loose fallback says that one host is assumed, not
-  checked.
+  inferred) (added 2026-12-23). Two collections in one input are refused. With
+  no host basis, the host is "not determined". A run through the loose fallback
+  says that one host is assumed, not checked.
 - In an input with no collection, a System log is that one host's own,
   as every loose file is, and the host's clock, boots and active windows
   are read from it. It is told by the channel its records name, whatever

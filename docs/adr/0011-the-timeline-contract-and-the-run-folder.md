@@ -353,7 +353,8 @@ searching, not reading, so it takes no time on row heights or colour
   2026-12-22). A scheduled task's run is put down to whoever created
   the task or last changed it, in the version that ran: the account the
   record of that change names, else the accounts active at that change;
-  never the account it ran as, nor those active at the run. Where the
+  never the account it ran as, nor those active at the run, nor one that asked
+  for the run to be stopped (the last added 2026-12-28). Where the
   change cannot be tied to the run the attribution is `not determined
   (...)`, its reason saying whether the input shows no such change or
   one whose order with the run cannot be told (added 2026-12-23), and so it is where that change is an update that names
@@ -365,8 +366,10 @@ searching, not reading, so it takes no time on row heights or colour
   act is built yet, so each is `not determined (...)` (added
   2026-12-22). A service's stop or unexpected end is `not determined
   (...)` too: its records do not show who or what ended it (added
-  2026-12-22). So are these, which the system may have carried out by
-  itself, where the records name nobody: a WMI provider's start,
+  2026-12-22). A scheduled task that did not start is likewise `not
+  determined (...)`, unless the record of its creation or last change
+  names who made it (added 2026-12-28). So are these, which the system may have
+  carried out by itself, where the records name nobody: a WMI provider's start,
   PowerShell's engine, providers and runspaces changing state (an
   engine's start only where no record of its console or listener stands
   on its row: amended 2026-12-27), an application's error or hang and
@@ -473,14 +476,14 @@ searching, not reading, so it takes no time on row heights or colour
   address at some time, so that side may be the examined host itself.
   An address with no such match is never taken to be another host's on
   that ground: the registry does not hold every address a host has had,
-  such as an IPv6 link-local one (the knowledge base, inferred, at
-  `630ffe85`; added 2026-12-20). A record a domain controller writes of
-  another host's request has the controller as its destination. Where
-  the examined host was not determined, its side of a crossing is `?`
-  with a caveat, and a row that crosses no hosts has `not determined
-  (...)` (added 2026-12-21). An action touching more than two hosts
-  names its source and destination here and the others in Details.
-  Details keeps every value that names a host, as its record gives it.
+  such as an IPv6 link-local one (the knowledge base, inferred; added
+  2026-12-20). A record a domain controller writes of another host's request
+  has the controller as its destination. Where the examined host was not
+  determined, its side of a crossing is `?` with a caveat, and a row that
+  crosses no hosts has `not determined (...)` (added 2026-12-21). An action
+  touching more than two hosts names its source and destination here and the
+  others in Details. Details keeps every value that names a host, as its record
+  gives it.
 - **Source** lists each distinct artefact a row rests on once,
   foundational first, joined by `; `: the file by its name where that
   name is unique in the input and the file sits where that artefact
@@ -526,12 +529,13 @@ searching, not reading, so it takes no time on row heights or colour
   it is called is noctuary's own wherever the source's field name is
   inaccurate, vague or open to two readings: the words an analyst would
   use for what the value is in that action. The account a scheduled task's
-  run ran as is `Runs as`, where Windows writes `UserContext`; the times
-  other records of the action were written are `Record written`, bar the
-  last one that shows the end of a scheduled task's run, which is `Ended`,
-  with a date window and without (amended 2026-12-27: it was `Record
-  written` too, so a row said to have ended after the date window did not
-  show which of its times was the end). A label
+  run ran as is `Runs as`, where Windows writes `UserContext`, and whoever
+  asked for the run to be stopped, under the same name there, is `Stop
+  requested by` (added 2026-12-28); the times other records of the action were
+  written are `Record written`, bar the last one that shows the end of a
+  scheduled task's run, which is `Ended`, with a date window and without
+  (amended 2026-12-27: it was `Record written` too, so a row said to have ended
+  after the date window did not show which of its times was the end). A label
   says no more than the knowledge base holds of the field: an account
   whose part is not known is labelled as one given, never as one that
   acted. A field noctuary has no label for keeps its own name. A code
@@ -541,17 +545,23 @@ searching, not reading, so it takes no time on row heights or colour
   type that the action's own words give already; any other code is given
   as it stands. A task's return code, which gets no meaning, is in
   hexadecimal in the Descriptor and both ways in Details
-  (`2147943726 (0x8007052E)`); a value that only refers to a message the
-  record does not hold has the message's text before it, where the
+  (`2147943726 (0x8007052E)`), and so is the error of a run that failed or
+  of a task that did not start. The Descriptor of a run that failed, or
+  that Task Scheduler ended, says so once, with the error, or the reason where
+  a record gives one (added 2026-12-28). A value that only refers to a message
+  the record does not hold has the message's text before it, where the
   knowledge base has a short one that is not known to differ by version
   (`Quick Scan (%%806)`, amended 2026-12-27), else is followed by those
   words (`%%827 (message not in the record)`); a logoff's logon type that
   is not its logon's is followed by the logon's (added 2026-12-26). A
   text that packs several unnamed values is given as its parts where the
   analyser can tell them apart, else whole; where it can tell only some
-  of them, those and the whole text
-  (added 2026-12-26). `Time label` alone names
-  the tool and its column, since it says where the row's time was read.
+  of them, those and the whole text (added 2026-12-26). The kinds of a hang
+  that an Application Hang 1002 holds as bytes are given as text, `Kind of
+  hang`, in place of the bytes; bytes of another form, or that do not begin
+  with the kind the record names, stay as they are (added 2026-12-28). `Time
+  label` alone names the tool and its column, since it says where the row's
+  time was read.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
   what happened on that line, a value longer than 300 characters cut
@@ -612,7 +622,11 @@ searching, not reading, so it takes no time on row heights or colour
     for a row on the examined host alone, source then destination for
     a crossing, each as the CSV writes it; amended 2026-12-08), Details
     as an ordered list of label, value, the source's own field name and
-    its kind of record (the last two added 2026-12-22), and `Records`,
+    its kind of record (the last two added 2026-12-22), a value read out of
+    another field's text or bytes by the name noctuary gives it, such as
+    `HangType` for a hang's kinds in `Binary`, and the task and the action of a
+    Task Scheduler 202 by the field each belongs in, where Windows Server 2012
+    R2 writes them in each other's (added 2026-12-28), and `Records`,
     each source record's place in the tool output (its file relative to
     the run folder, and its line, row or item). The keys and their form
     (added 2026-12-22): `Host`, `Account`, `Tactics`, `Details`,
@@ -774,8 +788,13 @@ searching, not reading, so it takes no time on row heights or colour
   shows no act. A cell with nothing recorded is empty. The first caveat says
   that no run is shown, and by when the file was there: up to the last write
   of the entry's key (Amcache) or the user's (MUICache), before the last write
-  of the cache's key (ShimCache), the earliest of each. Which programs are in
-  it: ADR 0012.
+  of the cache's key (ShimCache), the earliest of each. Of an entry the
+  ShimCache gives as `SIGN.MEDIA=<number> <file>` it says that no run is shown
+  and, in place of by when, that the file was on a removable, optical or mapped
+  network drive, which of them not recorded; a second caveat says that the
+  number is made of file sizes and is no serial number or ID of the medium (the
+  knowledge base, inferred; added 2026-12-28). Which programs are in it: ADR
+  0012.
 - **The accounts output** has one row per active window and one per
   host running period, a `Kind` column telling them apart (`active
   window`, `running period`), sorted by start on the host's clock, a

@@ -7,7 +7,7 @@
 # 0003, 0009; ticket "Staging evidence for the tools").
 #
 # What a Velociraptor collection records of an upload, and how it stores one
-# by ranges (the knowledge base at 1c513dcc):
+# by ranges (the knowledge base):
 # - uploads.json: JSON Lines, one row an upload, an index's own row (Type
 #   'idx') among them (run, offline collectors 0.77.3, ten collections,
 #   carried to 0.77.5, extrapolated). vfs_path: the host path. _Components:
@@ -33,7 +33,7 @@
 #   the collection was cancelled, some or all of the zeros can be missing
 #   (inferred). A cut upload with an index: stored as long as recorded, the
 #   ranges after the cut placed at its stored end (run, 0.77.6 on Linux over
-#   disk images with a time limit; the knowledge base at 6ec82b13).
+#   disk images with a time limit; the knowledge base).
 # - A copy that a time limit ended can end in up to 1 MiB of zeros the file
 #   does not have (there: 5 of 10 cut files with an index; for a live host not
 #   known). 1 of 12,448 files of full length did too, every length agreeing:
@@ -56,14 +56,14 @@ $VirtualDiskNamePattern = '\.vhdx?$'
 $NotInCollectionPath = 'not in the collection'
 # The most the collector copies at once, 1 MiB: the most zeros a copy that was
 # ended can end in, and a plain copy recorded as stored in no more than this
-# can be whole (the knowledge base at 6ec82b13, inferred).
+# can be whole (the knowledge base, inferred).
 $CollectorCopyBytes = 1048576
 
 function ConvertFrom-StoredName {
     # A stored name with each part unescaped, '/' between parts: a run of
     # %XX is the UTF-8 bytes of what it stands for. $null where a % starts no
     # %XX (upper-case hex) or the bytes are not UTF-8: such a name is tied
-    # to no row. The escaping: the knowledge base at 1c513dcc, inferred from
+    # to no row. The escaping: the knowledge base, inferred from
     # the code of 0.77.4; the forms seen, run, ten collections. Pure.
     param([string]$StoredName)
     if ($StoredName -cmatch '%(?![0-9A-F]{2})') { return $null }
@@ -223,7 +223,7 @@ function Get-UploadDecision {
     #                           whether it is whole is not known
     #   anything else           whole; with the log line, not known
     # Zeros are told by the lengths; the log line stands for a cut as well (the
-    # knowledge base at 6ec82b13; the cut ones run, the others inferred).
+    # knowledge base; the cut ones run, the others inferred).
     # -Records: uploads.json's rows for it (ConvertFrom-UploadRecordText);
     # -Ranges: its index's (ConvertFrom-RangeIndexText), $null with no index.
     # Returns @{ Action; Cut; Padded; WholeNotKnown; StoredLength; WholeLength;
@@ -345,7 +345,7 @@ function Get-UploadDecision {
 function Test-GapInside {
     # Whether data follows a range with none. One at the file's end alone is
     # ordinary: every rebuilt file that was compared with the host's own lacked
-    # no more than its end, and was right (the knowledge base at c8e0cc4f,
+    # no more than its end, and was right (the knowledge base,
     # inferred, 346 files). Pure.
     param([object[]]$Ranges)
     $gapBefore = $false
@@ -493,7 +493,7 @@ function Get-SourcePathText {
 function Get-StoredHostPath {
     # The host path (<letter>:\...) a collection's stored name stands for,
     # the device form's \\.\ left out; $null where it stands for none. latro
-    # and KAPE escape nothing (the knowledge base at 461e2ddb): a % in their
+    # and KAPE escape nothing (the knowledge base): a % in their
     # names, as in an event log's %4, is the file's own; KAPE stores a few files
     # under another name ($KapeStoredNames). -Layout: the intake's. Pure.
     param([string]$StoredName, [string]$Layout = 'Velociraptor')
@@ -515,8 +515,8 @@ function Get-ShadowCopyPath {
     # Where in a shadow copy a collection's stored name says its file was:
     # @{ Device; Path }, the shadow copy's device and the path below it; $null
     # where it says none. Told by the device's name, never by the accessor's
-    # folder: live files stand in uploads/ntfs_vss/ too (the knowledge base at
-    # 20935ea7, inferred). No drive letter is known: the device's number names
+    # folder: live files stand in uploads/ntfs_vss/ too (the knowledge base,
+    # inferred). No drive letter is known: the device's number names
     # no volume. In KAPE's output it is the folder at the root, named by the
     # copy's number ($KapeShadowCopyFolderPattern). -Layout: the intake's. Pure.
     param([string]$StoredName, [string]$Layout = 'Velociraptor')
@@ -1176,8 +1176,8 @@ function ConvertFrom-KapeSkipLogText {
 function Get-KapeFileDecision {
     # What is known of one file of KAPE's output, in Get-UploadDecision's form:
     # always read as stored. -Records: its rows of the copy logs, one a run that
-    # stored it. FileSize is the length KAPE stored (the knowledge base at
-    # 20935ea7), so another length shows a change since. Pure.
+    # stored it. FileSize is the length KAPE stored (the knowledge base),
+    # so another length shows a change since. Pure.
     param([long]$StoredLength, [object[]]$Records = @())
     $decision = @{ Action = 'read as stored'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
     if ($Records.Count -eq 0) {
@@ -1226,7 +1226,7 @@ function Get-LatroFileDecision {
     #   'incomplete', or S below B, or, of a          cut
     #   'collected' one, S below F
     #   anything else                                 not known to be whole
-    # (The outcomes: the knowledge base at 461e2ddb, inferred.) Pure.
+    # (The outcomes: the knowledge base, inferred.) Pure.
     param([long]$StoredLength, [object[]]$Records = @())
     $decision = @{ Action = 'read as stored'; Cut = $false; Padded = $false; WholeNotKnown = $false; StoredLength = $StoredLength; WholeLength = $null; Reason = $null }
     if ($Records.Count -eq 0) {
@@ -1511,7 +1511,7 @@ function Invoke-Staging {
     # stored by ranges is laid out there, its hive or its hive logs with it. A
     # hive with a log that is not staged is copied there too, without that
     # log: RECmd looks for a hive's logs in the hive's own folder (the
-    # knowledge base at 1c513dcc, inferred from its code, 2026.11.0), and a
+    # knowledge base, inferred from its code, 2026.11.0), and a
     # symbolic link there was not used as a log (inferred, a run, 2026.11.0).
     # A file that fails is named and not read, and the run goes on; a full
     # volume stops it.

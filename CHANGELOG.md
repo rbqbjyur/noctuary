@@ -56,8 +56,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   last. The earlier ones are in Details, the last opened first, as opened at or
   before that time. Where MRUList and the values do not agree, no command is given
   the time as its own, and a caveat says why. The row is put down to the user whose
-  hive holds it, is informational unless a case indicator matches, and is no sign
-  that a program started.
+  hive holds it, is informational unless an indicator on a command or a case indicator
+  matches, and is no sign that a program started.
+- Each command of the Run box, the earlier ones too, is tested for indicators: two of
+  the knowledge base's own, both high, on a command that gives a program something to
+  fetch or run from the web and on one that hides its text from the user, and those that
+  rest on a process's command line or path alone (`if it started`). So a pasted command
+  shows also where no process creation was logged. A match that the row's own command
+  does not give has `(by another command)` after its title, and a caveat names each
+  other command that meets an indicator. The text can lack what the program's own
+  command line held, so the lack of a match does not clear a command.
 - A program that no other row names is no longer left in the tools' output alone.
   - A file Amcache recorded is a row at its entry's own time. It says that the file
     was there, not that it ran, and says where Windows wrote the entry together
@@ -66,6 +74,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     line of a new output, `<host>_programs`, in the formats of the others: the CSV,
     a sheet of `<host>_noctuary.ods` and JSON Lines. So is an Amcache entry with no
     time.
+  - A ShimCache entry that begins `SIGN.MEDIA=` is of a file on a removable, optical or
+    mapped network drive. Its line says so, that the entry does not hold which of them
+    or its letter, and that the number is no serial number or ID of the medium.
   - Case indicators are tested on every entry of the four. A .dll or .sys file,
     otherwise neither a row nor a line, is a line where one matches. A line that
     matches is critical and stands first. The overview counts lines beside rows.
@@ -163,41 +174,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The run fails a SRUM database of which SrumECmd lost rows of application resource
   use or network use too, now that it reads them.
 - The knowledge tables are taken from one later state of the knowledge base, which
-  `run.log` names. These rest on later ones still, named beside it:
-  - which values make event records read from two files one record;
-  - what a use that SRUM counts shows, on which releases its times are known to be
-    UTC, which uses are ordinary, and which network use belongs to an app's;
-  - what the Run box's key shows;
-  - what Amcache, the ShimCache and MUICache show of when a file was there;
-  - that the ID of a scheduled task's run is unique on one host;
-  - which logons show that an account was used at the host itself;
-  - the host's MAC addresses, and its enrolment in device management with the tenant
-    and user of its Entra ID join;
-  - which network logon, with its logoff, and which explicit credentials are part of
-    a Remote Desktop logon;
-  - that a Kerberos ticket's encryption type is worth showing;
-  - what a 4738 with no attribute given and a PowerShell 600 show, and what the
-    record beside a rename can look like;
-  - which events tell of a scheduled task's run that failed, was ended or did not
-    start;
-  - what the messages say that Defender's records name by number;
-  - what a crash's and a hang's record without names holds after its report's ID;
-  - what marks a Velociraptor collection of any artefact, and a file of a shadow copy
-    in it;
-  - what marks latro's zip, how it names what it holds, and what its `collection.csv`
-    says of each file;
-  - what marks KAPE's output, and what its logs say of the files it stored and left out.
+  `run.log` and the overview name. No table rests on another state of it any more.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
-  tasks and Defender's settings have been weighed one by one. 124 of the converted
-  rules are gone and 61 indicators of the knowledge base's own are new, most of
-  them in a rule's place. So on their rows:
+  tasks and Defender's settings have been weighed one by one, and so have some of
+  those on process starts and PowerShell command lines. 149 of the converted rules are
+  gone and 74 indicators of the knowledge base's own are new, most of them in a rule's
+  place: rows are tested against 2,097 rules and 128 further indicators. The title
+  of a rule that is gone stands on no row any more, nor in JSON Lines; a search for it
+  can still find a rule that stays, whose longer title holds it. So on their rows:
   - that an account was created, a password changed or reset, a password wrong or
     malware found by Defender matches no rule by itself any more. The row's level
     is that of its action: a malware alert is high, not critical. A reset of the
     built-in Administrator's password, a change of another account's password and
     an account named to pass for a computer's do match;
   - a member added to the local Administrators group is medium, not high, and is
-    no longer tied to T1098;
+    tied to T1098.007 alone, no longer to T1098 too;
   - a network logon from a public address matches as that, and no longer as an SMB
     logon. It stays high;
   - a service of Defender's or the event log set not to start with Windows, a
@@ -209,7 +200,38 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     longer matches, since joining a domain does it. The row stays. Which domain
     the group is of is not tested; the member's SID on the row tells it;
   - `Suspicious Service Name`, which ordinary services met, is gone. A service
-    with the name or the program of a known tool matches.
+    with the name or the program of a known tool matches;
+  - a PowerShell command line that downloads with PowerShell's web client, or that
+    fetches from the web and runs what it got, is high, and so is a disguised one:
+    encoded code with a hidden window or shortened options, or words written backwards.
+    Base64 code or what decodes or unpacks it, shortened options (`-ec`, `-exec bypass`),
+    and a script engine on a line that names a temporary, a shared or a media folder are
+    medium; each could be high in 2.1.0. `-nop` or `-w hidden` alone, which matched
+    nothing of its own, is medium too. A script engine on a line that names a user's
+    Documents folder no longer matches by that. The execution policy set aside is low,
+    not medium. `Stop-Service` by itself no longer matches;
+  - a started file whose path does not end in `.exe` is medium, not high, and is now
+    told from a Security 4688 too. Seven `.com` programs and seven screen savers of
+    Windows, in `C:\Windows\System32` and `C:\Windows\SysWOW64`, are left out;
+  - the file name of one of 43 Windows programs outside the Windows folders stays high;
+    `pwsh.exe` and `wsl.exe`, which the rule in 2.1.0 had too, no longer match there.
+    This indicator and the one on a path not ending in `.exe` go by `C:\Windows`: where
+    a host's Windows is elsewhere, Windows' own programs can match them;
+  - an attack tool, its command or its file named in a command line or a program's path
+    stays high, by one indicator in place of three rules;
+  - `PsExec.exe` and `PsExec64.exe` started are one indicator, `PsExec started`, medium
+    as before. Programs that list accounts, sessions or the host's details, such as
+    `whoami.exe` and `systeminfo.exe`, are one too, low as before;
+  - a process start by which Windows' compatibility appraiser runs one script of its own
+    as SYSTEM no longer matches `Potential PowerShell Command Line Obfuscation` (high).
+    The start of that script's PowerShell engine (Windows PowerShell 400) still can.
+- The knowledge base's own indicators show techniques too, where it ties one to them;
+  only the converted rules and the records themselves did. One tied to a part of an
+  indicator's rows is shown only where its condition holds on the record that matched: a
+  download with PowerShell shows T1059.001 where PowerShell is the program that started,
+  not on a `schtasks.exe` that was given the line. Where the knowledge base states no
+  tactic for it, Tactics goes by what the row's records tell for the same technique. A
+  launch only asked for shows no technique by an indicator.
 - More of what Windows writes of itself is in the noise file, told by the values of
   its records:
   - its setup's accounts and groups: built-in groups created, or written with
@@ -287,9 +309,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the rows, as `run.log` does. Where the order or the nearest act cannot be told, the
   row stays.
 - An anonymous network logon with no address goes to the noise file only on a
-  workstation of Windows 7 to Windows 10 1607 and on a domain controller of Windows
-  Server 2012 R2. On any other host, or where its release or role is not determined,
-  it stays.
+  workstation of Windows 7 to Windows 10 1607 and, on Windows Server 2012 R2, on a
+  domain controller or a server in no domain. On any other host, or where its release or
+  role is not determined, it stays.
+- The host role tells a server in no domain on Windows Server 2012 R2 too, not on
+  Windows Server 2022 alone.
 - The C# source noctuary compiles as a run starts is in files of its own,
   `src\*.cs`, which the file list names; it was text in a file of functions. They
   are compiled together, so `run.log` has one `Helper` entry for them all and one
@@ -310,7 +334,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - the program, module, exception, process ID and report ID of a crash or hang,
     the product code of an MSI install (11707) and the account of a PowerShell 800
     have labels of their own. The process ID is labelled as hexadecimal, which a
-    record can give without `0x`.
+    record can give without `0x`;
+  - Details give every kind of a hang that its record's Binary names under `Kind of
+    hang`, such as `likely not suspended or closed in time (Quiesce)`, in place of
+    Binary's bytes (in JSON Lines the field is `HangType`). Where those have another
+    form, or begin with another kind than the record's own, they stay.
 - A PowerShell pipeline that a Windows PowerShell 800 shows is put down to the
   account the record names, not to who was active.
 - The indicators on a process's command line are now tested on the start of a
@@ -333,13 +361,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   0xC0000380, `wrong PIN, a smart card's or another`.
 - Details give the encryption type of every Kerberos ticket (4768, 4769), after the
   values that say most; it was given of a renewed one (4770) alone.
-- A 4738 whose every attribute is `-` reads `User account X was written to by Y, no
-  change shown`, no longer `was changed`: the record does not say what was. One with
+- A 4738 whose every attribute is `-` reads `User account X was written to, no change
+  shown, by Y`, no longer `was changed`: the record does not say what was. One with
   an attribute given reads as before.
 - A PowerShell provider's start (Windows PowerShell 600) reads `PowerShell provider
   ActiveDirectory started, by powershell.exe ...`, no longer `changed to Started`.
-- The overview says that a scheduled task's run that failed or was ended reads as
-  any other, that one that did not start has no row, and which events tell.
+- A scheduled task's run that failed, or that Task Scheduler ended, says so on its
+  row (TaskScheduler 103, 111, 202, 328, 329, 330): `, failed with error 0x8007052E`,
+  `, ended by Task Scheduler: it ran longer than the task allows`. A task that did not
+  start has a row of its own (101, 203), with the error.
+- The run of a scheduled task that clean installs of Windows have, with the action
+  they have under its path, goes to the noise file, whether it succeeded, failed or
+  was ended. One stays with another action, or with one seen on other releases alone
+  where clean installs of the host's own were read. So does one where somebody asked
+  for the run to be stopped (TaskScheduler 330), or where the last the input shows of
+  the task before it is its creation, or a change by an account not Windows' own. The
+  records do not say who started a run: one that somebody asked for looks the same.
 - The return code of a scheduled task's run is in hexadecimal in the Descriptor
   (`, return code 0x8007052E`) and both ways in Details
   (`2147943726 (0x8007052E)`).

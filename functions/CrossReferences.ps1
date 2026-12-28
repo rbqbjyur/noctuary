@@ -229,8 +229,9 @@ function Get-ProcessExitPair {
 }
 
 function Find-TaskChange {
-    # For each row of a task's run, the entry of CrossReferences that says
-    # whose the version that ran is (ADR 0011): of the task's creation or last
+    # For each row of a task's run, or of a task that did not start, the entry
+    # of CrossReferences that says whose the version that ran is (ADR 0011), or
+    # that was to run: of the task's creation or last
     # change before the run began, the record that names who made it, bringing
     # its Subject, else the record that dates it, bringing nothing. The task
     # is the one of the same TaskName, as written, with no deletion of that name
@@ -245,7 +246,7 @@ function Find-TaskChange {
     # input holds a change or deletion of the task that may have come before
     # the run and which was the last cannot be told: one of them has no time
     # that can be read, or the run's start, its TaskScheduler 100, has none or
-    # is not there. ChangedBy, on the entry: the
+    # is not there; a 203 or 101 stands for the start that was not. ChangedBy, on the entry: the
     # record that dates the change, its first, where Record says who made it.
     # UpdateAlone: whether the change is an update, with no creation of the task
     # at most -BesideSeconds before it that no deletion followed.
@@ -292,7 +293,7 @@ function Find-TaskChange {
         $start = $null
         $runRecord = $null
         foreach ($record in $row['Records']) {
-            if ($null -eq $start -and $record['Kinds'] -ccontains 'TaskScheduler 100') { $start = $record }
+            if ($null -eq $start -and $record['Kinds'][0] -cin 'TaskScheduler 100', 'TaskScheduler 101', 'TaskScheduler 203') { $start = $record }
             if ($null -eq $runRecord -and $record['Kinds'][0] -clike 'TaskScheduler *') { $runRecord = $record }
         }
         $startShown = $null -ne $start
@@ -376,11 +377,13 @@ function Get-CrossReferenceLogLine {
 
 function Invoke-CrossReference {
     # The step 'taking values from other actions': on each row the entries of
-    # $CrossReferences, on a task's run then the task's creation or last
-    # change, for each 4688 a row holds the creator's own start record, which
-    # brings no value: it is there to be tested and cited, and on a process
-    # start the process's exit, on an exit its start, which bring their time
-    # alone, and on either the program's uses in a period (Invoke-UseJoin). What it could not settle is counted in $Run.NotSettled.
+    # $CrossReferences, on the row of a task's run, or of a task that did not
+    # start, then the task's creation or last change, for each 4688 a row
+    # holds the creator's own start record, which brings no value: it is there
+    # to be tested and cited, and on a process start the process's exit, on an
+    # exit its start, which bring their time alone, and on either the
+    # program's uses in a period (Invoke-UseJoin). What it could not settle is
+    # counted in $Run.NotSettled.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     if ($rows.Count -eq 0) { return }

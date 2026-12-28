@@ -12,7 +12,7 @@ function ConvertTo-HiveBatchText {
     # single quotes, so that * and { are text. Every entry has its plugins
     # off, so that a key's values come out as themselves, and binary values
     # as their bytes (upper-case hexadecimal pairs joined by hyphens: the
-    # knowledge base at 1c513dcc, inferred). Pure.
+    # knowledge base, inferred). Pure.
     param([object[]]$Entries)
     $lines = @('Description: ''The registry values noctuary reads''', 'Author: ''outis''', 'Version: ''1''',
         'Id: ''5f0c1f0e-6d0b-4c39-9b53-0d2f3b8f4a61''', 'Keys:')
@@ -31,8 +31,8 @@ function ConvertTo-HiveBatchText {
 function Get-HiveArgument {
     # RECmd's arguments for one hive. --nl true: a dirty hive with no log
     # beside it is read as it is, where RECmd would refuse it; one with its
-    # logs beside it is replayed all the same (the knowledge base at
-    # 1c513dcc, inferred). --recover true: deleted keys and values too. Pure.
+    # logs beside it is replayed all the same (the knowledge base,
+    # inferred). --recover true: deleted keys and values too. Pure.
     param([string]$HivePath, [string]$BatchPath, [string]$OutputPath)
     $split = $OutputPath.LastIndexOf('\')
     return @('-f', $HivePath, '--bn', $BatchPath, '--json', $OutputPath.Substring(0, $split), '--jsonf', $OutputPath.Substring($split + 1),
@@ -72,7 +72,7 @@ function ConvertFrom-HiveConsole {
 
 function Read-HiveBinsEnd {
     # Where a hive's bins end, a long: 4,096 bytes and the length its header
-    # gives at offset 40 (the knowledge base at f5323d48; after that there can
+    # gives at offset 40 (the knowledge base; after that there can
     # be padding or remnants), but only where the bins, followed from the
     # first by the size at offset 8 of each, reach that very offset. $null
     # where they do not, as with a page of size 0 among them, which RECmd steps
@@ -472,7 +472,7 @@ function Get-HiveRecord {
 function Write-PluginLibraryRecord {
     # Records each plugin library RECmd loads, by name and SHA-256 (ADR
     # 0009): a batch run opens every one whatever its entries say (the
-    # knowledge base at 1c513dcc, run, 2026.11.0).
+    # knowledge base, run, 2026.11.0).
     param([string]$ProgramPath)
     $folder = [System.IO.Path]::Combine([System.IO.Path]::GetDirectoryName($ProgramPath), 'Plugins')
     $files = @()

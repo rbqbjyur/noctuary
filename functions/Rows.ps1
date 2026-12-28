@@ -510,8 +510,12 @@ function Test-TableReference {
         $rowNumber = 0
         foreach ($row in $Tables[$tableName]) {
             $rowNumber++
-            if (($row['Text'].Length - $row['Text'].Replace('{}', '').Length) -ne 2) {
-                $problems.Add(('table {0} row {1} field Text: one {{}} expected in ''{2}''' -f $tableName, $rowNumber, $row['Text']))
+            # A phrase of our own can be the same whatever the record holds.
+            $places = ($row['Text'].Length - $row['Text'].Replace('{}', '').Length) / 2
+            $allowed = 'one {}'
+            if ($tableName -ceq 'OwnDescriptorPieces') { $allowed = 'one {} or none' }
+            if ($places -gt 1 -or ($places -eq 0 -and $allowed -ceq 'one {}')) {
+                $problems.Add(('table {0} row {1} field Text: {2} expected in ''{3}''' -f $tableName, $rowNumber, $allowed, $row['Text']))
             }
             $piece = '{0}, piece {1}' -f $row['Action'], $row['Piece']
             $said = '{0}|{1}' -f $row['InsteadOfLabel'], $row['Text']
@@ -578,12 +582,21 @@ function Test-TableReference {
             }
         }
     }
+    # The kinds of record each indicator is tested on: no tie could hold on
+    # another.
+    $testedOn = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($row in $Tables['IndicatorTests']) { foreach ($kind in $row['Kinds']) { $null = $testedOn.Add($row['Indicator'] + "`n" + $kind) } }
     foreach ($row in $Tables['TechniqueTies']) {
         $what = 'kind of record'
         if ($row['Of'] -ceq 'indicator') {
             $what = 'indicator'
-            if ($row['Clauses'].Count -gt 0 -or $row['Roles'].Count -gt 0 -or $row['FromOtherHost']) {
-                $problems.Add(('table TechniqueTies: a test, a role or a scope for the indicator ''{0}''' -f $row['Subject']))
+            if ($row['Roles'].Count -gt 0) { $problems.Add(('table TechniqueTies: a role for the indicator ''{0}''' -f $row['Subject'])) }
+            if (($row['Clauses'].Count -gt 0) -ne ($row['Kinds'].Count -gt 0)) {
+                $problems.Add(('table TechniqueTies: Clauses without Kinds, or Kinds without Clauses, for the indicator ''{0}''' -f $row['Subject']))
+            } else {
+                foreach ($kind in $row['Kinds']) {
+                    if (-not $testedOn.Contains($row['Subject'] + "`n" + $kind)) { $problems.Add(('table TechniqueTies: the indicator ''{0}'' is not tested on ''{1}''' -f $row['Subject'], $kind)) }
+                }
             }
         }
         if (-not $defined[$what].Contains($row['Subject'])) { $problems.Add(('table TechniqueTies: no {0} ''{1}''' -f $what, $row['Subject'])) }
@@ -607,7 +620,7 @@ function Test-TableReference {
         # Which of Field, RecordKind and RecordField each word of Needs reads.
         $given = @($row['Field'], $row['RecordKind'], $row['RecordField'] | ForEach-Object { [int]($_ -cne '') }) -join ''
         $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon' = @('100'); 'the service''s own file' = @('100')
-            'its place in the Windows folder' = @('100', '110') }
+            'its place in the Windows folder' = @('100', '110'); 'a task of a clean install' = @('110') }
         if ($read[$row['Needs']] -cnotcontains $given) {
             $problems.Add(('table NoiseContext: ''{0}'' of ''{1}'': a Field, a RecordKind or a RecordField missing, or given where it says nothing' -f $row['Needs'], $row['Rule']))
         }
@@ -786,6 +799,41 @@ function Add-DataPart {
     foreach ($pair in $found) { if ($Fields.ContainsKey($pair[0])) { return } }
     foreach ($pair in $found) { $Fields[$pair[0]] = $pair[1] }
     if ($isAllNamed) { $Fields['DataAllNamed'] = '' }
+}
+
+function Add-HangKind {
+    # The kinds of a hang (Application Hang 1002) from its record's Binary, as
+    # the values of HangType: UTF-16 text, a null character after each and one
+    # more at the end (the knowledge base's, inferred). The first is the
+    # record's own HangType, which one of Windows 10 1507 to 1803 lacks. Binary
+    # then says no more and goes; one of another form, or whose first kind is
+    # not the record's, stays, and HangType as it was.
+    param($Fields)
+    if (-not $Fields.ContainsKey('Binary')) { return }
+    $bytes = ConvertFrom-HexText ([string]$Fields['Binary'])
+    if ($null -eq $bytes) { return }
+    # Refused, not replaced, where the bytes are no UTF-16.
+    try { $text = [System.Text.UnicodeEncoding]::new($false, $false, $true).GetString($bytes) } catch [System.Text.DecoderFallbackException] { return }
+    if ($text -cnotmatch '\A(?:\P{Cc}+\0)+\0\z') { return }
+    $kinds = $text.Substring(0, $text.Length - 2).Split([char]0)
+    if ($Fields.ContainsKey('HangType') -and -not [string]::Equals($Fields['HangType'], $kinds[0], [StringComparison]::Ordinal)) { return }
+    $Fields['HangType'] = $kinds
+    $null = $Fields.Remove('Binary')
+}
+
+function Set-FailedActionName {
+    # The task's name and the action's name of an action that failed (Task
+    # Scheduler 202), each in its own field: Windows Server 2012 R2 writes the
+    # two in each other's (the knowledge base's). A task's name begins with \,
+    # the root of the tasks' folders; where not exactly one of the two does,
+    # both stay as they were.
+    param($Fields)
+    if (-not $Fields.ContainsKey('TaskName') -or -not $Fields.ContainsKey('ActionName')) { return }
+    $task = [string]$Fields['TaskName']
+    $action = [string]$Fields['ActionName']
+    if ($task.StartsWith('\', [StringComparison]::Ordinal) -or -not $action.StartsWith('\', [StringComparison]::Ordinal)) { return }
+    $Fields['TaskName'] = $action
+    $Fields['ActionName'] = $task
 }
 
 function Add-ClockStep {
@@ -1357,7 +1405,7 @@ function Invoke-RecordKind {
     $eventRecords = $CompiledHelperTypes['EventRecordKinds']::new($Run.EventRecords, (New-PayloadSerializer), $records, $recordsByKind, $timesNotRead)
     $eventRecords.Kinds = $kindIndex
     $eventRecords.PreviousKinds = $previousKindIndex
-    $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys))
+    $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys; 'TaskScheduler 202'))
     $eventRecords.HeaderValues = $headerValues
     $eventRecords.PayloadTimes = $payloadTimes
     if ($null -ne $Run.DateWindow) {
@@ -1375,6 +1423,8 @@ function Invoke-RecordKind {
         $record = $eventRecords.InHand
         $ownKind = $eventRecords.OwnKind
         if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $record['Fields'] -Parts $dataParts[$ownKind][0] }
+        if ($ownKind -ceq 'Application Hang 1002') { Add-HangKind -Fields $record['Fields'] }
+        if ($ownKind -ceq 'TaskScheduler 202') { Set-FailedActionName -Fields $record['Fields'] }
         if ($clockFields.ContainsKey($ownKind)) { Add-ClockStep -Record $record -ClockField $clockFields[$ownKind][0] }
     }
     $given = @{ Run = $Run; Records = $records; RecordsByKind = $recordsByKind; TimesNotRead = $timesNotRead; TracesByKind = $tracesByKind }

@@ -80,8 +80,8 @@ function ConvertFrom-ToolOutputLine {
 # The forms in which the tools write a time, all UTC: a name to .NET's format.
 #   json     - in their JSON
 #   csv      - in their CSV, where --dt gives them this form
-#   srum-exe - SrumECmd's ExeTimestamp, whatever --dt says (the knowledge base
-#              at c8e0cc4f: run, 2026.11.0)
+#   srum-exe - SrumECmd's ExeTimestamp, whatever --dt says (the knowledge base:
+#              run, 2026.11.0)
 $ToolTimeForms = @{
     'json'     = "yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'"
     'csv'      = "yyyy-MM-dd'T'HH:mm:ss.fffffff"

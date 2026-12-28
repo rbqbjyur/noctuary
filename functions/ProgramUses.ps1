@@ -6,7 +6,7 @@
 # The uses of programs and apps that SRUM counts. About once an hour, and as
 # Windows shuts down, it writes a row for each program and account that used the
 # host since the writing before. Such a row shows that the program ran in that
-# time, and gives no start (the knowledge base at 473f1a24, inferred). The rows
+# time, and gives no start (the knowledge base, inferred). The rows
 # of one program and account with no writing between them that lacks it, and no
 # start of Windows, are one period, one record. A period in which another record
 # shows a run of the program goes with that run's row; any other is a row of its
@@ -195,7 +195,7 @@ function Get-UseKey {
     # What tells one program's or app's rows of SRUM's from another's, in both
     # tables: the text that names it and the account. Network use has a path in
     # lower case; an app package's name is the same letter for letter (the
-    # knowledge base at 362e3e28, inferred). Pure.
+    # knowledge base, inferred). Pure.
     param([string]$Text, [string]$Sid)
     if ($Text.StartsWith('\Device\', [StringComparison]::OrdinalIgnoreCase)) { $Text = $Text.ToLowerInvariant() }
     return $Text + "`n" + $Sid
@@ -206,7 +206,7 @@ function Add-SrumNetworkUse {
     # program or app and account, -Periods (Read-SrumUse's), one of whose rows
     # was written in the network use's minute, else the one before or after: SRUM
     # writes the two tables together. A host of services has no such row (the
-    # knowledge base at 362e3e28, inferred). The others: as there.
+    # knowledge base, inferred). The others: as there.
     param([hashtable]$Read, $Periods, [hashtable]$Counts)
     $named = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($row in $Read['Rows']) { $null = $named.Add((Get-UseKey -Text $row['Values']['ExeInfo'] -Sid $row['Values']['Sid'])) }
@@ -304,7 +304,7 @@ function Read-TimelineUse {
     # application timeline alone names, by their file name: those of -Records
     # (New-ToolRecord), a row with an account and a time, whose name no record
     # of -Known has. A row's use began DurationMs before its EndTime (the
-    # knowledge base at f9bf01a3, inferred). SRUM writes this table less often, so
+    # knowledge base, inferred). SRUM writes this table less often, so
     # a period ends by the writings of application resource use. -BoundsOf: a
     # database's record in $Run.FilesToRead to its @{ Writings; Starts }.
     param([object[]]$Records, $Known, $BoundsOf)
@@ -500,7 +500,7 @@ function Test-RunOutside {
 function Invoke-UseJoin {
     # The step 'setting the uses beside the runs': a period of use in which
     # another record shows the same program, and the same account where it gives
-    # one, to have run is no action of its own (the knowledge base at 473f1a24,
+    # one, to have run is no action of its own (the knowledge base,
     # inferred): a start, an exit or a kept Prefetch run in it, or a start
     # before it with its exit after it. It leaves $Run.Occurrences and goes into
     # $Run.UsesOfRun, the Id of that run's record to the uses its row cites; of

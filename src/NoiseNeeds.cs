@@ -14,9 +14,11 @@ namespace HELPER_NAMESPACE {
         // context: $NoiseContext. rules, previousRules: Get-HostNoiseRule's for the
         // host's Windows folder and for that of Windows.old, null with no file of
         // one. recordsByKind: $Run's. servicesAsSet: ServiceFile's. windowsPlaces,
-        // driveCaveats: WindowsFolderPlace's.
+        // driveCaveats: WindowsFolderPlace's. cleanInstallTasks, taskChangeVia:
+        // CleanInstallTask's.
         public static Dictionary<string, List<NoiseNeed>> Read(IList context, IList rules, IList previousRules, IDictionary recordsByKind, ClauseEvaluator evaluator,
-                object servicesAsSet, IDictionary windowsPlaces, IDictionary driveCaveats, CancellationToken stop) {
+                object servicesAsSet, IDictionary windowsPlaces, IDictionary driveCaveats,
+                IDictionary cleanInstallTasks, string taskChangeVia, CancellationToken stop) {
             Dictionary<string, IDictionary> ruleOf = ByName(rules);
             Dictionary<string, IDictionary> previousRuleOf = previousRules == null ? ruleOf : ByName(previousRules);
             RecordsOfKinds records = new RecordsOfKinds(recordsByKind, evaluator, stop);
@@ -31,6 +33,7 @@ namespace HELPER_NAMESPACE {
                     case "a dropped logon": need = new DroppedLogon(row); break;
                     case "the service's own file": need = new ServiceFile(row, servicesAsSet); break;
                     case "its place in the Windows folder": need = new WindowsFolderPlace(row, ruleOf[name], windowsPlaces, driveCaveats); break;
+                    case "a task of a clean install": need = new CleanInstallTask(row, cleanInstallTasks, taskChangeVia, evaluator); break;
                     default: throw new ArgumentException("a noise rule cannot ask for '" + PowerShellValue.ReadText(row["Needs"]) + "'");
                 }
                 if (!needs.ContainsKey(name)) { needs.Add(name, new List<NoiseNeed>()); }

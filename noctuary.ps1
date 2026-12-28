@@ -860,7 +860,7 @@ $TableShapes = @{
         Form   = 'clause rows'
         Fields = @{
             Of = 'one of: record, indicator'; Subject = 'string'; Technique = 'string'; Strength = 'string'; Serves = 'string-list'
-            Roles = 'string-list'; FromOtherHost = 'boolean'; Clauses = 'clauses'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+            Roles = 'string-list'; FromOtherHost = 'boolean'; Kinds = 'string-list'; Clauses = 'clauses'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
     Techniques = @{
@@ -903,7 +903,7 @@ $TableShapes = @{
     NoiseContext = @{
         Form   = 'clause rows'
         Fields = @{
-            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon, the service''s own file, its place in the Windows folder'; Field = 'string'
+            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon, the service''s own file, its place in the Windows folder, a task of a clean install'; Field = 'string'
             RecordKind = 'string'; RecordField = 'string'
             Clauses = 'clauses'; SecondsBefore = 'integer'; SecondsAfter = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -914,6 +914,10 @@ $TableShapes = @{
             Service = 'string'; ImagePath = 'string'; ParametersDll = 'string'; KeyDll = 'string'; Releases = 'string-list'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
+    }
+    CleanInstallTasks = @{
+        Form   = 'rows'
+        Fields = @{ ActionName = 'string'; TaskNames = 'string-list'; Releases = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
 
     # Stage 3: 5-csv/one-walk
@@ -1025,16 +1029,16 @@ $DisplayRows = @(
 #                 build or an earlier one. $null: any build has them
 #   PassCounted - what a PASS of the processing says of the files whose PASS
 #                 rests on this tool, {0} their number
-# The file names: the knowledge base at 1c513dcc, the files of one install
+# The file names: the knowledge base, the files of one install
 # of each tool's .NET 10 build (run: RECmd 2026.11.0; EvtxECmd 2026.11.0,
 # carried to 2026.12.0, extrapolated). The .NET Framework 4.7.2 builds are
 # one program file each, with no library (inferred, the vendor's zips of
 # EvtxECmd 2026.12.0 and RECmd 2026.11.0).
 # RecentFileCacheParser 2026.11.0's two builds are the same way (the knowledge
-# base at c8e0cc4f, inferred). LastBuild 7601 is Windows 7 and Server 2008 R2:
+# base, inferred). LastBuild 7601 is Windows 7 and Server 2008 R2:
 # a clean install of a later release has no RecentFileCache.bcf (there,
 # inferred; its sources disagree on whether later servers come to have one).
-# SrumECmd's: at c8e0cc4f, inferred.
+# SrumECmd's: inferred.
 $ToolTable = @(
     @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs this release reads'; LastBuild = $null
         PassCounted = 'event logs: {0}, each record they hold read' }
@@ -1055,7 +1059,7 @@ $ToolTable = @(
 # Each tool process's own environment (ADR 0009), on top of noctuary's own:
 # each variable set to its value, or removed where the value is $null.
 # - Exceptionless__Enabled=false turns off the tools' error reporting client
-#   (the knowledge base at 1c513dcc: EvtxECmd inferred from its code and run
+#   (the knowledge base: EvtxECmd inferred from its code and run
 #   with no network row, 2026.11.0 carried to 2026.12.0, extrapolated; RECmd
 #   2026.11.0 inferred from its code; the name matched case-sensitively, the
 #   value read by Boolean.TryParse; whether outputs differ with it is an
@@ -1063,13 +1067,13 @@ $ToolTable = @(
 #   not shown).
 # - Exceptionless:Enabled is removed: the client reads that name first and
 #   the one above only where no variable has that exact name, so one left in
-#   noctuary's environment would mask ours (the knowledge base at
-#   1c513dcc: EvtxECmd 2026.11.0's code read with its Exceptionless
+#   noctuary's environment would mask ours (the knowledge base:
+#   EvtxECmd 2026.11.0's code read with its Exceptionless
 #   6.2.0's, inferred; for RECmd, which carries the same client version,
 #   the order is not stated, and removing the name is a precaution).
 # - DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1, .NET's invariant globalisation
 #   mode: what the tools write does not depend on the analysis machine's
-#   culture (the knowledge base at 1c513dcc, inferred from runs under en-US,
+#   culture (the knowledge base, inferred from runs under en-US,
 #   fi-FI and th-TH, EvtxECmd 2026.12.0 and RECmd 2026.11.0, .NET 10.0.16,
 #   no --dt; RECmd's RegFileTime text keeps a form of its own there).
 $ToolEnvironment = @{
@@ -1079,7 +1083,7 @@ $ToolEnvironment = @{
 }
 
 # The tools' vendor, as the subject of their Authenticode signer's
-# certificate names it (the knowledge base at 1c513dcc, run: the program file
+# certificate names it (the knowledge base, run: the program file
 # and library of one install each, RECmd 2026.11.0 and EvtxECmd 2026.11.0,
 # EvtxECmd's carried to 2026.12.0, extrapolated; the chain and revocation
 # were not recorded). A signature not Valid, or by another signer, is a
@@ -1159,7 +1163,7 @@ $DateWindowBoundForms = @(
 $IndexLimitLeast = 100000
 # The files that side by side mark the root of a Velociraptor collection,
 # whatever artefact it is of: the collector writes the four itself, client_info.json
-# at times with nothing in it (the knowledge base at 20935ea7, inferred from
+# at times with nothing in it (the knowledge base, inferred from
 # the code of 0.77.3 to 0.77.6; every collection held or listed has them). No other
 # name at the root is asked for: uploads.json, its index and uploads/ are not
 # there in a collection that stored no file.
@@ -1171,13 +1175,13 @@ $NotReadColumns = @('Path in input', 'Source path', 'Artefact', 'Reason')
 # A zip part's name: the zip's name, a dot and a three-digit number from
 # 001 (GLOSSARY.md, "Split zip"). Reading a folder of zip parts as one
 # split zip is, for Velociraptor's, noctuary's own rule, for a zip split by
-# hand: its offline collector writes one zip a collection (the knowledge base at
-# 1c513dcc, inferred, the code of 0.77.5). latro cuts a zip over 1 GiB so, as a
-# rule (there, at 461e2ddb, documented).
+# hand: its offline collector writes one zip a collection (the knowledge base,
+# inferred, the code of 0.77.5). latro cuts a zip over 1 GiB so, as a
+# rule (there, documented).
 $ZipPartNamePattern = '^(?<zip>.+\.zip)\.(?<number>[0-9]{3})$'
 
 # Change 1-intake-verify. The line of a Velociraptor offline collector's
-# log that gives its zip's SHA-256 (the knowledge base at 1c513dcc: the
+# log that gives its zip's SHA-256 (the knowledge base: the
 # line and its form, run, one collection by the offline collector 0.77.5
 # with no password; that the hash is the zip's, inferred from that run and
 # from the code of 0.77.4 and 0.77.5; with a password, the outer zip's, from
@@ -1192,7 +1196,7 @@ $ZipPartNamePattern = '^(?<zip>.+\.zip)\.(?<number>[0-9]{3})$'
 $ContainerHashLinePattern = '^\[[^\]]*\] +[^ ]+ +Container hash'
 $ContainerHashLineForm = '^\[INFO\] [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z Container hash (?<sha256>[0-9a-f]{64})$'
 # latro's collection and its log. The root, the stored names and the columns:
-# the knowledge base at 461e2ddb. The log's lines: latro's own outputs of 2.3.0
+# the knowledge base. The log's lines: latro's own outputs of 2.3.0
 # and 2.4.1, and, for several zip parts and a hash not calculated, its code at
 # 2.5.0, no output of either being held.
 #   $LatroManifestName      - its manifest, at the root beside a folder a drive
@@ -1215,7 +1219,7 @@ $LatroHashLineForm = '^(?<sha256>[0-9a-f]{64}|not calculated)  (?<name>.+)$'
 # The outcomes in latro's manifest that name no file: what was there is not
 # known (there, inferred).
 $LatroOutcomesOfMany = @('folder not listed', 'artefact failed', 'not collected')
-# KAPE's target output (the knowledge base at 20935ea7, documented unless said).
+# KAPE's target output (the knowledge base, documented unless said).
 #   $KapeLogNamePattern   - its logs at the root, each named by the run's start,
 #       in UTC: a copy log beside a drive folder marks the root (inferred). The
 #       skip log is there only where a file was left out; its doubled
@@ -1295,20 +1299,20 @@ $FileRoles = @(
 #   NamePattern - the file's name, a regular expression, letter case aside
 #   BelowWindowsOld - whether it is also taken from that folder below
 #                 Windows.old, a previous installation's
-# The places (the knowledge base at 1c513dcc): the event logs', what the
+# The places (the knowledge base): the event logs', what the
 # collector's rules take, inferred from them; the hives', run, ten
 # collections of 0.77.3. EvtxECmd takes *.evtx only (inferred, its code);
 # RECmd a hive's name with .LOG, .LOG1 or .LOG2 (inferred, its code).
 # SECURITY is read for the host facts alone, which a previous installation
-# gives none of. PECmd's -d takes *.pf (the knowledge base at c8e0cc4f,
+# gives none of. PECmd's -d takes *.pf (the knowledge base,
 # inferred, its code). RecentFileCache.bcf's place, below Windows.old too:
-# the knowledge base at c8e0cc4f, inferred. SRUM's (there, inferred):
+# the knowledge base, inferred. SRUM's (there, inferred):
 # SrumECmd takes from the database's folder each SRU*.log, .chk and .jrs;
 # SRUDB.jfm it does not open, and it is kept beside the database it belongs
 # to. Amcache.hve and its databases (there, run and inferred): AmcacheParser
 # reads every .db file beside the hive once one is an Inventory*.db, each
 # with its -wal and -journal (inferred, its code). A user's two hives (the
-# knowledge base at c8e0cc4f): of every folder of Users, Default's too. The
+# knowledge base): of every folder of Users, Default's too. The
 # hives of Windows' own accounts (DEFAULT, and those of systemprofile,
 # LocalService and NetworkService) are not read: whether one can hold a launch
 # is not known.
@@ -1345,8 +1349,8 @@ $FilesToReadRules = @(
 #                 below Windows.old; '' where its name is enough
 #   InHivesRead - whether it lies in hives read for other keys: the line then
 #                 counts those hives, since whether one holds any is not known
-# Which tool reads which files, and their places: the knowledge base at
-# 2473a56c, run, but documented for SQLECmd.
+# Which tool reads which files, and their places: the knowledge base,
+# run, but documented for SQLECmd.
 $KindsNotRead = @(
     @{ Kind = 'Recycle Bin $I files'; Tool = 'RBCmd'; NamePattern = '^\$I(?!30$)'; HostPattern = '^\$Recycle\.Bin\\([^\\]+\\)?[^\\]+$'; InHivesRead = $false }
     @{ Kind = 'shortcut files (.lnk)'; Tool = 'LECmd'; NamePattern = '\.lnk$'; HostPattern = ''; InHivesRead = $false }
@@ -1413,7 +1417,7 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 #   Type   - 'text', 'text-or-null', 'number' (whole), 'true-or-false' or
 #            'list-of-text' (an array of texts, an empty one too)
 #   Always - whether every line holds it
-# EvtxECmd's plain JSON, with --rr (the knowledge base at 1c513dcc: read
+# EvtxECmd's plain JSON, with --rr (the knowledge base: read
 # from the code of 2026.11.0, inferred): a key whose value is null is left
 # out, none is written as null. 2026.12.0 takes a later version of the
 # library that writes the JSON, not read; over one collection's 146 logs,
@@ -1421,10 +1425,10 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 # (inferred, a run of each; no damaged log compared). RECmd's
 # batch JSON (run, 2026.11.0): the same 15 keys in every line, a null written
 # as null; whether a line can hold another or lack one is an open question.
-# PECmd's JSON (the knowledge base at c8e0cc4f, 2026.11.0): 16 keys in every
+# PECmd's JSON (the knowledge base, 2026.11.0): 16 keys in every
 # line, the others left out where they have no value; Directories and
 # FilesLoaded are where it could not read all of a file.
-# RecentFileCacheParser's JSON (the knowledge base at c8e0cc4f, 2026.11.0,
+# RecentFileCacheParser's JSON (the knowledge base, 2026.11.0,
 # inferred): one object a file, all ten keys in each, a damaged file's too.
 $ToolOutputKeys = @(
     @{ Tool = 'EvtxECmd'; Key = 'RecordNumber'; Type = 'number'; Always = $true }
@@ -1514,7 +1518,7 @@ $ToolOutputKeys = @(
 # The other values of an event in such a line, by key, for telling a record
 # that two files hold: two records of two files with the same Computer, Channel,
 # EventRecordId and TimeCreated are one read twice where each of these is the
-# same too, and two where one differs (the knowledge base at 37a023e4, inferred
+# same too, and two where one differs (the knowledge base, inferred
 # from the copies and exports read). Not among them: RecordNumber,
 # ChunkNumber, ExtraDataOffset, HiddenRecord, Recovered and SourceFile, which
 # say where the record lay, and the keys a map makes from the payload.
@@ -1537,12 +1541,12 @@ $EventRecordValues = @('Provider', 'EventId', 'Level', 'Keywords', 'ProcessId', 
 #   NoTime      - the texts that stand for no time, compared exactly
 #   JoinBy      - the columns the two readings of a dirty hive are joined by
 #                 (Join-HiveReading); @() where they are not
-# AppCompatCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0. The place
+# AppCompatCacheParser's: the knowledge base, 2026.11.0. The place
 # of an entry in its cache moves when one is added, so nothing is joined by it.
-# SrumECmd's (the knowledge base at c8e0cc4f: run, 2026.11.0): 1601 is an
+# SrumECmd's (the knowledge base: run, 2026.11.0): 1601 is an
 # EndTime of 0, 0001 a time that is no valid one, 1970 the time of a program
 # that has none, such as System (inferred, its code).
-# AmcacheParser's file entries, 2026.11.0 (the knowledge base at c8e0cc4f: the
+# AmcacheParser's file entries, 2026.11.0 (the knowledge base: the
 # headers run, the names, the zone and year 1 inferred). A hive with the older
 # keys alone gives the newer names with the older headers, so the header
 # decides. The entry's key time is no key of JoinBy: it moves when Windows
@@ -1697,19 +1701,18 @@ $HiveKinds = @(
 # read, and Select says which was current.
 # The entries $HiveReadFact names are the evidence that a hive was read: its
 # root key is there whatever else is, and RECmd prints no line that says so.
-# What an entry selects and gives: the knowledge base at 1c513dcc, inferred
+# What an entry selects and gives: the knowledge base, inferred
 # from the code of 2026.11.0 and from runs of it; the keys and what they
 # hold: the same, run or inferred, mostly Windows 10 and 11 and Windows
 # Server 2022. BAM's two keys, the older one of Windows 10 1709 and 1803, and
-# the ShimCache's value: the knowledge base at c8e0cc4f, inferred. The
+# the ShimCache's value: the knowledge base, inferred. The
 # users' keys, the folders and the profile list: the same (runs of RECmd on
 # Linux over the user hives of ten used hosts). RecentApps is read with what
 # lies below an entry, which for mstsc.exe holds where Remote Desktop went and
-# when. The Run box's key: the knowledge base at dd92e963, inferred. The
-# network adapters' addresses: at 91349be5, and the enrolments: at ce0f1ad3,
-# inferred both, the enrolments from no host that had one. The files
-# of every service are read, though $ServiceFiles names 41: an entry for each of
-# those took RECmd no less time (the project's own measure).
+# when. The Run box's key, the network adapters' addresses and the enrolments:
+# the knowledge base, inferred, the enrolments from no host that had one. The
+# files of every service are read, though $ServiceFiles names 41: an entry for
+# each of those took RECmd no less time (the project's own measure).
 # The folders and the profile list tell what a known folder's GUID in a
 # program's path stands for, and whose profile a user's hive is.
 $HiveReadFact = 'hive read'
@@ -1777,8 +1780,8 @@ $HiveBatchEntries = @(
     @{ HiveType = 'Software'; Fact = 'profiles'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\ProfileList\*'; ValueName = 'ProfileImagePath'; Recursive = $false }
 )
 
-# RECmd's console lines a hive's reading is judged by (the knowledge base at
-# 1c513dcc: the texts run or inferred from the code, 2026.11.0). Matched with
+# RECmd's console lines a hive's reading is judged by (the knowledge base:
+# the texts run or inferred from the code, 2026.11.0). Matched with
 # regard to case.
 #   Shows   - what the line shows, once a hive
 #   Reading - for a line on the hive's state: what the reading is then
@@ -1805,7 +1808,7 @@ $HiveBatchEntries = @(
 # lengths agree, not that every bin was read (inferred). It checks that only
 # with --recover true (Get-HiveArgument).
 # "Transaction logs applied" does not say that an entry was applied, and no
-# line says that a log is missing (the knowledge base at c8e0cc4f, inferred):
+# line says that a log is missing (the knowledge base, inferred):
 # what the logs themselves show of that is Get-HiveLogPart's.
 $HiveConsoleLines = @(
     @{ Shows = 'processing'; Pattern = '^Processing hive '; Reading = $null; Caveat = $null }
@@ -1886,12 +1889,14 @@ $EventsToRead = @(
     @{ EventId = 91; WindowOnTimeCreated = $false }
     @{ EventId = 98; WindowOnTimeCreated = $false }
     @{ EventId = 100; WindowOnTimeCreated = $false }
+    @{ EventId = 101; WindowOnTimeCreated = $false }
     @{ EventId = 102; WindowOnTimeCreated = $false }
     @{ EventId = 103; WindowOnTimeCreated = $false }
     @{ EventId = 104; WindowOnTimeCreated = $false }
     @{ EventId = 106; WindowOnTimeCreated = $false }
     @{ EventId = 107; WindowOnTimeCreated = $false }
     @{ EventId = 109; WindowOnTimeCreated = $false }
+    @{ EventId = 111; WindowOnTimeCreated = $false }
     @{ EventId = 119; WindowOnTimeCreated = $false }
     @{ EventId = 131; WindowOnTimeCreated = $false }
     @{ EventId = 140; WindowOnTimeCreated = $false }
@@ -1900,10 +1905,15 @@ $EventsToRead = @(
     @{ EventId = 161; WindowOnTimeCreated = $false }
     @{ EventId = 200; WindowOnTimeCreated = $false }
     @{ EventId = 201; WindowOnTimeCreated = $false }
+    @{ EventId = 202; WindowOnTimeCreated = $false }
+    @{ EventId = 203; WindowOnTimeCreated = $false }
     @{ EventId = 226; WindowOnTimeCreated = $false }
     @{ EventId = 258; WindowOnTimeCreated = $false }
     @{ EventId = 261; WindowOnTimeCreated = $false }
     @{ EventId = 300; WindowOnTimeCreated = $false }
+    @{ EventId = 328; WindowOnTimeCreated = $false }
+    @{ EventId = 329; WindowOnTimeCreated = $false }
+    @{ EventId = 330; WindowOnTimeCreated = $false }
     @{ EventId = 400; WindowOnTimeCreated = $false }
     @{ EventId = 403; WindowOnTimeCreated = $false }
     @{ EventId = 600; WindowOnTimeCreated = $false }
@@ -2118,7 +2128,7 @@ $EventLogProblemsShown = 5
 # noctuary counts by, and under 'no loss' those that say nothing of a record
 # lost. A line of no row fails its log, or the run where it names none:
 # EvtxECmd's own error lines are left out so that each does. The knowledge
-# base at 1c513dcc, EvtxECmd 2026.11.0: the lines run, but the ones on a
+# base, EvtxECmd 2026.11.0: the lines run, but the ones on a
 # hidden record, an unknown property name and the maps, inferred from its
 # code. 'Records included' is each log's own; 'Events dropped' runs on from
 # log to log under -d (run). The records found, the recovered and the two times
@@ -2154,8 +2164,8 @@ $ProcessingProblemsShown = 5
 # they read a hive; $ToolConsoleLines has each row for both. The library that
 # reads a hive for them is RECmd's, so the patterns are $HiveConsoleLines'
 # own, bar two: unlike RECmd they refuse a dirty hive with no log beside it
-# unless --nl is given, and with --nl they replay none (the knowledge base at
-# c8e0cc4f, run and inferred, 2026.11.0). A hive with no log is given --nl, so
+# unless --nl is given, and with --nl they replay none (the knowledge base,
+# run and inferred, 2026.11.0). A hive with no log is given --nl, so
 # 'no logs', the refusal, is of a hive that has one: nothing says how it was
 # read.
 #   Shows   - what the line shows, the row's name
@@ -2193,9 +2203,9 @@ $ReadAloneNotDirty = 'read alone, the hive is not shown to be dirty, but its log
 #   Text    - the words for it, however many its lines; $null: its first line
 # PECmd's three are graded nothing by themselves: a file it did not read has no
 # line in its JSON, and is judged by that; the first gives the reason.
-# RecentFileCacheParser's: the knowledge base at c8e0cc4f, 2026.11.0, inferred;
+# RecentFileCacheParser's: the knowledge base, 2026.11.0, inferred;
 # the line of a file of zeros run.
-# SrumECmd's (the knowledge base at c8e0cc4f: its code, 2026.11.0, inferred;
+# SrumECmd's (the knowledge base: its code, 2026.11.0, inferred;
 # most of them seen in runs): the lines that 'complete', 'count', 'loss',
 # 'number of problems', 'error' and 'export error' show are judged by
 # Get-SrumJudgement. That it has no administrator rights is no sign of a failed
@@ -2210,7 +2220,7 @@ $ToolConsoleLines = @(
             @{ Tool = $parserName; Shows = $hiveLine['Shows']; Pattern = $hiveLine['Pattern']; Grade = 'none'; Text = $null }
         }
     }
-    # AppCompatCacheParser's others: the knowledge base at c8e0cc4f, 2026.11.0,
+    # AppCompatCacheParser's others: the knowledge base, 2026.11.0,
     # of runs or read from its code.
     @{ Tool = 'AppCompatCacheParser'; Shows = 'nothing on the hive'; Pattern = '^(AppCompatCache Parser version |Author: |https://|Command line: |Console log: |\*\*\*The following ControlSet00x keys will be exported: )'; Grade = 'none'; Text = $null }
     @{ Tool = 'AppCompatCacheParser'; Shows = 'processing'; Pattern = '^Processing hive '''; Grade = 'none'; Text = $null }
@@ -2239,7 +2249,7 @@ $ToolConsoleLines = @(
     @{ Tool = 'SrumECmd'; Shows = 'not there'; Pattern = '^File ''.*'' not found\. Exiting$'; Grade = 'none'; Text = $null }
     @{ Tool = 'SrumECmd'; Shows = 'nothing on the database'; Grade = 'none'; Text = $null
         Pattern = '^(SrumECmd version |Author: |https://|Command line: |Console log: |Processing ''.*''\.\.\.$|CSV output will be saved to |Processing completed in )' }
-    # AmcacheParser's, 2026.11.0 (the knowledge base at c8e0cc4f, run or
+    # AmcacheParser's, 2026.11.0 (the knowledge base, run or
     # inferred from its code; 'is in old format', a hive with the older keys
     # alone, from the consoles of runs). What it says of a device, a driver or
     # a program is for run.log: no file entry is lost by it.
@@ -2269,7 +2279,7 @@ $ToolConsoleLines = @(
 
 # Change t-srum.
 # The tables of a SRUM database SrumECmd writes, and the one all of them have
-# their accounts and programs from (the knowledge base at c8e0cc4f, inferred,
+# their accounts and programs from (the knowledge base, inferred,
 # its code; run, 2026.11.0). One row a table:
 #   Name      - as in its CSV's name; a Table of $ToolCsvForms where it is read
 #   Id        - how a console line on a row or a table lost begins for it
@@ -2344,7 +2354,8 @@ $SrumPeriodUse = @{
 #   EndLabel - what Details calls the time of that end; '' for the label of any
 #              other record's time, 'Record written'
 $ActionPeriods = @(
-    @{ Action = 'scheduled task ran'; EndKinds = @('TaskScheduler 201', 'TaskScheduler 102'); EndLabel = 'Ended' }
+    @{ Action = 'scheduled task ran'; EndLabel = 'Ended'
+       EndKinds = @('TaskScheduler 201', 'TaskScheduler 102', 'TaskScheduler 103', 'TaskScheduler 111', 'TaskScheduler 202', 'TaskScheduler 328', 'TaskScheduler 329', 'TaskScheduler 330') }
     @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = '' }
     @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = '' }
     @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = '' }
@@ -2358,7 +2369,7 @@ $PeriodCaveats = @{
     'last recorded after'   = 'time: last recorded after the date window'
     'first recorded after'  = 'time: first recorded after the date window, the use may lie in it'
 }
-# What SRUM names that is no program (the knowledge base at 473f1a24, inferred):
+# What SRUM names that is no program (the knowledge base, inferred):
 # Windows' own parts, and a virtual machine's memory, whose name begins so.
 $SrumNoPrograms = @{ Names = @('Memory Compression', 'Registry', 'System', 'System Interrupts'); Prefix = 'vmmem' }
 # Where a record of a process's start or exit gives the program's path and the
@@ -2379,7 +2390,7 @@ $ProgramRunFields = @(
 # How a row cites what it has of its program's file (Invoke-FileValue), in the
 # order Details gives it. Like SRUM's, these records are of no kind in
 # $OtherRecordKinds. That each shows a file of that path was there, and not
-# that it ran, is the knowledge base's at 2473a56c, inferred.
+# that it ran, is the knowledge base's, inferred.
 #   Name       - the source
 #   RecordKind - what the outputs call its record
 #   SourceKey  - of one in a registry hive, its key, which Source names
@@ -2399,8 +2410,8 @@ $FileValueSources = @(
 # larger file it is no hash of the file, and is not given.
 $AmcacheHashedBytes = 31457280
 # The sources of the programs that no other row names (Invoke-UnnamedProgram),
-# in the order Named by gives them. What each shows: the knowledge base at
-# f9bf01a3, inferred. RecentFileCache's times: none is held there.
+# in the order Named by gives them. What each shows: the knowledge base,
+# inferred. RecentFileCache's times: none is held there.
 #   Name       - the source
 #   RecordKind - what its record is called; Amcache's makes a row
 #   SourceKey  - as in $FileValueSources
@@ -2443,7 +2454,7 @@ $ProgramPathFields = @{
 
 # Change 1-host-facts.
 # The first build of Windows 11, whose ProductName says Windows 10 (the
-# knowledge base at 1c513dcc, inferred: 22000 is Windows 11 21H2).
+# knowledge base, inferred: 22000 is Windows 11 21H2).
 $FirstWindows11Build = 22000
 # What each fact is called where no control set can be read, or no hive.
 $HostFactLabels = @('Host name', 'Host release', 'Host zone', 'Host role', 'Host domain', 'Host Entra ID', 'Host MDM', 'Host addresses', 'Host MAC addresses')
@@ -2455,7 +2466,7 @@ $DisplayHostLabels = [ordered]@{
     'Host Entra ID' = 'Entra ID'; 'Host MDM' = 'MDM'; 'Host addresses' = 'Addresses'; 'Host MAC addresses' = 'MAC'
 }
 # The services a host is enrolled in device management with, by the ProviderID
-# an enrolment's key has (the knowledge base at ce0f1ad3, inferred): what an
+# an enrolment's key has (the knowledge base, inferred): what an
 # output calls it. Any other is called by its ProviderID.
 $ManagementServices = @{
     'MS DM Server'      = 'Microsoft Intune'
@@ -2481,7 +2492,7 @@ $SetupAccount = @{ SidEnd = '-1000'; Name = 'defaultuser0' }
 
 # Stage 2: 2-row-values/reading
 # The releases a run can read: those the knowledge base was asked for the
-# zones of times on, one by one, at 1c513dcc. A host's release, where
+# zones of times on, one by one. A host's release, where
 # determined, is written as here. Where it is not, a time field counts as UTC,
 # and a trace held on some releases as held, only if every one of these is
 # among its releases.
@@ -2495,7 +2506,7 @@ $ReadableReleases = @(
 )
 # The releases on which a 4688 whose Target is set is shown to name, as its
 # Subject, whoever started the process, where the Subject is in its creator's
-# session (the knowledge base at 2473a56c, inferred: shown on Windows 10 20H2,
+# session (the knowledge base, inferred: shown on Windows 10 20H2,
 # Windows 11 25H2 and Windows Server 2019, carried to the others here; not
 # known on an earlier release).
 $CreatorSubjectReleases = @(
@@ -2512,7 +2523,7 @@ $CreatorSubjectReleases = @(
 $LogOrderToleranceSeconds = 300
 # The record the event log writes as it starts can be numbered before those of
 # the stop it follows, hours earlier where the host was off (the knowledge
-# base at 1c513dcc, inferred): nothing after it is held to its time, and its
+# base, inferred): nothing after it is held to its time, and its
 # place is by the start of the host, at most $LogOrderToleranceSeconds before
 # it (up to 297 seconds: noctuary's finding, as above).
 $NumberedBeforeOlder = @('EventLog 6005')
@@ -2539,10 +2550,10 @@ $UnknownBootSeconds = 2
 # The kinds of record that are at one of several kinds of action and do not say
 # at which: each goes to the nearest of Actions its join rules tie it to, and to
 # neither of two equally near. One that goes to none shows the action Otherwise.
-#   A BAM value is at a program's start or at its exit (the knowledge base at
-#   2473a56c, inferred).
+#   A BAM value is at a program's start or at its exit (the knowledge base,
+#   inferred).
 #   A launch asked for in the shell is beside the program's start, or shows only
-#   that it was asked for (at d77b87b3, inferred). A shortcut's value is tied to
+#   that it was asked for (there, inferred). A shortcut's value is tied to
 #   no start itself, and goes with the launch that was made through it.
 # The kinds choose in this order, each by the events and the first record of an
 # action, never by one another. Those of one Otherwise that a join rule ties as
@@ -2561,7 +2572,8 @@ $EitherActionRecords = @(
 # Stage 2: 2-joins/rows
 
 # Stage 2: 2-cross-references
-# What a task's run takes from the task's creation or last change is marked by.
+# What the row of a task's run, or of a task that did not start, takes from the
+# task's creation or last change is marked by.
 $TaskChangeVia = 'task creation or change'
 
 # Stage 2: 2-host
@@ -2637,6 +2649,7 @@ $NotDeterminedActions = @(
     @{ Action = 'wireless network disconnected'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'operating system stopped uncleanly'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'restart after unexpected shutdown'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'scheduled task not started'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'scheduled task updated'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'service start type changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'software installation finished'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
@@ -2669,73 +2682,19 @@ $WindowsOwnSids = @(
 
 # What rests on the knowledge base at a later commit than
 # $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
-# Commit; Of: what rests on it.
-$LaterKnowledge = @(
-    @{ Commit = '37a023e4'; Of = 'which values make event records read from two files one record' } # $EventRecordValues
-    @{ Commit = '473f1a24'; Of = 'the use of a program or an app in a period, from SRUM' } # $LaterTables, $SrumPeriodUse
-    @{ Commit = 'abec3f4c'; Of = 'which uses in a period are ordinary by their values' } # $LaterTables' noise rules
-    @{ Commit = '4d8e0100'; Of = 'the zone of the times of SRUM''s uses, by release' } # $LaterTables' time fields
-    @{ Commit = '362e3e28'; Of = 'which of SRUM''s network use is of an app''s use' } # Add-SrumNetworkUse
-    @{ Commit = '362e3e28'; Of = 'that a network logon up to 2 minutes before a Remote Desktop logon or reconnect is part of it, with its logoff' } # $TakenInRules, $LaterTables
-    @{ Commit = '362e3e28'; Of = 'which explicit credentials are part of a Remote Desktop logon' } # $LaterTables
-    @{ Commit = '362e3e28'; Of = 'that a Kerberos ticket''s encryption type is worth showing, after the values that say most' } # $OwnDetailFields
-    @{ Commit = '362e3e28'; Of = 'what a 4738 with no attribute given shows' } # $LaterTables, $OwnDescriptorPieces
-    @{ Commit = '362e3e28'; Of = 'that a PowerShell provider''s record (600) says that it started' } # $OwnDescriptorPieces
-    @{ Commit = '362e3e28'; Of = 'what the record beside an account''s or a group''s rename can look like' } # $NoiseRules' caveats
-    @{ Commit = '362e3e28'; Of = 'which events tell of a scheduled task''s run that failed, was ended or did not start' } # $GapStatements
-    @{ Commit = '362e3e28'; Of = 'what the messages say that Defender''s records name by number' } # $MessageTexts
-    @{ Commit = '362e3e28'; Of = 'what a crash''s and a hang''s record without names holds after its report''s ID' } # $DataParts
-    @{ Commit = 'dd92e963'; Of = 'the commands opened from the Run box, and which of them the key''s last write dates' } # $LaterTables, Get-RunBoxOrder
-    @{ Commit = 'f9bf01a3'; Of = 'what Amcache, the ShimCache and MUICache show of when a file was there' } # $LaterTables, $ProgramSources
-    @{ Commit = '5a7a8f34'; Of = 'that the GUID of a scheduled task''s run is unique on one host' } # $JoinRules
-    @{ Commit = 'ad030946'; Of = 'which logons show that an account was used at the host itself' } # Get-OwnLogonSid
-    @{ Commit = '91349be5'; Of = 'the host''s MAC addresses' } # Get-MacAddressFact
-    @{ Commit = 'ce0f1ad3'; Of = 'the host''s enrolment in device management, and the tenant and user of its Entra ID join' } # Get-EnrolmentFact, Get-EntraJoinFact
-    @{ Commit = '20935ea7'; Of = 'what marks a Velociraptor collection of any artefact, and a file of a shadow copy in it' } # $VelociraptorRootMark, Get-ShadowCopyPath
-    @{ Commit = '461e2ddb'; Of = 'what marks latro''s zip, how it names what it holds, and what its manifest says of each file' } # $LatroManifestName, Get-LatroFileDecision
-    @{ Commit = '20935ea7'; Of = 'what marks KAPE''s output, and what its logs say of the files it stored and left out' } # $KapeLogNamePattern, Read-KapeRecord
-)
+# Commit; Of: what rests on it. None now.
+$LaterKnowledge = @()
 
-# The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
-# names each), written by hand in those tables' forms, by table. They are put
-# after the knowledge file's own as it is read, once, so that every step and
-# every check of the tables has them as it has the others.
-$LaterTables = @{
-    RecordKinds = @(
-        @{ Name = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4648; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
-        # The account was written to, and the record does not say what changed.
-        @{ Name = 'Security 4738 where every attribute is -'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4738; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
-    )
-    RecordKindTests = @(
-        @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
-        @{ RecordKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; Field = 'TargetServerName'; Test = 'equals'; Values = @('localhost'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
-        # Every field but those that name the account and who wrote it.
-        foreach ($attribute in 'Dummy', 'PrivilegeList', 'SamAccountName', 'DisplayName', 'UserPrincipalName', 'HomeDirectory', 'HomePath', 'ScriptPath',
-            'ProfilePath', 'UserWorkstations', 'PasswordLastSet', 'AccountExpires', 'PrimaryGroupId', 'AllowedToDelegateTo', 'OldUacValue', 'NewUacValue',
-            'UserAccountControl', 'UserParameters', 'SidHistory', 'LogonHours') {
-            @{ RecordKind = 'Security 4738 where every attribute is -'; Field = $attribute; Test = 'equals'; Values = @('-'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'what the record shows' }
-        }
-    )
-    TakenInRules = @(
-        @{ Name = 'explicit credentials used (Security 4648), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'explicit credentials used'
-           LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
-           RightKind = 'Security 4648 where SubjectUserSid is S-1-5-18 and TargetServerName is localhost'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
-           Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
-           WindowSeconds = 5; SameBoot = $false; Between = @()
-           AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number', 'IpAddress=IpAddress=equal', 'TargetDomainName=TargetDomainName=equal')
-           NotDiffering = @(); OtherHostIn = 'IpAddress'; WindowsPrograms = @('\System32\svchost.exe', '\System32\winlogon.exe'); ProgramField = 'ProcessName'
-           Roles = @(); Releases = @(); First = ''; FirstOf = @()
-           Via = 'explicit credentials used'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' }
-        # Its time is when the connection ended, not the session.
-        @{ Name = 'logoff (Security 4634), part of network logon'; Action = 'network logon'; RightAction = 'logoff'
-           LeftKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
-           RightKind = 'Security 4634'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
-           Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
-           WindowSeconds = -1; SameBoot = $true; Between = @()
-           AlsoEqual = @('LogonType=LogonType=equal'); NotDiffering = @(); OtherHostIn = ''; WindowsPrograms = @(); ProgramField = ''
-           Roles = @(); Releases = @(); First = ''; FirstOf = @()
-           Via = 'connection ended'; Brings = @('TimeCreated'); Onward = $true; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' }
-    )
+# The rows of the knowledge tables that no table script makes, written by hand
+# in those tables' forms, by table: those of SRUM, the Run box (RunMRU) and
+# Amcache. By hand, because for these tables the table scripts read the answers
+# on events, Prefetch, BAM and the shell's launches alone, and because the
+# knowledge base ties no action to AppTimelineProvider's or Amcache's entries and gives a Run
+# box command no time of its own. What they hold is the knowledge base's at
+# $KnowledgePointInTime, read against it again at each move. They are put after
+# the knowledge file's own as it is read, once, so that every step and every
+# check of the tables has them as it has the others.
+$HandHeldTables = @{
     OtherRecordKinds = @(
         @{ Name = 'SRUM use in a period'; Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
         @{ Name = 'SRUM use by file name'; Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
@@ -2990,35 +2949,29 @@ $ValueFileLabelLength = 60
 $DescriptorValueLength = 300
 # The most characters of what an indicator is a sign of that a Descriptor
 # takes; of a longer one, its title. The longest of 2.1.0 had as many, and read
-# well in the cell; later ones have up to three times that.
+# well in the cell; later ones have up to 463.
 $DescriptorSignLength = 101
 # What Details gives after the ranked fields by our own choice, in
 # $DetailFields' form: the account a record's header names where whether it
 # acted is not settled. It is shown for what it is and names nobody in Account.
-# And the acting account's logon ID, which ties the row to a session, where the
-# knowledge base ranks none: for a group deleted.
 # And the sensitive privileges a logon was given, the mark of an administrator's
 # session: the knowledge base ranks them for logon alone. A narrower kind it
 # ranks nothing for (system logon) takes logon's fields, and has no row here:
 # one would stand in their place (src\LeadingValues.cs).
 # And a change of the clock in the form of Windows' own time service, ranked as
 # the knowledge base ranks any change of the clock, less who acted, which the
-# form gives: it ranks nothing for this narrower kind.
-# And an account of Windows' own setup written or deleted, as the knowledge base
-# ranks any account's: with nothing else to tell, the whole record would stand.
-# And, among the ranked fields, a driver service's display name, which only its
-# 7045 has: the knowledge base ranks 4697's fields alone for that action.
+# form gives: it has this narrower kind take that order as it is, the account
+# first.
 # And of a Prefetch run the paths that may be its program's, where the file
 # proves none of several, and the file's run count (Get-PrefetchRun).
 # And how often a launch was asked for, by each record of it, and on a start's
 # row what the launch names where that is no program, and the shortcut it was
 # launched through.
 # And of a use in a period since when it was, and how often and how much.
-# And the encryption type of a Kerberos ticket, RC4 being the one worth a look:
-# a later answer of the knowledge base ($LaterKnowledge) ranks it last.
+# And of a task's action that failed the task and the action: the knowledge base
+# ranks the error and the run alone, and where the log no longer holds the run's
+# other records, nothing else on the row says which task it was.
 $OwnDetailFields = @(
-    @{ Action = 'credentials validated'; RecordKind = 'Security 4768'; Field = 'TicketEncryptionType'; Rank = 90; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
-    @{ Action = 'service ticket requested'; RecordKind = 'Security 4769'; Field = 'TicketEncryptionType'; Rank = 90; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'CandidatePath'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'Prefetch run'; Field = 'RunCount'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; RecordKind = 'UserAssist value'; Field = 'LaunchCount'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
@@ -3037,7 +2990,8 @@ $OwnDetailFields = @(
     @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'InUseAfter'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'LastRecorded'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'TimesRecorded'; Rank = 92; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'driver service installed'; RecordKind = 'System 7045'; Field = 'ServiceName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 202'; Field = 'TaskName'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 202'; Field = 'ActionName'; Rank = 91; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'NewTime'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'PreviousTime'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Security 4616'; Field = 'ProcessName'; Rank = 3; Grade = 'none'; RestsOn = 'our own choice' }
@@ -3049,27 +3003,9 @@ $OwnDetailFields = @(
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'ProcessID'; Rank = 4; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'Header/UserId'; Rank = 6; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by Windows time'; RecordKind = 'Kernel-General 1'; Field = 'TimeDeltaInMs'; Rank = 7; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetUserName'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetDomainName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'TargetSid'; Rank = 3; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectUserName'; Rank = 4; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account written'; RecordKind = 'Security 4738'; Field = 'UserAccountControl'; Rank = 8; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetUserName'; Rank = 1; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetDomainName'; Rank = 2; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'TargetSid'; Rank = 3; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectUserName'; Rank = 4; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectDomainName'; Rank = 5; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'Windows setup account deleted'; RecordKind = 'Security 4726'; Field = 'SubjectLogonId'; Rank = 7; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'service start type changed'; RecordKind = 'System 7040'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Field = 'Header/UserId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group deleted'; RecordKind = 'Security 4730'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group deleted'; RecordKind = 'Security 4734'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'security group deleted'; RecordKind = 'Security 4758'; Field = 'SubjectLogonId'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'batch logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'cached interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'cached remote interactive logon'; RecordKind = 'Security 4672'; Field = 'PrivilegeList'; Rank = 90; Grade = 'none'; RestsOn = 'our own choice' }
@@ -3094,8 +3030,10 @@ $OwnDetailFields = @(
 # the order of the names later releases of Windows give them (the knowledge
 # base, inferred), told by the form of those that have one. After the report's
 # ID stand the package and the app's ID in it, both or neither, and last, in a
-# 1002 alone, the kind of hang; any other number of values there names none of
-# them. The three ends such a text can have exclude each other, so that a
+# 1002 alone, the kind of hang, which one of Windows 10 1507 to 1803 lacks:
+# Binary alone gives it there (Add-HangKind). Any other number of values after
+# the ID, those of a packaged app's hang on such a release among them, names
+# none of them. The three ends such a text can have exclude each other, so that a
 # crafted one is not read again for each. Of a text of another form the
 # report's ID alone is taken, the one GUID that stands alone in it, none where
 # two do; one all zeros is not counted. A 1001's report ID is the GUID with a
@@ -3158,15 +3096,16 @@ $ClockFields = @(
     @{ RecordKind = 'Kernel-General 1'; Before = 'OldTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
     @{ RecordKind = 'Security 4616'; Before = 'PreviousTime'; After = 'NewTime'; Grade = 'none'; RestsOn = 'our own choice' }
 )
-# The return code of a task's action, a decimal number in its record: the
-# Descriptor gives it in hexadecimal, as Windows' own lists of codes do, and
-# Details both ways (ConvertTo-HexadecimalCode). Never a meaning: a program's
-# own exit status can be the same number. By the record's kind and field.
-$ReturnCode = @{ RecordKind = 'TaskScheduler 201'; Field = 'ResultCode' }
+# The return code of a task's action, and the error of a run that failed or of a
+# task that did not start, a decimal number in its record: the Descriptor gives
+# it in hexadecimal, as Windows' own lists of codes do, and Details both ways
+# (ConvertTo-HexadecimalCode). Never a meaning: a program's
+# own exit status can be the same number. By the records' kinds and field.
+$ReturnCode = @{ RecordKinds = @('TaskScheduler 101', 'TaskScheduler 103', 'TaskScheduler 201', 'TaskScheduler 202', 'TaskScheduler 203'); Field = 'ResultCode' }
 # What the messages of Defender say that a record names by %% and their number
 # alone ($MessageReferences): Details gives the text with the number beside it.
 # One number is the same message in every field. The texts are those of one
-# version of Defender (the knowledge base at 362e3e28, inferred for the others).
+# version of Defender (the knowledge base, inferred for the others).
 # Not here, so shown as not in the record: 827, the product's name, and 863,
 # whose texts are known to differ by version; and 836 to 842, 858, 892 and 896,
 # which are sentences that the knowledge base gives in its own words.
@@ -3263,28 +3202,33 @@ $MessageTexts = @(
     @{ Number = 901; Text = 'Enabled'; Grade = 'inferred' }
     @{ Number = 902; Text = 'Disabled'; Grade = 'inferred' }
 )
-# The phrases of our own choice, in $DescriptorPieces' form. A row stands
+# The phrases of our own choice, in $DescriptorPieces' form, but that a Text
+# can have no {}: it is then the same whatever the record holds. A row stands
 # where the knowledge base has no piece for its action and kind of record, one
 # from Piece 90 on beside its pieces too, after them, and one from FieldPlace 90
 # on in the knowledge base's own piece, where none of its fields has a value
 # (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
-# One of FieldPlace 0, for a narrower kind of record, stands before the
-# knowledge base's own piece.
 $OwnDescriptorPieces = @(
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 1; InsteadOfLabel = $true; Text = 'PowerShell provider {} started'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'ProviderName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
-    @{ Action = 'PowerShell provider state changed'; Piece = 2; InsteadOfLabel = $false; Text = ', by {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 600'; Field = 'HostApplication'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
-    @{ Action = 'user account changed'; Piece = 1; InsteadOfLabel = $true; Text = 'User account {} was written to'; FieldPlace = 0; RecordKind = 'Security 4738 where every attribute is -'; Field = 'TargetUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'user account changed'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}, no change shown'; FieldPlace = 0; RecordKind = 'Security 4738 where every attribute is -'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 90; InsteadOfLabel = $false; Text = ' from script {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'ScriptName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 91; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'CommandLine'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 200'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 90; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 2; RecordKind = 'TaskScheduler 201'; Field = 'ActionName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 91; InsteadOfLabel = $false; Text = ', return code {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 201'; Field = 'ResultCode'; NoValue = @('0'); Grade = 'none'; RestsOn = 'our own choice' }
+    # A run that failed, or that Task Scheduler ended, and why: a 111 gives no
+    # reason, and a 330 of the same run can stand beside it.
+    @{ Action = 'scheduled task ran'; Piece = 92; InsteadOfLabel = $false; Text = ', failed with error {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 103'; Field = 'ResultCode'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 92; InsteadOfLabel = $false; Text = ', failed with error {}'; FieldPlace = 2; RecordKind = 'TaskScheduler 202'; Field = 'ResultCode'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 93; InsteadOfLabel = $false; Text = ', ended by Task Scheduler'; FieldPlace = 1; RecordKind = 'TaskScheduler 329'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 93; InsteadOfLabel = $false; Text = ', ended by Task Scheduler'; FieldPlace = 2; RecordKind = 'TaskScheduler 328'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 93; InsteadOfLabel = $false; Text = ', ended by Task Scheduler'; FieldPlace = 3; RecordKind = 'TaskScheduler 330'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 93; InsteadOfLabel = $false; Text = ', ended by Task Scheduler'; FieldPlace = 4; RecordKind = 'TaskScheduler 111'; Field = 'InstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 94; InsteadOfLabel = $false; Text = ' at the request of {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 330'; Field = 'UserContext'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 95; InsteadOfLabel = $false; Text = ': it ran longer than the task allows'; FieldPlace = 1; RecordKind = 'TaskScheduler 329'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'scheduled task ran'; Piece = 96; InsteadOfLabel = $false; Text = ': the computer was no longer idle'; FieldPlace = 1; RecordKind = 'TaskScheduler 328'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
-    @{ Action = 'file system filter loaded'; Piece = 1; InsteadOfLabel = $true; Text = 'File system filter driver {} was loaded'; FieldPlace = 1; RecordKind = 'FilterManager 6'; Field = 'DeviceName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by application'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -3384,7 +3328,7 @@ $FieldLabels = @(
     @{ Label = 'Session account'; Field = 'AccountName'; RecordKinds = @('Security 4778', 'Security 4779') }
     @{ Label = 'Action attempted'; Field = 'Action Name'; RecordKinds = @('Defender 1118', 'Defender 1119') }
     @{ Label = 'Action taken'; Field = 'Action Name'; RecordKinds = @('Defender 1117') }
-    @{ Label = 'Task action'; Field = 'ActionName'; RecordKinds = @('TaskScheduler 200', 'TaskScheduler 201') }
+    @{ Label = 'Task action'; Field = 'ActionName'; RecordKinds = @('TaskScheduler 200', 'TaskScheduler 201', 'TaskScheduler 202', 'TaskScheduler 203') }
     @{ Label = 'Network adapter'; Field = 'Adapter'; RecordKinds = @('WLAN-AutoConfig 11000') }
     @{ Label = 'Additional actions'; Field = 'Additional Actions String'; RecordKinds = @('Defender 1117') }
     @{ Label = 'Service add status'; Field = 'AddServiceID/AddServiceStatus'; RecordKinds = @('UserPnp 20003') }
@@ -3527,6 +3471,7 @@ $FieldLabels = @(
     @{ Label = 'Program path'; Field = 'FullPath'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Access mask'; Field = 'GrantedAccess'; RecordKinds = @('Sysmon 10') }
     @{ Label = 'Handle ID'; Field = 'HandleId'; RecordKinds = @('Security 4660') }
+    @{ Label = 'Kind of hang'; Field = 'HangType'; RecordKinds = @('Application Hang 1002') }
     @{ Label = 'Hardware IDs'; Field = 'HardwareIds'; RecordKinds = @('Security 6422', 'Security 6423') }
     @{ Label = 'Hashes'; Field = 'Hash'; RecordKinds = @('Sysmon 15') }
     @{ Label = 'Driver hashes'; Field = 'Hashes'; RecordKinds = @('Sysmon 6') }
@@ -3567,7 +3512,7 @@ $FieldLabels = @(
     @{ Label = 'Install status'; Field = 'InstallDeviceID/InstallStatus'; RecordKinds = @('UserPnp 20001') }
     @{ Label = 'Setup class'; Field = 'InstallDeviceID/SetupClass'; RecordKinds = @('UserPnp 20001') }
     @{ Label = 'Runspace pool instance ID'; Field = 'InstanceId'; RecordKinds = @('PowerShell 8194') }
-    @{ Label = 'Task instance ID'; Field = 'InstanceId'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 119') }
+    @{ Label = 'Task instance ID'; Field = 'InstanceId'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 103', 'TaskScheduler 111', 'TaskScheduler 119') }
     @{ Label = 'Error report ID'; Field = 'IntegratorReportId'; RecordKinds = @('Application Error 1000') }
     @{ Label = 'Integrity level'; Field = 'IntegrityLevel'; RecordKinds = @('Sysmon 1') }
     @{ Label = 'Network adapter'; Field = 'InterfaceDescription'; RecordKinds = @(
@@ -3794,6 +3739,7 @@ $FieldLabels = @(
     @{ Label = 'Resource URI'; Field = 'resourceUri'; RecordKinds = @('WinRM 91') }
     @{ Label = 'Response ticket hash'; Field = 'ResponseTicketHash'; RecordKinds = @('Security 4770') }
     @{ Label = 'Action return code'; Field = 'ResultCode'; RecordKinds = @('TaskScheduler 201') }
+    @{ Label = 'Error'; Field = 'ResultCode'; RecordKinds = @('TaskScheduler 101', 'TaskScheduler 103', 'TaskScheduler 202', 'TaskScheduler 203') }
     @{ Label = 'Signal strength'; Field = 'RSSI'; RecordKinds = @('WLAN-AutoConfig 8002') }
     @{ Label = 'Runspace ID'; Field = 'RunspaceId'; RecordKinds = @(
         'PowerShell 4105', 'PowerShell 4106', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
@@ -4069,10 +4015,11 @@ $FieldLabels = @(
     @{ Label = 'Target account SID'; Field = 'TargetUserSid'; RecordKinds = @('Security 4625') }
     @{ Label = 'Task XML'; Field = 'TaskContent'; RecordKinds = @('Security 4698', 'Security 4699', 'Security 4700', 'Security 4701') }
     @{ Label = 'New task XML'; Field = 'TaskContentNew'; RecordKinds = @('Security 4702') }
-    @{ Label = 'Task instance ID'; Field = 'TaskInstanceId'; RecordKinds = @('TaskScheduler 200', 'TaskScheduler 201') }
+    @{ Label = 'Task instance ID'; Field = 'TaskInstanceId'; RecordKinds = @('TaskScheduler 200', 'TaskScheduler 201', 'TaskScheduler 202', 'TaskScheduler 328', 'TaskScheduler 329', 'TaskScheduler 330') }
     @{ Label = 'Task name'; Field = 'TaskName'; RecordKinds = @(
-        'Security 4698', 'Security 4699', 'Security 4700', 'Security 4701', 'Security 4702', 'TaskScheduler 100', 'TaskScheduler 102'
-        'TaskScheduler 106', 'TaskScheduler 119', 'TaskScheduler 140', 'TaskScheduler 141', 'TaskScheduler 200', 'TaskScheduler 201'
+        'Security 4698', 'Security 4699', 'Security 4700', 'Security 4701', 'Security 4702', 'TaskScheduler 100', 'TaskScheduler 101', 'TaskScheduler 102'
+        'TaskScheduler 103', 'TaskScheduler 106', 'TaskScheduler 111', 'TaskScheduler 119', 'TaskScheduler 140', 'TaskScheduler 141', 'TaskScheduler 200'
+        'TaskScheduler 201', 'TaskScheduler 202', 'TaskScheduler 203', 'TaskScheduler 328', 'TaskScheduler 329', 'TaskScheduler 330'
     ) }
     @{ Label = 'Threat ID'; Field = 'Threat ID'; RecordKinds = @('Defender 1007', 'Defender 1117') }
     @{ Label = 'Threat name'; Field = 'Threat Name'; RecordKinds = @(
@@ -4105,7 +4052,8 @@ $FieldLabels = @(
         'Defender 1013', 'Defender 2003', 'Sysmon 3', 'Sysmon 5'
     ) }
     @{ Label = 'UserAccountControl changes'; Field = 'UserAccountControl'; RecordKinds = @('Security 4720', 'Security 4738') }
-    @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 102') }
+    @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 101', 'TaskScheduler 102', 'TaskScheduler 103') }
+    @{ Label = 'Stop requested by'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 330') }
     # The record does not tell whose account it is: the one the task runs as, or another.
     @{ Label = 'User given'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 106') }
     @{ Label = 'Acting account'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
@@ -4351,8 +4299,6 @@ $GapStatements = @(
        Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
        Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one.' }
-    @{ Items = @(); Met = @('TaskScheduler 100', 'TaskScheduler 102', 'TaskScheduler 106', 'TaskScheduler 119', 'TaskScheduler 140', 'TaskScheduler 141', 'TaskScheduler 200', 'TaskScheduler 201')
-       Statement = 'A scheduled task''s run that failed, or that Task Scheduler ended, reads as any other run, and a task that did not start has no row: look for the events 101, 103, 111, 202, 203, 328, 329 and 330 in the log TaskScheduler/Operational itself.' }
     @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')
        Statement = 'A row whose record gives a logon ID and no account does not name the account behind that logon ID: look it up in the Logon session column of the accounts output.' }
     @{ Items = @(); Met = @('always')
@@ -4405,13 +4351,13 @@ $GapStatements = @(
 
     # The words of a row
     @{ Items = @(); Met = @('a phrase of our own')
-       Statement = 'For some kinds of action, such as a PowerShell pipeline run or a software installation finished, the phrase in Descriptor, and with it the order of the values in Details, is noctuary''s own, not the knowledge base''s: Details has the values the phrase was made of.' }
+       Statement = 'For some kinds of action, such as a PowerShell pipeline run or a software installation finished, the phrase in Descriptor, or a part of it, is noctuary''s own, not the knowledge base''s, and for some so is the order of the values in Details: Details has the values the phrase was made of.' }
 
     # Noise
     @{ Items = @('noise-case-service-logon', 'noise-case-system-logon', 'noise-case-system-privileges'); Met = @('service logon of a built-in account', 'system logon', 'special privileges assigned to a System logon')
        Statement = 'Most logons by SYSTEM, LOCAL SERVICE and NETWORK SERVICE are in the noise file, none of them with an indicator match. Whether a person''s act, such as starting a service, can lie behind one is not known.' }
     @{ Items = @('noise-case-anonymous-logon'); Met = @('anonymous network logon', 'anonymous network logon with no address')
-       Statement = 'Anonymous network logons of one form (NTLM V1, key length 0, no address, no workstation name) up to 60 s after a start of Windows are in the noise file on a workstation of Windows 7 to Windows 10 1607 and on a domain controller of Windows Server 2012 R2, none of them with an indicator match; the domain controller''s were read on one host, and Windows 8, 8.1 and 10 1507 are taken to be as the releases beside them. Any other, one with a loopback address or on another host among them, stays on the timeline.' }
+       Statement = 'Anonymous network logons of one form (NTLM V1, key length 0, no address, no workstation name) up to 60 s after a start of Windows are in the noise file on a workstation of Windows 7 to Windows 10 1607 and, on Windows Server 2012 R2, on a domain controller and a server in no domain, none of them with an indicator match; the server''s were read on one host, Windows 8, 8.1 and 10 1507 are taken to be as the releases beside them, and whether such a logon is ordinary on a workstation in a domain is not known. Any other, one with a loopback address or on another host among them, stays on the timeline.' }
     @{ Items = @('noise-case-dollar-name-logon'); Met = @('network logon of a name ending in $')
        Statement = 'An account name ending in $ does not show a computer account: attackers create such names too. Its rows are never dropped for the name.' }
     @{ Items = @('noise-case-no-word'); Met = @('Sysmon service stopped')
@@ -4449,7 +4395,7 @@ $GapStatements = @(
     @{ Items = @('host-current-control-set-conflict'); Met = @()
        Statement = 'The host''s name, zone, role and addresses come from the control set the SYSTEM hive names as current. If that value was changed while Windows ran, another set may have been in use.' }
     @{ Items = @('role-tests-by-server-release', 'role-polprdms-empty-data'); Met = @('role not determined')
-       Statement = 'A member server and a standalone server are told apart on Windows Server 2022 alone: elsewhere the host role gives both.' }
+       Statement = 'A member server and a standalone server are told apart on Windows Server 2022 alone, but for a standalone server of Windows Server 2012 R2: elsewhere the host role gives both.' }
     @{ Items = @('role-between-action-and-restart', 'role-other-controllers'); Met = @('a server')
        Statement = 'The host role of a server promoted or demoted and not yet restarted reads as if it had been. How a read-only domain controller or a forest''s first one reads is not known.' }
     @{ Items = @('role-past-domain-controller'); Met = @('a server')
@@ -4481,16 +4427,16 @@ $GapStatements = @(
     @{ Items = @('evtx-cleared-log-first-id'); Met = @()
        Statement = 'An event log whose record numbers do not start at 1 is not reported as cleared: only the record of a clearing shows one.' }
     # Not shown: each such file is in not-read.csv, and the Warnings and the overview count them.
-    @{ Items = @('ntfs-vss-tree', 'vr-accessor-rule'); Met = @()
+    @{ Items = @('ntfs-vss-tree'); Met = @()
        Statement = 'Files that a Velociraptor collection took from a shadow copy are not read; those of the live volume stored beside them under uploads/ntfs_vss are.' }
     @{ Items = @('manifest-row-without-entry', 'extraction-awkward-names', 'stored-name-other-collisions-and-extraction', 'vr-stored-name-case-collision'); Met = @('an extracted Velociraptor collection')
        Statement = 'A file that the collector stored and the input does not hold, such as one lost when the zip was extracted, is not pointed out: compare with the collector''s uploads.json, or run on the zip.' }
     # Not shown: no step reads the collector's log for the sign, and the host's name comes from its hives.
     @{ Items = @('vr-image-remap-signs', 'vr-host-name-source'); Met = @()
        Statement = 'The collector''s records name the machine it ran on, even where it read an image of the examined host there. A remapped image can show as a message in the collector''s log.json that begins with Applying remapping; one attached under a drive letter leaves no sign.' }
-    @{ Items = @('latro-zip-form', 'latro-kape-reference-hash', 'told-apart-collectors', 'kape-form', 'split-collection', 'extraction-levels'); Met = @('loose input')
+    @{ Items = @('extraction-levels'); Met = @('loose input')
        Statement = 'A collection given below its top folder is read by the loose fallback: files are chosen by name alone, and what the collector recorded of them is not used.' }
-    @{ Items = @(); Met = @('a KAPE collection with no skip log')
+    @{ Items = @('kape-form'); Met = @('a KAPE collection with no skip log')
        Statement = 'KAPE names a file whose content it has stored already only in its skip log, and the input holds none: whether files were left out so is not known. The last lines of its console log give their number, as Deduplicated.' }
     @{ Items = @('zip-bit11-non-ascii-names', 'vr-zip-zip64-bit11'); Met = @('a zip name outside ASCII')
        Statement = 'A file in a zip whose name has letters outside ASCII may not be recognised: not-read.csv lists those whose name could not be read.' }
@@ -4526,8 +4472,6 @@ $GapStatements = @(
        Statement = 'It concerns a run that was stopped, which leaves no overview.' }
     @{ Items = @('tool-path-lookup', 'tool-child-time-limit'); Met = @()
        Statement = 'It concerns how the tools are found, started and stopped, not what they read.' }
-    @{ Items = @('foundational-sets-none-held'); Met = @()
-       Statement = 'No kind of action is known that only two records together show, so none is left out for it.' }
     @{ Items = @('dsc-values-differ'); Met = @()
        Statement = 'Where two records of a row differ on a value, Details gives both.' }
     @{ Items = @('dsc-no-value-not-researched', 'eva-no-value-sysmon-1', 'rv-no-value-sysmon-other'); Met = @()
@@ -4555,10 +4499,15 @@ $GapStatements = @(
     @{ Items = @('ovr-log-file-names-open'); Met = @()
        Statement = 'An event log of a collection is left out only where its file''s name shows that it is a log with no event this release reads.' }
 )
+# The caveat of a sign that a command of the Run box meets whose time is not the
+# row's (Add-RunBoxMatch): ': ' and the command follow, which the overview's
+# count leaves out.
+$RunBoxSignCaveat = 'sign met by a command opened at or before this time'
 # What a caveat means for the rows that carry it, in one clause, for the
 # overview's Warnings: Holds, a part of the caveat's text; the first row whose
 # Holds the caveat has gives Means.
 $CaveatMeanings = @(
+    @{ Holds = $RunBoxSignCaveat; Means = 'an indicator match on the row is of a command whose own time is not known; the caveat names it' }
     @{ Holds = 'join: rests on an identifier not known to be unique'; Means = 'a record joined to the row may be of another action' }
     @{ Holds = 'join: not shown on this release'; Means = 'the row''s records are joined by a rule shown on other releases of Windows alone' }
     @{ Holds = 'join: may be the same action as another row'; Means = 'one action may stand on two rows' }
@@ -5096,7 +5045,7 @@ function New-RunState {
         CaseIndicatorBytes = $null  # byte[]: the file of -IndicatorPath as read; $null where not given
 
         # Stage 3: 3-techniques
-        TechniquesNotTold = @{}     # '<technique> by <kind of record>' to the rows it is not told on, for a pattern not tested to
+        TechniquesNotTold = @{}     # '<technique> by <kind of record or sign>' to the rows it is not told on, for a pattern not tested to
                                     # its end: an ordered dictionary once made
 
         # Stage 3: 3-criticality (none)
@@ -6822,8 +6771,8 @@ if ($MyInvocation.InvocationName -eq '.') {
     $CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
     $KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
     . $KnowledgeTables
-    foreach ($later in $LaterTables.GetEnumerator()) {
-        Set-Variable -Name $later.Key -Value ([object[]]((Get-Variable -Name $later.Key -ValueOnly) + $later.Value))
+    foreach ($handHeld in $HandHeldTables.GetEnumerator()) {
+        Set-Variable -Name $handHeld.Key -Value ([object[]]((Get-Variable -Name $handHeld.Key -ValueOnly) + $handHeld.Value))
     }
     return
 }
@@ -6860,8 +6809,8 @@ try {
         $script:KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
     }
     . $KnowledgeTables
-    foreach ($later in $LaterTables.GetEnumerator()) {
-        Set-Variable -Name $later.Key -Value ([object[]]((Get-Variable -Name $later.Key -ValueOnly) + $later.Value))
+    foreach ($handHeld in $HandHeldTables.GetEnumerator()) {
+        Set-Variable -Name $handHeld.Key -Value ([object[]]((Get-Variable -Name $handHeld.Key -ValueOnly) + $handHeld.Value))
     }
     Invoke-RunStep 'reading the rules file' { Invoke-RulesFileReading -Run $Run }
     Invoke-RunStep 'checking the tables' {

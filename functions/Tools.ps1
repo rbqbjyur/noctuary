@@ -242,7 +242,7 @@ function Get-ToolProgramBuild {
     # 'present' or 'not determined', the last with the Cause. The .NET 10
     # build's exe has no CLR header, the .NET Framework 4.7.2 build's has one;
     # a .dll or runtimeconfig.json beside the exe does not tell them apart
-    # (the knowledge base at 1c513dcc, inferred from the vendor's zips of
+    # (the knowledge base, inferred from the vendor's zips of
     # EvtxECmd 2026.12.0 and RECmd 2026.11.0, not run).
     param([string]$Path)
     try {
