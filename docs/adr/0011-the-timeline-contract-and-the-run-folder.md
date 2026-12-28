@@ -543,7 +543,12 @@ searching, not reading, so it takes no time on row heights or colour
   2026-12-16: the method was not named). Rows are sorted by row time,
   then Source, then Details, each compared as text by its UTF-16 code
   units, never by a language's rules (added 2026-12-21), so that two
-  runs over the same input write the same order. A row's time is the
+  runs over the same input write the same order. Where the host's clock
+  was set back by an hour or more, a row written before that stands
+  later than rows written after it: it stays there, with a caveat that
+  says by how much the clock was set back, where its event log holds a
+  record written after the change with an earlier time (added
+  2026-12-28; the hour is the analyser's own choice). A row's time is the
   action's time where a field of its record holds it, else the record's
   own time, and the date window compares that same time, and for an
   action that goes on over a time the whole of it (amended 2026-12-27,
@@ -569,7 +574,9 @@ searching, not reading, so it takes no time on row heights or colour
   as it stands. A task's return code, which gets no meaning, is in
   hexadecimal in the Descriptor and both ways in Details
   (`2147943726 (0x8007052E)`), and so is the error of a run that failed or
-  of a task that did not start. The Descriptor of a run that failed, or
+  of a task that did not start. A bug check code other than 0 is in hexadecimal
+  with the recorded number after it, in both (`0x3B (59)`; added 2026-12-28).
+  The Descriptor of a run that failed, or
   that Task Scheduler ended, says so once, with the error, or the reason where
   a record gives one (added 2026-12-28). A value that only refers to a message
   the record does not hold has the message's text before it, where the
@@ -799,7 +806,9 @@ searching, not reading, so it takes no time on row heights or colour
   gives some; `Set`, as the rows name it, and `Includes set`, another
   set that this one holds whole, only the rest of its titles being in
   `Value` (added
-  2026-12-22).
+  2026-12-22). The line of an account's days with a logon has `Account`,
+  `Sid` and `Last day`, the last of those UTC days, `yyyy-MM-dd`: a key of its
+  own, since every `Last` is a time (added 2026-12-28).
 - **The programs output** (added 2026-12-27) has one line for each program
   that no row names, by its path without regard to case and for each
   installation, those with a match first and then by path. Its columns:

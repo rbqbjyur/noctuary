@@ -243,7 +243,8 @@ function New-UseRecord {
     #   Sid           the account it ran as
     #   InUseAfter    the time the use is later than (Read-SrumUse's Began)
     #   LastRecorded, TimesRecorded   the last row's time and the number of
-    #                 different times, where there are two or more
+    #                 different times, where there are two or more; its caveat
+    #                 is then the kind's RepeatedCaveat
     #   BytesSent, BytesReceived      of network use, summed, where not 0
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes an object in memory; changes nothing outside it.')]
@@ -254,7 +255,9 @@ function New-UseRecord {
     if ($path.Length -gt 0) { $fields['Program'] = $path }
     if ($Period['Sid'].Length -gt 0) { $fields['Sid'] = $Period['Sid'] }
     if ($Period['Began'] -ge 0) { $fields['InUseAfter'] = ConvertTo-TimeText -Time ([DateTime]::new($Period['Began'], [DateTimeKind]::Utc)) -KnownUtc $KnownUtc }
+    $caveat = $Kind['Caveat']
     if ($Period['Times'] -gt 1) {
+        $caveat = $Kind['RepeatedCaveat']
         $fields['LastRecorded'] = ConvertTo-TimeText -Time ([DateTime]::new($Period['Last'], [DateTimeKind]::Utc)) -KnownUtc $KnownUtc
         $fields['TimesRecorded'] = $Period['Times'].ToString([Globalization.CultureInfo]::InvariantCulture)
     }
@@ -263,7 +266,7 @@ function New-UseRecord {
     }
     $time = [DateTime]::new($Period['First'], [DateTimeKind]::Utc)
     $record = New-KeptRecord -Id $Id -Kinds $Kind['Name'] -Fields $fields -Time $time -TimeText (ConvertTo-TimeText -Time $time -KnownUtc $KnownUtc) `
-        -TimeField $Kind['TimeField'] -TimeLabel ('SrumECmd ' + $Kind['TimeField']) -File $File -OutputFile $OutputFile -Line $Period['Line'] -Caveat $Kind['Caveat']
+        -TimeField $Kind['TimeField'] -TimeLabel ('SrumECmd ' + $Kind['TimeField']) -File $File -OutputFile $OutputFile -Line $Period['Line'] -Caveat $caveat
     $record['PeriodStart'] = $time
     if ($Period['Began'] -ge 0) { $record['PeriodStart'] = [DateTime]::new($Period['Began'], [DateTimeKind]::Utc) }
     $record['PeriodEnd'] = [DateTime]::new($Period['Last'], [DateTimeKind]::Utc)

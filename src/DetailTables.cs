@@ -42,6 +42,8 @@ namespace HELPER_NAMESPACE {
         internal readonly Dictionary<int, string> LogonTypeOfLogoff; // by the record's Id
         internal readonly string[] ReturnCodeKinds;
         internal readonly string ReturnCodeField;
+        internal readonly string[] BugCheckCodeKinds;
+        internal readonly string BugCheckCodeField;
         internal readonly int DescriptorValueLength; // the longest value a Descriptor gives whole
 
         // tables: by the names Invoke-TimelineOutput gives them, those it groups
@@ -88,6 +90,9 @@ namespace HELPER_NAMESPACE {
             IDictionary returnCode = PowerShellValue.ReadTable(tables["ReturnCode"]);
             ReturnCodeKinds = PowerShellValue.ReadTexts(returnCode["RecordKinds"]);
             ReturnCodeField = Read(returnCode, "Field");
+            IDictionary bugCheckCode = PowerShellValue.ReadTable(tables["BugCheckCode"]);
+            BugCheckCodeKinds = PowerShellValue.ReadTexts(bugCheckCode["RecordKinds"]);
+            BugCheckCodeField = Read(bugCheckCode, "Field");
             DescriptorValueLength = ReadInt(tables, "DescriptorValueLength");
         }
 

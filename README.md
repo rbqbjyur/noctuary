@@ -288,7 +288,7 @@ The timeline's columns:
 
 | Column | Holds |
 |---|---|
-| Time (UTC) | The row's time. One not known to be UTC has no `Z`, and a caveat. |
+| Time (UTC) | The row's time, which the rows are sorted by. One not known to be UTC has no `Z`, and a caveat. One written before the host's clock was set back by an hour or more has a caveat where its event log's order shows it. |
 | Time (host local) | The same time in the host's time zone |
 | Criticality | `1 critical` to `5 informational`, or `6 not stated` |
 | Host | The host; for an action between hosts, `source > destination` |

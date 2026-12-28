@@ -190,7 +190,7 @@ function Get-LogonDayLine {
     for ($i = 0; $i -lt $linesShown; $i++) {
         $account = $LogonDays['Accounts'][$i]
         New-OverviewLine -Section 'Accounts' -Item 'days with a logon' -Value ('{0}, last {1}' -f $account['Name'], (Format-Day $account['Last'])) -Count $account['Days'] -RestsOn $account['Sid'] `
-            -Keys ([ordered]@{ Account = $account['Name']; Sid = $account['Sid']; Last = (Format-Day $account['Last']) })
+            -Keys ([ordered]@{ Account = $account['Name']; Sid = $account['Sid']; 'Last day' = (Format-Day $account['Last']) })
     }
     $more = $LogonDays['Accounts'].Count - $linesShown
     if ($more -gt 0) {
@@ -198,6 +198,6 @@ function Get-LogonDayLine {
     }
     foreach ($account in $LogonDays['Setup']) {
         New-OverviewLine -Section 'Accounts' -Item 'days with a logon, not counted' -Value ('{0}, last {1}: the account Windows'' setup makes for the first start (inferred)' -f $account['Name'], (Format-Day $account['Last'])) `
-            -Count $account['Days'] -RestsOn $account['Sid'] -Keys ([ordered]@{ Account = $account['Name']; Sid = $account['Sid']; Last = (Format-Day $account['Last']) })
+            -Count $account['Days'] -RestsOn $account['Sid'] -Keys ([ordered]@{ Account = $account['Name']; Sid = $account['Sid']; 'Last day' = (Format-Day $account['Last']) })
     }
 }

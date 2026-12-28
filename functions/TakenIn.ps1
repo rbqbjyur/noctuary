@@ -318,9 +318,10 @@ function Join-TakenInRow {
     # record go with them, not those on its time or host. Any other row stays
     # whole. @{ Rows; Counts }: a List of the rows left, in their order, and the
     # rows folded, by the name of the rule that ties the first such record of each.
-    # Of a row's entries whose rule brings TimeCreated, the latest one written
-    # after the row's own time alone has Label and Time, as Get-CrossReference
-    # gives them. -PairOf: Select-TakenInPair's. Changes the rows it is given alone.
+    # Of a row's entries whose rule brings TimeCreated, the latest of each Via
+    # alone has Label and Time, as Get-CrossReference gives them; no connection's
+    # end that was not written after the row's own time. -PairOf:
+    # Select-TakenInPair's. Changes the rows it is given alone.
     param($Rows, $PairOf, [string[]]$RuleNames, $UtcFields)
     $counts = [ordered]@{}
     foreach ($name in $RuleNames) { $counts[$name] = 0 }
@@ -355,12 +356,14 @@ function Join-TakenInRow {
         }
     }
     foreach ($taker in $entriesOf.Keys) {
-        $latest = $null
+        $latestOf = @{}
         foreach ($entry in $entriesOf[$taker]) {
-            if ($entry['Brings'] -cnotcontains 'TimeCreated' -or $entry['Record']['OrderTicks'] -le $Rows[$taker]['OrderTicks']) { continue }
-            if ($null -eq $latest -or $entry['Record']['OrderTicks'] -gt $latest['Record']['OrderTicks']) { $latest = $entry }
+            if ($entry['Brings'] -cnotcontains 'TimeCreated') { continue }
+            if ($entry['Via'] -ceq $ConnectionEndedVia -and $entry['Record']['OrderTicks'] -le $Rows[$taker]['OrderTicks']) { continue }
+            $latest = $latestOf[$entry['Via']]
+            if ($null -eq $latest -or $entry['Record']['OrderTicks'] -gt $latest['Record']['OrderTicks']) { $latestOf[$entry['Via']] = $entry }
         }
-        if ($null -ne $latest) {
+        foreach ($latest in $latestOf.Values) {
             $latest['Label'] = $latest['Via'].Substring(0, 1).ToUpperInvariant() + $latest['Via'].Substring(1)
             $latest['Time'] = Get-RecordTime -Record $latest['Record'] -RecordKind $latest['RecordKind'] -Field 'TimeCreated' -UtcFields $UtcFields
         }

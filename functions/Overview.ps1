@@ -1255,7 +1255,11 @@ function Get-MetCondition {
         if ($row['CrossReferences'].Count -gt 0) {
             $records = Get-RecordWithTakenIn -Row $row
             if ($records.Count -gt $row['Records'].Count) { $null = $met.Add('a record taken in') }
-            foreach ($entry in $row['CrossReferences']) { if ($entry['TakenIn'] -and $null -ne $entry['Time']) { $null = $met.Add('a connection with its end') } }
+            foreach ($entry in $row['CrossReferences']) {
+                if (-not $entry['TakenIn'] -or $null -eq $entry['Time']) { continue }
+                if ($entry['Via'] -ceq $ConnectionEndedVia) { $null = $met.Add('a connection with its end') }
+                if ($entry['Via'] -ceq $LogonSessionEndedVia) { $null = $met.Add('a logon session with its end') }
+            }
         }
         $place = -1 # the row's own records come first
         foreach ($record in $records) {
@@ -1357,8 +1361,9 @@ function Get-RunLine {
     # and each output file with its rows, a workbook's by sheet; the
     # overview's own (-Own) without, since they are not written yet.
     # -DetailsCalcCuts: the number of rows, the noise file's among them, whose
-    # Details Calc does not show whole.
-    param([string]$Version, [string]$ScriptSha256, $Started, $IntakeGrade, $ProcessingGrade, $Outcome, $Outputs, $Own, [int]$DetailsCalcCuts = 0)
+    # Details Calc does not show whole. -UsableFail: Get-UsableFailText's.
+    param([string]$Version, [string]$ScriptSha256, $Started, $IntakeGrade, $ProcessingGrade, $Outcome, $Outputs, $Own, [int]$DetailsCalcCuts = 0,
+        [string]$UsableFail = '')
     $lines = [System.Collections.Generic.List[object]]::new()
     $lines.Add((New-OverviewLine -Section 'Run' -Item 'script' -Value ('noctuary ' + $Version + ' (SHA-256 ' + $ScriptSha256 + ')')))
     if ($null -ne $Started) { $lines.Add((New-OverviewLine -Section 'Run' -Item 'started' -Value (Format-UtcTime $Started))) }
@@ -1368,6 +1373,7 @@ function Get-RunLine {
         $lines.Add((New-OverviewLine -Section 'Run' -Item $check[0] -Value $value))
     }
     $lines.Add((New-OverviewLine -Section 'Run' -Item 'outcome' -Value ($Outcome['Outcome'] + ' (exit code ' + $Outcome['ExitCode'] + ')')))
+    if ($UsableFail -ne '') { $lines.Add((New-OverviewLine -Section 'Run' -Item 'outputs after a FAIL' -Value $UsableFail)) }
     foreach ($file in $Outputs) {
         $places = @{ Name = $file['Name']; Rows = $file['Rows'] }
         if ($file['Form'] -ceq 'ods-part') { $places = Get-OdsSheetSplit -Name $file['Name'] -Rows $file['Rows'] -RowLimit $OdsSheetRowLimit }
@@ -1505,7 +1511,7 @@ function Invoke-OverviewOutput {
         'Notices'               = Get-NoticeLine -RuleSets $RuleSets -AttackNotice $AttackNotice
         'Run'                   = Get-RunLine -Version $NoctuaryVersion -ScriptSha256 $Run.ScriptSha256 -Started $Run.StartUtc -IntakeGrade $Run['IntakeGrade'] `
             -ProcessingGrade $Run['ProcessingGrade'] -Outcome (Get-RunOutcome -Stopped $false @statuses) -Outputs $Run.Outputs -Own $files `
-            -DetailsCalcCuts $Run.DetailsCalcCuts.Count
+            -DetailsCalcCuts $Run.DetailsCalcCuts.Count -UsableFail (Get-UsableFailText -Run $Run)
     }
 
     foreach ($line in (Get-ClearedSignLine -ClearedSigns $Run.ClearedSigns -Indicators $indicatorsByKey)) { $sections['Indicator matches'].Add($line) }

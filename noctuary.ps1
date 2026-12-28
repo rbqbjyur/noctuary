@@ -559,7 +559,7 @@ $TableShapes = @{
             RightKind = 'string'; RightField = 'string'; RightTime = 'string'
             Basis = 'one of: identifier, time, shared values'; Identifier = 'string'
             Compare = 'one of: equal, none, number, account name, program path'
-            Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every'
+            Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every, last by record number'
             BeforeLeftField = 'string'; NotAcross = 'string'
             WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'
             SoleCandidate = 'boolean'; LeftLogReachesBack = 'boolean'; BothWays = 'boolean'; Candidate = 'boolean'
@@ -1016,7 +1016,7 @@ $DisplayRows = @(
     @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
             'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
-            'attributing by active window' = 'rows'; 'counting the rows' = 'rows' } }
+            'attributing by active window' = 'rows'; 'finding the rows from before the clock was set back' = ''; 'counting the rows' = 'rows' } }
     @{ Name = 'Outputs'; Tool = $null; Tells = $false; Steps = @{
             'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'writing the programs output' = ''; 'checking the value files' = 'files'
             'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
@@ -2333,20 +2333,31 @@ $SrumUse = @{
 #   Kinds      - a row a table: Table, as in $ToolCsvForms; the Name of its
 #                record; TimeField, the column that dates it; GivesStart,
 #                whether its rows say when a use began, not only when it was
-#                written; Caveat, its row's
+#                written; Caveat, its row's, and RepeatedCaveat, that of a use
+#                recorded more than once
+#   RepeatedText - the Descriptor's phrase of such a use: {0} the program, {1}
+#                and {2} the first and the last writing, {3} their number
 #   Via, TimeLabel, Brings - how a run's row cites such a use, and the fields
 #                it takes: what they count is of every run in the period
 $SrumPeriodUse = @{
     Action = 'program used in a period'; RunActions = @('process created', 'process exited')
+    RepeatedText = '{0} was in use from {1} to {2} (recorded {3} times)'
     Kinds = @(
         @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'; GivesStart = $false
-           Caveat = 'time: the end of a period in which it was used, not a start' }
+           Caveat = 'time: the end of a period in which it was used, not a start'
+           RepeatedCaveat = 'time: the first record of the use, which began earlier' }
         @{ Table = 'AppTimelineProvider'; Name = 'SRUM use by file name'; TimeField = 'EndTime'; GivesStart = $true
-           Caveat = 'time: the end of a period in which a program of this file name was used, not a start; its folder is not recorded' }
+           Caveat = 'time: the end of a period in which a program of this file name was used, not a start; its folder is not recorded'
+           RepeatedCaveat = 'time: the first record of the use, which began earlier; its folder is not recorded' }
     )
     Via = 'SRUM, by path, of every run in a period'; TimeLabel = 'Use in a period recorded'
     Brings = @('Sid', 'InUseAfter', 'LastRecorded', 'TimesRecorded', 'BytesSent', 'BytesReceived')
 }
+# What the time of a record taken in is the end of, as Via in $TakenInRules has
+# it: a Remote Desktop connection, whose end gives its row a period, or a logon
+# session, whose end gives none: it is not shown to be the user's sign-out.
+$ConnectionEndedVia = 'connection ended'
+$LogonSessionEndedVia = 'logon session ended'
 # The kinds of action that go on for a time and whose end a record of the row,
 # or one taken into it, gives, for the date window (Get-RowPeriod): such a row
 # is kept where any part of that time is in it. A use of a program in SRUM is
@@ -2545,6 +2556,11 @@ $ClockChangedSeconds = 60
 # before the time the clock went on from: up to 0.014 seconds in ten
 # collections (as above).
 $StepStampSeconds = 1
+# From how many seconds on a step back of the clock puts a caveat on the rows
+# that so stand too late (Invoke-SetBackCaveat). At an hour a row is far enough
+# from its place to mislead; one server's clock was set back by 1 to 20 minutes
+# about 100 times, which would put it on rows that are not (our own choice).
+$LeastSetBackSeconds = 3600
 # How far apart, in seconds and as written, two records of one log file with one
 # logon ID can be and still be of one action where the boot of neither is known:
 # our own choice (ADR 0012, "Order and distance").
@@ -2730,14 +2746,37 @@ $LaterKnowledge = @()
 
 # The rows of the knowledge tables that no table script makes, written by hand
 # in those tables' forms, by table: those of SRUM, the Run box (RunMRU) and
-# Amcache. By hand, because for these tables the table scripts read the answers
-# on events, Prefetch, BAM and the shell's launches alone, and because the
-# knowledge base ties no action to AppTimelineProvider's or Amcache's entries and gives a Run
-# box command no time of its own. What they hold is the knowledge base's at
+# Amcache; a join rule, which says why itself; and the tie of a logoff to its
+# logon of types 2, 7, 10 and 11, which is noctuary's own choice (the owner,
+# 2026-12-28). The first three by hand, because for them the table scripts read the answers on events, Prefetch, BAM and the
+# shell's launches alone, and because the knowledge base ties no action to
+# AppTimelineProvider's or Amcache's entries and gives a Run box command no
+# time of its own. What they hold is the knowledge base's at
 # $KnowledgePointInTime, read against it again at each move. They are put after
 # the knowledge file's own as it is read, once, so that every step and every
 # check of the tables has them as it has the others.
 $HandHeldTables = @{
+    # Interactive, unlock, remote interactive and cached interactive logons. The
+    # logoff of a cached interactive one (11) can give 2.
+    RecordKinds = @(
+        @{ Name = 'Security 4624 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+        @{ Name = 'Security 4634 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    )
+    RecordKindTests = @(
+        @{ RecordKind = 'Security 4624 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
+        @{ RecordKind = 'Security 4634 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
+    )
+    TakenInRules = @(
+        @{ Name = 'logoff (Security 4634), part of interactive, unlock, remote interactive or cached interactive logon'; Action = 'logon'; RightAction = 'logoff'
+           LeftKind = 'Security 4624 type 2, 7, 10 or 11'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
+           RightKind = 'Security 4634 type 2, 7, 10 or 11'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+           Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
+           WindowSeconds = -1; SameBoot = $true; Between = @()
+           AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+           WindowsPrograms = @(); ProgramField = ''
+           Roles = @(); Releases = @(); First = ''; FirstOf = @()
+           Via = $LogonSessionEndedVia; Brings = @('TimeCreated'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' }
+    )
     OtherRecordKinds = @(
         @{ Name = 'SRUM use in a period'; Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
         @{ Name = 'SRUM use by file name'; Tool = 'SrumECmd'; Table = 'AppTimelineProvider'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
@@ -2773,6 +2812,19 @@ $HandHeldTables = @{
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Part = 'foundational'; Side = 'local'; TimeField = 'EndTime'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Part = 'foundational'; Side = 'local'; TimeField = 'LastWriteTimestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Part = 'foundational'; Side = 'local'; TimeField = 'KeyLastWriteTimestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+    )
+    # A tie the knowledge base gives in words alone: the 1149 goes with the last
+    # 261 before it in its log, by the log's own order (Choice). Nothing in the
+    # two ties them: EvtxECmd does not write out the header's ActivityID.
+    JoinRules = @(
+        # Usually, never always.
+        @{ Name = 'remote desktop connection accepted, RemoteConnectionManager 261 and RemoteConnectionManager 1149 by record number'; Action = 'remote desktop connection accepted'
+           LeftKind = 'RemoteConnectionManager 261'; LeftField = ''; LeftTime = 'TimeCreated'
+           RightKind = 'RemoteConnectionManager 1149'; RightField = ''; RightTime = 'TimeCreated'
+           Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'last by record number'
+           BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
+           SoleCandidate = $false; LeftLogReachesBack = $false
+           BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' }
     )
     FieldRoles = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
@@ -3145,6 +3197,10 @@ $ClockFields = @(
 # (ConvertTo-HexadecimalCode). Never a meaning: a program's
 # own exit status can be the same number. By the records' kinds and field.
 $ReturnCode = @{ RecordKinds = @('TaskScheduler 101', 'TaskScheduler 103', 'TaskScheduler 201', 'TaskScheduler 202', 'TaskScheduler 203'); Field = 'ResultCode' }
+# A bug check code, a decimal number in its record: Details and the Descriptor
+# give it in hexadecimal, as Windows' own lists of codes do, with the number as
+# recorded after it. 0 reads the same either way and stays.
+$BugCheckCode = @{ RecordKinds = @('Kernel-Power 41'); Field = 'BugcheckCode' }
 # What the messages of Defender say that a record names by %% and their number
 # alone ($MessageReferences): Details gives the text with the number beside it.
 # One number is the same message in every field. The texts are those of one
@@ -4274,7 +4330,10 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            'record: may repeat a record of'
 #   'a record taken in'      a row with one of CrossReferences marked TakenIn
 #   'a connection with its end'  a row with one of CrossReferences marked
-#                            TakenIn that has a Time
+#                            TakenIn that has a Time, a connection's end by its
+#                            Via ($ConnectionEndedVia)
+#   'a logon session with its end'  the same, a logon session's end
+#                            ($LogonSessionEndedVia)
 #   'a record on several rows'  one record among the Records of two rows
 #   'rows in the noise file' a row whose DroppedBy is not ''
 #   'a sign read on an engine start'  EngineSignRows is over 0
@@ -4289,7 +4348,7 @@ $GapConditionWords = @(
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
     'a time of unknown zone'
     'a tactic not stated', 'a tactic not told', 'a tactic of several', 'several techniques', 'a join caveat', 'a record that may repeat', 'a record taken in'
-    'a connection with its end', 'a record on several rows'
+    'a connection with its end', 'a logon session with its end', 'a record on several rows'
     'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
 # What the word of $GapConditionWords reads that names a kind of record with its
@@ -4309,11 +4368,13 @@ $GapConditionValues = @(
 $GapStatements = @(
     # Remote access and other hosts
     @{ Items = @(); Met = @('a record taken in')
-       Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own but for the end of a Remote Desktop connection, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these and close to it in time can be among them.' }
+       Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own but for the end of a Remote Desktop connection or of a logon session, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these and close to it in time can be among them.' }
     @{ Items = @(); Met = @('a network logon from a public address')
        Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 2 minutes before it and the input shows the host''s boot (a System log that covers it); where the log ends or was cleared within those 2 minutes, that none follows is not shown.' }
     @{ Items = @(); Met = @('a connection with its end')
        Statement = 'A connection''s end on a Remote Desktop logon or reconnect is not the end of its session: the session can go on without it and be reconnected.' }
+    @{ Items = @(); Met = @('a logon session with its end')
+       Statement = 'The end of a logon session on its logon''s row is that of the one logon ID, or the later of a linked pair''s two, often seconds after the logon, and is not shown to be the user''s sign-out: what it ends is not settled.' }
     @{ Items = @('host-intermediary'); Met = @('another host')
        Statement = 'The source host on a row can be a gateway, a relay or a jump host: no row says whether the action began further back.' }
     @{ Items = @('host-own-address-not-told', 'host-own-name-values', 'host-own-session-side'); Met = @('another host')
@@ -4546,6 +4607,10 @@ $GapStatements = @(
 # row's (Add-RunBoxMatch): ': ' and the command follow, which the overview's
 # count leaves out.
 $RunBoxSignCaveat = 'sign met by a command opened at or before this time'
+# The caveat of a row that stands later than rows written after it, since the
+# clock was then set back (Invoke-SetBackCaveat): ' by ' and by how much follow,
+# which the overview's count leaves out.
+$SetBackCaveat = 'time: written before the host''s clock was set back'
 # What a caveat means for the rows that carry it, in one clause, for the
 # overview's Warnings: Holds, a part of the caveat's text; the first row whose
 # Holds the caveat has gives Means.
@@ -4575,6 +4640,7 @@ $CaveatMeanings = @(
     @{ Holds = 'time: first recorded after the date window'; Means = 'the use came before the row''s time, which is after the window, and may lie in the window or after it' }
     @{ Holds = 'time: active windows taken by when the record was written'; Means = 'the accounts put forward were active when the record was written, perhaps not at the action' }
     @{ Holds = 'time: the host''s clock was set back over it'; Means = 'the time was on the clock more than once: the accounts put forward were active at any of the times it can be' }
+    @{ Holds = $SetBackCaveat; Means = 'the row stands later on the timeline than rows of acts that came after it' }
     @{ Holds = 'account: active when the task was created or last changed'; Means = 'the accounts put forward are those who can have set the task up, not those active when it ran' }
     @{ Holds = 'account: not every one put forward was active at every attempt'; Means = 'the row stands for several attempts: an account put forward was active at one of them at least' }
     @{ Holds = 'account: named as the process''s creator'; Means = 'whom a process start with a Target account names as its creator is known from other releases of Windows alone' }
@@ -6394,9 +6460,23 @@ function Get-ExaminedHostText {
     return $text
 }
 
+function Get-UsableFailText {
+    # What the result block and the overview say of a FAIL whose outputs can
+    # be used, what is missing being in files that Warnings names or counts; ''
+    # where that is not true or not known: it takes a run not stopped, Intake
+    # no FAIL, Processing a judged FAIL, a file that failed and no problem put
+    # to no one file. Pure.
+    param([hashtable]$Run)
+    if ($null -ne $Run.StopCause -or $null -eq $Run.IntakeGrade -or $null -eq $Run.ProcessingGrade) { return '' }
+    if ($Run.IntakeGrade.Status -cnotin @('PASS', 'WARN') -or $Run.ProcessingGrade.Status -cne 'FAIL' -or -not $Run.ProcessingGrade.Judged) { return '' }
+    if ($Run.ProcessingProblems.Count -gt 0 -or @($Run.FileOutcomes | Where-Object { $_.Status -ceq 'FAIL' }).Count -eq 0) { return '' }
+    return 'The outputs are written and can be used; what is missing is limited to the files that Warnings names or counts.'
+}
+
 function Get-ResultBlockLine {
     # The result block's lines: the verdict and what it covers, a row a check,
-    # the host, the number of entries in the Warnings and the finish. Pure.
+    # the host, of some FAILs that the outputs can be used (Get-UsableFailText),
+    # the number of entries in the Warnings and the finish. Pure.
     param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
     $stopped = $null -ne $Run.StopCause
     $hostFacts = $Run['HostFacts']
@@ -6433,6 +6513,8 @@ function Get-ResultBlockLine {
     foreach ($row in $rows) {
         Split-ConsoleText -First ('    |-{0} : ' -f $row.Name.PadRight(10)) -Next ('    |' + ' ' * 16) -Text ('{0}: {1}' -f $row.Status, $row.Detail) -Whole $paths
     }
+    $usable = Get-UsableFailText -Run $Run
+    if ($usable -ne '') { Split-ConsoleText -First '  ' -Next '    ' -Text $usable }
     '  Warnings: {0}, Failures: {1}' -f $entries[0], $entries[1]
     '  Finished: {0}{1}' -f (Format-UtcTime $Finished), $duration
     '=' * 79
@@ -7003,6 +7085,9 @@ try {
 
     # Stage 2: 2-active-windows/attribution
     Invoke-RunStep 'attributing by active window' { Invoke-WindowAttribution -Run $Run }
+
+    # Stage 2: 2-joins/clock, once every other caveat on a row's time is there
+    Invoke-RunStep 'finding the rows from before the clock was set back' { Invoke-SetBackCaveat -Run $Run }
 
     # Stage 2: 5-csv
     Invoke-RunStep 'counting the rows' { Invoke-RowCount -Run $Run }
