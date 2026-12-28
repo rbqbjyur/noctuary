@@ -5,7 +5,7 @@
 
 # Change 1-intake-forms: the input's form, recognised from its listing, and
 # the listing (ADR 0002; ticket "Collections: what is accepted"). 2.0.0
-# recognises one form, a Velociraptor Windows.Triage.Targets collection,
+# recognises one form, a Velociraptor collection (from 2.2.0 of any artefact),
 # zipped, as the zip parts of one split zip, or extracted (its root given);
 # any other input is read by the loose fallback. Nothing here reads a
 # file's content: a zip's directory is its listing.
@@ -30,7 +30,9 @@ function ConvertTo-IndexLimit {
 }
 
 function Get-CollectionRootFile {
-    # The seven files at a collection's root, by $VelociraptorCollectionRoot.
+    # The names of the files that can stand at a collection's root, by
+    # $VelociraptorCollectionRoot: the four that mark it ($VelociraptorRootMark)
+    # and three more.
     $root = $VelociraptorCollectionRoot[0]
     return @($root['ClientInfo'], $root['CollectionContext'], $root['Requests'], $root['Log'],
         $root['LogIndex'], $root['Uploads'], $root['UploadsIndex'])
@@ -39,7 +41,7 @@ function Get-CollectionRootFile {
 function Test-HoldsCollectionRootFile {
     # Whether names (a folder's children, or a zip's root entries) hold any
     # root file of a collection: the folder or zip holds part of a root at
-    # least, and is matched against the whole root (Get-CollectionRootMatch).
+    # least, and what it lacks of the mark is told (Get-CollectionRootMatch).
     # Pure.
     param([string[]]$Names)
     foreach ($name in (Get-CollectionRootFile)) {
@@ -48,34 +50,25 @@ function Test-HoldsCollectionRootFile {
     return $false
 }
 
-function Test-HoldsEveryRootFile {
-    # Whether names (a folder's children) hold every root file of a
-    # collection: such a folder is a collection, of whatever artefact, and
-    # one without them all cannot match the root (Get-CollectionRootMatch).
+function Get-CollectionRootMatch {
+    # Whether names (a folder's children, or a zip's root entries) are those of
+    # a collection's root: Recognised where every file of $VelociraptorRootMark
+    # is there; otherwise Absent names each that is not. Compared without case.
     # Pure.
     param([string[]]$Names)
-    foreach ($name in (Get-CollectionRootFile)) {
-        if ($Names -notcontains $name) { return $false }
-    }
-    return $true
+    $absent = @($VelociraptorRootMark | Where-Object { $Names -notcontains $_ })
+    return @{ Recognised = ($absent.Count -eq 0); Absent = $absent }
 }
 
-function Get-CollectionRootMatch {
-    # How a listing's paths (relative to its root, '/' or '\' between parts)
-    # match a collection's root: Recognised where every member is there;
-    # otherwise Absent names each member not there. Compared without case.
-    # Pure.
+function Get-CollectionArtefactName {
+    # The names of the Velociraptor artefacts a collection's results are of, by
+    # the names of its files in results/ (<artefact>%2F<source>.json, or
+    # <artefact>.json where the source has no name; .csv; .json.index), each
+    # once, sorted; none where it holds no such file. -Paths: from the
+    # collection's root, '/' or '\' between parts. No file is opened. Pure.
     param([string[]]$Paths)
-    $root = $VelociraptorCollectionRoot[0]
-    $normalised = @($Paths | ForEach-Object { $_.Replace('\', '/') })
-    $absent = @()
-    foreach ($folder in @($root['ResultsFolder'], $root['UploadsFolder'])) {
-        if (-not @($normalised | Where-Object { $_.StartsWith($folder, [StringComparison]::OrdinalIgnoreCase) }).Count) { $absent += $folder }
-    }
-    foreach ($file in @((Get-CollectionRootFile) + ($root['ResultsFolder'] + $root['TargetsUploads']))) {
-        if ($normalised -notcontains $file) { $absent += $file }
-    }
-    return @{ Recognised = ($absent.Count -eq 0); Absent = $absent }
+    $pattern = '^{0}(?<artefact>[^/%]+)(?:%2F[^/]*)?\.(?:json|csv|json\.index)$' -f [regex]::Escape($VelociraptorCollectionRoot[0]['ResultsFolder'])
+    return @($Paths | ForEach-Object { if ($_.Replace('\', '/') -match $pattern) { $Matches['artefact'] } } | Sort-Object -Unique)
 }
 
 function Get-ZipPartSet {
@@ -185,7 +178,7 @@ function Get-FolderListing {
     # cannot be listed goes to NotRead and Unlisted, and the walk goes on.
     # -Loose, the loose fallback's walk: every file and folder counts
     # against -IndexLimit, one past it throws (STOPPED, ADR 0003); a folder
-    # holding every root file of a collection, a zip and a zip part are never
+    # that is a collection's root, a zip and a zip part are never
     # read into (ticket "Collections", question 2): each goes to NotRead.
     param([string]$Folder, [switch]$Loose, [long]$IndexLimit, [string]$ShownFolder)
     $files = New-Object 'System.Collections.Generic.List[object]'
@@ -208,7 +201,7 @@ function Get-FolderListing {
             $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason ('its folder could not be listed: {0}' -f (Get-ErrorMessage $_.Exception))))
             continue
         }
-        if ($Loose -and $relativeFolder -ne '' -and (Test-HoldsEveryRootFile -Names @($children | ForEach-Object { $_.Name }))) {
+        if ($Loose -and $relativeFolder -ne '' -and (Get-CollectionRootMatch -Names @($children | ForEach-Object { $_.Name })).Recognised) {
             $notRead.Add((New-NotReadRow -Path $relativeFolder -Reason 'a collection, not read by the loose fallback: give this path'))
             continue
         }
@@ -236,7 +229,7 @@ function Get-FolderListing {
 function Read-ZipInput {
     # A zip or a split zip's zip parts: its listing, whether it is a
     # collection, and, where its root holds a root file of a collection but
-    # not every member, the members not there (RootMembersAbsent): such a
+    # not every one that marks it, those not there (RootMembersAbsent): such a
     # zip is not a collection, and goes to the loose fallback (ticket
     # "Collections": a form that does not match goes to the fallback).
     param([string[]]$Paths, [string]$Shown)
@@ -245,9 +238,8 @@ function Read-ZipInput {
     } catch {
         throw ("{0}:`nits zip directory could not be read:`n{1}" -f $Shown, (Get-ErrorMessage $_.Exception))
     }
-    $entryNames = @($listing.Files | ForEach-Object { $_.Path })
-    $match = Get-CollectionRootMatch -Paths $entryNames
-    $rootNames = @($entryNames | Where-Object { -not $_.Contains('/') })
+    $rootNames = @($listing.Files | ForEach-Object { $_.Path } | Where-Object { -not $_.Contains('/') })
+    $match = Get-CollectionRootMatch -Names $rootNames
     $absent = @()
     if (-not $match.Recognised -and (Test-HoldsCollectionRootFile -Names $rootNames)) { $absent = $match.Absent }
     return @{ Listing = $listing; Recognised = $match.Recognised; RootMembersAbsent = $absent }
@@ -337,8 +329,8 @@ function Read-InputListing {
     # '\'; Length; Beside, on a loose file beside a collection), NotRead
     # (rows for not-read.csv), Unlisted (folders not listed) and Indexed
     # (the loose fallback's count, else $null), and RootMembersAbsent (where
-    # the input given holds part of a collection's root: the members not
-    # there; it is read by the loose fallback). -InputPath is the full path
+    # the input given holds part of a collection's root: the files that mark
+    # one and are not there; it is read by the loose fallback). -InputPath is the full path
     # the command line's step checked. -Unwrapped: $Run.UnwrappedFiles.
     param([string]$InputPath, [long]$IndexLimit, [System.Collections.IDictionary]$Unwrapped = @{})
     $fullPath = $InputPath
@@ -361,11 +353,11 @@ function Read-InputListing {
         # subfolder it sits in), its Names there and Entries, all that folder
         # holds.
         $collections = @()
-        if (Test-HoldsCollectionRootFile -Names @($topFiles | ForEach-Object { $_.Name })) {
-            $listing = Get-FolderListing -Folder $extended
-            $match = Get-CollectionRootMatch -Paths @($listing.Files | ForEach-Object { $_.Path })
+        $topNames = @($topFiles | ForEach-Object { $_.Name })
+        if (Test-HoldsCollectionRootFile -Names $topNames) {
+            $match = Get-CollectionRootMatch -Names $topNames
             if ($match.Recognised) {
-                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Root = ''; Listing = $listing }
+                $collections += @{ Packing = 'extracted'; Name = [System.IO.Path]::GetFileName($fullPath); Root = ''; Listing = (Get-FolderListing -Folder $extended) }
             } else {
                 # Part of a collection's root: not a collection; the folder
                 # goes on to its zips, then to the loose fallback.
@@ -388,12 +380,9 @@ function Read-InputListing {
                 continue   # named by the rows beside a collection or the loose fallback's walk
             }
             $files = @($children | Where-Object { $_ -is [System.IO.FileInfo] -and -not (Test-ReparsePoint $_) })
-            if (Test-HoldsEveryRootFile -Names @($files | ForEach-Object { $_.Name })) {
-                $subListing = Get-FolderListing -Folder $subfolder.FullName
-                if ((Get-CollectionRootMatch -Paths @($subListing.Files | ForEach-Object { $_.Path })).Recognised) {
-                    $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Root = $subfolder.Name; Listing = $subListing
-                        Folder = ''; Names = @($subfolder.Name); Entries = $top }
-                }
+            if ((Get-CollectionRootMatch -Names @($files | ForEach-Object { $_.Name })).Recognised) {
+                $collections += @{ Packing = 'extracted'; Name = $subfolder.Name; Root = $subfolder.Name; Listing = (Get-FolderListing -Folder $subfolder.FullName)
+                    Folder = ''; Names = @($subfolder.Name); Entries = $top }
             }
             foreach ($found in @(Find-ZipCollection -Files @(Get-ZipFile -Files $files -Unwrapped $Unwrapped) -Shown ($subfolder.Name + '\'))) {
                 $found['Folder'] = $subfolder.Name
@@ -558,13 +547,18 @@ function Format-CsvLine {
 }
 
 function Write-IntakeRecord {
-    # The run log's lines on the input: its form and packing, what was found
-    # and not read, the index limit, and, for the loose fallback, that one
+    # The run log's lines on the input: its form and packing, the artefacts a
+    # collection's results are of, what was found and not read, the index limit, and, for the loose fallback, that one
     # host is assumed.
     param([hashtable]$Intake, [long]$IndexLimit)
     Write-RunLogField 'Input' $Intake.InputPath
     if ($Intake.Recognised) {
-        Write-RunLogField 'Form' ('a Velociraptor Windows.Triage.Targets collection ({0})' -f $Intake.Packing)
+        Write-RunLogField 'Form' ('a Velociraptor collection ({0})' -f $Intake.Packing)
+        $rootLength = 0
+        if ($Intake.CollectionRoot -ne '') { $rootLength = $Intake.CollectionRoot.Length + 1 }
+        $artefacts = @(Get-CollectionArtefactName -Paths @($Intake.Files | Where-Object { -not $_.ContainsKey('Beside') } | ForEach-Object { $_.Path.Substring($rootLength) }))
+        if ($artefacts.Count -eq 0) { $artefacts = @('not told: it holds no results') }
+        Write-RunLogField 'Artefacts' ($artefacts -join "`n")
         Write-RunLogField 'Index limit' ('{0} (not used: a collection was recognised)' -f (Format-Count $IndexLimit))
         # The knowledge base (inferred, Velociraptor 0.77.5's code and the
         # collections of 0.77.3): client_info.json names the machine the

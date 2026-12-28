@@ -22,7 +22,7 @@
 # scope and what it rests on (State, Grade, Scope, RestsOn), and what is
 # missing with the default the output shows (Gap).
 # $VelociraptorCollectionRoot: the root members of a Velociraptor offline
-# collection of Windows.Triage.Targets, by which intake recognises one:
+# collection of Windows.Triage.Targets, by whose names intake reads one:
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).

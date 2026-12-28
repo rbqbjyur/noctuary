@@ -41,6 +41,10 @@
 
 $PaddingLogPhrase = 'Unable to fully copy range'
 $RangeIndexSuffix = '.idx'
+# not-read.csv's reasons for a file of a collection whose stored name gives no
+# path on a drive (Get-FilePassedOver).
+$ShadowCopyReason = 'in a shadow copy: not read by this release'
+$NoDrivePathReason = 'its stored name gives no path on a drive, so its place on the host is not known'
 # The most the collector copies at once, 1 MiB: the most zeros a copy that was
 # ended can end in, and a plain copy recorded as stored in no more than this
 # can be whole (the knowledge base at 6ec82b13, inferred).
@@ -486,6 +490,47 @@ function Get-StoredHostPath {
     return $Matches['path'].Replace('/', '\')
 }
 
+function Get-ShadowCopyPath {
+    # Where in a shadow copy a collection's stored name says its file was:
+    # @{ Device; Path }, the shadow copy's device and the path below it; $null
+    # where it says none. Told by the device's name, never by the accessor's
+    # folder: live files stand in uploads/ntfs_vss/ too (the knowledge base at
+    # 20935ea7, inferred). No drive letter is known: the device's number names
+    # no volume. Pure.
+    param([string]$StoredName)
+    $decoded = ConvertFrom-StoredName -StoredName $StoredName
+    if ($null -eq $decoded) { return $null }
+    $uploadsFolder = [regex]::Escape($VelociraptorCollectionRoot[0]['UploadsFolder'])
+    if ($decoded -notmatch ('^{0}[^/]+/(?<device>\\\\\?\\GLOBALROOT\\Device\\HarddiskVolumeShadowCopy[0-9]+)/(?<path>.+)$' -f $uploadsFolder)) { return $null }
+    return @{ Device = $Matches['device']; Path = $Matches['path'].Replace('/', '\') }
+}
+
+function Get-FilePassedOver {
+    # not-read.csv's row for a file of a collection that a rule names and whose
+    # stored name gives no path on a drive; $null where it is not one to read:
+    # not an upload, in a shadow copy but in no folder of a rule that names it,
+    # or an event log left out by its name (-EventLogFiles: Select-FileToRead).
+    # -Rules: those whose NamePattern its name matches. Pure.
+    param([hashtable]$File, [string]$StoredName, [object[]]$Rules, [string[]]$EventLogFiles)
+    if (-not $StoredName.StartsWith($VelociraptorCollectionRoot[0]['UploadsFolder'], [StringComparison]::OrdinalIgnoreCase)) { return $null }
+    $rule = $Rules[0]
+    $sourcePath = 'not determined (its stored name gives none)'
+    $reason = $NoDrivePathReason
+    $shadowCopy = Get-ShadowCopyPath -StoredName $StoredName
+    if ($null -ne $shadowCopy) {
+        # A rule is held against the folders below the drive, whatever its letter.
+        $rule = @($Rules | Where-Object { $null -ne (Get-RuleInstallation -HostPath ('C:\' + $shadowCopy.Path) -Rule $_) })[0]
+        if ($null -eq $rule) { return $null }
+        $sourcePath = $shadowCopy.Device + '\' + $shadowCopy.Path
+        $reason = $ShadowCopyReason
+    }
+    if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles) {
+        $name = ConvertFrom-StoredName -StoredName $StoredName.Substring($StoredName.LastIndexOf('/') + 1)
+        if ($null -ne $name -and -not (Test-EventLogToRead -Name $name -LogFiles $EventLogFiles)) { return $null }
+    }
+    return (New-NotReadRow -Path $File.Path -SourcePath $sourcePath -Artefact (Get-FileRole -Name $rule['Role'])['Artefact'] -Reason $reason)
+}
+
 function Test-EventLogToRead {
     # Whether an event log of a collection is read, by its file's name on the
     # host. Not read: one whose name shows that it is another log than those
@@ -534,8 +579,9 @@ function Select-FileToRead {
     # Log; KindsNotRead }: the main files' records by role, in the order of -Roles
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
-    # file beside them; the listing rows of the collector's uploads.json
-    # and log.json. -CollectionRoot: the folder of the input an extracted
+    # file beside them, and for the files of a collection that a rule names and
+    # no path on a drive is known of (Get-FilePassedOver); the listing rows
+    # of the collector's uploads.json and log.json. -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
     # are taken from there. -EventLogFiles: in a collection, the event logs
     # are those Test-EventLogToRead takes by it, and where it leaves one out,
@@ -554,6 +600,7 @@ function Select-FileToRead {
     $collectorFiles = @{}
     $logLeftOut = $false
     $others = New-Object 'System.Collections.Generic.List[object]'   # files no rule chose, whose name is one of a kind not read
+    $passedOver = New-Object 'System.Collections.Generic.List[object]'   # not-read.csv's rows of files no path on a drive is known of
     $kindPatterns = @($Kinds | Where-Object { -not $_['InHivesRead'] } | ForEach-Object { '(?:' + $_['NamePattern'] + ')' }) -join '|'
     foreach ($file in $Files) {
         $storedName = $file.Path.Replace('\', '/')
@@ -567,13 +614,15 @@ function Select-FileToRead {
         if ($inCollection -and -not $storedName.Contains('/')) { $collectorFiles[$storedName] = $file; continue }
         $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
         $ruled = $false
+        $rulesWithNoPath = @()   # those that name the file, where its stored name gives no path on a drive
         foreach ($rule in $Rules) {
             if ($name -notmatch $rule['NamePattern']) { continue }
             $hostPath = $null
             $installation = $null
             if ($inCollection) {
                 $hostPath = Get-StoredHostPath -StoredName $storedName
-                if ($null -ne $hostPath) { $installation = Get-RuleInstallation -HostPath $hostPath -Rule $rule }
+                if ($null -eq $hostPath) { $rulesWithNoPath += $rule; continue }
+                $installation = Get-RuleInstallation -HostPath $hostPath -Rule $rule
                 if ($null -eq $installation) { continue }
                 if ($rule['Role'] -ceq 'event log' -and $null -ne $EventLogFiles -and
                     -not (Test-EventLogToRead -Name $hostPath.Substring($hostPath.LastIndexOf('\') + 1) -LogFiles $EventLogFiles)) { $logLeftOut = $true; $ruled = $true; break }
@@ -582,6 +631,10 @@ function Select-FileToRead {
                 -Beside ($Recognised -and -not $inCollection) -Installation $installation))
             $ruled = $true
             break
+        }
+        if ($rulesWithNoPath.Count -gt 0) {
+            $row = Get-FilePassedOver -File $file -StoredName $storedName -Rules $rulesWithNoPath -EventLogFiles $EventLogFiles
+            if ($null -ne $row) { $passedOver.Add($row) }
         }
         if ($ruled -or $kindPatterns -eq '' -or $name -notmatch $kindPatterns) { continue }
         $hostPath = $null
@@ -638,7 +691,7 @@ function Select-FileToRead {
     })
     $hivesRead = @($chosen | Where-Object { $_.Role -ceq 'hive' } | ForEach-Object { $_.StoredName.Substring($_.StoredName.LastIndexOf('/') + 1) })
     return @{
-        Files = $chosen; NotRead = $notRead
+        Files = $chosen; NotRead = @($notRead) + $passedOver.ToArray()
         KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others -HivesRead $hivesRead)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
@@ -655,7 +708,7 @@ function Invoke-FileChoice {
         -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] })
     $Run.FilesToRead = $chosen.Files
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log }
-    $Run.LogsWithNoHive = $chosen.NotRead
+    $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
     $counts = @(foreach ($role in $FileRoles) {
@@ -668,9 +721,14 @@ function Invoke-FileChoice {
     if ($Run.Intake.Unlisted.Count -gt 0) {
         $notListed = "`nfolders that could not be listed: {0}, the first:`n  {1}" -f (Format-Count $Run.Intake.Unlisted.Count), $Run.Intake.Unlisted[0]
     }
+    $wherePassedOver = ''
+    if ($chosen.NotRead.Count -gt 0) {
+        $wherePassedOver = "`nfiles it would read but for where they are: {0},`neach in {1} with its reason, the first:`n  {2}:`n  {3}" -f
+            (Format-Count $chosen.NotRead.Count), $NotReadFileName, $chosen.NotRead[0].Path, $chosen.NotRead[0].Reason
+    }
     # Each line at most 61 columns: run.log and the console start it at 19.
     throw (("{0}`nholds no file this release reads:`ngive the path of a collection, or of its files (event logs,`n" +
-        "registry hives, Prefetch files, SRUM databases, Amcache.hve,`nRecentFileCache.bcf){1}") -f $Run.Intake.InputPath, $notListed)
+        "registry hives, Prefetch files, SRUM databases, Amcache.hve,`nRecentFileCache.bcf){1}{2}") -f $Run.Intake.InputPath, $notListed, $wherePassedOver)
 }
 
 function New-Crc32Stream {

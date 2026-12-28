@@ -930,12 +930,12 @@ function Get-SearchedLine {
     # for a place it failed on, by the line's Item; -KindsWithRecord and
     # -KindsRead: kinds of record; -KnownUtc: whether the event records' times
     # are; -CaseIndicators: $Run.CaseIndicatorRows, $null with none given;
-    # -FileOutcomes and -LogsWithNoHive: $Run's; -LogSpans: Get-EventLogSpan's,
+    # -FileOutcomes and -FilesPassedOver: $Run's; -LogSpans: Get-EventLogSpan's,
     # -EachLog as Get-LogSpanLine has it; -KindsWithNone: Get-KindWithNone's;
     # -HostRelease: the host release's Data ($Run.HostFacts), $null where not
     # known; -KindsNotRead: Get-KindNotRead's; -RowsPastBounds: the timeline's
     # rows that reach past a bound of the date window.
-    param($IntakeCheck, $Intake, $FilesToRead, $LogsWithNoHive, $CollectorFiles, $Rules, $CollectorOutcomes, $EventLogOutputs, $HiveReadings, $FileOutcomes,
+    param($IntakeCheck, $Intake, $FilesToRead, $FilesPassedOver, $CollectorFiles, $Rules, $CollectorOutcomes, $EventLogOutputs, $HiveReadings, $FileOutcomes,
         [int]$KindsWithRecord, [int]$KindsRead, $DateWindow, [bool]$KnownUtc, $CaseIndicators, $LogSpans, [bool]$EachLog, $KindsWithNone, $HostRelease, $KindsNotRead, [int]$RowsPastBounds = 0)
     $lines = [System.Collections.Generic.List[object]]::new()
     $add = {
@@ -1068,7 +1068,7 @@ function Get-SearchedLine {
     $reasons = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     if ($null -ne $Intake) {
         $others = $Intake['Files'].Count
-        foreach ($file in $LogsWithNoHive) { $others-- }
+        foreach ($file in $FilesPassedOver) { $others-- }
         foreach ($file in $FilesToRead) { $others -= 1 + [int]($null -ne $file['Index']) }
         foreach ($file in $CollectorFiles) { if ($null -ne $file) { $others-- } }
         # A user hive is a file read: its ShellBags are not a file of their own.
@@ -1076,7 +1076,7 @@ function Get-SearchedLine {
         if ($others -gt 0) { & $add 'other files in the input' 'not read by this release' $others '' }
         foreach ($file in $Intake['NotRead']) { $reasons[$file['Reason']] = 1 + $reasons[$file['Reason']] }
     }
-    foreach ($file in $LogsWithNoHive) { $reasons[$file['Reason']] = 1 + $reasons[$file['Reason']] }
+    foreach ($file in $FilesPassedOver) { $reasons[$file['Reason']] = 1 + $reasons[$file['Reason']] }
     foreach ($file in $FilesToRead) {
         if ($null -ne $file['ReadPath']) { continue }
         $reason = [string]$file['Reason']
@@ -1182,7 +1182,7 @@ function Get-MetCondition {
     # of record, one taken into it too, and kind of action of a row, and each
     # word of $GapConditionWords that holds, as the comment there says it is
     # told. HashSet[string]. -ConditionValues: $GapConditionValues, the kind of
-    # record, field or folder that two of the words read, the record one of a
+    # record and field that one of the words reads, the record one of a
     # row's own, not one taken in. -OwnPieces: the rows
     # of $OwnDescriptorPieces by Action, of the kinds of action and of record
     # the knowledge base has no piece for. -EngineSignRows: $Run's. Pure.
@@ -1205,10 +1205,6 @@ function Get-MetCondition {
         foreach ($listed in $Intake['Files'], $Intake['NotRead']) {
             foreach ($file in $listed) {
                 if ($isZip -and $file['Path'] -cmatch '[^\x00-~]') { $null = $met.Add('a zip name outside ASCII') }
-                foreach ($value in $ConditionValues) {
-                    if ($value['Folder'] -ceq '') { continue }
-                    if (('/' + $file['Path'].Replace('\', '/')).IndexOf('/' + $value['Folder'] + '/', [StringComparison]::OrdinalIgnoreCase) -ge 0) { $null = $met.Add($value['Word']) }
-                }
             }
         }
     }
@@ -1227,7 +1223,7 @@ function Get-MetCondition {
     # The one walk of the rows: no call in it but for an address not seen yet,
     # and for a phrase of our own until one is met.
     $ofPublicAddress = [System.Collections.Generic.Dictionary[string, object]]::new()
-    foreach ($value in $ConditionValues) { if ($value['RecordKind'] -cne '') { $ofPublicAddress[$value['RecordKind']] = $value } }
+    foreach ($value in $ConditionValues) { $ofPublicAddress[$value['RecordKind']] = $value }
     $notPublic = [System.Collections.Generic.HashSet[string]]::new()
     $recordsSeen = [System.Collections.Generic.HashSet[int]]::new()
     foreach ($row in $Rows) {
@@ -1433,7 +1429,7 @@ function Invoke-OverviewOutput {
         })
 
     $searched = @{
-        IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; LogsWithNoHive = $Run.LogsWithNoHive
+        IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; FilesPassedOver = $Run.FilesPassedOver
         CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log']); Rules = $FilesToReadRules
         CollectorOutcomes = @{} # Nothing in $Run holds the collector's own outcomes: none is quoted.
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes

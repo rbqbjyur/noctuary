@@ -79,6 +79,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   its collector's log as ever. A `.gz` that is cut or damaged is refused. One whose
   zip lies unpacked beside it is not opened, and `not-read.csv` says so, unless that
   `.zip.gz` is itself the path given.
+- A Velociraptor collection of any artefact is read as a collection, told by the four
+  files the collector always writes at its root (`client_info.json`,
+  `collection_context.json`, `requests.json`, `log.json`). Only one of
+  `Windows.Triage.Targets` was: any other was read as loose files where its own path was
+  given, and not at all inside a folder. `run.log` names the artefacts. A file in a
+  shadow copy is not read, nor one whose stored name gives no path on a drive: each
+  that would be read otherwise is in `not-read.csv`, and the Warnings and the overview
+  count them.
 
 ### Changed
 - A run shown full screen waits at its end, from an open shell too, until `q` or
@@ -147,7 +155,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - which events tell of a scheduled task's run that failed, was ended or did not
     start;
   - what the messages say that Defender's records name by number;
-  - what a crash's and a hang's record without names holds after its report's ID.
+  - what a crash's and a hang's record without names holds after its report's ID;
+  - what marks a Velociraptor collection of any artefact, and a file of a shadow copy
+    in it.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
   tasks and Defender's settings have been weighed one by one. 124 of the converted
   rules are gone and 61 indicators of the knowledge base's own are new, most of
