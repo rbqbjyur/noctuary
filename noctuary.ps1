@@ -16,19 +16,22 @@
     run.log there (what ran, the knowledge it carries, when, by whom, where
     and on what), unwraps a zip or zip part that is in a .gz into a working
     folder in %TEMP%, lists the input, recognising a Velociraptor
-    collection of any artefact (zipped, split over zip parts, or
-    extracted) or else reading it by the loose fallback, writes
+    collection of any artefact or a collection of latro's (zipped, split
+    over zip parts, or extracted) or else reading it by the loose
+    fallback, writes
     not-read.csv, chooses the files it reads (event logs; the SYSTEM,
     SOFTWARE and SECURITY hives and each user's NTUSER.DAT and UsrClass.dat,
     with their transaction logs; Amcache.hve with its transaction logs and
     databases; Prefetch files; RecentFileCache.bcf; SRUDB.dat with the files
     beside it), finds the tools those need and records them, checks a zip,
-    or a split zip's parts read in order as one, against the SHA-256 in its
-    collector's log (the zip's name with .log for .zip, in the folder given),
+    or a split zip's parts read in order as one (each of latro's alone),
+    against the SHA-256 in its collector's log (the zip's name with .log for
+    .zip, in the folder given),
     stages the files, and ends with an exit code.
 
-    A zip that does not match the hash its collector's log gives is not
-    analysed: the steps after the check do not run, and the run ends FAIL.
+    A zip that does not match the hash its collector's log gives, or one
+    zip part of latro's that does not, is not analysed: the steps after the
+    check do not run, and the run ends FAIL.
     An input with no such hash (no log, a log without exactly one hash line
     in the collector's form, a log that cannot be read, an extracted
     collection, loose files) is unverified, "no reference hash", and is not
@@ -369,6 +372,9 @@ $TableShapes = @{
     }
     # Change 1-intake-forms.
     VelociraptorRootMark = @{ Form = 'strings' }
+    LatroManifestColumns = @{ Form = 'strings' }
+    LatroHashHeadings = @{ Form = 'strings' }
+    LatroOutcomesOfMany = @{ Form = 'strings' }
     VelociraptorCollectionRoot = @{
         Form   = 'rows'
         Fields = @{
@@ -1158,9 +1164,10 @@ $NotReadFileName = 'not-read.csv'
 $NotReadColumns = @('Path in input', 'Source path', 'Artefact', 'Reason')
 # A zip part's name: the zip's name, a dot and a three-digit number from
 # 001 (GLOSSARY.md, "Split zip"). Reading a folder of zip parts as one
-# split zip is noctuary's own rule, for a zip split by hand: Velociraptor's
-# offline collector writes one zip a collection (the knowledge base at
-# 1c513dcc, inferred, the code of 0.77.5); of latro it is not held.
+# split zip is, for Velociraptor's, noctuary's own rule, for a zip split by
+# hand: its offline collector writes one zip a collection (the knowledge base at
+# 1c513dcc, inferred, the code of 0.77.5). latro cuts a zip over 1 GiB so, as a
+# rule (there, at 461e2ddb, documented).
 $ZipPartNamePattern = '^(?<zip>.+\.zip)\.(?<number>[0-9]{3})$'
 
 # Change 1-intake-verify. The line of a Velociraptor offline collector's
@@ -1178,6 +1185,30 @@ $ZipPartNamePattern = '^(?<zip>.+\.zip)\.(?<number>[0-9]{3})$'
 #       one a hash is taken from. Both are matched with regard to case.
 $ContainerHashLinePattern = '^\[[^\]]*\] +[^ ]+ +Container hash'
 $ContainerHashLineForm = '^\[INFO\] [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z Container hash (?<sha256>[0-9a-f]{64})$'
+# latro's collection and its log. The root, the stored names and the columns:
+# the knowledge base at 461e2ddb. The log's lines: latro's own outputs of 2.3.0
+# and 2.4.1, and, for several zip parts and a hash not calculated, its code at
+# 2.5.0, no output of either being held.
+#   $LatroManifestName      - its manifest, at the root beside a folder a drive
+#   $DriveFolderPattern     - such a folder's name: the drive's letter
+#   $LatroManifestColumns   - the manifest's columns that are read
+#   $LatroLogFirstLineForm  - its log's first line, which tells the log
+#   $LatroHostLineForm      - the line that names the machine it ran on
+#   $LatroHashHeadings      - the line above its files' hashes
+#   $LatroHashLineForm      - a file's line there, a hash or
+#       $LatroHashNotCalculated, two spaces and the file's name
+# Compared with regard to case, bar the manifest's and the folders' names.
+$LatroManifestName = 'collection.csv'
+$DriveFolderPattern = '^[A-Za-z]$'
+$LatroManifestColumns = @('Artefact', 'Outcome', 'Source', 'Entry', 'Size', 'BytesCopied', 'Detail')
+$LatroLogFirstLineForm = '^latro (?<version>[0-9]+(?:\.[0-9]+)+)$'
+$LatroHostLineForm = '^Host +: (?<host>.*[^ ]) *$'
+$LatroHashHeadings = @('SHA-256 of the zip:', 'SHA-256 of each volume:')
+$LatroHashNotCalculated = 'not calculated'
+$LatroHashLineForm = '^(?<sha256>[0-9a-f]{64}|not calculated)  (?<name>.+)$'
+# The outcomes in latro's manifest that name no file: what was there is not
+# known (there, inferred).
+$LatroOutcomesOfMany = @('folder not listed', 'artefact failed', 'not collected')
 # A zip is hashed in pieces of this many bytes (4 MiB): never held whole in
 # memory, and a stop of the run is acted on between two pieces.
 $HashPieceBytes = 4194304
@@ -2629,6 +2660,7 @@ $LaterKnowledge = @(
     @{ Commit = '91349be5'; Of = 'the host''s MAC addresses' } # Get-MacAddressFact
     @{ Commit = 'ce0f1ad3'; Of = 'the host''s enrolment in device management, and the tenant and user of its Entra ID join' } # Get-EnrolmentFact, Get-EntraJoinFact
     @{ Commit = '20935ea7'; Of = 'what marks a Velociraptor collection of any artefact, and a file of a shadow copy in it' } # $VelociraptorRootMark, Get-ShadowCopyPath
+    @{ Commit = '461e2ddb'; Of = 'what marks latro''s zip, how it names what it holds, and what its manifest says of each file' } # $LatroManifestName, Get-LatroFileDecision
 )
 
 # The rows of the knowledge tables that rest on a later commit ($LaterKnowledge
@@ -4176,8 +4208,9 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #   'role not determined'    HostFacts.Roles holds more than one role
 #   'a server'               HostFacts.Roles holds a role but 'workstation'
 #   'loose input'            Intake.Recognised is $false
-#   'a collection'           Intake.Recognised is $true
-#   'extracted input'        Intake.Packing is 'extracted'
+#   'a Velociraptor collection'  Intake.Layout is 'Velociraptor'
+#   'an extracted Velociraptor collection'  the same, and Intake.Packing is
+#                            'extracted'
 #   'a zip name outside ASCII'  Intake.Packing is 'zip' or 'split zip', and a
 #                            Path of Intake.Files or Intake.NotRead has a
 #                            character above '~' (an entry whose name could not
@@ -4224,7 +4257,7 @@ $RefusedLogonGap = [TimeSpan]::FromHours(1)
 #                            where $DescriptorPieces has none for that action
 #                            and kind of record (Get-HeldKind)
 $GapConditionWords = @(
-    'always', 'role not determined', 'a server', 'loose input', 'a collection', 'extracted input', 'a zip name outside ASCII'
+    'always', 'role not determined', 'a server', 'loose input', 'a Velociraptor collection', 'an extracted Velociraptor collection', 'a zip name outside ASCII'
     'a network logon from a public address', 'a level not stated for the role'
     'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'
@@ -4388,7 +4421,7 @@ $GapStatements = @(
        Statement = 'Nothing here says whether a server was once a domain controller.' }
 
     # What was read, and what the input may leave out
-    @{ Items = @('vr-timeout-collection'); Met = @('a collection')
+    @{ Items = @('vr-timeout-collection'); Met = @('a Velociraptor collection')
        Statement = 'A collection that ran into the collector''s time limit still opens and can match its reference hash. Look for Timeout Error in the collector''s log before taking an artefact as not on the host.' }
     # Not shown: the Searched section lists what the input lacks and explains none of it, which is all this says.
     @{ Items = @('ovr-logs-default-install'); Met = @()
@@ -4415,13 +4448,13 @@ $GapStatements = @(
     # Not shown: each such file is in not-read.csv, and the Warnings and the overview count them.
     @{ Items = @('ntfs-vss-tree', 'vr-accessor-rule'); Met = @()
        Statement = 'Files that a Velociraptor collection took from a shadow copy are not read; those of the live volume stored beside them under uploads/ntfs_vss are.' }
-    @{ Items = @('manifest-row-without-entry', 'extraction-awkward-names', 'stored-name-other-collisions-and-extraction', 'vr-stored-name-case-collision'); Met = @('extracted input')
+    @{ Items = @('manifest-row-without-entry', 'extraction-awkward-names', 'stored-name-other-collisions-and-extraction', 'vr-stored-name-case-collision'); Met = @('an extracted Velociraptor collection')
        Statement = 'A file that the collector stored and the input does not hold, such as one lost when the zip was extracted, is not pointed out: compare with the collector''s uploads.json, or run on the zip.' }
     # Not shown: no step reads the collector's log for the sign, and the host's name comes from its hives.
     @{ Items = @('vr-image-remap-signs', 'vr-host-name-source'); Met = @()
        Statement = 'The collector''s records name the machine it ran on, even where it read an image of the examined host there. A remapped image can show as a message in the collector''s log.json that begins with Applying remapping; one attached under a drive letter leaves no sign.' }
     @{ Items = @('latro-zip-form', 'latro-kape-reference-hash', 'told-apart-collectors', 'kape-form', 'split-collection', 'extraction-levels'); Met = @('loose input')
-       Statement = 'Output of latro or KAPE, and a Velociraptor collection given below its top folder, is read by the loose fallback: files are chosen by name alone, and what the collector recorded of them is not used.' }
+       Statement = 'Output of KAPE, and a collection given below its top folder, is read by the loose fallback: files are chosen by name alone, and what the collector recorded of them is not used.' }
     @{ Items = @('zip-bit11-non-ascii-names', 'vr-zip-zip64-bit11'); Met = @('a zip name outside ASCII')
        Statement = 'A file in a zip whose name has letters outside ASCII may not be recognised: not-read.csv lists those whose name could not be read.' }
     @{ Items = @('exceptionless-net472-off'); Met = @('a .NET Framework tool')
@@ -4880,8 +4913,10 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null } # the listing rows of the collector's uploads.json and log.json
-        CollectorRecordProblems = @() # each line, or file, of those two that could not be read
+        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null } # the listing rows of the collector's own records: Velociraptor's
+                                    # uploads.json and log.json, latro's collection.csv
+        CollectorRecordProblems = @() # each line, or file, of those that could not be read
+        UncollectedFiles = @()      # what latro's collection.csv says is not in the collection, of what this release reads (Get-UncollectedFile)
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
         WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
         WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
@@ -6154,6 +6189,11 @@ function Get-StageWarning {
         if ($null -ne $check) { $paths = @(Get-PathLine $check['Reason']) + $check['ReferencePath'] }
         if ($result -ceq 'mismatch') {
             $value = '{0}; the log''s: {1} ({2}); the zip''s: {3}' -f (ConvertTo-UnbrokenText $check['Reason']), $check['Expected'], $check['ReferencePath'], $check['Actual']
+            $differing = @($check['PartHashes'] | Where-Object { $null -ne $_ -and $_.Actual -cne $_.Expected })
+            if ($differing.Count -gt 0) {
+                $value = '{0} ({1}); {2}' -f (ConvertTo-UnbrokenText $check['Reason']), $check['ReferencePath'],
+                    (@($differing | ForEach-Object { '{0}: the log''s {1}, its own {2}' -f $_.Name, $_.Expected, $_.Actual }) -join '; ')
+            }
         }
         ConvertTo-WarningEntry -Item ('{0}: intake' -f $IntakeGrade.Status) -Value $value -Whole $paths
     }
@@ -6230,6 +6270,9 @@ function Get-StageWarning {
     }
     Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.FilesPassedOver | Where-Object { $_.Reason -ceq $ShadowCopyReason -or $_.Reason -ceq $NoDrivePathReason } | ForEach-Object {
         @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
+    })
+    Group-FileReason -NamedIn $NotReadFileName -Rows @($Run['UncollectedFiles'] | Where-Object { $null -ne $_ } | ForEach-Object {
+        @{ Item = $_.Item; File = $null; Path = $_.Shown; Reason = $_.Reason }
     })
     if ($null -ne $Run['HostFacts']) { foreach ($text in $Run['HostFacts']['Warnings']) { ConvertTo-WarningEntry -Item 'host' -Value $text } }
     foreach ($text in $Run.ToolWarnings) { ConvertTo-WarningEntry -Item 'tool signature' -Value $text -Whole @($Run.Tools.Values | ForEach-Object { $_.Files } | ForEach-Object { $_['Path'] }) }
@@ -6842,7 +6885,7 @@ try {
     Invoke-RunStep 'reading the hives' { Invoke-HiveReading -Run $Run }
     # At once: they rest on the hives alone, and the display shows them.
     Invoke-RunStep 'stating the host facts' {
-        $Run.HostFacts = Get-HostFactSet -Readings $Run.HiveReadings -Records $Run.HiveRecords
+        $Run.HostFacts = Get-HostFactSet -Readings $Run.HiveReadings -Records $Run.HiveRecords -LogHostName ([string]$Run.IntakeCheck['CollectorHost'])
         # Stage 2 looks tables up by it.
         $Run.HostFacts['Release'] = Get-ReadableReleaseName -Release $Run.HostFacts.Facts['Host release'].Data
         Write-HostFactRecord -HostFacts $Run.HostFacts

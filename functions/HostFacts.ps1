@@ -18,8 +18,10 @@ function Get-HostFactSet {
     # The examined host's facts from every hive read. The SYSTEM hives of the
     # first host basis present give them (ADR 0002); where several stand
     # equal, only what all of them give is stated. A hive of a previous
-    # installation (Windows.old) gives none, nor does a user's. Pure.
-    param([object[]]$Readings, [object[]]$Records)
+    # installation (Windows.old) gives none, nor does a user's. With no SYSTEM
+    # hive, -LogHostName, the name in the collector's log, is the host's: ''
+    # where no log is tied to the input by its hash. Pure.
+    param([object[]]$Readings, [object[]]$Records, [string]$LogHostName = '')
     $hives = @(foreach ($reading in $Readings) {
         if ($reading.Alone -or $reading.File.Installation -ceq 'previous') { continue }
         $name = $reading.File.StoredName.Substring($reading.File.StoredName.LastIndexOf('/') + 1)
@@ -41,6 +43,16 @@ function Get-HostFactSet {
     if ($sets.Count -gt 1) {
         $facts = [ordered]@{}
         foreach ($label in $HostFactLabels) { $facts[$label] = Join-HostFact -Facts @($sets | ForEach-Object { $_.Facts[$label] }) }
+    }
+
+    $logBasis = 'the collector''s log, tied by its hash'
+    if ($LogHostName -ne '') {
+        if ($chosen.Count -gt 0) {
+            $otherBases += @{ Name = $LogHostName; RestsOn = $logBasis }
+        } else {
+            $basis = $logBasis
+            $facts['Host name'] = New-HostFact -Text $LogHostName -Data $LogHostName -Notes 'from the collector''s log: the machine it ran on (at most 15 characters)'
+        }
     }
 
     $role = Get-HostRoleSet -Facts @($sets | ForEach-Object { $_.Facts['Host role'] })
@@ -68,6 +80,10 @@ function Get-HostFactSet {
             'the SYSTEM hive {0} names the host {1}; the host facts give {2}' -f $system.InputPath, $itsName, $given
         }
     })
+    # The log's is a computer name, cut to 15 characters.
+    if ($LogHostName -ne '' -and $null -ne $name -and $LogHostName -ne $name.Substring(0, [Math]::Min(15, $name.Length))) {
+        $warnings += 'the collector''s log names the host {0}; the host facts give {1}' -f $LogHostName, $given
+    }
     $usedHives = @($hives | Where-Object { $path = $_.InputPath; @($sets | Where-Object { [Array]::IndexOf([string[]]$_.HivePaths, $path) -ge 0 }).Count -gt 0 })
     return @{
         Name       = $name                               # string, or $null where not determined
