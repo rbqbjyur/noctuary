@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// The examined host's time zone (New-HostZone, functions\HostFacts.ps1), for
+// The examined host's time zone (New-HostZone, modules\Host\HostFacts.ps1), for
 // the one question asked for every row: a UTC time in host local time. The
 // rules are those the hive held when it was written: an earlier change of the
 // host's zone is not in them.

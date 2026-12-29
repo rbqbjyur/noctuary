@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// A row's cells as the text of an ODS sheet's row (functions\Ods.ps1;
+// A row's cells as the text of an ODS sheet's row (modules\Outputs\Ods.ps1;
 // ADR 0007: about 0.03 ms a row, PowerShell's best about 0.30 ms, both
 // on 5.1; one real timeline has 180,246 rows).
 namespace HELPER_NAMESPACE {

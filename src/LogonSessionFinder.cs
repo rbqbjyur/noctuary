@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // The logon sessions of a run (Get-LogonSession and Invoke-LogonSession,
-// functions\LogonSessions.ps1): one for each logon ID of a 4624 in one boot
+// modules\Rows\LogonSessions.ps1): one for each logon ID of a 4624 in one boot
 // span, so a linked pair is two, each the other's Twin; and one, with no known
 // start, for a logon ID that only an end or a change of state names. A record
 // in no established boot span is one of its own, with no Twin, and with no End

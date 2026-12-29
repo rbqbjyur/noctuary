@@ -1,0 +1,157 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Tables and settings of noctuary, read by noctuary.ps1; not a script to run.
+
+# Change r2-srum.
+# How a row cites the application timeline's row it has an account from
+# (Invoke-SrumAccount). It is of no kind in $OtherRecordKinds: a row of SRUM's
+# is looked up, makes no row and is not accounted for as a record.
+#   RecordKind    - what the outputs call that record
+#   SidField      - its field, as in $ToolCsvForms
+#   Via           - what Details says of the value: SRUM gives no path
+#   ConnectionSid - how the SID begins of the account the OpenSSH server makes
+#                   for each connection (as in $WindowsOwnSids): never given
+#   Grade, RestsOn - of the rule, for the overview
+$SrumUse = @{
+    RecordKind = 'SRUM application timeline row'; SidField = 'Sid'; Via = 'SRUM, by file name only'
+    ConnectionSid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'
+    Grade = 'inferred'; RestsOn = 'knowledge base'
+}
+
+# The uses of programs that SRUM counts, as an action (modules\Rows\ProgramUses.ps1).
+#   Action     - the kind of action of a use that no run is known of
+#   RunActions - the kinds of action whose row a use goes with
+#   Kinds      - a row a table: Table, as in $ToolCsvForms; the Name of its
+#                record; TimeField, the column that dates it; GivesStart,
+#                whether its rows say when a use began, not only when it was
+#                written; Caveat, its row's, and RepeatedCaveat, that of a use
+#                recorded more than once
+#   RepeatedText - the Descriptor's phrase of such a use: {0} the program, {1}
+#                and {2} the first and the last writing, {3} their number
+#   Via, TimeLabel, Brings - how a run's row cites such a use, and the fields
+#                it takes: what they count is of every run in the period
+$SrumPeriodUse = @{
+    Action = 'program used in a period'; RunActions = @('process created', 'process exited')
+    RepeatedText = '{0} was in use from {1} to {2} (recorded {3} times)'
+    Kinds = @(
+        @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'; GivesStart = $false
+           Caveat = 'time: the end of a period in which it was used, not a start'
+           RepeatedCaveat = 'time: the first record of the use, which began earlier' }
+        @{ Table = 'AppTimelineProvider'; Name = 'SRUM use by file name'; TimeField = 'EndTime'; GivesStart = $true
+           Caveat = 'time: the end of a period in which a program of this file name was used, not a start; its folder is not recorded'
+           RepeatedCaveat = 'time: the first record of the use, which began earlier; its folder is not recorded' }
+    )
+    Via = 'SRUM, by path, of every run in a period'; TimeLabel = 'Use in a period recorded'
+    Brings = @('Sid', 'InUseAfter', 'LastRecorded', 'TimesRecorded', 'BytesSent', 'BytesReceived')
+}
+
+# What the time of a record taken in is the end of, as Via in $TakenInRules has
+# it: a Remote Desktop connection, whose end gives its row a period. The other
+# end: $LogonSessionEndedVia.
+$ConnectionEndedVia = 'connection ended'
+
+# The kinds of action that go on for a time and whose end a record of the row,
+# or one taken into it, gives, for the date window (Get-RowPeriod): such a row
+# is kept where any part of that time is in it. A use of a program in SRUM is
+# one too, by its own record. For the label of that end in Details too
+# (src\DetailLabels.cs).
+#   Action   - the kind of action; its row's time is the start
+#   EndKinds - the kinds of record that show the end, by when each was written:
+#              the latest there is taken; @() where the end is the time that a
+#              record taken in brings ($TakenInRules), its connection's, and no
+#              record of the row's own: a reconnect's logoff is of its new logon
+#   EndLabel - what Details calls the time of that end; '' for the label of any
+#              other record's time, 'Record written'
+$ActionPeriods = @(
+    @{ Action = 'scheduled task ran'; EndLabel = 'Ended'
+       EndKinds = @('TaskScheduler 201', 'TaskScheduler 102', 'TaskScheduler 103', 'TaskScheduler 111', 'TaskScheduler 202', 'TaskScheduler 328', 'TaskScheduler 329', 'TaskScheduler 330') }
+    @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = '' }
+    @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = '' }
+    @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = '' }
+)
+
+# What a row says that reaches past a bound of the date window (Get-PeriodCaveat).
+$PeriodCaveats = @{
+    'began before'          = 'time: began before the date window'
+    'ended after'           = 'time: ended after the date window'
+    'first recorded before' = 'time: first recorded before the date window'
+    'may have begun before' = 'time: may have begun before the date window'
+    'last recorded after'   = 'time: last recorded after the date window'
+    'first recorded after'  = 'time: first recorded after the date window, the use may lie in it'
+}
+
+# Change r2-look-ups.
+# How a row cites what it has of its program's file (Invoke-FileValue), in the
+# order Details gives it. Like SRUM's, these records are of no kind in
+# $OtherRecordKinds. That each shows a file of that path was there, and not
+# that it ran, is the knowledge base's, inferred.
+#   Name       - the source
+#   RecordKind - what the outputs call its record
+#   SourceKey  - of one in a registry hive, its key, which Source names
+#   Via        - what Details says of the value: nothing but the path ties it
+#   Fields     - the fields a row can take, Amcache's and the ShimCache's as in
+#                $ToolCsvForms, MUICache's as its values' names end
+#   Grade, RestsOn - of the rule, for the overview
+$FileValueSources = @(
+    @{ Name = 'Amcache'; RecordKind = 'Amcache file entry'; SourceKey = ''; Via = 'Amcache, by path only'
+       Fields = @('SHA1', 'OriginalFileName'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'ShimCache'; RecordKind = 'ShimCache entry'; SourceKey = 'AppCompatCache'; Via = 'ShimCache, by path only'
+       Fields = @('LastModifiedTimeUTC'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'MUICache'; RecordKind = 'MUICache value'; SourceKey = 'MuiCache'; Via = 'MUICache, by path only'
+       Fields = @('FriendlyAppName', 'ApplicationCompany'); Grade = 'inferred'; RestsOn = 'knowledge base' }
+)
+
+# The first bytes of a file that Amcache's SHA-1 is of (there, inferred): of a
+# larger file it is no hash of the file, and is not given.
+$AmcacheHashedBytes = 31457280
+
+# The sources of the programs that no other row names (Invoke-UnnamedProgram),
+# in the order Named by gives them. What each shows: the knowledge base,
+# inferred. RecentFileCache's times: none is held there.
+#   Name       - the source
+#   RecordKind - what its record is called; Amcache's makes a row
+#   SourceKey  - as in $FileValueSources
+#   ByWords    - how the time by which the file was there bounds it: of
+#                Amcache and MUICache the last write of the key, of the ShimCache
+#                that of the cache's
+#   Action, TimeField, Caveat - of Amcache's rows: the kind of action, the field
+#                that dates it ($TimeFields), and what every such row says
+$ProgramSources = @(
+    @{ Name = 'Amcache'; RecordKind = 'Amcache file entry'; SourceKey = ''; ByWords = 'up to'
+       Action = 'file recorded in Amcache'; TimeField = 'KeyLastWriteTimestamp'
+       Caveat = 'no run shown: the file was there at some time up to this one' }
+    @{ Name = 'ShimCache'; RecordKind = 'ShimCache entry'; SourceKey = 'AppCompatCache'; ByWords = 'before'; Action = ''; TimeField = ''; Caveat = '' }
+    @{ Name = 'MUICache'; RecordKind = 'MUICache value'; SourceKey = 'MuiCache'; ByWords = 'up to'; Action = ''; TimeField = ''; Caveat = '' }
+    @{ Name = 'RecentFileCache'; RecordKind = 'RecentFileCache entry'; SourceKey = ''; ByWords = ''; Action = ''; TimeField = ''; Caveat = '' }
+)
+
+# What comes of an entry of those sources, each of one: Fate, as the code calls
+# it; Words, the run log's; Note, the caveat of a line that is there for its case
+# indicator alone, '' where none is.
+$ProgramEntryFates = @(
+    @{ Fate = 'row'; Words = 'made a row'; Note = 'here for its match alone: a value it matched is on no row' }
+    @{ Fate = 'line'; Words = 'in the programs output'; Note = '' }
+    @{ Fate = 'named'; Words = 'of a program that a row names'; Note = 'here for its match alone: other records name the program, and a value it matched is on no row' }
+    @{ Fate = 'library'; Words = 'a .dll or .sys file'; Note = 'here for its match alone: a .dll or .sys file' }
+    @{ Fate = 'no file'; Words = 'no path, or a packaged app''s text'; Note = 'here for its match alone: no path recorded' }
+    @{ Fate = 'repeated'; Words = 'the same entry held again'; Note = '' }
+)
+
+# The fields that hold the path of the program a row is of, by kind of record:
+# the first of them a record has.
+$ProgramPathFields = @{
+    'Security 4688' = @('NewProcessName'); 'Sysmon 1' = @('Image'); 'Prefetch run' = @('FullPath'); 'BAM value' = @('ValueName')
+    'UserAssist value' = @('Program'); 'RecentApps entry' = @('Program', 'AppPath')
+    'SRUM use in a period' = @('Program')
+}
+
+# Stage 2: 2-cross-references
+# What the row of a task's run, or of a task that did not start, takes from the
+# task's creation or last change is marked by.
+$TaskChangeVia = 'task creation or change'
+
+# The caveat of a row that stands later than rows written after it, since the
+# clock was then set back (Invoke-SetBackCaveat): ' by ' and by how much follow,
+# which the overview's count leaves out.
+$SetBackCaveat = 'time: written before the host''s clock was set back'

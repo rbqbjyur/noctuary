@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // Writes the timeline and the noise file (Invoke-TimelineOutput,
-// functions\Outputs.ps1): every row, in the timeline's order, to the files of
+// modules\Outputs\Outputs.ps1): every row, in the timeline's order, to the files of
 // its kind in each form asked for.
 namespace HELPER_NAMESPACE {
     using System;
