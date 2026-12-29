@@ -18,10 +18,7 @@ This release reads event logs, Prefetch, BAM, UserAssist, RecentApps, RunMRU,
 SRUM, Amcache, the ShimCache and MUICache. Other artefacts follow in later 2.x
 releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
 
-![Console, animated: noctuary is started and asks for the input and the date window; then each part of the work goes from waiting to done, the running one with its time and, where the work can be counted, a bar, while the examined host's facts appear beside it; the last frame has the six warnings, 72 timeline rows by criticality, and RESULT: PASS (exit code 0)](docs/images/demo.webp)
-
-A prompted run in Windows Terminal. The start, the wait after each answer and the work
-are shown at four times their speed.
+![Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured](docs/images/timeline.webp)
 
 ## Table of contents
 
@@ -167,6 +164,11 @@ settings, the examined host, a row for each part of the work, what the collectio
 and the failures and warnings as they come, but never timeline rows. Ctrl+C stops the
 run.
 
+![Console, animated: noctuary is started and asks for the input and the date window; then each part of the work goes from waiting to done, the running one with its time and, where the work can be counted, a bar, while the examined host's facts appear beside it; the last frame has the six warnings, 72 timeline rows by criticality, and RESULT: PASS (exit code 0)](docs/images/demo.webp)
+
+A prompted run in Windows Terminal. The start, the wait after each answer and the work
+are shown at four times their speed.
+
 The host's name, release, role, time zone, domain and addresses come once the registry
 hives are read. From 120 columns on they stand left of the work. In a narrower window
 they stand above it; one that is also low has room for the name alone. What each rests
@@ -286,11 +288,7 @@ The overview, opened in Timeline Explorer:
 
 ![Timeline Explorer with the overview open, the columns Section, Item, Value and Count in view: the run's Warnings, the number of timeline rows by criticality, then the indicators that matched, the highest level first, each with its first and last time and its number of rows](docs/images/overview.webp)
 
-The timeline, opened in Timeline Explorer:
-
-![Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured](docs/images/timeline.webp)
-
-Its columns:
+The timeline's columns:
 
 | Column | Holds |
 |---|---|
