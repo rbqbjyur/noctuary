@@ -407,7 +407,8 @@ with it. Case indicators are given beside it.
 **Case indicator**:
 A literal value the analyst gives a run for one case, such as a file
 name, an address or an account, matched against the values of the
-run's rows before any noise rule drops one. The knowledge base keeps
+run's rows before any noise rule drops one, and against the programs of
+the programs output. The knowledge base keeps
 the word and never holds one.
 _Avoid_: IoC
 
@@ -436,7 +437,8 @@ analyst's placement, and its source path is not known.
 _Avoid_: associated file, companion file
 
 **Duplicate**:
-A loose file whose SHA-256 equals that of a file in the collection.
+A file KAPE left out because it had stored one of the same SHA-1
+already; the analyser reads it from that one.
 _Avoid_: copy
 
 **Transfer wrapper**:
@@ -548,7 +550,8 @@ that everything the run read went through its tool and into the
 outputs without error, the records each event log holds read by its
 tool, no damage reported in a hive, each tool's output read, every
 event record, every run time of a Prefetch file, every value of BAM,
-of UserAssist and of RunMRU, every entry of RecentApps and every row of SRUM's
+of UserAssist and of RunMRU, every entry of RecentApps, of Amcache, the
+ShimCache, MUICache and RecentFileCache, and every row of SRUM's
 application resource use and network use accounted for, and the outputs written. It says nothing of what the
 collection holds.
 
@@ -797,7 +800,8 @@ It says who could have acted, not who did. For a scheduled task's run
 the time taken is that of the task's creation or last change. A
 service's start or stop, a driver's load, and the other kinds of action
 ADR 0011 lists as not determined where no record names who acted are
-never attributed this way, nor is a row whose records name Windows' own
+never attributed this way, nor is a row, bar a scheduled task's run, whose
+records name Windows' own
 accounts alone. A value of BAM's on the row leaves only the active windows
 of the account it names.
 
@@ -978,7 +982,8 @@ _Avoid_: summary, report
 **Run folder**:
 The folder one run creates for its outputs and records: the analyser's
 outputs, its value files, the tool outputs, the filters it writes, the
-run log, the list of what was found and not read, and a copy of the
+run log, the list of what was found and not read or, by the collector's
+record, not collected, and a copy of the
 case indicator file where one was given.
 _Avoid_: output folder, results folder
 
@@ -1000,7 +1005,8 @@ _Avoid_: run record, the collector's log
 
 **Working folder**:
 The folder the analyser makes for one run, in the system's temporary
-folder, to hold the evidence files it extracts from a zip for its tools
+folder, to hold the zip or zip parts it unwraps from a `.gz`, the
+evidence files it extracts from a zip for its tools
 and the few it copies; removed at the end of the run. Only the run
 folder is kept.
 _Avoid_: temp folder, scratch folder
@@ -1013,6 +1019,8 @@ under its path and name in the zip, or, only where a tool cannot read
 the file as stored, writing it there (a file the collector stored by
 ranges, laid out with each range at its place, and, where it is a hive
 or a transaction log, its hive and that hive's other logs with it; a
+file KAPE left out as a duplicate, written under its own name from the
+one stored; a
 hive to be read without its transaction logs, or, with its other logs,
 without one that could not be staged), or where that is faster (an
 extracted collection's event logs, where some are left out).

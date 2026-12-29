@@ -423,7 +423,8 @@ function Get-SubkeyName {
 
 function Get-EnrolmentFact {
     # The host's enrolments in device management: the keys of Enrollments that
-    # name a service, ProviderID; Windows has others there of its own. UPN: whom
+    # name a service, ProviderID; Windows has others there of its own, most with
+    # none and three with one ($WindowsOwnEnrolments). UPN: whom
     # it was enrolled for. No such key does not show that the host was not
     # enrolled, and one can be left of an enrolment that has ended. Pure.
     param([hashtable]$Software)
@@ -431,10 +432,16 @@ function Get-EnrolmentFact {
     $key = 'Microsoft\Enrollments'
     $texts = @()
     $shorts = @()
+    $ownNames = @()
     $namesUser = $false
     foreach ($enrolment in (Get-SubkeyName -Hive $Software -Key $key)) {
         $provider = Get-ValueData -Hive $Software -Place ('{0}\{1}|ProviderID' -f $key, $enrolment)
         if ($null -eq $provider) { continue }
+        $user = Get-ValueData -Hive $Software -Place ('{0}\{1}|UPN' -f $key, $enrolment)
+        if ($null -eq $user -and $WindowsOwnEnrolments -ccontains $provider) {
+            $ownNames += $provider
+            continue
+        }
         $service = $provider
         $serviceText = $provider
         if ($ManagementServices.ContainsKey($provider)) {
@@ -442,7 +449,6 @@ function Get-EnrolmentFact {
             $serviceText = $service
             if (-not $service.StartsWith($provider, [StringComparison]::Ordinal)) { $serviceText = '{0} ({1})' -f $service, $provider }
         }
-        $user = Get-ValueData -Hive $Software -Place ('{0}\{1}|UPN' -f $key, $enrolment)
         $for = 'no user named'
         $forText = $for
         if ($null -ne $user -and $user.StartsWith($EnrolmentPlaceholder, [StringComparison]::OrdinalIgnoreCase)) {
@@ -455,11 +461,13 @@ function Get-EnrolmentFact {
         $texts += '{0}, {1}' -f $serviceText, $forText
         $shorts += '{0}, {1}' -f $service, $for
     }
+    $ownNote = @()
+    if ($ownNames.Count -gt 0) { $ownNote = @('not counted, since Windows 11 25H2 has them of its own: {0}' -f (@($ownNames | Sort-Object -Unique) -join ', ')) }
     if ($texts.Count -eq 0) {
-        return (New-HostFact -Text 'no enrolment found (no key of Enrollments in the SOFTWARE hive names a service)' -Short 'no enrolment found' `
-            -Notes 'that does not show that the host was not enrolled')
+        return (New-HostFact -Text 'no enrolment found (no key of Enrollments in the SOFTWARE hive names a management service)' -Short 'no enrolment found' `
+            -Notes (@('that does not show that the host was not enrolled') + $ownNote))
     }
-    $notes = @('a key of an enrolment can outlast it', 'when it was enrolled is not in the hive')
+    $notes = $ownNote + @('a key of an enrolment can outlast it', 'when it was enrolled is not in the hive')
     if ($namesUser) { $notes += 'whom it was enrolled for is not shown to be who uses it, or who enrolled it' }
     return (New-HostFact -Text ($texts -join "`n") -Short ($shorts -join "`n") -Data $true -Notes $notes)
 }

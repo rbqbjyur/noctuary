@@ -59,7 +59,8 @@ reach.
   row, and each of its records counts as dropped by that rule, unless
   it also sits in a row that is kept, where it counts as in a row.
 - Rules are data, one table in the knowledge file (ADR 0007; amended
-  2026-12-23: in the script), and a second for the contexts
+  2026-12-23: in the script), bar those on SRUM's uses, which are in the
+  script (ADR 0006; added 2026-12-28), and a second for the contexts
   they ask for (below; added 2026-12-22). Each has a name of the
   analyser's own, the records whose rows it tests, named by what
   identifies them (a Windows event by its channel, provider and ID),
@@ -97,8 +98,8 @@ reach.
 - A rule on a program tests its full path and the account it ran as; one
   on a service, the key name in the record's own bytes, never the name
   shown, which is in the host's language and can be given to any service.
-  What such a rule cannot tell apart, its line in the overview and the
-  caveat on each row it drops say: a listed service started or stopped
+  What such a rule cannot tell apart, the caveat on each row it drops
+  says (amended 2026-12-28: the overview's line does not): a listed service started or stopped
   by a person or an intruder, whom the record does not name, or an
   intruder's code inside a listed program (added 2026-12-25).
 - Where such a path is in the Windows folder, the folder is the host's
@@ -135,6 +136,11 @@ reach.
   hash does not prove counts too, and its row says so in Details. The
   knowledge base has seen these records with Windows on C: alone; on
   another drive the row's caveat says it (added 2026-12-25).
+- A use that SRUM alone shows is dropped the same way: a listed program by
+  its path in the Windows folder, three of them as SYSTEM alone, and
+  `svchost.exe` with no group of services or a listed one; and a host of
+  services whose name SRUM makes up, by the form of that name. A use on the
+  row of a run stays with that row (added 2026-12-28).
 - The run of a scheduled task is dropped where the task's path and its
   action are together one of the pairs the knowledge base found on clean
   installs of Windows, never where each is only listed, whether the run

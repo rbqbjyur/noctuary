@@ -126,7 +126,9 @@ see.
   project's test went to it as findings and was taken in (amended
   2026-12-16: those columns were read as UTC, each row that rests on
   one marked as resting on the project's own test until the knowledge
-  base had reviewed it). A time in any other form fails
+  base had reviewed it). One column has a tested form of its own, which
+  `--dt` does not change: SrumECmd's `ExeTimestamp`, `MM/dd/yyyy HH:mm:ss
+  +00:00` (added 2026-12-28). A time in any other form fails
   that file's processing (ADR 0003); it is never parsed by guesswork.
   Where the zone of a CSV time column is not established, the time is
   placed as ADR 0001 says for a time without a UTC basis.

@@ -191,6 +191,9 @@ inside it, as the analyst's own retrieval.
   extract it and give the folder: a decoder of the analyser's own would stand
   between the evidence and every result, for a step that common tools do
   (added 2026-12-28).
+- A virtual disk (`.vhd`, `.vhdx`), as KAPE can leave, is not opened:
+  `not-read.csv` and Warnings name it, saying to give the files copied out
+  of it (added 2026-12-28).
 - Of a Velociraptor collection the files of the host's live volumes are read. A file
   taken from a shadow copy is not: its stored name gives the shadow copy's
   device, whose number names no volume, and its content is of another time.
@@ -254,9 +257,10 @@ inside it, as the analyst's own retrieval.
   knowledge base, run), so none of those shows the cut. The size
   compared is the one recorded for the copy, never a size the host's file
   reached later. Such a file is read and never reported as whole: Warnings
-  names it as stored shorter than the file, with both lengths, says that
-  the rest was not read and that up to 1 MiB before it may be zeros not
-  the file's (below; added 2026-12-24), and
+  names it as stored shorter than the file, with both lengths, says of
+  one in a Velociraptor collection that the rest was not read and that up
+  to 1 MiB before it may be zeros not the file's (below; added 2026-12-24;
+  amended 2026-12-28: it said so of every collection's), and
   processing gives WARN (ADR 0003) (added 2026-12-20; amended
   2026-12-21: the sign was read as showing that the collector was
   stopped, and only with no index beside the file, and a cut file was

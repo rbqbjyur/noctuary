@@ -4,7 +4,7 @@
 
 <#
 .SYNOPSIS
-    noctuary 2.1.0: runs the EZ tools over one Windows host's triage
+    noctuary 2.2.0: runs the EZ tools over one Windows host's triage
     collection and writes a timeline of actions with attribution, indicator
     matches and ATT&CK techniques, an accounts output and an overview.
 .DESCRIPTION
@@ -286,7 +286,7 @@ param(
 )
 
 #region CONFIG
-$NoctuaryVersion = '2.1.0'
+$NoctuaryVersion = '2.2.0'
 
 # The run's outcomes and their exit codes. The codes also rank the checks'
 # statuses, PASS < WARN < FAIL: the worst status is the one with the
@@ -2489,6 +2489,10 @@ $ManagementServices = @{
     'MS DM Server'      = 'Microsoft Intune'
     'MAM SyncML Server' = 'MAM SyncML Server (apps alone)'   # by its name it manages apps, not the host
 }
+# The ProviderID of entries that Windows 11 25H2 has of its own on a clean
+# install, on a host no service manages (a finding of the project's, not yet
+# reviewed by the knowledge base): none is an enrolment where it names no user.
+$WindowsOwnEnrolments = @('Cloud Authority', 'Deploy Authority', 'Local Authority')
 # How the name begins that stands in an enrolment where no user made it.
 $EnrolmentPlaceholder = 'fooUser@'
 # The network adapter class, whose entries tell a physical adapter from a virtual one.

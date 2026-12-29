@@ -149,7 +149,8 @@ action what would show when it began or that it was under way (added
   analyser's own test, not yet reviewed, is compared as UTC.
 - Not limited by the date window: the joins and the programs output, whose
   lines have no time (both added 2026-12-27, ADR 0012), the
-  runs that read the host facts,
+  runs that read the host facts, the count of the days with a logon by
+  account, over the last 30 days of the input (ADR 0003; added 2026-12-28),
   and the records that open, close or split an active window or give a
   row its account through a cross-reference, or show whether a field of
   the row's own record names the account that acted (added 2026-12-21,
@@ -176,8 +177,9 @@ action what would show when it began or that it was under way (added
   carrying its caveat, and the overview's results also count the
   records kept on it, in a row or not (amended 2026-12-23: it said that
   the Warnings count the records too); the overview states, for each
-  tool output, whether the date window was applied, applied with the
-  margin, or not applied.
+  output of EvtxECmd and RECmd, whether the date window was applied,
+  applied with the margin, or not applied (amended 2026-12-28: it said
+  so of every tool's).
 - Where a tool's times are of unknown zone, the date window narrows its
   rows only to the date window widened by 12 hours before its start and 14
   hours after its end, not exactly.

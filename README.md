@@ -18,7 +18,10 @@ This release reads event logs, Prefetch, BAM, UserAssist, RecentApps, RunMRU,
 SRUM, Amcache, the ShimCache and MUICache. Other artefacts follow in later 2.x
 releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
 
-![Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured](docs/images/timeline.webp)
+![Console, animated: noctuary is started and asks for the input and the date window; then each part of the work goes from waiting to done, the running one with its time and, where the work can be counted, a bar, while the examined host's facts appear beside it; the last frame has the six warnings, 72 timeline rows by criticality, and RESULT: PASS (exit code 0)](docs/images/demo.webp)
+
+A prompted run in Windows Terminal. The start, the wait after each answer and the work
+are shown at four times their speed.
 
 ## Table of contents
 
@@ -63,8 +66,8 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
   zip is checked against it, once. `run.log` records the versions and SHA-256
   of the script and the tools, each tool's command line, and the outcome for
   each file read.
-- **A run you can follow.** It is shown full screen: each part of the work, the
-  warnings and failures as they come, and the result at the end.
+- **A run shown full screen.** Each part of the work, the warnings and failures as they
+  come, and the result at the end.
 - **A verdict on the run, never on the host.** PASS, WARN or FAIL says whether
   the input was verified, and whether a file read was found damaged or read only
   in part. [What the output shows](#what-the-output-shows) says how far each
@@ -72,14 +75,14 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
 
 ## Install
 
-Download `noctuary-2.1.0.zip` from the [latest
+Download `noctuary-2.2.0.zip` from the [latest
 release](https://github.com/rbqbjyur/noctuary/releases/latest), compare its
 SHA-256 with the one in the release notes, and unpack it into a folder of its
 own:
 
 ```powershell
-Get-FileHash .\noctuary-2.1.0.zip -Algorithm SHA256
-Expand-Archive .\noctuary-2.1.0.zip
+Get-FileHash .\noctuary-2.2.0.zip -Algorithm SHA256
+Expand-Archive .\noctuary-2.2.0.zip
 ```
 
 `noctuary.ps1` is the file to start; the others belong beside it. It checks each
@@ -126,7 +129,7 @@ version, so replace the folder as a whole.
 |---|---|
 | `-InputPath` | The collection or files to read (see [What it reads](#what-it-reads)). The only one that can be given by position. |
 | `-OutputPath` | Where the run folder is created. Default: the current directory, then the script's folder, then `%TEMP%`, passing over one that is inside the input or the Windows folder. |
-| `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. A scheduled task's run, a PowerShell script block's whose stop is logged, a Remote Desktop logon or reconnect up to the end of its connection, a use from SRUM and refused logons told as one row are shown whole where any part of them is inside. Any of the first three that began before the start, with no end in the records noctuary reads, is not shown. |
+| `-StartUtc`, `-EndUtc` | The date window, both ends included: `yyyy-MM-dd`, `yyyy-MM-dd HH:mm` or `yyyy-MM-dd HH:mm:ss`, UTC. A time not known to be UTC is kept from 12 hours before the start to 14 hours after the end, with a caveat. These are shown whole where any part of them is inside: a scheduled task's run, the run of a PowerShell script block whose stop is logged, a Remote Desktop logon or reconnect up to the end of its connection, a use from SRUM, and refused logons told as one row. Any of the first three that began before the start, with no end in the records noctuary reads, is not shown. |
 | `-ToolsFolder` | A folder holding the tools, used instead of `PATH`. |
 | `-IndicatorPath` | Case indicators: a UTF-8 text file, one literal value per line (a file name, an address, an account, a file's SHA-1). A file is found by its SHA-1 only where Amcache holds one (see [What the output shows](#what-the-output-shows)). `#` starts a comment line. |
 | `-Ods` | Also write the outputs as two workbooks for LibreOffice Calc (see [Opening the output](#opening-the-output)). |
@@ -142,9 +145,9 @@ than `-Ods`, `-JsonLines`, `-NoCsv` and `-LineMode` never prompts, so it can be
 scripted; a script gives `-LineMode` too, or a run in a visible window waits at its
 end.
 
-A prompted run in line mode, its questions answered:
+The last question of a prompted run:
 
-![Console: noctuary 2.1.0 asks for the input, answered with a Velociraptor collection's zip, and for the date window, answered with its first and last second; below, the run's settings: start, host, OS, account, mode, the script's path and SHA-256, the log, the input and the date window](docs/images/prompts.webp)
+![Console: noctuary 2.2.0 asks for the end of the date window, answered with 2026-12-23 12:05:36; above, the input, a Velociraptor collection's zip, and the start already given; below, the parts of the work, from Start and input, running, to Outputs, waiting](docs/images/prompts.webp)
 
 | Exit code | Result | Meaning |
 |---|---|---|
@@ -153,32 +156,32 @@ A prompted run in line mode, its questions answered:
 | 2 | FAIL | The zip does not match its collector's hash (nothing is analysed), a tool failed or reported an error, or a file's records were not all read. |
 | 3 | STOPPED | The run was refused or did not finish. The reason is on the screen, and in `run.log` once the run folder exists. |
 
-The end of a run in line mode:
+The last frame of a run:
 
-![Console: the end of the run: five Warnings; 96 timeline rows, 35 of them with an indicator match, by criticality; the noise file's one row; then RESULT: PASS (exit code 0) with the Intake and Processing checks each PASS and the examined host named, and the run folder](docs/images/end-of-run.webp)
+![Console: the last frame: the input and the date window; no failures and six warnings; 72 timeline rows, 26 of them with an indicator match, by criticality; the noise file's one row; the examined host's name, release, role, time zone, domain and addresses on the left; on the right RESULT: PASS (exit code 0), the Intake and Processing checks each PASS; then the run folder and how to leave](docs/images/end-of-run.webp)
 
 ### How a run is shown
 
-A run takes the whole window, from its first question where it asks any: its
-settings, the examined host, a row for each part of the work, what the collection
-holds, and the failures and warnings as they come. It never shows timeline rows.
-Ctrl+C stops the run.
+A run takes the whole window, from its first question where it asks any. It shows its
+settings, the examined host, a row for each part of the work, what the collection holds,
+and the failures and warnings as they come, but never timeline rows. Ctrl+C stops the
+run.
 
-The host's name, release, role, time zone, domain and addresses come once the
-registry hives are read. From 120 columns on they stand left of the work, in a
-narrower window above it, where a low one has room for the name alone. What each
-rests on is in `run.log`. Under them, once the rows are attributed, come the three
-accounts with most days with a logon in the last 30 days, whatever the date window.
+The host's name, release, role, time zone, domain and addresses come once the registry
+hives are read. From 120 columns on they stand left of the work. In a narrower window
+they stand above it; one that is also low has room for the name alone. What each rests
+on is in `run.log`. Once the rows are attributed, the three accounts with the most days
+with a logon in the last 30 days come under them, whatever the date window.
 
-Its last frame has the result, with the counts where there is room for them, and
-stays until you press `q` or Ctrl+C, also from an open shell. The terminal is then as it was before the run, and
-the result is in `run.log`.
+The last frame has the result, with the counts where there is room for them. It stays
+until you press `q` or Ctrl+C, also from an open shell. The terminal is then as it was
+before the run, and the result is in `run.log`.
 
-The window needs 80 columns and 24 rows. A smaller one shows a notice: the run goes
-on, but a question waits until the window is large enough. `NO_COLOR` turns the colours off.
+The window needs 80 columns and 24 rows. A smaller one shows a notice: the run goes on,
+but a question waits until the window is large enough. `NO_COLOR` turns the colours off.
 
-A run is shown in line mode, as lines that scroll, with `-LineMode`, where its input
-or output is redirected, where nobody can see its window (a scheduled task), and
+With `-LineMode`, a run is shown in line mode, as lines that scroll. So it is where its
+input or output is redirected, where nobody can see its window (a scheduled task), and
 where the console takes no VT sequences. `run.log` says which it was, and why.
 
 ### Run times
@@ -187,8 +190,8 @@ One run each on a Windows 11 virtual machine, to give an idea of the time:
 
 | Collection | Zip | Files read | Records read | Timeline rows | Time |
 |---|---|---|---|---|---|
-| Workstation | 374 MiB | 837 | 17,677 | 5,004 | 3 min 57 s |
-| Server | 378 MiB | 45 | 262,758 | 39,188 | 22 min 32 s |
+| Workstation | 374 MiB | 837 | 32,438 | 5,455 | 3 min 15 s |
+| Server | 378 MiB | 45 | 338,187 | 28,520 | 4 min 33 s |
 
 ## What it reads
 
@@ -200,13 +203,13 @@ One host per run, in one of these forms:
   (WARN at best). Keep the collector's `.log` beside the zip, under the same name:
   it holds the SHA-256 the zip is checked against. Files taken from a shadow copy
   are not read; `not-read.csv` names those that would be on the live volume.
-- **The zip of [latro](https://github.com/rbqbjyur/latro)'s `collector.ps1`**, from
-  Live Response: the zip, the folder of its volumes, or the extracted folder (WARN at
+- **The zip of [latro](https://github.com/rbqbjyur/latro)'s `collector.ps1`**, from Live
+  Response: the zip, the folder of its zip parts, or the extracted folder (WARN at
   best), with its `.log` beside the zip as above. It lacks what the running host held
-  open, the SYSTEM, SOFTWARE and SECURITY hives among them. Put those you fetch
-  beside the zip and give the folder: they are read, and the run is WARN, since
-  the log's hash does not cover them. `not-read.csv` names each file not collected,
-  with latro's own record of it.
+  open, the SYSTEM, SOFTWARE and SECURITY hives among them. Put those you fetch beside
+  the zip and give the folder: they are read, and the run is WARN, since the log's hash
+  does not cover them. `not-read.csv` names each file not collected, with latro's own
+  record of it.
 - **KAPE's target output** (`--tdest`), as release 1.3.0.2 writes it: the
   folder with KAPE's copy log beside the drive folders. KAPE leaves out a file
   whose content it has stored already, and names it in its skip log: noctuary
@@ -248,9 +251,8 @@ From these it reads:
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
 
-What lies
-below `Windows.old` is read as well, and the host's facts come from the current
-installation alone.
+What lies below `Windows.old` is read as well, and the host's facts come from the
+current installation alone.
 
 `not-read.csv` lists files that were to be read and were not, and what could not
 be listed, with the reason. The overview counts the files this release does not
@@ -284,7 +286,11 @@ The overview, opened in Timeline Explorer:
 
 ![Timeline Explorer with the overview open, the columns Section, Item, Value and Count in view: the run's Warnings, the number of timeline rows by criticality, then the indicators that matched, the highest level first, each with its first and last time and its number of rows](docs/images/overview.webp)
 
-The timeline's columns:
+The timeline, opened in Timeline Explorer:
+
+![Timeline Explorer with the timeline open, the columns Time (UTC), Criticality, Account, Tactics and Descriptor in view: within 20 seconds localuser creates the account helpdesk2, adds it to security groups, installs a service and creates a scheduled task that runs PowerShell as SYSTEM; the Criticality and Tactics cells are coloured](docs/images/timeline.webp)
+
+Its columns:
 
 | Column | Holds |
 |---|---|
@@ -306,7 +312,7 @@ The timeline's columns:
 With `-JsonLines`, each row also gives the place of every record behind it: the
 file under `native\` and the line in it.
 
-The programs output has a line for each program, one that matches a case indicator
+The programs output has a line for each program, those that match a case indicator
 first:
 
 | Column | Holds |
@@ -326,23 +332,23 @@ first:
 
 The aim is the account a responder would hold responsible, in this order:
 
-1. The account the action's own records name as acting, including one on
-   another host. The record of a PowerShell engine's start names none: its row has
-   the account of its console's or listener's record, where that stands on it.
-   Attribution reads `definitive`.
+1. The account the action's own records name as acting, including one on another host.
+   The record of a PowerShell engine's start names none: its row has the account of its
+   console's or listener's record, where that record stands on the row. Attribution
+   reads `definitive`.
 2. Otherwise, every account with an active window at that time. A window opens
    at a logon, unlock, reconnect or resume, and closes at a lock, disconnect,
    sleep, logoff or shutdown. Attribution names the windows, which are rows in
    the accounts output.
 3. Otherwise `not determined`, with the reason.
 
-- A scheduled task's run is put down to whoever created or last changed the task,
-  where the logs hold that change, never to the account it ran as, nor to one that
-  asked for the run to be stopped. A task that did not start is put down to them
-  where a record of that change names them, else it is `not determined`. A
-  service's start is `not determined` in this release: its records do not say who
-  set the service up. A process that a task or a service starts has the account
-  its own record names, often the computer's.
+- A scheduled task's run is put down to whoever created or last changed the task, where
+  the logs hold that change. It is never put down to the account it ran as, nor to one
+  that asked for the run to be stopped. A task that did not start is put down to whoever
+  created or last changed it where a record of that change names them, else it is
+  `not determined`. A service's start is `not determined` in this release: its records
+  do not say who set the service up. A process that a task or a service starts has the
+  account its own record names, often the computer's.
 - A command opened from the Run box is put down to the user whose hive holds it, and
   is `not determined` where the input does not show whose that is.
 - A launch asked for in the shell is put down to the user whose hive holds it.
@@ -355,9 +361,9 @@ The aim is the account a responder would hold responsible, in this order:
   `not determined` where it had none at that time.
 - A row whose records name none but Windows' own accounts, such as a start that ran
   as SYSTEM, is `not determined`, not put down to whoever was logged on.
-- A use that SRUM counts is put down to the user SRUM names, a program that a task
-  or a service ran as that user included. One by Windows' own accounts, or where
-  SRUM names none, is `not determined`.
+- A use that SRUM counts is put down to the user SRUM names, also where a task or a
+  service ran the program as that user. One by Windows' own accounts, or where SRUM
+  names none, is `not determined`.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
 - What Windows may have done by itself, such as an antimalware scan or a change of
@@ -396,14 +402,18 @@ logons and says how many of them are in the window.
   Windows starts as a matter of course goes there where Prefetch and BAM, or SRUM,
   alone show it; so would an intruder's start of that same program.
 - The runs of scheduled tasks that clean installs of the host's Windows release have,
-  with the action they have there, go to the noise file too, failed and ended ones
-  among them; where that release is not known or its clean installs were not read, those
-  of any release that was. One stays where it has an indicator match, where the last the
-  logs show of the task before it is its creation, or a change that Security 4698 or 4702
-  puts down to an account not Windows' own, where the order of the run and the task's
-  changes cannot be told, or where somebody asked for the run to be stopped. A change
-  that only TaskScheduler 140 shows does not keep it. The records do not say who started
-  a run, or with what arguments: one that an intruder asked for looks the same.
+  with the action they have there, go to the noise file too, failed and ended ones among
+  them. Where that release is not known or its clean installs were not read, those of
+  any release that was go there. A run stays where:
+  - it has an indicator match;
+  - the last the logs show of the task before the run is its creation, or a change that
+    Security 4698 or 4702 puts down to an account not Windows' own. A change that only
+    TaskScheduler 140 shows does not keep the run;
+  - the order of the run and the task's changes cannot be told;
+  - somebody asked for the run to be stopped.
+
+  The records do not say who started a run, or with what arguments: one that an intruder
+  asked for looks the same.
 
 What noctuary knows of these artefacts (what they mean, how they join, what is
 normal) is fixed for each release. `run.log` names its version, and the overview
@@ -421,9 +431,9 @@ does not open a CSV that holds only its header, which is what an output with no
 rows is.
 
 **LibreOffice Calc.** With `-Ods`, `<host>_noctuary.ods` holds the overview, the
-timeline, the accounts output and the programs output, a sheet each, and `<host>_noise.ods` the two
-noise files. Times are date-time cells and every other value but the overview's
-counts is text, so no cell is evaluated as a formula. The Tactics and
+timeline, the accounts output and the programs output, a sheet each, and
+`<host>_noise.ods` the two noise files. Times are date-time cells and every other value
+but the overview's counts is text, so no cell is evaluated as a formula. The Tactics and
 Criticality cells of the timeline have the colours below.
 
 - A row shows up to four lines of its Details; the cell holds them all. Sorting
@@ -467,11 +477,11 @@ the first tactic in the cell.
 - **Hives that pass** are ones RECmd reported no damage in. A hive has no
   checksum over its keys and values, so damage RECmd does not notice is not
   seen.
-- **Prefetch files that pass** are ones PECmd read with no error and whose ends
-  are there. An Amcache hive that passes is one AmcacheParser reported no damage
-  in, and a SRUM database one SrumECmd reported no lost row of in the tables
-  noctuary reads. A Prefetch file that is zeros throughout is reported in Warnings
-  as not read, and changes no verdict unless the run read no other file.
+- **Prefetch files that pass** are ones PECmd read with no error and whose ends are
+  there. An Amcache hive that passes is one AmcacheParser reported no damage in. A SRUM
+  database that passes is one for which SrumECmd reported no lost row in the tables
+  noctuary reads. A Prefetch file that is zeros throughout is reported in Warnings as
+  not read, and changes no verdict unless the run read no other file.
 - **A Prefetch run or a BAM value** shows that a program ran, not who started it
   or with what command line. A launch in UserAssist or RecentApps shows that it
   was asked for in that user's shell, bar the two apps
@@ -479,44 +489,44 @@ the first tactic in the cell.
   MUICache add is matched by path alone, and does not show that the file there is
   the one that ran.
 - **A command from the Run box** (RunMRU) shows that it was opened there, not that a
-  program started, and is tied to no start. A user's key is one row, at its last
-  write, which dates the newest command alone; opening that same command again does
-  not change it. Details list the others, the last opened first, as opened at or
-  before that time. Where MRUList and the values do not agree, no command has the
-  time as its own, and a caveat says why. Each command is tested, the earlier ones
-  too, against your case indicators, the indicators that a command line or a
-  program's path can meet by itself, and two for Run box commands alone. A match
-  says that the command was opened; one by an indicator on a program's start reads
-  `if it started`. Where a command other than the one the time is of meets one, the
-  row has the match all the same, and a caveat names the command. That none matches
-  shows little: the program's own command line can hold more than was typed. A date
-  window goes by the row's time, so the earlier commands are kept or left out with
-  the newest.
-- **A use from SRUM** shows that a program or an app was used in a period, not when
-  it started or how many times. SRUM writes about once an hour and as Windows shuts
-  down. A use is one row, at the first of those times, until SRUM writes without the
-  program or Windows starts; a start from before the System log's first record is not
-  known. The program can have been closed and opened again in between. The row says
-  since when the use can have been, when SRUM last wrote it, and in how many of its
-  writings. With a date window, a use of which any part is in it is kept whole. Where another
-  record shows that program running in the period, by its path and, where it gives
-  one, its account, the use is on that run's row instead. A program that SRUM's
-  application timeline alone names is known by its file name, with no folder.
+  program started, and is tied to no start. A user's key is one row, at its last write,
+  which dates the newest command alone; opening that same command again does not change
+  it. Details list the others, the last opened first, as opened at or before that time.
+  Where MRUList and the values do not agree, no command has the time as its own, and a
+  caveat says why. Each command is tested, the earlier ones too, against your case
+  indicators, the indicators that a command line or a program's path can meet by itself,
+  and two for Run box commands alone. A match says that the command was opened; one by
+  an indicator on a program's start reads `if it started`. Where a command other than
+  the one the time belongs to meets an indicator, the row has the match all the same,
+  and a caveat names the command. That none matches shows little: the program's own
+  command line can hold more than was typed. A date window goes by the row's time, so
+  the earlier commands are kept or left out with the newest.
+- **A use from SRUM** shows that a program or an app was used in a period, not when it
+  started or how many times. SRUM writes about once an hour and as Windows shuts down. A
+  use is one row, at the first of those times. It lasts until SRUM writes without the
+  program or Windows starts; a start of Windows from before the System log's first
+  record is not known. The program can have been closed and opened again in between, and
+  two uses of one program do not show that it was closed between them. The row says from
+  when on the program can have been in use, when SRUM last wrote the use, and in how
+  many of its writings. With a date window, a use is kept whole where any part of it is
+  inside. Where another record shows that program running in the period, by its path
+  and, where it gives one, its account, the use is on that run's row instead. A program
+  that SRUM's application timeline alone names is known by its file name, with no
+  folder.
 - **A file recorded in Amcache** is a row where no other row names the program. It
   shows that the file was there at some time up to the row's time, not that it ran
   and not when it came. Windows writes many entries at once: a row whose entry was
   written with 20 or more others within a second says so.
-- **A line of the programs output** shows as little: that a file of that path was
-  there, by the time given where one is known. Where Amcache, the ShimCache,
-  MUICache or `RecentFileCache.bcf` name a program that a row names, wherever in the
-  row's records, `run.log` counts it and no line shows it. The date window does not
-  limit this output: its lines have no time. A program that only a row outside the
-  window names is in neither the timeline nor this output, unless a case indicator
-  matches it by a value that no row left has: then it is a line, whose caveat says so.
-  A row that names a program by its file name alone does not take its line away;
-  the line says so.
-- **A .dll or .sys file** in these four has no row and no line, unless a case
-  indicator matches it.
+- **A line of the programs output** shows as little: that a file of that path was there,
+  by the time given where one is known. A program that Amcache, the ShimCache, MUICache
+  or `RecentFileCache.bcf` names and a row names too, wherever in the row's records, is
+  counted in `run.log` and has no line. The date window does not limit this output: its
+  lines have no time. A program that only a row outside the window names is in neither
+  the timeline nor this output, unless a case indicator matches it by a value that no
+  row left has: then it is a line, whose caveat says so. A row that names a program by
+  its file name alone does not take its line away; the line says so.
+- **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
+  has no row and no line, unless a case indicator matches it.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its
   program's path and records the file's size, up to 30 MiB: Amcache hashes no
   more than that of a file. A SHA-1 given as a case indicator is compared, as any

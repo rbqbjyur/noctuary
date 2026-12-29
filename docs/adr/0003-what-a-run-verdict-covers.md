@@ -109,8 +109,9 @@ cannot be filled says so. The rule itself is unchanged.
   event record its tools wrote, every run time a Prefetch file keeps,
   every value RECmd wrote of BAM's and of UserAssist's and every entry of
   RecentApps (all added 2026-12-24), every value of RunMRU (added
-  2026-12-27), is accounted
-  for (in a row,
+  2026-12-27), every entry of Amcache, the ShimCache, MUICache and
+  RecentFileCache (added 2026-12-28), is accounted
+  for (in a row, in the programs output,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own
   run is never part of the sum, and a record not accounted for
@@ -185,7 +186,8 @@ cannot be filled says so. The rule itself is unchanged.
   shows its block on the console alone, as nothing has been written;
   one declined for what the input holds (two collections, nothing
   readable, a split zip not complete or not in order) writes a run
-  folder holding only its run log, and `not-read.csv` where the input
+  folder holding only its run log, the copy of a case indicator file
+  where one was given (added 2026-12-28), and `not-read.csv` where the input
   could be listed first, ending in the same block.
 - Not graded, always shown:
   - a Prefetch file that is zeros throughout, as the analyser itself
@@ -198,8 +200,8 @@ cannot be filled says so. The rule itself is unchanged.
   - the collection's contents: the artefacts the release reads that
     are not in the input are listed as "not in the input", never
     "missing", with no reason given bar the collector's own outcome,
-    quoted, where a latro collection's manifest has a row for the file
-    (amended 2026-12-23: it said so of every collection's manifest;
+    quoted, where a latro collection's manifest or KAPE's logs have a row
+    for the file (amended 2026-12-28: KAPE's logs; amended 2026-12-23: it said so of every collection's manifest;
     2.0.0 quotes no outcome from a Velociraptor collection's); in-scope
     artefacts the release does not read are listed as "not read by this
     release", a line in the overview for each kind the input holds, with the
@@ -258,8 +260,9 @@ cannot be filled says so. The rule itself is unchanged.
   the noise file's rows (the last added 2026-12-22); they are shown,
   never graded (amended 2026-12-12); a run that stopped, or whose input
   did not match its reference hash, gives none (added 2026-12-22). On the
-  display's last frame they stand above it only where the window has room
-  for all of them (amended 2026-12-27).
+  display's last frame they stand above it, or left of it in a wide
+  window, only where the window has room for all of them (amended
+  2026-12-27, 2026-12-28).
 - How the result is shown (added 2026-12-27). A run is shown as the
   display, full screen, from its first question on, or once it has a run
   folder where it asks none, where someone can see its console and the
@@ -310,9 +313,8 @@ cannot be filled says so. The rule itself is unchanged.
   cut off; a caller that must tell the two apart reads the verdict
   line. The codes are stated in the analyser's help and README and are
   part of its contract: a code changed later is a major version.
-- An extracted collection checked only against hashes inside it, a
-  mounted image or loose files can at best give WARN, since nothing
-  vouches for them.
+- An extracted collection, a mounted image or loose files can at best
+  give WARN, since nothing vouches for them (amended 2026-12-28).
 - A run with many caveated rows or knowledge gaps can still PASS; the
   analyst reads those in the Warnings section and the overview, not in
   the verdict.

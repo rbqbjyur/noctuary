@@ -7,7 +7,65 @@ uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
 
-## Unreleased
+## 2.2.0 - 2026-12-29
+
+A run is shown full screen. The timeline gains the programs and apps SRUM shows in
+use, the commands of the Run box, and the files only Amcache names; programs with no
+time to place them by are an output of their own. Velociraptor collections of any
+artefact, latro's zip and KAPE's target output are read as collections. A run over a
+large collection takes about a fifth of the time.
+
+### Known issues
+- `A remote desktop connection was accepted` stands for a TCP connection that reached
+  Remote Desktop, not for a session let in. On a host whose port the internet can
+  reach there are many such rows, from scans.
+- `A remote desktop connection was started to <host>` reads the same for an attempt
+  that was refused or timed out as for one that became a session. The records that
+  tell them apart are in `native\`, on no row.
+- A refused logon names the account without its domain. Where an attempt gave a wrong
+  domain, the row can say that the name does not exist beside an account of that
+  name; the domain is in Details.
+- A refused logon for another account from the same address ends a row of refused
+  logons, so one unbroken run can stand as several rows.
+- The row of a changed account (Security 4738) shows three attributes, also where the
+  record has `-` for them: the changes to UserAccountControl, the services allowed to
+  delegate to, and the SID history. Any other attribute the record gives is only in
+  `native\`.
+- The explicit credentials (Security 4648) that Windows writes at a sign-in or an
+  unlock at the host itself have a row beside the logon's. It reads like a `runas`.
+- Where a host wakes by itself, or only to go into hibernation, the rows for that are
+  put down to whoever was signed in.
+- A Remote Desktop session's active window stays open after a disconnect where the
+  Security log has no 4779, though LocalSessionManager shows the disconnect.
+- A use from SRUM is put down to the user SRUM names also where a scheduled task ran
+  the program as that user.
+- An acting account taken from a Security event is `definitive` on every release of
+  Windows. That the event names whoever acted is shown only from Windows 10 20H2 and
+  Windows Server 2019 on, for some events from later releases.
+- Network use in SRUM that fits no use of its program is on no row. The overview
+  counts it, and it is in `native\`.
+- `no run shown` in the programs output is said of the entry's own installation and
+  path. The timeline can have a run of the file in the other installation (current or
+  `Windows.old`), or under a short (8.3) path.
+- On a host with no BAM values, the noise rules on SRUM's uses that go by the Windows
+  folder drop nothing, so ordinary uses stay on the timeline.
+- On a build of Windows between two known releases, such as a preview, every time
+  whose zone depends on the release is of unknown zone.
+- The detection time of Defender 1116 and 1117 is of unknown zone on Windows before
+  10 1709 and on Windows Server before 2022 too, though the record writes it with a `Z`.
+- A clock set back that only the System log in `Windows.old` records is not known, and
+  the rows before it have no caveat.
+- On a host whose Windows is not on `C:`, five indicators can match Windows' own
+  programs.
+- The overview does not say that Amcache's devices and installed programs, and the
+  registry's USB, autostart and recent-document keys, are not on the timeline.
+- Where two exports of one log overlap, a process's start and its exit can lose their
+  tie: the one row lacks `Exited`, the other `Started`.
+- Where the terminal is slow to answer as a run starts, the run is shown in line mode
+  and the first question can hold an `R` nobody typed. Delete it, or give the path
+  again when it is asked for again.
+- Processing PASS for a registry hive means that RECmd reported no damage. A hive
+  damaged in part can lose values without RECmd printing a line.
 
 ### Added
 - A run is shown full screen, from its first question to its last frame: its
@@ -17,22 +75,25 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   window of 80 x 24, and takes the width there is: from 120 columns on, the host
   stands left of the work. In a smaller window the run goes on, but a question waits
   until it is large enough. `NO_COLOR` turns its colours off.
-- Who uses the examined host: the days with a logon by account, over the 30 UTC days
-  up to the last event record read, whatever the date window. An unlock and a
-  reconnect count as a logon; `runas`, an elevation prompt, network logons and Windows'
-  own accounts do not. The account of Windows' setup is not counted either; the
-  overview names it. The display has the three accounts with most days, the
-  overview (Accounts) those and how many more there are, `-JsonLines` every one.
-  Where the Security log begins later than the 30 days, both say from when. Such a
-  day does not show that a person sat there: Windows can log an account on by itself.
+- Who uses the examined host: the days with a logon by account, over the 30 UTC days up
+  to the last event record read, whatever the date window. An unlock and a reconnect
+  count as a logon; `runas`, an elevation prompt, network logons and Windows' own
+  accounts do not. The account of Windows' setup is not counted either; the overview
+  names it. The display has the three accounts with the most days. The overview
+  (Accounts) has those and how many more there are, and `-JsonLines` has every one.
+  Where the Security log begins later than the 30 days, the display and the overview say
+  from when. Such a day does not show that a person sat there: Windows can log an
+  account on by itself.
 - More of the examined host, on the display and in the overview:
   - the MAC address of each network adapter its SYSTEM hive holds, from Windows 10 and
-    Windows Server 2016 on. The overview has every adapter's, with its kind, whether
-    the address was given locally, one set for it in Windows, and, where it is another,
-    the one that was current when it was recorded. The display leaves out virtual
-    adapters where there are others. An adapter can have been removed long ago;
-  - its enrolment in device management (MDM): the service, and the user it was
-    enrolled for. Where none is found, that does not show that it was not enrolled.
+    Windows Server 2016 on. The overview has every adapter's address, with the adapter's
+    kind and whether the address was given locally. It also has any address set for the
+    adapter in Windows and, where it is another, the one that was current when it was
+    recorded. The display leaves out virtual adapters where there are others. An adapter
+    can have been removed long ago;
+  - its enrolment in device management (MDM): the service, and the user it was enrolled
+    for. Finding none does not show that the host was not enrolled. Three entries that
+    Windows 11 25H2 has there of its own are not counted, and the overview names them.
     No host with an enrolment has been read yet;
   - the tenant of its Entra ID join, by name where the hive has it. The overview also
     names the user the host was joined for.
@@ -40,19 +101,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   without it where its input or output is redirected, where nobody can see its
   window, and where the console takes no VT sequences. `run.log` says which it was,
   and why. A run given no other parameter still prompts.
-- A program or an app that SRUM shows was used in a period is on the timeline: one
-  row for each program, account and period, at the end of the first of the hours
-  SRUM counts it in, with the bytes it sent and received. A period ends where SRUM
-  writes without it, or Windows starts, and is kept whole where any part of it is
-  in the date window. It is put down to the user SRUM names; one by Windows' own
-  accounts is `not determined`. It is informational unless an indicator on the
-  program's path or a case indicator matches. Where a start, an exit or a Prefetch
-  run shows the program running in the period, the use is on that row, not on one
-  of its own. A program that only SRUM's application timeline names has a row by
-  its file name. Uses that are ordinary by their path and account go to the noise
-  file, by four new noise rules. A use that SRUM recorded more than once reads
-  `<program> was in use from <a> to <b> (recorded <n> times) as <account>`, <a> the
-  row's own time, with the caveat that the use began earlier.
+- A program or an app that SRUM shows was used in a period is on the timeline: one row
+  for each program, account and period, at the end of the first of the hours SRUM counts
+  it in, with the bytes it sent and received. A period ends where SRUM writes without
+  it, or Windows starts, and is kept whole where any part of it is in the date window.
+  It is put down to the user SRUM names; one by Windows' own accounts is
+  `not determined`. It is informational unless an indicator on the program's path or a
+  case indicator matches. Where a start, an exit or a Prefetch run shows the program
+  running in the period, the use is on that row, not on one of its own. A program that
+  only SRUM's application timeline names has a row by its file name. Uses that are
+  ordinary by their path and account go to the noise file, by four new noise rules. A
+  use that SRUM recorded more than once reads `<program> was in use from <a> to <b>
+  (recorded <n> times) as <account>`, where `<a>` is the row's own time, and has the
+  caveat that the use began earlier.
 - The commands a user opened from the Run box (RunMRU, in `NTUSER.DAT`) are on the
   timeline: one row for each user's key, at its last write, for the command opened
   last. The earlier ones are in Details, the last opened first, as opened at or
@@ -60,14 +121,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the time as its own, and a caveat says why. The row is put down to the user whose
   hive holds it, is informational unless an indicator on a command or a case indicator
   matches, and is no sign that a program started.
-- Each command of the Run box, the earlier ones too, is tested for indicators: two of
-  the knowledge base's own, both high, on a command that gives a program something to
-  fetch or run from the web and on one that hides its text from the user, and those that
-  rest on a process's command line or path alone (`if it started`). So a pasted command
-  shows also where no process creation was logged. A match that the row's own command
-  does not give has `(by another command)` after its title, and a caveat names each
-  other command that meets an indicator. The text can lack what the program's own
-  command line held, so the lack of a match does not clear a command.
+- Each command of the Run box, the earlier ones too, is tested for indicators. Two are
+  the knowledge base's own, both high: one on a command that gives a program something
+  to fetch or run from the web, one on a command that hides its text from the user. The
+  others are those that rest on a process's command line or path alone
+  (`if it started`). So a pasted command shows also where no process creation was
+  logged. A match that the row's own command does not give has `(by another command)`
+  after its title, and a caveat names each other command that meets an indicator. The
+  text can lack what the program's own command line held, so the lack of a match does
+  not clear a command.
 - A program that no other row names is no longer left in the tools' output alone.
   - A file Amcache recorded is a row at its entry's own time. It says that the file
     was there, not that it ran, and says where Windows wrote the entry together
@@ -77,14 +139,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     a sheet of `<host>_noctuary.ods` and JSON Lines. So is an Amcache entry with no
     time.
   - A ShimCache entry that begins `SIGN.MEDIA=` is of a file on a removable, optical or
-    mapped network drive. Its line says so, that the entry does not hold which of them
-    or its letter, and that the number is no serial number or ID of the medium.
+    mapped network drive. Its line says so. It also says that the entry does not hold
+    which of them or its letter, and that the number is no serial number or ID of the
+    medium.
   - Case indicators are tested on every entry of the four. A .dll or .sys file,
     otherwise neither a row nor a line, is a line where one matches. A line that
     matches is critical and stands first. The overview counts lines beside rows.
   - The date window limits the rows as it does any other. The lines have no time to
-    hold against it, so the programs output is the same with a window and without, but for a line there
-    for its case indicator alone where every row with that value is outside the window.
+    compare with it, so the programs output is the same with a window and without. The
+    exception is a line that is there for its case indicator alone, where every row with
+    that value is outside the window.
   - `run.log` says what came of every entry read.
 - A collection's zip, or a part of a split zip, that a download put in a `.gz`
   (`x.zip.gz`, `x.zip.001.gz`) is read as it is, given by its path or by its folder. It
@@ -94,27 +158,27 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `.zip.gz` is itself the path given.
 - A Velociraptor collection of any artefact is read as a collection, told by the four
   files the collector always writes at its root (`client_info.json`,
-  `collection_context.json`, `requests.json`, `log.json`). Only one of
+  `collection_context.json`, `requests.json`, `log.json`). Until now only one of
   `Windows.Triage.Targets` was: any other was read as loose files where its own path was
   given, and not at all inside a folder. `run.log` names the artefacts. A file in a
-  shadow copy is not read, nor one whose stored name gives no path on a drive: each
-  that would be read otherwise is in `not-read.csv`, and the Warnings and the overview
-  count them.
+  shadow copy is not read, nor one whose stored name gives no path on a drive. Each of
+  these that would otherwise be read is in `not-read.csv`, and the Warnings and the
+  overview count them.
 - The zip of latro's `collector.ps1` is read as a collection, told by its
   `collection.csv` beside a drive folder; until now its files were read as loose ones.
-  It is read whole, as numbered volumes, in a `.gz` or extracted:
-  - the zip, or each volume, is checked against its own SHA-256 in latro's log, and a
-    volume that the log lists and the folder lacks is named;
-  - each file has its path on the host, and its length is held to latro's record of it:
-    one cut short is WARN;
+  It is read whole, as numbered zip parts, in a `.gz` or extracted:
+  - the zip, or each zip part, is checked against its own SHA-256 in latro's log, and a
+    zip part that the log lists and the folder lacks is named;
+  - each file has its path on the host, and its length is compared with latro's record
+    of it: one cut short is WARN;
   - a file that noctuary reads and latro could not collect is in `not-read.csv` with
     latro's own words, and the Warnings and the overview give them;
   - with no SYSTEM hive, the host's name is the one in latro's log, where the zip matches
     the log's hash.
 - KAPE's target output is read as a collection, told by its copy log beside a drive
   folder; until now its files were read as loose ones:
-  - each file has its path on the host, and its length is held to the copy log's: one
-    shorter is WARN;
+  - each file has its path on the host, and its length is compared with the copy log's:
+    one shorter is WARN;
   - a file KAPE left out because it had stored the same content already, such as an
     empty transaction log, is read from the file stored in its place. `run.log` names
     both. One left out for another reason that noctuary would read is in
@@ -123,14 +187,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     out is not known;
   - a zip compressed with Deflate64, as KAPE's are, is refused with what to do:
     Windows PowerShell 5.1 cannot read it, so extract it and give the folder;
-  - a file in a shadow copy that would be read otherwise is in `not-read.csv`.
+  - a file in a shadow copy that would otherwise be read is in `not-read.csv`.
 - A virtual disk (`.vhd`, `.vhdx`) among loose files is in `not-read.csv` as not opened,
-  and in the Warnings; it was not named.
-- A row written before the host's clock was set back by an hour or more, which so stands
+  and in the Warnings. 2.1.0 did not name it.
+- A row written before the host's clock was set back by an hour or more, and so stands
   later than rows written after it, says so in Caveats: `time: written before the host's
-  clock was set back by 02:00:00`. It is given where the order of the event log's records
-  shows it, for a change that the current System log records. The overview's Warnings
-  have the number of such rows on the timeline. The order of the rows is as before.
+  clock was set back by 02:00:00`. It is given where the order of the event log's
+  records shows it, for a change that the current System log records. The overview's
+  Warnings have the number of such rows on the timeline. The order of the rows is
+  unchanged.
 
 ### Changed
 - Fewer rows are put down to whoever was logged on:
@@ -142,15 +207,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     that is none of its settings. An exclusion or a setting still goes by active
     window;
   - a row with a BAM value names only the account BAM says the program ran as, where
-    that was active then, and else nobody. It named every account active then.
+    that account was active then, and otherwise nobody. 2.1.0 named every account active
+    then.
 
-  Many rows that were `not determined` before give this as their reason now.
-- A Remote Desktop connection's row (`A remote desktop connection was accepted`) has
-  the source address, the user name and its domain from RemoteConnectionManager 1149,
-  which stood on no row: the address in Host, all three in Details. The 1149 goes with
-  the last 261 before it in its log, by record number, at most 60 seconds before. The
-  row does not say that the user logged on. Where no 1149 is tied and no other record
-  names the source, the caveat that it is not named stays.
+  Many rows that were `not determined` before now give as their reason that their
+  records name Windows' own accounts alone.
+- A Remote Desktop connection's row (`A remote desktop connection was accepted`) has the
+  source address, the user name and its domain from RemoteConnectionManager 1149, a
+  record that stood on no row before. The address is in Host, and all three are in
+  Details. The 1149 goes with the last 261 before it in its log, by record number, at
+  most 60 seconds before. The row does not say that the user logged on. Where no 1149 is
+  tied and no other record names the source, the caveat that it is not named stays.
 - A bug check code of an unexpected restart is in hexadecimal with the recorded
   number after it, in Details and the Descriptor: `0x3B (59)`. 0 stays `0`.
 - A FAIL whose outputs can be used says so, in the result block and the overview:
@@ -160,17 +227,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Ctrl+C is pressed; its exit code is then the run's own. The terminal is as it was
   before the run, with no result printed: that is in `run.log`. A script that runs
   noctuary in a window someone can see gives `-LineMode`, or waits at each run's end.
-- Where a technique can serve several tactics, Tactics starts with the one the
-  record's values tell: a service set to start with Windows, or a task that comes
-  back, is Persistence; a task for one run is Execution. ATT&CK itself names none,
-  so this is inferred, and the overview says so. Where the record does
-  not tell which, it starts with `not told`; `not stated` stays for what the
-  knowledge base has not answered. The Timeline Explorer layouts colour
-  `not told` too: replace them with this release's.
-- The date window is applied to the rows, once the records of all times are joined,
-  no longer to each record. A row's own time decides. A scheduled task's run, a
-  PowerShell script block's whose stop is logged, and a Remote Desktop logon or
-  reconnect up to the end of its connection are, like a use from SRUM, there
+- Where a technique can serve several tactics, Tactics starts with the one the record's
+  values tell: a service set to start with Windows, or a task that recurs, is
+  Persistence; a task for one run is Execution. ATT&CK itself names none, so this is
+  inferred, and the overview says so. Where the record does not tell which, it starts
+  with `not told`; `not stated` stays for what the knowledge base has not answered. The
+  Timeline Explorer layouts colour `not told` too: replace them with this release's.
+- The date window is applied to the rows, once the records of all times are joined, no
+  longer to each record. A row's own time decides, but not for a scheduled task's run,
+  the run of a PowerShell script block whose stop is logged, or a Remote Desktop logon
+  or reconnect up to the end of its connection. Like a use from SRUM, these are there
   whole where any part of them is in the window, and a caveat says where they began
   before it or ended after it. So:
   - a task's run that began before the window and ended in it stands at its start. It
@@ -183,26 +249,26 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     began before the window, with no end in the records noctuary reads, is not
     shown. The overview says so and counts the rows that reach past a bound;
     `run.log` counts the rows taken out (`Outside window`);
-  - a record in the window whose row was taken out is counted in `run.log` as `of an
-    action outside the date window`, and the overview's counts of ties made, of
-    records left apart and of those taken in are over all records read;
-  - a program that the application timeline of SRUM alone names is one that no record
-    names, in the window or not. One that a record outside the window named had a row
-    by its file name too;
+  - a record in the window whose row was taken out is counted in `run.log` as
+    `of an action outside the date window`, and the overview's counts of ties made, of
+    records left apart and of those taken in cover all records read;
+  - a program that the application timeline of SRUM alone names is now one that no
+    record names, in the window or outside it. Before, one that a record outside the
+    window named had a row by its file name too;
   - the accounts file names the source host of a logon whose row was taken out as it
     does without a window. It gave the address alone.
 
-  A row of several refused logons is whole too, where it held the attempts in the
-  window alone: its number, first and last are those of all of them, and it says how
-  many are in the window (`52,343 logons ... were refused ..., 4,623 of them in the
-  date window`; `in date window` in JSON Lines).
+  A row of several refused logons is whole too; in 2.1.0 it held only the attempts in
+  the window. Its number, first and last are those of all the attempts, and it says how
+  many are in the window (`52,343 logons ... were refused ..., 4,623 of them in the date
+  window`; `in date window` in JSON Lines).
 - In Details, the time a scheduled task's run ended is `Ended`, with a date window
   and without. It was `Record written`, as the times of the run's other records
   still are.
 - A scheduled task's run no longer has the caveat that its records are joined by an
   identifier not known to be unique: the ID of a run is unique on one host.
-- The run fails a SRUM database of which SrumECmd lost rows of application resource
-  use or network use too, now that it reads them.
+- A SRUM database of which SrumECmd lost rows of application resource use or network use
+  now fails too, since the run reads those rows.
 - The knowledge tables are taken from one later state of the knowledge base, which
   `run.log` and the overview name. No table rests on another state of it any more.
 - The detection rules on logons, credentials, accounts, groups, services, scheduled
@@ -224,22 +290,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - a service of Defender's or the event log set not to start with Windows, a
     Defender setting that makes it scan, block or report less, and a member added
     to Remote Desktop Users or Remote Management Users now match;
-  - the built-in Administrator disabled matches, medium, but for the record
-    Windows' own setup writes of it;
+  - disabling the built-in Administrator matches, medium, except for the record Windows'
+    own setup writes of it;
   - Domain Admins or Enterprise Admins added to the local Administrators group no
     longer matches, since joining a domain does it. The row stays. Which domain
     the group is of is not tested; the member's SID on the row tells it;
-  - `Suspicious Service Name`, which ordinary services met, is gone. A service
-    with the name or the program of a known tool matches;
+  - `Suspicious Service Name`, which ordinary services matched, is gone. A service with
+    the name or the program of a known tool matches;
   - a PowerShell command line that downloads with PowerShell's web client, or that
     fetches from the web and runs what it got, is high, and so is a disguised one:
     encoded code with a hidden window or shortened options, or words written backwards.
-    Base64 code or what decodes or unpacks it, shortened options (`-ec`, `-exec bypass`),
-    and a script engine on a line that names a temporary, a shared or a media folder are
-    medium; each could be high in 2.1.0. `-nop` or `-w hidden` alone, which matched
-    nothing of its own, is medium too. A script engine on a line that names a user's
-    Documents folder no longer matches by that. The execution policy set aside is low,
-    not medium. `Stop-Service` by itself no longer matches;
+    Base64 code or what decodes or unpacks it, shortened options (`-ec`,
+    `-exec bypass`), and a script engine on a line that names a temporary, a shared or a
+    media folder are medium; each could be high in 2.1.0. `-nop` or `-w hidden` alone,
+    which matched nothing of its own, is medium too. A script engine on a line that
+    names a user's Documents folder no longer matches by that. Setting the execution
+    policy aside is low, not medium. `Stop-Service` by itself no longer matches;
   - a started file whose path does not end in `.exe` is medium, not high, and is now
     told from a Security 4688 too. Seven `.com` programs and seven screen savers of
     Windows, in `C:\Windows\System32` and `C:\Windows\SysWOW64`, are left out;
@@ -255,25 +321,25 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - a process start by which Windows' compatibility appraiser runs one script of its own
     as SYSTEM no longer matches `Potential PowerShell Command Line Obfuscation` (high).
     The start of that script's PowerShell engine (Windows PowerShell 400) still can.
-- The knowledge base's own indicators show techniques too, where it ties one to them;
-  only the converted rules and the records themselves did. One tied to a part of an
-  indicator's rows is shown only where its condition holds on the record that matched: a
-  download with PowerShell shows T1059.001 where PowerShell is the program that started,
-  not on a `schtasks.exe` that was given the line. Where the knowledge base states no
-  tactic for it, Tactics goes by what the row's records tell for the same technique. A
-  launch only asked for shows no technique by an indicator.
+- The knowledge base's own indicators show techniques too, where it ties one to them.
+  Before, only the converted rules and the records themselves did. One tied to a part of
+  an indicator's rows is shown only where its condition holds on the record that
+  matched: a download with PowerShell shows T1059.001 where PowerShell is the program
+  that started, not on a `schtasks.exe` that was given the line. Where the knowledge
+  base states no tactic for it, Tactics goes by what the row's records tell for the same
+  technique. A launch only asked for shows no technique by an indicator.
 - More of what Windows writes of itself is in the noise file, told by the values of
   its records:
-  - its setup's accounts and groups: built-in groups created, or written with
-    their name unchanged; an account or a group given the name it had (4781), as
-    built-in groups and None are; WDAGUtilityAccount and `defaultuser0` created;
-    Administrator and Guest disabled before the computer has its name;
-    `defaultuser0` disabled or deleted; built-in accounts written with nothing set
-    but the flags of a disabled account; the default members of Users, IIS_IUSRS
-    and None. All but the deletion only as SYSTEM, a built-in group also as
-    ANONYMOUS LOGON. A 4735 or 4737 does not say what changed, so a new
-    description or access list of Administrators is there too. So can be the 4735,
-    4737 or 4738 that Windows writes beside a rename; the rename keeps its row;
+  - its setup's accounts and groups: built-in groups created, or written with their name
+    unchanged; an account or a group given the name it had (4781), as built-in groups
+    and None are; WDAGUtilityAccount and `defaultuser0` created; Administrator and Guest
+    disabled before the computer has its name; `defaultuser0` disabled or deleted;
+    built-in accounts written with nothing set but the flags of a disabled account; the
+    default members of Users, IIS_IUSRS and None. All but the deletion go there only
+    where done as SYSTEM, or, for a built-in group, as ANONYMOUS LOGON too. A 4735 or
+    4737 does not say what changed, so a new description or access list of
+    Administrators is there too. The 4735, 4737 or 4738 that Windows writes beside a
+    rename can be there as well; the rename keeps its row;
   - error reports (Application 1001) of failed updates by Windows Update, the
     Microsoft Store and Windows' servicing. Where the report names DISM, Windows
     Defender or another program as the one that asked, it stays, and so do crashes
@@ -291,13 +357,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     record names another account or program.
 - What Windows writes as part of another act stands on that act's row and has no
   row of its own:
-  - the network logon (Security 4624, port 0) up to 2 minutes before a Remote
-    Desktop logon or reconnect of the same account from the same address. The row
-    gains the client's name, the network logon's ID and its authentication package.
-    Where the address is public, that network logon stood at high beside the Remote
-    Desktop logon's medium: only the medium row is left. One with neither within 2
-    minutes after it keeps its row, at high, as does each where the input does not
-    show the host's boot (no System log that covers it): the overview then says
+  - the network logon (Security 4624, port 0) up to 2 minutes before a Remote Desktop
+    logon or reconnect of the same account from the same address. The row gains the
+    client's name, the network logon's ID and its authentication package. Where the
+    address is public, that network logon stood at high beside the Remote Desktop
+    logon's medium: only the medium row is left. One with no such logon or reconnect
+    within 2 minutes after it keeps its row, at high, as does each where the input does
+    not show the host's boot (no System log that covers it): the overview then says
     where to look;
   - the logoff (4634) of such a network logon, however long after it. Details give
     its time as `Connection ended` where it was written after the Remote Desktop
@@ -323,19 +389,18 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     the version, language, status and manufacturer;
   - a new local account's addition to the group None (4728), and a deleted one's
     removal from it (4729);
-  - what the start of a PowerShell engine (Windows PowerShell 400) writes: the
-    providers it loads (600), its console (40961, 40962) and its IPC listener
-    (53504). A provider the engine loads later, even by hours, goes there too, and
-    the row does not say when. The row is now put down to the account that a
-    console's or listener's record names; it was `not determined`. These two are tied
-    by process ID. Where the 400 holds none (of the releases seen, only Windows 11
-    writes it), the one engine that started between a console's two records is taken
-    for that console's, by time alone. They keep rows of their own, and the engine's
-    row its `not determined`, where no such record is tied, as with an engine whose
-    record was written just before its console's first. So they do where the input
-    does not show the host's boot, and below `Windows.old`, whose boots noctuary does
-    not tell. A provider that a module brings, such as ActiveDirectory, keeps its
-    row.
+  - what the start of a PowerShell engine (Windows PowerShell 400) writes: the providers
+    it loads (600), its console (40961, 40962) and its IPC listener (53504). A provider
+    the engine loads later, even by hours, goes there too, and the row does not say
+    when. The row is now put down to the account that a console's or listener's record
+    names; it was `not determined`. These two are tied by process ID. Where the 400
+    holds none (of the releases seen, only Windows 11 writes it), the one engine that
+    started between a console's two records is taken for that console's, by time alone.
+    Where no such record is tied, as with an engine whose record was written just before
+    its console's first, they keep rows of their own and the engine's row stays
+    `not determined`. The same holds where the input does not show the host's boot, and
+    below `Windows.old`, whose boots noctuary does not tell. A provider that a module
+    brings, such as ActiveDirectory, keeps its row.
 
   Source on the row names these events, and `Records` in JSON Lines marks each
   `taken in`. An indicator of such a record still matches, on the row it stands on,
@@ -351,18 +416,18 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   role is not determined, it stays.
 - The host role tells a server in no domain on Windows Server 2012 R2 too, not on
   Windows Server 2022 alone.
-- The C# source noctuary compiles as a run starts is in files of its own,
-  `src\*.cs`, which the file list names; it was text in a file of functions. They
-  are compiled together, so `run.log` has one `Helper` entry for them all and one
-  for the console window's, where it had one a helper.
+- The C# source noctuary compiles as a run starts is in files of its own, `src\*.cs`,
+  which the file list names; it was text in a file of functions. They are compiled
+  together, so `run.log` has one `Helper` entry for them all and one for the console
+  window's, where it had one for each helper.
 - A run over a large collection is faster: the server collection under Run times in
-  the README takes about 5 min 30 s, where 2.1.0 took 22 min 32 s. The workstation
-  collection there takes about as long as before. Most of the work from an event
-  record to its row is now done in that C# source, on typed objects in place of
-  PowerShell hashtables. This changes no output.
-- Crashes, hangs, MSI installs and updates, service time-outs and PowerShell
-  engine starts and stops read in the knowledge base's words, and Details give its
-  values first, noctuary's others after them. So:
+  the README takes 4 min 33 s, where 2.1.0 took 22 min 32 s, and the workstation
+  collection 3 min 15 s, where it took 3 min 57 s, with more read in both. Most of
+  the work from an event record to its row is now done in that C# source, on typed
+  objects in place of PowerShell hashtables. This changes no output.
+- Crashes, hangs, MSI installs and updates, service time-outs and PowerShell engine
+  starts and stops read in the knowledge base's words, and Details give its values
+  first, with noctuary's others after them. So:
   - a crash (Application 1000) reads `a.exe failed with an error in module m.dll,
     exception c0000005`, a hang (1002) `a.exe stopped responding`. The program's
     full path is in Details, no longer in Descriptor;
@@ -372,9 +437,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     the product code of an MSI install (11707) and the account of a PowerShell 800
     have labels of their own. The process ID is labelled as hexadecimal, which a
     record can give without `0x`;
-  - Details give every kind of a hang that its record's Binary names under `Kind of
-    hang`, such as `likely not suspended or closed in time (Quiesce)`, in place of
-    Binary's bytes (in JSON Lines the field is `HangType`). Where those have another
+  - under `Kind of hang`, Details give every kind that the Binary of a hang's record
+    names, such as `likely not suspended or closed in time (Quiesce)`, in place of
+    Binary's bytes (in JSON Lines the field is `HangType`). Where the bytes have another
     form, or begin with another kind than the record's own, they stay.
 - A PowerShell pipeline that a Windows PowerShell 800 shows is put down to the
   account the record names, not to who was active.
@@ -384,20 +449,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   shows there also where process creation was not logged with its command line.
   `HostApplication` can lack the line's double quotes, so an indicator that rests
   on one may not match; the overview says so where it matters.
-- A known issue of 2.1.0 is withdrawn: that a process start only the Security log
-  shows can stand some 10 s late after a restart. The late record is Sysmon's, and
-  2.1.0 already goes by the time Sysmon gives for the start. The issue is out of
-  the 2.1.0 entry below; it was true of 2.0.0.
-- Where what an indicator is a sign of is over 101 characters, Descriptor gives the
-  indicator's title (`matches: ...`), and the overview gives the whole text once, on
-  the indicator's line under Indicator matches.
+- A known issue of 2.1.0 is withdrawn: that a process start only the Security log shows
+  can stand some 10 s late after a restart. The late record is Sysmon's, and 2.1.0
+  already goes by the time Sysmon gives for the start. The issue is taken out of the
+  2.1.0 entry below; it was true of 2.0.0.
+- Where the text of what an indicator is a sign of is over 101 characters, Descriptor
+  gives the indicator's title (`matches: ...`), and the overview gives the whole text
+  once, on the indicator's line under Indicator matches.
 - More codes have words before them in Details: the Kerberos results of a 4768,
   4769 or 4771 (`no error (0x0)`), the encryption type of a ticket
   (`AES256-CTS-HMAC-SHA1-96 (0x12)`), eight error codes of a failed update of
   Defender's (`network timeout (0x80072ee2)`), and a refused logon's sub-status
   0xC0000380, `wrong PIN, a smart card's or another`.
 - Details give the encryption type of every Kerberos ticket (4768, 4769), after the
-  values that say most; it was given of a renewed one (4770) alone.
+  values that say most. Before, only a renewed one (4770) had it.
 - A 4738 whose every attribute is `-` reads `User account X was written to, no change
   shown, by Y`, no longer `was changed`: the record does not say what was. One with
   an attribute given reads as before.
@@ -407,13 +472,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   row (TaskScheduler 103, 111, 202, 328, 329, 330): `, failed with error 0x8007052E`,
   `, ended by Task Scheduler: it ran longer than the task allows`. A task that did not
   start has a row of its own (101, 203), with the error.
-- The run of a scheduled task that clean installs of Windows have, with the action
-  they have under its path, goes to the noise file, whether it succeeded, failed or
-  was ended. One stays with another action, or with one seen on other releases alone
-  where clean installs of the host's own were read. So does one where somebody asked
-  for the run to be stopped (TaskScheduler 330), or where the last the input shows of
-  the task before it is its creation, or a change by an account not Windows' own. The
-  records do not say who started a run: one that somebody asked for looks the same.
+- The run of a scheduled task that clean installs of Windows have, with the action they
+  have under its path, goes to the noise file, whether it succeeded, failed or was
+  ended. A run stays where its action is another one or, where clean installs of the
+  host's own release were read, one seen on other releases alone. It also stays where
+  somebody asked for it to be stopped (TaskScheduler 330), or where the last the input
+  shows of the task before the run is its creation, or a change by an account not
+  Windows' own. The records do not say who started a run: one that somebody asked for
+  looks the same.
 - The return code of a scheduled task's run is in hexadecimal in the Descriptor
   (`, return code 0x8007052E`) and both ways in Details
   (`2147943726 (0x8007052E)`).
@@ -423,9 +489,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   is known to differ by version, Details says so: `%%827 (message not in the record)`.
 - A Defender 5013 is described as `A change to an antimalware setting was blocked,
   ignored or reverted by tamper protection`.
-- Where the Windows folder of an installation is not known, as with loose event logs
-  and no SOFTWARE hive, a file's whole path in it meets no noise rule on that
-  installation's records: ordinary rows that 2.1.0 dropped stay on the timeline. The overview says so.
+- Where the Windows folder of an installation is not known, as with loose event logs and
+  no SOFTWARE hive, no noise rule that asks for a file's whole path in that folder is met
+  on that installation's records. Ordinary rows that 2.1.0 dropped then stay on the
+  timeline, and the overview says so.
 - Where a collection holds the System log twice, the host's clock is read from the
   one that reaches the highest EventRecordID, then the one with more records. It
   went by the number in the records' headers, which an export can count anew.
@@ -453,8 +520,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   process's creator, a reading not shown on this release`. It is shown from
   Windows 10 20H2 and Windows Server 2019 on, not from 21H2 as the 2.1.0 entry
   says.
-- Two event logs whose paths are alike once the console writes `?` for characters
-  its code page lacks are no longer given to one EvtxECmd process, where one or
+- Two event logs whose paths are alike once the console writes `?` for characters its
+  code page lacks are no longer given to one EvtxECmd process. Where they were, one or
   both failed processing.
 - The loose fallback skips a subfolder as a collection only where it holds all
   seven files of a collection's root, by their names. One that holds some of them,

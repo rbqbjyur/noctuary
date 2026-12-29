@@ -177,7 +177,8 @@ name on every row would not help an analyst read it (added
   rows it could not be tested on).
 - An indicator on a process's start whose tests can all be met by the new
   process's path alone, exclusions included, is also put to the path that
-  Prefetch, BAM, UserAssist or RecentApps gives, on a row with no Security
+  Prefetch, BAM, UserAssist, RecentApps or a use from SRUM (the last added
+  2026-12-28) gives, on a row with no Security
   4688 and no Sysmon 1 of the start: the knowledge base states that it is
   read there too (inferred). Where such an indicator has other ways to
   match, those are not looked at there. Prefetch and BAM name the volume by
@@ -239,8 +240,8 @@ name on every row would not help an analyst read it (added
   stands, a case indicator's too, and still keeps the row from every noise
   rule; the row's descriptor, techniques and criticality follow the matches
   left; and the indicator keeps its level on every other row. A form that
-  tests the path alone also holds on the path that Prefetch, BAM, UserAssist
-  or RecentApps gives, where each such record of the row gives it. The volume
+  tests the path alone also holds on the path that Prefetch, BAM, UserAssist,
+  RecentApps or a use from SRUM (the last added 2026-12-28) gives, where each such record of the row gives it. The volume
   Prefetch or BAM names is taken as the Windows folder's drive only where
   programs in that folder are on it and on no other; any other volume and a
   name with no folder hold no form. A path the Prefetch file's hash does not
