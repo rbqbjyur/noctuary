@@ -90,7 +90,7 @@ function Get-HostFactSet {
         NameReason = $facts['Host name'].Reason          # why Name is $null, else ''
         Basis      = $basis                              # the host basis
         OtherBases = $otherBases                         # each other one there: @{ Name; RestsOn }, the name it gives, or why none
-        Zone       = $facts['Host zone'].Data            # for ConvertTo- and ConvertFrom-HostLocalTime, or $null
+        Zone       = $facts['Host zone'].Data            # for src\HostZone.cs (New-HostZone), or $null
         ZoneReason = $facts['Host zone'].Reason          # why Zone is $null, else ''
         Roles      = $role.Roles                         # string[], each of $HostRoleWords the host may still be, never empty
         RoleText   = $facts['Host role'].Text            # the role as an output shows it
@@ -698,11 +698,11 @@ function Get-HostZoneFact {
 }
 
 function New-HostZone {
-    # A zone for ConvertTo- and ConvertFrom-HostLocalTime, or $null where its
-    # rules cannot be read. -Tzi, and each of -Years (a year to its text): 44
-    # bytes as RECmd writes them. -DaylightOff: the host had the automatic
-    # adjustment off, which kept its clock on the standard bias over the one
-    # change run; since when is not shown, so every time is taken so. Pure.
+    # A zone for src\HostZone.cs, or $null where its rules cannot be read.
+    # -Tzi, and each of -Years (a year to its text): 44 bytes as RECmd writes
+    # them. -DaylightOff: the host had the automatic adjustment off, which kept
+    # its clock on the standard bias over the one change run; since when is not
+    # shown, so every time is taken so. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param([string]$KeyName, [string]$Tzi, [hashtable]$Years, $FirstEntry, $LastEntry, [bool]$DaylightOff)
@@ -730,8 +730,7 @@ function ConvertFrom-ZoneRule {
     param([byte[]]$Bytes)
     if ($null -eq $Bytes -or $Bytes.Count -ne 44) { return $null }
     $bias = [long][BitConverter]::ToInt32($Bytes, 0)
-    $rule = @{ StandardBias = $bias + [BitConverter]::ToInt32($Bytes, 4); DaylightBias = $bias + [BitConverter]::ToInt32($Bytes, 8); ToStandard = $null; ToDaylight = $null
-        ChangesOfYear = @{} } # filled by Test-DaylightTime
+    $rule = @{ StandardBias = $bias + [BitConverter]::ToInt32($Bytes, 4); DaylightBias = $bias + [BitConverter]::ToInt32($Bytes, 8); ToStandard = $null; ToDaylight = $null }
     $changes = @(foreach ($offset in @(12, 28)) {
         $field = @(0, 2, 4, 6, 8, 10, 12, 14 | ForEach-Object { [BitConverter]::ToUInt16($Bytes, $offset + $_) })
         if ($field[0] -ne 0 -or $field[1] -gt 12 -or $field[2] -gt 6 -or $field[4] -gt 23 -or $field[5] -gt 59 -or $field[6] -gt 59 -or $field[7] -gt 999) { return $null }
@@ -748,113 +747,6 @@ function ConvertFrom-ZoneRule {
     if ([Math]::Abs($rule.StandardBias) -gt 840) { return $null }
     if ($null -ne $rule.ToDaylight -and [Math]::Abs($rule.DaylightBias) -gt 840) { return $null }
     return $rule
-}
-
-function Get-ZoneRuleOfYear {
-    # The rule for a year: the year's own, the first entry's before it and
-    # the last entry's after it, or the zone's one rule where it has no
-    # entries; $null where that year's was not read. Pure.
-    param([hashtable]$Zone, [int]$Year)
-    if ($null -eq $Zone.FirstYear) { return $Zone.Rule }
-    return $Zone.YearRules[[Math]::Max($Zone.FirstYear, [Math]::Min($Zone.LastYear, $Year))]
-}
-
-function Get-ZoneChangeUtc {
-    # When a year's change comes, in UTC: its day of the week's first to
-    # fourth, or last (5), of the month, at its time by the clock before it,
-    # whose bias is given. Pure.
-    param([int]$Year, [hashtable]$Change, [long]$BiasBefore)
-    $firstOfMonth = New-Object DateTime -ArgumentList $Year, $Change.Month, 1, 0, 0, 0, ([DateTimeKind]::Utc)
-    $day = 1 + (($Change.DayOfWeek - [int]$firstOfMonth.DayOfWeek + 7) % 7) + 7 * ($Change.Occurrence - 1)
-    while ($day -gt [DateTime]::DaysInMonth($Year, $Change.Month)) { $day -= 7 }
-    return $firstOfMonth.AddDays($day - 1).Add($Change.TimeOfDay).AddMinutes($BiasBefore)
-}
-
-function Test-YearStart {
-    # Whether a change is no change but the state a year begins in: Windows
-    # takes January's first given day of the week at 00:00 so, whatever day
-    # that is (run: Windows 11 25H2, the project's round 0.9). Pure.
-    param([hashtable]$Change)
-    return ($Change.Month -eq 1 -and $Change.Occurrence -eq 1 -and $Change.TimeOfDay -eq [TimeSpan]::Zero)
-}
-
-function Test-DaylightTime {
-    # Whether a zone's rule for a year has daylight time in force at a UTC
-    # time: from one change to the other, or outside them where daylight time
-    # spans the new year; a change that is the year's start holds from before
-    # it, where the clock comes to the year. A year's two changes are worked
-    # out once and kept in the rule's ChangesOfYear: every row's time is asked.
-    param([hashtable]$Zone, [hashtable]$Rule, [int]$Year, [DateTime]$Utc)
-    if ($Zone.DaylightOff -or $null -eq $Rule.ToDaylight) { return $false }
-    $changes = $Rule.ChangesOfYear[$Year]
-    if ($null -eq $changes) {
-        $changes = @{
-            ToDaylight    = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToDaylight -BiasBefore $Rule.StandardBias
-            ToStandard    = Get-ZoneChangeUtc -Year $Year -Change $Rule.ToStandard -BiasBefore $Rule.DaylightBias
-            DaylightFirst = Test-YearStart -Change $Rule.ToDaylight
-            StandardFirst = Test-YearStart -Change $Rule.ToStandard
-        }
-        $Rule.ChangesOfYear[$Year] = $changes
-    }
-    $toDaylight = $changes.ToDaylight
-    $toStandard = $changes.ToStandard
-    if ($changes.DaylightFirst) { return ($Utc -lt $toStandard) }
-    if ($changes.StandardFirst) { return ($Utc -ge $toDaylight) }
-    if ($toDaylight -lt $toStandard) { return ($Utc -ge $toDaylight -and $Utc -lt $toStandard) }
-    return ($Utc -ge $toDaylight -or $Utc -lt $toStandard)
-}
-
-function ConvertTo-HostLocalTime {
-    # A UTC time in host local time, with its offset (a DateTimeOffset), by
-    # the rule of the year the host's clock was in: the old year's until that
-    # clock comes to the new one, as Windows does (round 0.9.1). $null where the
-    # zone is $null or that rule was not read, or for a year at the calendar's
-    # ends. The rules are those the hive held when it was written: an earlier
-    # change of the host's zone is not in them. Pure, bar the year's changes
-    # Test-DaylightTime keeps in the zone.
-    param([DateTime]$Utc, [hashtable]$Zone)
-    if ($null -eq $Zone -or $Utc.Year -lt 2 -or $Utc.Year -gt 9998) { return $null }
-    # No bias is over 14 hours: the first year the clock can have been in.
-    $year = $Utc.AddHours(-14).Year
-    while ($true) {
-        $rule = Get-ZoneRuleOfYear -Zone $Zone -Year $year
-        if ($null -eq $rule) { return $null }
-        $bias = $rule.StandardBias
-        if (Test-DaylightTime -Zone $Zone -Rule $rule -Year $year -Utc $Utc) { $bias = $rule.DaylightBias }
-        $local = [DateTime]::SpecifyKind($Utc.AddMinutes(-$bias), [DateTimeKind]::Unspecified)
-        if ($local.Year -le $year) { return [DateTimeOffset]::new($local, [TimeSpan]::FromMinutes(-$bias)) }
-        $year++
-    }
-}
-
-function ConvertFrom-HostLocalTime {
-    # A host local time in UTC, as @{ Utc; OtherUtc; Case }: the UTC times
-    # that ConvertTo-HostLocalTime gives it for; $null as there. Case: 'once';
-    # 'repeated', a time the clock showed twice as it went back, Utc the first
-    # and OtherUtc the second; 'skipped', one it never showed as it went
-    # forward, Utc by the bias before that. Utc is what Windows'
-    # TzSpecificLocalTimeToSystemTimeEx gives (round 0.9.1: 144 zones, 2000 to
-    # 2027), but in the first hour of 2020 in Volgograd, skipped, for which
-    # Windows takes the bias after. A row's caveat says which case. Pure, bar
-    # the year's changes Test-DaylightTime keeps in the zone.
-    param([DateTime]$Local, [hashtable]$Zone)
-    if ($null -eq $Zone -or $Local.Year -lt 2 -or $Local.Year -gt 9998) { return $null }
-    $biases = @(foreach ($year in $Local.AddHours(-14).Year..$Local.AddHours(14).Year) {
-        $rule = Get-ZoneRuleOfYear -Zone $Zone -Year $year
-        if ($null -eq $rule) { return $null }
-        $rule.StandardBias
-        if ($null -ne $rule.ToDaylight) { $rule.DaylightBias }
-    })
-    $wallClock = [DateTime]::SpecifyKind($Local, [DateTimeKind]::Utc)
-    $possible = @($biases | Sort-Object -Unique | ForEach-Object { $wallClock.AddMinutes($_) })
-    $shown = @($possible | Where-Object { (ConvertTo-HostLocalTime -Utc $_ -Zone $Zone).DateTime -eq $Local })
-    if ($shown.Count -eq 0) {
-        # The earliest possible time is before the clock went forward.
-        $before = (ConvertTo-HostLocalTime -Utc $possible[0] -Zone $Zone).Offset
-        return @{ Utc = $wallClock.Subtract($before); OtherUtc = $null; Case = 'skipped' }
-    }
-    if ($shown.Count -eq 1) { return @{ Utc = $shown[0]; OtherUtc = $null; Case = 'once' } }
-    return @{ Utc = $shown[0]; OtherUtc = $shown[-1]; Case = 'repeated' }
 }
 
 function Format-HostFactLine {

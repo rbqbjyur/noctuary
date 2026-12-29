@@ -26,15 +26,6 @@ function Get-ActionGroup {
     return ,$groupOf
 }
 
-function ConvertTo-ActionRow {
-    # The rows of the shown occurrences, @{ Rows }, a List without their times
-    # (src\RowMaker.cs), for a step that shows none of them in the timeline.
-    # -ActionKinds: table by Name; -BroaderActions: table by Narrower. Pure.
-    param($Occurrences, $ActionKinds, $BroaderActions, $PairsLeftApart)
-    $rowMaker = $CompiledHelperTypes['RowMaker']::new($ActionKinds, $BroaderActions, (Get-ActionGroup -BroaderActions $BroaderActions), $PairsLeftApart)
-    return @{ Rows = $rowMaker.MakeWithoutTimes($Occurrences) }
-}
-
 function Get-RecordCount {
     # Each record the reader handed on, counted once (ADR 0003): @{ HandedOn;
     # InRows; NotInRows; Dropped }, NotInRows each of its reasons to its count,

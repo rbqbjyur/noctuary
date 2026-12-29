@@ -112,18 +112,6 @@ function New-EmptyHostClock {
     }
 }
 
-function New-LogonSession {
-    # One logon session, src\LogonSession.cs, as 2-logon-sessions/sessions
-    # begins it.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes an object in memory; changes nothing outside it.')]
-    param([string]$LogonId, [int]$BootSpan)
-    $session = $CompiledHelperTypes['LogonSession']::new()
-    $session['LogonId'] = $LogonId
-    $session['BootSpan'] = $BootSpan
-    return $session
-}
-
 function New-HostSpan {
     # An active window or a running period. By 2-active-windows/windows.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
@@ -191,20 +179,6 @@ function Get-RowValue {
         }
     }
     return ,$values
-}
-
-function Test-RowFieldLeftOut {
-    # Whether the row has a record of the kind, of its own, and none of them
-    # holds the field: the event left it out. $false for a field written
-    # empty, and where the row has no such record. Pure.
-    param([hashtable]$Row, [string]$RecordKind, [string]$Field)
-    $ofKind = $false
-    foreach ($record in $Row['Records']) {
-        if ($record['Kinds'] -cnotcontains $RecordKind) { continue }
-        if ($record['Fields'].ContainsKey($Field)) { return $false }
-        $ofKind = $true
-    }
-    return $ofKind
 }
 
 function Add-RowCaveat {

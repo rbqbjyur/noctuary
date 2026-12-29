@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// One logon session (New-LogonSession). By 2-logon-sessions/sessions.
+// One logon session. By 2-logon-sessions/sessions.
 namespace HELPER_NAMESPACE {
     using System.Collections.Generic;
 

@@ -70,13 +70,6 @@ function New-RunFieldReading {
         -PatternTimeOutsAllowed $PatternTimeOutsAllowed -HostName $HostFacts['Name'] -HostAddresses ([string[]]@($HostFacts['Addresses'] | Where-Object { $null -ne $_ }))
 }
 
-function ConvertFrom-EscapedText {
-    # A table's text with each \uXXXX in it read as the character it stands
-    # for (a row's Escaped), since the script is ASCII. Pure.
-    param([string]$Text)
-    return (Get-CompiledHelperType -Name 'ClauseEvaluator')::ReadEscaped($Text)
-}
-
 function New-ReadyTest {
     # One test of Clauses made ready for one kind of record: Field, as the
     # tool output has it; Word and Not, its Test; Values, as they are
@@ -85,21 +78,6 @@ function New-ReadyTest {
         Justification = 'Makes an object in memory; changes nothing outside it.')]
     param([hashtable]$Test, [string]$RecordKind, [hashtable]$Reading)
     return $Reading['Evaluator'].MakeReady($Test, $RecordKind)
-}
-
-function Get-TestedValue {
-    # The texts a record holds of a ready test's field, as string[], or $null
-    # where the field is left out. -Fields: a record's Fields. Pure.
-    param($Ready, $Fields)
-    $texts = $Ready.Evaluator.TestedValue($Ready, $Fields)
-    if ($null -eq $texts) { return $null }
-    return , $texts
-}
-
-function Test-ReadyTest {
-    # What a ready test gives of a record's Fields: 1, 0 or -1.
-    param($Ready, $Fields, [string]$LeftOut)
-    return $Ready.Evaluator.ResultOfTest($Ready, $Fields, $LeftOut)
 }
 
 function Get-ClauseResult {
@@ -170,23 +148,6 @@ function New-ClauseStore {
         Justification = 'Makes an object in memory; changes nothing outside it.')]
     param($Ways, [System.Collections.Generic.HashSet[string]]$RecordKinds, [hashtable]$Reading)
     return $Reading['Evaluator'].NewStore($Ways, $RecordKinds)
-}
-
-function New-ClauseIndex {
-    # The index of one kind's ways, of a store's Kinds, for the records that
-    # hold the fields of -Held and no other field the ways read. The store
-    # makes its own as it meets each set.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes an object in memory; changes nothing outside it.')]
-    param($Ways, [string[]]$Held = @())
-    return $Ways.NewIndex($Held)
-}
-
-function Get-ValueKey {
-    # One text for which of the fields -Reads names a record holds, and each
-    # of their texts with its length before it. Pure.
-    param($Fields, [string[]]$Reads)
-    return (Get-CompiledHelperType -Name 'ClauseEvaluator')::ValueKey($Fields, $Reads)
 }
 
 function Find-ClauseMatch {

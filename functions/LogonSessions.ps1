@@ -6,7 +6,7 @@
 # Stage 2: 2-logon-sessions/sessions
 function Get-LogonSession {
     # The logon sessions (ADR 0011), by StartTicks: a List[object] of
-    # New-LogonSession's form. src\LogonSessionFinder.cs makes them, and says
+    # src\LogonSession.cs. src\LogonSessionFinder.cs makes them, and says
     # what one is; which end is a logon's own is Find-PairedRecord's. -LogonRows:
     # a 4624's Id to the row of its logon.
     param($Records, $Occurrences, $LogonRows, $IdentifierValues, [hashtable]$HostClock,
