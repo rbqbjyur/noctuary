@@ -69,12 +69,6 @@ namespace HELPER_NAMESPACE {
             return MakeRows(selected, times, counts, stop);
         }
 
-        // The rows of the occurrences given, every one that is Shown, with nothing
-        // that rests on a time.
-        public List<object> MakeWithoutTimes(IList occurrences) {
-            return MakeRows(ReadOccurrences(occurrences), null, new long[2], CancellationToken.None);
-        }
-
         private List<object> MakeRows(List<Occurrence> occurrences, RowTimes times, long[] counts, CancellationToken stop) {
             stop.ThrowIfCancellationRequested();
             Dictionary<int, List<Hashtable>> repeats = FindRepeats(occurrences);
@@ -85,7 +79,7 @@ namespace HELPER_NAMESPACE {
             foreach (List<Occurrence> action in actions) {
                 JoinedAction joined = action.Count == 1 ? TakeAlone(action[0]) : Join(action);
                 Row row = MakeRow(joined, repeats);
-                if (times != null) { times.GiveTo(row, joined.PlacedTicks); }
+                times.GiveTo(row, joined.PlacedTicks);
                 rows.Add(row);
                 if (rows.Count % RowsBetweenChecks == 0) {
                     Interlocked.Add(ref counts[0], RowsBetweenChecks);

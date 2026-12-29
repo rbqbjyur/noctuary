@@ -309,16 +309,8 @@ namespace HELPER_NAMESPACE {
             return dashes ? WithOneDash(text) : text;
         }
 
-        public string[] TestedValue(ReadyTest test, IDictionary fields) {
-            return TestedTexts(fields, test.Field, test.EmptyMeansLeftOut);
-        }
-
-        // What one test gives of a record: 1 holds, 0 does not, -1 cannot be told.
-        public int ResultOfTest(ReadyTest test, IDictionary fields, string leftOut) {
-            return new RecordAnswers(this, fields).ResultOf(test, ReadLeftOut(leftOut));
-        }
-
-        // What clauses, each a list of ready tests, give of a record.
+        // What clauses, each a list of ready tests, give of a record: 1 they hold, 0
+        // they do not, -1 it cannot be told.
         public Hashtable ResultOfClauses(object[] clauses, IDictionary fields, string leftOut) {
             ReadyTest[][] ready = new ReadyTest[clauses.Length][];
             for (int i = 0; i < clauses.Length; i++) {

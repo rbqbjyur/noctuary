@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// The examined host's time zone (New-HostZone), for the one question asked for
-// every row: a UTC time in host local time. ConvertTo-HostLocalTime
-// (functions\HostFacts.ps1) says where the rules come from and answers the
-// same for the steps in PowerShell.
+// The examined host's time zone (New-HostZone, functions\HostFacts.ps1), for
+// the one question asked for every row: a UTC time in host local time. The
+// rules are those the hive held when it was written: an earlier change of the
+// host's zone is not in them.
 namespace HELPER_NAMESPACE {
     using System;
     using System.Collections;
@@ -71,12 +71,14 @@ namespace HELPER_NAMESPACE {
             };
         }
 
-        // The time as the outputs write it, with its offset; null where the
-        // year's rule was not read, or for a year at the calendar's ends.
+        // The time as the outputs write it, with its offset, by the rule of the year
+        // the host's clock was in: the old year's until that clock comes to the new
+        // one, as Windows does (round 0.9.1). A year before the zone's first entry
+        // takes the first one's rule, a year after its last the last one's. null
+        // where that rule was not read, or for a year at the calendar's ends.
         public string LocalTimeOf(DateTime utc) {
             if (utc.Year < 2 || utc.Year > 9998) { return null; }
             // No bias is over 14 hours: the first year the clock can have been in.
-            // The old year's rule holds until the host's clock comes to the new one.
             for (int year = utc.AddHours(-14).Year; ; year++) {
                 Rule rule = onlyRule;
                 if (hasYears) { ruleOfYear.TryGetValue(Math.Max(firstYear, Math.Min(lastYear, year)), out rule); }
@@ -88,7 +90,9 @@ namespace HELPER_NAMESPACE {
             }
         }
 
-        // Test-DaylightTime.
+        // Whether daylight time is in force: from one change to the other, or outside
+        // them where it spans the new year; a change that is the year's start holds
+        // from before it, where the clock comes to the year.
         private bool IsDaylightTime(Rule rule, int year, DateTime utc) {
             if (daylightOff || rule.ToDaylight == null) { return false; }
             Changes changes;
@@ -105,7 +109,8 @@ namespace HELPER_NAMESPACE {
             return utc >= changes.ToDaylight || utc < changes.ToStandard;
         }
 
-        // Get-ZoneChangeUtc.
+        // When a year's change comes, in UTC: its day of the week's first to fourth,
+        // or last (5), of the month, at its time by the clock before it.
         private static DateTime TimeOfChange(int year, Change change, long biasBefore) {
             DateTime firstOfMonth = new DateTime(year, change.Month, 1, 0, 0, 0, DateTimeKind.Utc);
             int day = 1 + (change.DayOfWeek - (int)firstOfMonth.DayOfWeek + 7) % 7 + 7 * (change.Occurrence - 1);
@@ -113,7 +118,9 @@ namespace HELPER_NAMESPACE {
             return firstOfMonth.AddDays(day - 1).Add(change.TimeOfDay).AddMinutes(biasBefore);
         }
 
-        // Test-YearStart: a change that is none, but the state a year begins in.
+        // Whether a change is none, but the state a year begins in: Windows takes
+        // January's first given day of the week at 00:00 so, whatever day that is
+        // (run: Windows 11 25H2, the project's round 0.9).
         private static bool IsYearStart(Change change) { return change.Month == 1 && change.Occurrence == 1 && change.TimeOfDay == TimeSpan.Zero; }
     }
 }
