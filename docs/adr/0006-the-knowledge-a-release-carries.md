@@ -65,10 +65,12 @@ learned from, while what is copied from a work keeps that work's.
   release may take a named rule from a later revision of the knowledge
   base; its run log and overview then name that revision and the rule
   too (added 2026-12-22). The knowledge tables are in the knowledge file
-  beside the script (added 2026-12-23), bar their rows for SRUM, the Run box
-  and Amcache, which are in the script (added 2026-12-28), and the indicators
-  and the detection rules in the rules file (added 2026-12-22); both are part
-  of that code here (ADR 0007). The rules file names its point in time, and a
+  beside the script (added 2026-12-23), bar some rows written by hand, which
+  are in the script (added 2026-12-28): those for SRUM, the Run box and
+  Amcache, a join of two Remote Desktop records, the tie of a logoff to its
+  logon, and a few small tables. The indicators
+  and the detection rules are in the rules file (added 2026-12-22). Both files
+  are part of that code here (ADR 0007). The rules file names its point in time, and a
   run stops where that is not the knowledge file's.
 - A check, kept privately with the snapshot and with the list of the
   analyser's unreviewed tests in use, compares the code's

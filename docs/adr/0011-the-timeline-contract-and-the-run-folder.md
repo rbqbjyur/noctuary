@@ -13,7 +13,8 @@ one reads and writes.
 
 The analyser writes three outputs of its own for one examined host: the
 timeline, the accounts output and the overview, with two noise files
-beside them holding what its noise rules dropped. Their columns,
+beside them holding what its noise rules dropped (the programs output is
+the fourth, added 2026-12-27, below). Their columns,
 formats and file names are what an analyst, and any program reading
 them, relies on from one release to the next.
 
@@ -694,8 +695,9 @@ searching, not reading, so it takes no time on row heights or colour
     Each line of Details is its own paragraph, and a tab written as
     four spaces, and U+FFFE and U+FFFF, which no XML file can hold, are
     each U+FFFD (added 2026-12-23) (amended 2026-12-12 from here):
-    - Cells: `Time (UTC)` and the accounts output's Start and End are
-      date-time cells, written cut to five fraction digits with no
+    - Cells: `Time (UTC)`, the accounts output's Start and End and, where
+      it holds one time, the programs output's `File modified (UTC)`
+      (added 2026-12-28) are date-time cells, written cut to five fraction digits with no
       zone, shown as `YYYY-MM-DD"T"HH:MM:SS.00000"Z"`; a "not
       determined" token or a time of unknown zone in those columns
       stays text. The overview's Count is a number. Every other cell
@@ -750,7 +752,9 @@ searching, not reading, so it takes no time on row heights or colour
   `run.log` and `not-read.csv`, listing the files the run was to read
   that were given to no tool, the hive logs with no hive beside them,
   and what in the input it could not list, could not match by name or
-  did not look into (its path in the input, its source path, its
+  did not look into, and the files that the collector's own record says
+  are not in the collection and the release would read (added 2026-12-28)
+  (its path in the input, its source path, its
   artefact and the reason); any other file the release does not read
   is only counted, in the overview, by kind where a tool the release does
   not run reads it (ADR 0003; amended 2026-12-24) (amended 2026-12-23: it
@@ -917,10 +921,10 @@ searching, not reading, so it takes no time on row heights or colour
   the release (never kept by it), and released again with each release
   that changes the columns. The plugin's source is 0BSD, and code taken
   from Eric Zimmerman's plugin source code ships with its MIT notice.
-  The plugin has one class for each output with rows (the timeline, the
-  noise file, the accounts output, the accounts noise file), matching
-  its header as written, its captions the column names; the overview
-  opens as a generic CSV. It types `Time (UTC)` and the accounts
+  The plugin has one class for each of the timeline, the noise file, the
+  accounts output and the accounts noise file, matching
+  its header as written, its captions the column names; the overview and
+  the programs output (added 2026-12-28) open as a generic CSV. It types `Time (UTC)` and the accounts
   output's `Start` and `End`, loads a "not determined" token as an empty
   cell and keeps `Time (host local)` as text, since a typed time with an
   offset is shown in the viewer's zone. Its default layout hides no
@@ -947,7 +951,8 @@ searching, not reading, so it takes no time on row heights or colour
     default layouts for the timeline and the noise file; the accounts
     outputs have none. A CSV opened without the plugin has no colour,
     and the analyser ships no global rules.
-  - In ODS the Timeline sheet carries the same colours as
+  - In ODS the Timeline sheet and the Criticality cells of the Programs
+    sheet (added 2026-12-28) carry the same colours as
     standard ODF conditional styles, which Calc applies; the Overview and
     Accounts sheets and the noise workbook have none (amended
     2026-12-12; 2026-12-23: fixed cell fills were to stand in where Calc did

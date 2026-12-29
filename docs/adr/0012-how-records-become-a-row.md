@@ -100,7 +100,9 @@ of the rows that show it; and because a list of what a row lacks would
 repeat on most rows and give the analyst nothing to act on.
 
 - **Join rules** are data, one table in the knowledge file beside the
-  noise rules (ADR 0007; amended 2026-12-23: in the script), each with a
+  noise rules (ADR 0007; amended 2026-12-23: in the script), bar one of two
+  Remote Desktop records, which is in the script (ADR 0006; added
+  2026-12-28), each with a
   name of the analyser's own and the knowledge it was written from, with
   its certainty and the knowledge base's point in time. What a rule states is the knowledge base's; the analyser
   decides only how rules are written down and applied, and its rules

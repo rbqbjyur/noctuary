@@ -130,7 +130,10 @@ collection, five runs of each, 328 s of processor time with hashtables and
   (Added 2026-12-23.)
 - The files of functions, `functions/<part>.ps1`, hold function
   definitions and the few values only those functions use (amended
-  2026-12-26: and the helpers' source). The files loaded are the ones the
+  2026-12-26: and the helpers' source). One of them, the display's, is also
+  made a module, in memory and from the same hashed text, in a runspace of
+  its own, so that it redraws while the run works; no module file is loaded
+  (added 2026-12-28). The files loaded are the ones the
   list names, in its order: one in the folder that the list does not name
   is not read. What a run needs
   before its files are read, and to end, stays in the script, so that a run
@@ -171,10 +174,11 @@ collection, five runs of each, 328 s of processor time with hashtables and
   covers what a run needs with little more. Which filters a tool may
   apply is unchanged: a tool's own date filter only where it keeps
   every record the date window would keep (ADR 0004).
-- Each table the script holds is checked at load: its required fields
-  present, no unknown fields, each value of its type. A table that fails
-  stops the run before any input is read. The tables of the two files
-  beside it are not checked for this at a run (amended 2026-12-23: they
+- Each table of the script that has a shape stated is checked at load: its
+  required fields present, no unknown fields, each value of its type. A
+  table that fails stops the run before any input is read. The tables of
+  the two files beside it, with the rows the script adds to them (ADR 0006),
+  are not checked for this at a run (amended 2026-12-28; amended 2026-12-23: they
   were, about 2 s of the 10 before a run's first question for the rules
   file's, estimated): each file is used only
   with the SHA-256 the file list gives, so its rows are those the project's

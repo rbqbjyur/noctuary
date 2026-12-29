@@ -161,8 +161,8 @@ time on provenance alone.
   section and stops nothing. Where a tool reads map files, a digest over
   the map files read is recorded, so the output can be reproduced. The
   version a tool prints is not compared with its file's.
-- **Processing judged per input file.** Each tool's console is read as
-  the tool runs, by rules in the script alone (no judgement outside
+- **Processing judged per input file.** Each tool's console is taken as
+  the tool runs and judged once it has ended (amended 2026-12-28), by rules in the script alone (no judgement outside
   them), and the records each file holds are reconciled against the
   records the tool wrote out for it (added 2026-12-16). An event log's
   are reconciled on totals, since EvtxECmd is given the event IDs the
@@ -268,7 +268,10 @@ time on provenance alone.
   (the knowledge base, inferred). An enrolment in device management is stated
   with the user it was enrolled for, never as who enrolled it or who uses the
   host, and none found is stated as that, never as "not enrolled" (the
-  knowledge base, inferred, from no host that had one). An Entra ID join has
+  knowledge base, inferred, from no host that had one). Three entries that
+  Windows 11 25H2 has of its own there, with a name where a service's stands,
+  are not taken for one, and the overview names them (added 2026-12-28; the
+  project's own finding, from one clean install). An Entra ID join has
   its tenant and, as whom the host was joined for, its user; on a host in an
   Active Directory domain too, whom that names is not known, and the overview
   says so.
