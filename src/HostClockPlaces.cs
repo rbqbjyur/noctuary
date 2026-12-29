@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // What reading the host's clock does with every record (New-HostClock and
-// Invoke-HostClock, functions\HostClock.ps1): the places of the times they were
+// Invoke-HostClock, modules\Host\HostClock.ps1): the places of the times they were
 // written at, and each put in the clock's order with its place and its boot
 // span. How the steps are read, and which of several places a log's order
 // leaves, is PowerShell's.

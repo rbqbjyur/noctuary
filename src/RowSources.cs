@@ -3,7 +3,7 @@
 //
 // What Source says of a row (ADR 0011): each file, with an event's ID or a
 // registry value's key, that the row rests on. Get-RowSource
-// (functions\Rows.ps1) gives the same for the steps in PowerShell, and says
+// (modules\Rows\Rows.ps1) gives the same for the steps in PowerShell, and says
 // where the usual places are from.
 namespace HELPER_NAMESPACE {
     using System;

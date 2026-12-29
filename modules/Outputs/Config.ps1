@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# Tables and settings of noctuary, read by noctuary.ps1; not a script to run.
+
+# What rests on the knowledge base at a later commit than
+# $KnowledgePointInTime: the run log and the overview name each (ADR 0006).
+# Commit; Of: what rests on it. None now.
+$LaterKnowledge = @()
+
+# A value of Details over this many characters goes to a text file of its own
+# in the run folder's values\ (src\ValueFiles.cs).
+$LongValueLength = 1000
+
+# Stage 2: 2-descriptors
+# The most characters of one value a Descriptor takes; Details has it whole.
+# Of one over $LongValueLength it takes none, only its length.
+$DescriptorValueLength = 300
+
+# The return code of a task's action, and the error of a run that failed or of a
+# task that did not start, a decimal number in its record: the Descriptor gives
+# it in hexadecimal, as Windows' own lists of codes do, and Details both ways
+# (ConvertTo-HexadecimalCode). Never a meaning: a program's
+# own exit status can be the same number. By the records' kinds and field.
+$ReturnCode = @{ RecordKinds = @('TaskScheduler 101', 'TaskScheduler 103', 'TaskScheduler 201', 'TaskScheduler 202', 'TaskScheduler 203'); Field = 'ResultCode' }
+
+# A bug check code, a decimal number in its record: Details and the Descriptor
+# give it in hexadecimal, as Windows' own lists of codes do, with the number as
+# recorded after it. 0 reads the same either way and stays.
+$BugCheckCode = @{ RecordKinds = @('Kernel-Power 41'); Field = 'BugcheckCode' }

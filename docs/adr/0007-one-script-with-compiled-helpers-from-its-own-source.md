@@ -128,14 +128,18 @@ collection, five runs of each, 328 s of processor time with hashtables and
   can make the list again. What settles that is the list's own SHA-256,
   which `run.log` records, against the one published with the release.
   (Added 2026-12-23.)
-- The files of functions, `functions/<part>.ps1`, hold function
-  definitions and the few values only those functions use (amended
+- The files of functions, `modules/<module>/<part>.ps1`, hold function
+  definitions, and the tables and settings those functions read; one that
+  more than one file reads stands, as a rule, in its module's `Config.ps1`
+  (amended 2026-12-29: they were in one folder, `functions/`, and held the
+  few values only they used; the script held the others; amended
   2026-12-26: and the helpers' source). One of them, the display's, is also
   made a module, in memory and from the same hashed text, in a runspace of
   its own, so that it redraws while the run works; no module file is loaded
   (added 2026-12-28). The files loaded are the ones the
-  list names, in its order: one in the folder that the list does not name
-  is not read. What a run needs
+  list names, module by module, since a table can be made from one of a
+  module read before (amended 2026-12-29: in the list's order): one in the
+  folder that the list does not name is not read. What a run needs
   before its files are read, and to end, stays in the script, so that a run
   with a file missing still ends STOPPED with the reason. (Added
   2026-12-23.)
