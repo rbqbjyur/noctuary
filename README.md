@@ -74,12 +74,27 @@ releases. noctuary replaces `EvtxAnalyser.bat`, last released as 1.0.6.
 
 Download `noctuary-2.2.0.zip` from the [latest
 release](https://github.com/rbqbjyur/noctuary/releases/latest), compare its
-SHA-256 with the one in the release notes, and unpack it into a folder of its
-own:
+SHA-256 with the one in the release notes, unblock it, and unpack it into a
+folder of its own:
 
 ```powershell
 Get-FileHash .\noctuary-2.2.0.zip -Algorithm SHA256
+Unblock-File .\noctuary-2.2.0.zip
 Expand-Archive .\noctuary-2.2.0.zip
+```
+
+Files that still carry the mark of a download are refused, by PowerShell or by
+noctuary (exit code 3). For a folder already unpacked:
+
+```powershell
+Get-ChildItem .\noctuary-2.2.0 -Recurse -File | Unblock-File
+```
+
+Where the execution policy lets no script run (Restricted, the default on Windows
+clients), allow it for the open window:
+
+```powershell
+Set-ExecutionPolicy -Scope Process RemoteSigned -Force
 ```
 
 `noctuary.ps1` is the file to start; the others belong beside it. It checks each
@@ -90,9 +105,10 @@ version, so replace the folder as a whole.
 
 - Windows with Windows PowerShell 5.1, in FullLanguage mode. Tested on
   Windows 11. No administrator rights and no modules needed.
-- Of [Eric Zimmerman's tools](https://ericzimmerman.github.io/), in the .NET
+- Of [Eric Zimmerman's tools](https://ericzimmerman.github.io/), in the .NET 10
   builds, those the input has files for, on `PATH` or in a folder given with
-  `-ToolsFolder`. Tested with version 2026.11.0 of each, and EvtxECmd 2026.12.0:
+  `-ToolsFolder`, and the .NET 10 runtime they need. Tested with version
+  2026.11.0 of each, and EvtxECmd 2026.12.0:
 
   | Tool | Reads |
   |---|---|
@@ -569,15 +585,17 @@ Questions and bug reports go in [GitHub
 issues](https://github.com/rbqbjyur/noctuary/issues); pull requests are welcome.
 Please leave case data out of both.
 
-- `noctuary.ps1` holds CONFIG, MAIN and what a run needs to start and to end.
-  The other functions are in `functions\`, a file for each part of the work,
-  and the C# compiled as a run starts is in `src\`.
+- `noctuary.ps1` holds the help, the parameters, MAIN and what a run needs to start
+  and to end. The other functions are in `modules\`, nine modules with a folder
+  each, and the C# is in `src\`.
   Events, joins, descriptors and noise rules are tables in
   `noctuary-knowledge.ps1`, each with its fields described above it.
-- A run checks these files against `noctuary-files.sha256`, which a clone does
-  not have. `build\Write-FileList.ps1` makes it: run it once, and again after
-  each change to one of the files. A file added to `functions\` or `src\` is
-  loaded once it is in the list.
+- A clone lacks two files that a run needs: `noctuary-helpers.dll`, built from
+  `src\`, and `noctuary-files.sha256`, the list a run checks its files against.
+  `build\Build-Helpers.ps1` makes both, with the .NET SDK that `global.json` names:
+  run it once, and again after each change in `src\`. After a change to any other
+  file a run loads, `build\Write-FileList.ps1` makes the list again.
+- A file added to a module's folder is loaded once the module's `.psm1` names it.
 - The reasons behind the design are in [docs/adr](docs/adr), and the terms in
   [GLOSSARY.md](GLOSSARY.md).
 - The Timeline Explorer plugin is built by `timeline-explorer/build.sh`.
