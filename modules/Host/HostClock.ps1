@@ -12,16 +12,21 @@
 
 # Stage 2: 2-joins/clock
 # How far behind any record numbered before it in its log a record's time can
-# be with no recorded step of the clock between them: up to 202 seconds, at a
-# server's start after a crash, in ten collections (noctuary's finding, not
-# yet decided by the knowledge base).
-$LogOrderToleranceSeconds = 300
+# be with no step of the clock between them. In the System log up to 202
+# seconds, at a server's start after a crash, in ten collections (noctuary's
+# finding, not yet decided by the knowledge base).
+$SystemLogOrderToleranceSeconds = 300
+
+# The same in any other log: up to 5 seconds in those collections (noctuary's
+# finding, as above). More than 60 is seen in the System log alone (the
+# knowledge base, inferred).
+$LogOrderToleranceSeconds = 10
 
 # The record the event log writes as it starts can be numbered before those of
 # the stop it follows, hours earlier where the host was off (the knowledge
 # base, inferred): nothing after it is held to its time, and its
-# place is by the start of the host, at most $LogOrderToleranceSeconds before
-# it (up to 297 seconds: noctuary's finding, as above).
+# place is by the start of the host, at most $SystemLogOrderToleranceSeconds
+# before it (up to 297 seconds: noctuary's finding, as above).
 $NumberedBeforeOlder = @('EventLog 6005')
 
 # A record written after a step of the clock can be stamped less than this
@@ -29,25 +34,107 @@ $NumberedBeforeOlder = @('EventLog 6005')
 # collections (as above).
 $StepStampSeconds = 1
 
+# How many records just before a step's own can bear the new time already,
+# stamped after the step and numbered ahead of its record (the knowledge base,
+# inferred, of the System log).
+$StampedAheadOfStep = 3
+
+# How far apart a step over a stop of Windows puts its two sides: how long the
+# host was off is not known, so what is before it and what is after it are in
+# order and at no distance. More than any join's time limit (a day at most).
+$OverStopDays = 30
+
 function New-ClockMap {
     # The stretches between the clock's steps, a List[object] of
-    # @{ From; To; Shift } in ticks: the first ends at the first step's Old,
-    # each later one runs from a step's New to the next one's Old, the last
-    # has no end. Shift: the sum of New less Old so far. -Steps:
-    # @{ Old; New } in ticks, in record-number order. Pure.
+    # @{ From; To; Shift; OverStop }, all but the last in ticks: the first ends
+    # at the first step's Old, each later one runs from a step's New to the next
+    # one's Old, the last has no end. Shift: the sum of New less Old so far.
+    # OverStop: whether the step it begins with was made over a stop of Windows
+    # (Get-StepOverStop); its shift is then $OverStopDays less. -Steps: @{ Old; New; OverStop }, the first two in
+    # ticks, in record-number order. Pure.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a list in memory; changes nothing outside it.')]
     param($Steps)
     $map = [System.Collections.Generic.List[object]]::new()
     $from = [long]0
     $shift = [long]0
+    $overStop = $false
     foreach ($step in $Steps) {
-        $map.Add(@{ From = $from; To = [long]$step['Old']; Shift = $shift })
+        $map.Add(@{ From = $from; To = [long]$step['Old']; Shift = $shift; OverStop = $overStop })
         $from = [long]$step['New']
         $shift += $step['New'] - $step['Old']
+        $overStop = [bool]$step['OverStop']
+        if ($overStop) { $shift -= $OverStopDays * [TimeSpan]::TicksPerDay }
     }
-    $map.Add(@{ From = $from; To = [DateTime]::MaxValue.Ticks; Shift = $shift })
+    $map.Add(@{ From = $from; To = [DateTime]::MaxValue.Ticks; Shift = $shift; OverStop = $overStop })
     return ,$map
+}
+
+function Get-StepOverStop {
+    # The steps of the clock made while Windows was not running, which no
+    # Kernel-General 1 states, each as New-HostClock's Steps have it: a start of
+    # Windows (Kernel-General 12) dated before the stop (Kernel-General 13)
+    # numbered just ahead of it, EventLog's own records left out: one of those
+    # ahead of a start and dated after it is ordinary (the knowledge base,
+    # inferred). The step is from the one's time to the other's: how long the
+    # host was off is not known, so it was of that size or more. A clock set
+    # forward over a stop looks like time spent off. -LogRecords: the host's own
+    # System log's that have a number, none recovered, in its order. Pure.
+    param($LogRecords, $UtcFields)
+    $ahead = $null
+    foreach ($record in $LogRecords) {
+        $kind = $record['Kinds'][0]
+        if ($kind -clike 'EventLog *') { continue }
+        if ($kind -ceq 'Kernel-General 12' -and $null -ne $ahead -and $ahead['Kinds'][0] -ceq 'Kernel-General 13' -and $ahead['Time'] -gt $record['Time']) {
+            # Each states a time of its own, a little before its writing at a start.
+            $old = $ahead['Time'].Ticks
+            $stopTime = Get-RecordTime -Record $ahead -RecordKind 'Kernel-General 13' -Field 'StopTime' -UtcFields $UtcFields
+            if ($stopTime['KnownUtc'] -and [Math]::Abs($stopTime['Time'].Ticks - $old) -le $SameActSeconds * [TimeSpan]::TicksPerSecond) { $old = [Math]::Max($old, $stopTime['Time'].Ticks) }
+            $new = $record['Time'].Ticks
+            $startTime = Get-RecordTime -Record $record -RecordKind 'Kernel-General 12' -Field 'StartTime' -UtcFields $UtcFields
+            if ($startTime['KnownUtc'] -and [Math]::Abs($startTime['Time'].Ticks - $new) -le $SameActSeconds * [TimeSpan]::TicksPerSecond) { $new = [Math]::Min($new, $startTime['Time'].Ticks) }
+            @{ Old = $old; New = $new; Number = $record['RecordNumber']; OverStop = $true }
+        }
+        $ahead = $record
+    }
+}
+
+function Get-PlaceByNumber {
+    # The places of the host's own System log's records by their numbers beside
+    # those of the steps' own records, a Dictionary[int, long], a record's Id to
+    # its place: a record numbered before a step's was written before it and one
+    # numbered after it after, whatever their times say (the knowledge base,
+    # inferred). Two are not where their number says: one of the last
+    # $StampedAheadOfStep before a step that bears the new time already is
+    # after it, and one whose time is not in the stretch its number gives,
+    # within $StepStampSeconds, has no place here, as a driver's record taken
+    # in long after its time. Nor have the kinds of $NumberedBeforeOlder.
+    # A record that Windows takes in late can also stand after a set-back with
+    # a time from before it that fits both; none was seen in ten collections.
+    # -LogRecords as Get-StepOverStop's; -Steps New-HostClock's, by Number;
+    # -ClockMap: the stretches they make. Pure.
+    param($LogRecords, $Steps, $ClockMap)
+    $places = [System.Collections.Generic.Dictionary[int, long]]::new()
+    $stamp = $StepStampSeconds * [TimeSpan]::TicksPerSecond
+    $stepCount = $Steps.Count
+    $next = 0 # the first step numbered after the record: the record's own stretch has the same place in the map
+    foreach ($record in $LogRecords) {
+        $number = $record['RecordNumber']
+        while ($next -lt $stepCount -and $Steps[$next]['Number'] -le $number) { $next++ }
+        if ($NumberedBeforeOlder -ccontains $record['Kinds'][0]) { continue }
+        $ticks = $record['Time'].Ticks
+        $stretch = $ClockMap[$next]
+        $fits = $ticks -gt $stretch['From'] - $stamp -and $ticks -lt $stretch['To'] + $stamp
+        if ($next -lt $stepCount -and $Steps[$next]['Number'] - $number -le $StampedAheadOfStep) {
+            $after = $ClockMap[$next + 1]
+            if ([Math]::Abs($ticks - $after['From']) -lt $stamp -and (-not $fits -or $stretch['To'] - $after['From'] -ge $stamp)) {
+                $places[$record['Id']] = $ticks - $after['Shift']
+                continue
+            }
+        }
+        if ($fits) { $places[$record['Id']] = $ticks - $stretch['Shift'] }
+    }
+    return ,$places
 }
 
 function Get-OrderTicks {
@@ -79,17 +166,19 @@ function Get-OrderTicks {
 function Limit-WrittenPlace {
     # Which places of a time the clock was set back over are left by the order
     # its own log was written in: a Dictionary[int, long[]], the Id of each
-    # record of -Several to those places. A record's time is no more than
-    # -ToleranceSeconds behind that of any numbered before it in its file, but
-    # for the kinds of -NumberedBeforeOlder. A record that breaks that order
-    # and is stamped less than -StampSeconds before the time a step went on
-    # from is after that step. Where the numbers show a time gone back that no step
-    # states, the order starts anew there;
-    # where the two directions leave a record no place, it keeps them all. A
-    # recovered record's number says nothing, and a record with no number has no
-    # order. -Smallest and -Several as HostClockPlaces.cs gives them for -Records. Pure.
-    param($Records, [long[]]$Smallest, $Several, $ClockMap, [int]$ToleranceSeconds, [int]$StampSeconds, [string[]]$NumberedBeforeOlder)
-    $tolerance = $ToleranceSeconds * [TimeSpan]::TicksPerSecond
+    # record of -Several to those places; one that has a single place there
+    # keeps it. A record's time is no more than -ToleranceSeconds, in
+    # -SystemLog -SystemLogToleranceSeconds, behind that of any numbered before
+    # it in its file, but for the kinds of -NumberedBeforeOlder. A record that
+    # breaks that order and is stamped less than -StampSeconds before the time
+    # a step went on from is after that step. Where the numbers show a time
+    # gone back that no step states, the order starts anew there; where the two
+    # directions leave a record no place, it keeps them all. A recovered
+    # record's number says nothing, and a record with no number has no order.
+    # -Smallest and -Several as HostClockPlaces.cs gives them for -Records.
+    # Pure.
+    param($Records, [long[]]$Smallest, $Several, $ClockMap, [int]$ToleranceSeconds, [int]$StampSeconds, [string[]]$NumberedBeforeOlder,
+        [hashtable]$SystemLog = $null, [int]$SystemLogToleranceSeconds = $ToleranceSeconds)
     $limited = [System.Collections.Generic.Dictionary[int, long[]]]::new()
     foreach ($entry in $Several.GetEnumerator()) { $limited[$entry.Key] = $entry.Value }
     if ($limited.Count -eq 0) { return ,$limited }
@@ -104,8 +193,10 @@ function Limit-WrittenPlace {
         if ($Smallest[$i] -ge 0 -and $record['RecordNumber'] -ge 0 -and $record['Recovered'] -ceq '' -and $byFile.ContainsKey($record['File'])) { $byFile[$record['File']].Add($i) }
     }
 
-    foreach ($positions in $byFile.Values) {
-        $inOrder = $positions.ToArray()
+    foreach ($file in $byFile.Keys) {
+        $inOrder = $byFile[$file].ToArray()
+        $tolerance = $ToleranceSeconds * [TimeSpan]::TicksPerSecond
+        if ([object]::ReferenceEquals($file, $SystemLog)) { $tolerance = $SystemLogToleranceSeconds * [TimeSpan]::TicksPerSecond }
         $numbers = [long[]]::new($inOrder.Length)
         for ($i = 0; $i -lt $inOrder.Length; $i++) { $numbers[$i] = $Records[$inOrder[$i]]['RecordNumber'] }
         [Array]::Sort($numbers, $inOrder)
@@ -123,7 +214,7 @@ function Limit-WrittenPlace {
                 if ($limited.ContainsKey($id)) {
                     foreach ($other in $limited[$id]) { if ($other + $tolerance -ge $bound) { $place = $other; break } }
                 }
-                if ($place -lt 0) {
+                if ($place -lt 0 -and -not ($Several.ContainsKey($id) -and $Several[$id].Length -eq 1)) {
                     $ticks = $Records[$inOrder[$i]]['Time'].Ticks
                     foreach ($stretch in $ClockMap) {
                         $early = $stretch['From'] - $ticks
@@ -153,14 +244,26 @@ function Limit-WrittenPlace {
             if ($place -lt $bound -and -not $beforeOlder) { $bound = $place }
         }
 
-        $hostStarts = [long[]]@(foreach ($i in $inOrder) {
+        # Each start of the host, by number, with its place, -1 where several are left.
+        $hostStarts = @(foreach ($i in $inOrder) {
             if ($Records[$i]['Kinds'][0] -cne 'Kernel-General 12') { continue }
-            if (-not $limited.ContainsKey($Records[$i]['Id'])) { $Smallest[$i] } elseif ($limited[$Records[$i]['Id']].Length -eq 1) { $limited[$Records[$i]['Id']][0] }
+            $place = $Smallest[$i]
+            if ($limited.ContainsKey($Records[$i]['Id'])) { $place = $(if ($limited[$Records[$i]['Id']].Length -eq 1) { $limited[$Records[$i]['Id']][0] } else { [long]-1 }) }
+            @{ Number = $Records[$i]['RecordNumber']; Place = $place }
         })
         foreach ($i in $inOrder) {
             $id = $Records[$i]['Id']
             if ($NumberedBeforeOlder -cnotcontains $Records[$i]['Kinds'][0] -or -not $limited.ContainsKey($id)) { continue }
-            $near = [long[]]@(foreach ($place in $limited[$id]) { if (@($hostStarts -le $place -ge ($place - $tolerance)).Length -gt 0) { $place } })
+            # It belongs to the start numbered nearest to it, and is from before the one after that.
+            $own = -1
+            for ($s = 0; $s -lt $hostStarts.Length; $s++) {
+                if ($own -lt 0 -or [Math]::Abs($hostStarts[$s]['Number'] - $Records[$i]['RecordNumber']) -le [Math]::Abs($hostStarts[$own]['Number'] - $Records[$i]['RecordNumber'])) { $own = $s }
+            }
+            if ($own -lt 0 -or $hostStarts[$own]['Place'] -lt 0) { continue }
+            $from = $hostStarts[$own]['Place']
+            $before = [long]::MaxValue
+            if ($own + 1 -lt $hostStarts.Length -and $hostStarts[$own + 1]['Place'] -ge 0) { $before = $hostStarts[$own + 1]['Place'] }
+            $near = [long[]]@(foreach ($place in $limited[$id]) { if ($place -ge $from -and $place -le $from + $tolerance -and $place -lt $before) { $place } })
             if ($near.Length -eq 1) { $limited[$id] = $near }
         }
     }
@@ -335,31 +438,46 @@ function New-HostClock {
     # A Kernel-General 1 states one step. OldTime is held in UTC on some
     # releases only (inferred), and a step is taken out of TimeCreated, so
     # all three must be. One that lacks a time is passed over, and the
-    # statement says how many were.
+    # statement says how many were. A step over a stop needs TimeCreated alone.
     if ($systemLogs.Count -gt 1) {
         $clock['Statement'] = 'no clock step taken out: a System log on more than one drive'
     } elseif ($null -eq $firstRecord) {
         # One may be in the input: a loose file beside a collection, an
         # archived one, or one whose records noctuary did not read or date.
         $clock['Statement'] = 'no clock step taken out: no first record of the host''s own System log was found'
-    } elseif (-not ($clock['WrittenKnownUtc'] -and $UtcFields.Contains('Kernel-General 1|OldTime') -and $UtcFields.Contains('Kernel-General 1|NewTime'))) {
+    } elseif (-not $clock['WrittenKnownUtc']) {
         $clock['Statement'] = 'no clock step taken out: the zone of its times is not known on this release'
     } else {
+        $statedKnownUtc = $UtcFields.Contains('Kernel-General 1|OldTime') -and $UtcFields.Contains('Kernel-General 1|NewTime')
         $steps = [System.Collections.Generic.List[object]]::new()
         $notRead = 0
-        if ($RecordsByKind.ContainsKey('Kernel-General 1')) {
+        if ($statedKnownUtc -and $RecordsByKind.ContainsKey('Kernel-General 1')) {
             $stepRecords = Select-SystemLogRecord -Records $RecordsByKind['Kernel-General 1'] -File $systemLog
             foreach ($record in ($stepRecords | Sort-Object -Property { $_['RecordNumber'] })) {
                 if ($record['Recovered'] -cne '') { continue }
                 $old = Get-RecordTime -Record $record -RecordKind 'Kernel-General 1' -Field 'OldTime' -UtcFields $UtcFields
                 $new = Get-RecordTime -Record $record -RecordKind 'Kernel-General 1' -Field 'NewTime' -UtcFields $UtcFields
                 if ($null -eq $old['Time'] -or $null -eq $new['Time']) { $notRead++; continue }
-                $steps.Add(@{ Old = $old['Time'].Ticks; New = $new['Time'].Ticks; Record = $record })
+                $steps.Add(@{ Old = $old['Time'].Ticks; New = $new['Time'].Ticks; Number = $record['RecordNumber']; OverStop = $false })
             }
         }
+        # Sorted by their positions: PowerShell hands Sort a copy of an object[].
+        $numbered = [int[]]@(for ($i = 0; $i -lt $logRecords.Count; $i++) { if ($logRecords[$i]['RecordNumber'] -ge 0) { $i } })
+        $numbers = [long[]]::new($numbered.Length)
+        for ($i = 0; $i -lt $numbered.Length; $i++) { $numbers[$i] = $logRecords[$numbered[$i]]['RecordNumber'] }
+        [Array]::Sort($numbers, $numbered)
+        $inOrder = @(foreach ($i in $numbered) { $logRecords[$i] })
+        $overStops = @(Get-StepOverStop -LogRecords $inOrder -UtcFields $UtcFields)
+        if ($overStops.Count -gt 0) {
+            foreach ($step in $overStops) { $steps.Add($step) }
+            $steps = [System.Collections.Generic.List[object]]@($steps | Sort-Object -Property { $_['Number'] })
+        }
         $clock['Map'] = New-ClockMap -Steps $steps
-        $clock['StepsRead'] = $true
-        $clock['Statement'] = 'clock steps taken out from the System log''s first record on, written {0}' -f (Format-UtcTime $firstRecord['Time'])
+        $clock['StepsRead'] = $statedKnownUtc -or $overStops.Count -gt 0
+        $from = 'taken out from the System log''s first record on, written {0}' -f (Format-UtcTime $firstRecord['Time'])
+        if ($statedKnownUtc) { $clock['Statement'] = 'clock steps ' + $from
+        } elseif ($overStops.Count -gt 0) { $clock['Statement'] = 'clock steps over a stop of Windows ' + $from + '; no other: the zone of their times is not known on this release'
+        } else { $clock['Statement'] = 'no clock step taken out: the zone of its times is not known on this release' }
         if ($notRead -gt 0) {
             $verb = 'are'
             if ($notRead -eq 1) { $verb = 'is' }
@@ -371,23 +489,17 @@ function New-HostClock {
     if ($clock['Map'].Count -gt 1) {
         $all = $clockPlaces.RecordsWithPlace($RecordsByKind, $Stop)
         $written = $clockPlaces.WrittenPlacesOf($all, $Stop)
-        # A step's own record is after the step, whatever its own time alone
-        # says; not one dated outside the stretch that step begins.
-        $stepPlaces = [System.Collections.Generic.Dictionary[int, long]]::new()
-        for ($i = 0; $i -lt $steps.Count; $i++) {
-            $time = $steps[$i]['Record']['Time']
-            $after = $clock['Map'][$i + 1]
-            if ($null -eq $time -or $after['From'] - $time.Ticks -ge $StepStampSeconds * [TimeSpan]::TicksPerSecond -or $time.Ticks -gt $after['To']) { continue }
-            $stepPlaces[$steps[$i]['Record']['Id']] = $time.Ticks - $after['Shift']
-        }
+        # The System log's own order settles its records: its times alone put one
+        # stamped a hair past the time a set-back went from hours late.
+        $byNumber = Get-PlaceByNumber -LogRecords $inOrder -Steps $steps -ClockMap $clock['Map']
         for ($i = 0; $i -lt $all.Count; $i++) {
             $id = $all[$i]['Id']
-            if (-not $stepPlaces.ContainsKey($id) -or ($written.Smallest[$i] -eq $stepPlaces[$id] -and -not $written.Several.ContainsKey($id))) { continue }
-            $written.Several[$id] = [long[]]@($stepPlaces[$id])
+            if (-not $byNumber.ContainsKey($id) -or ($written.Smallest[$i] -eq $byNumber[$id] -and -not $written.Several.ContainsKey($id))) { continue }
+            $written.Several[$id] = [long[]]@($byNumber[$id])
         }
         $limited = Limit-WrittenPlace -Records $all -Smallest $written.Smallest -Several $written.Several `
             -ClockMap $clock['Map'] -ToleranceSeconds $LogOrderToleranceSeconds -StampSeconds $StepStampSeconds `
-            -NumberedBeforeOlder $NumberedBeforeOlder
+            -NumberedBeforeOlder $NumberedBeforeOlder -SystemLog $systemLog -SystemLogToleranceSeconds $SystemLogOrderToleranceSeconds
         foreach ($entry in $limited.GetEnumerator()) {
             if ($entry.Value.Length -eq 1) { $clock['Settled'][$entry.Key] = $entry.Value[0] } else { $clock['Several'][$entry.Key] = $entry.Value }
         }
@@ -482,7 +594,10 @@ function Invoke-HostClock {
     if ($clock['StepsRead']) {
         $stepRecords = 0
         if ($byKind.ContainsKey('Kernel-General 1')) { $stepRecords = $byKind['Kernel-General 1'].Count }
-        Write-RunLogField 'Clock steps' ('{0} taken out; {1} Kernel-General 1 records read' -f (Format-Count ($clock['Map'].Count - 1)), (Format-Count $stepRecords))
+        $steps = '{0} taken out; {1} Kernel-General 1 records read' -f (Format-Count ($clock['Map'].Count - 1)), (Format-Count $stepRecords)
+        $overStops = @($clock['Map'] | Where-Object { $_['OverStop'] }).Count
+        if ($overStops -gt 0) { $steps += '; {0} over a stop of Windows, by a start dated before the stop' -f (Format-Count $overStops) }
+        Write-RunLogField 'Clock steps' $steps
     }
     if ($clock['LogStart'] -ge 0) { Write-RunLogField 'Boot spans' ('{0}, by the starts in the System log' -f (Format-Count $clock['SpanStarts'].Count)) }
 
@@ -507,9 +622,9 @@ function New-EmptyHostClock {
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param()
     $map = New-Object 'System.Collections.Generic.List[object]'
-    $map.Add(@{ From = [long]0; To = [DateTime]::MaxValue.Ticks; Shift = [long]0 })
+    $map.Add(@{ From = [long]0; To = [DateTime]::MaxValue.Ticks; Shift = [long]0; OverStop = $false })
     return @{
-        Map             = $map              # List[object] of @{ From; To; Shift }, long: each stretch between two steps in record
+        Map             = $map              # List[object] of @{ From; To; Shift; OverStop } (New-ClockMap): each stretch between two steps in record
                                             # order, both ends in, in the clock's own ticks; a time's place is its ticks less Shift
         SpanStarts      = [long[]]@()       # long[]: the places boot spans 1, 2, ... begin at, ascending
         LogStart        = [long]-1          # long: the smallest place the System log reaches (New-HostClock), -1 with no System log
@@ -521,7 +636,7 @@ function New-EmptyHostClock {
                                             # NotAcross names to the places it was shown at, ascending; empty where at none
         UtcFields       = New-Object 'System.Collections.Generic.HashSet[string]' # Get-UtcField's, which it was made with
         WrittenKnownUtc = $false            # bool: whether TimeCreated is held in UTC on the host's release
-        StepsRead       = $false            # bool: whether the clock's steps were taken out
+        StepsRead       = $false            # bool: whether the clock's steps were taken out, or those over a stop alone (Statement says)
         Statement       = ''                # string: the overview's line on that; never '' from New-HostClock
     }
 }

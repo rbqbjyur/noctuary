@@ -170,6 +170,6 @@ $ProgramPathFields = @{
 $TaskChangeVia = 'task creation or change'
 
 # The caveat of a row that stands later than rows written after it, since the
-# clock was then set back (Invoke-SetBackCaveat): ' by ' and by how much follow,
-# which the overview's count leaves out.
+# clock was then set back (Invoke-SetBackCaveat): ' by ' or ' by at least ' and
+# by how much follow, which the overview's count leaves out.
 $SetBackCaveat = 'time: written before the host''s clock was set back'

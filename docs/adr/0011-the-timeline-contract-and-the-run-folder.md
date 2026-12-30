@@ -549,10 +549,12 @@ searching, not reading, so it takes no time on row heights or colour
   later than rows written after it: it stays there, with a caveat that
   says by how much the clock was set back, where its event log holds a
   record written after the change with an earlier time (added
-  2026-12-28; the hour is the analyser's own choice). A row's time is the
-  action's time where a field of its record holds it, else the record's
-  own time, and the date window compares that same time, and for an
-  action that goes on over a time the whole of it (amended 2026-12-27,
+  2026-12-28; the hour is the analyser's own choice). Of a clock put
+  right while Windows was not running it says `by at least` (added
+  2026-12-30). A row's time is the action's time where a field of its
+  record holds it, else the record's own time, and the date window
+  compares that same time, and for an action that goes on over a time
+  the whole of it (amended 2026-12-27,
   ADR 0004).
 - **Labels** (added 2026-12-22). A value is as its source wrote it; what
   it is called is noctuary's own wherever the source's field name is

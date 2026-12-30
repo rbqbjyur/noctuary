@@ -63,6 +63,17 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   ended with an error.
 - A terminal slow to answer whether it can show the display left its answer in the
   input: the first question took it as typed and refused the path after it.
+- A clock set back while Windows was not running is taken out like any other change of
+  the clock: a start dated before the clean stop just ahead of it in the System log
+  shows it. Before, the records on both sides were ordered by their times, so a
+  person's active windows could run on into the next boot and rows there could name
+  them. The caveat of the rows from before it says `by at least`, since the time spent
+  off is not known, and `run.log` counts such steps.
+- A record of the System log stamped a few hundredths of a second past the time the
+  clock was set back from was placed after the change, hours off, and the records
+  before it lost their caveat. The log's record numbers now say on which side it is.
+- In logs other than the System log, a time the clock was set back over by less than
+  five minutes can now be settled by the order the log was written in.
 
 ## 2.2.0 - 2026-12-29
 
