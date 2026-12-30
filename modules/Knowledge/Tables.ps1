@@ -97,7 +97,7 @@ $TableShapes = @{
     }
     KindsNotRead = @{
         Form   = 'rows'
-        Fields = @{ Kind = 'string'; Tool = 'string'; NamePattern = 'string'; HostPattern = 'string'; InHivesRead = 'boolean' }
+        Fields = @{ Kind = 'string'; Tool = 'string'; NamePattern = 'string'; HostPattern = 'string' }
     }
     # Change 1-prompts
     MissingToolChoices = @{

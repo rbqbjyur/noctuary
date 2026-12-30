@@ -1183,8 +1183,7 @@ function Get-SearchedLine {
         foreach ($file in $FilesPassedOver) { $others-- }
         foreach ($file in $FilesToRead) { $others -= 1 + [int]($null -ne $file['Index']) }
         foreach ($file in $CollectorFiles) { if ($null -ne $file) { $others-- } }
-        # A user hive is a file read: its ShellBags are not a file of their own.
-        foreach ($kind in $KindsNotRead) { if (-not $kind['InHivesRead']) { $others -= $kind['Count'] + $kind['IndexCount'] } }
+        foreach ($kind in $KindsNotRead) { $others -= $kind['Count'] + $kind['IndexCount'] }
         if ($others -gt 0) { & $add 'other files in the input' 'not read by this release' $others '' }
         foreach ($file in $Intake['NotRead']) { $reasons[$file['Reason']] = 1 + $reasons[$file['Reason']] }
     }
@@ -1554,7 +1553,7 @@ function Invoke-OverviewOutput {
 
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; FilesPassedOver = $Run.FilesPassedOver
-        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest'], $Run.CollectorRecords['TargetsUploads']) + @($Run.CollectorRecords['KapeLogs']); Rules = $FilesToReadRules
+        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest']) + @($Run.CollectorRecords['ArtifactUploads']) + @($Run.CollectorRecords['KapeLogs']); Rules = $FilesToReadRules
         CollectorOutcomes = (Get-CollectorOutcome -UncollectedFiles $Run.UncollectedFiles)
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
         KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc

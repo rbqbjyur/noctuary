@@ -45,6 +45,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.
+- An input with user hives, shortcut files, Jump Lists or Recycle Bin `$I` files needs
+  SBECmd, LECmd, JLECmd or RBCmd: a run stops where the one it needs is missing, unless
+  `-WithoutTool` names it.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
@@ -57,9 +60,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - On the display's last frame the result is broken to its pane. In a low window it
   stands where the progress rows were, and a long list of files in it is cut:
   `... the rest in run.log`. The verdict and the exit code are always whole.
-- The display's settings that only some runs have, such as a tools folder, share one
-  line, `Options`. `Files to read` and `Not in the input` are gone from it: each
-  progress row says how many files it has, or `no file to read`.
+- The display's settings that only some runs have, such as a tools folder, stand
+  together as `Options`, on one line, or two in a tall window with two panes. `Files to
+  read` and `Not in the input` are gone from it: each progress row says how many files it
+  has, or `no file to read`.
 - The knowledge is that of a later revision of the knowledge base:
   - 78 converted detection rules are gone, most of them for signs of the knowledge
     base's own, 14 in number, which read the same starts and script blocks with their

@@ -119,9 +119,13 @@ version, so replace the folder as a whole.
   | AmcacheParser | `Amcache.hve` |
   | SrumECmd | the SRUM database |
   | RecentFileCacheParser | `RecentFileCache.bcf` (Windows 7 and Server 2008 R2) |
+  | SBECmd | ShellBags, in `NTUSER.DAT` and `UsrClass.dat` |
+  | LECmd | shortcut files |
+  | JLECmd | Jump Lists |
+  | RBCmd | Recycle Bin `$I` files |
 
 - Free space in `%TEMP%` for the files extracted from a zip, or the event logs
-  copied from an extracted collection, and in the output folder for the tools'
+  and Recycle Bin `$I` files copied from an extracted collection, and in the output folder for the tools'
   output. Below 5 GiB free on either volume, a run warns.
 
 ## Usage
@@ -275,9 +279,8 @@ current installation alone.
 `not-read.csv` lists files that were to be read and were not, and what could not
 be listed, with the reason. The overview counts the files this release does not
 read. It names those another Eric Zimmerman tool reads, by kind and with that
-tool: shortcut files, Jump Lists, ShellBags, Recycle Bin `$I` files, NTFS files
-such as `$MFT` and `$J`, browser history, Windows Timeline and User Access
-Logging. The rest are one number, a log with none of these events and an event
+tool: NTFS files such as `$MFT` and `$J`, browser history, Windows Timeline and
+User Access Logging. The rest are one number, a log with none of these events and an event
 log from any other folder of a collection among them.
 
 ## What a run writes
@@ -565,8 +568,8 @@ the first tactic in the cell.
 ## What it does not do
 
 - Collect, or read a live system. Collect first, then run it on the result.
-- Read artefacts other than those [above](#what-it-reads): no MFT, USN journal,
-  shortcut files, Jump Lists, ShellBags or browser history in this release.
+- Read artefacts other than those [above](#what-it-reads): no MFT, USN journal
+  or browser history in this release.
 - Test programs that only the ShimCache, MUICache or `RecentFileCache.bcf` names
   against its rules. Case indicators alone are tested on them.
 - Build a super-timeline. It holds the actions it knows, not every record: a
