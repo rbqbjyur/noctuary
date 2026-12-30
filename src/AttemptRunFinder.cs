@@ -1,17 +1,18 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// The runs of refused attempts. A run from an address, or a client's name, ends
-// where the account, a value of the fields that stay the same (a name or a
-// domain in any letter case) or whom the row is put down to changes, by an
-// attempt that makes no run too where its record shows another, and at a
-// success from there, whoever it is for. With neither to go by, each account
-// and its values have a run of their own, which a success of that account on
-// the host itself ends. Every run ends where the host started or stopped, where
-// its next attempt is the gap or more after its last, and where the clock was
-// set back over its last attempt, so that its last is never before its first.
-// An installation of Windows has runs and refusals of its own, which a success
-// in the other leaves.
+// The runs of refused attempts. From an address, or a client's name, each
+// account with its domain (in any letter case) has a run of its own, so that an
+// attempt for another account ends none. It ends where another value of the
+// fields that stay the same or whom the row is put down to changes, by an
+// attempt that makes no run too where its record names that account and shows
+// another value, and at a success from there, whoever it is for. With neither
+// to go by, each account and its values have a run of their own, which a
+// success of that account on the host itself ends. Every run ends where the
+// host started or stopped, where its next attempt is the gap or more after its
+// last, and where the clock was set back over its last attempt, so that its
+// last is never before its first. An installation of Windows has runs and
+// refusals of its own, which a success in the other leaves.
 namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
@@ -33,11 +34,17 @@ namespace Noctuary.Helpers {
             }
         }
 
+        // A run not ended, and what its attempts share (IdentityOf).
+        private sealed class OpenRun {
+            public string Identity;
+            public List<RefusedAttempt> Attempts;
+        }
+
         // What is under way in one installation.
         private sealed class Installation {
-            // The runs not ended: a place to its identities, each to its run. A place
-            // that names a host has one; what names none, one for each identity.
-            public readonly Dictionary<string, Dictionary<string, List<RefusedAttempt>>> Open = new Dictionary<string, Dictionary<string, List<RefusedAttempt>>>();
+            // The runs not ended, by place. One that names a host has a run for each
+            // account (AccountOf); what names none, one for each identity.
+            public readonly Dictionary<string, Dictionary<string, OpenRun>> Open = new Dictionary<string, Dictionary<string, OpenRun>>();
             public readonly Dictionary<string, RefusedBefore> Refused = new Dictionary<string, RefusedBefore>(); // by place
         }
 
@@ -130,27 +137,26 @@ namespace Noctuary.Helpers {
             bool isNamed = place.Length > 0 && place != AttemptPlaces.NotNamed;
             if (isNamed && attempt.OtherSide.Length > 0) { CountForSuccess(attempt, place, installation); }
             if (!makesRun) {
-                if (isNamed) { EndRunOfAnother(attempt.Record.Fields, place, installation); }
+                if (isNamed) { EndRunOfItsAccount(attempt.Record, place, installation); }
                 return;
             }
             string account = ReadField(attempt.Record, accountField);
             string identity = IdentityOf(attempt, account, place);
             string openPlace = isNamed ? place : PlaceOfAccount(account);
-            Dictionary<string, List<RefusedAttempt>> open;
+            Dictionary<string, OpenRun> open;
             if (!installation.Open.TryGetValue(openPlace, out open)) {
-                open = new Dictionary<string, List<RefusedAttempt>>();
+                open = new Dictionary<string, OpenRun>();
                 installation.Open.Add(openPlace, open);
             }
-            List<RefusedAttempt> run;
-            if (open.TryGetValue(identity, out run)) {
-                long pause = attempt.Time.Value.Ticks - run[run.Count - 1].Time.Value.Ticks;
-                if (pause >= 0 && pause < gapTicks) { run.Add(attempt); return; }
+            string key = isNamed ? AccountOf(attempt.Record) : identity;
+            OpenRun run;
+            if (open.TryGetValue(key, out run) && run.Identity == identity) {
+                long pause = attempt.Time.Value.Ticks - run.Attempts[run.Attempts.Count - 1].Time.Value.Ticks;
+                if (pause >= 0 && pause < gapTicks) { run.Attempts.Add(attempt); return; }
             }
-            if (isNamed) { open.Clear(); }
-            run = new List<RefusedAttempt>();
-            run.Add(attempt);
-            open[identity] = run;
-            runs.Add(run);
+            run = new OpenRun { Identity = identity, Attempts = new List<RefusedAttempt> { attempt } };
+            open[key] = run;
+            runs.Add(run.Attempts);
         }
 
         private static void CountForSuccess(RefusedAttempt attempt, string place, Installation installation) {
@@ -164,15 +170,16 @@ namespace Noctuary.Helpers {
             since.Last = attempt;
         }
 
-        // An attempt that makes no run ends the one from its place where it shows
-        // the account or a reason to be another.
-        private void EndRunOfAnother(Dictionary<string, object> fields, string place, Installation installation) {
-            Dictionary<string, List<RefusedAttempt>> open;
+        // An attempt that makes no run ends its account's from its place where it
+        // shows another value of the fields that stay the same.
+        private void EndRunOfItsAccount(KeptRecord record, string place, Installation installation) {
+            Dictionary<string, OpenRun> open;
             if (!installation.Open.TryGetValue(place, out open)) { return; }
-            KeptRecord first = new List<List<RefusedAttempt>>(open.Values)[0][0].Record;
-            bool isAnother = IsAnother(fields, first, accountField);
-            foreach (string name in sameFields) { isAnother |= IsAnother(fields, first, name); }
-            if (isAnother) { installation.Open.Remove(place); }
+            string account = AccountOf(record);
+            OpenRun run;
+            if (account == null || !open.TryGetValue(account, out run)) { return; }
+            KeptRecord first = run.Attempts[0].Record;
+            if (Array.Exists(sameFields, delegate(string name) { return IsAnother(record.Fields, first, name); })) { open.Remove(account); }
         }
 
         private static bool IsAnother(Dictionary<string, object> fields, KeptRecord first, string name) {
@@ -180,14 +187,33 @@ namespace Noctuary.Helpers {
             return fields.TryGetValue(name, out held) && !string.Equals(PowerShellValue.ReadText(held), ReadField(first, name), StringComparison.OrdinalIgnoreCase);
         }
 
+        // Whether a field of an attempt's record holds a name or a domain.
+        private bool IsNamed(KeptRecord record, string name) {
+            if (namedFields == null) { namedFields = attemptFields.OfForm(record.Kinds, "name", "domain"); }
+            return namedFields.Contains(name);
+        }
+
+        // The account a record names, with its domain, in no letter case; null where
+        // it leaves out either.
+        private string AccountOf(KeptRecord record) {
+            object held;
+            if (!record.Fields.TryGetValue(accountField, out held)) { return null; }
+            string account = PowerShellValue.ReadText(held);
+            foreach (string name in sameFields) {
+                if (!IsNamed(record, name)) { continue; }
+                if (!record.Fields.TryGetValue(name, out held)) { return null; }
+                account += "\n" + PowerShellValue.ReadText(held);
+            }
+            return account.ToUpperInvariant();
+        }
+
         // What the attempts of one run share: the kind of action is told by the
         // logon type, the attribution's basis by the place and the accounts.
         private string IdentityOf(RefusedAttempt attempt, string account, string place) {
-            if (namedFields == null) { namedFields = attemptFields.OfForm(attempt.Record.Kinds, "name", "domain"); }
             List<string> parts = new List<string> { account.ToUpperInvariant(), place };
             foreach (string name in sameFields) {
                 string value = ReadField(attempt.Record, name);
-                parts.Add(namedFields.Contains(name) ? value.ToUpperInvariant() : value);
+                parts.Add(IsNamed(attempt.Record, name) ? value.ToUpperInvariant() : value);
             }
             parts.Add(string.Join("|", attempt.Row.Accounts));
             return string.Join("\n", parts);

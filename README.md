@@ -391,9 +391,10 @@ not be recorded, and it can run through a lock where locks were not audited: the
 row's caveats and the overview say so.
 
 Refused logons that follow one another are one row, with their number, first and
-last, as long as the address, account, logon type and reason stay the same. A
-pause of an hour, a successful logon from that address, or a stop or start of
-the host begins a new row. A password spray is therefore many rows. A logon that
+last, as long as the address, account, logon type and reason stay the same.
+Attempts for other accounts in between do not end it. A pause of an hour, a
+successful logon from that address, or a stop or start of the host begins a new
+row. A password spray is therefore a row for each account. A logon that
 succeeds directly after refused ones from its address says so on its own row.
 With a date window, a row any part of which is inside keeps all its refused
 logons and says how many of them are in the window.

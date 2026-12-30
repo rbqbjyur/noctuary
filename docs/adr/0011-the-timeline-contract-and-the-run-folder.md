@@ -426,10 +426,14 @@ searching, not reading, so it takes no time on row heights or colour
   for one reason, are one row: to an analyst the action is so many
   attempts over a period, and a row for each would bury the one logon
   that got in. The place is the address, or the client's name where the
-  record gives no address. The attempts of a row end where the account
-  (its domain with it), the logon type, the reason or whom they are put
-  down to changes, where a logon from that place succeeds, whoever it is
-  for, where the host stops or starts, where its clock was set back
+  record gives no address. Each account, its domain with it, has a row
+  of its own from a place: an attempt for another account between its
+  attempts ends nothing, so that rows from one place can overlap in time
+  (amended 2026-12-30: such an attempt ended the row, and one unbroken run
+  stood as several). The attempts of a row end where the logon type, the
+  reason or whom they are put down to changes, where a logon from that
+  place succeeds, whoever it is for, where the host stops or starts, where
+  its clock was set back
   over the last of them, and where the next comes an hour or more after
   the last: after such a pause, attempts are an action of their own (the
   analyser's own choice). No number of attempts makes a row. A row
@@ -438,10 +442,11 @@ searching, not reading, so it takes no time on row heights or colour
   how many are in the window where not all are (`4,623 of them in the
   date window`; amended 2026-12-27). Attempts
   that try several accounts in turn from one place (a password spray)
-  are therefore not one row. Those with no place are put together by the
-  account, the logon type and the reason, those made on the examined
-  host itself apart from those from a host the record does not name, and
-  also end where a logon of that account on the examined host itself
+  are therefore a row for each account, not one row. Those with no place
+  are put together by the account, the logon type and the reason, those
+  made on the examined host itself apart from those from a host the record
+  does not name, and also end where a logon of that account on the
+  examined host itself
   succeeds. The row's time is the first attempt's; the Descriptor says
   how many there were and until when. Details gives the number, the
   first and the last time and what all attempts share, and names each

@@ -832,11 +832,14 @@ $GroupConditions = @()
 # The attempts told as one row, a run of them (our own choice): each of Action,
 # or a narrower kind, by one record of RecordKind, that follow one another from
 # one address for one account (AccountField, in any letter case) with one value
-# in each of SameFields. EndedBy: the kind of record of an attempt that
-# succeeded, whose AccountField is the same field; one from that address ends
-# the run. No number of attempts and no time between two is set. Anonymous: the
-# kind of EndedBy's record that accepted no account: it ends the run too, but
-# is no logon that got in after refused ones, nor one that stands between.
+# in each of SameFields; attempts for another account between them end no run.
+# The account's domain, one of SameFields, is part of the account: the field
+# whose Form in $FieldRoles is domain. EndedBy: the kind of record of an attempt
+# that succeeded, whose AccountField is the same field; one from that address
+# ends every account's run from there. No number of attempts and no time between
+# two is set. Anonymous: the kind of EndedBy's record that accepted no account:
+# it ends the runs too, but is no logon that got in after refused ones, nor one
+# that stands between.
 $AttemptRuns = @(
     @{ Action = 'logon refused'; RecordKind = 'Security 4625'; AccountField = 'TargetUserName'
        SameFields = @('TargetDomainName', 'LogonType', 'Status', 'SubStatus'); EndedBy = 'Security 4624'
