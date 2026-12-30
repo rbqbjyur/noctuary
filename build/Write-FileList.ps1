@@ -8,9 +8,9 @@
 .DESCRIPTION
     The list names every file a run reads with its SHA-256, in the form
     sha256sum writes: noctuary.ps1, noctuary-knowledge.ps1,
-    noctuary-rules.json, noctuary-helpers.dll and each .ps1 and .psm1 file in a
-    module's folder in modules\. noctuary.ps1 reads it at each start and stops
-    where a file is missing or another.
+    noctuary-rules.json, RECmd-registry-values.reb, noctuary-helpers.dll and each
+    .ps1 and .psm1 file in a module's folder in modules\. noctuary.ps1 reads it
+    at each start and stops where a file is missing or another.
 
     A release holds its list. A clone does not: Build-Helpers.ps1 makes the
     first one, with the DLL. Run this again after any change to one of the
@@ -47,7 +47,7 @@ $names = [string[]]@(
     }
 )
 [Array]::Sort($names, [StringComparer]::Ordinal)
-$names += 'noctuary-helpers.dll', 'noctuary-knowledge.ps1', 'noctuary-rules.json', 'noctuary.ps1'
+$names += 'noctuary-helpers.dll', 'noctuary-knowledge.ps1', 'noctuary-rules.json', 'noctuary.ps1', 'RECmd-registry-values.reb'
 
 $lines = foreach ($name in $names) {
     (Get-FileHash -LiteralPath (Join-Path $Folder $name) -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name

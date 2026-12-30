@@ -116,7 +116,7 @@ $ToolCsvForms = @(
 # (Get-RecordUseGap). A step that uses a table or a column has its row here;
 # the host facts' registry values are not here, their own tests name them.
 #   Tool    - the tool's name
-#   Table   - a Table of $ToolCsvForms; for RECmd a Fact of $HiveBatchEntries
+#   Table   - a Table of $ToolCsvForms; for RECmd a Fact of its batch file
 #   Columns - the columns used; @() for RECmd, whose JSON is read whole
 #   UsedFor - what for, in words
 $RecordUses = @(
@@ -142,99 +142,16 @@ $RecordUses = @(
 )
 
 # Change 1-recmd.
-# noctuary's own batch file for RECmd: the registry values noctuary reads, one
-# row an entry, written into the run folder.
-#   HiveType  - the hive it applies to, in the batch file's word, which for
-#               NTUSER.DAT is not the output's ($HiveKinds); RECmd takes a
-#               hive's type from the file name the hive's own header holds,
-#               not from the file's
-#   Fact      - what it is read for, in each row's Description and Category
-#   KeyPath   - the key below the hive's root; * stands for any characters
-#               within one key name, and alone for the root key itself
-#   ValueName - the value, letter case aside; $null for every value of the
-#               key, or one row for the key itself where it has none
-#   Recursive - whether the keys below it are read too
-# No two entries may select the same value: each would give its own row.
-# CurrentControlSet is not resolved in a hive file, so every control set is
-# read, and Select says which was current.
-# The entries $HiveReadFact names are the evidence that a hive was read: its
-# root key is there whatever else is, and RECmd prints no line that says so.
-# What an entry selects and gives: the knowledge base, inferred
-# from the code of 2026.11.0 and from runs of it; the keys and what they
-# hold: the same, run or inferred, mostly Windows 10 and 11 and Windows
-# Server 2022. BAM's two keys, the older one of Windows 10 1709 and 1803, and
-# the ShimCache's value: the knowledge base, inferred. The
-# users' keys, the folders and the profile list: the same (runs of RECmd on
-# Linux over the user hives of ten used hosts). RecentApps is read with what
-# lies below an entry, which for mstsc.exe holds where Remote Desktop went and
-# when. The Run box's key, the network adapters' addresses and the enrolments:
-# the knowledge base, inferred, the enrolments from no host that had one. The
-# files of every service are read, though $ServiceFiles names 41: an entry for
-# each of those took RECmd no less time (the project's own measure).
-# The folders and the profile list tell what a known folder's GUID in a
-# program's path stands for, and whose profile a user's hive is.
+# The registry values noctuary reads are in its batch file for RECmd
+# ($HiveBatchFileName), whose comments say what each field of an entry is and
+# what the entries rest on. Empty until a run reads the file
+# (Invoke-HiveBatchFileReading):
+#   Bytes   - the file's, whose SHA-256 was checked: a run writes them into its
+#             run folder, for RECmd to read
+#   Entries - its entries, a row each (ConvertFrom-HiveBatchText)
+$HiveBatchFile = $null
+# The fact of the entries that are the evidence that a hive was read.
 $HiveReadFact = 'hive read'
-
-$HiveBatchEntries = @(
-    @{ HiveType = 'System'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Security'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'control set'; KeyPath = 'Select'; ValueName = 'Current'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'zone'; KeyPath = 'ControlSet00*\Control\TimeZoneInformation'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'zone'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\Time Zones\*'; ValueName = 'TZI'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'zone'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\Time Zones\*\Dynamic DST'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Control\ComputerName\ComputerName'; ValueName = 'ComputerName'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'Hostname'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'name'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'NV Hostname'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'CurrentBuild'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'UBR'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'DisplayVersion'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'ReleaseId'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'EditionID'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'release'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'ProductName'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'release'; KeyPath = 'ControlSet00*\Control\ProductOptions'; ValueName = 'ProductType'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'Windows folder'; KeyPath = 'Microsoft\Windows NT\CurrentVersion'; ValueName = 'SystemRoot'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'role'; KeyPath = 'ControlSet00*\Services\NTDS\Parameters'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'Domain'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'domain'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters'; ValueName = 'NV Domain'; Recursive = $false }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolPrDmS'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolPrDmN'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolDnDDN'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Security'; Fact = 'domain'; KeyPath = 'Policy\PolDnTrN'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'EnableDHCP'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'IPAddress'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'DhcpIPAddress'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'DhcpServer'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Services\Tcpip\Parameters\Interfaces\*'; ValueName = 'LeaseObtainedTime'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\7'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'addresses'; KeyPath = 'ControlSet00*\Control\Nsi\{eb004a00-9b1a-11d4-9123-0050047759bc}\10'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\NetworkSetup2\Interfaces\*\Kernel'; ValueName = 'PermanentAddress'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\NetworkSetup2\Interfaces\*\Kernel'; ValueName = 'CurrentAddress'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\*'; ValueName = 'NetCfgInstanceId'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\*'; ValueName = 'Characteristics'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'MAC addresses'; KeyPath = 'ControlSet00*\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}\*'; ValueName = 'NetworkAddress'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\JoinInfo\*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'Entra ID join'; KeyPath = 'ControlSet00*\Control\CloudDomainJoin\TenantInfo\*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'MDM enrolment'; KeyPath = 'Microsoft\Enrollments\*'; ValueName = 'ProviderID'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'MDM enrolment'; KeyPath = 'Microsoft\Enrollments\*'; ValueName = 'UPN'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*'; ValueName = 'ImagePath'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*'; ValueName = 'ServiceDll'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'service files'; KeyPath = 'ControlSet00*\Services\*\Parameters'; ValueName = 'ServiceDll'; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\State\UserSettings\*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'BAM'; KeyPath = 'ControlSet00*\Services\bam\UserSettings\*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'System'; Fact = 'ShimCache'; KeyPath = 'ControlSet00*\Control\Session Manager\AppCompatCache'; ValueName = 'AppCompatCache'; Recursive = $false }
-    @{ HiveType = 'NTUSER'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'UsrClass'; Fact = $HiveReadFact; KeyPath = '*'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'NTUSER'; Fact = 'UserAssist'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist\*\Count'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'NTUSER'; Fact = 'RecentApps'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Search\RecentApps'; ValueName = $null; Recursive = $true }
-    @{ HiveType = 'NTUSER'; Fact = 'RunMRU'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'UsrClass'; Fact = 'MUICache'; KeyPath = 'Local Settings\Software\Microsoft\Windows\Shell\MuiCache'; ValueName = $null; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'program folders'; KeyPath = 'Microsoft\Windows\CurrentVersion'; ValueName = 'ProgramFilesDir'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'program folders'; KeyPath = 'Microsoft\Windows\CurrentVersion'; ValueName = 'ProgramFilesDir (x86)'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'shortcut folders'; KeyPath = 'Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'; ValueName = 'Common Programs'; Recursive = $false }
-    @{ HiveType = 'NTUSER'; Fact = 'shortcut folders'; KeyPath = 'Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'; ValueName = 'Programs'; Recursive = $false }
-    @{ HiveType = 'Software'; Fact = 'profiles'; KeyPath = 'Microsoft\Windows NT\CurrentVersion\ProfileList\*'; ValueName = 'ProfileImagePath'; Recursive = $false }
-)
 
 # Change 1-evtx-run.
 # The events a run reads, one row an event ID: each event of $RecordKinds

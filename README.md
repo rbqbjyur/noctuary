@@ -589,7 +589,9 @@ Please leave case data out of both.
   and to end. The other functions are in `modules\`, nine modules with a folder
   each, and the C# is in `src\`.
   Events, joins, descriptors and noise rules are tables in
-  `noctuary-knowledge.ps1`, each with its fields described above it.
+  `noctuary-knowledge.ps1`, each with its fields described above it. The registry
+  values RECmd reads are entries of `RECmd-registry-values.reb`, its fields described
+  at its top.
 - A clone lacks two files that a run needs: `noctuary-helpers.dll`, built from
   `src\`, and `noctuary-files.sha256`, the list a run checks its files against.
   `build\Build-Helpers.ps1` makes both, with the .NET SDK that `global.json` names:

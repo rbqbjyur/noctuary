@@ -1,5 +1,6 @@
 *.bat -text
 noctuary-rules.json -text
+RECmd-registry-values.reb -text
 noctuary-knowledge.ps1 -text
 noctuary.ps1 -text
 modules/**/*.ps1 -text

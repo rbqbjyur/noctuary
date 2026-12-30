@@ -150,10 +150,6 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ NamePattern = 'string'; HiveType = 'string'; HoldsRuns = 'boolean' }
     }
-    HiveBatchEntries = @{
-        Form   = 'rows'
-        Fields = @{ HiveType = 'string'; Fact = 'string'; KeyPath = 'string'; ValueName = 'string-or-null'; Recursive = 'boolean' }
-    }
     HiveConsoleLines = @{
         Form   = 'rows'
         Fields = @{ Shows = 'string'; Pattern = 'string'; Reading = 'string-or-null'; Caveat = 'string-or-null' }
@@ -909,6 +905,53 @@ function Assert-RulesFirstLine {
     }
     foreach ($name in $TableNames) {
         if (-not $rows.ContainsKey($name)) { throw ("its first line has no table '{0}'" -f $name) }
+    }
+}
+
+function Invoke-HiveBatchFileReading {
+    # Takes in noctuary's batch file for RECmd, in its own folder.
+    param([string]$Folder)
+    $script:HiveBatchFile = Read-HiveBatchFile -Folder $Folder
+}
+
+function Read-HiveBatchFile {
+    # @{ Bytes; Entries } of the batch file for RECmd ($HiveBatchFile). It is
+    # read once, and is used only where its SHA-256 is the file list's. Throws
+    # where it cannot be used, naming the file, its folder and what was found.
+    param([string]$Folder)
+    try {
+        $bytes = (Read-FileByte -Path (Join-Path $Folder $HiveBatchFileName) -Sha256 $FileList.Sha256Of[$HiveBatchFileName]).Bytes
+        return @{ Bytes = $bytes; Entries = @(ConvertFrom-HiveBatchText -Text ([System.Text.Encoding]::UTF8.GetString($bytes))) }
+    } catch {
+        throw ("the batch file for RECmd cannot be used:`n{0}`nfile: {1}`nfolder: {2}`n{3}" -f
+            (Get-ErrorMessage $_.Exception), $HiveBatchFileName, $Folder, $FilesBelongTogether)
+    }
+}
+
+function ConvertFrom-HiveBatchText {
+    # The entries in a batch file's text, a row each: HiveType, Fact, KeyPath,
+    # ValueName ($null where the entry has none) and Recursive. Only the one
+    # form noctuary's own file is written in is read, as its comments say it,
+    # and no other YAML: anything else throws. Pure.
+    param([string]$Text)
+    $withoutComments = $Text -replace '(?m)^ *#.*\n', ''
+    $head = [regex]::Match($withoutComments, "\ADescription: '[^'\n]*'\nAuthor: '[^'\n]*'\nVersion: '[^'\n]*'\nId: '[^'\n]*'\nKeys:\n")
+    if (-not $head.Success) { throw 'its first lines are not in the form noctuary reads' }
+    $quoted = "'(?<{0}>([^'\n]|'')*)'\n"
+    $form = [regex]('\G    -\n        Description: ' + ($quoted -f 'fact') + "        HiveType: '(?<hive>[A-Za-z]+)'\n        Category: '\k<fact>'\n" +
+        '        KeyPath: ' + ($quoted -f 'key') + '(        ValueName: ' + ($quoted -f 'value') + ')?' +
+        '        Recursive: (?<recursive>true|false)\n        DisablePlugin: true\n        IncludeBinary: true\n')
+    $number = 0
+    $at = $head.Length
+    while ($at -lt $withoutComments.Length) {
+        $number++
+        $entry = $form.Match($withoutComments, $at)
+        if (-not $entry.Success) { throw ('entry {0} is not in the form noctuary reads' -f $number) }
+        $valueName = $null
+        if ($entry.Groups['value'].Success) { $valueName = $entry.Groups['value'].Value.Replace("''", "'") }
+        @{ HiveType = $entry.Groups['hive'].Value; Fact = $entry.Groups['fact'].Value.Replace("''", "'"); KeyPath = $entry.Groups['key'].Value.Replace("''", "'")
+            ValueName = $valueName; Recursive = $entry.Groups['recursive'].Value -ceq 'true' }
+        $at += $entry.Length
     }
 }
 
@@ -1678,7 +1721,7 @@ function Test-TableReference {
 function Get-RecordUseGap {
     # What -Uses ($RecordUses) names and noctuary's own filters leave out: a
     # table no row of -CsvForms ($ToolCsvForms) reads, or a fact no entry of
-    # -BatchEntries ($HiveBatchEntries) asks RECmd for; and a column that a
+    # -BatchEntries (the batch file's) asks RECmd for; and a column that a
     # form of its table does not keep. One text a gap, in the order of -Uses.
     # Names compare with their case. Pure.
     param([object[]]$Uses, [object[]]$CsvForms, [object[]]$BatchEntries)
@@ -1729,7 +1772,7 @@ function Assert-TableReference {
         ActionLevels = $ActionLevels; HostRoleTests = $HostRoleTests; NoiseRules = $NoiseRules; NoiseContext = $NoiseContext; GapStatements = $GapStatements
         GapConditionWords = $GapConditionWords; GapConditionValues = $GapConditionValues
         # Change t-csv
-        RecordUses = $RecordUses; ToolCsvForms = $ToolCsvForms; HiveBatchEntries = $HiveBatchEntries
+        RecordUses = $RecordUses; ToolCsvForms = $ToolCsvForms; HiveBatchEntries = $HiveBatchFile['Entries']
     }
     if ($problems.Count -gt 0) {
         throw ("the tables do not hold together:`n" + ($problems.ToArray() -join "`n"))
