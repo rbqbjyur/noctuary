@@ -39,57 +39,134 @@ namespace Noctuary.Helpers {
 
         private const int RecordsBetweenChecks = 1000; // for a stop, and for the count
 
-        // The clock's stretches (New-ClockMap): each one's bounds and its shift.
-        private readonly long[] froms;
-        private readonly long[] tos;
-        private readonly long[] shifts;
-        // All time cut wherever a stretch begins or has ended: where each part
-        // starts, ascending, and the one stretch that holds all of it, or -1
-        // for none or several. A log can hold thousands of steps, so the few
-        // times in no stretch or in several alone are looked up stretch by
-        // stretch.
-        private readonly long[] partStarts;
-        private readonly int[] partStretches;
+        // The stretches between one clock's steps (New-ClockMap): each one's bounds
+        // and its shift.
+        private sealed class Stretches {
+            public readonly long[] Shifts;
+            private readonly long[] froms;
+            private readonly long[] tos;
+            // All time cut wherever a stretch begins or has ended: where each part
+            // starts, ascending, and the one stretch that holds all of it, or -1
+            // for none or several. A log can hold thousands of steps, so the few
+            // times in no stretch or in several alone are looked up stretch by
+            // stretch.
+            private readonly long[] partStarts;
+            private readonly int[] partStretches;
+
+            public Stretches(IList clockMap) {
+                froms = new long[clockMap.Count];
+                tos = new long[clockMap.Count];
+                Shifts = new long[clockMap.Count];
+                List<long> edges = new List<long>();
+                List<int> changes = new List<int>(); // at each edge, the number from 1 of the stretch that begins there, less than 0 of one that has ended
+                for (int i = 0; i < clockMap.Count; i++) {
+                    IDictionary stretch = (IDictionary)PowerShellValue.Unwrap(clockMap[i]);
+                    froms[i] = ReadTicks(stretch["From"]);
+                    tos[i] = ReadTicks(stretch["To"]);
+                    Shifts[i] = ReadTicks(stretch["Shift"]);
+                    // Two steps can leave a stretch no time at all.
+                    if (froms[i] > tos[i]) { continue; }
+                    edges.Add(froms[i]); changes.Add(i + 1);
+                    edges.Add(tos[i] + 1); changes.Add(-(i + 1));
+                }
+                long[] edge = edges.ToArray();
+                int[] change = changes.ToArray();
+                Array.Sort(edge, change);
+                List<long> starts = new List<long>();
+                List<int> stretches = new List<int>();
+                int open = 0;
+                long sum = 0; // of the open stretches' numbers: with one open, its own
+                for (int i = 0; i < edge.Length; i++) {
+                    open += Math.Sign(change[i]);
+                    sum += change[i];
+                    if (i + 1 < edge.Length && edge[i + 1] == edge[i]) { continue; }
+                    starts.Add(edge[i]);
+                    stretches.Add(open == 1 ? (int)sum - 1 : -1);
+                }
+                partStarts = starts.ToArray();
+                partStretches = stretches.ToArray();
+            }
+
+            // The one stretch a time is in, -1 for none or several.
+            public int OnlyStretchOf(long ticks) {
+                int part = Array.BinarySearch(partStarts, ticks);
+                // Not found: the complement of the next larger one's index.
+                if (part < 0) { part = ~part - 1; }
+                return partStretches[part];
+            }
+
+            // Every place of a time, ascending.
+            public long[] PlacesOf(long ticks) {
+                SortedSet<long> places = new SortedSet<long>();
+                long nearestDistance = long.MaxValue;
+                long nearestBound = 0;
+                long nearestPlace = 0;
+                for (int i = 0; i < froms.Length; i++) {
+                    if (ticks >= froms[i] && ticks <= tos[i]) { places.Add(ticks - Shifts[i]); }
+                    foreach (long bound in new long[] { froms[i], tos[i] }) {
+                        long distance = Math.Abs(ticks - bound);
+                        if (distance < nearestDistance || (distance == nearestDistance && bound < nearestBound)) {
+                            nearestDistance = distance;
+                            nearestBound = bound;
+                            nearestPlace = bound - Shifts[i];
+                        }
+                    }
+                }
+                if (places.Count == 0) { places.Add(nearestPlace); }
+                long[] ascending = new long[places.Count];
+                places.CopyTo(ascending);
+                return ascending;
+            }
+        }
+
+        // The clock of the installation in Windows.old (New-EmptyHostClock's Previous).
+        private sealed class PreviousClock {
+            public Stretches Stretches;
+            public long[] SpanStarts;
+            public long LogStart;
+            public long LogEnd;
+            public int FirstSpan;
+        }
+
+        private readonly Stretches ownStretches;
+        private readonly PreviousClock previous; // null for none read
         private readonly HashSet<string> utcFields;
         private readonly bool writtenKnownUtc;
 
-        // clockMap, utcFields, writtenKnownUtc: the host's clock's Map, UtcFields
-        // and WrittenKnownUtc (New-EmptyHostClock).
+        // Of one clock alone. clockMap, utcFields, writtenKnownUtc: the host's
+        // clock's Map, UtcFields and WrittenKnownUtc (New-EmptyHostClock).
         public HostClockPlaces(IList clockMap, HashSet<string> utcFields, bool writtenKnownUtc) {
             this.utcFields = utcFields;
             this.writtenKnownUtc = writtenKnownUtc;
-            froms = new long[clockMap.Count];
-            tos = new long[clockMap.Count];
-            shifts = new long[clockMap.Count];
-            List<long> edges = new List<long>();
-            List<int> changes = new List<int>(); // at each edge, the number from 1 of the stretch that begins there, less than 0 of one that has ended
-            for (int i = 0; i < clockMap.Count; i++) {
-                IDictionary stretch = (IDictionary)clockMap[i];
-                froms[i] = ReadTicks(stretch["From"]);
-                tos[i] = ReadTicks(stretch["To"]);
-                shifts[i] = ReadTicks(stretch["Shift"]);
-                // Two steps can leave a stretch no time at all.
-                if (froms[i] > tos[i]) { continue; }
-                edges.Add(froms[i]); changes.Add(i + 1);
-                edges.Add(tos[i] + 1); changes.Add(-(i + 1));
-            }
-            long[] edge = edges.ToArray();
-            int[] change = changes.ToArray();
-            Array.Sort(edge, change);
-            List<long> starts = new List<long>();
-            List<int> stretches = new List<int>();
-            int open = 0;
-            long sum = 0; // of the open stretches' numbers: with one open, its own
-            for (int i = 0; i < edge.Length; i++) {
-                open += Math.Sign(change[i]);
-                sum += change[i];
-                if (i + 1 < edge.Length && edge[i + 1] == edge[i]) { continue; }
-                starts.Add(edge[i]);
-                stretches.Add(open == 1 ? (int)sum - 1 : -1);
-            }
-            partStarts = starts.ToArray();
-            partStretches = stretches.ToArray();
+            ownStretches = new Stretches(clockMap);
         }
+
+        // Of the host's clock whole, the earlier installation's with it.
+        // hostClock: New-EmptyHostClock's form.
+        public HostClockPlaces(IDictionary hostClock)
+            : this((IList)PowerShellValue.Unwrap(hostClock["Map"]), (HashSet<string>)PowerShellValue.Unwrap(hostClock["UtcFields"]),
+                PowerShellValue.ReadFlag(hostClock["WrittenKnownUtc"])) {
+            IDictionary held = (IDictionary)PowerShellValue.Unwrap(hostClock["Previous"]);
+            if (held == null) { return; }
+            previous = new PreviousClock {
+                Stretches = new Stretches((IList)PowerShellValue.Unwrap(held["Map"])),
+                SpanStarts = (long[])PowerShellValue.Unwrap(held["SpanStarts"]),
+                LogStart = ReadTicks(held["LogStart"]),
+                LogEnd = ReadTicks(held["LogEnd"]),
+                FirstSpan = (int)LanguagePrimitives.ConvertTo(held["FirstSpan"], typeof(int), CultureInfo.InvariantCulture)
+            };
+        }
+
+        // Whether a clock was set: where not, every time has one place.
+        public bool WasSet { get { return ownStretches.Shifts.Length > 1 || (previous != null && previous.Stretches.Shifts.Length > 1); } }
+
+        // Whether a time of a record is the earlier installation's clock's, as
+        // Test-OfPreviousClock says it of one, and why.
+        public bool IsOfPreviousClock(KeptRecord record, long ticks) {
+            return previous != null && (record.Installation == "previous" || (record.EventId < 0 && ticks <= previous.LogEnd));
+        }
+
+        private Stretches StretchesOf(KeptRecord record, long ticks) { return IsOfPreviousClock(record, ticks) ? previous.Stretches : ownStretches; }
 
         private static long ReadTicks(object value) {
             return (long)LanguagePrimitives.ConvertTo(value, typeof(long), CultureInfo.InvariantCulture);
@@ -101,29 +178,12 @@ namespace Noctuary.Helpers {
             return (KeptRecord)(wrapped == null ? given : wrapped.BaseObject);
         }
 
-        // Every place of a time, as Get-OrderTicks gives them, which the steps in
-        // PowerShell ask for one time.
-        public long[] PlacesOf(long ticks) {
-            SortedSet<long> places = new SortedSet<long>();
-            long nearestDistance = long.MaxValue;
-            long nearestBound = 0;
-            long nearestPlace = 0;
-            for (int i = 0; i < froms.Length; i++) {
-                if (ticks >= froms[i] && ticks <= tos[i]) { places.Add(ticks - shifts[i]); }
-                foreach (long bound in new long[] { froms[i], tos[i] }) {
-                    long distance = Math.Abs(ticks - bound);
-                    if (distance < nearestDistance || (distance == nearestDistance && bound < nearestBound)) {
-                        nearestDistance = distance;
-                        nearestBound = bound;
-                        nearestPlace = bound - shifts[i];
-                    }
-                }
-            }
-            if (places.Count == 0) { places.Add(nearestPlace); }
-            long[] ascending = new long[places.Count];
-            places.CopyTo(ascending);
-            return ascending;
-        }
+        // Every place of a time on the current installation's clock, as
+        // Get-OrderTicks gives them, which the steps in PowerShell ask for one time.
+        public long[] PlacesOf(long ticks) { return ownStretches.PlacesOf(ticks); }
+
+        // Every place of a time of a record, on the clock it was read off.
+        public long[] PlacesOf(KeptRecord record, long ticks) { return StretchesOf(record, ticks).PlacesOf(ticks); }
 
         // Whether a record's own time has a place on the clock, as
         // Test-PlacedByOwnTime says it of one record, and why. TimeField is a name
@@ -147,6 +207,18 @@ namespace Noctuary.Helpers {
             return found;
         }
 
+        // Those of the records whose own time is of the one installation's clock.
+        // records: RecordsWithPlace's. A record with no time is of neither.
+        public List<object> OfClock(IList records, bool ofPrevious, CancellationToken stop) {
+            List<object> found = new List<object>();
+            for (int i = 0; i < records.Count; i++) {
+                if (i % RecordsBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
+                KeptRecord record = ReadRecord(records[i]);
+                if (record.Time != null && IsOfPreviousClock(record, record.Time.Value.Ticks) == ofPrevious) { found.Add(record); }
+            }
+            return found;
+        }
+
         // The places of each record's own time.
         public WrittenPlaces WrittenPlacesOf(IList records, CancellationToken stop) {
             WrittenPlaces written = new WrittenPlaces { Smallest = new long[records.Count] };
@@ -155,12 +227,10 @@ namespace Noctuary.Helpers {
                 KeptRecord record = ReadRecord(records[i]);
                 if (record.Time == null) { written.Smallest[i] = -1; continue; }
                 long ticks = record.Time.Value.Ticks;
-                int part = Array.BinarySearch(partStarts, ticks);
-                // Not found: the complement of the next larger one's index.
-                if (part < 0) { part = ~part - 1; }
-                int stretch = partStretches[part];
-                if (stretch >= 0) { written.Smallest[i] = ticks - shifts[stretch]; continue; }
-                long[] places = PlacesOf(ticks);
+                Stretches stretches = StretchesOf(record, ticks);
+                int stretch = stretches.OnlyStretchOf(ticks);
+                if (stretch >= 0) { written.Smallest[i] = ticks - stretches.Shifts[stretch]; continue; }
+                long[] places = stretches.PlacesOf(ticks);
                 written.Smallest[i] = places[0];
                 if (places.Length > 1) { written.Several[record.Id] = places; }
             }
@@ -170,8 +240,9 @@ namespace Noctuary.Helpers {
         // Gives each record its place, of several the first, and its boot span,
         // and puts each kind's records in the clock's order. records: $Run.Records,
         // each at its Id. several, settled, spanStarts, logStart: the host's
-        // clock's. A record below Windows.old is in no span; one with several places is
-        // in its first's, which Invoke-HostClock then looks at again. counts: the
+        // clock's. A record below Windows.old is in none of these spans, but in one
+        // of its own installation's (SpanOfPrevious); one with several places is in
+        // its first's, which Invoke-HostClock then looks at again. counts: the
         // records done and their number. A stop can leave the lists half filled:
         // the run ends with it.
         public void PutInOrder(IList records, Dictionary<string, List<object>> recordsByKind, Dictionary<int, long[]> several, Dictionary<int, long> settled,
@@ -203,7 +274,7 @@ namespace Noctuary.Helpers {
                 // The number of a place's span as Get-BootSpan gives it.
                 bool inSpan = place >= 0 && logStart >= 0 && place >= logStart && record.Installation != "previous";
                 record.OrderTicks = place;
-                record.BootSpan = inSpan ? spansBegun : -1;
+                record.BootSpan = inSpan ? spansBegun : SpanOfPrevious(record, place);
                 foreach (string kind in record.Kinds) { recordsByKind[kind].Add(record); }
                 if ((i + 1) % RecordsBetweenChecks == 0) {
                     Interlocked.Add(ref counts[0], RecordsBetweenChecks);
@@ -211,6 +282,17 @@ namespace Noctuary.Helpers {
                 }
             }
             Interlocked.Add(ref counts[0], order.Length % RecordsBetweenChecks);
+        }
+
+        // The number of the earlier installation's boot span a record is in, -1 for
+        // none: from its System log's first record to its last. An event of the
+        // current installation is in none, however early its time.
+        private int SpanOfPrevious(KeptRecord record, long place) {
+            if (previous == null || (record.Installation != "previous" && record.EventId >= 0)) { return -1; }
+            if (place < previous.LogStart || place > previous.LogEnd) { return -1; }
+            int at = Array.BinarySearch(previous.SpanStarts, place);
+            // Not found: the complement of the next larger one's index.
+            return previous.FirstSpan + (at < 0 ? ~at : at + 1);
         }
 
         // Of each file with a record written after a place, the earliest time, in

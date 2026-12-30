@@ -109,6 +109,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   before it lost their caveat. The log's record numbers now say on which side it is.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
+- The records below `Windows.old` go by the clock and the boots of that
+  installation's own System log. Before, a clock set back that this log alone records
+  was not known, so rows from before it stood hours late with no caveat, and none of
+  that installation's logon sessions had an active window. Its rows can now name who
+  was active, the accounts output has those windows, and records of one boot are
+  joined there as in the current logs. No boot, logon session or window reaches over
+  the upgrade. `run.log` and the overview's `clock` say what that log gave.
 
 ## 2.2.0 - 2026-12-29
 

@@ -169,7 +169,8 @@ repeat on most rows and give the analyst nothing to act on.
   2 seconds of each other; never where one's boot is known. So a logon has
   its special privileges, and the other logon of a split token, beside it
   too where the clock was set back over them, where they are older than the
-  System log, and below `Windows.old`.
+  System log, and below `Windows.old` where that installation's own System log
+  does not show the boot.
   The 2 seconds are the analyser's own choice, those of the two joins
   before; a look-up of a value in another action's record, and a logon
   session's end, still need the boot (added 2026-12-24).
@@ -182,19 +183,28 @@ repeat on most rows and give the analyst nothing to act on.
   record: otherwise the one it belongs to may be gone from the log, and
   the next would be taken for it. A log whose first time is not known
   joins nothing by such a rule.
-- **An upgraded host** (added 2026-12-24). Records are joined by what
-  they name and when, wherever their files lie, below `Windows.old` too:
-  only one installation of Windows ran at a time, so their times already
-  keep the records of the two apart. The same holds for a look-up of a
-  value in another action's record and for whatever else is concluded
-  from several records or rows together. An upgrade restarts the host,
-  though its starts can be in neither installation's logs. So a process
-  ID or a logon ID in a record from below `Windows.old` ties to none in
-  the current logs, and refused logons before the upgrade are neither
-  told as one row with those after it nor counted before a later logon.
-  A scheduled task's run is not put down to a change of a task on the
-  other side of the upgrade by the task's name alone: that a task was
-  carried over is shown by its ID.
+- **An upgraded host** (added 2026-12-24). Records are joined by what they
+  name and when, wherever their files lie, below `Windows.old` too: only one
+  installation of Windows ran at a time, so their times already keep the
+  records of the two apart. The same holds for a look-up of a value in
+  another action's record and for whatever else is concluded from several
+  records or rows together. An upgrade restarts the host, though its starts
+  can be in neither installation's logs. So a process ID or a logon ID in a
+  record from below `Windows.old` ties to none in the current logs. The boots
+  of that installation, and the changes to its clock, are read from its own
+  System log: its records are placed by them, and so is a record that is no
+  event's from before the end of that log, such as a use in SRUM, which an
+  upgrade carries over. That log's last time runs on into the current log's
+  first, so that both stand in one order; no boot of the one is a boot of the
+  other, and a time that neither log reaches has none. Where that log does
+  not end before the current one begins, or there is one on each of two
+  drives, it is not used, and the overview says so (added 2026-12-30: that
+  installation had no boots, and its rows from before a clock set back stood
+  hours late with no caveat). Refused logons before the upgrade are neither
+  told as one row with those after it nor counted before a later logon. A
+  scheduled task's run is not put down to a change of a task on the other
+  side of the upgrade by the task's name alone: that a task was carried over
+  is shown by its ID.
 - **A join that is not settled** (added 2026-12-21). A row carries a
   caveat where a join rests on an identifier not known to be unique,
   where the knowledge base holds a join as not shown on the examined
@@ -461,8 +471,8 @@ repeat on most rows and give the analyst nothing to act on.
   another act or to none, the row stays whole. So do a logoff, a network
   logon and a PowerShell console or listener where the host's boot is not known,
   since the knowledge base ties them to their act within one boot alone:
-  where the input does not show it, and below `Windows.old`, since
-  noctuary tells the boots of the current System log only.
+  where the input does not show it (amended 2026-12-30: below `Windows.old`
+  too, whose boots were not read).
   One such rule is no tie of the knowledge base's. A console and a
   listener are tied to their engine by process ID, which of the releases
   read only those of Windows 11 write into the engine's record. For the

@@ -35,7 +35,7 @@ function Find-ConditionGroup {
     } while ($added)
 
     $within = [long]$Condition['WithinSeconds'] * [TimeSpan]::TicksPerSecond
-    $clockStepped = $null -ne $HostClock -and $HostClock['Map'].Count -gt 1
+    $clockStepped = $null -ne $HostClock -and (Test-ClockSet -HostClock $HostClock)
     $noKey = 0
     $severalPlaces = 0
     # The places of each row in $byKey that has several, by the row itself.
