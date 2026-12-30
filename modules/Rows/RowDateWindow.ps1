@@ -11,11 +11,12 @@ function Get-RowPeriod {
     # The time a row's action went on for, @{ Start; End; KnownUtc; Use }, or
     # $null for an action that is a moment, one whose end no record of the row
     # gives among them; where the action has no EndKinds, the end is that of its
-    # connection, which a record taken in brings. Use: '' where a record shows
-    # the start and another the end, or the first and the last of several refused logons; of a
+    # connection or of the network logon, which a record taken in brings. Use: ''
+    # where a record shows the start and another the end, or the first and the
+    # last of several refused logons; 'ended by' where End is only a time by which
+    # a network logon had ended; of a
     # program's use in SRUM 'from' where the record gives its start, 'after'
-    # where Start is only a time it came after. -EndKindsOf: $ActionPeriods, an
-    # action to its EndKinds. Pure.
+    # where Start is only a time it came after. -EndKindsOf: Get-EndKind's. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
@@ -29,10 +30,15 @@ function Get-RowPeriod {
     }
     if ($null -eq $Row['Time']) { return $null }
     $ended = $null
+    $use = ''
     foreach ($action in $Row['Actions']) {
         if (-not $EndKindsOf.ContainsKey($action)) { continue }
         if ($EndKindsOf[$action].Count -eq 0) {
-            foreach ($entry in $Row['CrossReferences']) { if ($entry['TakenIn'] -and $entry['Via'] -ceq $ConnectionEndedVia -and $null -ne $entry['Time']) { $ended = $entry['Time'] } }
+            foreach ($entry in $Row['CrossReferences']) {
+                if (-not $entry['TakenIn'] -or $entry['Via'] -cnotin $ConnectionEndedVia, $NetworkLogonEndedVia -or $null -eq $entry['Time']) { continue }
+                $ended = $entry['Time']
+                if ($entry['Via'] -ceq $NetworkLogonEndedVia) { $use = 'ended by' }
+            }
             continue
         }
         foreach ($record in $Row['Records']) {
@@ -43,7 +49,7 @@ function Get-RowPeriod {
         }
     }
     if ($null -eq $ended) { return $null }
-    $period = @{ Start = $Row['Time']; End = $ended['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $ended['KnownUtc']); Use = '' }
+    $period = @{ Start = $Row['Time']; End = $ended['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $ended['KnownUtc']); Use = $use }
     # The host's clock was set back in it: from the lower time to the higher.
     if ($period['End'] -lt $period['Start']) { $period['Start'], $period['End'] = $period['End'], $period['Start'] }
     return $period
@@ -66,7 +72,11 @@ function Get-PeriodCaveat {
         $caveats.Add($PeriodCaveats['began before'])
     }
     if (& $isAfter $Period['End']) {
-        if ($Period['Use'] -ceq '') { $caveats.Add($PeriodCaveats['ended after']) } else { $caveats.Add($PeriodCaveats['last recorded after']) }
+        switch ($Period['Use']) {
+            ''         { $caveats.Add($PeriodCaveats['ended after']) }
+            'ended by' { $caveats.Add($PeriodCaveats['may have ended after']) }
+            default    { $caveats.Add($PeriodCaveats['last recorded after']) }
+        }
     }
     return ,$caveats.ToArray()
 }
@@ -136,12 +146,26 @@ function Select-RowInWindow {
     return @{ Rows = $kept; Outside = $outside; ForPeriod = $forPeriod; PastBounds = $pastBounds; Waiting = $waiting }
 }
 
+function Get-EndKind {
+    # $ActionPeriods as a hashtable, each action, and every narrower one, to its
+    # EndKinds. Pure.
+    param([object[]]$ActionPeriods, [object[]]$BroaderActions)
+    $broaderOf = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
+    $endKindsOf = @{}
+    foreach ($row in $ActionPeriods) { $endKindsOf[$row['Action']] = $row['EndKinds'] }
+    foreach ($narrower in $broaderOf.Keys) {
+        foreach ($action in (Get-ActionAndBroader -Action $narrower -BroaderActions $broaderOf)) {
+            if (-not $endKindsOf.ContainsKey($narrower) -and $endKindsOf.ContainsKey($action)) { $endKindsOf[$narrower] = $endKindsOf[$action] }
+        }
+    }
+    return $endKindsOf
+}
+
 function Get-RowInWindow {
     # Select-RowInWindow's answer for $Run.Rows, with the run's own tables,
     # counts and stop. -Choice: its -NotYetFolded or -OnlyOf.
     param([hashtable]$Run, [hashtable]$Choice)
-    $endKindsOf = @{}
-    foreach ($row in $ActionPeriods) { $endKindsOf[$row['Action']] = $row['EndKinds'] }
+    $endKindsOf = Get-EndKind -ActionPeriods $ActionPeriods -BroaderActions $BroaderActions
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $stop = [System.Threading.CancellationToken]::None

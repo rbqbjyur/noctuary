@@ -28,6 +28,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   asks for is the same.
 - A second run in one PowerShell window stops, with exit code 3, where the first was
   another build's: the message says to open a new window.
+- The logoff of a network logon (4634, logon type 3) stands on the row of its logon,
+  matched by logon ID in the same boot, in place of a row of its own. Details give
+  its time and the longest the logon can have lasted: `Logon session ended by`. A
+  logoff whose logon is not in the input keeps its row.
+- A date window keeps a network logon that began before it and whose logoff is in it
+  or after it.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 
