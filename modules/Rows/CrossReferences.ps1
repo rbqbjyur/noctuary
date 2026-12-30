@@ -228,6 +228,25 @@ function Get-ProcessExitPair {
     return ,$pairs
 }
 
+function Get-ProcessTimeField {
+    # Each kind of record that shows a process's start or exit to the time field
+    # that dates a row of it alone: a hashtable. Pure.
+    param([object[]]$ActionTraces)
+    $timeFieldOf = @{}
+    foreach ($trace in $ActionTraces) { if ($trace['Action'] -cin 'process created', 'process exited') { $timeFieldOf[$trace['RecordKind']] = $trace['TimeField'] } }
+    return $timeFieldOf
+}
+
+function Get-ProcessTime {
+    # When a record says a process started or exited, as Get-RecordTime gives it:
+    # by its kind's field (-TimeFieldOf: Get-ProcessTimeField's), else its own. Pure.
+    param([hashtable]$Record, [hashtable]$TimeFieldOf, $UtcFields)
+    $kind = $Record['Kinds'][0]
+    $time = Get-RecordTime -Record $Record -RecordKind $kind -Field $TimeFieldOf[$kind] -UtcFields $UtcFields
+    if ($null -eq $time['Time']) { $time = Get-RecordTime -Record $Record -RecordKind $kind -Field $Record['TimeField'] -UtcFields $UtcFields }
+    return $time
+}
+
 function Find-TaskChange {
     # For each row of a task's run, or of a task that did not start, the entry
     # of CrossReferences that says whose the version that ran is (ADR 0011), or
@@ -380,10 +399,9 @@ function Invoke-CrossReference {
     # $CrossReferences, on the row of a task's run, or of a task that did not
     # start, then the task's creation or last change, for each 4688 a row
     # holds the creator's own start record, which brings no value: it is there
-    # to be tested and cited, and on a process start the process's exit, on an
-    # exit its start, which bring their time alone, and on either the
-    # program's uses in a period (Invoke-UseJoin). What it could not settle is
-    # counted in $Run.NotSettled.
+    # to be tested and cited, and on the row of a program's run its uses in a
+    # period (Invoke-UseJoin). What it could not settle is counted in
+    # $Run.NotSettled.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     if ($rows.Count -eq 0) { return }
@@ -448,37 +466,7 @@ function Invoke-CrossReference {
     }
     $logLines.Add((Get-CrossReferenceLogLine -Name 'creator''s start record' -RowCount $rowCount -NotSettledCount $notSettled.Count))
 
-    $byKind = $Run['RecordsByKind']
-    $toExit = @{ By = [System.Collections.Generic.Dictionary[int, object]]::new(); Via = 'exit'; Label = 'Exited'; Rows = 0 } # By: a start's Id to its exit
-    $toStart = @{ By = [System.Collections.Generic.Dictionary[int, object]]::new(); Via = 'start'; Label = 'Started'; Rows = 0 } # By: an exit's Id to its start
-    if ($null -eq $Run['ProcessExits']) { $Run['ProcessExits'] = Get-ProcessExitPair -RecordsByKind $byKind }
-    foreach ($pair in $Run['ProcessExits']) {
-        $toExit.By[$pair['Start']['Id']] = $pair['Exit']
-        $toStart.By[$pair['Exit']['Id']] = $pair['Start']
-    }
-    # The time of either is the one that dates a row of it alone.
-    $timeFieldOf = @{}
-    foreach ($trace in $ActionTraces) { if ($trace['Action'] -cin 'process created', 'process exited') { $timeFieldOf[$trace['RecordKind']] = $trace['TimeField'] } }
-    $utcFields = $Run['HostClock']['UtcFields']
-    foreach ($row in $rows) {
-        # Not a logon's row, to which a 4688 can add.
-        if ($row['Actions'] -ccontains 'process created') { $to = $toExit } elseif ($row['Actions'] -ccontains 'process exited') { $to = $toStart } else { continue }
-        # One a row, of the first record that has one: the Security log's stands before Sysmon's.
-        foreach ($record in $row['Records']) {
-            if (-not $to.By.ContainsKey($record['Id'])) { continue }
-            $other = $to.By[$record['Id']]
-            $kind = $other['Kinds'][0]
-            $time = Get-RecordTime -Record $other -RecordKind $kind -Field $timeFieldOf[$kind] -UtcFields $utcFields
-            if ($null -eq $time['Time']) { $time = Get-RecordTime -Record $other -RecordKind $kind -Field $other['TimeField'] -UtcFields $utcFields }
-            if ($null -eq $time['Time']) { continue }
-            Add-RowCrossReference -Row $row -Entry @{ Record = $other; RecordKind = $kind; Via = $to.Via; Brings = $NoStrings; Label = $to.Label; Time = $time }
-            $to.Rows++
-            break
-        }
-    }
-    $logLines.Add(('process''s exit, rows: {0}' -f $toExit.Rows))
-    $logLines.Add(('process''s start, rows: {0}' -f $toStart.Rows))
-    $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $utcFields)))
+    $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $Run['HostClock']['UtcFields'])))
     Write-RunLogField 'Cross-refs' ($logLines -join "`n")
 }
 

@@ -11,7 +11,8 @@ function Get-RowPeriod {
     # The time a row's action went on for, @{ Start; End; KnownUtc; Use }, or
     # $null for an action that is a moment, one whose end no record of the row
     # gives among them; where the action has no EndKinds, the end is that of its
-    # connection or of the network logon, which a record taken in brings. Use: ''
+    # connection, of the network logon or of the process, which a record taken in
+    # brings. Use: ''
     # where a record shows the start and another the end, or the first and the
     # last of several refused logons; 'ended by' where End is only a time by which
     # a network logon or a connection had ended; of a program's use in SRUM 'from'
@@ -35,9 +36,9 @@ function Get-RowPeriod {
         if (-not $EndKindsOf.ContainsKey($action)) { continue }
         if ($EndKindsOf[$action].Count -eq 0) {
             foreach ($entry in $Row['CrossReferences']) {
-                if (-not $entry['TakenIn'] -or $entry['Via'] -cnotin $ConnectionEndedVia, $NetworkLogonEndedVia -or $null -eq $entry['Time']) { continue }
+                if (-not $entry['TakenIn'] -or $null -eq $entry['Time']) { continue }
+                if ($entry['Via'] -cin $ConnectionEndedVia, $NetworkLogonEndedVia) { $use = 'ended by' } elseif ($entry['Via'] -cne $ProcessExit['Via']) { continue }
                 $ended = $entry['Time']
-                $use = 'ended by'
             }
             continue
         }

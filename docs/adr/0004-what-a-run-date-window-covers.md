@@ -87,7 +87,9 @@ action what would show when it began or that it was under way (added
   the record of its end, a PowerShell script block's run, to the record
   of its stop, a Remote Desktop logon or reconnect, to the time its
   connection had ended by, a network logon, to the time it had ended by
-  (added 2026-12-30), a use of a program that SRUM counts (ADR 0012), and
+  (added 2026-12-30), a process, from its start to its exit (added
+  2026-12-30: each was a moment, in a row of its own), a use of a program
+  that SRUM counts (ADR 0012), and
   refused logons told as one row, from the first to the last (ADR 0011).
   A caveat says which bound such a row reaches past; for a network logon,
   or a connection it opened, whose logoff was written after the window,
@@ -97,11 +99,10 @@ action what would show when it began or that it was under way (added
   and a start only where it is known by its file name. Without a record
   of its end that the analyser reads, such an action is a moment at its
   row's time: one that began before the date window is then not shown, and
-  the overview says so. Every other action is a moment, a process's
-  start and its exit one each. A row of refused logons says how many of
-  them are in the date window, where not all are; it is shown too where
-  the window lies between two of them and holds none (added
-  2026-12-27).
+  the overview says so. Every other action is a moment. A row of refused
+  logons says how many of them are in the date window, where not all are; it
+  is shown too where the window lies between two of them and holds none
+  (added 2026-12-27).
 - A tool's filter is used only where the tool runs in .NET's invariant
   globalisation mode (ADR 0009) and the filter is known to compare that
   same time as the tool writes it, against the bounds as given and with
@@ -164,9 +165,8 @@ action what would show when it began or that it was under way (added
   noise by its context (ADR 0005), which give a row no value either
   (added 2026-12-22), and the refused logons counted on the row of a
   logon that got in directly after them (ADR 0011), which says so (added
-  2026-12-22), and a process's exit or start whose time the row of the
-  other names (ADR 0012), which says so (added 2026-12-24). A row inside the date window whose
-  account rests on a record outside it says so.
+  2026-12-22). A row inside the date window whose account rests on a record
+  outside it says so.
 
 ### Consequences
 

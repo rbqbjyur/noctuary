@@ -56,6 +56,14 @@ $ConnectionEndedVia = 'connection ended by'
 # connection: the logon had ended by that time. It gives that row a period too.
 $NetworkLogonEndedVia = 'logon session ended by'
 
+# How a process's exit stands on the row of its start, taken in by
+# Get-ProcessExitPair's tie and no rule of $TakenInRules (Add-ProcessExitPair):
+# its name among the rows taken in, its Via, the label of its time, the kinds of
+# record that give that time, the one to take first before, and the fields it
+# brings: not the account, which is the one its start names. Its time gives the
+# row a period.
+$ProcessExit = @{ Name = 'process''s exit'; Via = 'exit'; Label = 'Exited'; Kinds = @('Security 4689', 'Sysmon 5'); Brings = [string[]]@('Status') }
+
 # The kinds of action that go on for a time and whose end a record of the row,
 # or one taken into it, gives, for the date window (Get-RowPeriod): such a row
 # is kept where any part of that time is in it. A use of a program in SRUM is
@@ -65,9 +73,9 @@ $NetworkLogonEndedVia = 'logon session ended by'
 #              its row's time is the start
 #   EndKinds - the kinds of record that show the end, by when each was written:
 #              the latest there is taken; @() where the end is the time that a
-#              record taken in brings ($TakenInRules), its connection's or the
-#              network logon's, and no record of the row's own: a reconnect's
-#              logoff is of its new logon
+#              record taken in brings, its connection's, the network logon's
+#              or the process's exit's, and no record of the row's own: a
+#              reconnect's logoff is of its new logon
 #   EndLabel - what Details calls the time of that end; '' for the label of any
 #              other record's time, 'Record written'
 $ActionPeriods = @(
@@ -77,6 +85,7 @@ $ActionPeriods = @(
     @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = '' }
     @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = '' }
     @{ Action = 'network logon'; EndKinds = @(); EndLabel = '' }
+    @{ Action = 'process created'; EndKinds = @(); EndLabel = '' }
 )
 
 # What a row says that reaches past a bound of the date window (Get-PeriodCaveat).

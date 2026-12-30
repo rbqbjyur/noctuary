@@ -324,7 +324,10 @@ repeat on most rows and give the analyst nothing to act on.
     (amended 2026-12-27: rows outside it were left out first, which cut a use).
     Such a use passes over a run whose own row is outside the window, for a
     later one in its period or a row of its own: it would else leave the
-    timeline with that run (added 2026-12-27).
+    timeline with that run (added 2026-12-27). A process's start and its
+    exit are each held against the window by itself for this, so that a
+    use beside a process that began before the window and ended after it
+    has a row of its own.
   - The host of services is counted with the group of services it held, so each
     group is a use of its own. What SRUM names that is no program (System,
     Registry, a virtual machine's memory) makes no row.
@@ -503,9 +506,8 @@ repeat on most rows and give the analyst nothing to act on.
   be told. A network logon whose row has no such line has no end recorded;
   that is never said to be a session still open. Its period, for the date
   window, goes to that time (ADR 0004). The alternative was a pair of
-  rows, one for each end, as a process's start and exit have: a network
-  logon is one act, mostly over within seconds, and a second row for each
-  told nothing the first does not.
+  rows, one for each end: a network logon is one act, mostly over within
+  seconds, and a second row for each told nothing the first does not.
   The logoff of a logon of type 2, 7, 10 or 11 with no 4647 goes into the
   row of the logon with its logon ID (added 2026-12-28). Details give the
   latest such time as `Logon session ended`, beside `Connection ended by`
@@ -516,6 +518,20 @@ repeat on most rows and give the analyst nothing to act on.
   and a date window treats the row by its own time. A logoff that a 4647
   shows too keeps its row, `Account X logged off`. So does one after a
   fast startup, since a logon ID is not tied across one.
+  A process's exit goes into the row of its start (added 2026-12-30; it
+  was a row of its own, each of the two naming the other's time). The
+  records of it are a 4689, tied to its 4688 by process ID in one boot, and
+  a Sysmon 5, tied to its Sysmon 1 by ProcessGuid, in one log file each and
+  by the order of their record numbers. Where a row of an exit holds both,
+  one of them tied is enough, since the two are one exit; where they name
+  two starts, the row stays. What else the row held, such as a value of
+  BAM's, goes along. Details give the time of the exit as `Exited`, the
+  4689's before the Sysmon 5's, and the exit code. The account of the exit
+  is the one the start names, at times by its name alone, and is not given
+  again. Who acted, the criticality and the techniques are the start's. Its
+  period, for the date window, goes to that exit (ADR 0004). An exit whose
+  start is not in the input, or is tied to none, keeps its row, and nothing
+  on it says that its start was not recorded.
   The row does not show when any other record it took in was written. For
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the
@@ -555,11 +571,6 @@ repeat on most rows and give the analyst nothing to act on.
   That record keeps its own row; one taken in, above, has none. Which records are cross-referenced,
   and on what, is
   the knowledge base's.
-  A process's start and its exit, two steps of one activity in the
-  knowledge base, are two actions and keep a row each. The start's row
-  cites the exit's record and names its time in Details (`Exited`), the
-  exit's row the start's (`Started`), and neither takes another value
-  (added 2026-12-24).
   Where the knowledge base has a cross-reference bring the time its
   record was written, Details gives it under what that record is to the
   row: a Windows Error Reporting report's row gives the time of the
@@ -582,9 +593,7 @@ repeat on most rows and give the analyst nothing to act on.
   those that show whether a row is noise by its context (ADR 0005),
   which give a row no value either (added 2026-12-22), and the refused
   logons counted on the row of a logon that got in directly after them
-  (ADR 0011), the row saying so (added 2026-12-22), and a process's exit
-  or start whose time the row of the other names, the row saying so
-  (added 2026-12-24).
+  (ADR 0011), the row saying so (added 2026-12-22).
 - **A condition over several actions** is tested after each row's own
   indicator test and before any noise rule. Every row of a group that
   meets it has an indicator match: its descriptor expanded, Indicator
@@ -617,8 +626,8 @@ repeat on most rows and give the analyst nothing to act on.
   that hold a record of its kind in common. Any other tie that needs its
   records in one file, such as a process's start with its exit, is not
   made where an older log alone holds the one and the other is kept from
-  the log that reaches further: neither row then names the other, though
-  the older log holds both. Not known: whether the four also tell a
+  the log that reaches further: the exit then keeps a row, though the
+  older log holds both. Not known: whether the four also tell a
   record in an export made with a query or by Event Viewer, in an export
   beside the live file of the same log, or in a log of forwarded events
   (amended 2026-12-26: both were kept, each row with a caveat, until the
