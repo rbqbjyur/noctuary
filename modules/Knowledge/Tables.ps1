@@ -748,8 +748,9 @@ $ClockFields = @(
 #   'a Velociraptor collection'  Intake.Layout is 'Velociraptor'
 #   'an extracted Velociraptor collection'  the same, and Intake.Packing is
 #                            'extracted'
-#   'a KAPE collection with no skip log'  Intake.Layout is 'KAPE', and no skip
-#                            log stands at its root
+#   'an extracted KAPE collection with no skip log'  Intake.Layout is 'KAPE',
+#                            Intake.Packing is 'extracted', and no skip log
+#                            stands at its root
 #   'a zip name outside ASCII'  Intake.Packing is 'zip' or 'split zip', and a
 #                            Path of Intake.Files or Intake.NotRead has a
 #                            character above '~' (an entry whose name could not
@@ -799,7 +800,7 @@ $ClockFields = @(
 #                            where $DescriptorPieces has none for that action
 #                            and kind of record (Get-HeldKind)
 $GapConditionWords = @(
-    'always', 'role not determined', 'a server', 'loose input', 'a Velociraptor collection', 'an extracted Velociraptor collection', 'a KAPE collection with no skip log', 'a zip name outside ASCII'
+    'always', 'role not determined', 'a server', 'loose input', 'a Velociraptor collection', 'an extracted Velociraptor collection', 'an extracted KAPE collection with no skip log', 'a zip name outside ASCII'
     'a network logon from a public address', 'a level not stated for the role'
     'a cut file', 'a padded file', 'a hive read', 'a dirty hive', 'a .NET Framework tool', 'an event log not passed', 'another host'
     'attribution by active window', 'a name ending in $ by active window', 'an account not determined', 'an account shown as its SID'

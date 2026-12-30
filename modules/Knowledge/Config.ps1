@@ -207,6 +207,7 @@ $EventsToRead = @(
     @{ EventId = 106; WindowOnTimeCreated = $false }
     @{ EventId = 107; WindowOnTimeCreated = $false }
     @{ EventId = 109; WindowOnTimeCreated = $false }
+    @{ EventId = 110; WindowOnTimeCreated = $false }
     @{ EventId = 111; WindowOnTimeCreated = $false }
     @{ EventId = 119; WindowOnTimeCreated = $false }
     @{ EventId = 131; WindowOnTimeCreated = $false }
@@ -1170,6 +1171,32 @@ $PatternTimeOutsAllowed = 5
 # The indicators not tested, and why: named in run.log, counted in the
 # overview, never a caveat on a row. Written by the indicators' table script.
 $IndicatorsLeftOut = @(
+    @{ Indicator = 'Sysmon_10_High_ProcessAccess_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_11_Med_FileCreated_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_13_RegKeyValueSet_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_15_ADS-Created_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_17_PipeCreated_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_18_PipeConn_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_1_High_ProcExec_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_22_Med_DNS-Query_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_23_Med_DeletedFileArchived_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_26_Med_FileDeleted_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_3_Med_NetConn_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_7_Low_ImgLoaded_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
+    @{ Indicator = 'Sysmon_8_High_ProcInj_RuleAlert'
+       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
     @{ Indicator = 'proc_creation_win_wmiprvse_spawning_process'
        Why = 'it tests LogonId not-equals an empty value, which a field compared as a number cannot be tested against' }
 )
@@ -1220,7 +1247,7 @@ $GapStatements = @(
     @{ Items = @('sec-4689-subject-role', 'ses-role-sysmon5-user'); Met = @('Security 4689', 'Sysmon 5')
        Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
-       Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, whose SID that is is not known.' }
+       Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, that this is the account that asked was read for PsExec and sc.exe on Windows Server 2022 alone.' }
     @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
        Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
@@ -1296,7 +1323,7 @@ $GapStatements = @(
     # Times, and records that belong together
     @{ Items = @('rv-zone-unknown', 'zones-of-joined-times', 'rv-zone-defender-detection-time'); Met = @('a time of unknown zone')
        Statement = 'A time without a Z is of unknown zone and can be hours off, and so can its row''s place in the timeline: Defender''s Detection Time on Windows before 10 1709 and on Windows Server before 2022 is one.' }
-    @{ Items = @('multi-trace-activities-without-join', 'powershell-800-4103-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'PowerShell 4103', 'Windows PowerShell 800', 'Defender 1118', 'Defender 1119',
+    @{ Items = @('multi-trace-activities-without-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'PowerShell 4103', 'Windows PowerShell 800', 'Defender 1118', 'Defender 1119',
         'remote desktop connection started', 'remote desktop connection accepted',
         'remote desktop session reconnected', 'remote desktop session disconnected')
        Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either, bar any records taken in, which Joins counts.' }
@@ -1364,7 +1391,7 @@ $GapStatements = @(
        Statement = 'The collector''s records name the machine it ran on, even where it read an image of the examined host there. A remapped image can show as a message in the collector''s log.json that begins with Applying remapping; one attached under a drive letter leaves no sign.' }
     @{ Items = @('extraction-levels'); Met = @('loose input')
        Statement = 'A collection given below its top folder is read by the loose fallback: files are chosen by name alone, and what the collector recorded of them is not used.' }
-    @{ Items = @('kape-form'); Met = @('a KAPE collection with no skip log')
+    @{ Items = @('kape-form'); Met = @('an extracted KAPE collection with no skip log')
        Statement = 'KAPE names a file whose content it has stored already only in its skip log, and the input holds none: whether files were left out so is not known. The last lines of its console log give their number, as Deduplicated.' }
     @{ Items = @('zip-bit11-non-ascii-names', 'vr-zip-zip64-bit11'); Met = @('a zip name outside ASCII')
        Statement = 'A file in a zip whose name has letters outside ASCII may not be recognised: not-read.csv lists those whose name could not be read.' }
@@ -1411,7 +1438,7 @@ $GapStatements = @(
     @{ Items = @('eva-system-root-value'); Met = @()
        Statement = 'Where the Windows folder cannot be read, the indicators that need it are named as not tested.' }
     @{ Items = @('noise-normal-on-events'); Met = @()
-       Statement = 'What is ordinary is stated for the action, never for the event that records it.' }
+       Statement = 'What is ordinary is stated for the action, and for the event that records it only of TaskScheduler 110.' }
     @{ Items = @('acc-service-logon-names-open', 'acc-names-localised'); Met = @()
        Statement = 'Windows'' own accounts are told by SID, never by name or language.' }
     @{ Items = @('acc-first-user-rid'); Met = @()

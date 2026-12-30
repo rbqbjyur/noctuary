@@ -37,7 +37,7 @@ foreach ($part in 'Config', 'Evaluator', 'Tables') { . (Join-Path $PSScriptRoot 
 Export-ModuleMember -Function @(
     'Assert-TableReference', 'Assert-TableShape', 'ConvertTo-HostTest', 'Find-ClauseMatch', 'Get-ClauseResult', 'Get-KnowledgeTableName'
     'Group-TableRow', 'Invoke-HiveBatchFileReading', 'Invoke-KnowledgeFileReading', 'Invoke-RulesFileReading', 'New-ClauseStore', 'New-ReadyTest', 'New-RunFieldReading'
-    'Test-StringList', 'Test-WindowsOwnSid'
+    'Test-HostFolderValue', 'Test-StringList', 'Test-WindowsOwnSid'
 ) -Variable @(
     'ActionKinds', 'ActionLevels', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'BroaderActions', 'CleanInstallTasks'
     'ClockFields', 'CrossReferences', 'DataParts', 'DescriptorPieces', 'DetailFields', 'DetectionRules', 'EitherActionRecords', 'EventLogs'

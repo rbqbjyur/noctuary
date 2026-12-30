@@ -101,29 +101,38 @@ function Get-ClauseResult {
     return $Clauses[0][0].Evaluator.ResultOfClauses($Clauses, $Fields, $LeftOut)
 }
 
+function Test-HostFolderValue {
+    # Whether a value of a table is a path in a folder of the examined host: one
+    # that {SystemRoot} or {SystemDrive} begins, the host's Windows folder and
+    # the drive it is on, or one below C:\Windows as the knowledge base has seen
+    # a record write it. Pure.
+    param([string]$Value)
+    return $Value.StartsWith('{SystemRoot}\', [System.StringComparison]::Ordinal) -or $Value.StartsWith('{SystemDrive}\', [System.StringComparison]::Ordinal) -or
+        $Value.StartsWith('C:\Windows\', [System.StringComparison]::OrdinalIgnoreCase)
+}
+
 function ConvertTo-HostTest {
-    # A test of a table with each value that starts with the store's
-    # C:\Windows\ turned to the host's Windows folder (-WindowsFolder, '' where
-    # not known): the same object where the folder is C:\Windows or no value
-    # starts so, else a copy with the new Values. Where the folder is not known
-    # {SystemRoot} stands for it, which no record holds: a test is then not met,
-    # but one with not- would be, so this is sound for positive tests alone.
-    # Only for the tables of Windows' own programs, never for the converted
-    # detection rules. Pure.
+    # A test of a table with each value that names a folder of the host
+    # (Test-HostFolderValue) turned to the host's own by its Windows folder
+    # (-WindowsFolder, '' where not known): a copy with the new Values, or the
+    # same object where no value names one. Where the folder is not known the
+    # marks {SystemRoot} and {SystemDrive} stand, which no record holds: a test
+    # is then not met, but one with not- would be, so this is sound for positive
+    # tests alone. Only for the tables of Windows' own programs, never for the
+    # detection rules, whose patterns the evaluator reads. Pure.
     param([hashtable]$Test, [string]$WindowsFolder)
+    if (@($Test['Values'] | Where-Object { Test-HostFolderValue -Value $_ }).Count -eq 0) { return $Test }
     $root = $WindowsFolder.TrimEnd('\')
-    if ($root -eq '') { $root = '{SystemRoot}' }
-    if ($root -eq 'C:\Windows') { return $Test }
-    $changed = $false
-    $values = @(foreach ($value in $Test['Values']) {
-            if ($value.StartsWith('C:\Windows\', [System.StringComparison]::OrdinalIgnoreCase)) {
-                $changed = $true
-                $root + $value.Substring('C:\Windows'.Length)
-            } else { $value }
-        })
-    if (-not $changed) { return $Test }
+    $drive = '{SystemDrive}'
+    if ($root -eq '') { $root = '{SystemRoot}' } else { $drive = $root.Substring(0, 2) }
+    if ($root -eq 'C:\Windows') { $root = 'C:\Windows'; $drive = 'C:' } # as the tables write it, not C:\WINDOWS
     $hostTest = $Test.Clone()
-    $hostTest['Values'] = $values
+    $hostTest['Values'] = @(foreach ($value in $Test['Values']) {
+            if (-not (Test-HostFolderValue -Value $value)) { $value }
+            elseif ($value.StartsWith('{SystemDrive}\', [System.StringComparison]::Ordinal)) { $drive + $value.Substring('{SystemDrive}'.Length) }
+            elseif ($value.StartsWith('{SystemRoot}\', [System.StringComparison]::Ordinal)) { $root + $value.Substring('{SystemRoot}'.Length) }
+            else { $root + $value.Substring('C:\Windows'.Length) }
+        })
     return $hostTest
 }
 

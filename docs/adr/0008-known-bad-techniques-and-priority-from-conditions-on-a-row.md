@@ -130,7 +130,10 @@ name on every row would not help an analyst read it (added
   (amended 2026-12-25). It has also set aside the rule that ordinary
   services met by the way their path is written, which leaves one rule
   shipped and not tested, the one with a test value that cannot be read
-  (amended 2.2.0).
+  (amended 2.2.0). Thirteen more are shipped and not tested: they test only
+  that Sysmon's configuration names the rule a record passed, which it does
+  for ordinary records too. That is a finding of the project's own, which
+  the knowledge base has not reviewed (added 2026-12-30).
 - An indicator that another host is named in a record compares the field
   with the name of the host that wrote the record. That name is often the
   full one, so the match is also taken off the row where the field holds

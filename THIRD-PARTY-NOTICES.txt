@@ -47,16 +47,16 @@ TLEFileNoctuary-LICENSE.txt, given out with the plugin.
 ===============================================================================
 3. Detection rules
 
-SigmaHQ: 2065 rules
+SigmaHQ: 1988 rules
   https://github.com/SigmaHQ/sigma
   commit 05d1031f537e830b76da53bae2400c5814c89165
-Hayabusa: 33 rules
+Hayabusa: 32 rules
   https://github.com/Yamato-Security/hayabusa-rules
   commit 97b3fd90cb87ad7087ed4259151839b64eadb978
 
 The rules are licensed under the Detection Rule License (DRL) 1.1, below.
 noctuary holds them changed: converted to its own form, in
-noctuary-rules.json. The file's other 128 indicators come from neither set.
+noctuary-rules.json. The file's other 142 indicators come from neither set.
 
 # Detection Rule License (DRL) 1.1
 
@@ -1451,9 +1451,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Potentially Suspicious Call To Win32_NTEventlogFile Class - PSScript
     posh_ps_wmi_unquoted_service_search.yml
       WMIC Unquoted Services Path Lookup - PowerShell
-  Nasreddine Bencherchali (Nextron Systems), Nikita Nazarov, oscd.community
-    posh_ps_win_api_susp_access.yml
-      Potential WinAPI Calls Via PowerShell Scripts
   Nasreddine Bencherchali (Nextron Systems), Swachchhanda Shrawan Poudel (Nextron Systems)
     posh_ps_susp_clear_eventlog.yml
       Suspicious Eventlog Clear
@@ -1799,9 +1796,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       HackTool - EDRSilencer Execution
     proc_creation_win_ldifde_file_load.yml
       Import LDAP Data Interchange Format File Via Ldifde.EXE
-  @gott_cyber, Nasreddine Bencherchali (Nextron Systems)
-    proc_creation_win_setres_uncommon_child_process.yml
-      Uncommon Child Process Of Setres.EXE
   @juju4
     proc_creation_win_tscon_rdp_session_hijacking.yml
       Potential RDP Session Hijacking Activity
@@ -1810,8 +1804,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       OpenEDR Spawning Command Shell
     proc_creation_win_hktl_soaphound_execution.yml
       HackTool - SOAPHound Execution
-    proc_creation_win_office_onenote_embedded_script_execution.yml
-      OneNote.EXE Execution of Malicious Embedded Scripts
     proc_creation_win_rundll32_udl_exec.yml
       Potentially Suspicious Rundll32.EXE Execution of UDL File
   @neu5ron
@@ -1823,9 +1815,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   @pbssubhash , Nasreddine Bencherchali
     proc_creation_win_werfault_lsass_shtinkering.yml
       Potential Credential Dumping Via WER
-  A. Sungurov , oscd.community
-    proc_creation_win_lolbin_pcwrun.yml
-      Indirect Command Execution By Program Compatibility Wizard
   Aaron Stratton
     proc_creation_win_office_excel_dcom_lateral_movement.yml
       Potential Excel.EXE DCOM Lateral Movement Via ActivateMicrosoftApp
@@ -1845,18 +1834,12 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Detection of PowerShell Execution via Sqlps.exe
     proc_creation_win_susp_use_of_te_bin.yml
       Malicious Windows Script Components File Execution by TAEF Detection
-  Agro (@agro_sev), Ensar Şamil (@sblmsrsn), oscd.community
-    proc_creation_win_susp_use_of_vsjitdebugger_bin.yml
-      Malicious PE Execution by Microsoft Visual Studio Debugger
   Ahmed Nosir (@egycondor)
     proc_creation_win_remote_access_tools_tacticalrmm_agent_registration_via_cli.yml
       Remote Access Tool - TacticalRMM Agent Registration to Potentially Attacker-Controlled Server
   Aleksey Potapov, oscd.community
     proc_creation_win_hktl_silenttrinity_stager.yml
       HackTool - SILENTTRINITY Stager Execution
-  Alexander McDonald
-    proc_creation_win_msra_process_injection.yml
-      Potential Process Injection Via Msra.EXE
   Alexander Rausch
     proc_creation_win_hktl_redmimicry_winnti_playbook.yml
       HackTool - RedMimicry Winnti Playbook Execution
@@ -1889,9 +1872,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Arun Chauhan
     proc_creation_win_nltest_execution.yml
       Nltest.EXE Execution
-  Austin Songer (@austinsonger)
-    proc_creation_win_stordiag_susp_child_process.yml
-      Execution via stordiag.exe
   Austin Songer (@austinsonger), Nasreddine Bencherchali (Nextron Systems), Swachchhanda Shrawan Poudel (Nextron Systems)
     proc_creation_win_powershell_aadinternals_cmdlets_execution.yml
       AADInternals PowerShell Cmdlets Execution - ProccessCreation
@@ -1912,9 +1892,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Ayush Anand (Securityinbits)
     proc_creation_win_print_dump_sensitive_files.yml
       Sensitive File Dump Via Print.EXE
-  Bartlomiej Czyz, Relativity
-    proc_creation_win_rundll32_without_parameters.yml
-      Rundll32 Execution Without Parameters
   Beyu Denis, oscd.community
     proc_creation_win_dnx_execute_csharp_code.yml
       Potential Application Whitelisting Bypass via Dnx.EXE
@@ -1967,8 +1944,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Potential Command Line Path Traversal Evasion Attempt
     proc_creation_win_uac_bypass_changepk_slui.yml
       UAC Bypass Using ChangePK and SLUI
-    proc_creation_win_uac_bypass_cleanmgr.yml
-      UAC Bypass Using Disk Cleanup
     proc_creation_win_uac_bypass_computerdefaults.yml
       UAC Bypass Tools Using ComputerDefaults
     proc_creation_win_uac_bypass_consent_comctl32.yml
@@ -2021,9 +1996,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Cian Heasley
     proc_creation_win_pua_mouselock_execution.yml
       PUA - Mouse Lock Execution
-  Cian Heasley, Florian Roth (Nextron Systems)
-    proc_creation_win_webshell_tool_recon.yml
-      Webshell Tool Reconnaissance Activity
   Craig Young, oscd.community, Georg Lauenstein
     proc_creation_win_nltest_recon.yml
       Potential Recon Activity Via Nltest.EXE
@@ -2049,15 +2021,9 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Daniil Yugoslavskiy, oscd.community
     proc_creation_win_dns_exfiltration_tools_execution.yml
       DNS Exfiltration and Tunneling Tools Execution
-  David Burkett, @signalblur
-    proc_creation_win_svchost_execution_with_no_cli_flags.yml
-      Suspect Svchost Activity
   David Faiss
     proc_creation_win_vshadow_exec.yml
       Proxy Execution via Vshadow
-  Diablo Research
-    proc_creation_win_xbootmgrsleep_uncommon_child_process.yml
-      Uncommon Child Process Spawned From XBootMgrSleep.EXE
   Diego Perez (@darkquassar), Markus Neis, Swisscom (Improve Rule), Swachchhanda Shrawan Poudel (Nextron Systems)
     proc_creation_win_mshta_susp_execution.yml
       MSHTA Execution with Suspicious File Extensions
@@ -2119,22 +2085,14 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_net_view_share_and_sessions_enum.yml
       Share And Session Enumeration Using Net.EXE
   Ensar Şamil, @sblmsrsn, @oscd_initiative
-    proc_creation_win_lolbin_tttracer_mod_load.yml
-      Time Travel Debugging Utility Usage
     proc_creation_win_lolbin_visual_basic_compiler.yml
       Visual Basic Command Line Compiler Usage
   Ensar Şamil, @sblmsrsn, @oscd_initiative, Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_xwizard_runwizard_com_object_exec.yml
       COM Object Execution via Xwizard.EXE
-  FPT.EagleEye Team, wagga
-    proc_creation_win_mssql_susp_child_process.yml
-      Suspicious Child Process Of SQL Server
   FPT.EagleEye, Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_powershell_snapins_hafnium.yml
       Exchange PowerShell Snap-Ins Usage
-  FPT.EagleEye, wagga, Nasreddine Bencherchali (Nextron Systems)
-    proc_creation_win_powershell_reverse_shell_connection.yml
-      Potential Powershell ReverseShell Connection
   Fatih Sirin
     proc_creation_win_netsh_fw_disable.yml
       Firewall Disabled via Netsh.EXE
@@ -2163,8 +2121,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious Kernel Dump Using Dtrace
     proc_creation_win_dumpminitool_susp_execution.yml
       Suspicious DumpMinitool Execution
-    proc_creation_win_eventvwr_susp_child_process.yml
-      Potentially Suspicious Event Viewer Child Process
     proc_creation_win_explorer_nouaccheck.yml
       Explorer NOUACCHECK Flag
     proc_creation_win_findstr_lsass.yml
@@ -2231,8 +2187,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious HWP Sub Processes
     proc_creation_win_iis_appcmd_susp_module_install.yml
       IIS Native-Code Module Command Line Installation
-    proc_creation_win_java_manageengine_susp_child_process.yml
-      Suspicious Child Process Of Manage Engine ServiceDesk
     proc_creation_win_java_remote_debugging.yml
       Java Running with Remote Debugging
     proc_creation_win_java_sysaidserver_susp_child_process.yml
@@ -2343,8 +2297,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious Rundll32 Invoking Inline VBScript
     proc_creation_win_rundll32_keymgr.yml
       Suspicious Key Manager Access
-    proc_creation_win_rundll32_no_params.yml
-      Rundll32 Execution Without CommandLine Parameters
     proc_creation_win_rundll32_susp_control_dll_load.yml
       Suspicious Control Panel DLL Load
     proc_creation_win_rundll32_susp_shimcache_flush.yml
@@ -2361,10 +2313,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Schtasks From Suspicious Folders
     proc_creation_win_schtasks_susp_pattern.yml
       Suspicious Command Patterns In Scheduled Task Creation
-    proc_creation_win_servu_susp_child_process.yml
-      Suspicious Serv-U Process Pattern
-    proc_creation_win_splwow64_cli_anomaly.yml
-      Suspicious Splwow64 Without Params
     proc_creation_win_susp_add_user_remote_desktop_group.yml
       User Added to Remote Desktop Users Group
     proc_creation_win_susp_archiver_iso_phishing.yml
@@ -2377,8 +2325,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       DumpStack.log Defender Evasion
     proc_creation_win_susp_ntds.yml
       Suspicious Process Patterns NTDS.DIT Exfil
-    proc_creation_win_susp_parents.yml
-      Suspicious Process Parents
     proc_creation_win_susp_privilege_escalation_cli_patterns.yml
       Suspicious RunAs-Like Flag Combination
     proc_creation_win_susp_redirect_local_admin_share.yml
@@ -2411,10 +2357,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious RDP Redirect Using TSCON
     proc_creation_win_uac_bypass_trustedpath.yml
       TrustedPath UAC Bypass Pattern
-    proc_creation_win_webshell_hacking.yml
-      Webshell Hacking Activity Patterns
-    proc_creation_win_wermgr_susp_child_process.yml
-      Suspicious Child Process Of Wermgr.EXE
     proc_creation_win_wermgr_susp_exec_location.yml
       Suspicious Execution Location Of Wermgr.EXE
     proc_creation_win_whoami_parent_anomaly.yml
@@ -2423,8 +2365,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Security Privileges Enumeration Via Whoami.EXE
     proc_creation_win_winrar_exfil_dmp_files.yml
       Winrar Compressing Dump Files
-    proc_creation_win_wmi_backdoor_exchange_transport_agent.yml
-      WMI Backdoor Exchange Transport Agent
     proc_creation_win_wmic_eventconsumer_creation.yml
       NewActiveScriptEventConsumer Creation Attempt via Wmic.EXE
     proc_creation_win_wmic_recon_csproduct.yml
@@ -2449,9 +2389,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Florian Roth (Nextron Systems), John Lambert (idea), elhoim
     proc_creation_win_reg_disable_sec_services.yml
       Security Service Disabled Via Reg.EXE
-  Florian Roth (Nextron Systems), Jonhnathan Ribeiro, Anton Kutepov, oscd.community, Chad Hudson, Matt Anderson
-    proc_creation_win_webshell_recon_commands_and_processes.yml
-      Webshell Detection With Command Line Keywords
   Florian Roth (Nextron Systems), Jonhnathan Ribeiro, oscd.community
     proc_creation_win_certutil_decode.yml
       File Decoded From Base64/Hex Via Certutil.EXE
@@ -2470,21 +2407,12 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       File Encoded To Base64 Via Certutil.EXE
     proc_creation_win_certutil_export_pfx.yml
       Certificate Exported Via Certutil.EXE
-  Florian Roth (Nextron Systems), MSTI (query)
-    proc_creation_win_webshell_chopper.yml
-      Chopper Webshell Process Pattern
-  Florian Roth (Nextron Systems), Markus Neis, FPT.EagleEye Team, Vadim Khrykov, Cyb3rEng, Michael Haag, Christopher Peacock @securepeacock, @scythe_io
-    proc_creation_win_office_susp_child_processes.yml
-      Suspicious Microsoft Office Child Process
   Florian Roth (Nextron Systems), Markus Neis, Tim Shelton (HAWK.IO), Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_susp_copy_system_dir.yml
       Suspicious Copy From or To System Directory
   Florian Roth (Nextron Systems), Michael Haag, Teymur Kheirkhabarov, Daniil Yugoslavskiy, oscd.community, Andreas Hunkeler (@Karneades)
     proc_creation_win_susp_shadow_copies_deletion.yml
       Shadow Copies Deletion Using Operating Systems Utilities
-  Florian Roth (Nextron Systems), Microsoft (idea)
-    proc_creation_win_iis_susp_module_registration.yml
-      Suspicious IIS Module Registration
   Florian Roth (Nextron Systems), Modexp, Nasreddine Bencherchali (Nextron Systems), Swachchhanda Shrawan Poudel (Nextron Systems)
     proc_creation_win_rundll32_process_dump_via_comsvcs.yml
       Process Memory Dump Via Comsvcs.DLL
@@ -2512,8 +2440,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious Mshta.EXE Execution Patterns
     proc_creation_win_powershell_iex_patterns.yml
       Suspicious PowerShell IEX Execution Patterns
-    proc_creation_win_pressanykey_lolbin_execution.yml
-      Visual Studio NodejsTools PressAnyKey Arbitrary Binary Execution
     proc_creation_win_pua_nircmd.yml
       PUA - NirCmd Execution
     proc_creation_win_pua_nircmd_as_system.yml
@@ -2558,9 +2484,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Florian Roth (Nextron Systems), Samir Bousseaden
     proc_creation_win_lsass_process_clone.yml
       Potential Credential Dumping Via LSASS Process Clone
-  Florian Roth (Nextron Systems), Samir Bousseaden (idea)
-    proc_creation_win_susp_userinit_child.yml
-      Suspicious Userinit Child Process
   Florian Roth (Nextron Systems), Swachchhanda Shrawan Poudel (Nextron Systems)
     proc_creation_win_lsa_ppl_protection_setting_modification_via_cli.yml
       LSA PPL Protection Setting Modification via CommandLine
@@ -2626,9 +2549,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Harish Segar (rule)
     proc_creation_win_powershell_downgrade_attack.yml
       Potential PowerShell Downgrade Attack
-  Harjot Singh @cyb3rjy0t
-    proc_creation_win_odbcconf_uncommon_child_process.yml
-      Uncommon Child Process Spawned By Odbcconf.EXE
   Harjot Singh, '@cyb3rjy0t'
     proc_creation_win_rundll32_ads_stored_dll_execution.yml
       Potential Rundll32 Execution With DLL Stored In ADS
@@ -2675,12 +2595,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Jason (https://github.com/0xbcf)
     proc_creation_win_werfaultsecure_abuse.yml
       PPL Tampering Via WerFaultSecure
-  Jason Lynch
-    proc_creation_win_office_spawn_exe_from_users_directory.yml
-      Suspicious Binary In User Directory Spawned From Office Application
-  Jason Rathbun (Blackpoint Cyber)
-    proc_creation_win_remote_access_tools_screenconnect_webshell.yml
-      Remote Access Tool - ScreenConnect Server Web Shell Execution
   Jimmy Bayne (@bohops)
     proc_creation_win_dotnet_trace_lolbin_execution.yml
       Binary Proxy Execution Via Dotnet-Trace.EXE
@@ -2727,15 +2641,9 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       AWL Bypass with Winrm.vbs and Malicious WsmPty.xsl/WsmTxt.xsl
     proc_creation_win_winrm_execution_via_scripting_api_winrm_vbs.yml
       Remote Code Execute via Winrm.vbs
-  Justin C. (@endisphotic), @dreadphones (detection), Thomas Patzke (Sigma rule)
-    proc_creation_win_spoolsv_susp_child_processes.yml
-      Suspicious Spool Service Child Process
   Ján Trenčanský
     proc_creation_win_remote_access_tools_anydesk_silent_install.yml
       Remote Access Tool - AnyDesk Silent Installation
-  Karneades, Swisscom CSIRT
-    proc_creation_win_mmc_susp_child_process.yml
-      MMC Spawning Windows Shell
   Kirill Kiryanov, Beyu Denis, Daniil Yugoslavskiy, oscd.community, Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_odbcconf_register_dll_regsvr.yml
       New DLL Registered Via Odbcconf.EXE
@@ -2760,8 +2668,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_control_panel_item.yml
       Control Panel Items
   Liran Ravich
-    proc_creation_win_svchost_uncommon_command_line_flags.yml
-      Uncommon Svchost Command Line Parameter
     proc_creation_win_winrshost_command_execution.yml
       Potential Lateral Movement via Windows Remote Shell
   Liran Ravich, Nasreddine Bencherchali
@@ -2782,8 +2688,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_wscript_cscript_mshta_dropper.yml
       Potential Dropper Script Execution Via WScript/CScript/MSHTA
   Markus Neis
-    proc_creation_win_mshta_lethalhta_technique.yml
-      Potential LethalHTA Technique Execution
     proc_creation_win_sdbinst_shim_persistence.yml
       Potential Shim Database Persistence via Sdbinst.EXE
     proc_creation_win_sysinternals_eula_accepted.yml
@@ -2806,8 +2710,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Markus Neis, Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_office_outlook_enable_unsafe_client_mail_rules.yml
       Outlook EnableUnsafeClientMailRules Setting Enabled
-    proc_creation_win_office_outlook_susp_child_processes_remote.yml
-      Suspicious Remote Child Process From Outlook
     proc_creation_win_susp_powershell_execution_via_dll.yml
       Potential PowerShell Execution Via DLL
   Markus Neis, Sander Wiebing
@@ -2872,9 +2774,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Maxim Pavlunin
     proc_creation_win_hh_susp_execution.yml
       Suspicious HH.EXE Execution
-  Maxim Pavlunin, Nasreddine Bencherchali (Nextron Systems)
-    proc_creation_win_hh_html_help_susp_child_process.yml
-      HTML Help HH.EXE Suspicious Child Process
   Maxime Thiebaut (@0xThiebaut)
     proc_creation_win_susp_workfolders.yml
       Execution via WorkFolders.exe
@@ -2884,8 +2783,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_powershell_comobject_msi_remote.yml
       PowerShell MSI Install via WindowsInstaller COM From Remote Location
   Micah Babinski
-    proc_creation_win_arcsoc_susp_child_process.yml
-      Suspicious ArcSOC.exe Child Process
     proc_creation_win_pua_rcedit_execution.yml
       PUA - Potential PE Metadata Tamper Using Rcedit
     proc_creation_win_webdav_lnk_execution.yml
@@ -2899,14 +2796,9 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Michael Haag
     proc_creation_win_dism_enable_powershell_web_access_feature.yml
       PowerShell Web Access Feature Enabled Via DISM
-    proc_creation_win_mshta_susp_child_processes.yml
-      Suspicious MSHTA Child Process
   Michael Haag, FPT.EagleEye
     proc_creation_win_bitsadmin_download.yml
       File Download Via Bitsadmin
-  Michael Haag, Florian Roth (Nextron Systems), Markus Neis, Elastic, FPT.EagleEye Team
-    proc_creation_win_office_outlook_susp_child_processes.yml
-      Suspicious Outlook Child Process
   Michael Haag, Florian Roth (Nextron Systems), juju4, oscd.community
     proc_creation_win_wmic_process_creation.yml
       Process Creation Attempt via Wmic.EXE
@@ -2917,8 +2809,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_msix_ai_stub_execution.yml
       Windows MSIX Package Support Framework AI_STUBS Execution
   Michael McKinley (@McKinleyMike), Tony Latteri (@TheLatteri)
-    proc_creation_win_addinutil_uncommon_child_process.yml
-      Uncommon Child Process Of AddinUtil.EXE
     proc_creation_win_addinutil_uncommon_cmdline.yml
       Uncommon AddinUtil.EXE CommandLine Execution
     proc_creation_win_addinutil_uncommon_dir_exec.yml
@@ -2951,8 +2841,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       7Zip Compressing Dump Files
     proc_creation_win_adplus_memory_dump.yml
       Potential Adplus.EXE Abuse
-    proc_creation_win_aspnet_compiler_susp_child_process.yml
-      Suspicious Child Process of AspNetCompiler
     proc_creation_win_aspnet_compiler_susp_paths.yml
       Potentially Suspicious ASP.NET Compilation Via AspNetCompiler
     proc_creation_win_attrib_system_susp_paths.yml
@@ -2961,8 +2849,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Audit Policy Tampering Via NT Resource Kit Auditpol
     proc_creation_win_bash_file_execution.yml
       Indirect Command Execution From Script File Via Bash.EXE
-    proc_creation_win_bginfo_suspicious_child_process.yml
-      Suspicious Child Process Of BgInfo.EXE
     proc_creation_win_browsers_chromium_headless_debugging.yml
       Potential Data Stealing Via Chromium Headless Debugging
     proc_creation_win_browsers_chromium_headless_exec.yml
@@ -3013,22 +2899,16 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Insecure Proxy/DOH Transfer Via Curl.EXE
     proc_creation_win_curl_local_file_read.yml
       Local File Read Using Curl.EXE
-    proc_creation_win_customshellhost_susp_exec.yml
-      Suspicious CustomShellHost Execution
     proc_creation_win_device_credential_deployment.yml
       DeviceCredentialDeployment Execution
     proc_creation_win_dfsvc_suspicious_child_processes.yml
       Potentially Suspicious Child Process Of ClickOnce Application
-    proc_creation_win_diskshadow_child_process_susp.yml
-      Potentially Suspicious Child Process Of DiskShadow.EXE
     proc_creation_win_diskshadow_script_mode_susp_ext.yml
       Diskshadow Script Mode - Uncommon Script Extension Execution
     proc_creation_win_diskshadow_script_mode_susp_location.yml
       Diskshadow Script Mode - Execution From Potential Suspicious Location
     proc_creation_win_dll_sideload_vmware_xfer.yml
       DLL Sideloading by VMware Xfer Utility
-    proc_creation_win_dllhost_no_cli_execution.yml
-      Dllhost.EXE Execution Anomaly
     proc_creation_win_dotnetdump_memory_dump.yml
       Process Memory Dump Via Dotnet-Dump
     proc_creation_win_driverquery_recon.yml
@@ -3051,8 +2931,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       File Decryption Using Gpg4win
     proc_creation_win_gpg4win_encryption.yml
       File Encryption Using Gpg4win
-    proc_creation_win_gup_arbitrary_binary_execution.yml
-      Arbitrary Binary Execution Using GUP Utility
     proc_creation_win_gup_download.yml
       File Download Using Notepad++ GUP Utility
     proc_creation_win_hh_chm_remote_download_or_execution.yml
@@ -3083,8 +2961,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       File Download And Execution Via IEExec.EXE
     proc_creation_win_iis_appcmd_susp_rewrite_rule.yml
       Suspicious IIS URL GlobalRules Rewrite Via AppCmd
-    proc_creation_win_imagingdevices_unusual_parents.yml
-      ImagingDevices Unusual Parent/Child Processes
     proc_creation_win_installutil_download.yml
       File Download Via InstallUtil.EXE
     proc_creation_win_kavremover_uncommon_execution.yml
@@ -3115,8 +2991,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Use Of The SFTP.EXE Binary As A LOLBIN
     proc_creation_win_lolbin_vsiisexelauncher.yml
       Use of VSIISExeLauncher.exe
-    proc_creation_win_mftrace_child_process.yml
-      Potential Mftrace.EXE Abuse
     proc_creation_win_mofcomp_execution.yml
       Potentially Suspicious Mofcomp Execution
     proc_creation_win_msdt_answer_file_exec.yml
@@ -3133,8 +3007,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Arbitrary File Download Via MSOHTMED.EXE
     proc_creation_win_mspub_download.yml
       Arbitrary File Download Via MSPUB.EXE
-    proc_creation_win_mssql_veaam_susp_child_processes.yml
-      Suspicious Child Process Of Veeam Dabatase
     proc_creation_win_mstsc_run_local_rdp_file_susp_location.yml
       Suspicious Mstsc.EXE Execution With Local RDP File
     proc_creation_win_mstsc_run_local_rpd_file_susp_parent.yml
@@ -3215,8 +3087,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Arbitrary File Download Via PresentationHost.EXE
     proc_creation_win_presentationhost_uncommon_location_exec.yml
       XBAP Execution From Uncommon Locations Via PresentationHost.EXE
-    proc_creation_win_provlaunch_susp_child_process.yml
-      Suspicious Provlaunch.EXE Child Process
     proc_creation_win_pua_advanced_port_scanner.yml
       PUA - Advanced Port Scanner Execution
     proc_creation_win_pua_cleanwipe.yml
@@ -3303,8 +3173,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Schtasks Creation Or Modification With SYSTEM Privileges
     proc_creation_win_sdbinst_susp_extension.yml
       Uncommon Extension Shim Database Installation Via Sdbinst.EXE
-    proc_creation_win_sigverif_uncommon_child_process.yml
-      Uncommon Sigverif.EXE Child Process
     proc_creation_win_sqlcmd_veeam_db_recon.yml
       Veeam Backup Database Suspicious Query
     proc_creation_win_ssh_port_forward.yml
@@ -3377,8 +3245,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Potential Binary Proxy Execution Via VSDiagnostics.EXE
     proc_creation_win_wab_execution_from_non_default_location.yml
       Wab Execution From Non Default Location
-    proc_creation_win_wab_unusual_parents.yml
-      Wab/Wabmig Unusual Parent Or Child Processes
     proc_creation_win_wget_download_direct_ip.yml
       Suspicious File Download From IP Via Wget.EXE
     proc_creation_win_wget_download_susp_file_sharing_domains.yml
@@ -3436,8 +3302,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_forfiles_child_process_masquerading.yml
       Forfiles.EXE Child Process Masquerading
   Nasreddine Bencherchali (Nextron Systems), Beyu Denis, oscd.community
-    proc_creation_win_bginfo_uncommon_child_process.yml
-      Uncommon Child Process Of BgInfo.EXE
     proc_creation_win_office_arbitrary_cli_download.yml
       Potential Arbitrary File Download Using Office Application
   Nasreddine Bencherchali (Nextron Systems), Christopher Peacock @securepeacock
@@ -3473,8 +3337,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_susp_hidden_dir_index_allocation.yml
       Potential Hidden Directory Creation Via NTFS INDEX_ALLOCATION Stream - CLI
   Nasreddine Bencherchali (Nextron Systems), Swachchhanda Shrawan Poudel
-    proc_creation_win_provlaunch_potential_abuse.yml
-      Potential Provlaunch.EXE Binary Proxy Execution Abuse
     proc_creation_win_registry_provlaunch_provisioning_command.yml
       Potential Provisioning Registry Key Abuse For Binary Proxy Execution
     proc_creation_win_susp_ms_appinstaller_download.yml
@@ -3541,12 +3403,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Suspicious MSDT Parent Process
     proc_creation_win_python_pty_spawn.yml
       Python Spawning Pretty TTY on Windows
-  Nextron Systems, @Kostastsale
-    proc_creation_win_sdiagnhost_susp_child.yml
-      Sdiagnhost Calling Suspicious Child Process
-  Nik Seetharaman
-    proc_creation_win_cmstp_execution_by_creation.yml
-      CMSTP Execution Process Creation
   Nik Seetharaman, Christian Burkard (Nextron Systems)
     proc_creation_win_uac_bypass_cmstp_com_object_access.yml
       CMSTP UAC Bypass via COM Object Access
@@ -3579,17 +3435,12 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Imports Registry Key From a File
     proc_creation_win_regedit_import_keys_ads.yml
       Imports Registry Key From an ADS
-  Oleg Kolesnikov @securonix invrep_de, oscd.community, Florian Roth (Nextron Systems), Christian Burkard (Nextron Systems)
-    proc_creation_win_susp_bad_opsec_sacrificial_processes.yml
-      Bad Opsec Defaults Sacrificial Processes With Improper Arguments
   Omar Khaled (@beacon_exe), MahirAli Khan (in/mahiralikhan), Nasreddine Bencherchali (Nextron Systems)
     proc_creation_win_bcp_export_data.yml
       Data Export From MSSQL Table Via BCP.EXE
   Roberto Rodriguez (Cyb3rWard0g), OTR (Open Threat Research)
     proc_creation_win_rundll32_webdav_client_execution.yml
       WebDav Client Execution Via Rundll32.EXE
-    proc_creation_win_sdclt_child_process.yml
-      Sdclt Child Processes
     proc_creation_win_susp_etw_modification_cmdline.yml
       ETW Logging Tamper In .NET Processes Via CommandLine
     proc_creation_win_uac_bypass_sdclt.yml
@@ -3646,8 +3497,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
     proc_creation_win_scrcons_susp_child_process.yml
       Script Event Consumer Spawning Process
   Sreeman
-    proc_creation_win_appvlp_uncommon_child_process.yml
-      Uncommon Child Process Of Appvlp.EXE
     proc_creation_win_bitsadmin_potential_persistence.yml
       Monitoring For Persistence Via BITS
     proc_creation_win_cmd_sticky_keys_replace.yml
@@ -3709,8 +3558,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Windows EventLog Autologger Session Registry Modification Via CommandLine
     proc_creation_win_autorun_registry_modified_via_wmic.yml
       Suspicious Autorun Registry Modified via WMI
-    proc_creation_win_conhost_susp_winshell_child_process.yml
-      Potentially Suspicious Child Processes Spawned by ConHost
     proc_creation_win_create_new_dmsasvc_account.yml
       New DMSA Service Account Created in Specific OUs
     proc_creation_win_credential_guard_registry_tampering.yml
@@ -3721,8 +3568,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Curl File Upload To File Sharing Websites
     proc_creation_win_event_logging_disable_via_key_minint.yml
       Security Event Logging Disabled via MiniNt Registry Key - Process
-    proc_creation_win_gup_susp_child_process.yml
-      Suspicious Child Process of Notepad++ Updater - GUP.Exe
     proc_creation_win_hktl_defendnot_execution.yml
       HackTool - Defendnot Execution
     proc_creation_win_hktl_doppelganger.yml
@@ -3862,24 +3707,14 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Invocation of Active Directory Diagnostic Tool (ntdsutil.exe)
     proc_creation_win_wmi_persistence_script_event_consumer.yml
       WMI Persistence - Script Event Consumer
-  Thomas Patzke, Florian Roth (Nextron Systems), Zach Stanford @svch0st, Tim Shelton, Nasreddine Bencherchali (Nextron Systems)
-    proc_creation_win_webshell_susp_process_spawned_from_webserver.yml
-      Suspicious Process By Web Server Process
   Thomas Patzke, Romaissa Adjailia, Florian Roth (Nextron Systems)
     proc_creation_win_sysinternals_psexesvc.yml
       PsExec Service Execution
-  Tim Rauch (Nextron Systems), Nasreddine Bencherchali (Nextron Systems), Elastic (idea)
-    proc_creation_win_office_onenote_susp_child_processes.yml
-      Suspicious Microsoft OneNote Child Process
   Tim Rauch, Elastic (idea)
-    proc_creation_win_cmd_unusual_parent.yml
-      Unusual Parent Process For Cmd.EXE
     proc_creation_win_conhost_uncommon_parent.yml
       Conhost Spawned By Uncommon Parent Process
     proc_creation_win_desktopimgdownldr_remote_file_download.yml
       Remote File Download Via Desktopimgdownldr Utility
-    proc_creation_win_dns_susp_child_process.yml
-      Unusual Child Process of dns.exe
     proc_creation_win_iis_connection_strings_decryption.yml
       Microsoft IIS Connection Strings Decryption
     proc_creation_win_powershell_disable_firewall.yml
@@ -3937,9 +3772,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Tom Ueltschi (@c_APT_ure)
     proc_creation_win_registry_logon_script.yml
       Potential Persistence Via Logon Scripts - CommandLine
-  Tom Ueltschi (@c_APT_ure), Tim Shelton
-    proc_creation_win_userinit_uncommon_child_processes.yml
-      Uncommon Userinit Child Process
   Tom3306
     proc_creation_win_powershell_applocker_policy_discovery_via_get_applockerpolicy.yml
       PowerShell AppLocker Policy Discovery Via Get-AppLockerPolicy
@@ -3956,9 +3788,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   Vadim Khrykov (ThreatIntel), Cyb3rEng, Florian Roth (Nextron Systems)
     proc_creation_win_wmiprvse_susp_child_processes.yml
       Suspicious WmiPrvSE Child Process
-  Vadim Khrykov, Cyb3rEng
-    proc_creation_win_wmic_susp_execution_via_office_process.yml
-      Suspicious WMIC Execution Via Office Process
   Vasiliy Burov
     proc_creation_win_hktl_hydra.yml
       HackTool - Hydra Password Bruteforce Execution
@@ -4007,8 +3836,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Renamed NirCmd.EXE Execution
     proc_creation_win_rundll32_shelldispatch_potential_abuse.yml
       Potential ShellDispatch.DLL Functionality Abuse
-    proc_creation_win_sndvol_susp_child_processes.yml
-      Uncommon Child Processes Of SndVol.exe
     proc_creation_win_susp_recycle_bin_fake_execution.yml
       Suspicious Process Execution From Fake Recycle.Bin Folder
     proc_creation_win_werfault_reflect_debugger_exec.yml
@@ -4030,12 +3857,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Operator Bloopers Cobalt Strike Commands
     proc_creation_win_hktl_cobaltstrike_bloopers_modules.yml
       Operator Bloopers Cobalt Strike Modules
-  andrewdanis
-    proc_creation_win_speechruntime_child_process.yml
-      Suspicious Speech Runtime Binary Child Process
-  andrewdanis, Swachchhanda Shrawan Poudel (Nextron Systems)
-    proc_creation_win_baaupdate_susp_child_process.yml
-      Suspicious BitLocker Access Agent Update Utility Execution
   blueteamer8699
     proc_creation_win_lolbin_gather_network_info.yml
       Potential Reconnaissance Activity Via GatherNetworkInfo.VBS
@@ -4051,9 +3872,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   elhoim, CD_ROM_
     proc_creation_win_rundll32_spawn_explorer.yml
       RunDLL32 Spawning Explorer
-  elhoim, Florian Roth (Nextron Systems), Nasreddine Bencherchali (Nextron Systems)
-    proc_creation_win_regsvr32_susp_child_process.yml
-      Potentially Suspicious Child Process Of Regsvr32
   frack113
     proc_creation_win_7zip_password_compression.yml
       Compress Data and Lock With Password for Exfiltration With 7-ZIP
@@ -4079,8 +3897,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Potential Arbitrary File Download Via Cmdl32.EXE
     proc_creation_win_configsecuritypolicy_download_file.yml
       Arbitrary File Download Via ConfigSecurityPolicy.EXE
-    proc_creation_win_defaultpack_uncommon_child_process.yml
-      Uncommon Child Process Of Defaultpack.EXE
     proc_creation_win_dirlister_execution.yml
       DirLister Execution
     proc_creation_win_dism_remove.yml
@@ -4133,8 +3949,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
       Pubprn.vbs Proxy Execution
     proc_creation_win_lolbin_replace.yml
       Replace.exe Usage
-    proc_creation_win_lolbin_runexehelper.yml
-      Lolbin Runexehelper Use As Proxy
     proc_creation_win_lolbin_syncappvpublishingserver_execute_psh.yml
       SyncAppvPublishingServer Execute Arbitrary PowerShell Code
     proc_creation_win_lolbin_syncappvpublishingserver_vbs_execute_psh.yml
@@ -4386,9 +4200,6 @@ https://github.com/SigmaHQ/sigma/blob/05d1031f537e830b76da53bae2400c5814c89165/r
   ok @securonix invrep-de, oscd.community, frack113
     proc_creation_win_powershell_disable_defender_av_security_monitoring.yml
       Disable Windows Defender AV Security Monitoring
-  omkar72
-    proc_creation_win_conhost_susp_child_process.yml
-      Uncommon Child Process Of Conhost.EXE
   oscd.community, @redcanary, Zach Stanford @svch0st
     proc_creation_win_certmgr_certificate_installation.yml
       New Root Certificate Installed Via CertMgr.EXE
@@ -5030,11 +4841,6 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
   Yusuke Matsui, Zach Mathis
     PwShClassic_400_Med_PwShStarted_V2DowngradeAttack.yml
       PwSh 2.0 Downgrade Attack
-
-https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/PowerShell_Op/
-  Zach Mathis
-    PwSh_4104_Med_ScriptblockLog_PotentiallyMalicious.yml
-      Potentially Malicious PwSh
 
 https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed4259151839b64eadb978/hayabusa/builtin/Security/DetailedTracking/ProcessCreation/
   Defa Mulya Pratama
