@@ -1196,7 +1196,7 @@ $GapStatements = @(
     @{ Items = @(); Met = @('a network logon from a public address')
        Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 2 minutes before it and the input shows the host''s boot (a System log that covers it); where the log ends or was cleared within those 2 minutes, that none follows is not shown.' }
     @{ Items = @(); Met = @('a connection with its end')
-       Statement = 'A connection''s end on a Remote Desktop logon or reconnect is not the end of its session: the session can go on without it and be reconnected.' }
+       Statement = 'The time a connection had ended by, on a Remote Desktop logon or reconnect, is not the end of its session: the session can go on without it and be reconnected.' }
     @{ Items = @(); Met = @('a logon session with its end')
        Statement = 'The end of a logon session on its logon''s row is that of the one logon ID, or the later of a linked pair''s two, often seconds after the logon, and is not shown to be the user''s sign-out: what it ends is not settled.' }
     @{ Items = @('host-intermediary'); Met = @('another host')

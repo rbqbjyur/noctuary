@@ -47,13 +47,13 @@ $SrumPeriodUse = @{
 }
 
 # What the time of a record taken in is the end of, as Via in $TakenInRules has
-# it: a Remote Desktop connection, whose end gives its row a period. The other
+# it: a Remote Desktop connection, which had ended by that time; Windows can
+# write the record minutes after the end. It gives the row a period. The other
 # end: $LogonSessionEndedVia.
-$ConnectionEndedVia = 'connection ended'
+$ConnectionEndedVia = 'connection ended by'
 
 # The same record on the row of the network logon itself, which opened no such
-# connection: the logon had ended by that time, and Windows can write it minutes
-# after the end. It gives that row a period too.
+# connection: the logon had ended by that time. It gives that row a period too.
 $NetworkLogonEndedVia = 'logon session ended by'
 
 # The kinds of action that go on for a time and whose end a record of the row,

@@ -14,9 +14,9 @@ function Get-RowPeriod {
     # connection or of the network logon, which a record taken in brings. Use: ''
     # where a record shows the start and another the end, or the first and the
     # last of several refused logons; 'ended by' where End is only a time by which
-    # a network logon had ended; of a
-    # program's use in SRUM 'from' where the record gives its start, 'after'
-    # where Start is only a time it came after. -EndKindsOf: Get-EndKind's. Pure.
+    # a network logon or a connection had ended; of a program's use in SRUM 'from'
+    # where the record gives its start, 'after' where Start is only a time it came
+    # after. -EndKindsOf: Get-EndKind's. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
@@ -37,7 +37,7 @@ function Get-RowPeriod {
             foreach ($entry in $Row['CrossReferences']) {
                 if (-not $entry['TakenIn'] -or $entry['Via'] -cnotin $ConnectionEndedVia, $NetworkLogonEndedVia -or $null -eq $entry['Time']) { continue }
                 $ended = $entry['Time']
-                if ($entry['Via'] -ceq $NetworkLogonEndedVia) { $use = 'ended by' }
+                $use = 'ended by'
             }
             continue
         }
