@@ -238,10 +238,17 @@ namespace Noctuary.Helpers {
                 }
             }
             if (PowerShellValue.Unwrap(reference["Label"]) == null) { return; }
-            details.Entries.Add(new Detail {
-                Label = PowerShellValue.ReadText(reference["Label"]), Value = ReadTimeText(PowerShellValue.ReadTable(reference["Time"])),
-                RecordKind = record.Kinds[0]
-            });
+            string time = ReadTimeText(PowerShellValue.ReadTable(reference["Time"]));
+            object atMostTicks = PowerShellValue.Unwrap(reference["AtMostTicks"]);
+            if (atMostTicks != null) { time += " (at most " + LengthInWholeSeconds((long)atMostTicks) + ")"; }
+            details.Entries.Add(new Detail { Label = PowerShellValue.ReadText(reference["Label"]), Value = time, RecordKind = record.Kinds[0] });
+        }
+
+        // d.hh:mm:ss, as the accounts output has it, a part of a second counted as a
+        // whole one, and none as one: what the length is at most.
+        private static string LengthInWholeSeconds(long ticks) {
+            long seconds = Math.Max(1, (ticks + TimeSpan.TicksPerSecond - 1) / TimeSpan.TicksPerSecond);
+            return TimeSpan.FromTicks(seconds * TimeSpan.TicksPerSecond).ToString(@"d\.hh\:mm\:ss", CultureInfo.InvariantCulture);
         }
 
         // Step 5, of one record. The account fields of one record and side are one

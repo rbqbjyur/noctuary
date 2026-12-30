@@ -289,10 +289,9 @@ function Select-TakenInPair {
 function Get-LastTaker {
     # The place of the row that a row's records end up on: its own where it
     # stays, which is where one of its records that show its action is no part
-    # of another act, or only of one that keeps its row (Onward), or they go to
-    # two rows or back to it; else its taker's, or that one's own. -PairOf:
-    # Select-TakenInPair's. -LastOf: int[], the answers by place, -1 for one not
-    # asked yet, filled here.
+    # of another act, or they go to two rows or back to it; else its taker's, or
+    # that one's own. -PairOf: Select-TakenInPair's. -LastOf: int[], the answers
+    # by place, -1 for one not asked yet, filled here.
     param([int]$Place, $Rows, $PairOf, [int[]]$LastOf)
     if ($LastOf[$Place] -ge 0) { return $LastOf[$Place] }
     $LastOf[$Place] = $Place
@@ -304,7 +303,6 @@ function Get-LastTaker {
         if (-not $PairOf.ContainsKey($id)) { return $Place }
         $of = Get-LastTaker -Place $PairOf[$id]['Taker'] -Rows $Rows -PairOf $PairOf -LastOf $LastOf
         if ($of -eq $Place -or ($last -ne $Place -and $of -ne $last)) { return $Place }
-        if ($PairOf[$id]['Rule']['Onward'] -and $of -eq $PairOf[$id]['Taker']) { return $Place }
         $last = $of
     }
     $LastOf[$Place] = $last
@@ -320,9 +318,12 @@ function Join-TakenInRow {
     # rows folded, by the name of the rule that ties the first such record of each.
     # Of a row's entries whose rule brings TimeCreated, the latest of each Via
     # alone has Label and Time, as Get-CrossReference gives them; no connection's
-    # end that was not written after the row's own time. -PairOf:
-    # Select-TakenInPair's. Changes the rows it is given alone.
-    param($Rows, $PairOf, [string[]]$RuleNames, $UtcFields)
+    # end that was not written after the row's own time. A network logon that keeps
+    # its row is no connection: its logoff there is its own session's end
+    # ($NetworkLogonEndedVia), with AtMostTicks, the longest it can have lasted,
+    # where the host's clock tells both places. -PairOf: Select-TakenInPair's.
+    # Changes the rows it is given alone.
+    param($Rows, $PairOf, [string[]]$RuleNames, $UtcFields, [hashtable]$HostClock)
     $counts = [ordered]@{}
     foreach ($name in $RuleNames) { $counts[$name] = 0 }
     $lastOf = [int[]]::new($Rows.Count)
@@ -347,6 +348,7 @@ function Join-TakenInRow {
                 $rule = $PairOf[$record['Id']]['Rule']
                 $entry['RecordKind'] = $rule['RightKind']
                 $entry['Via'] = $rule['Via']
+                if ($rule['Via'] -ceq $ConnectionEndedVia -and $PairOf[$record['Id']]['Taker'] -eq $taker) { $entry['Via'] = $NetworkLogonEndedVia }
                 $entry['Brings'] = [string[]]$rule['Brings']
             }
             $entriesOf[$taker].Add($entry)
@@ -355,6 +357,7 @@ function Join-TakenInRow {
             if ($caveat.StartsWith('record: ', [StringComparison]::Ordinal)) { Add-RowCaveat -Row $Rows[$taker] -Caveat $caveat }
         }
     }
+    if ($entriesOf.Count -gt 0) { $timePlaces = $CompiledHelperTypes['TimePlaces']::new($HostClock, $SameActSeconds) }
     foreach ($taker in $entriesOf.Keys) {
         $latestOf = @{}
         foreach ($entry in $entriesOf[$taker]) {
@@ -366,6 +369,11 @@ function Join-TakenInRow {
         foreach ($latest in $latestOf.Values) {
             $latest['Label'] = $latest['Via'].Substring(0, 1).ToUpperInvariant() + $latest['Via'].Substring(1)
             $latest['Time'] = Get-RecordTime -Record $latest['Record'] -RecordKind $latest['RecordKind'] -Field 'TimeCreated' -UtcFields $UtcFields
+            if ($latest['Via'] -cne $NetworkLogonEndedVia) { continue }
+            $pair = $PairOf[$latest['Record']['Id']]
+            $from = $timePlaces.Of($pair['Left'], $pair['Rule']['LeftTime'])
+            $to = $timePlaces.Of($latest['Record'], $pair['Rule']['RightTime'])
+            if ($from.Length -eq 1 -and $to.Length -eq 1) { $latest['AtMostTicks'] = [long]($to[0] - $from[0]) }
         }
         $Rows[$taker]['CrossReferences'] = [object[]]($Rows[$taker]['CrossReferences'] + $entriesOf[$taker].ToArray())
     }
@@ -441,7 +449,7 @@ function Invoke-TakenInRow {
     $pairOf = Select-TakenInPair -Pairs $pairs -NotSettled $notSettled -HostClock $Run.HostClock
     $utcFields = $null
     if ($null -ne $Run.HostClock) { $utcFields = $Run.HostClock['UtcFields'] }
-    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }) -UtcFields $utcFields
+    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }) -UtcFields $utcFields -HostClock $Run.HostClock
     $Run.Rows = $folded['Rows']
     $Run.TakenIn = $folded['Counts']
     Write-RunLogField 'Taken in' (@(foreach ($name in $Run.TakenIn.Keys) {

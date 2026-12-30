@@ -4867,8 +4867,6 @@ $CrossReferences = @(
 # or the order, 'by time' or 'by record number', by which the left record must
 # be the first of the kinds FirstOf after a right one ('right first'), or the
 # right record the first after a left one ('left first').
-# Onward: whether the right record goes only where the left one's own row goes
-# into another act's, as part of that act too.
 $TakenInRules = @(
     # Usually, never always.
     @{ Name = 'credentials validated (Security 4776), part of network logon refused'; Action = 'network logon refused'; RightAction = 'credentials validated'
@@ -4879,7 +4877,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
-       Via = 'credentials validated'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'explicit credentials used (Security 4648), part of font driver host logon'; Action = 'font driver host logon'; RightAction = 'explicit credentials used'
        LeftKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
@@ -4889,7 +4887,7 @@ $TakenInRules = @(
        AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number'); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @('\System32\winlogon.exe', '\System32\wininit.exe'); ProgramField = 'ProcessName'
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'explicit credentials used'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'explicit credentials used'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'credentials validated (Security 4776), part of interactive logon'; Action = 'interactive logon'; RightAction = 'credentials validated'
        LeftKind = 'Security 4624 type 2'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
@@ -4899,7 +4897,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
-       Via = 'credentials validated'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'credentials validated (Security 4776), part of network logon'; Action = 'network logon'; RightAction = 'credentials validated'
        LeftKind = 'Security 4624 type 3'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
@@ -4909,7 +4907,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
-       Via = 'credentials validated'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'credentials validated (Security 4776), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'credentials validated'
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
@@ -4919,7 +4917,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @('WorkstationName=Workstation'); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by time'; FirstOf = @('Security 4624', 'Security 4625')
-       Via = 'credentials validated'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'service ticket requested (Security 4769), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'service ticket requested'
        LeftKind = 'Security 4624 type 10'; LeftField = 'LogonGuid'; LeftTime = 'TimeCreated'
@@ -4929,7 +4927,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('domain controller'); Releases = @('Windows Server 2022'); First = ''; FirstOf = @()
-       Via = 'service ticket requested'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'service ticket requested'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'explicit credentials used (Security 4648), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'explicit credentials used'
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
@@ -4939,7 +4937,7 @@ $TakenInRules = @(
        AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number', 'IpAddress=IpAddress=equal', 'TargetDomainName=TargetDomainName=equal'); NotDiffering = @(); OtherHostIn = 'IpAddress'
        WindowsPrograms = @('\System32\svchost.exe', '\System32\winlogon.exe'); ProgramField = 'ProcessName'
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'explicit credentials used'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'explicit credentials used'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'network logon (Security 4624), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'network logon'
        LeftKind = 'Security 4624 type 10'; LeftField = 'IpAddress'; LeftTime = 'TimeCreated'
@@ -4949,7 +4947,7 @@ $TakenInRules = @(
        AlsoEqual = @('TargetUserSid=TargetUserSid=equal'); NotDiffering = @(); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'credentials validated (Security 4768), part of remote interactive logon'; Action = 'remote interactive logon'; RightAction = 'credentials validated'
        LeftKind = 'Security 4624 type 10'; LeftField = 'TargetUserSid'; LeftTime = 'TimeCreated'
@@ -4959,7 +4957,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = 'IpAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('domain controller'); Releases = @(); First = ''; FirstOf = @()
-       Via = 'credentials validated'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'credentials validated'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'explicit credentials used (Security 4648), part of window manager logon'; Action = 'window manager logon'; RightAction = 'explicit credentials used'
        LeftKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-90-0-'; LeftField = 'TargetUserName'; LeftTime = 'TimeCreated'
@@ -4969,7 +4967,7 @@ $TakenInRules = @(
        AlsoEqual = @('SubjectLogonId=SubjectLogonId=number', 'ProcessName=ProcessName=program path', 'ProcessId=ProcessId=number'); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @('\System32\winlogon.exe', '\System32\wininit.exe'); ProgramField = 'ProcessName'
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'explicit credentials used'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'explicit credentials used'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     # Needs: the 400's header holds the process ID (of the releases read, only those of Windows 11 write it).
     @{ Name = 'PowerShell IPC listener started (PowerShell 53504), part of PowerShell engine started'; Action = 'PowerShell engine started'; RightAction = 'PowerShell IPC listener started'
@@ -4980,7 +4978,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'PowerShell IPC listener started'; Brings = @('Header/UserId'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'PowerShell IPC listener started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     # Needs: the 400's header holds the process ID (of the releases read, only those of Windows 11 write it).
     @{ Name = 'PowerShell console started (PowerShell 40962), part of PowerShell engine started'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
@@ -4991,7 +4989,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     # Needs: the 600's RunspaceId is empty.
     @{ Name = 'PowerShell provider state changed (Windows PowerShell 600), part of PowerShell engine started, by HostId'; Action = 'PowerShell engine started'; RightAction = 'PowerShell provider state changed'
@@ -5002,7 +5000,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @('HostApplication=HostApplication'); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by record number'; FirstOf = @('Windows PowerShell 400')
-       Via = 'PowerShell provider state changed'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'PowerShell provider state changed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     # Needs: the 400's header holds the process ID (of the releases read, only those of Windows 11 write it).
     @{ Name = 'PowerShell console started (PowerShell 40961), part of PowerShell engine started'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
@@ -5013,7 +5011,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'PowerShell provider state changed (Windows PowerShell 600), part of PowerShell engine started, by RunspaceId'; Action = 'PowerShell engine started'; RightAction = 'PowerShell provider state changed'
        LeftKind = 'Windows PowerShell 400'; LeftField = 'RunspaceId'; LeftTime = 'TimeCreated'
@@ -5023,7 +5021,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @('HostApplication=HostApplication'); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'PowerShell provider state changed'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'PowerShell provider state changed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'network logon (Security 4624), part of remote desktop session reconnected'; Action = 'remote desktop session reconnected'; RightAction = 'network logon'
        LeftKind = 'Security 4778 where SessionName starts with RDP-Tcp#'; LeftField = 'ClientAddress'; LeftTime = 'TimeCreated'
@@ -5033,7 +5031,7 @@ $TakenInRules = @(
        AlsoEqual = @('AccountName=TargetUserName=account name'); NotDiffering = @(); OtherHostIn = 'ClientAddress'
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'software installation finished (MsiInstaller 1033), part of software installed'; Action = 'software installed'; RightAction = 'software installation finished'
        LeftKind = 'MsiInstaller 11707'; LeftField = 'Binary'; LeftTime = 'TimeCreated'
@@ -5043,7 +5041,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = 'by record number'; FirstOf = @('MsiInstaller 1033')
-       Via = 'software installation finished'; Brings = @('Version', 'Language', 'Status', 'Manufacturer'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'software installation finished'; Brings = @('Version', 'Language', 'Status', 'Manufacturer'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'security group member added (Security 4728), part of user account created'; Action = 'user account created'; RightAction = 'security group member added'
        LeftKind = 'Security 4720'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
@@ -5053,7 +5051,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
-       Via = 'security group member added'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'security group member added'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'security group member removed (Security 4729), part of user account deleted'; Action = 'user account deleted'; RightAction = 'security group member removed'
        LeftKind = 'Security 4726'; LeftField = 'TargetSid'; LeftTime = 'TimeCreated'
@@ -5063,17 +5061,17 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
-       Via = 'security group member removed'; Brings = @(); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'security group member removed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'logoff (Security 4634), part of network logon'; Action = 'network logon'; RightAction = 'logoff'
-       LeftKind = 'Security 4624 type 3 where IpAddress is not - or 0.0.0.0 and IpPort is 0'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
+       LeftKind = 'Security 4624 type 3'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4634'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        WindowSeconds = -1; SameBoot = $true; Between = @()
        AlsoEqual = @('LogonType=LogonType=equal'); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'connection ended'; Brings = @('TimeCreated'); Onward = $true; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'connection ended'; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Most likely, never always: given in words, by no tie.
     @{ Name = 'PowerShell console started (PowerShell 40961), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
        LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'
@@ -5083,7 +5081,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'PowerShell console started'; Brings = @('Header/UserId', 'Header/ProcessId'); Onward = $false; Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
+       Via = 'PowerShell console started'; Brings = @('Header/UserId', 'Header/ProcessId'); Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
     # Most likely, never always: given in words, by no tie.
     @{ Name = 'PowerShell console started (PowerShell 40962), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
        LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'
@@ -5093,7 +5091,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Onward = $false; Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
+       Via = 'PowerShell console started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
     # Most likely, never always: given in words, by no tie.
     @{ Name = 'PowerShell IPC listener started (PowerShell 53504), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell IPC listener started'
        LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'
@@ -5103,7 +5101,7 @@ $TakenInRules = @(
        AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'PowerShell IPC listener started'; Brings = @('Header/UserId'); Onward = $false; Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
+       Via = 'PowerShell IPC listener started'; Brings = @('Header/UserId'); Grade = 'inferred'; RestsOn = 'the rule given in words, by no tie' } # inferred
 )
 
 # $FieldRoles: the party a field's value names, in which form, on which side.
