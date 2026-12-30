@@ -310,11 +310,14 @@ function Add-AmcacheRow {
         -TimeText (ConvertTo-TimeText -Time $Entry['Time'] -KnownUtc $Given['KnownUtc']) -TimeField $source['TimeField'] -TimeLabel $Entry['TimeLabel'] `
         -File $Entry['Record']['File'] -OutputFile $Entry['Record']['OutputFile'] -Line $Entry['Record']['Line'] -Caveat $source['Caveat']
     if ($null -ne $Run.HostClock) {
-        $at = Get-OrderTicks -ClockMap $Run.HostClock['Map'] -Ticks $Entry['Time'].Ticks
+        $at = Get-RecordTicksPlace -Record $record -Ticks $Entry['Time'].Ticks -HostClock $Run.HostClock
         if ($at.Length -gt 0 -and (Test-PlacedByOwnTime -Record $record -HostClock $Run.HostClock)) {
             $record['OrderTicks'] = $at[0]
             $spans = @($at | ForEach-Object { Get-BootSpan -HostClock $Run.HostClock -OrderTicks $_ } | Select-Object -Unique)
-            if ($spans.Count -eq 1 -and $record['Installation'] -ceq 'current') { $record['BootSpan'] = $spans[0] }
+            # One of Windows.old is in its own installation's boots alone.
+            $isOwn = $record['Installation'] -ceq 'current'
+            if ($record['Installation'] -ceq 'previous') { $isOwn = $null -ne $Run.HostClock['Previous'] -and $spans[0] -ge $Run.HostClock['Previous']['FirstSpan'] }
+            if ($spans.Count -eq 1 -and $isOwn) { $record['BootSpan'] = $spans[0] }
         }
     }
     Add-OtherRecord -Record $record -Run $Run -Records $Run.Records -RecordsByKind $Run.RecordsByKind -TimesNotRead $Run.TimesNotRead -TracesByKind $Given['TracesByKind']

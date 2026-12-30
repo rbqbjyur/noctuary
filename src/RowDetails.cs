@@ -66,10 +66,10 @@ namespace Noctuary.Helpers {
         // (Get-ShownRow), the same object but for a row of several attempts. Of
         // one of those: how many there were, and in the date window, the first and
         // the last, what all share, then the fields that are not the same in every
-        // one. Of a logon that got in directly after refused ones: those, at the end.
+        // one. Of a logon that got in after refused ones: those, at the end.
         public List<Detail> Of(Row row, Row shown) {
             List<Detail> details = OfRecords(shown);
-            if (row.RefusedBefore != null) { details.Add(DescribeRefused(row.RefusedBefore)); }
+            if (row.RefusedBefore != null) { AddRefused(details, row.RefusedBefore); }
             if (row.Attempts == null) { return details; }
             List<Detail> all = new List<Detail>();
             string kind = ((KeptRecord)PowerShellValue.Unwrap(row.Attempts["Shared"])).Kinds[0];
@@ -91,12 +91,24 @@ namespace Noctuary.Helpers {
         // One of the times a row holds, @{ Time; KnownUtc }, as text.
         internal static string ReadTimeText(IDictionary time) { return OutputText.OfTime(ReadTime(time), PowerShellValue.ReadFlag(time["KnownUtc"])); }
 
-        private static Detail DescribeRefused(IDictionary before) {
-            long count = PowerShellValue.ReadNumber(before["Count"]);
-            string first = ReadTimeText(PowerShellValue.ReadTable(before["First"]));
-            string value = "1, at " + first;
-            if (count != 1) { value = OutputText.OfCount(count) + ", first " + first + ", last " + ReadTimeText(PowerShellValue.ReadTable(before["Last"])); }
-            return new Detail { Label = "Refused logons before it", Value = value, RecordKind = PowerShellValue.ReadText(before["RecordKind"]) };
+        // before: a row's RefusedBefore. A line for the logon's own account, and one
+        // for the others, each where there are any.
+        private static void AddRefused(List<Detail> details, IDictionary before) {
+            string kind = PowerShellValue.ReadText(before["RecordKind"]);
+            IDictionary own = PowerShellValue.ReadTable(before["Own"]);
+            if (own != null) { details.Add(new Detail { Label = "Refused logons before it", Value = DescribeSpan(own, ""), RecordKind = kind }); }
+            IDictionary others = PowerShellValue.ReadTable(before["Others"]);
+            if (others == null) { return; }
+            long accounts = PowerShellValue.ReadNumber(others["Accounts"]);
+            string forAccounts = " for " + OutputText.OfCount(accounts) + (accounts == 1 ? " account" : " accounts");
+            details.Add(new Detail { Label = "Refused logons before it for other accounts", Value = DescribeSpan(others, forAccounts), RecordKind = kind });
+        }
+
+        private static string DescribeSpan(IDictionary span, string afterCount) {
+            long count = PowerShellValue.ReadNumber(span["Count"]);
+            string value = OutputText.OfCount(count) + afterCount;
+            string first = ReadTimeText(PowerShellValue.ReadTable(span["First"]));
+            return count == 1 ? value + ", at " + first : value + ", first " + first + ", last " + ReadTimeText(PowerShellValue.ReadTable(span["Last"]));
         }
 
         private Detail DescribeAttempt(string label, DateTime time, bool knownUtc, string kind) {

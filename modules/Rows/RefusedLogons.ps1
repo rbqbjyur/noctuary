@@ -40,7 +40,7 @@ function Get-ShownRow {
 function Invoke-RefusedLogonRun {
     # The step 'folding the refused logons' (src\AttemptRunFolder.cs): of the
     # rows of each of $AttemptRuns, every run of several attempts is one row, and
-    # a logon that got in directly after refused ones gets their number. With a
+    # a logon that got in after refused ones gets their number. With a
     # date window it then takes out the rows no part of which is in it, as the
     # step 'applying the date window' did of every other. run.log says how many
     # attempts are on how many rows.

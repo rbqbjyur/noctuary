@@ -53,6 +53,6 @@ namespace Noctuary.Helpers {
         public string[] Caveats = Empty.Texts;
         // By 2-refused-logons, on two kinds of row, never both on one:
         public Hashtable Attempts;     // of one of several attempts (AttemptRunRow.cs), else null
-        public Hashtable RefusedBefore; // of a logon that got in directly after refused ones (RefusedBeforeRows.cs), else null
+        public Hashtable RefusedBefore; // of a logon that got in after refused ones (RefusedBeforeRows.cs), else null
     }
 }
