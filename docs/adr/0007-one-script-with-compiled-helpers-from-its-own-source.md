@@ -117,8 +117,9 @@ collection, five runs of each, 328 s of processor time with hashtables and
 (added 2026-12-26).
 
 - A run reads its own files and no others of noctuary's: the script, the
-  file list, the files of functions, the DLL, the knowledge file and
-  the rules file (amended 2026-12-29: the C# source in the DLL's place;
+  file list, the files of functions, the DLL, the knowledge file, the rules
+  file and the batch file for RECmd (amended 2026-12-30: without the batch
+  file; amended 2026-12-29: the C# source in the DLL's place;
   amended 2026-12-26: without the C# source; amended
   2026-12-23: the script and the rules file; amended 2026-12-22: the script
   alone). The script's own SHA-256 is compared
@@ -203,11 +204,23 @@ collection, five runs of each, 328 s of processor time with hashtables and
   has PowerShell parse and run those same bytes; it never starts it by its
   path (amended 2026-12-29: so it did each `.ps1` file beside it). (Added
   2026-12-23.)
+- The batch file for RECmd, `RECmd-registry-values.reb`, names the registry
+  values a run reads, in RECmd's own form, with comments that say what each
+  field is and what the entries rest on. It is the one copy of them. A run
+  reads it once, checks those bytes against the file list, takes the entries
+  from them for its own checks, and writes the same bytes into the run
+  folder's `filters\`, where RECmd reads them. noctuary reads only the one
+  form the file is written in, and stops at anything else in it. The
+  project's tests refuse a table that uses a key or a value no entry asks
+  for. (Added 2026-12-30: the entries were a table of the script, which wrote
+  the batch file from it, so that what RECmd was given could be read only
+  after a run.)
 - The tools, and what they ship (maps, batch files), come from the
   analysis machine or a tools folder.
-- Each filter a run uses is defined in the script: given on the tool's
-  command line where it takes one, otherwise written from the script
-  into the run folder (no longer hashed: amended 2026-12-07, ADR
+- Each filter a run uses is noctuary's own: given on the tool's
+  command line where it takes one, otherwise a file that ships with the
+  script, copied into the run folder (amended 2026-12-30: it was written
+  from the script; no longer hashed there: amended 2026-12-07, ADR
   0009). A batch file the tool ships may be used instead where it
   covers what a run needs with little more. Which filters a tool may
   apply is unchanged: a tool's own date filter only where it keeps

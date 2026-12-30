@@ -22,6 +22,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   with `build\Build-Helpers.ps1`, which makes the file list too.
 - `run.log` names the DLL and its SHA-256 (`Helpers file`), in place of each helper
   compiled (`Helper`).
+- The registry values RECmd is asked for are in a file of their own,
+  `RECmd-registry-values.reb`, checked against the file list like the others. A run
+  copies it into `filters\`, so the batch file there now has comments; what it
+  asks for is the same.
 - A second run in one PowerShell window stops, with exit code 3, where the first was
   another build's: the message says to open a new window.
 - A run that stops while it still checks its own files holds its window open only

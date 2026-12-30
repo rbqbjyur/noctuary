@@ -36,7 +36,7 @@ Export-ModuleMember -Function @(
     'Get-RunFolderName', 'Get-RunIntakeGrade', 'Get-RunOutcome', 'Get-RunProcessingGrade', 'Get-RunWarning', 'Get-SheetSplitLine'
     'Get-StopCauseLine', 'Get-TimelineCountText', 'Get-UsableFailText', 'Get-WindowBound', 'Import-CompiledHelper'
     'Invoke-CheckGrading', 'Invoke-RunStep', 'New-CheckGrade', 'New-DateWindow', 'New-PayloadSerializer'
-    'New-RunFolder', 'New-RunState', 'Open-RunLog', 'Read-FileContent', 'Read-ScriptFile', 'Resolve-GivenPath'
+    'New-RunFolder', 'New-RunState', 'Open-RunLog', 'Read-FileByte', 'Read-FileContent', 'Read-ScriptFile', 'Resolve-GivenPath'
     'Resolve-InputPath', 'Restore-QuickEdit', 'Set-DisplayShown', 'Set-FileList', 'Set-RunStopped', 'Split-ConsoleText', 'Split-ProgramPath'
     'Stop-Display', 'Test-DisplayShown', 'Test-FileJudged', 'Test-PartRead', 'Test-ShellStartedWith', 'Wait-LastFrame'
     'Write-ConsoleField', 'Write-ConsoleHeader', 'Write-ConsoleLine', 'Write-ConsoleOpening'
@@ -44,7 +44,7 @@ Export-ModuleMember -Function @(
 ) -Variable @(
     'CollectorRecordProblemsShown', 'CompiledHelperTypes', 'CriticalityLevels', 'DateWindowBoundForms'
     'DateWindowMarginEarliestOffsetHours', 'DateWindowMarginLatestOffsetHours', 'DisplayShown', 'FileList', 'FileListName', 'FileRoles'
-    'FilesBelongTogether', 'HelpersFileName', 'HostFactNotDetermined', 'KnowledgeFileName', 'LogonAccountsShown', 'LogonDaysCounted', 'NoctuaryVersion'
-    'NoDrivePathReason', 'NotReadFileName', 'RefusalPrefix', 'RulesFile', 'RunLogFileName', 'RunLogPath', 'ShadowCopyReason'
+    'FilesBelongTogether', 'HelpersFileName', 'HiveBatchFileName', 'HostFactNotDetermined', 'KnowledgeFileName', 'LogonAccountsShown'
+    'LogonDaysCounted', 'NoctuaryVersion', 'NoDrivePathReason', 'NotReadFileName', 'RefusalPrefix', 'RulesFile', 'RunLogFileName', 'RunLogPath', 'ShadowCopyReason'
     'StatusLinePattern', 'ToolTable', 'VirtualDiskReason'
 )

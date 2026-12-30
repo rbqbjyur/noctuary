@@ -13,7 +13,7 @@
 #   NamePattern - the file's whole name, a regular expression, letter case
 #                 aside
 #   HiveType    - the word RECmd's output has for the kind; its batch file's
-#                 can be another ($HiveBatchEntries)
+#                 can be another ($HiveBatchFileName)
 #   HoldsRuns   - whether a program's run, or a look-up of one, comes from
 #                 it: of a dirty one, what its transaction logs show that
 #                 RECmd did not apply is then a part read. The latest runs can
@@ -31,27 +31,6 @@ $HiveKinds = @(
 # The fact whose values are dated by their key's last write alone, so that two
 # readings of a hive with another last write hold two states of it.
 $KeyTimedFact = 'RunMRU'
-
-function ConvertTo-HiveBatchText {
-    # The batch file RECmd reads, from $HiveBatchEntries: YAML, each text in
-    # single quotes, so that * and { are text. Every entry has its plugins
-    # off, so that a key's values come out as themselves, and binary values
-    # as their bytes (upper-case hexadecimal pairs joined by hyphens: the
-    # knowledge base, inferred). Pure.
-    param([object[]]$Entries)
-    $lines = @('Description: ''The registry values noctuary reads''', 'Author: ''outis''', 'Version: ''1''',
-        'Id: ''5f0c1f0e-6d0b-4c39-9b53-0d2f3b8f4a61''', 'Keys:')
-    foreach ($entry in $Entries) {
-        $fields = [ordered]@{ Description = $entry['Fact']; HiveType = $entry['HiveType']; Category = $entry['Fact']; KeyPath = $entry['KeyPath'] }
-        if ($null -ne $entry['ValueName']) { $fields['ValueName'] = $entry['ValueName'] }
-        $lines += '    -'
-        foreach ($name in $fields.Keys) { $lines += '        {0}: ''{1}''' -f $name, $fields[$name].Replace('''', '''''') }
-        $recursive = 'false'
-        if ($entry['Recursive']) { $recursive = 'true' }
-        $lines += @(('        Recursive: {0}' -f $recursive), '        DisablePlugin: true', '        IncludeBinary: true')
-    }
-    return ($lines -join "`r`n") + "`r`n"
-}
 
 function Get-HiveArgument {
     # RECmd's arguments for one hive. --nl true: a dirty hive with no log
@@ -550,8 +529,9 @@ function Invoke-HiveReading {
     $consoleFolder = '{0}\RECmd-console' -f $Run.WorkingFolder
     $filterFolder = '{0}\filters' -f $Run.Folder
     foreach ($folder in @($consoleFolder, $filterFolder, ('{0}\native\RECmd' -f $Run.Folder))) { $null = [System.IO.Directory]::CreateDirectory($folder) }
-    $batchPath = '{0}\RECmd-registry-values.reb' -f $filterFolder
-    [System.IO.File]::WriteAllText($batchPath, (ConvertTo-HiveBatchText -Entries $HiveBatchEntries), (New-Object System.Text.UTF8Encoding -ArgumentList $false))
+    # The very bytes whose SHA-256 was checked.
+    $batchPath = '{0}\{1}' -f $filterFolder, $HiveBatchFileName
+    [System.IO.File]::WriteAllBytes($batchPath, $HiveBatchFile['Bytes'])
     Write-PluginLibraryRecord -ProgramPath $Run.Tools['RECmd'].Path
     $Run.Progress.Counts[1] = $hives.Count
 

@@ -36,12 +36,12 @@ foreach ($part in 'Config', 'Evaluator', 'Tables') { . (Join-Path $PSScriptRoot 
 
 Export-ModuleMember -Function @(
     'Assert-TableReference', 'Assert-TableShape', 'ConvertTo-HostTest', 'Find-ClauseMatch', 'Get-ClauseResult', 'Get-KnowledgeTableName'
-    'Group-TableRow', 'Invoke-KnowledgeFileReading', 'Invoke-RulesFileReading', 'New-ClauseStore', 'New-ReadyTest', 'New-RunFieldReading'
+    'Group-TableRow', 'Invoke-HiveBatchFileReading', 'Invoke-KnowledgeFileReading', 'Invoke-RulesFileReading', 'New-ClauseStore', 'New-ReadyTest', 'New-RunFieldReading'
     'Test-StringList', 'Test-WindowsOwnSid'
 ) -Variable @(
     'ActionKinds', 'ActionLevels', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'BroaderActions', 'CleanInstallTasks'
     'ClockFields', 'CrossReferences', 'DataParts', 'DescriptorPieces', 'DetailFields', 'DetectionRules', 'EitherActionRecords', 'EventLogs'
-    'EventsToRead', 'FieldRoles', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchEntries', 'HiveReadFact'
+    'EventsToRead', 'FieldRoles', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
     'HostRoleTests', 'HostRoleWords', 'IdentifierValues', 'Indicators', 'IndicatorsLeftOut', 'IndicatorTests', 'JoinRules'
     'KnowledgePointInTime', 'KnownNormalCases', 'LogonSessionEndedVia', 'LogonTypes', 'MessageReferences', 'MessageTexts', 'NoiseContext'
     'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'OpenValueLabels', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'

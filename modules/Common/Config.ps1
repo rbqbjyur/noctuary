@@ -8,6 +8,7 @@
 $FileListName = 'noctuary-files.sha256'
 $KnowledgeFileName = 'noctuary-knowledge.ps1'
 $HelpersFileName = 'noctuary-helpers.dll'
+$HiveBatchFileName = 'RECmd-registry-values.reb'
 $FilesBelongTogether = "noctuary's files belong together:`nreplace all of them together"
 $RulesFile = @{ Name = 'noctuary-rules.json'; Format = 1 }
 
@@ -52,8 +53,8 @@ $ShellStartArguments = @{
 $DisplayRows = @(
     @{ Name = 'Start and input'; Tool = $null; Tells = $true; Steps = @{
             'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
-            'reading the functions' = ''; 'loading the helpers' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
-            'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
+            'reading the functions' = ''; 'loading the helpers' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''
+            'reading the batch file' = ''; 'checking the tables' = ''; 'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
             'watching for Ctrl+C' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
             'creating the run folder' = ''; 'choosing how the run is shown' = ''; 'clearing QuickEdit' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
             'unwrapping the input' = 'bytes'; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }

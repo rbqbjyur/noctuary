@@ -247,8 +247,9 @@ time on provenance alone.
   not kept, and a tool's own console-log file is turned off where the tool
   has an option for it, otherwise left as the tool wrote it.
 - **The registry host facts.** The registry values the host facts need
-  are read by the analyser's own batch file for RECmd, defined in the
-  script and written into the run folder: one process for each hive,
+  are read by the analyser's own batch file for RECmd, which ships with the
+  script and is copied into the run folder (amended 2026-12-30: it was
+  defined in the script): one process for each hive,
   every entry with RECmd's plugins disabled, so that each value comes
   out as itself rather than as a plugin's summary of its key (the
   project's tests showed a plugin's rows in place of the values), and

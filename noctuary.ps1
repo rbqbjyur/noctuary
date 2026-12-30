@@ -164,7 +164,9 @@
     noctuary-knowledge.ps1, holds the tables of what events mean and how
     they are joined, named and rated. The rules file, noctuary-rules.json,
     holds the indicators of bad behaviour and the detection rules most were
-    converted from; it is read as data, never run. The file list,
+    converted from; it is read as data, never run. The batch file,
+    RECmd-registry-values.reb, names the registry values RECmd is to read; a
+    run gives RECmd a copy of it. The file list,
     noctuary-files.sha256, names each of these and the script with its
     SHA-256, in the form sha256sum writes and checks: a run without it, or
     with a file missing or another than it names, is STOPPED before any
@@ -297,16 +299,18 @@ param(
 # modules\<Module>\<Module>.psm1, each with its part files beside it. The C#
 # helpers, a DLL built from src\ (build\Build-Helpers.ps1). The knowledge
 # file: the knowledge tables, '$Name = <literal>' statements and comments. The
-# rules file: indicators and detection rules, data. The file list names each,
-# and this script, with its SHA-256. The DLL and the list are made when the
-# files are put together for a release or a test, or in a clone, and are in no
-# commit (build\Write-FileList.ps1 makes the list).
+# rules file: indicators and detection rules, data. The batch file: the
+# registry values RECmd is to read, in RECmd's own form. The file list names
+# each, and this script, with its SHA-256. The DLL and the list are made when
+# the files are put together for a release or a test, or in a clone, and are in
+# no commit (build\Write-FileList.ps1 makes the list).
 #region FILES
 $FileListName = 'noctuary-files.sha256'
 # In the order they are loaded: one uses those before it alone.
 $ModuleNames = @('Common', 'Knowledge', 'Display', 'Collection', 'Tools', 'Host', 'Rows', 'Signs', 'Outputs')
 $KnowledgeFileName = 'noctuary-knowledge.ps1'
 $HelpersFileName = 'noctuary-helpers.dll'
+$HiveBatchFileName = 'RECmd-registry-values.reb'
 # What a run says of a file it cannot use.
 $FilesBelongTogether = "noctuary's files belong together:`nreplace all of them together"
 # The rules file's name, and its format's number (Read-RulesFile).
@@ -497,11 +501,11 @@ function Read-FileList {
     # file's name to its SHA-256, in the list's order }. Its form is what
     # sha256sum writes, a file a line, a slash in a name. Throws unless it
     # names -ScriptSha256 for this script, the knowledge file, the rules file,
-    # the helpers' DLL and each module's own file; the others are checked
-    # before each is used.
+    # the batch file, the helpers' DLL and each module's own file; the others
+    # are checked before each is used.
     param([string]$Folder, [string]$ScriptSha256)
     # A file in a folder that is no module's is refused, not passed over.
-    $form = '\A(?<sha256>[0-9a-f]{64})  (?<name>(modules/(' + ($ModuleNames -join '|') + ')/)?[A-Za-z0-9-]+\.(psm1|ps1|json)|' + [regex]::Escape($HelpersFileName) + ')\z'
+    $form = '\A(?<sha256>[0-9a-f]{64})  (?<name>(modules/(' + ($ModuleNames -join '|') + ')/)?[A-Za-z0-9-]+\.(psm1|ps1|json|reb)|' + [regex]::Escape($HelpersFileName) + ')\z'
     try {
         $list = Read-FileContent -Path (Join-Path $Folder $FileListName)
         $sha256Of = [ordered]@{}
@@ -513,7 +517,7 @@ function Read-FileList {
             }
             $sha256Of[$Matches['name']] = $Matches['sha256']
         }
-        $needed = @('noctuary.ps1', $KnowledgeFileName, $RulesFile['Name'], $HelpersFileName) + @($ModuleNames | ForEach-Object { 'modules/{0}/{0}.psm1' -f $_ })
+        $needed = @('noctuary.ps1', $KnowledgeFileName, $RulesFile['Name'], $HiveBatchFileName, $HelpersFileName) + @($ModuleNames | ForEach-Object { 'modules/{0}/{0}.psm1' -f $_ })
         foreach ($name in $needed) {
             if (-not $sha256Of.Contains($name)) { throw ('it does not name {0}' -f $name) }
         }
@@ -763,6 +767,7 @@ if ($MyInvocation.InvocationName -eq '.') {
     foreach ($handHeld in $HandHeldTables.GetEnumerator()) {
         Set-Variable -Name $handHeld.Key -Value ([object[]]((Get-Variable -Name $handHeld.Key -ValueOnly) + $handHeld.Value))
     }
+    $HiveBatchFile = Read-HiveBatchFile -Folder $PSScriptRoot
     return
 }
 
@@ -821,6 +826,7 @@ try {
     }
     Invoke-RunStep 'reading the knowledge file' { Invoke-KnowledgeFileReading -Folder $PSScriptRoot }
     Invoke-RunStep 'reading the rules file' { Invoke-RulesFileReading -Run $Run }
+    Invoke-RunStep 'reading the batch file' { Invoke-HiveBatchFileReading -Folder $PSScriptRoot }
     Invoke-RunStep 'checking the tables' {
         Assert-TableShape -Modules $Modules -LeftOut (@(Get-KnowledgeTableName) + $RulesFileTables)
         Assert-TableReference

@@ -981,7 +981,7 @@ _Avoid_: summary, report
 
 **Run folder**:
 The folder one run creates for its outputs and records: the analyser's
-outputs, its value files, the tool outputs, the filters it writes, the
+outputs, its value files, the tool outputs, the filters it gave a tool, the
 run log, the list of what was found and not read or, by the collector's
 record, not collected, and a copy of the
 case indicator file where one was given.
