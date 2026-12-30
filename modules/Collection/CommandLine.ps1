@@ -19,22 +19,18 @@ $UnknownArgumentParameterName = 'UnknownArgument'
 $CaseIndicatorProblemsShown = 5
 
 function Read-CommandLine {
-    # The step 'reading the command line'. Keeps the caller's
-    # $PSDefaultParameterValues for the run log and clears it for the run;
-    # keeps each common parameter given for the run log; refuses a call
+    # The step 'reading the command line'. Keeps -CallerDefaults, the caller's
+    # $PSDefaultParameterValues, which MAIN has cleared for the run, and
+    # each common parameter given for the run log; refuses a call
     # noctuary does not take; keeps each parameter given in
     # $Run.Arguments and whether the run is a prompted one in $Run.Prompted;
     # checks that the input is there and reads the case indicator file. Where
     # the input leads is checked once the helpers are compiled
     # (Assert-InputLocation), the other parameters' values by the steps that
     # use them ($CommandLineParameters, CheckedBy).
-    param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters)
+    param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters, [System.Collections.IDictionary]$CallerDefaults)
     Write-ConsoleOpening   # before a prompted run's questions
-    $callerDefaults = Get-CallerParameterDefault
-    $Run.CallerParameterDefaults = @(Format-ParameterDefault -Defaults $callerDefaults)
-    # A variable of the script's own scope hides the caller's from every
-    # command the script calls, and leaves the caller's session as it was.
-    $script:PSDefaultParameterValues = @{}
+    $Run.CallerParameterDefaults = @(Format-ParameterDefault -Defaults $CallerDefaults)
 
     # A common parameter, typed or bound by the caller's defaults, is taken
     # and changes nothing: MAIN sets the preference variables it would set.
@@ -61,14 +57,6 @@ function Read-CommandLine {
         $Run.CaseIndicators = $read['Values']
         $Run.CaseIndicatorBytes = $read['Bytes']
     }
-}
-
-function Get-CallerParameterDefault {
-    # The caller's $PSDefaultParameterValues, read before the script clears
-    # it for the run; $null where the caller has none.
-    $variable = Get-Variable -Name 'PSDefaultParameterValues' -ErrorAction SilentlyContinue
-    if ($null -eq $variable) { return $null }
-    return $variable.Value
 }
 
 function Format-ParameterDefault {

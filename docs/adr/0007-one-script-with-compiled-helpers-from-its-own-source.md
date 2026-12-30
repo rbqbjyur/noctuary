@@ -28,7 +28,8 @@ compiles C#.
 - Where the code and tables live: one script; a script with data
   files beside it; a script with a module beside it; a script with its
   functions and its data in files beside it, which it reads and parses
-  itself (added 2026-12-23).
+  itself (added 2026-12-23); a script with several modules and its data
+  beside it (added 2026-12-29).
 - How those files are held to account (added 2026-12-23): the script
   holds the SHA-256 of each; a list of them kept in the source; a list
   made when the files are put together.
@@ -48,7 +49,8 @@ compiles C#.
 ## Decision Outcome
 
 Chosen option: one script to start, `noctuary.ps1`, with files beside it:
-most of its functions, a file for each part of the work; its C# source;
+most of its functions, in PowerShell modules, a file for each part of the
+work (amended 2026-12-29: they were in no module); its C# source;
 its knowledge tables, as PowerShell literals; the indicators and the
 detection rules,
 read as data; and a file list that names each of these and the script
@@ -116,10 +118,11 @@ collection, five runs of each, 328 s of processor time with hashtables and
   the rules file (amended 2026-12-26: without the C# source; amended
   2026-12-23: the script and the rules file; amended 2026-12-22: the script
   alone). The script's own SHA-256 is compared
-  with the file list's as the run starts; each other file is read once,
-  and compared before anything of it is used. A list or a file that is
-  missing, or a file that is another, stops the run before any input is
-  read. The README, licence and third-party notices ship beside them and
+  with the file list's as the run starts; each other file is compared
+  before anything of it is used (amended 2026-12-29: each was read once;
+  a module's files are read again as PowerShell loads them). A list or a
+  file that is missing, or a file that is another, stops the run before any
+  input is read. The README, licence and third-party notices ship beside them and
   are never read.
 - The file list, `noctuary-files.sha256`, is in the form sha256sum writes
   and checks. A release ships with its list; in a clone,
@@ -134,17 +137,28 @@ collection, five runs of each, 328 s of processor time with hashtables and
   (amended 2026-12-29: they were in one folder, `functions/`, and held the
   few values only they used; the script held the others; amended
   2026-12-26: and the helpers' source). One of them, the display's, is also
-  made a module, in memory and from the same hashed text, in a runspace of
-  its own, so that it redraws while the run works; no module file is loaded
-  (added 2026-12-28). The files loaded are the ones the
-  list names, module by module, since a table can be made from one of a
-  module read before (amended 2026-12-29: in the list's order): one in the
-  folder that the list does not name is not read. What a run needs
-  before its files are read, and to end, stays in the script, so that a run
-  with a file missing still ends STOPPED with the reason. (Added
-  2026-12-23.)
+  loaded in a runspace of its own, so that it redraws while the run works
+  (added 2026-12-28; amended 2026-12-29: it was made a module in memory).
+  What a run needs before the first module is loaded, and the end of a run
+  that gets no further, stay in the script, so that a run with a file missing
+  still ends STOPPED with the reason (amended 2026-12-29: all that a run
+  needs to end stayed there). (Added 2026-12-23.)
+- The modules are nine, `modules/<module>/<module>.psm1`, each loading its
+  part files and naming what the others may use of it. A module uses only
+  those loaded before it. The script loads them by their paths, in that
+  order, with `Import-Module`. Before a module is loaded, every file it
+  loads is checked: the list names it, it is there, its SHA-256 is the
+  list's, and Windows has not marked it as from the internet or as from a
+  site not trusted. A file that fails stops the run with exit code 3, as does one
+  PowerShell refuses to load. A module keeps its own state and takes none of
+  the caller's preferences or parameter defaults. The modules are taken out
+  of the shell as a run ends and as one starts, since PowerShell would give a
+  second run in the same shell those of the first, whatever the files are by
+  then. A few short functions stand both in the script, which needs them
+  before the first module, and in the module Common, and a test holds each
+  pair equal. (Added 2026-12-29.)
 - The C# source, `src/<name>.cs`, each file named for its main class, is
-  read as the files of functions are: by the list, once, compared with its
+  read as the knowledge file is: by the list, once, compared with its
   SHA-256, and compiled from the bytes that were hashed. As files of their own, a reader's editor
   and a diff show it as C#. The files are compiled together, so that one can
   use another's class. The console window's helper stays in the script,
@@ -166,9 +180,10 @@ collection, five runs of each, 328 s of processor time with hashtables and
   assignments of literals, and the comments that say what each field is
   and what each row rests on, which JSON would lose. The project's tests
   refuse anything else in it. (Added 2026-12-23.)
-- The script reads each `.ps1` file beside it once, hashes those bytes, and
-  has PowerShell parse and run those same bytes; it never starts one by its
-  path. (Added 2026-12-23.)
+- The script reads the knowledge file once, hashes those bytes, and
+  has PowerShell parse and run those same bytes; it never starts it by its
+  path (amended 2026-12-29: so it did each `.ps1` file beside it). (Added
+  2026-12-23.)
 - The tools, and what they ship (maps, batch files), come from the
   analysis machine or a tools folder.
 - Each filter a run uses is defined in the script: given on the tool's
@@ -300,9 +315,22 @@ collection, five runs of each, 328 s of processor time with hashtables and
   space, is written `\uXXXX`, and marked so, for a reader to see it. The
   files are released, and replaced, together. (Added 2026-12-22; amended
   2026-12-23.)
-- The files of functions and the knowledge file are parsed from the bytes
-  that were hashed, never started by their paths, because of what an
-  examiner would meet. Windows marks files unpacked from a downloaded
+- The modules are loaded by PowerShell itself, by their paths, because each
+  then has a scope of its own: what a part of the work gives the others is
+  written down and checked, where in one scope any function could use any
+  other. Two things come with it. A file is hashed, and then read again to be
+  loaded, so that a change made between the two would not be seen; whoever
+  could make one could make the list again too. And Windows' mark of the
+  internet counts again. A release is a downloaded archive: one
+  unpacked by Explorer before it is unblocked marks every file. PowerShell's
+  RemoteSigned policy then refuses a module, and Unrestricted asks about each
+  file. So a run looks for the mark first and stops, naming the file and how to
+  unblock it, under every policy alike, Bypass too, where PowerShell itself
+  would have loaded it. The archive unblocked before it is unpacked leaves no
+  mark. (Added 2026-12-29.)
+- The knowledge file is parsed from the bytes that were hashed, never started
+  by its path, because of what an examiner would meet (amended 2026-12-29: so
+  were the files of functions). Windows marks files unpacked from a downloaded
   archive as from the internet. With the script unblocked, PowerShell's
   RemoteSigned policy still refused a second script started by its path,
   and Unrestricted asked about each one again; parsed by the script, a file

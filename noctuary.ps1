@@ -190,7 +190,7 @@
     once its last frame is left, by q or a second Ctrl+C. A shell that
     stays open (a prompt, -NoExit) is left open, its $LASTEXITCODE 3; a
     prompt started without -NoExit and with an argument in a form
-    $ShellStartArguments (CONFIG) does not list is closed. An interruption
+    $ShellStartArguments does not list is closed. An interruption
     before the run's first step, while PowerShell still loads the script, or
     after its last line, just before it exits, can leave exit code 0: before
     the first step nothing is printed and there is no run folder; after the
@@ -286,18 +286,27 @@ param(
     [object[]]$UnknownArgument
 )
 
-#region CONFIG
-$NoctuaryVersion = '2.2.0'
+#region START
+# What a run needs before the module Common can be loaded, and what MAIN alone
+# calls as the run ends. All else is in the modules (ADR 0007).
 
-# The run's outcomes and their exit codes. The codes also rank the checks'
-# statuses, PASS < WARN < FAIL: the worst status is the one with the
-# highest code (Get-RunOutcome).
-$ExitCodes = @{ PASS = 0; WARN = 1; FAIL = 2; STOPPED = 3 }
-# The console's colour for each status word; NOT RUN has none.
-$StatusColours = @{ PASS = 'Green'; WARN = 'Yellow'; FAIL = 'Red'; STOPPED = 'Red'; INFO = 'Cyan' }
-# A line of the run's end that has such a status, and where: the verdict's, a
-# check's row, an entry's (Write-ConsoleStatusLine, Set-LastFrame).
-$StatusLinePattern = '^(?<before>  RESULT: |    \|-[^:]+: |  )(?<status>PASS|WARN|FAIL|STOPPED|INFO)(?<after>\W.*)$'
+# noctuary's files beside this one, in its own folder. The modules,
+# modules\<Module>\<Module>.psm1, each with its part files beside it. The C#
+# source, src\<X>.cs. The knowledge file: the knowledge tables,
+# '$Name = <literal>' statements and comments. The rules file: indicators and
+# detection rules, data. The file list names each, and this script, with its
+# SHA-256. It is made when the files are put together for a release or a test,
+# or in a clone (build\Write-FileList.ps1), and is in no commit.
+#region FILES
+$FileListName = 'noctuary-files.sha256'
+# In the order they are loaded: one uses those before it alone.
+$ModuleNames = @('Common', 'Knowledge', 'Display', 'Collection', 'Tools', 'Host', 'Rows', 'Signs', 'Outputs')
+$KnowledgeFileName = 'noctuary-knowledge.ps1'
+# What a run says of a file it cannot use.
+$FilesBelongTogether = "noctuary's files belong together:`nreplace all of them together"
+# The rules file's name, and its format's number (Read-RulesFile).
+$RulesFile = @{ Name = 'noctuary-rules.json'; Format = 1 }
+#endregion FILES
 
 # The arguments an interactive powershell.exe is started with, each with the
 # number of values that follow it: the names its -? lists (Windows PowerShell
@@ -314,951 +323,23 @@ $ShellStartArguments = @{
     '-OutputFormat' = 1; '-PSConsoleFile' = 1; '-ConfigurationName' = 1; '-WorkingDirectory' = 1
 }
 
-# The rows of the run's progress, in the order the work happens ("The display").
-#   Name  - what the row is called
-#   Tool  - the tool whose files the row is on, as $ToolTable names it, $null
-#           for none: once they are judged, the row has their status
-#   Tells - whether its steps find what the display shows beside the rows (the
-#           collection's contents, the host, Warnings, verdicts, counts), which
-#           is then made anew once the row is done: some of it walks every file
-#   Steps - MAIN's steps under it, each to the unit its counts are in, '' for a
-#           step with nothing to count. Every step of MAIN is under one row, and
-#           a row's steps follow one another there; a Pester test holds both.
-# New-RunState reads it, before the shape check.
-$DisplayRows = @(
-    @{ Name = 'Start and input'; Tool = $null; Tells = $true; Steps = @{
-            'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
-            'reading the functions' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
-            'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
-            'compiling the helpers' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
-            'creating the run folder' = ''; 'choosing how the run is shown' = ''; 'clearing QuickEdit' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
-            'recording the helpers' = ''; 'unwrapping the input' = 'bytes'; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
-    @{ Name = 'Intake check'; Tool = $null; Tells = $true; Steps = @{ 'checking the input' = 'bytes' } }
-    @{ Name = 'Staging'; Tool = $null; Tells = $true; Steps = @{ 'staging the files' = 'files' } }
-    @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $true; Steps = @{ 'reading the hives' = 'files'; 'stating the host facts' = '' } }
-    @{ Name = 'ShimCaches'; Tool = 'AppCompatCacheParser'; Tells = $false; Steps = @{ 'reading the ShimCaches' = 'files' } }
-    @{ Name = 'Amcache hives'; Tool = 'AmcacheParser'; Tells = $false; Steps = @{ 'reading the Amcache hives' = 'files' } }
-    @{ Name = 'Prefetch files'; Tool = 'PECmd'; Tells = $false; Steps = @{ 'reading the Prefetch files' = 'files' } }
-    @{ Name = 'RecentFileCache files'; Tool = 'RecentFileCacheParser'; Tells = $false; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
-    @{ Name = 'SRUM databases'; Tool = 'SrumECmd'; Tells = $false; Steps = @{ 'reading the SRUM databases' = 'files' } }
-    @{ Name = 'Event logs'; Tool = 'EvtxECmd'; Tells = $false; Steps = @{ 'reading the event logs' = 'files' } }
-    @{ Name = 'Processing check'; Tool = $null; Tells = $true; Steps = @{ 'judging the processing' = 'files' } }
-    @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
-            'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
-            'setting the uses beside the runs' = 'records'
-            'making the rows' = 'rows'; 'taking in records' = 'rows'; 'finding the programs no row names' = ''; 'applying the date window' = 'rows' } }
-    @{ Name = 'Attribution'; Tool = $null; Tells = $true; Steps = @{
-            'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
-            'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
-            'counting the days with a logon' = ''; 'finding the active windows' = ''; 'folding the refused logons' = 'rows'; 'accounting for the records' = 'records' } }
-    @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
-            'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
-            'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
-            'attributing by active window' = 'rows'; 'finding the rows from before the clock was set back' = ''; 'counting the rows' = 'rows' } }
-    @{ Name = 'Outputs'; Tool = $null; Tells = $false; Steps = @{
-            'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'writing the programs output' = ''; 'checking the value files' = 'files'
-            'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
-)
-
-# Change 1-tools: the tools a run starts (ADR 0009), one row a tool.
-#   Name        - the tool's name, as -WithoutTool takes it and the run log
-#                 gives it
-#   ProgramFile - the file a run starts, looked for in each folder
-#   LibraryFile - the program library of the tool's .NET build beside it;
-#                 hashed and its signature read with the program file
-#   Reads       - the files it reads, in the words the Warnings and the
-#                 overview show; which files those are is $FilesToReadRules'
-#   LastBuild   - the last Windows build that has such files: an input is said
-#                 to lack them only where its host is known to be of that
-#                 build or an earlier one. $null: any build has them
-#   PassCounted - what a PASS of the processing says of the files whose PASS
-#                 rests on this tool, {0} their number
-# The file names: the knowledge base, the files of one install
-# of each tool's .NET 10 build (run: RECmd 2026.11.0; EvtxECmd 2026.11.0,
-# carried to 2026.12.0, extrapolated). The .NET Framework 4.7.2 builds are
-# one program file each, with no library (inferred, the vendor's zips of
-# EvtxECmd 2026.12.0 and RECmd 2026.11.0).
-# RecentFileCacheParser 2026.11.0's two builds are the same way (the knowledge
-# base, inferred). LastBuild 7601 is Windows 7 and Server 2008 R2:
-# a clean install of a later release has no RecentFileCache.bcf (there,
-# inferred; its sources disagree on whether later servers come to have one).
-# SrumECmd's: inferred.
-$ToolTable = @(
-    @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs this release reads'; LastBuild = $null
-        PassCounted = 'event logs: {0}, each record they hold read' }
-    @{ Name = 'RECmd'; ProgramFile = 'RECmd.exe'; LibraryFile = 'RECmd.dll'; Reads = 'registry hives'; LastBuild = $null
-        PassCounted = 'hives: {0}, RECmd reported no damage' }
-    @{ Name = 'PECmd'; ProgramFile = 'PECmd.exe'; LibraryFile = 'PECmd.dll'; Reads = 'Prefetch files'; LastBuild = $null
-        PassCounted = 'Prefetch files: {0}, PECmd reported no error in them, and their ends are there' }
-    @{ Name = 'RecentFileCacheParser'; ProgramFile = 'RecentFileCacheParser.exe'; LibraryFile = 'RecentFileCacheParser.dll'; Reads = 'RecentFileCache files'; LastBuild = 7601
-        PassCounted = 'RecentFileCache files: {0}, their checksum right' }
-    @{ Name = 'AppCompatCacheParser'; ProgramFile = 'AppCompatCacheParser.exe'; LibraryFile = 'AppCompatCacheParser.dll'; Reads = 'SYSTEM hives'; LastBuild = $null
-        PassCounted = 'hives with a ShimCache: {0}, each entry noctuary counts written out' }
-    @{ Name = 'SrumECmd'; ProgramFile = 'SrumECmd.exe'; LibraryFile = 'SrumECmd.dll'; Reads = 'SRUM databases'; LastBuild = $null
-        PassCounted = 'SRUM databases: {0}, SrumECmd reported no row lost of the tables noctuary reads' }
-    @{ Name = 'AmcacheParser'; ProgramFile = 'AmcacheParser.exe'; LibraryFile = 'AmcacheParser.dll'; Reads = 'Amcache hives'; LastBuild = $null
-        PassCounted = 'Amcache hives: {0}, AmcacheParser reported no damage' }
-)
-
-# The width of the labels in the run log's and the console's "label : value"
-# lines.
-$FieldLabelWidth = 14
-
-# The start of every refusal's cause (GLOSSARY.md, "Refusal"; ADR 0003).
-$RefusalPrefix = 'refused: '
-
-# The run folder's list of what was found and not read (ADR 0011, "Names").
-$NotReadFileName = 'not-read.csv'
-
-# Change 1-staging.
-# What a file to read is: a main file, or a side file, read only with the
-# main file it stands beside. One row a role, in the order the files are read
-# and counted:
-#   Role     - its name in run.log and in the Warnings
-#   Artefact - the words for it in not-read.csv
-#   Called   - the short word for it in a reason: 'its log ...'
-#   Main     - the role of its main file; $null for a main file, as are the
-#              two below
-#   BesideBy - how its main file is found: 'name', the side file's name
-#              without its last extension, in the same folder; or 'folder',
-#              any name in the same folder
-#   NoMain   - the reason in not-read.csv where there is no such main file
-#   ReadByFolder - whether one process reads a folder of them: where one of a
-#              folder is not staged, or is copied, all of them are copied, so
-#              that the folder the tool is given holds those read and no other
-$FileRoles = @(
-    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
-    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
-    @{ Role = 'hive log'; Artefact = 'a registry hive''s transaction log'; Called = 'log'; Main = 'hive'; BesideBy = 'name'
-        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
-    @{ Role = 'Prefetch file'; Artefact = 'a Prefetch file'; Called = 'Prefetch file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true }
-    @{ Role = 'RecentFileCache file'; Artefact = 'a RecentFileCache file'; Called = 'RecentFileCache file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
-    @{ Role = 'SRUM database'; Artefact = 'a SRUM database'; Called = 'database'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
-    @{ Role = 'SRUM side file'; Artefact = 'a file beside a SRUM database'; Called = 'side file'; Main = 'SRUM database'; BesideBy = 'folder'
-        NoMain = 'no SRUDB.dat in its folder'; ReadByFolder = $false }
-    @{ Role = 'Amcache hive'; Artefact = 'an Amcache hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
-    @{ Role = 'Amcache hive log'; Artefact = 'an Amcache hive''s transaction log'; Called = 'log'; Main = 'Amcache hive'; BesideBy = 'name'
-        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
-    @{ Role = 'Amcache database'; Artefact = 'an Amcache database'; Called = 'database'; Main = 'Amcache hive'; BesideBy = 'folder'
-        NoMain = 'no Amcache.hve in its folder'; ReadByFolder = $false }
-)
-
-# How many problems with the collector's own records run.log names before
-# "and <n> more".
-$CollectorRecordProblemsShown = 5
-
-# Two bits of a Windows console's input mode: ENABLE_QUICK_EDIT_MODE, and
-# ENABLE_EXTENDED_FLAGS, without which the mode does not tell QuickEdit's
-# state.
-$ConsoleModeQuickEdit = 0x40
-$ConsoleModeExtendedFlags = 0x80
-
-# The smallest window it is drawn in, and reads an answer in.
-$DisplayLeastWidth = 80
-$DisplayLeastHeight = 24
-# The least width it is drawn in two panes in: Windows Terminal's own default.
-$DisplayPanesWidth = 120
-
 # How long a run whose .NET call a Ctrl+C ended waits for PowerShell's own stop.
 $StopWaitSeconds = 5
 $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
-
-# Stage 3: 3-evaluator/forms
-# A row's criticality, as the cell holds it, the highest first: the number
-# before the word keeps them in order wherever they are sorted as text.
-$CriticalityLevels = @('1 critical', '2 high', '3 medium', '4 low', '5 informational', '6 not stated')
-
-#endregion CONFIG
-
-#region FILES
-# noctuary's files beside this one, in its own folder (ADR 0007). The files of
-# functions, modules\<Module>\<X>.ps1: function definitions, and the tables and
-# settings they read. One that a single file reads stands in it, as a rule, and
-# any other in its module's Config.ps1. The C# source, src\<X>.cs
-# ($CompiledHelpers). The knowledge file: the knowledge
-# tables, '$Name = <literal>' statements and comments. The rules file:
-# $RulesFile, below. The file list names each, and this script, with its
-# SHA-256. It is made when the files are put together for a release or a test,
-# or in a clone (build\Write-FileList.ps1), and is in no commit.
-$FileListName = 'noctuary-files.sha256'
-# The modules, in the order their files are read: one uses those before it
-# alone, and a table can be made from one of theirs.
-$ModuleNames = @('Common', 'Knowledge', 'Display', 'Collection', 'Tools', 'Host', 'Rows', 'Signs', 'Outputs')
-$KnowledgeFileName = 'noctuary-knowledge.ps1'
-# What a run says of a file it cannot use.
-$FilesBelongTogether = "noctuary's files belong together:`nreplace all of them together"
-# Set as each is read. $FileList: Read-FileList. $FunctionFiles,
-# $KnowledgeTables: their statements (Read-ScriptFile), which MAIN runs in its
-# own scope, so that each function and table is the script's.
-$FileList = $null
-$FunctionFiles = @()
-$KnowledgeTables = $null
-# The rules file's name, and its format's number (Read-RulesFile).
-$RulesFile = @{ Name = 'noctuary-rules.json'; Format = 1 }
-#endregion FILES
-
-#region FUNCTIONS: Messages
-# Every line the script prints or writes to run.log goes through these, the
-# text first. The console and the run log differ: run.log is the record,
-# the console the run's own lines (the frame is change 1-verdict's). While the
-# display is shown it stands in for the console's lines, and none is written.
-
-# The display on its own thread, or $null where none runs. Start-Display makes
-# it: @{ Shell; Runspace; Stopping, set to end it; Changed, set to have it draw
-# at once; Ended, its thread's handle; KeysTyped, the keys read and not yet
-# taken by a question (Read-PanelLine); UpdateText and SetLastFrame,
-# Update-DisplayText and Set-LastFrame, which are in no run that stops before the
-# files of functions are read; Ending, once the last frame is shown, what line
-# mode's ending is printed from should the display end by itself (Set-LastFrame) }.
+# The display, once Common is loaded: its own variable then stands here.
 $DisplayShown = $null
 
-function Test-DisplayShown {
-    # Whether the display has the console. One that ended by itself, by an
-    # error, no longer has it. Written to run in any language mode, where there
-    # is no display.
-    return ($null -ne $script:DisplayShown -and -not $script:DisplayShown.Ended.IsCompleted)
-}
-
-function Stop-Display {
-    # Ends the display and gives the console back to the run's lines: once the
-    # user has left the last frame (Wait-LastFrame), or where the display cannot
-    # go on. An error that ended it before goes to run.log and changes no
-    # outcome. It is forgotten last, so that where an interruption cuts this
-    # short, the ending that follows it ends the display.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Ends the run''s own display; there is nothing to confirm.')]
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
-        Justification = 'A run log that cannot be written is told of as its ending is written.')]
-    param([hashtable]$Run)
-    $display = $script:DisplayShown
-    $null = $display.Stopping.Set()
-    # In slices: a stop of the script is acted on between two calls only.
-    while (-not $display.Ended.AsyncWaitHandle.WaitOne(100)) { }
-    try {
-        $null = $display.Shell.EndInvoke($display.Ended)
-    } catch {
-        try { Add-RunLogField -Run $Run -Label 'Display' -Value ("ended by an error, line mode in its place:`n{0}" -f (Get-ErrorMessage $_.Exception.GetBaseException())) } catch { }
-    }
-    $display.Shell.Dispose()
-    $display.Runspace.Dispose()
-    $script:DisplayShown = $null
-}
-
-function Write-ConsoleLine {
-    # One line on the console (the host), never on the pipeline.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
-        Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
-    param([string]$Text = '')
-    if (Test-DisplayShown) { return }
-    Write-Host $Text
-}
-
-function Write-ConsoleStatusLine {
-    # One line on the console, the status it starts with in its colour
-    # ($StatusColours): the verdict's, a check's row, a Warnings entry's.
-    # Plain where NO_COLOR is set, and where the output is redirected, since
-    # Write-Host's colour is the console's own and never text. Plain too where
-    # the table gives no colour Write-Host takes: a run's end is printed here.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
-        Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
-    param([string]$Text)
-    if (Test-DisplayShown) { return }
-    if ($env:NO_COLOR -or $Text -cnotmatch $StatusLinePattern) {
-        Write-ConsoleLine $Text
-        return
-    }
-    $parts = $Matches
-    Write-Host $parts['before'] -NoNewline
-    try {
-        Write-Host $parts['status'] -NoNewline -ForegroundColor $StatusColours[$parts['status']]
-    } catch {
-        Write-Host $parts['status'] -NoNewline
-    }
-    Write-Host $parts['after']
-}
-
-function Write-ConsoleField {
-    # A "label : value" line on the console; a value's further lines
-    # indented under it.
-    param([string]$Label, [string]$Value, [int]$LabelWidth = $FieldLabelWidth)
-    foreach ($line in (Format-FieldLine -Label $Label -Value $Value -LabelWidth $LabelWidth)) { Write-ConsoleLine $line }
-}
-
-function Write-EndingField {
-    # A console field of something that went wrong as the run ends and is no
-    # entry of the Warnings. Where the display is shown it is kept for the
-    # last frame, or for line mode's ending in its place (Write-ConsoleEnd).
-    param([hashtable]$Run, [string]$Label, [string]$Value)
-    if (Test-DisplayShown) { $Run.EndingLines += @(Format-FieldLine -Label $Label -Value $Value) }
-    else { Write-ConsoleField $Label $Value }
-}
-
-function Write-RunLogLine {
-    # One line appended to run.log, UTF-8 without BOM, CRLF. Reads
-    # $script:RunLogPath, which Open-RunLog sets; a failure is thrown.
-    param([string]$Text = '')
-    if ($null -eq $script:RunLogPath) { throw 'the run log is not open' }
-    $utf8WithoutBom = New-Object System.Text.UTF8Encoding -ArgumentList $false
-    [System.IO.File]::AppendAllText($script:RunLogPath, $Text + "`r`n", $utf8WithoutBom)
-}
-
-function Write-RunLogField {
-    # A "label : value" line in run.log; a value's further lines indented
-    # under it.
-    param([string]$Label, [string]$Value)
-    foreach ($line in (Format-FieldLine -Label $Label -Value $Value)) { Write-RunLogLine $line }
-}
-
-function Format-FieldLine {
-    # The lines of "label : value": the label padded to -LabelWidth, each
-    # further line of the value one column right of where it starts.
-    param([string]$Label, [string]$Value, [int]$LabelWidth = $FieldLabelWidth)
-    $valueLines = @($Value -split "`n")
-    $lines = @($Label.PadRight($LabelWidth) + ' : ' + $valueLines[0])
-    foreach ($valueLine in ($valueLines | Select-Object -Skip 1)) {
-        $lines += (' ' * ($LabelWidth + 4)) + $valueLine
-    }
-    return $lines
-}
-
-function Get-ErrorMessage {
-    # An error's own message on one line: without the wrapper PowerShell puts
-    # round a .NET call's ('Exception calling "X" with "1" argument(s): ...'),
-    # and without the line breaks (CR LF) Windows and .NET put in theirs. A
-    # line feed alone is this script's own layout of a cause, and stays.
-    # -Exception is untyped, and its type looked at only where it wraps
-    # another, so that the exit path can call this in any language mode. Pure.
-    # -AsWritten: every line break left in.
-    param($Exception, [switch]$AsWritten)
-    while ($null -ne $Exception.InnerException -and $Exception -is [System.Management.Automation.ExtendedTypeSystemException]) {
-        $Exception = $Exception.InnerException
-    }
-    if ($AsWritten) { return $Exception.Message.Trim() }
-    return ($Exception.Message -replace '\s*\r\s*', ' ').Trim()
-}
-
-function Get-EvidenceErrorMessage {
-    # Get-ErrorMessage for an error that can quote the collection's own text:
-    # one line whatever that text holds, each control character bar a tab
-    # written as its control picture (U+2400 plus its code), as in the
-    # timeline's cells (ADR 0011). A line break of Windows' own is written so
-    # too, since the two cannot be told apart. Pure.
-    param($Exception)
-    return (ConvertTo-OneLineText -Text (Get-ErrorMessage $Exception -AsWritten))
-}
-
-function ConvertTo-OneLineText {
-    # Text from evidence on one line: each control character bar a tab
-    # written as its control picture (U+2400 plus its code). Pure.
-    param([string]$Text)
-    $characters = foreach ($character in $Text.ToCharArray()) {
-        if ([int]$character -lt 0x20 -and [int]$character -ne 9) { [char](0x2400 + [int]$character) } else { $character }
-    }
-    return (-join $characters)
-}
-
-function ConvertTo-UnbrokenText {
-    # A text of this script's own without the line breaks it is laid out
-    # with, for a place that wraps it itself. Pure.
-    param([string]$Text)
-    return ($Text -replace ' *\n *', ' ')
-}
-
-function Add-RunLogField {
-    # A run-log field that may come before run.log is open: written at once
-    # where it is, else kept in $Run.FieldsBeforeRunLog, which
-    # Write-RunRecord writes.
-    param([hashtable]$Run, [string]$Label, [string]$Value)
-    if ($null -ne $script:RunLogPath) {
-        Write-RunLogField $Label $Value
-    } else {
-        $Run.FieldsBeforeRunLog += @{ Label = $Label; Value = $Value }
-    }
-}
-
-function Write-ConsoleSection {
-    # A section's opening on the console: a blank line, a rule, the title.
-    param([string]$Title)
-    Write-ConsoleLine
-    Write-ConsoleLine ('-' * 79)
-    Write-ConsoleLine $Title
-}
-
-function Format-UtcTime {
-    # A UTC time as the run log writes it: yyyy-MM-ddTHH:mm:ssZ.
-    param([DateTime]$Utc)
-    if ($Utc.Kind -ne [DateTimeKind]::Utc) { throw 'the run log''s times must be UTC' }
-    return $Utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture)
-}
-
-function Format-Count {
-    # A count as the run log writes it: digits grouped by commas.
-    param([long]$Count)
-    return $Count.ToString('#,0', [Globalization.CultureInfo]::InvariantCulture)
-}
-
-function Format-RowCount {
-    # A number of rows with its noun: '1 row', '2,275 rows'. Pure.
-    param([long]$Count)
-    if ($Count -eq 1) { return '1 row' }
-    return (Format-Count $Count) + ' rows'
-}
-
-function Format-DateWindow {
-    # The date window as the run log states it: to the tick, in UTC (ADR
-    # 0004), then the bounds as given, a line each, since the two pass the
-    # console's width; 'none' where no window is given.
-    param([hashtable]$DateWindow)
-    if ($null -eq $DateWindow) { return 'none' }
-    if ($null -eq $DateWindow.Start) { $from = 'no start' } else { $from = Format-DateWindowTime $DateWindow.Start }
-    if ($null -eq $DateWindow.End) { $to = 'no end' } else { $to = Format-DateWindowTime $DateWindow.End }
-    $given = @()
-    if ($null -ne $DateWindow.StartText) { $given += ('-StartUtc ''{0}''' -f $DateWindow.StartText) }
-    if ($null -ne $DateWindow.EndText) { $given += ('-EndUtc ''{0}''' -f $DateWindow.EndText) }
-    return ('{0} to {1}' -f $from, $to) + "`n" + ('as given: {0}' -f ($given -join (",`n" + ' ' * 'as given: '.Length)))
-}
-
-function Format-DateWindowTime {
-    # A bound to the tick: yyyy-MM-ddTHH:mm:ss.fffffffZ.
-    param([DateTime]$Utc)
-    if ($Utc.Kind -ne [DateTimeKind]::Utc) { throw 'a date window''s bound must be UTC' }
-    return $Utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", [Globalization.CultureInfo]::InvariantCulture)
-}
-#endregion FUNCTIONS: Messages
-
-#region FUNCTIONS: Run
-# The run's state is one hashtable, $Run, made in MAIN by New-RunState. The
-# steps keep what they find in it; Invoke-RunStep records the step in hand
-# there, so that a run that stops says where.
-
-function New-RunState {
-    # The run's state before its first step. Made of literals alone, so it
-    # can be made in any language mode.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$ScriptPath)
-    return @{
-        ScriptPath    = $ScriptPath # this script's own file
-        Step          = 'starting'  # the step in hand (Invoke-RunStep)
-        Progress      = New-RunProgress # how far the run is, for a display on another thread to read
-        StartUtc      = $null       # [DateTime] in UTC, once the language mode passed
-        ScriptSha256  = $null       # this script's own SHA-256, lower-case hex
-        OutputParent  = $null       # the folder the run folder is made in
-        Folder        = $null       # the run folder, once made
-        StopStep      = $null       # where a run that stopped stopped
-        StopCause     = $null       # why: the error's message
-        StopLine      = $null       # the line the error came from; 0 where no error stopped it
-        StopFile      = ''          # the file of noctuary's that line is in, by its path from the script's folder; '' for the script
-        ExitCode      = $null       # the run's exit code, once its end is written (Complete-Run)
-        # Change 1-command-line
-        Arguments     = @{}         # each parameter given: its name to its text, or to $true for a switch given
-        Prompted      = $false      # whether the run is a prompted one (nothing given bar the format switches)
-        InputFullPath = $null       # the input's full path, once -InputPath is checked
-        CaseIndicators = $null      # the case indicator file's values, once read; $null with no -IndicatorPath
-        OutputParentsSkipped = @()  # each default output parent skipped: "<path>: <why>"
-        CallerParameterDefaults = @() # the caller's $PSDefaultParameterValues, "<key> = <value>", cleared for the run
-        CommonParameters = @()        # each common parameter given (Format-CommonParameter), taken and inert
-        # Change 1-date-window
-        DateWindow    = $null       # the date window (New-DateWindow), or $null where none is given
-        DateWindowAnswered = $false # whether a prompted run has the answers to both its questions on it
-        # Change 1-tools
-        ToolsFolder      = $null # -ToolsFolder's full path, once checked; $null where not given
-        ToolsNamedToGoWithout = @() # the tools -WithoutTool names, as the tool table names them
-        Tools            = @{}  # each tool found: its name to its record (Find-RunTool)
-        ToolsGoneWithout = @()  # the tools the run goes on without, at the analyst's request: Processing WARN
-        ToolWarnings     = @()  # lines for the Warnings section: a tool's signature not Valid, or not its vendor's
-        ToolRuns         = @()  # each tool process started, or tried: its record (Invoke-ToolProcess)
-        # Change 1-intake-forms.
-        CompiledHelpers = @()       # one record a namespace of compiled helpers (Initialize-CompiledHelper)
-        IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
-        UnwrappedFiles = @{}       # each .gz around a zip, by its path: where it is unwrapped to, or why not; Invoke-Unwrapping's
-        Intake        = $null       # the input's form and listing (Read-InputListing)
-        NotReadPath   = $null       # not-read.csv's path, once written; later steps add rows to it
-        # Change 1-intake-verify
-        IntakeCheck   = $null       # the input against its reference hash (Get-IntakeCheck), once checked or skipped
-        LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
-        # Change 1-staging
-        FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null } # the listing rows of the collector's own records: Velociraptor's
-                                    # uploads.json and log.json, latro's collection.csv; for KAPE's output, Kape: Read-KapeRecord's
-        CollectorRecordProblems = @() # each line, or file, of those that could not be read
-        UncollectedFiles = @()      # what latro's collection.csv, or KAPE's logs, say is not in the collection, of what this release reads (Get-UncollectedFile)
-        FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
-        WorkingFolder = $null       # the working folder while it exists; made for the first file that needs it
-        WorkingFolderNotRemoved = $null # the working folder left behind, and why: a line for the Warnings section
-        # Change d-detect
-        LineModeCause = $null       # why the run goes in line mode; $null where the display can run, or not yet asked (Set-DisplayChoice)
-        # Change 1-prompts
-        ConsoleModeFound = $null    # the console's input mode as found, while QuickEdit is cleared; else $null
-        EndingLines   = @()         # what went wrong as the run ended and the display had the console (Write-EndingField)
-        FieldsBeforeRunLog = @()    # run-log fields from before run.log is open, @{ Label; Value }, for Write-RunRecord
-        # Change 1-tool-output
-        ToolOutputs   = @()         # what was read of each file, one record a file and reading (New-ToolOutput)
-        ToolRecords   = @{}         # the records kept of each tool but EvtxECmd and RECmd: the tool's name to an array (New-ToolRecord)
-        # Change 1-recmd
-        HiveReadings  = @()         # each reading of a hive, one RECmd process each (New-HiveReading); any with Problems fails Processing
-        HiveRecords   = @()         # the registry values read (New-ToolRecord), a dirty hive's two readings made one
-        # Change 1-evtx-run
-        EventRecords  = @()         # the event records kept (New-ToolRecord)
-        EventLogOutputs = @()       # EvtxECmd's output files, one record a process (New-EventLogOutput)
-        # Change 1-processing
-        FileOutcomes  = @()         # each file a tool is run for, judged (New-FileOutcome)
-        ProcessingProblems = @()    # what fails Processing and is put to no one file, a line each
-        ProcessingStatus = $null    # the files' PASS, WARN or FAIL, or 'not judged', which Processing's grade rests on
-        # Change t-judging
-        ToolJudgements = @()        # what each tool shows of a file, bar an event log's and a hive's: @{ File; Judgement }, File its record
-                                    # in FilesToRead (New-ToolJudgement); Invoke-ProcessingCheck gives each to its file's outcome
-        ToolProblems   = @()        # what is wrong with a tool process and is put to no one file, a line each: any fails Processing
-        # Change 1-host-facts
-        HostFacts     = $null       # the examined host's facts (Get-HostFactSet), once stated
-        # Change 1-verdict
-        IntakeGrade   = $null       # Intake's grade (New-CheckGrade), once graded
-        ProcessingGrade = $null     # Processing's grade, the same
-        Warnings      = @()         # the one list of Warnings, the console's and the overview's: @{ Item; Value; Count; RestsOn }, and Whole
-                                    # (ConvertTo-WarningEntry); stage 1's entries (Get-StageWarning), later ones added with +=
-
-        # Stage 2, an anchor a piece in the order the steps run. A step that has
-        # not run leaves its fields as here.
-        # Stage 2: 2-row-values/reading
-        Records       = @()         # the records of a kind a run reads (New-KeptRecord), events first, each at its Id; a List[object] once made
-        RecordsByKind = $null       # each kind's name to its records in clock order, Dictionary[string, List[object]]
-        NoKindRecords = 0           # how many event records were of no kind, and are not in Records
-        NoProgramRuns = 0           # how many run times are of a Prefetch file that is no program's, and are not in Records
-        NoProgramBamValues = 0      # how many values under BAM's keys are no program's, and are not in Records
-        RepeatedEventRecords = 0    # how many event records are a copy, in another file, of one that stays, and are not in Records (Join-RepeatedEventRecord)
-        RepeatedBamValues = 0       # how many repeat a BAM value that is in Records: the same program, SID and time
-        NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
-        RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
-        RunBoxCounts  = $null       # the values of RunMRU that are no record of their own, by why, @{ Further; Repeated; NoCommand } (Add-RunBoxRecord)
-        SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
-        UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
-        UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)
-        NoKindTimes   = @{ First = [long]-1; Last = [long]-1 } # their earliest and latest TimeCreated in ticks, -1 with none: the
-                                    # input's first and last record can be one of them, and bounds an active window
-        TimesNotRead  = $null       # '<kind> <field>' to how many of its values give no time, Dictionary[string, int]
-        UtcFields     = $null       # '<kind>|<field>' of each time held in UTC on this host's release (Get-UtcField)
-        HeldTraces    = @()         # the rows of $ActionTraces that stand on this host's release and role (Get-HeldTrace)
-        LooseSystemLog = $null      # the loose file taken as the host's own System log, its record in FilesToRead (Find-LooseSystemLog)
-        LogReach      = $null       # how far each event log's file reaches (Get-EventLogReach), made only where two hold one record or are one log
-
-        # Stage 2: 2-joins/clock
-        HostClock     = $null       # the host's clock (New-EmptyHostClock's form)
-
-        # Stage 2: 2-joins/pairing
-
-        # Stage 2: 2-joins/engine
-        Occurrences   = @()         # the actions found, whatever the date window (src\Occurrence.cs)
-        SpanOccurrences = $null     # those of the actions that bound a span or change a task (Get-SpanAction): action to its List[object]
-        JoinRuleCounts = $null      # each join rule's name to the ties it made, Dictionary[string, int]
-        PairsLeftApart = @()        # each record left untied, @{ Record; Rule; Why }
-        UsesOfRun     = $null       # a run's record's Id to the uses in a period its row cites, Dictionary[int, List[object]] (Invoke-UseJoin)
-        ProcessExits  = $null       # each process start with its own exit, @{ Start; Exit } (Get-ProcessExitPair), once made
-
-        # Stage 2: 2-joins/rows
-        Rows          = @()         # the timeline's rows (New-Row); a List[object] once made
-        RowsOutside   = @()         # the rows the date window took out, a List[object], until the records are accounted for (Invoke-RowDateWindow)
-        RecordCounts  = $null       # each record counted once, @{ HandedOn; InRows; NotInRows; Dropped } (Get-RecordCount)
-
-        # Stage 2: 2-taken-in
-        TakenIn       = [ordered]@{}   # each rule of $TakenInRules, by name, to how many rows it took into another act's (Invoke-TakenInRow)
-
-        # The programs that no other row names
-        ProgramEntries = @()        # what Amcache, the ShimCache, MUICache and RecentFileCache name (New-ProgramEntry); a List[object] once made
-        ProgramLines  = @()         # the programs no row names, @{ Entries; Matches; Note; DroppedBy } (Invoke-UnnamedProgram); a List[object] once made
-
-        # Stage 2: 2-cross-references
-
-        # Stage 2: 2-host
-
-        # Stage 2: 2-logon-sessions/sessions
-        SrumAccounts  = 0           # how many rows have the account a program ran as from SRUM (Invoke-SrumAccount)
-        FileValues    = [ordered]@{}   # each source of values of a program's file ($FileValueSources) to how many rows took some (Invoke-FileValue)
-        NotSettled    = [ordered]@{}   # what the steps after the joins looked for, to how many times its order or distance could not be told
-        LogonSessions = @()         # the logon sessions (src\LogonSession.cs); a List[object] once made
-
-        # Stage 2: 2-logon-sessions/accounts
-        NameOfSid     = $null       # each account's name by its SID and a time (Get-NameOfSid), once made
-
-        # Change d-panes
-        LogonDaysMade = $false      # whether the step that counts them has run
-        LogonDays     = $null       # the days with a logon by account (Get-LogonDay); $null too where no Security record has a time
-
-        # Stage 2: 2-active-windows/windows
-        RunningPeriods = @()        # the host's running periods (New-HostSpan)
-        ActiveWindows = @()         # the active windows (New-HostSpan), in their names' order
-        ComputerAccountSids = $null # HashSet[string]: the SIDs of computers' accounts (Get-ComputerAccountSid), once read
-        LockStatement = ''          # the overview's line where no lock or no disconnect bounds an active window, else ''
-
-        # Stage 2: 2-correlator
-        ConditionCounts = @{}       # each condition over several actions, by name in the table's order: @{ Groups; Rows; NoKey };
-                                    # an ordered dictionary once made
-
-        # Stage 2: 2-active-windows/attribution
-
-        # Stage 2: 5-csv
-        RowCounts     = $null       # the rows, counted once (Get-RowCount)
-
-        # Stage 2: 2-row-values/order
-
-        # Stage 2: 2-descriptors
-
-        # Stage 3, an anchor a piece. A step that has not run, or not landed,
-        # leaves its fields as here, and every reader takes them so.
-        # Stage 3: 3-indicators/match
-        CaseIndicatorRows = $null   # each value of -IndicatorPath to the rows it is on, 0 too, in the file's order: an ordered
-                                    # dictionary; $null with no -IndicatorPath
-        CaseIndicatorLines = $null  # and to the lines of the programs output it is on: as CaseIndicatorRows; $null with none tested
-        CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
-        ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
-                                    # List[object] once made
-        EngineSignRows = 0          # the rows of a PowerShell engine's start with a sign of its HostApplication
-                                    # (Get-RowCommandLineSign)
-        UntestedSets  = @()         # the sets of indicators not tested for one field, @{ Name; RecordKind; Field; Why; Indicators;
-                                    # Rows }: Name 'U1' on, Why 'left out', 'written empty', 'Windows folder not known' or
-                                    # 'value of the test not readable'; a List[object] once made
-        UntestedFields = @()        # @{ RecordKind; Field; Why; Rows; Of; Indicators }: the rows with the caveat, of those with a
-                                    # record of the kind, and how many indicators; a List[object] once made
-        UntestedIndicators = @{}    # an indicator's key to the rows it could not be tested on, Dictionary[string, int]
-        PatternsTimedOut = @{}      # an indicator's key to the values not tested to their end, Dictionary[string, int]
-
-        # Stage 3: 3-indicators/case-and-order
-        CaseIndicatorBytes = $null  # byte[]: the file of -IndicatorPath as read; $null where not given
-
-        # Stage 3: 3-techniques
-        TechniquesNotTold = @{}     # '<technique> by <kind of record or sign>' to the rows it is not told on, for a pattern not tested to
-                                    # its end: an ordered dictionary once made
-
-        # Stage 3: 3-criticality (none)
-
-        # Stage 3: 3-noise
-        NoiseCounts   = @{}         # every noise rule, by name in the table's order: @{ Rows; Records; ByOutput; KeptByMatch;
-                                    # KeptForValue; KeptForAction; KeptForContext; Applied; Why; Caveats }; an ordered dictionary
-                                    # once made. Records: those of RecordCounts.Dropped; ByOutput: the same for each tool output
-                                    # read, 0 too; Caveats: each caveat put on a row to those rows. All but these two and Why: counts
-
-        # Stage 3: 5-csv/one-walk
-        Outputs       = @()         # each output file (New-OutputFile), added by its writer (+=) before the file is opened
-
-        # The ODS form
-        DetailsCalcCuts = @()       # with -Ods, each row of the timeline and the noise file whose
-                                    # Details Calc shows only the start of: its time and Source
-        OutputsSplitOverSheets = @() # with -Ods, a line for each output with more rows than Calc opens on a sheet
-
-        ValueFiles    = $null       # the long values' files, in the order they were written, once there is one (Add-ValueFileOutput)
-        ValueFilesGone = @()        # those not as written at the run's end, "<name>: <what is wrong>" (Invoke-ValueFileCheck)
-
-        # Stage 3: 5-jsonlines (none)
-
-        # Stage 3: 4-accounts
-        AccountsCounts = $null      # @{ Windows; Periods; NoiseWindows; OwnSessions; ComputerSessions; ComputerAccounts; NoBootLogons }, once written
-
-        # Stage 3: 5-overview
-        # (none: $Run.Warnings is stage 1's, each entry added with +=)
-        KindsNotRead = @()          # what the input holds that a tool not run by this release reads (Get-KindNotRead)
-        FilesPassedOver = @()       # not-read.csv's rows of the files Select-FileToRead passes over: a side file with no main file
-                                    # beside it, one in a shadow copy, one whose stored name gives no path on a drive (Invoke-FileChoice)
-    }
-}
-
-function New-RunProgress {
-    # $Run.Progress before the first step. Only the thread that runs the steps
-    # changes it, bar a row's counts, which a step's compiled code adds to; a
-    # reader on another thread sees each value whole, since no key is added
-    # and no row replaced. Written to run in any language mode.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param()
-    $rows = @(foreach ($displayRow in $DisplayRows) {
-        @{
-            Name   = $displayRow['Name']
-            Steps  = $displayRow['Steps']
-            Status = 'waiting'         # then 'running' and 'done'; STOPPED or NOT RUN where the run ends before
-            Since  = $null             # [DateTime] in UTC, when the row began to run
-            Verdict = $null            # what its work was judged, once it is: PASS, WARN, FAIL or NOT RUN (Set-RowVerdict)
-            Note   = ''                # what the display says beside it
-            Tool   = $displayRow['Tool']
-            Tells  = $displayRow['Tells']
-            Unit   = ''                # the unit of Counts, the step in hand's
-            Counts = [long[]]@(0, 0)   # of the step in hand, or the row's last: done, and the total, 0 where not known
-        }
-    })
-    return @{
-        Rows      = $rows
-        RowInHand = $null   # the row of the step in hand, once there is one
-        Step      = ''      # the step in hand
-        Counts    = [long[]]@(0, 0) # that row's Counts, for the step to fill or pass on; no row's before the first step
-        Stop      = $null   # the CancellationTokenSource a Ctrl+C cancels, once 'compiling the helpers' has made it
-        # For the display alone, set where a run is shown as one (Start-Display).
-        Title       = ''
-        StartUtc    = $null
-        StartedText = ''
-        Shown       = $null # its other parts as text, made anew once a row that Tells is done (Update-DisplayText)
-        Answers     = @()   # the answers to the questions asked while the run works, @{ Label; Value } each (Add-DisplayAnswer)
-        OpeningRows = 0     # how many rows of the console the frame's opening took, for the display to take off again
-        Ended       = $null # the run's end, put in place whole: the display then shows its last frame (Set-LastFrame)
-        Question    = $null # the question that waits, replaced whole at every key: @{ Title; Lines; Invalid; Typed; Caret } (Read-PanelLine)
-        LeastWidth  = $DisplayLeastWidth
-        LeastHeight = $DisplayLeastHeight
-        PanesWidth  = $DisplayPanesWidth
-    }
-}
-
-function Set-ProgressStep {
-    # The step MAIN has come to, on its row of -Progress: the row before it is
-    # done, and its own is running, its counts at 0 for this step; or, with
-    # -NotRun, NOT RUN where no step of it has run. A step of no row changes
-    # nothing. Written to run in any language mode.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
-    param([hashtable]$Progress, [string]$Step, [switch]$NotRun)
-    $row = $Progress.Rows | Where-Object { $_['Steps'].ContainsKey($Step) } | Select-Object -First 1
-    if ($null -eq $row) { return }
-    $before = $Progress.RowInHand
-    if ($null -ne $before -and $before['Name'] -cne $row['Name']) { $before['Status'] = 'done' }
-    if ($NotRun) {
-        if ($row['Status'] -ceq 'waiting') { $row['Status'] = 'NOT RUN' }
-        return
-    }
-    # The total first: a count is never shown against another step's.
-    $row['Counts'][1] = 0
-    $row['Counts'][0] = 0
-    $row['Unit'] = $row['Steps'][$Step]
-    $Progress.Step = $Step
-    if ($row['Status'] -cne 'running') { $row['Since'] = [DateTime]::UtcNow }
-    $row['Status'] = 'running'
-    $Progress.Counts = $row['Counts']
-    $Progress.RowInHand = $row
-}
-
-function Set-ProgressEnded {
-    # A run that came to its end, on its last row, which no later step makes
-    # done: done, or NOT RUN where the run left its writing steps out after a
-    # mismatch. Written to run in any language mode.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Sets a field of the run''s state in memory; changes nothing outside it.')]
-    param([hashtable]$Run)
-    if ($null -eq $Run.Progress.RowInHand) { return }
-    $status = 'done'
-    if ($null -ne $Run.LaterStepsNotRunCause) { $status = 'NOT RUN' }
-    $Run.Progress.RowInHand['Status'] = $status
-}
-
-function Set-ProgressStopped {
-    # A run that stopped, on its rows: the one in hand STOPPED, those still
-    # waiting NOT RUN. Written to run in any language mode.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
-    param([hashtable]$Progress)
-    if ($null -ne $Progress.RowInHand) { $Progress.RowInHand['Status'] = 'STOPPED' }
-    foreach ($row in $Progress.Rows) { if ($row['Status'] -ceq 'waiting') { $row['Status'] = 'NOT RUN' } }
-}
-
-function Invoke-RunStep {
-    # Runs one step of MAIN: records its name in $script:Run.Step and its row
-    # in $script:Run.Progress, then runs it. A step keeps what it finds in
-    # $Run; anything it leaves on the pipeline is discarded, so that nothing
-    # reaches the console unformatted.
-    # Once a step has set $Run.LaterStepsNotRunCause (the input does not
-    # match its reference hash: FAIL, not STOPPED, ADR 0003), no later step
-    # runs: each is named in run.log instead. -EndsRun: a step the run's end
-    # needs, its grading or the ending itself, which runs all the same.
-    param([string]$Step, [scriptblock]$Action, [switch]$EndsRun)
-    if ($null -ne $script:Run.LaterStepsNotRunCause -and -not $EndsRun) {
-        Set-ProgressStep -Progress $script:Run.Progress -Step $Step -NotRun
-        Write-RunLogField 'Not run' ('{0}: {1}' -f $Step, $script:Run.LaterStepsNotRunCause)
-        return
-    }
-    $script:Run.Step = $Step
-    $rowBefore = $script:Run.Progress.RowInHand
-    Set-ProgressStep -Progress $script:Run.Progress -Step $Step
-    if ((Test-DisplayShown) -and $null -ne $rowBefore -and $rowBefore['Tells'] -and -not [object]::ReferenceEquals($rowBefore, $script:Run.Progress.RowInHand)) {
-        & $script:DisplayShown.UpdateText -Run $script:Run
-    }
-    $null = & $Action
-}
-
-function Assert-FullLanguageMode {
-    # Throws unless PowerShell runs in FullLanguage mode, which the script's
-    # .NET calls (and the compiled helpers to come) need (ADR 0007). Written
-    # to run in any language mode: it reads one property and throws.
-    $languageMode = $ExecutionContext.SessionState.LanguageMode
-    if ("$languageMode" -ne 'FullLanguage') {
-        throw ("PowerShell runs in {0} mode;`nnoctuary runs only in FullLanguage mode" -f $languageMode)
-    }
-}
-
-function Set-RunStopped {
-    # Marks the run stopped, keeping where and why. -ScriptName: the path of
-    # the file -ScriptLine is in. Written to run in any language mode.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
-    param([hashtable]$Run, [string]$Cause, [int]$ScriptLine, [string]$ScriptName)
-    $Run.StopStep = $Run.Step
-    $Run.StopCause = $Cause
-    $Run.StopLine = $ScriptLine
-    $Run.StopFile = ''
-    if ($ScriptName -and $ScriptName -ne $Run.ScriptPath) {
-        $folder = (Split-Path -Parent $Run.ScriptPath) + '\'
-        if ($ScriptName.StartsWith($folder, [StringComparison]::OrdinalIgnoreCase)) { $ScriptName = $ScriptName.Substring($folder.Length) }
-        $Run.StopFile = $ScriptName
-    }
-    Set-ProgressStopped -Progress $Run.Progress
-}
-#endregion FUNCTIONS: Run
-
-#region FUNCTIONS: Files
-# noctuary's other files, each read once, checked against the file list, and
-# parsed from the bytes that were hashed, never started by its path (ADR 0007).
-
-function Get-FileSha256 {
-    param([string]$Path)
-    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
-}
-
-function ConvertTo-ExtendedLengthPath {
-    # An absolute path as \\?\<path> (or \\?\UNC\<server>\...), so that no
-    # name is normalised (a trailing dot or space, a reserved name) and no
-    # length limit applies (dfir "Scripting style").
-    param([string]$Path)
-    if ($Path.StartsWith('\\?\')) { return $Path }
-    if ($Path.StartsWith('\\')) { return '\\?\UNC\' + $Path.Substring(2) }
-    return '\\?\' + $Path
-}
-
-function Read-FileList {
-    # The file list, checked: @{ Sha256 = the list's own; Sha256Of = each
-    # file's name to its SHA-256, in the list's order }. Its form is what
-    # sha256sum writes, a file a line, a slash in a name. Throws unless it
-    # names -ScriptSha256 for this script, the knowledge file, the rules file,
-    # a file of functions and one of C# source; the others are checked as each is read.
-    param([string]$Folder, [string]$ScriptSha256)
-    # A file in a folder that is no module's is refused, not passed over.
-    $form = '\A(?<sha256>[0-9a-f]{64})  (?<name>(modules/(' + ($ModuleNames -join '|') + ')/)?[A-Za-z0-9-]+\.(ps1|json)|src/[A-Za-z0-9]+\.cs)\z'
-    try {
-        $list = Read-FileContent -Path (Join-Path $Folder $FileListName)
-        $sha256Of = [ordered]@{}
-        $lineNumber = 0
-        foreach ($line in (($list.Text -replace '\n\z', '') -split '\n')) {
-            $lineNumber++
-            if ($line -cnotmatch $form -or $sha256Of.Contains($Matches['name'])) {
-                throw ('line {0} could not be read' -f $lineNumber)
-            }
-            $sha256Of[$Matches['name']] = $Matches['sha256']
-        }
-        foreach ($name in 'noctuary.ps1', $KnowledgeFileName, $RulesFile['Name']) {
-            if (-not $sha256Of.Contains($name)) { throw ('it does not name {0}' -f $name) }
-        }
-        if (@($sha256Of.Keys -like 'modules/*').Count -eq 0) { throw 'it names no file of functions' }
-        if (@($sha256Of.Keys -like 'src/*').Count -eq 0) { throw 'it names no file of C# source' }
-        if ($sha256Of['noctuary.ps1'] -cne $ScriptSha256) {
-            throw ("the SHA-256 it gives noctuary.ps1 is`n{0}`nthis script's is`n{1}" -f $sha256Of['noctuary.ps1'], $ScriptSha256)
-        }
-        return @{ Sha256 = $list.Sha256; Sha256Of = $sha256Of }
-    } catch {
-        throw ("the file list cannot be used:`n{0}`nfile: {1}`nfolder: {2}`n{3}`na clone's list is made by build\Write-FileList.ps1" -f
-            (Get-ErrorMessage $_.Exception), $FileListName, $Folder, $FilesBelongTogether)
-    }
-}
-
-function Read-FileContent {
-    # A file's text and the SHA-256 of the very bytes it was made from, read
-    # once: @{ Text; Sha256 }. Throws why it cannot be read, and, with
-    # -Sha256, where its own is another.
-    param([string]$Path, [string]$Sha256)
-    try {
-        $bytes = [System.IO.File]::ReadAllBytes($Path)
-    } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
-        throw 'it is not there'
-    } catch {
-        throw ("it could not be read:`n{0}" -f (Get-ErrorMessage $_.Exception))
-    }
-    $algorithm = [System.Security.Cryptography.SHA256]::Create()
-    try { $found = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() } finally { $algorithm.Dispose() }
-    if ($PSBoundParameters.ContainsKey('Sha256') -and $found -cne $Sha256) { throw ("its SHA-256 is`n{0}`nthe file list's is`n{1}" -f $found, $Sha256) }
-    # $false, $true: no BOM expected; bytes that are no UTF-8 throw.
-    $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
-    try { return @{ Text = $utf8.GetString($bytes); Sha256 = $found } } catch { throw 'it is not UTF-8' }
-}
-
-function Read-ScriptFile {
-    # The statements of a .ps1 file the file list names, for MAIN to run in its
-    # own scope: made from the text whose SHA-256 was checked, never by a
-    # second read of the file. -What: the file in a few words. Throws where it
-    # cannot be used, naming the file, its folder and what was found.
-    param([string]$Folder, [string]$Name, [string]$What)
-    $path = Join-Path $Folder $Name
-    try {
-        $text = (Read-FileContent -Path $path -Sha256 $FileList.Sha256Of[$Name]).Text
-        $tokens = $null
-        $problems = $null
-        # Given its path, so that an error in it names the file and its line.
-        $tree = [System.Management.Automation.Language.Parser]::ParseInput($text, $path, [ref]$tokens, [ref]$problems)
-        if ($problems.Count -gt 0) { throw ("line {0} could not be read" -f $problems[0].Extent.StartLineNumber) }
-        return $tree.GetScriptBlock()
-    } catch {
-        throw ("{0} cannot be used:`n{1}`nfile: {2}`nfolder: {3}`n{4}" -f $What, (Get-ErrorMessage $_.Exception), $Name, $Folder, $FilesBelongTogether)
-    }
-}
-
-function Read-FunctionFile {
-    # The statements of each file of functions the file list names, module by
-    # module ($ModuleNames) and in the list's order: a file added to a module's
-    # folder is read once the list is made again.
-    param([string]$Folder)
-    foreach ($module in $ModuleNames) {
-        foreach ($name in $FileList.Sha256Of.Keys) {
-            if ($name -like "modules/$module/*") { Read-ScriptFile -Folder $Folder -Name $name -What 'a file of functions' }
-        }
-    }
-}
-
-function Read-SourceFile {
-    # The rows of $CompiledHelpers for the files of C# source the file list
-    # names, in its order, all in one namespace (Get-CompiledHelperNamespace).
-    param([string]$Folder)
-    $helpers = @(foreach ($name in $FileList.Sha256Of.Keys) {
-        if ($name -notlike 'src/*') { continue }
-        try {
-            @{ Name = $name.Substring(4, $name.Length - 7); Namespace = $null; Source = (Read-FileContent -Path (Join-Path $Folder $name) -Sha256 $FileList.Sha256Of[$name]).Text }
-        } catch {
-            throw ("a file of C# source cannot be used:`n{0}`nfile: {1}`nfolder: {2}`n{3}" -f (Get-ErrorMessage $_.Exception), $name, $Folder, $FilesBelongTogether)
-        }
-    })
-    $namespace = Get-CompiledHelperNamespace -Sources @($helpers | ForEach-Object { $_['Source'] })
-    foreach ($helper in $helpers) { $helper['Namespace'] = $namespace }
-    return $helpers
-}
-#endregion FUNCTIONS: Files
-
-#region FUNCTIONS: CompiledHelpers
-# The C# helpers (ADR 0007): C# 5 source, in-box assemblies only, each added
-# only where a measurement showed PowerShell falls short. At the run's start
-# every helper not already loaded in this PowerShell process from the same
-# source is compiled, all in one Add-Type call, timed; a failure stops the
-# run, and there is no PowerShell fallback.
-#
-# $CompiledHelpers: one row a source. ConsoleWindow's stands here, since a run
-# needs it to end; the others are the files src\<Name>.cs (Read-SourceFile).
-#   Name      - the class PowerShell asks for by it (Get-CompiledHelperType).
-#   Namespace - of a file of src\: the one they share, which holds the SHA-256
-#               of them all, so that they can use each other's classes and a type
-#               already loaded is reused only for the same source; they are
-#               compiled together or not at all. $null: one of its own, by
-#               its Source alone.
-#   Source    - C# 5: one namespace block named HELPER_NAMESPACE, which the
-#               compile replaces with the hashed name, its using directives
-#               inside the block, so that every source joins into one call.
-$CompiledHelperNamespaceToken = 'HELPER_NAMESPACE'
-$CompiledHelpers = @(
-    @{
-        # Change 1-prompts: this process's own console window. Nothing in
-        # PowerShell 5.1 or the .NET Framework reads or sets QuickEdit,
-        # counts a console's processes or tells whether its window shows.
-        # And a Ctrl+C while a .NET call runs, which no PowerShell handler
-        # sees before the call returns.
-        Name      = 'ConsoleWindow'
-        Namespace = $null
-        Source    = @'
+# The one helper a run needs to end, so that its source stands here: a row of
+# $CompiledHelpers (modules\Common\CompiledHelpers.ps1), which MAIN adds it to.
+$ConsoleWindowHelper = @{
+    # Change 1-prompts: this process's own console window. Nothing in
+    # PowerShell 5.1 or the .NET Framework reads or sets QuickEdit,
+    # counts a console's processes or tells whether its window shows.
+    # And a Ctrl+C while a .NET call runs, which no PowerShell handler
+    # sees before the call returns.
+    Name      = 'ConsoleWindow'
+    Namespace = $null
+    Source    = @'
 namespace HELPER_NAMESPACE {
     using System;
     using System.Collections.Generic;
@@ -1407,8 +488,52 @@ namespace HELPER_NAMESPACE {
     }
 }
 '@
+}
+
+# The functions of the next part stand in the module Common too, text for text,
+# as do the settings above that it has: a module does not see this script's own.
+# A Pester test holds each pair equal.
+
+function Get-ErrorMessage {
+    # An error's own message on one line: without the wrapper PowerShell puts
+    # round a .NET call's ('Exception calling "X" with "1" argument(s): ...'),
+    # and without the line breaks (CR LF) Windows and .NET put in theirs. A
+    # line feed alone is this script's own layout of a cause, and stays.
+    # -Exception is untyped, and its type looked at only where it wraps
+    # another, so that the exit path can call this in any language mode. Pure.
+    # -AsWritten: every line break left in.
+    param($Exception, [switch]$AsWritten)
+    while ($null -ne $Exception.InnerException -and $Exception -is [System.Management.Automation.ExtendedTypeSystemException]) {
+        $Exception = $Exception.InnerException
     }
-)
+    if ($AsWritten) { return $Exception.Message.Trim() }
+    return ($Exception.Message -replace '\s*\r\s*', ' ').Trim()
+}
+
+function Get-FileSha256 {
+    param([string]$Path)
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function Read-FileContent {
+    # A file's text and the SHA-256 of the very bytes it was made from, read
+    # once: @{ Text; Sha256 }. Throws why it cannot be read, and, with
+    # -Sha256, where its own is another.
+    param([string]$Path, [string]$Sha256)
+    try {
+        $bytes = [System.IO.File]::ReadAllBytes($Path)
+    } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+        throw 'it is not there'
+    } catch {
+        throw ("it could not be read:`n{0}" -f (Get-ErrorMessage $_.Exception))
+    }
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    try { $found = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() } finally { $algorithm.Dispose() }
+    if ($PSBoundParameters.ContainsKey('Sha256') -and $found -cne $Sha256) { throw ("its SHA-256 is`n{0}`nthe file list's is`n{1}" -f $found, $Sha256) }
+    # $false, $true: no BOM expected; bytes that are no UTF-8 throw.
+    $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
+    try { return @{ Text = $utf8.GetString($bytes); Sha256 = $found } } catch { throw 'it is not UTF-8' }
+}
 
 function Get-CompiledHelperNamespace {
     # The namespace of sources compiled together: Noctuary.Helpers.S<the
@@ -1424,84 +549,58 @@ function Get-CompiledHelperNamespace {
     return 'Noctuary.Helpers.S' + (-join ($digest | ForEach-Object { $_.ToString('x2') }))
 }
 
-$CompiledHelperTypes = @{} # a class's name to its loaded type (Initialize-CompiledHelper)
-
-function Initialize-CompiledHelper {
-    # Compiles, in one Add-Type call, every helper given that is not loaded in
-    # this process, each with all it shares a namespace with; puts the classes
-    # their names give in $CompiledHelperTypes (a source may hold none of its
-    # name, only what the others use); and returns one record a namespace:
-    # Names, its helpers'; Namespace; Loaded (already loaded by an earlier run)
-    # and Seconds (the one call's time, $null where it was loaded). A compile
-    # that fails throws, naming the compiler's first error.
-    param([object[]]$Helpers)
-    $records = @()
-    $sourcesToCompile = @()
-    foreach ($helper in $Helpers) {
-        $namespace = $helper['Namespace']
-        if ($null -ne $namespace) {
-            $together = @($CompiledHelpers | Where-Object { $_['Namespace'] -ceq $namespace })
+function Split-ConsoleText {
+    # -Text in lines of at most 79 columns, broken at a space: -First starts
+    # the first one, -Next each further one. A word too long for a line (a
+    # path, a hash) runs past 79, on a line of its own. -Last: words kept
+    # together at the end. -Whole: texts in -Text (paths) never broken at
+    # their own spaces. Pure.
+    param([string]$First, [string]$Next, [string]$Text, [string]$Last = '', [string[]]$Whole = @())
+    # Inert on a console that takes escape sequences: a host's name and an
+    # evidence path end up here.
+    $control = '[\t\x7f-\x9f]'
+    $inert = (ConvertTo-OneLineText $Text) -replace $control, '?'
+    $keptSpace = [string][char]1   # stands for a space not broken at: in no text by now
+    foreach ($value in $Whole) {
+        $value = (ConvertTo-OneLineText $value) -replace $control, '?'
+        if ($value.Contains(' ')) { $inert = $inert.Replace($value, $value.Replace(' ', $keptSpace)) }
+    }
+    $words = @($inert -split ' ')
+    if ($Last -ne '') { $words += $Last }
+    $line = $First + $words[0]
+    foreach ($word in ($words | Select-Object -Skip 1)) {
+        if ($line.Length + 1 + $word.Length -gt 79) {
+            $line.Replace($keptSpace, ' ')
+            $line = $Next + $word
         } else {
-            $namespace = Get-CompiledHelperNamespace -Sources $helper['Source']
-            $together = @($helper)
+            $line += ' ' + $word
         }
-        if (@($records | Where-Object { $_.Namespace -ceq $namespace }).Count -gt 0) { continue }
-        $names = @($together | ForEach-Object { $_['Name'] })
-        $loaded = @($names | Where-Object { $null -ne (($namespace + '.' + $_) -as [type]) }).Count -gt 0
-        if (-not $loaded) { $sourcesToCompile += @($together | ForEach-Object { $_['Source'].Replace($CompiledHelperNamespaceToken, $namespace) }) }
-        $records += @{ Names = $names; Namespace = $namespace; Loaded = $loaded; Seconds = $null }
     }
-    if ($sourcesToCompile.Count -gt 0) {
-        $stopwatch = [System.Diagnostics.Stopwatch]::StartNew()
-        try {
-            Add-Type -TypeDefinition ($sourcesToCompile -join "`n") -Language CSharp -ErrorAction Stop
-        } catch {
-            throw ("the compiled helpers could not be compiled:`n{0}" -f (Get-ErrorMessage $_.Exception))
-        }
-        $stopwatch.Stop()
-    }
-    foreach ($record in $records) {
-        if (-not $record.Loaded) { $record.Seconds = $stopwatch.Elapsed.TotalSeconds }
-        $found = 0
-        foreach ($name in $record.Names) {
-            $type = ($record.Namespace + '.' + $name) -as [type]
-            if ($null -ne $type) { $CompiledHelperTypes[$name] = $type; $found++ }
-        }
-        if ($found -eq 0) { throw ("the compiled helpers were compiled, but these are not loaded:`n{0}" -f $record.Namespace) }
-    }
-    return ,$records
+    $line.Replace($keptSpace, ' ')
 }
 
-function Write-CompiledHelperRecord {
-    # One run-log line a namespace: its helper, or how many files of src\,
-    # compiled with the one call's time or already loaded in this process by
-    # an earlier run; and its name, which holds the source's SHA-256.
-    param([object[]]$Records)
-    foreach ($record in $Records) {
-        if ($record.Loaded) {
-            $how = 'already loaded in this process, same source'
-        } else {
-            $how = 'compiled in one call, {0} s' -f
-                $record.Seconds.ToString('0.000', [Globalization.CultureInfo]::InvariantCulture)
-        }
-        $what = $record.Names[0]
-        if ($record.Names.Count -gt 1) { $what = '{0} files of src\' -f $record.Names.Count }
-        Write-RunLogField 'Helper' ("{0}: {1}`n{2}" -f $what, $how, $record.Namespace)
+function Get-PathLine {
+    # The lines of a text of this script's own that are a path, which the
+    # console keeps unbroken. Pure.
+    param([string]$Text)
+    return @(($Text -split "`n") -match '^(?:[A-Za-z]:|\\\\)')
+}
+
+function ConvertTo-OneLineText {
+    # Text from evidence on one line: each control character bar a tab
+    # written as its control picture (U+2400 plus its code). Pure.
+    param([string]$Text)
+    $characters = foreach ($character in $Text.ToCharArray()) {
+        if ([int]$character -lt 0x20 -and [int]$character -ne 9) { [char](0x2400 + [int]$character) } else { $character }
     }
+    return (-join $characters)
 }
 
-function Get-CompiledHelperType {
-    # The loaded type of the helper of that name in $CompiledHelpers; throws
-    # where it has not been compiled (Initialize-CompiledHelper).
-    param([string]$Name)
-    if (-not $CompiledHelperTypes.ContainsKey($Name)) { throw ('the compiled helper {0} is not loaded' -f $Name) }
-    return $CompiledHelperTypes[$Name]
+function Test-RunOwnsConsole {
+    # Whether the run reads and writes powershell.exe's own console: neither
+    # redirected, and not another host's (the ISE, a runspace).
+    return ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected)
 }
-#endregion FUNCTIONS: CompiledHelpers
-
-#region FUNCTIONS: ConsoleWindow
-# The run's own console window: QuickEdit kept off while the run works, and
-# the closing prompt ("The display", Q12).
 
 function Test-ShellStartedWith {
     # Whether a powershell.exe was started with a switch of its own
@@ -1544,91 +643,173 @@ function Test-ShellStartedWith {
     return $false
 }
 
-function Initialize-ConsoleWindowHelper {
-    # Compiles the ConsoleWindow helper by itself, where it is not loaded, and
-    # returns its record (Initialize-CompiledHelper).
-    return ,(Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -eq 'ConsoleWindow' }))
-}
+# These stand here alone.
 
-function Test-RunOwnsConsole {
-    # Whether the run reads and writes powershell.exe's own console: neither
-    # redirected, and not another host's (the ISE, a runspace).
-    return ($Host.Name -eq 'ConsoleHost' -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected)
-}
-
-function Get-QuickEditClearedMode {
-    # A console input mode with QuickEdit cleared and nothing else changed;
-    # $null where there is nothing to clear: QuickEdit is off, or the mode
-    # does not tell. Pure.
-    param([int]$Mode)
-    if (($Mode -band $ConsoleModeExtendedFlags) -eq 0 -or ($Mode -band $ConsoleModeQuickEdit) -eq 0) { return $null }
-    return ($Mode -band (-bnot $ConsoleModeQuickEdit))
-}
-
-function Disable-QuickEdit {
-    # Clears QuickEdit in the run's own console, so that a click there opens
-    # no selection, which would block the run's next line until it is closed.
-    # Only that console's input mode is set. The mode found is kept in
-    # $Run.ConsoleModeFound before it is changed, for Restore-QuickEdit. A
-    # mode that cannot be read or set is recorded and never stops the run.
-    param([hashtable]$Run)
-    if (-not (Test-RunOwnsConsole)) {
-        $outcome = 'left alone: no console of the run''s own'
-    } else {
-        try {
-            $console = Get-CompiledHelperType -Name 'ConsoleWindow'
-            $modeFound = $console::GetInputMode()
-            $modeCleared = Get-QuickEditClearedMode -Mode $modeFound
-            if ($null -eq $modeCleared) {
-                $outcome = 'left alone: off, or its state not told (input mode 0x{0:X4})' -f $modeFound
-            } else {
-                $Run.ConsoleModeFound = $modeFound
-                $console::SetInputMode($modeCleared)
-                $outcome = 'cleared in this console (input mode 0x{0:X4} to 0x{1:X4})' -f $modeFound, $modeCleared
-            }
-        } catch {
-            $outcome = "could not be cleared, so a click in the window can pause the run:`n{0}" -f (Get-ErrorMessage $_.Exception)
-        }
+function Assert-FullLanguageMode {
+    # Throws unless PowerShell runs in FullLanguage mode, which the script's
+    # .NET calls and the compiled helpers need (ADR 0007). Written
+    # to run in any language mode: it reads one property and throws.
+    $languageMode = $ExecutionContext.SessionState.LanguageMode
+    if ("$languageMode" -ne 'FullLanguage') {
+        throw ("PowerShell runs in {0} mode;`nnoctuary runs only in FullLanguage mode" -f $languageMode)
     }
-    Add-RunLogField -Run $Run -Label 'QuickEdit' -Value $outcome
 }
 
-function Restore-QuickEdit {
-    # Gives the console back the input mode Disable-QuickEdit found: before a
-    # question, and as the run ends (Complete-Run, which every ending goes
-    # through). Never throws. The mode is forgotten last, so that where an
-    # interruption cuts this short, the ending that follows it restores it.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingEmptyCatchBlock', '',
-        Justification = 'A run log that cannot be written is told of as its ending is written.')]
-    param([hashtable]$Run)
-    if ($null -eq $Run.ConsoleModeFound) { return }
+function Read-FileList {
+    # The file list, checked: @{ Sha256 = the list's own; Sha256Of = each
+    # file's name to its SHA-256, in the list's order }. Its form is what
+    # sha256sum writes, a file a line, a slash in a name. Throws unless it
+    # names -ScriptSha256 for this script, the knowledge file, the rules file,
+    # each module's own file and one of C# source; the others are checked
+    # before each is used.
+    param([string]$Folder, [string]$ScriptSha256)
+    # A file in a folder that is no module's is refused, not passed over.
+    $form = '\A(?<sha256>[0-9a-f]{64})  (?<name>(modules/(' + ($ModuleNames -join '|') + ')/)?[A-Za-z0-9-]+\.(psm1|ps1|json)|src/[A-Za-z0-9]+\.cs)\z'
     try {
-        (Get-CompiledHelperType -Name 'ConsoleWindow')::SetInputMode($Run.ConsoleModeFound)
-        $outcome = 'restored (input mode 0x{0:X4})' -f $Run.ConsoleModeFound
+        $list = Read-FileContent -Path (Join-Path $Folder $FileListName)
+        $sha256Of = [ordered]@{}
+        $lineNumber = 0
+        foreach ($line in (($list.Text -replace '\n\z', '') -split '\n')) {
+            $lineNumber++
+            if ($line -cnotmatch $form -or $sha256Of.Contains($Matches['name'])) {
+                throw ('line {0} could not be read' -f $lineNumber)
+            }
+            $sha256Of[$Matches['name']] = $Matches['sha256']
+        }
+        $needed = @('noctuary.ps1', $KnowledgeFileName, $RulesFile['Name']) + @($ModuleNames | ForEach-Object { 'modules/{0}/{0}.psm1' -f $_ })
+        foreach ($name in $needed) {
+            if (-not $sha256Of.Contains($name)) { throw ('it does not name {0}' -f $name) }
+        }
+        if (@($sha256Of.Keys -like 'src/*').Count -eq 0) { throw 'it names no file of C# source' }
+        if ($sha256Of['noctuary.ps1'] -cne $ScriptSha256) {
+            throw ("the SHA-256 it gives noctuary.ps1 is`n{0}`nthis script's is`n{1}" -f $sha256Of['noctuary.ps1'], $ScriptSha256)
+        }
+        return @{ Sha256 = $list.Sha256; Sha256Of = $sha256Of }
     } catch {
-        $outcome = "could not be restored in this console:`n{0}" -f (Get-ErrorMessage $_.Exception)
-        Write-EndingField -Run $Run -Label 'QuickEdit' -Value $outcome
+        throw ("the file list cannot be used:`n{0}`nfile: {1}`nfolder: {2}`n{3}`na clone's list is made by build\Write-FileList.ps1" -f
+            (Get-ErrorMessage $_.Exception), $FileListName, $Folder, $FilesBelongTogether)
     }
-    # A run log that cannot be written is told of as its ending is written.
-    try { Add-RunLogField -Run $Run -Label 'QuickEdit' -Value $outcome } catch { }
-    $Run.ConsoleModeFound = $null
 }
 
-function Enable-ControlCCancelling {
-    # Makes $Run.Progress.Stop, which a Ctrl+C cancels from here on. PowerShell
-    # acts on one only between two calls; a .NET call that is given the
-    # source's token ends by itself, with an OperationCanceledException.
-    param([hashtable]$Run)
-    $Run.Progress.Stop = [System.Threading.CancellationTokenSource]::new()
-    (Get-CompiledHelperType -Name 'ConsoleWindow')::CancelOnControlC($Run.Progress.Stop)
+function Test-InternetMark {
+    # Whether Windows has marked a file as from the internet, or as from a
+    # site not trusted: the two zones whose scripts PowerShell refuses under
+    # RemoteSigned and asks about under Unrestricted. A volume that keeps no
+    # marks answers with an error, as a file with none does.
+    param([string]$Path)
+    try {
+        $mark = @(Get-Content -LiteralPath $Path -Stream 'Zone.Identifier' -ErrorAction Stop)
+    } catch {
+        return $false
+    }
+    return @($mark -match '^\s*ZoneId\s*=\s*[34]\s*$').Count -gt 0
 }
 
-function Disable-ControlCCancelling {
-    # Takes Enable-ControlCCancelling's handler off this process, whose shell
-    # can outlive the run. The source is kept: it tells whether it was cancelled.
-    param([hashtable]$Run)
-    if ($null -eq $Run.Progress.Stop) { return }
-    (Get-CompiledHelperType -Name 'ConsoleWindow')::LeaveControlC()
+function Assert-LoadedFile {
+    # Throws unless a file that PowerShell is to load by its path can be used:
+    # the file list names it, it is there, its SHA-256 is the file list's, and
+    # it has no mark of the internet. -What: the file in a few words.
+    param([string]$Folder, [string]$Name, [hashtable]$List, [string]$What)
+    $path = Join-Path $Folder $Name
+    $advice = $FilesBelongTogether
+    try {
+        if (-not $List.Sha256Of.Contains($Name)) { throw 'the file list does not name it' }
+        $null = Read-FileContent -Path $path -Sha256 $List.Sha256Of[$Name]
+        if (Test-InternetMark -Path $path) {
+            $advice = "unblock the archive before it is unpacked,`nor every file of this folder (Unblock-File)"
+            throw 'it is marked as from the internet'
+        }
+    } catch {
+        throw ("{0} cannot be used:`n{1}`nfile: {2}`nfolder: {3}`n{4}" -f $What, (Get-ErrorMessage $_.Exception), $Name, $Folder, $advice)
+    }
+}
+
+function Assert-ModuleFile {
+    # Assert-LoadedFile for every file of a module: those the file list names,
+    # then those the module's own file loads, which it does whether or not the
+    # list names them. That file's line 'foreach ($part in ...' says which; one
+    # without it is refused, as a part with no name.
+    param([string]$Folder, [string]$Module, [hashtable]$List)
+    $names = @($List.Sha256Of.Keys -clike "modules/$Module/*")
+    foreach ($name in $names) { Assert-LoadedFile -Folder $Folder -Name $name -List $List -What 'a file of functions' }
+    $own = Read-FileContent -Path (Join-Path $Folder "modules/$Module/$Module.psm1")
+    $parts = [regex]::Match($own.Text, "(?m)^foreach \(\`$part in '([^)]*)'\) \{").Groups[1].Value
+    foreach ($part in ($parts -split "', '")) {
+        $name = "modules/$Module/$part.ps1"
+        if ($name -cnotin $names) { Assert-LoadedFile -Folder $Folder -Name $name -List $List -What 'a file of functions' }
+    }
+}
+
+function Get-ModulePath {
+    # A module's own file, as Import-Module takes a path with a bracket in it.
+    param([string]$Folder, [string]$Module)
+    return [WildcardPattern]::Escape((Join-Path $Folder ('modules/{0}/{0}.psm1' -f $Module)))
+}
+
+function Remove-LoadedModule {
+    # Takes the modules of this folder out of the shell: as a run ends, and as
+    # one starts, where a run cut short left some, since Import-Module gives a
+    # module already there as it was, whatever its files are now.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Takes out the run''s own modules; there is nothing to confirm.')]
+    param([string]$Folder)
+    $own = (Join-Path $Folder 'modules') + [System.IO.Path]::DirectorySeparatorChar
+    Get-Module | Where-Object { $_.Path -and $_.Path.StartsWith($own, [StringComparison]::OrdinalIgnoreCase) } | Remove-Module -Force -ErrorAction SilentlyContinue
+}
+
+function Write-EarlyEnd {
+    # The console's end of a run that stopped before Common was loaded, in the
+    # lines Common's Write-ConsoleEnd has for it (a Pester test compares them).
+    # Written to run in any language mode.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
+        Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
+    param([string]$Step, [string]$Cause, $StartedUtc)
+    Write-Host ''
+    Write-Host ('-' * 79)
+    Write-Host 'Stopped'
+    Write-Host ('Stopped at     : ' + $Step)
+    $first = 'Cause          : '
+    foreach ($causeLine in ($Cause -split "`n")) {
+        Split-ConsoleText -First $first -Next (' ' * 18) -Text $causeLine -Whole (Get-PathLine $causeLine) | ForEach-Object { Write-Host $_ }
+        $first = ' ' * 18
+    }
+    Write-Host ''
+    Write-Host ('-' * 79)
+    Write-Host 'Warnings'
+    Write-Host '  none'
+    Write-Host ''
+    Write-Host ('=' * 79)
+    $verdict = @(Split-ConsoleText -First '  ' -Next '    ' -Text ('RESULT: STOPPED - stopped while {0}, no run folder made' -f $Step) -Last '(exit code 3)')
+    if ($env:NO_COLOR) {
+        Write-Host $verdict[0]
+    } else {
+        Write-Host '  RESULT: ' -NoNewline
+        Write-Host 'STOPPED' -NoNewline -ForegroundColor 'Red'
+        Write-Host ($verdict[0] -replace '^  RESULT: STOPPED', '')
+    }
+    $verdict | Select-Object -Skip 1 | ForEach-Object { Write-Host $_ }
+    Write-Host '    |-Intake     : NOT RUN: the run stopped before it'
+    Write-Host '    |-Processing : NOT RUN: the run stopped before its end'
+    Write-Host '  Warnings: none, Failures: none'
+    $finished = [DateTime]::UtcNow
+    $duration = ''
+    if ($null -ne $StartedUtc) {
+        $elapsed = $finished - $StartedUtc
+        $duration = ', after {0}:{1:00}:{2:00}' -f ($elapsed.Days * 24 + $elapsed.Hours), $elapsed.Minutes, $elapsed.Seconds
+    }
+    Write-Host ('  Finished: {0}{1}' -f $finished.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [Globalization.CultureInfo]::InvariantCulture), $duration)
+    Write-Host ('=' * 79)
+}
+
+function Get-ConsoleWindowType {
+    # The class of $ConsoleWindowHelper, compiled here where a run ended before
+    # it compiled its helpers. In the namespace the module Common gives it, so
+    # that it is compiled once.
+    $name = (Get-CompiledHelperNamespace -Sources $ConsoleWindowHelper['Source']) + '.ConsoleWindow'
+    if ($null -eq ($name -as [type])) {
+        Add-Type -TypeDefinition $ConsoleWindowHelper['Source'].Replace('HELPER_NAMESPACE', $name.Substring(0, $name.LastIndexOf('.'))) -Language CSharp -ErrorAction Stop
+    }
+    return ($name -as [type])
 }
 
 function Test-ShellEndsWithScript {
@@ -1656,34 +837,8 @@ function Test-WindowClosesWithRun {
     if (-not [System.Environment]::UserInteractive -or -not (Test-RunOwnsConsole)) { return $false }
     if (-not (Test-ShellEndsWithScript -ProcessArguments $processArguments -ScriptPath $ScriptPath)) { return $false }
     if (Test-ShellStartedWith -ProcessArguments $processArguments -ScriptPath $ScriptPath -SwitchName '-NonInteractive' -ShortestForm '-noni') { return $false }
-    # A run that ended before its helpers were compiled has this one
-    # compiled here.
-    $null = Initialize-ConsoleWindowHelper
-    $console = Get-CompiledHelperType -Name 'ConsoleWindow'
+    $console = Get-ConsoleWindowType
     return ($console::CountProcesses() -eq 1 -and $console::IsVisible())
-}
-
-function Wait-LastFrame {
-    # Waits on the display's last frame until the user leaves it, by q or
-    # Ctrl+C (every other key is read and ignored), then gives the terminal
-    # back as it was. Returns whether the user left it: where the display ended
-    # by itself, line mode's ending is printed instead. Ctrl+C is a key here
-    # since Set-LastFrame, so that the exit code stays the run's own.
-    $ending = $script:DisplayShown.Ending
-    $console = Get-CompiledHelperType -Name 'ConsoleWindow'
-    $left = $false
-    try {
-        while (-not $left -and (Test-DisplayShown)) {
-            foreach ($key in $console::ReadKeys(100)) {
-                if ($key.KeyChar -eq 'q' -or $key.KeyChar -eq [char]3) { $left = $true }   # -eq: Q too
-            }
-        }
-    } finally {
-        [Console]::TreatControlCAsInput = $ending.TreatedAsInputBefore
-        Stop-Display -Run $ending.Run
-    }
-    if (-not $left) { Write-ConsoleEnd -Run $ending.Run -Outcome $ending.Outcome -Finished $ending.Finished }
-    return $left
 }
 
 function Wait-ClosingPrompt {
@@ -1692,6 +847,8 @@ function Wait-ClosingPrompt {
     # until a Ctrl+C; every other key is read and ignored. Ctrl+C is read
     # as a key here, so that it does not stop the script and the exit code
     # stays the run's own (-ExitCode). Never throws, and changes no outcome.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
+        Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param([string]$ScriptPath, [int]$ExitCode)
     $stoppedHere = $true
     try {
@@ -1701,7 +858,7 @@ function Wait-ClosingPrompt {
             $treatedAsInputBefore = [Console]::TreatControlCAsInput
             [Console]::TreatControlCAsInput = $true
             try {
-                Write-ConsoleLine $ClosingLine
+                Write-Host $ClosingLine
                 $controlC = [char]3
                 do { $key = [Console]::ReadKey($true) } until ($key.KeyChar -eq $controlC)
             } finally {
@@ -1718,801 +875,6 @@ function Wait-ClosingPrompt {
         # as an interrupted run's is, since the 'exit' that follows is lost.
         if ($stoppedHere) { Set-InterruptedExitCode -ExitCode $ExitCode -ScriptPath $ScriptPath }
     }
-}
-#endregion FUNCTIONS: ConsoleWindow
-
-#region FUNCTIONS: Verdict
-# Change 1-verdict. First "The grading": the run's two checks, each with a
-# status of its own (ADR 0003), and the one list of Warnings. Then "The
-# frame": the console's opening, the Warnings section and the result block,
-# which ends run.log too. All that the end of a run calls is written to run
-# in any language mode, for a run stopped by it.
-
-# The grading.
-
-function New-CheckGrade {
-    # What a check came to. Status: PASS, WARN, FAIL or NOT RUN. Covers: its
-    # words on the verdict line. Detail: its row in the result block. Judged:
-    # $false where a FAIL is that of a check with no result.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
-    param([string]$Status, [string]$Covers, [string]$Detail, [bool]$Judged = $true)
-    return @{ Status = $Status; Covers = $Covers; Detail = $Detail; Judged = $Judged }
-}
-
-function Get-IntakeGrade {
-    # Intake's grade from its check (Get-IntakeCheck): only 'verified' is a
-    # PASS, and no result, or one not known, a FAIL. The zip's hash covers
-    # the zip alone: with loose files read from beside it (-LooseFilesRead)
-    # the input as read is not verified, a WARN (ADR 0002, 0003). Pure.
-    param([hashtable]$IntakeCheck, [int]$ZipParts = 1, [int]$LooseFilesRead = 0)
-    [string]$result = ''   # as text: a list that holds 'verified' is no result known
-    $reason = ''
-    if ($null -ne $IntakeCheck) {
-        $result = $IntakeCheck['Result']
-        $reason = ConvertTo-UnbrokenText $IntakeCheck['Reason']
-    }
-    if ($result -ceq 'verified') {
-        $status = 'PASS'
-        $covers = 'zip verified'
-        if ($ZipParts -gt 1) { $covers = 'split zip verified' }
-        if ($LooseFilesRead -gt 0) {
-            $status = 'WARN'
-            $covers += ', loose files beside it not'
-            $reason += '; loose files read from beside it, not verified: {0}' -f (Format-Count $LooseFilesRead)
-        }
-        return (New-CheckGrade -Status $status -Covers $covers -Detail $reason)
-    }
-    if ($result -ceq 'no reference hash') { return (New-CheckGrade -Status 'WARN' -Covers 'input not verified' -Detail $reason) }
-    if ($result -ceq 'not checked') {
-        return (New-CheckGrade -Status 'WARN' -Covers 'intake not checked, at the analyst''s request' -Detail $reason)
-    }
-    if ($result -ceq 'mismatch') {
-        return (New-CheckGrade -Status 'FAIL' -Covers 'the input does not match its reference hash, nothing analysed' `
-            -Detail ($reason + '; both hashes are listed above'))
-    }
-    return (New-CheckGrade -Status 'FAIL' -Covers 'intake not judged' -Detail 'not judged: the intake check gave no result known' -Judged $false)
-}
-
-function Test-FileJudged {
-    # Whether anything was found of a file's soundness: something against it,
-    # or a tool's words that a PASS rests on. A file with neither, where
-    # Processing is no FAIL, was not read: a Prefetch file of zeros alone. A
-    # tool with a problem put to no one file has no words for its other files
-    # either, and makes Processing a FAIL. Pure.
-    param([hashtable]$Outcome)
-    if ($Outcome.Problems.Count + $Outcome.PartsRead.Count -gt 0) { return $true }
-    return (@($Outcome.Judgements | Where-Object { $null -ne $_.Pass }).Count -gt 0)
-}
-
-function Format-StatusCount {
-    # '<status>: <count>' for each status a file's outcome can have, a text
-    # each; 'not read' only where there is such a file. Pure.
-    param([hashtable]$Counts)
-    foreach ($name in @('PASS', 'not read', 'WARN', 'FAIL')) {
-        if ($name -ceq 'not read' -and $Counts[$name] -eq 0) { continue }
-        '{0}: {1}' -f $name, (Format-Count $Counts[$name])
-    }
-}
-
-function Get-ProcessingGrade {
-    # Processing's grade from what Invoke-ProcessingCheck found, no file
-    # judged again: at least WARN where the run went on without a tool the
-    # input needed, or where a long value's file is not as written
-    # (-ValueFilesGone), and FAIL with no result. A PASS says what this build
-    # checked and no more, by tool ($ToolTable's PassCounted) for the files
-    # whose PASS rests on that tool's words, and nothing of what the input
-    # lacks. A file not judged (Test-FileJudged) is counted apart, and with no
-    # other file there is no PASS. -RecordsAccounted:
-    # the records found in a row or left out for a known reason, -1
-    # where they were not counted.
-    # -NotRunCause: why it was not run, where it was not. Pure.
-    param([string]$ProcessingStatus, [object[]]$FileOutcomes = @(), [int]$ProblemsOfNoFile = 0, [string[]]$ToolsGoneWithout = @(), [string]$NotRunCause = '',
-        [int]$RecordsAccounted = -1, [int]$ValueFilesGone = 0)
-    if ($NotRunCause -ne '') { return (New-CheckGrade -Status 'NOT RUN' -Covers 'processing not run' -Detail $NotRunCause) }
-    $judged = @($FileOutcomes | Where-Object { Test-FileJudged -Outcome $_ }).Count
-    $notRead = $FileOutcomes.Count - $judged
-    $notReadText = 'Prefetch files of zeros alone, not read: {0}' -f (Format-Count $notRead)
-    # A PASS that no file supports is no result either.
-    if ($ProcessingStatus -cnotin @('PASS', 'WARN', 'FAIL') -or ($ProcessingStatus -ceq 'PASS' -and $judged -eq 0)) {
-        $detail = 'not judged: the files read have no result'
-        if ($judged -eq 0 -and $notRead -gt 0) { $detail = 'not judged: no file was read; ' + $notReadText }
-        return (New-CheckGrade -Status 'FAIL' -Covers 'processing not judged' -Detail $detail -Judged $false)
-    }
-    $status = $ProcessingStatus
-    if ($status -ceq 'PASS' -and ($ToolsGoneWithout.Count -gt 0 -or $ValueFilesGone -gt 0)) { $status = 'WARN' }
-    if ($status -ceq 'PASS') {
-        $judgementsPassed = @($FileOutcomes | ForEach-Object { $_.Judgements } | Where-Object { $null -ne $_.Pass })
-        $details = @(foreach ($tool in $ToolTable) {
-            $ofTool = @($judgementsPassed | Where-Object { $_.Tool -ceq $tool['Name'] }).Count
-            if ($ofTool -gt 0) { $tool['PassCounted'] -f (Format-Count $ofTool) }
-        })
-        if ($RecordsAccounted -ge 0) { $details += 'records read: {0}, each in a row or left out for a known reason' -f (Format-Count $RecordsAccounted) }
-        if ($notRead -gt 0) { $details += $notReadText }
-        return (New-CheckGrade -Status 'PASS' -Covers ('each file the run read ({0}) went through its tool, none found short or damaged' -f (Format-Count $judged)) -Detail ($details -join '; '))
-    }
-    $counts = @{ 'PASS' = 0; 'not read' = 0; 'WARN' = 0; 'FAIL' = 0 }
-    foreach ($outcome in $FileOutcomes) { $counts[$outcome.Status]++ }
-    $total = Format-Count $FileOutcomes.Count
-    $detail = 'files: {0}, of them {1}' -f $total, (@(Format-StatusCount -Counts $counts) -join ', ')
-    if ($ProblemsOfNoFile -gt 0) { $detail += '; problems put to no one file: {0}' -f (Format-Count $ProblemsOfNoFile) }
-    if ($ToolsGoneWithout.Count -gt 0) { $detail += '; gone on without {0}, at the analyst''s request' -f ($ToolsGoneWithout -join ', ') }
-    if ($ValueFilesGone -gt 0) { $detail += '; files of long values not as written: {0}' -f (Format-Count $ValueFilesGone) }
-    if ($status -ceq 'WARN') {
-        $covers = '{0} of {1} files read in part or not at all' -f (Format-Count $counts['WARN']), $total
-        if ($counts['WARN'] -eq 0 -and $ToolsGoneWithout.Count -gt 0) { $covers = 'gone on without {0}' -f ($ToolsGoneWithout -join ', ') }
-        elseif ($counts['WARN'] -eq 0) {
-            $covers = '{0} files of long values not as written' -f (Format-Count $ValueFilesGone)
-            if ($ValueFilesGone -eq 1) { $covers = '1 file of long values not as written' }
-        }
-    } else {
-        $covers = 'processing failed on {0} of {1} files' -f (Format-Count $counts['FAIL']), $total
-        if ($counts['FAIL'] -eq 0) { $covers = 'processing failed' }
-    }
-    return (New-CheckGrade -Status $status -Covers $covers -Detail ($detail + '; see Warnings'))
-}
-
-function Get-RunIntakeGrade {
-    # Intake's grade from what the run holds of its check, once that has run. Pure.
-    param([hashtable]$Run)
-    $zipParts = 0
-    if ($null -ne $Run.Intake) { $zipParts = @($Run.Intake.ZipParts).Count }
-    $looseFilesRead = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead)
-    return (Get-IntakeGrade -IntakeCheck $Run.IntakeCheck -ZipParts $zipParts -LooseFilesRead $looseFilesRead.Count)
-}
-
-function Get-RunProcessingGrade {
-    # Processing's grade from what the run holds of it by now; -NotRunCause as
-    # Get-ProcessingGrade's. Pure.
-    param([hashtable]$Run, [string]$NotRunCause = '')
-    $recordsAccounted = -1
-    if ($null -ne $Run['RecordCounts']) { $recordsAccounted = $Run.RecordCounts['HandedOn'] }
-    return (Get-ProcessingGrade -ProcessingStatus $Run.ProcessingStatus -FileOutcomes $Run.FileOutcomes -RecordsAccounted $recordsAccounted `
-        -ProblemsOfNoFile $Run.ProcessingProblems.Count -ToolsGoneWithout $Run.ToolsGoneWithout -NotRunCause $NotRunCause `
-        -ValueFilesGone $Run.ValueFilesGone.Count)
-}
-
-function Get-RunWarning {
-    # The Warnings as the run stands: stage 1's entries by these grades, then
-    # those later steps have added. None twice, where an interruption came
-    # after stage 1's were kept and before the grades. Pure.
-    param([hashtable]$Run, [hashtable]$IntakeGrade, [hashtable]$ProcessingGrade)
-    $entries = @(Get-StageWarning -Run $Run -IntakeGrade $IntakeGrade -ProcessingGrade $ProcessingGrade)
-    $held = @($entries | ForEach-Object { '{0}|{1}' -f $_.Item, $_.Value })
-    $entries
-    $Run.Warnings | Where-Object { $held -cnotcontains ('{0}|{1}' -f $_.Item, $_.Value) }
-}
-
-function Invoke-CheckGrading {
-    # The step 'grading the checks', before the outputs that give the grades:
-    # both checks graded into $Run.IntakeGrade and $Run.ProcessingGrade, and
-    # stage 1's entries put first in $Run.Warnings. The run's end calls it
-    # too (Complete-Run): where the step did not run, and where the run
-    # stopped after it. In a stopped run Processing is not run, whatever was
-    # judged by then, since it covers the run to its end; Intake keeps its
-    # own result where it has one. It writes nothing, so that a full disk
-    # cannot fail it, and sets the grades last, so that an interruption
-    # leaves none without its Warnings.
-    param([hashtable]$Run)
-    $stopped = $null -ne $Run.StopCause
-    $notRunCause = "$($Run.LaterStepsNotRunCause)"
-    if ($stopped) { $notRunCause = 'the run stopped before its end' }
-    if ($stopped -and $null -eq $Run.IntakeCheck) {
-        $detail = 'the run stopped before it'
-        if ($Run.StopStep -ceq 'checking the input') { $detail = 'not finished: the run stopped during it' }
-        $intakeGrade = New-CheckGrade -Status 'NOT RUN' -Covers 'intake not run' -Detail $detail
-    } else {
-        $intakeGrade = Get-RunIntakeGrade -Run $Run
-    }
-    $processingGrade = Get-RunProcessingGrade -Run $Run -NotRunCause $notRunCause
-    if ($null -eq $Run.IntakeGrade) { $Run.Warnings = @(Get-RunWarning -Run $Run -IntakeGrade $intakeGrade -ProcessingGrade $processingGrade) }
-    $Run.ProcessingGrade = $processingGrade
-    $Run.IntakeGrade = $intakeGrade
-}
-
-function ConvertTo-WarningEntry {
-    # An entry of $Run.Warnings. Item: what it is on, starting 'FAIL: ' or
-    # 'WARN: ' where it says why a check has that status, which is how the
-    # result block counts the failures. Value: what there is to say, on one
-    # line, inert. Count: the files, or whatever it counts; $null for none.
-    # RestsOn: where the run's records hold it. Whole: the paths in Value,
-    # which the console keeps unbroken; an entry may have none. An entry
-    # changes no grade. Pure.
-    param([string]$Item, [string]$Value, $Count = $null, [string]$RestsOn = 'run.log', [string[]]$Whole = @())
-    return @{ Item = $Item; Value = (ConvertTo-OneLineText $Value); Count = $Count; RestsOn = $RestsOn; Whole = $Whole }
-}
-
-function Get-CalledPattern {
-    # A regular expression's alternatives: the short word (Called) of each
-    # role of $FileRoles that is a side file's, or a main file's. Pure.
-    param([bool]$SideFiles)
-    return (@($FileRoles | Where-Object { ($null -ne $_['Main']) -eq $SideFiles } | ForEach-Object { [regex]::Escape($_['Called']) } | Select-Object -Unique) -join '|')
-}
-
-function Get-ReasonKind {
-    # A reason without what differs from file to file: its paths, its numbers
-    # and a line it quotes last. A path that can hold spaces is found by the
-    # script's own words before it, or by the quotes Windows puts round it.
-    # The number in ' .LOG1' and ' .LOG2' stays: it says which log. Pure.
-    param([string]$Reason)
-    $sideFile = '^its ({0}) .*?: ' -f (Get-CalledPattern -SideFiles $true)
-    $kind = $Reason -replace '(?s)[,;] the first: .*$' -replace '(?s)(may be in it|does not know): .*$', '$1: *' -replace $sideFile, 'its $1 *: '
-    return $kind -replace "'(?:[A-Za-z]:|\\\\)[^']*'", '*' -replace '\S*[\\/]\S*', '*' -replace '(?<! \.LOG)[0-9][0-9,]*', '#'
-}
-
-function Group-FileReason {
-    # Entries of $Run.Warnings from -Rows, @{ Item; File; Path; Reason } each,
-    # a file's together: one entry an Item and kind of reason, however many
-    # files, with their number and the first one's own reason. The kinds that
-    # one file alone has are one entry, its path once, each with how many
-    # more reasons of it the file has. File: the file's record, so that one
-    # with two such reasons counts once; $null counts each row. -NamedIn: the
-    # record that names the others. Pure.
-    param([object[]]$Rows, [string]$NamedIn)
-    $groups = [ordered]@{}
-    foreach ($row in $Rows) {
-        $key = '{0}|{1}' -f $row.Item, (Get-ReasonKind -Reason $row.Reason)
-        if (-not $groups.Contains($key)) { $groups[$key] = @{ First = $row; LastFile = $row.File; Count = 1; Rows = 1 }; continue }
-        $groups[$key].Rows++
-        if ($null -eq $row.File -or -not [object]::ReferenceEquals($row.File, $groups[$key].LastFile)) { $groups[$key].Count++ }
-        $groups[$key].LastFile = $row.File
-    }
-    $ofOneFile = @{}   # by Item, then by file: its group, which takes its further ones' reasons
-    $entries = @(foreach ($group in $groups.Values) {
-        $group.Reasons = @($group.First.Reason)
-        if ($group.Count -eq 1 -and $null -ne $group.First.File) {
-            if ($group.Rows -gt 1) { $group.Reasons = @('{0} (and {1} more of this kind)' -f $group.First.Reason, (Format-Count ($group.Rows - 1))) }
-            if (-not $ofOneFile.ContainsKey($group.First.Item)) { $ofOneFile[$group.First.Item] = @{} }
-            $byFile = $ofOneFile[$group.First.Item]
-            if ($byFile.ContainsKey($group.First.File)) { $byFile[$group.First.File].Reasons += $group.Reasons; continue }
-            $byFile[$group.First.File] = $group
-        }
-        $group
-    })
-    foreach ($group in $entries) {
-        $value = $group.Reasons -join '; '
-        if ("$($group.First.Path)" -ne '') { $value = '{0}: {1}' -f $group.First.Path, $value }
-        if ($group.Count -gt 1) { $value += '; and {0} more of this kind, in {1}' -f (Format-Count ($group.Count - 1)), $NamedIn }
-        ConvertTo-WarningEntry -Item $group.First.Item -Value $value -Count $group.Count -RestsOn $NamedIn -Whole $group.First.Path
-    }
-}
-
-function Get-LooseFileRead {
-    # The loose files read from beside a collection: their records. Pure.
-    param([object[]]$FilesToRead)
-    $FilesToRead | Where-Object { $_.Beside -and $null -ne $_.ReadPath }
-}
-
-function Get-GoneWithoutText {
-    # The part read of a file whose other tools read it: that this one is not
-    # run. The Warnings leave it out by these very words, since the tool's own
-    # entry names the file. Pure.
-    param([string]$Tool)
-    return ('{0} was not found and is not run, at the analyst''s request' -f $Tool)
-}
-
-function Get-ProcessingFailureRow {
-    # What fails Processing, as Group-FileReason takes it. One cause is one
-    # failure: what only follows from it is left out here, and is in run.log.
-    # EvtxECmd not started: its event logs have that cause, a row each, and
-    # not that nothing was written out or counted. A main file not staged:
-    # not that its side files were not either. A text not known here is kept.
-    # Pure.
-    param([hashtable]$Run)
-    $follows = '^(?:not read past line 0: |the output file is missing$|console lines that give the number of event logs EvtxECmd read: 0,|' +
-        'EvtxECmd''s console does not give its counts )'
-    $followsMainFile = '(?s)\Aits (?:{0}) .*: not read: its (?:{1}) was not staged\z' -f (Get-CalledPattern -SideFiles $true), (Get-CalledPattern -SideFiles $false)
-    $notStarted = @(foreach ($output in $Run.EventLogOutputs) {
-        if ($null -eq $output['ToolRun'] -or $output.ToolRun.Outcome -ne 'not started') { continue }
-        @{ Files = @($output.FileOutputs | ForEach-Object { $_.File }); Prefix = '{0}: ' -f $output.OutputFile; Cause = Get-EvtxECmdRunProblem -ToolRun $output.ToolRun }
-    })
-    foreach ($problem in $Run.ProcessingProblems) {
-        $told = @($notStarted | Where-Object {
-            $problem.StartsWith($_.Prefix, [StringComparison]::Ordinal) -and ($problem -ceq ($_.Prefix + $_.Cause) -or $problem.Substring($_.Prefix.Length) -cmatch $follows)
-        })
-        if ($told.Count -eq 0) { @{ Item = 'FAIL: processing'; File = $null; Path = ''; Reason = $problem } }
-    }
-    foreach ($outcome in $Run.FileOutcomes) {
-        $causes = @($notStarted | Where-Object { $_.Files -contains $outcome.File } | ForEach-Object { $_.Cause })
-        $left = @($outcome.Problems | Where-Object {
-            -not ($causes.Count -gt 0 -and ($causes -ccontains $_ -or $_ -cmatch $follows)) -and
-            -not ($null -eq $outcome.File.ReadPath -and $_ -cmatch $followsMainFile)
-        })
-        foreach ($reason in ($causes + $left)) { @{ Item = 'FAIL: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $reason } }
-    }
-}
-
-function Test-PartRead {
-    # Whether a file read is a part read by its lengths: Processing WARN. -Decision: Get-UploadDecision's form. Pure.
-    param([hashtable]$Decision)
-    return ($Decision['Cut'] -or $Decision['Padded'] -or $Decision['WholeNotKnown'])
-}
-
-function Get-FilesNotInInput {
-    # The files a tool reads that the input has none of, in $ToolTable's words;
-    # those of LastBuild only where the examined host's release is known to
-    # have them. Pure.
-    param([hashtable]$Run)
-    $toolsOfInput = @($Run.FilesToRead | ForEach-Object { $_.Tools })
-    foreach ($tool in $ToolTable) {
-        if ($toolsOfInput -contains $tool['Name']) { continue }
-        if ($null -ne $tool['LastBuild']) {
-            $release = $null   # the examined host's, where known
-            if ($null -ne $Run['HostFacts']) { $release = $Run['HostFacts']['Facts']['Host release'].Data }
-            if ($null -eq $release -or $release.Build -gt $tool['LastBuild']) { continue }
-        }
-        $tool['Reads']
-    }
-}
-
-function Get-StageWarning {
-    # Stage 1's entries of $Run.Warnings, from what the steps kept in $Run,
-    # as far as the run got (ADR 0002, 0003, 0009): why each check is no PASS,
-    # Intake first; what was read with something to know of it; what was not
-    # in the input or not read; then the run's own surroundings.
-    param([hashtable]$Run, [hashtable]$IntakeGrade, [hashtable]$ProcessingGrade)
-    $check = $Run.IntakeCheck
-    [string]$result = ''
-    if ($null -ne $check) { $result = $check['Result'] }
-    if ($IntakeGrade.Status -in @('WARN', 'FAIL') -and $result -cne 'verified') {
-        $value = $IntakeGrade.Detail
-        $paths = @()
-        if ($null -ne $check) { $paths = @(Get-PathLine $check['Reason']) + $check['ReferencePath'] }
-        if ($result -ceq 'mismatch') {
-            $value = '{0}; the log''s: {1} ({2}); the zip''s: {3}' -f (ConvertTo-UnbrokenText $check['Reason']), $check['Expected'], $check['ReferencePath'], $check['Actual']
-            $differing = @($check['PartHashes'] | Where-Object { $null -ne $_ -and $_.Actual -cne $_.Expected })
-            if ($differing.Count -gt 0) {
-                $value = '{0} ({1}); {2}' -f (ConvertTo-UnbrokenText $check['Reason']), $check['ReferencePath'],
-                    (@($differing | ForEach-Object { '{0}: the log''s {1}, its own {2}' -f $_.Name, $_.Expected, $_.Actual }) -join '; ')
-            }
-        }
-        ConvertTo-WarningEntry -Item ('{0}: intake' -f $IntakeGrade.Status) -Value $value -Whole $paths
-    }
-    if ($IntakeGrade.Status -ceq 'WARN' -and $result -ceq 'verified') {
-        Group-FileReason -NamedIn 'run.log' -Rows @(Get-LooseFileRead -FilesToRead $Run.FilesToRead | ForEach-Object {
-            @{ Item = 'WARN: intake'; File = $_; Path = $_.InputPath; Reason = 'read from beside the zip, whose reference hash does not cover it' }
-        })
-    }
-    if (-not $ProcessingGrade.Judged) { ConvertTo-WarningEntry -Item 'FAIL: processing' -Value $ProcessingGrade.Detail }
-    Group-FileReason -NamedIn 'run.log' -Rows @(Get-ProcessingFailureRow -Run $Run)
-    # After a mismatch no file is read, whatever tools there are.
-    $toolsGoneWithout = @()
-    if ($null -eq $Run.LaterStepsNotRunCause) { $toolsGoneWithout = @($Run.ToolsGoneWithout) }
-    foreach ($toolName in $toolsGoneWithout) {
-        # A side file is not counted, as in the result block. The files no
-        # tool is left for are told by their tools, not by How, which is not
-        # set yet in a run that stopped before staging.
-        $files = @($Run.FilesToRead | Where-Object { $null -eq $_.Main -and $_.Tools -contains $toolName })
-        $notRead = @($files | Where-Object { @($_.Tools | Where-Object { $Run.ToolsGoneWithout -notcontains $_ }).Count -eq 0 })
-        $readByOthers = @($files | Where-Object { $null -ne $_.ReadPath -and $_.ToolsGoneWithout -contains $toolName })
-        if ($notRead.Count -gt 0 -or $readByOthers.Count -eq 0) {
-            $value = 'not found: its files are not read, at the analyst''s request'
-            if ($notRead.Count -gt 0) { $value += ': {0}' -f $notRead[0].InputPath }
-            if ($notRead.Count -gt 1) { $value += '; and {0} more, in {1}' -f (Format-Count ($notRead.Count - 1)), $NotReadFileName }
-            ConvertTo-WarningEntry -Item ('WARN: {0}' -f $toolName) -Value $value -Count $notRead.Count -RestsOn $NotReadFileName -Whole @($notRead | Select-Object -First 1 | ForEach-Object { $_.InputPath })
-        }
-        if ($readByOthers.Count -gt 0) {
-            $first = $readByOthers[0]
-            $toolsLeft = @($first.Tools | Where-Object { $first.ToolsGoneWithout -notcontains $_ })
-            $value = 'not found: not run, at the analyst''s request; read by {0} alone: {1}' -f ($toolsLeft -join ' and '), $first.InputPath
-            if ($readByOthers.Count -gt 1) { $value += '; and {0} more, in run.log' -f (Format-Count ($readByOthers.Count - 1)) }
-            ConvertTo-WarningEntry -Item ('WARN: {0}' -f $toolName) -Value $value -Count $readByOthers.Count -Whole $first.InputPath
-        }
-    }
-    if ($Run.ValueFilesGone.Count -gt 0) {
-        $value = $Run.ValueFilesGone[0]
-        if ($Run.ValueFilesGone.Count -gt 1) { $value += '; and {0} more, in run.log' -f (Format-Count ($Run.ValueFilesGone.Count - 1)) }
-        ConvertTo-WarningEntry -Item 'WARN: long values' -Value ($value + '; the tool output in native\ holds each value') -Count $Run.ValueFilesGone.Count
-    }
-    Group-FileReason -NamedIn 'run.log' -Rows @(
-        foreach ($outcome in $Run.FileOutcomes) {
-            if ($outcome.File.How -eq 'not needed') { continue }   # its tool's entry names it
-            $toldByTool = @($outcome.File.ToolsGoneWithout | ForEach-Object { Get-GoneWithoutText -Tool $_ })
-            foreach ($part in @($outcome.PartsRead | Where-Object { $toldByTool -cnotcontains $_ })) { @{ Item = 'WARN: {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $part } }
-        }
-        foreach ($outcome in $Run.FileOutcomes) {
-            foreach ($note in $outcome.Notes) { @{ Item = 'note, {0}' -f $outcome.File.Role; File = $outcome.File; Path = $outcome.File.InputPath; Reason = $note } }
-        }
-        foreach ($file in $Run.FilesToRead) {
-            if ($null -eq $file.ReadPath -or $null -eq $file.Reason -or (Test-PartRead -Decision $file.Decision)) { continue }
-            @{ Item = 'read, {0}' -f $file.Role; File = $file; Path = $file.InputPath; Reason = $file.Reason }
-        }
-    )
-    if ($Run.CollectorRecordProblems.Count -gt 0) {
-        $value = $Run.CollectorRecordProblems[0]
-        if ($Run.CollectorRecordProblems.Count -gt 1) {
-            $value += '; and {0} more, in run.log' -f (Format-Count ($Run.CollectorRecordProblems.Count - 1))
-            # Write-StagingRecord writes no more than these.
-            if ($Run.CollectorRecordProblems.Count -gt $CollectorRecordProblemsShown) { $value += ', which gives only the first {0} of all' -f $CollectorRecordProblemsShown }
-        }
-        ConvertTo-WarningEntry -Item 'the collector''s records' -Value $value -Count $Run.CollectorRecordProblems.Count
-    }
-    if ($null -ne $Run.ProcessingStatus) {
-        foreach ($files in (Get-FilesNotInInput -Run $Run)) { ConvertTo-WarningEntry -Item 'not in the input' -Value $files }
-    }
-    if ($null -ne $Run.Intake) {
-        if ($Run.Intake.RootMembersAbsent.Count -gt 0) {
-            ConvertTo-WarningEntry -Item 'no collection recognised' -Value ('it holds part of a Velociraptor collection''s root; not there: {0}' -f ($Run.Intake.RootMembersAbsent -join '; '))
-        }
-        # A folder that could not be listed is among Processing's problems.
-        Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.Intake.NotRead | Where-Object { [Array]::IndexOf([string[]]$Run.Intake.Unlisted, $_.Path) -lt 0 } | ForEach-Object {
-            @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
-        })
-    }
-    Group-FileReason -NamedIn $NotReadFileName -Rows @($Run.FilesPassedOver | Where-Object { @($ShadowCopyReason, $NoDrivePathReason, $VirtualDiskReason) -ccontains $_.Reason } | ForEach-Object {
-        @{ Item = 'not read'; File = $null; Path = $_.Path; Reason = $_.Reason }
-    })
-    Group-FileReason -NamedIn $NotReadFileName -Rows @($Run['UncollectedFiles'] | Where-Object { $null -ne $_ } | ForEach-Object {
-        @{ Item = $_.Item; File = $null; Path = $_.Shown; Reason = $_.Reason }
-    })
-    if ($null -ne $Run['HostFacts']) { foreach ($text in $Run['HostFacts']['Warnings']) { ConvertTo-WarningEntry -Item 'host' -Value $text } }
-    foreach ($text in $Run.ToolWarnings) { ConvertTo-WarningEntry -Item 'tool signature' -Value $text -Whole @($Run.Tools.Values | ForEach-Object { $_.Files } | ForEach-Object { $_['Path'] }) }
-    # The path is in the first line.
-    foreach ($text in $Run.OutputParentsSkipped) { ConvertTo-WarningEntry -Item 'output parent skipped' -Value (ConvertTo-UnbrokenText $text) -Whole ($text -split "`n")[0] }
-    foreach ($text in $Run.FreeSpaceWarnings) { ConvertTo-WarningEntry -Item 'free space' -Value $text }
-}
-
-function Get-EventLogWithNoEvent {
-    # The event logs read, their InputPath each, that gave no record of an
-    # event noctuary reads, inside the date window or out of it. Only one
-    # judged a PASS or a WARN: what a log that failed holds is not known, nor
-    # what one not judged does, in a run that stopped before. Pure.
-    param([object[]]$Outputs, [object[]]$FileOutcomes)
-    $judged = @($FileOutcomes | Where-Object { $_.Status -eq 'PASS' -or $_.Status -eq 'WARN' } | ForEach-Object { $_.File })
-    foreach ($output in $Outputs) {
-        foreach ($fileOutput in $output.FileOutputs) {
-            if ($fileOutput.Kept + $fileOutput.LeftOutByWindow -eq 0 -and $judged -contains $fileOutput.File) { $fileOutput.File.InputPath }
-        }
-    }
-}
-
-function Add-EndingWarning {
-    # What only the run's end can tell, added to $Run.Warnings once, however
-    # often the run is ended.
-    param([hashtable]$Run, [string]$Item, [string]$Value)
-    $entry = ConvertTo-WarningEntry -Item $Item -Value $Value
-    if (@($Run.Warnings | Where-Object { $_.Item -ceq $entry.Item -and [string]::Equals($_.Value, $entry.Value, [StringComparison]::Ordinal) }).Count -eq 0) { $Run.Warnings += $entry }
-}
-
-# The frame.
-
-function Split-ConsoleText {
-    # -Text in lines of at most 79 columns, broken at a space: -First starts
-    # the first one, -Next each further one. A word too long for a line (a
-    # path, a hash) runs past 79, on a line of its own. -Last: words kept
-    # together at the end. -Whole: texts in -Text (paths) never broken at
-    # their own spaces. Pure.
-    param([string]$First, [string]$Next, [string]$Text, [string]$Last = '', [string[]]$Whole = @())
-    # Inert on a console that takes escape sequences: a host's name and an
-    # evidence path end up here.
-    $control = '[\t\x7f-\x9f]'
-    $inert = (ConvertTo-OneLineText $Text) -replace $control, '?'
-    $keptSpace = [string][char]1   # stands for a space not broken at: in no text by now
-    foreach ($value in $Whole) {
-        $value = (ConvertTo-OneLineText $value) -replace $control, '?'
-        if ($value.Contains(' ')) { $inert = $inert.Replace($value, $value.Replace(' ', $keptSpace)) }
-    }
-    $words = @($inert -split ' ')
-    if ($Last -ne '') { $words += $Last }
-    $line = $First + $words[0]
-    foreach ($word in ($words | Select-Object -Skip 1)) {
-        if ($line.Length + 1 + $word.Length -gt 79) {
-            $line.Replace($keptSpace, ' ')
-            $line = $Next + $word
-        } else {
-            $line += ' ' + $word
-        }
-    }
-    $line.Replace($keptSpace, ' ')
-}
-
-function Get-PathLine {
-    # The lines of a text of this script's own that are a path, which the
-    # console keeps unbroken. Pure.
-    param([string]$Text)
-    return @(($Text -split "`n") -match '^(?:[A-Za-z]:|\\\\)')
-}
-
-function Get-ConsoleWarningLine {
-    # The Warnings section's lines: 'none', or each entry's item, count and
-    # value. Pure.
-    param([object[]]$Warnings)
-    if ($null -eq $Warnings -or $Warnings.Count -eq 0) { return '  none' }
-    foreach ($entry in $Warnings) {
-        $count = ''
-        if ($null -ne $entry.Count) { $count = ' ({0})' -f (Format-Count $entry.Count) }
-        Split-ConsoleText -First '  ' -Next '    ' -Text ('{0}{1}: {2}' -f $entry.Item, $count, $entry.Value) -Whole $entry['Whole']
-    }
-}
-
-function Get-ExaminedHostText {
-    # The examined host's name and what it is from, or why there is none. Pure.
-    param([hashtable]$Run)
-    $hostFacts = $Run['HostFacts']
-    if ($null -eq $hostFacts) { $text = 'not determined: no host facts were read' }
-    elseif ($null -eq $hostFacts['Name']) { $text = 'not determined: {0}' -f $hostFacts['NameReason'] }
-    else { $text = '{0}, from {1}' -f $hostFacts['Name'], $hostFacts['Basis'] }
-    if ($null -ne $Run.Intake -and -not $Run.Intake.Recognised) { $text += '; one host assumed, not checked (the loose fallback)' }
-    return $text
-}
-
-function Get-UsableFailText {
-    # What the result block and the overview say of a FAIL whose outputs can
-    # be used, what is missing being in files that Warnings names or counts; ''
-    # where that is not true or not known: it takes a run not stopped, Intake
-    # no FAIL, Processing a judged FAIL, a file that failed and no problem put
-    # to no one file. Pure.
-    param([hashtable]$Run)
-    if ($null -ne $Run.StopCause -or $null -eq $Run.IntakeGrade -or $null -eq $Run.ProcessingGrade) { return '' }
-    if ($Run.IntakeGrade.Status -cnotin @('PASS', 'WARN') -or $Run.ProcessingGrade.Status -cne 'FAIL' -or -not $Run.ProcessingGrade.Judged) { return '' }
-    if ($Run.ProcessingProblems.Count -gt 0 -or @($Run.FileOutcomes | Where-Object { $_.Status -ceq 'FAIL' }).Count -eq 0) { return '' }
-    return 'The outputs are written and can be used; what is missing is limited to the files that Warnings names or counts.'
-}
-
-function Get-ResultBlockLine {
-    # The result block's lines: the verdict and what it covers, a row a check,
-    # the host, of some FAILs that the outputs can be used (Get-UsableFailText),
-    # the number of entries in the Warnings and the finish. Pure.
-    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
-    $stopped = $null -ne $Run.StopCause
-    $hostFacts = $Run['HostFacts']
-    $hostName = 'host not determined'
-    if ($null -ne $hostFacts -and $null -ne $hostFacts['Name']) { $hostName = $hostFacts['Name'] }
-    if (-not $stopped) {
-        $covers = '{0}: {1}, {2}' -f $hostName, $Run.IntakeGrade.Covers, $Run.ProcessingGrade.Covers
-        if ($null -ne $Run.DateWindow) { $covers += ', date window {0}' -f ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] }
-    } elseif ($null -eq $Run.Folder -and $Run.StopCause.StartsWith($RefusalPrefix)) {
-        $covers = 'refused before any analysis, no run folder made'
-    } else {
-        $covers = 'stopped while {0}' -f $Run.StopStep
-        if ($null -eq $Run.Folder) { $covers += ', no run folder made' } else { $covers += ', the run folder is not a whole run''s' }
-    }
-    $paths = @()
-    if ($null -ne $Run.IntakeCheck) { $paths = @(Get-PathLine $Run.IntakeCheck['Reason']) }
-    $rows = @(
-        @{ Name = 'Intake'; Status = $Run.IntakeGrade.Status; Detail = $Run.IntakeGrade.Detail }
-        @{ Name = 'Processing'; Status = $Run.ProcessingGrade.Status; Detail = $Run.ProcessingGrade.Detail }
-    )
-    if (-not $stopped) {
-        $rows += @{ Name = 'Host'; Status = 'INFO'; Detail = (Get-ExaminedHostText -Run $Run) }
-    }
-    $failures = @($Run.Warnings | Where-Object { $_.Item -clike 'FAIL: *' }).Count
-    $entries = @(foreach ($number in @((@($Run.Warnings).Count - $failures), $failures)) { if ($number -eq 0) { 'none' } else { Format-Count $number } })
-    $duration = ''
-    if ($null -ne $Run.StartUtc) {
-        $elapsed = $Finished - $Run.StartUtc
-        $duration = ', after {0}:{1:00}:{2:00}' -f ($elapsed.Days * 24 + $elapsed.Hours), $elapsed.Minutes, $elapsed.Seconds
-    }
-
-    '=' * 79
-    Split-ConsoleText -First '  ' -Next '    ' -Text ('RESULT: {0} - {1}' -f $Outcome.Outcome, $covers) -Last ('(exit code {0})' -f $Outcome.ExitCode)
-    foreach ($row in $rows) {
-        Split-ConsoleText -First ('    |-{0} : ' -f $row.Name.PadRight(10)) -Next ('    |' + ' ' * 16) -Text ('{0}: {1}' -f $row.Status, $row.Detail) -Whole $paths
-    }
-    $usable = Get-UsableFailText -Run $Run
-    if ($usable -ne '') { Split-ConsoleText -First '  ' -Next '    ' -Text $usable }
-    '  Warnings: {0}, Failures: {1}' -f $entries[0], $entries[1]
-    '  Finished: {0}{1}' -f (Format-UtcTime $Finished), $duration
-    '=' * 79
-}
-
-function Get-ConsoleOpeningLine {
-    # The lines of the frame's opening: what runs, between two rules. Pure.
-    '=' * 79
-    'noctuary {0}: read one host''s triage collection with the EZ tools' -f $NoctuaryVersion
-    '=' * 79
-}
-
-function Write-ConsoleOpening {
-    # The frame's opening, before it is known how the run is shown: the display
-    # takes it off again (Start-Display).
-    foreach ($line in (Get-ConsoleOpeningLine)) { Write-ConsoleLine $line }
-}
-
-function Write-ConsoleHeader {
-    # The header's fields, once run.log is open: the run, as run.log records
-    # it, and each choice of the analyst's that the verdict will carry.
-    param([hashtable]$Run, [string]$OperatingSystem, [string]$Account, [string]$Mode)
-    $fields = [ordered]@{
-        'Started'     = Format-UtcTime $Run.StartUtc
-        'Host'        = [System.Environment]::MachineName   # the analysis machine (GLOSSARY.md, "Flagged ambiguities")
-        'OS'          = $OperatingSystem
-        'Account'     = $Account
-        'Mode'        = $Mode
-        'Script'      = $Run.ScriptPath
-        'SHA-256'     = $Run.ScriptSha256
-        'Log'         = $script:RunLogPath
-        'Input'       = $Run.InputFullPath
-        'Date window' = Format-DateWindow -DateWindow $Run.DateWindow
-    }
-    if ($Run.Arguments.ContainsKey('SkipIntakeCheck')) { $fields['Intake'] = "not checked, at the analyst's request: not verified" }
-    if ($Run.ToolsNamedToGoWithout.Count -gt 0) { $fields['Without'] = "{0}: gone without where not found,`nat the analyst's request" -f ($Run.ToolsNamedToGoWithout -join ', ') }
-    $fields['Warnings'] = 'at the end of the run, before its result'
-    # The longest label's width: a wider one takes the SHA-256 past 79 columns.
-    foreach ($label in $fields.Keys) { Write-ConsoleField $label $fields[$label] -LabelWidth 11 }
-}
-
-function Get-RunAccount {
-    # The account the run runs as, and whether it is elevated.
-    $identity = [System.Security.Principal.WindowsIdentity]::GetCurrent()
-    $principal = New-Object System.Security.Principal.WindowsPrincipal -ArgumentList $identity
-    if ($principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Administrator)) { return '{0} (elevated)' -f $identity.Name }
-    return $identity.Name
-}
-
-function Get-EvtxECmdRunProblem {
-    # What is wrong with how a process ended, or $null for exit code 0,
-    # which says nothing of damage in a log: EvtxECmd exits 0 over damaged
-    # ones (run). Exit code 1 (documented, and run for some of its causes):
-    # an argument, a map, an input or an output failed it, for one file or
-    # for the whole run. Pure.
-    param([hashtable]$ToolRun)
-    if ($ToolRun.Outcome -eq 'not started') { return ('EvtxECmd was not started: {0}' -f $ToolRun.Error) }
-    if ($ToolRun.Outcome -ne 'exited') { return ('EvtxECmd did not end by itself: {0}' -f $ToolRun.Outcome) }
-    if ($ToolRun.ExitCode -eq 0) { return $null }
-    if ($ToolRun.ExitCode -eq 1) { return 'EvtxECmd exited with code 1: an argument, a map, an input or an output failed' }
-    return ('EvtxECmd exited with code {0}, which noctuary has no reading for' -f $ToolRun.ExitCode)
-}
-#endregion FUNCTIONS: Verdict
-
-#region FUNCTIONS: Exit
-
-function Get-RunOutcome {
-    # The run's outcome and exit code, derived from its result alone:
-    # STOPPED where the run stopped; otherwise the worse of its two checks.
-    # Each is asked for by name, and any status but PASS and WARN counts as
-    # FAIL, one that is missing or NOT RUN included: a verdict nothing
-    # supports is never a PASS (fail closed). Pure.
-    param([bool]$Stopped, [string]$IntakeStatus, [string]$ProcessingStatus)
-    $outcome = 'PASS'
-    foreach ($status in @($IntakeStatus, $ProcessingStatus)) {
-        $counted = 'FAIL'
-        if ($status -cin @('PASS', 'WARN')) { $counted = $status }
-        if ($ExitCodes[$counted] -gt $ExitCodes[$outcome]) { $outcome = $counted }
-    }
-    if ($Stopped) { $outcome = 'STOPPED' }
-    return @{ Outcome = $outcome; ExitCode = $ExitCodes[$outcome] }
-}
-
-function Write-RunLogEnd {
-    # The end of run.log: where a stopped run stopped, the names of the loose
-    # files that the Warnings only count, those of the event logs with no
-    # event noctuary reads (no Warnings entry: nearly every log of a host is
-    # one), then the console's own Warnings and result block.
-    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
-    if ($null -ne $Run.StopCause) {
-        $stoppedAt = $Run.StopStep
-        if ($Run.StopLine -gt 0 -and $Run.StopFile) { $stoppedAt += ' (line {0} of {1})' -f $Run.StopLine, $Run.StopFile }
-        elseif ($Run.StopLine -gt 0) { $stoppedAt += ' (script line {0})' -f $Run.StopLine }
-        Write-RunLogField 'Stopped at' $stoppedAt
-        Write-RunLogField 'Cause' $Run.StopCause
-    }
-    $names = @(Get-LooseFileRead -FilesToRead $Run.FilesToRead | ForEach-Object { $_.InputPath })
-    if ($names.Count -gt 0) { Write-RunLogField 'Read beside' ((@('from beside the collection, not part of it:') + $names) -join "`n") }
-    $names = @(Get-EventLogWithNoEvent -Outputs $Run.EventLogOutputs -FileOutcomes $Run.FileOutcomes)
-    if ($names.Count -gt 0) { Write-RunLogField 'No event read' ((@('no record of an event noctuary reads:') + $names) -join "`n") }
-    $lines = @('', 'Warnings') + @(Get-ConsoleWarningLine -Warnings $Run.Warnings) + '' +
-        @(Get-ResultBlockLine -Run $Run -Outcome $Outcome -Finished $Finished)
-    Write-RunLogLine ($lines -join "`r`n")
-}
-
-function Get-StopCauseLine {
-    # The lines of a stopped run's end that say why it stopped. Pure.
-    param([hashtable]$Run)
-    $first = 'Cause'.PadRight($FieldLabelWidth) + ' : '
-    foreach ($causeLine in ($Run.StopCause -split "`n")) {
-        Split-ConsoleText -First $first -Next (' ' * ($FieldLabelWidth + 4)) -Text $causeLine -Whole (Get-PathLine $causeLine)
-        $first = ' ' * ($FieldLabelWidth + 4)
-    }
-}
-
-function Write-ConsoleEnd {
-    # The console's end: where a stopped run stopped, the Warnings, the
-    # result block and the run folder. Written to run in any language mode,
-    # for a run stopped by it, as all it calls is.
-    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
-    foreach ($line in $Run.EndingLines) { Write-ConsoleLine $line }
-    if ($null -ne $Run.StopCause) {
-        Write-ConsoleSection -Title 'Stopped'
-        Write-ConsoleField 'Stopped at' $Run.StopStep
-        foreach ($line in (Get-StopCauseLine -Run $Run)) { Write-ConsoleLine $line }
-    }
-    Write-ConsoleSection -Title 'Warnings'
-    foreach ($line in (Get-ConsoleWarningLine -Warnings $Run.Warnings)) { Write-ConsoleStatusLine $line }
-    # The run's counts, just before the result block, where the run did not
-    # stop (ADR 0003), their blank line with them.
-    if ($null -eq $Run.StopCause) { Write-ConsoleCount -Run $Run }
-    Write-ConsoleLine
-    foreach ($line in (Get-ResultBlockLine -Run $Run -Outcome $Outcome -Finished $Finished)) { Write-ConsoleStatusLine $line }
-    if ($null -ne $Run.Folder) { Write-ConsoleLine ('Run folder: {0}' -f $Run.Folder) }
-}
-
-function Complete-Run {
-    # The one exit path: removes the working folder, stops watching for a
-    # Ctrl+C, restores the console's QuickEdit, removes a stopped run's
-    # outputs, grades the checks where no step has, or the run has stopped,
-    # derives the outcome, ends the run log once it is open, sets the last row
-    # of the progress, ends the console, or has the display show its last frame
-    # (Wait-ClosingPrompt then waits on it), and returns the exit code for
-    # MAIN's exit. A run log that cannot be ended stops the run (a failed write).
-    param([hashtable]$Run)
-    Remove-WorkingFolder -Run $Run
-    Disable-ControlCCancelling -Run $Run
-    Restore-QuickEdit -Run $Run
-    # ADR 0011: the analyser's outputs are those of a run that reached its end.
-    $removed = 0
-    if ($null -ne $Run.StopCause) { $removed = Remove-RunOutput -Run $Run }
-    $removedText = '{0} removed; the run stopped before its end'
-    $finished = [DateTime]::UtcNow
-    $outcome = Get-GradedOutcome -Run $Run
-    $runLogEnded = $false
-    if ($null -ne $Run.WorkingFolderNotRemoved) { Add-EndingWarning -Run $Run -Item 'working folder' -Value $Run.WorkingFolderNotRemoved }
-    if ($null -ne $script:RunLogPath) {
-        try {
-            if ($removed -gt 0) { Write-RunLogField 'Outputs' ($removedText -f $removed) }
-            Write-RunLogEnd -Run $Run -Outcome $outcome -Finished $finished
-            $runLogEnded = $true
-        } catch {
-            Add-EndingWarning -Run $Run -Item 'run.log' -Value ('could not be ended: {0}' -f (Get-ErrorMessage $_.Exception))
-            if ($null -eq $Run.StopCause) {
-                $Run.Step = 'ending the run log'
-                Set-RunStopped -Run $Run -Cause (Get-ErrorMessage $_.Exception) -ScriptLine $_.InvocationInfo.ScriptLineNumber -ScriptName $_.InvocationInfo.ScriptName
-                $outcome = Get-GradedOutcome -Run $Run
-                $removed = Remove-RunOutput -Run $Run
-            }
-            # run.log did not take it.
-            if ($removed -gt 0) { Write-EndingField -Run $Run -Label 'Outputs' -Value ($removedText -f $removed) }
-        }
-    }
-    # A stopped run's rows are Set-RunStopped's.
-    if ($null -eq $Run.StopCause) { Set-ProgressEnded -Run $Run }
-    if (Test-DisplayShown) { & $script:DisplayShown.SetLastFrame -Run $Run -Outcome $outcome -Finished $finished -RunLogEnded $runLogEnded }
-    if (-not (Test-DisplayShown)) {
-        # Line mode, or a display that ended by itself.
-        if ($null -ne $script:DisplayShown) { Stop-Display -Run $Run }
-        Write-ConsoleEnd -Run $Run -Outcome $outcome -Finished $finished
-    }
-    return $outcome.ExitCode
-}
-
-function Get-GradedOutcome {
-    # The outcome of the run as it stands at its end, its checks graded where
-    # they are not, or where the run has stopped since. In a stopped run a
-    # grading that fails must not hide why the run stopped: it is an entry
-    # of the Warnings.
-    param([hashtable]$Run)
-    $stopped = $null -ne $Run.StopCause
-    if ($stopped -or $null -eq $Run.IntakeGrade -or $null -eq $Run.ProcessingGrade) {
-        try {
-            Invoke-CheckGrading -Run $Run
-        } catch {
-            if (-not $stopped) { throw }
-            $notGraded = New-CheckGrade -Status 'NOT RUN' -Covers 'not graded' -Detail 'not graded: see Warnings'
-            $Run.IntakeGrade = $notGraded
-            $Run.ProcessingGrade = $notGraded
-            Add-EndingWarning -Run $Run -Item 'Warnings' -Value ('not whole, the checks could not be graded: {0}' -f (Get-ErrorMessage $_.Exception))
-        }
-    }
-    return (Get-RunOutcome -Stopped $stopped -IntakeStatus $Run.IntakeGrade.Status -ProcessingStatus $Run.ProcessingGrade.Status)
-}
-
-function Complete-UnendedRun {
-    # Ends a run that Complete-Run has not ended: one interrupted at any
-    # point (no error stopped it, so this names the interruption), or one
-    # whose ending failed. Always STOPPED's exit code. Where run.log already
-    # holds an ending, this one follows it and is the one that holds.
-    param([hashtable]$Run)
-    if ($null -eq $Run.StopCause) {
-        Set-RunStopped -Run $Run -Cause 'the run was interrupted (Ctrl+C, or its host stopping it)'
-    }
-    try {
-        $null = Complete-Run -Run $Run
-    } catch {
-        if ($null -ne $script:DisplayShown) { Stop-Display -Run $Run }
-        Write-ConsoleField 'Ending' ("the run could not be ended:`n{0}" -f (Get-ErrorMessage $_.Exception))
-        Write-ConsoleStatusLine ('  RESULT: STOPPED - the run could not be ended (exit code {0})' -f $ExitCodes['STOPPED'])
-    }
-    return $ExitCodes['STOPPED']
 }
 
 function Test-ShellStaysOpen {
@@ -2553,123 +915,19 @@ function Set-InterruptedExitCode {
         $Host.SetShouldExit($ExitCode)
     }
 }
-
-function Get-TimelineCountText {
-    # How many rows the timeline has, and how many with a match, from
-    # $Run.RowCounts. Pure.
-    param([hashtable]$Counts)
-    return (Format-RowCount $Counts['Rows']) + '; with an indicator match: ' + (Format-Count $Counts['WithMatch'])
-}
-
-function Get-LevelCountText {
-    # '<level> <rows>' for each level of criticality, 0 too, a text each. Pure.
-    param([hashtable]$Counts)
-    foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$Counts['ByCriticality'][$level])) }
-}
-
-function Get-CountLine {
-    # The lines of the run's counts, all six levels always. For a run that did
-    # not stop; none where its later steps did not run (RowCounts $null). Pure.
-    param([hashtable]$Run)
-    $counts = $Run.RowCounts
-    if ($null -eq $counts) { return }
-    $levels = @(Get-LevelCountText -Counts $counts)
-    'Timeline'.PadRight(15) + (Get-TimelineCountText -Counts $counts)
-    Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels
-    'Noise file'.PadRight(15) + (Format-RowCount $counts['Dropped'])
-}
-
-function Get-SheetSplitLine {
-    # The lines on each output that goes on in further sheets of its workbook;
-    # none where the rows were not counted, as Get-CountLine. Pure.
-    param([hashtable]$Run)
-    if ($null -eq $Run.RowCounts) { return }
-    foreach ($split in $Run.OutputsSplitOverSheets) { Split-ConsoleText -First '  ' -Next '    ' -Text ('INFO: ' + $split) }
-}
-
-function Write-ConsoleCount {
-    # The run's counts on the console, just before the result block, in every
-    # mode (ADR 0003). Called where the run did not stop.
-    param([hashtable]$Run)
-    foreach ($line in (Get-CountLine -Run $Run)) { Write-ConsoleLine $line }
-    foreach ($line in (Get-SheetSplitLine -Run $Run)) { Write-ConsoleStatusLine $line }
-}
-
-function Remove-WorkingFolder {
-    # Removes the run's working folder, where it made one: called by
-    # Complete-Run, which every ending goes through, and not a step, since no
-    # step runs after a stop. Never throws: a failure is kept in
-    # $Run.WorkingFolderNotRemoved, for the Warnings, and in run.log. The
-    # folder is forgotten last, so that where an interruption cuts this
-    # short, the ending that follows it removes what is left.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'The run''s own temporary folder; noctuary declares no -WhatIf (no ShouldProcess support).')]
-    param([hashtable]$Run)
-    if ($null -eq $Run.WorkingFolder) { return }
-    $folder = $Run.WorkingFolder
-    $extendedPath = ConvertTo-ExtendedLengthPath $folder
-    try {
-        if ([System.IO.Directory]::Exists($extendedPath)) { [System.IO.Directory]::Delete($extendedPath, $true) }
-        $outcome = '{0}: removed' -f $folder
-    } catch {
-        $outcome = '{0}: could not be removed, and may hold copies of evidence: {1}' -f $folder, (Get-ErrorMessage $_.Exception)
-        $Run.WorkingFolderNotRemoved = $outcome
-    }
-    try {
-        Write-RunLogField 'Working folder' $outcome
-    } catch {
-        if ($null -ne $Run.WorkingFolderNotRemoved) { $Run.WorkingFolderNotRemoved = '{0} (run.log: {1})' -f $outcome, (Get-ErrorMessage $_.Exception) }
-    }
-    $Run.WorkingFolder = $null
-}
-
-function Remove-RunOutput {
-    # Removes each of the analyser's output files of $Run.Outputs that is
-    # there, and the folder of long values with all in it, counted as one: a
-    # run that stops leaves none (ADR 0011). The tool output and
-    # run.log are not in that list. Never throws: a file that cannot be
-    # removed is named on the console and, where it takes it, in run.log.
-    # Returns the number of files removed, those a failed walk removed itself
-    # (marked Removed) among them, each counted once.
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
-        Justification = 'The run''s own outputs; noctuary declares no -WhatIf (no ShouldProcess support).')]
-    param([hashtable]$Run)
-    $removed = 0
-    foreach ($file in $Run.Outputs) {
-        try {
-            if ($file['Removed']) {
-                $file['Removed'] = $false
-                $removed++
-                continue
-            }
-            if ($file['Form'] -ceq 'folder') {
-                $extendedPath = ConvertTo-ExtendedLengthPath $file['Path']
-                if (-not [System.IO.Directory]::Exists($extendedPath)) { continue }
-                [System.IO.Directory]::Delete($extendedPath, $true)
-                $removed++
-                continue
-            }
-            if (-not [System.IO.File]::Exists($file['Path'])) { continue }
-            [System.IO.File]::Delete($file['Path'])
-            $removed++
-        } catch {
-            $problem = "{0}: could not be removed,`nand is no output of a whole run:`n{1}" -f $file['Path'], (Get-ErrorMessage $_.Exception)
-            Write-EndingField -Run $Run -Label 'Output' -Value $problem
-            try { Write-RunLogField 'Output' $problem } catch { $null = $_ }
-        }
-    }
-    return $removed
-}
-#endregion FUNCTIONS: Exit
+#endregion START
 
 #region MAIN
-# Dot-sourced (Pester): everything above, the files of functions and the
-# knowledge tables are defined, and nothing below runs.
+# Dot-sourced (Pester): everything above, every module's part files and the
+# knowledge tables are defined, all in one scope, and nothing below runs.
 if ($MyInvocation.InvocationName -eq '.') {
     $FileList = Read-FileList -Folder $PSScriptRoot -ScriptSha256 (Get-FileSha256 -Path $PSCommandPath)
-    $FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot)
-    foreach ($functionFile in $FunctionFiles) { . $functionFile }
+    $CompiledHelpers = @($ConsoleWindowHelper)
+    $ModuleNames | ForEach-Object { Assert-ModuleFile -Folder $PSScriptRoot -Module $_ -List $FileList }
+    foreach ($functionFile in @($ModuleNames | ForEach-Object { $FileList.Sha256Of.Keys -like "modules/$_/*.ps1" })) { . (Join-Path $PSScriptRoot $functionFile) }
     $CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
+    # Not Invoke-KnowledgeFileReading, which sets the script's tables: a test
+    # that dot-sources this in a scope of its own has them there.
     $KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
     . $KnowledgeTables
     foreach ($handHeld in $HandHeldTables.GetEnumerator()) {
@@ -2678,47 +936,63 @@ if ($MyInvocation.InvocationName -eq '.') {
     return
 }
 
+# The caller's, for run.log, and cleared for the run, before its first command: a
+# variable of this script's own scope hides the caller's from every command it
+# calls and leaves the caller's session as it was. Each module does the same.
+# A caller may have none, which its strict mode makes an error.
+try { $CallerDefaults = $PSDefaultParameterValues } catch { $CallerDefaults = $null }
+$PSDefaultParameterValues = @{}
 $ErrorActionPreference = 'Stop'
 # The run's own preferences, whatever the caller bound: a common parameter,
 # typed or supplied by the caller's $PSDefaultParameterValues, is taken
-# (Read-CommandLine), so it must change nothing the script calls.
+# (Read-CommandLine), so it must change nothing the script calls. Each module
+# sets the same for itself.
 $VerbosePreference = 'SilentlyContinue'
 $DebugPreference = 'SilentlyContinue'
 $WarningPreference = 'Continue'
 $InformationPreference = 'SilentlyContinue'
 Set-StrictMode -Version 2.0
 
-$RunLogPath = $null   # run.log's path, once Open-RunLog has made it
 # Read here: inside a step's script block, $PSBoundParameters would be
 # the block's own.
 $ScriptBoundParameters = $PSBoundParameters
-$Run = New-RunState -ScriptPath $PSCommandPath
+$Run = $null          # the run's state, once Common is loaded (New-RunState)
+$StartedUtc = $null
+$ExitCode = $null     # the run's exit code, once it has one
+$EarlyStep = 'starting'
 try {
-    Invoke-RunStep 'checking the language mode' { Assert-FullLanguageMode }
-    Invoke-RunStep 'reading the clock' { $Run.StartUtc = [DateTime]::UtcNow }
-    Invoke-RunStep 'hashing the script' { $Run.ScriptSha256 = Get-FileSha256 -Path $Run.ScriptPath }
-    # Up to the last file of functions, a step calls nothing that is not in this
-    # file; nor does the run's end, so that a run can stop at any of them.
-    Invoke-RunStep 'reading the file list' { $script:FileList = Read-FileList -Folder $PSScriptRoot -ScriptSha256 $Run.ScriptSha256 }
+    # Up to the import of Common, a step calls nothing that is not in this
+    # file; nor does the end of a run that stops at one of them.
+    $EarlyStep = 'checking the language mode'
+    Assert-FullLanguageMode
+    $EarlyStep = 'reading the clock'
+    $StartedUtc = [DateTime]::UtcNow
+    $EarlyStep = 'hashing the script'
+    $ScriptSha256 = Get-FileSha256 -Path $PSCommandPath
+    $EarlyStep = 'reading the file list'
+    $OwnFiles = Read-FileList -Folder $PSScriptRoot -ScriptSha256 $ScriptSha256
+    $EarlyStep = 'reading the functions'
+    Remove-LoadedModule -Folder $PSScriptRoot
+    Assert-ModuleFile -Folder $PSScriptRoot -Module 'Common' -List $OwnFiles
+    # Each import stands here, not in a step: a step's script block has a scope
+    # of its own.
+    $Modules = @(Import-Module -Name (Get-ModulePath -Folder $PSScriptRoot -Module 'Common') -Scope Local -DisableNameChecking -PassThru)
+    $Run = New-RunState -ScriptPath $PSCommandPath -StartUtc $StartedUtc -ScriptSha256 $ScriptSha256
     Invoke-RunStep 'reading the functions' {
-        $script:FunctionFiles = @(Read-FunctionFile -Folder $PSScriptRoot)
-        $script:CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
+        foreach ($module in $ModuleNames) { if ($module -ne 'Common') { Assert-ModuleFile -Folder $PSScriptRoot -Module $module -List $OwnFiles } }
+        Set-FileList -List $OwnFiles
+        Add-CompiledHelper -Helpers (@($ConsoleWindowHelper) + @(Read-SourceFile -Folder $PSScriptRoot))
     }
-    # Here, not in the step: a step's script block has a scope of its own.
-    foreach ($functionFile in $FunctionFiles) { . $functionFile }
-    Invoke-RunStep 'reading the knowledge file' {
-        $script:KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
+    foreach ($module in $ModuleNames) {
+        if ($module -ne 'Common') { $Modules += Import-Module -Name (Get-ModulePath -Folder $PSScriptRoot -Module $module) -Scope Local -DisableNameChecking -PassThru }
     }
-    . $KnowledgeTables
-    foreach ($handHeld in $HandHeldTables.GetEnumerator()) {
-        Set-Variable -Name $handHeld.Key -Value ([object[]]((Get-Variable -Name $handHeld.Key -ValueOnly) + $handHeld.Value))
-    }
+    Invoke-RunStep 'reading the knowledge file' { Invoke-KnowledgeFileReading -Folder $PSScriptRoot }
     Invoke-RunStep 'reading the rules file' { Invoke-RulesFileReading -Run $Run }
     Invoke-RunStep 'checking the tables' {
-        Assert-TableShape -LeftOut (@(Get-KnowledgeTableName) + $RulesFileTables)
+        Assert-TableShape -Modules $Modules -LeftOut (@(Get-KnowledgeTableName) + $RulesFileTables)
         Assert-TableReference
     }
-    Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters }
+    Invoke-RunStep 'reading the command line' { Read-CommandLine -Run $Run -BoundParameters $ScriptBoundParameters -CallerDefaults $CallerDefaults }
     Invoke-RunStep 'checking the date window' {
         # A prompted run's was checked as it was answered.
         if (-not $Run.Prompted) { $Run.DateWindow = New-DateWindow -StartText $Run.Arguments['StartUtc'] -EndText $Run.Arguments['EndUtc'] }
@@ -2896,7 +1170,12 @@ try {
     # A Ctrl+C at a question could arrive here first, as the error of the
     # read it cut short; it is left to the finally, since 'exit' would lose
     # its code. By name, not type, to run in any language mode.
-    if ($null -ne $Run.Progress.Stop -and $Run.Progress.Stop.IsCancellationRequested) {
+    if ($null -eq $Run) {
+        if ($_.CategoryInfo.Reason -ne 'PipelineStoppedException') {
+            Write-EarlyEnd -Step $EarlyStep -Cause (Get-ErrorMessage $_.Exception) -StartedUtc $StartedUtc
+            $ExitCode = 3
+        }
+    } elseif ($null -ne $Run.Progress.Stop -and $Run.Progress.Stop.IsCancellationRequested) {
         # A Ctrl+C whose cancelled .NET call came back before PowerShell's own
         # stop, which follows at once and would cut an ending begun here short:
         # it is waited for, and takes the run to the finally. Without it the
@@ -2911,10 +1190,18 @@ try {
     # follows this block: only this runs. No exit code by now means the run
     # was interrupted, or its ending failed: STOPPED either way. The code is
     # set first, so that a second interruption finds it set.
-    if ($null -eq $Run.ExitCode) {
-        Set-InterruptedExitCode -ExitCode $ExitCodes['STOPPED'] -ScriptPath $Run.ScriptPath
+    if ($null -eq $Run) {
+        if ($null -eq $ExitCode) {
+            Set-InterruptedExitCode -ExitCode 3 -ScriptPath $PSCommandPath
+            Write-EarlyEnd -Step $EarlyStep -Cause 'the run was interrupted (Ctrl+C, or its host stopping it)' -StartedUtc $StartedUtc
+            Wait-ClosingPrompt -ScriptPath $PSCommandPath -ExitCode 3
+            exit 3
+        }
+    } elseif ($null -eq $Run.ExitCode) {
+        Set-InterruptedExitCode -ExitCode 3 -ScriptPath $PSCommandPath
         $Run.ExitCode = Complete-UnendedRun -Run $Run
-        Wait-ClosingPrompt -ScriptPath $Run.ScriptPath -ExitCode $Run.ExitCode
+        Wait-ClosingPrompt -ScriptPath $PSCommandPath -ExitCode $Run.ExitCode
+        Remove-LoadedModule -Folder $PSScriptRoot
         exit $Run.ExitCode
     }
 }
@@ -2923,6 +1210,8 @@ try {
 # under 'powershell.exe -File' it becomes the process's exit code, it works
 # in every language mode, and it never closes the shell of someone who ran
 # the script from a prompt.
-Wait-ClosingPrompt -ScriptPath $Run.ScriptPath -ExitCode $Run.ExitCode
-exit $Run.ExitCode
+if ($null -ne $Run) { $ExitCode = $Run.ExitCode }
+Wait-ClosingPrompt -ScriptPath $PSCommandPath -ExitCode $ExitCode
+if ($null -ne $Run) { Remove-LoadedModule -Folder $PSScriptRoot }
+exit $ExitCode
 #endregion MAIN

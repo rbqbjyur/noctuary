@@ -3,6 +3,73 @@
 #
 # Functions of noctuary, read by noctuary.ps1; not a script to run.
 
+# noctuary's files that are read as text, each once and checked against the
+# file list: the knowledge file, the rules file and the C# source. The modules
+# are checked and loaded by noctuary.ps1 (ADR 0007).
+
+function Set-FileList {
+    # Keeps the file list noctuary.ps1 read (its Read-FileList), for every module.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets a value of the run''s in memory; changes nothing outside it.')]
+    param([hashtable]$List)
+    $script:FileList = $List
+}
+
+function Get-FileSha256 {
+    param([string]$Path)
+    return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+}
+
+function ConvertTo-ExtendedLengthPath {
+    # An absolute path as \\?\<path> (or \\?\UNC\<server>\...), so that no
+    # name is normalised (a trailing dot or space, a reserved name) and no
+    # length limit applies (dfir "Scripting style").
+    param([string]$Path)
+    if ($Path.StartsWith('\\?\')) { return $Path }
+    if ($Path.StartsWith('\\')) { return '\\?\UNC\' + $Path.Substring(2) }
+    return '\\?\' + $Path
+}
+
+function Read-FileContent {
+    # A file's text and the SHA-256 of the very bytes it was made from, read
+    # once: @{ Text; Sha256 }. Throws why it cannot be read, and, with
+    # -Sha256, where its own is another.
+    param([string]$Path, [string]$Sha256)
+    try {
+        $bytes = [System.IO.File]::ReadAllBytes($Path)
+    } catch [System.IO.FileNotFoundException], [System.IO.DirectoryNotFoundException] {
+        throw 'it is not there'
+    } catch {
+        throw ("it could not be read:`n{0}" -f (Get-ErrorMessage $_.Exception))
+    }
+    $algorithm = [System.Security.Cryptography.SHA256]::Create()
+    try { $found = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() } finally { $algorithm.Dispose() }
+    if ($PSBoundParameters.ContainsKey('Sha256') -and $found -cne $Sha256) { throw ("its SHA-256 is`n{0}`nthe file list's is`n{1}" -f $found, $Sha256) }
+    # $false, $true: no BOM expected; bytes that are no UTF-8 throw.
+    $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
+    try { return @{ Text = $utf8.GetString($bytes); Sha256 = $found } } catch { throw 'it is not UTF-8' }
+}
+
+function Read-ScriptFile {
+    # The statements of a .ps1 file the file list names, for the caller to run
+    # in its own scope: made from the text whose SHA-256 was checked, never by
+    # a second read of the file. -What: the file in a few words. Throws where
+    # it cannot be used, naming the file, its folder and what was found.
+    param([string]$Folder, [string]$Name, [string]$What)
+    $path = Join-Path $Folder $Name
+    try {
+        $text = (Read-FileContent -Path $path -Sha256 $FileList.Sha256Of[$Name]).Text
+        $tokens = $null
+        $problems = $null
+        # Given its path, so that an error in it names the file and its line.
+        $tree = [System.Management.Automation.Language.Parser]::ParseInput($text, $path, [ref]$tokens, [ref]$problems)
+        if ($problems.Count -gt 0) { throw ("line {0} could not be read" -f $problems[0].Extent.StartLineNumber) }
+        return $tree.GetScriptBlock()
+    } catch {
+        throw ("{0} cannot be used:`n{1}`nfile: {2}`nfolder: {3}`n{4}" -f $What, (Get-ErrorMessage $_.Exception), $Name, $Folder, $FilesBelongTogether)
+    }
+}
+
 function Resolve-InputPath {
     # The input's full path from the text given for it, on the command line
     # or as an answer. Refuses one where nothing is.

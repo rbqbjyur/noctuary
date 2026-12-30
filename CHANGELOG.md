@@ -7,6 +7,20 @@ uses [Semantic Versioning](https://semver.org/). Dates are UTC.
 Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 2.0.0 the tool is noctuary, the PowerShell script `noctuary.ps1`.
 
+## Unreleased
+
+### Changed
+- noctuary's functions are PowerShell modules, `modules\`, which PowerShell loads by
+  their paths. Each file is still checked against the file list first.
+- A run stops, with exit code 3, where one of those files is marked as from the
+  internet, whatever the execution policy: the message names the file. Unblock the
+  downloaded archive before unpacking it, or every file of the folder
+  (`Unblock-File`).
+
+### Fixed
+- `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
+  ended with an error.
+
 ## 2.2.0 - 2026-12-29
 
 A run is shown full screen. The timeline gains the programs and apps SRUM shows in

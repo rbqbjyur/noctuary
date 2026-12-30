@@ -817,6 +817,19 @@ $GapConditionWords = @(
     'rows in the noise file', 'a phrase of our own', 'a sign read on an engine start'
 )
 
+function Invoke-KnowledgeFileReading {
+    # Fills the tables of the knowledge file, in noctuary's own folder, each
+    # with the rows of $HandHeldTables after its own.
+    param([string]$Folder)
+    $script:KnowledgeTables = Read-ScriptFile -Folder $Folder -Name $KnowledgeFileName -What 'the knowledge file'
+    . $KnowledgeTables   # into this function's scope
+    foreach ($name in (Get-KnowledgeTableName)) {
+        $table = (Get-Variable -Name $name -Scope 0).Value
+        if ($HandHeldTables.ContainsKey($name)) { $table = [object[]]($table + $HandHeldTables[$name]) }
+        Set-Variable -Name $name -Scope Script -Value $table
+    }
+}
+
 function Invoke-RulesFileReading {
     # Fills the script's tables of $RulesFileTables from the rules file in the
     # script's own folder.
@@ -950,8 +963,9 @@ function Assert-TableShape {
     # the knowledge file's and the rules file's: each file is used only with the
     # SHA-256 the file list gives (Read-FileContent), so the project's tests,
     # which leave out none, have checked those very rows (ADR 0007).
-    param([string[]]$LeftOut = @())
-    $tables = Get-ShapeCheckedTable -Shapes $TableShapes
+    # -Modules: noctuary's, as loaded, whose own tables are among them.
+    param([string[]]$LeftOut = @(), [object[]]$Modules = @())
+    $tables = Get-ShapeCheckedTable -Shapes $TableShapes -Modules $Modules
     $shapes = $TableShapes.Clone()
     foreach ($tableName in $LeftOut) {
         if ($tables.ContainsKey($tableName)) { $tables.Remove($tableName); $shapes.Remove($tableName) }
@@ -970,17 +984,20 @@ function Get-ShapeCheckedTable {
     # names, and each one the knowledge file assigns, so that a table added
     # there without a shape is caught. A name with no variable is
     # left out, for the check to report.
-    param([hashtable]$Shapes)
+    param([hashtable]$Shapes, [object[]]$Modules = @())
     $tableNames = @{}
     foreach ($tableName in (Get-KnowledgeTableName)) { $tableNames[$tableName] = $true }
     foreach ($tableName in $Shapes.Keys) { $tableNames[$tableName] = $true }
     $tables = @{}
     foreach ($tableName in $tableNames.Keys) {
-        # Get-Variable looks from here outward through the calling scopes to
-        # the one where MAIN defined the tables (the script's,
-        # or a test's that dot-sourced it). The PSVariable is taken, not its
-        # value, so that an array is not unrolled.
+        # This module's own, or one it imports (or a test's, that dot-sourced
+        # the script); else the module's that holds it. The PSVariable is
+        # taken, not its value, so that an array is not unrolled.
         $variable = Get-Variable -Name $tableName -ErrorAction SilentlyContinue
+        foreach ($module in $Modules) {
+            if ($null -ne $variable) { break }
+            $variable = $module.SessionState.PSVariable.Get($tableName)
+        }
         if ($null -ne $variable) { $tables[$tableName] = $variable.Value }
     }
     return $tables

@@ -6,10 +6,10 @@
 # Change d-frame: what the run's own thread does for the display: starts it,
 # gives it its text in $Run.Progress, the one thing the two threads share, and
 # reads the answers typed in it (change d-questions). This thread alone changes
-# it. Stop-Display and the wait on the last frame are in noctuary.ps1, with the
-# run's ending.
+# it. Stop-Display and the wait on the last frame are in the module Common, with
+# the run's ending.
 
-# Change d-frame: the file of functions the display's module is made from.
+# Change d-frame: the part file the display's own thread loads; it calls no other.
 $DisplayFile = 'Display.ps1'
 
 # How many of the host's IP addresses, and of its MAC addresses, it shows.
@@ -23,9 +23,8 @@ $DisplayHostLabels = [ordered]@{
 
 function Start-Display {
     # Shows the run as the display from here to Stop-Display, and takes the
-    # frame's opening off the screen the user comes back to: a module made in
-    # memory from the text of $DisplayFile whose SHA-256 was checked as the
-    # run read it, in a runspace of its own. A display that cannot be started
+    # frame's opening off the screen the user comes back to: $DisplayFile,
+    # loaded by its path in a runspace of its own. A display that cannot be started
     # leaves the run in line mode, the reason in $Run.LineModeCause and
     # run.log.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
@@ -41,18 +40,17 @@ function Start-Display {
     $runspace = $null
     try {
         Set-DisplayText -Run $Run
-        $text = @($FunctionFiles | Where-Object { [System.IO.Path]::GetFileName($_.Ast.Extent.File) -ceq $DisplayFile })[0].Ast.Extent.Text
         $runspace = [System.Management.Automation.Runspaces.RunspaceFactory]::CreateRunspace([System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault2())
         $runspace.Open()
         $shell = [System.Management.Automation.PowerShell]::Create()
         $shell.Runspace = $runspace
-        $null = $shell.AddScript('param($Text, $Progress, $Console, $Coloured, $Stopping, $Changed)
-            $null = New-Module -Name NoctuaryDisplay -ScriptBlock ([scriptblock]::Create($Text)) -Function Show-Display
+        $null = $shell.AddScript('param($Path, $Progress, $Console, $Coloured, $Stopping, $Changed)
+            . $Path
             Show-Display -Progress $Progress -Console $Console -Coloured $Coloured -Stopping $Stopping -Changed $Changed')
         $stopping = [System.Threading.ManualResetEvent]::new($false)
         $changed = [System.Threading.AutoResetEvent]::new($false)
-        foreach ($argument in $text, $progress, (Get-CompiledHelperType -Name 'ConsoleWindow'), (-not $env:NO_COLOR), $stopping, $changed) { $null = $shell.AddArgument($argument) }
-        $script:DisplayShown = @{
+        foreach ($argument in (Join-Path $PSScriptRoot $DisplayFile), $progress, (Get-CompiledHelperType -Name 'ConsoleWindow'), (-not $env:NO_COLOR), $stopping, $changed) { $null = $shell.AddArgument($argument) }
+        Set-DisplayShown -Display @{
             Shell = $shell; Runspace = $runspace; Stopping = $stopping; Changed = $changed; UpdateText = ${function:Update-DisplayText}
             SetLastFrame = ${function:Set-LastFrame}; Ending = $null
             KeysTyped = [System.Collections.Generic.Queue[ConsoleKeyInfo]]::new(); Ended = $shell.BeginInvoke()
