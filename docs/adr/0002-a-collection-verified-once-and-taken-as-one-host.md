@@ -61,6 +61,10 @@ Verification:
   the file stored in its place.
 - For a zip in Deflate64, which .NET Framework does not read (added
   2026-12-28): carry a decoder; or refuse it, saying to extract it.
+- For a file whose own created and modified times on the host a row needs
+  (added 2026-12-30): take those of the copy in the input; take the time a zip
+  gives its entry; or take those the collector recorded, and none where it
+  recorded none.
 
 The host:
 
@@ -353,6 +357,27 @@ inside it, as the analyst's own retrieval.
   laid out with a range of no data before data, and not only at its end, is
   read, and Warnings says so with no grade: each rebuilt file that was
   compared with the host's own lacked only its end (added 2026-12-24).
+- Where a row needs a file's own created or modified time on the host, it is the
+  one the collector recorded for that file, to the fraction of a second given
+  there: from the results of `Windows.Triage.Targets` in a Velociraptor
+  collection (its `uploads.json` holds neither time), from the manifest in a
+  latro collection, from the copy log in KAPE's. Velociraptor and latro mark
+  these times as UTC; that KAPE's are UTC is taken from the names of its columns
+  (the knowledge base, inferred). No time is ever taken from the copy in the
+  input, whose times are its own, nor from a zip's entry, which gives no created
+  time. The time is not known, and said as that, for:
+  - a loose file, and a file whose collection has no such record, as one that
+    another artefact of Velociraptor's collected;
+  - a file that KAPE left out as a duplicate, since the row that names its
+    content is another file's;
+  - a file whose rows in the record give different times, as several runs into
+    one folder can;
+  - a time given as 1601 or before, which stands for none, or in a form that is
+    not the collector's.
+
+  The results of `Windows.Triage.Targets` are read only where a file the run
+  reads needs them, and a line of them that cannot be read is named in Warnings
+  (added 2026-12-30).
 - The host's name comes from the first host basis present: a SYSTEM
   hive inside the collection (or on the mounted image's Windows disk
   volume); a SYSTEM hive placed beside it, when the folder holding the

@@ -64,6 +64,7 @@ function ConvertFrom-ToolOutputLine {
         }
         if ($type -ceq 'text') { $isOfType = $value -is [string] }
         elseif ($type -ceq 'number') { $isOfType = $value -is [int] -or $value -is [long] }
+        elseif ($type -ceq 'number-or-null') { $isOfType = $null -eq $value -or $value -is [int] -or $value -is [long] }
         elseif ($type -ceq 'true-or-false') { $isOfType = $value -is [bool] }
         elseif ($type -ceq 'text-or-null') { $isOfType = $null -eq $value -or $value -is [string] }
         elseif ($type -ceq 'list-of-text') { $isOfType = Test-StringList -Value $value }

@@ -151,21 +151,25 @@ $NotReadFileName = 'not-read.csv'
 #   ReadByFolder - whether one process reads a folder of them: where one of a
 #              folder is not staged, or is copied, all of them are copied, so
 #              that the folder the tool is given holds those read and no other
+#   AlwaysCopied - whether it is copied into the working folder wherever it lies,
+#              since its tool would also read what lies beside it
+#   TimesKept - whether its rows need the file's own times on the host, from the
+#              collector's record of it
 $FileRoles = @(
-    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
-    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+    @{ Role = 'event log'; Artefact = 'an event log'; Called = 'event log'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
+    @{ Role = 'hive'; Artefact = 'a registry hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
     @{ Role = 'hive log'; Artefact = 'a registry hive''s transaction log'; Called = 'log'; Main = 'hive'; BesideBy = 'name'
-        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
-    @{ Role = 'Prefetch file'; Artefact = 'a Prefetch file'; Called = 'Prefetch file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true }
-    @{ Role = 'RecentFileCache file'; Artefact = 'a RecentFileCache file'; Called = 'RecentFileCache file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
-    @{ Role = 'SRUM database'; Artefact = 'a SRUM database'; Called = 'database'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+        NoMain = 'no hive of its name beside it'; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
+    @{ Role = 'Prefetch file'; Artefact = 'a Prefetch file'; Called = 'Prefetch file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true; AlwaysCopied = $false; TimesKept = $false }
+    @{ Role = 'RecentFileCache file'; Artefact = 'a RecentFileCache file'; Called = 'RecentFileCache file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
+    @{ Role = 'SRUM database'; Artefact = 'a SRUM database'; Called = 'database'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
     @{ Role = 'SRUM side file'; Artefact = 'a file beside a SRUM database'; Called = 'side file'; Main = 'SRUM database'; BesideBy = 'folder'
-        NoMain = 'no SRUDB.dat in its folder'; ReadByFolder = $false }
-    @{ Role = 'Amcache hive'; Artefact = 'an Amcache hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false }
+        NoMain = 'no SRUDB.dat in its folder'; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
+    @{ Role = 'Amcache hive'; Artefact = 'an Amcache hive'; Called = 'hive'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
     @{ Role = 'Amcache hive log'; Artefact = 'an Amcache hive''s transaction log'; Called = 'log'; Main = 'Amcache hive'; BesideBy = 'name'
-        NoMain = 'no hive of its name beside it'; ReadByFolder = $false }
+        NoMain = 'no hive of its name beside it'; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
     @{ Role = 'Amcache database'; Artefact = 'an Amcache database'; Called = 'database'; Main = 'Amcache hive'; BesideBy = 'folder'
-        NoMain = 'no Amcache.hve in its folder'; ReadByFolder = $false }
+        NoMain = 'no Amcache.hve in its folder'; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
 )
 
 # How many problems with the collector's own records run.log names before

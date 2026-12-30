@@ -56,7 +56,7 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null } # the listing rows of the collector's own records: Velociraptor's
+        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null; TargetsUploads = $null } # the listing rows of the collector's own records: Velociraptor's
                                     # uploads.json and log.json, latro's collection.csv; for KAPE's output, Kape: Read-KapeRecord's
         CollectorRecordProblems = @() # each line, or file, of those that could not be read
         UncollectedFiles = @()      # what latro's collection.csv, or KAPE's logs, say is not in the collection, of what this release reads (Get-UncollectedFile)
