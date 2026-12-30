@@ -44,13 +44,15 @@ namespace Noctuary.Helpers {
         // An empty value on a hexadecimal field: where no other value holds,
         // or contains-all finds every other, the test cannot be told.
         public bool HasUnreadableValue { get; internal set; }
+        // One of its patterns names a folder of the examined host that is not known.
+        public bool NamesFolderNotKnown { get; internal set; }
         internal ReadyPattern[] Patterns;
         internal ReadyNetwork[] Networks;
     }
 
     internal sealed class ReadyPattern {
         internal string Text;          // as the table has it: what a time-out is counted under
-        internal bool RootNotKnown;    // it needs the Windows folder, which is not known
+        internal bool FolderNotKnown;  // it names a folder of the host that is not known
         internal Regex Built;          // on first use
         internal Regex[] Literals;     // with it: the texts every match holds, in their order
     }
@@ -79,12 +81,20 @@ namespace Noctuary.Helpers {
     }
 
     public sealed class ClauseEvaluator {
-        internal const string SystemRootMark = "{SystemRoot}";
+        // The folders of the examined host that a pattern names as {Name}, each
+        // with the pattern of its usual path on any drive: where a folder is not
+        // known, only its drive is taken to be open (the knowledge base).
+        private static readonly Dictionary<string, string> usualFolders = new Dictionary<string, string>(StringComparer.Ordinal) {
+            { "SystemRoot", @"[A-Za-z]:\\Windows" },
+            { "SystemDrive", "[A-Za-z]:" },
+            { "ProgramFiles", @"[A-Za-z]:\\Program Files" },
+            { "ProgramFilesX86", @"[A-Za-z]:\\Program Files \(x86\)" }
+        };
         private readonly Dictionary<string, string> sharedFieldNames;
         private readonly HashSet<string> hexadecimalFields;
         private readonly HashSet<string> emptyFields;
         private readonly IDictionary[] ownSids;
-        private readonly string systemRoot;
+        private readonly IDictionary hostFolders;
         private readonly string hostName;
         private readonly byte[][] hostAddresses;
         private readonly TimeSpan patternTimeLimit;
@@ -95,12 +105,13 @@ namespace Noctuary.Helpers {
         private readonly Dictionary<string, ReadyTest> testsByContent = new Dictionary<string, ReadyTest>(StringComparer.Ordinal);
 
         // sharedFieldNames, hexadecimalFields and emptyFields are keyed by
-        // FieldKey. systemRoot: null or empty where it is not known. timedOut:
-        // each pattern to how many values it ran past the limit on, written here.
+        // FieldKey. hostFolders: the examined host's folders by their names in
+        // usualFolders, one that is not known left out. timedOut: each pattern
+        // to how many values it ran past the limit on, written here.
         // hostName: null or empty where it is not known. hostAddresses: those
         // the examined host held; a text that is no address is none.
         public ClauseEvaluator(Dictionary<string, string> sharedFieldNames, HashSet<string> hexadecimalFields, HashSet<string> emptyFields,
-                IEnumerable ownSids, string systemRoot, int patternTimeLimit, int patternTimeOutsAllowed, Dictionary<string, int> timedOut,
+                IEnumerable ownSids, IDictionary hostFolders, int patternTimeLimit, int patternTimeOutsAllowed, Dictionary<string, int> timedOut,
                 string hostName, string[] hostAddresses) {
             this.sharedFieldNames = sharedFieldNames;
             this.hexadecimalFields = hexadecimalFields;
@@ -108,7 +119,7 @@ namespace Noctuary.Helpers {
             List<IDictionary> rows = new List<IDictionary>();
             foreach (object row in ownSids) { rows.Add((IDictionary)row); }
             this.ownSids = rows.ToArray();
-            this.systemRoot = systemRoot;
+            this.hostFolders = hostFolders;
             this.hostName = hostName;
             List<byte[]> held = new List<byte[]>();
             foreach (string text in hostAddresses) {
@@ -279,7 +290,8 @@ namespace Noctuary.Helpers {
                 case "matches":
                     ready.Patterns = new ReadyPattern[values.Count];
                     for (int i = 0; i < values.Count; i++) {
-                        ready.Patterns[i] = new ReadyPattern { Text = values[i], RootNotKnown = string.IsNullOrEmpty(systemRoot) && values[i].Contains(SystemRootMark) };
+                        ready.Patterns[i] = new ReadyPattern { Text = values[i], FolderNotKnown = NamesFolderNotKnown(values[i]) };
+                        ready.NamesFolderNotKnown = ready.NamesFolderNotKnown || ready.Patterns[i].FolderNotKnown;
                     }
                     ready.Values = values.ToArray();
                     break;
@@ -297,6 +309,24 @@ namespace Noctuary.Helpers {
             ready.Number = testsByContent.Count;
             testsByContent.Add(content.ToString(), ready);
             return ready;
+        }
+
+        private static string MarkOf(string folder) { return "{" + folder + "}"; }
+
+        private bool NamesFolderNotKnown(string pattern) {
+            foreach (string folder in usualFolders.Keys) {
+                if (!hostFolders.Contains(folder) && pattern.Contains(MarkOf(folder))) { return true; }
+            }
+            return false;
+        }
+
+        // A pattern with the host's folders in place of their marks: each as the
+        // host has it, or its usual path on any drive where it is not known.
+        private string WithHostFolders(string pattern) {
+            foreach (KeyValuePair<string, string> folder in usualFolders) {
+                pattern = pattern.Replace(MarkOf(folder.Key), hostFolders.Contains(folder.Key) ? Regex.Escape((string)hostFolders[folder.Key]) : folder.Value);
+            }
+            return pattern;
         }
 
         private string OwnName(string recordKind, string field) {
@@ -477,21 +507,23 @@ namespace Noctuary.Helpers {
 
         // One pattern on one value. A value it ran past the limit on is not
         // tried again, whatever test or record has it; and after as many values
-        // as are allowed the pattern is tried no more.
+        // as are allowed the pattern is tried no more. One that names a folder
+        // not known is told only where the value is in no such folder on any
+        // drive: a value in one may be in the host's own, or not.
         internal Answer AnswerOfPattern(ReadyPattern pattern, string value, bool exact) {
-            if (pattern.RootNotKnown) { return Answer.CannotTell; }
             int timesOut;
             timedOut.TryGetValue(pattern.Text, out timesOut);
             if (timesOut >= patternTimeOutsAllowed || (timesOut > 0 && valuesTimedOut[pattern.Text].Contains(value))) { return Answer.TimedOut; }
             if (pattern.Built == null) {
-                string text = string.IsNullOrEmpty(systemRoot) ? pattern.Text : pattern.Text.Replace(SystemRootMark, Regex.Escape(systemRoot));
+                string text = WithHostFolders(pattern.Text);
                 RegexOptions options = RegexOptions.CultureInvariant;
                 if (!exact) { options |= RegexOptions.IgnoreCase; }
                 pattern.Built = new Regex(text, options, patternTimeLimit);
                 pattern.Literals = Array.ConvertAll(LiteralsOf(text), delegate(string literal) { return new Regex(Regex.Escape(literal), options, patternTimeLimit); });
             }
             try {
-                return HoldsLiterals(pattern, value) && pattern.Built.IsMatch(value) ? Answer.Holds : Answer.DoesNotHold;
+                if (!HoldsLiterals(pattern, value) || !pattern.Built.IsMatch(value)) { return Answer.DoesNotHold; }
+                return pattern.FolderNotKnown ? Answer.CannotTell : Answer.Holds;
             } catch (RegexMatchTimeoutException) {
                 if (timesOut == 0) { valuesTimedOut.Add(pattern.Text, new HashSet<string>(StringComparer.Ordinal)); }
                 valuesTimedOut[pattern.Text].Add(value);

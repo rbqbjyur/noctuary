@@ -40,6 +40,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   the connection may have ended after it, no longer that it did.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
+- An indicator can name the examined host's system drive and its two Program Files
+  folders, as it could its Windows folder. Where one of them is not known, a path that
+  is in no such folder on any drive is now tested; one that is stays not tested, said
+  once in the overview's Warnings and no longer in the Caveats of each row.
 
 ### Fixed
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,

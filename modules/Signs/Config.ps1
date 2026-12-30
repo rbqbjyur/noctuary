@@ -14,6 +14,10 @@ $FieldWords = @(
     @{ Field = 'ParentProcessName'; Words = 'parent name' }
 )
 
+# Why an indicator was not tested where a folder of the host is not known, as
+# UndecidedReason has it (src\IndicatorWays.cs).
+$FolderNotKnownReason = 'a folder of the host not known'
+
 # The caveat of a sign that a command of the Run box meets whose time is not the
 # row's (Add-RunBoxMatch): ': ' and the command follow, which the overview's
 # count leaves out.

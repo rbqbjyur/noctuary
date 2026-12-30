@@ -276,7 +276,7 @@ namespace Noctuary.Helpers {
             foreach (string field in (string[])entry["Fields"]) {
                 reasons.Add(new UndecidedReason { Field = field, Why = part.Fields.ContainsKey(field) ? UndecidedReason.WrittenEmpty : UndecidedReason.LeftOut });
             }
-            if ((bool)entry["TimedOut"] || reasons.Count == 0 || ways.MayNeverBeTold(part.RecordKind, indicator)) {
+            if ((bool)entry["TimedOut"] || reasons.Count == 0 || ways.MayStayUntold(part.RecordKind, indicator)) {
                 reasons.AddRange(ways.ReasonsBesideLeftOut(part.RecordKind, indicator, part.Fields));
             }
             return reasons;

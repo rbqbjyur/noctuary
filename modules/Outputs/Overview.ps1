@@ -670,16 +670,19 @@ function Get-WarningEntry {
     # caveat with its rows, each text once (-Counts: $Run.RowCounts), a time of
     # unknown zone with each file it was read from; a field
     # not tested, with how many indicators, which the overview's CSV says here
-    # alone; one for all the noise rules, with the rows dropped by what is
-    # not settled, each row under one caveat;
+    # alone, but one for the host where a folder of it is not known
+    # (-FolderNotKnown: $Run's), whatever the fields; one for all the noise
+    # rules, with the rows dropped by what is not settled, each row under one
+    # caveat;
     # the host's role where it is not determined; the patterns not tested to
     # their end, and the techniques not told for one. A caveat that says a field was not tested has that field's
     # entry alone, in the caveat's words. -FieldWords by Field; -CaveatMeanings:
     # the table; -Indicators by Indicator.
-    param($Counts, $UntestedFields, $NoiseCounts, $NoiseRules, $HostFacts, $PatternsTimedOut, $TechniquesNotTold, $FieldWords, $CaveatMeanings, $Indicators)
+    param($Counts, $UntestedFields, $FolderNotKnown, $NoiseCounts, $NoiseRules, $HostFacts, $PatternsTimedOut, $TechniquesNotTold, $FieldWords, $CaveatMeanings, $Indicators)
     $entries = [System.Collections.Generic.List[object]]::new()
     $ofFields = [System.Collections.Generic.HashSet[string]]::new()
     $fieldEntries = @(foreach ($untested in $UntestedFields) {
+            if ($untested['Why'] -ceq $FolderNotKnownReason) { continue }
             # Without its number, as Get-RowCount counts the caveat.
             $item = (Get-UntestedCaveat -Field $untested['Field'] -Count 0 -FieldWords $FieldWords -Why $untested['Why']) -creplace ' \([^()]*\)', ''
             $null = $ofFields.Add($item)
@@ -700,6 +703,12 @@ function Get-WarningEntry {
         $entries.Add((ConvertTo-WarningEntry -Item $caveat -Value $means -Count $Counts['ByCaveat'][$caveat] -RestsOn ''))
     }
     $entries.AddRange($fieldEntries)
+    if ($FolderNotKnown['Rows'] -gt 0) {
+        $number = '1 indicator'
+        if ($FolderNotKnown['Indicators'] -ne 1) { $number = (Format-Count $FolderNotKnown['Indicators']) + ' indicators in all' }
+        $entries.Add((ConvertTo-WarningEntry -Item 'a folder of the host not known: indicators not tested' -Count $FolderNotKnown['Rows'] -RestsOn '' `
+                    -Value ('its Windows folder or a Program Files folder; on rows with a path that may lie in it; ' + $number)))
+    }
     $notSettled = 0
     foreach ($rule in $NoiseRules) {
         if (-not $NoiseCounts.Contains($rule['Name'])) { continue }
@@ -1529,7 +1538,7 @@ function Invoke-OverviewOutput {
     if ($null -ne $Run['IntakeGrade']) { $statuses['IntakeStatus'] = $Run['IntakeGrade']['Status'] }
     if ($null -ne $Run['ProcessingGrade']) { $statuses['ProcessingStatus'] = $Run['ProcessingGrade']['Status'] }
 
-    $entries = Get-WarningEntry -Counts $counts -UntestedFields $Run.UntestedFields -NoiseCounts $Run.NoiseCounts -NoiseRules $NoiseRules -HostFacts $Run.HostFacts `
+    $entries = Get-WarningEntry -Counts $counts -UntestedFields $Run.UntestedFields -FolderNotKnown $Run.FolderNotKnown -NoiseCounts $Run.NoiseCounts -NoiseRules $NoiseRules -HostFacts $Run.HostFacts `
         -PatternsTimedOut $Run.PatternsTimedOut -TechniquesNotTold $Run.TechniquesNotTold -FieldWords $fieldWordsByField -CaveatMeanings $CaveatMeanings -Indicators $indicatorsByKey
     $Run.Warnings = @($Run.Warnings) + $entries.ToArray()
     $heldKinds = Get-HeldKind -Held $DescriptorPieces
