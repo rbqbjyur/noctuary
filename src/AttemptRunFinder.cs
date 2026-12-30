@@ -40,12 +40,24 @@ namespace Noctuary.Helpers {
             public List<RefusedAttempt> Attempts;
         }
 
+        // An attempt refused from a place that names a host.
+        private struct Refusal {
+            public RefusedAttempt Attempt;
+            public string Account; // its name in capitals, null where the record names none
+            public int Mark;       // its place in the clock's order
+        }
+
         // What is under way in one installation.
         private sealed class Installation {
             // The runs not ended, by place. One that names a host has a run for each
             // account (AccountOf); what names none, one for each identity.
             public readonly Dictionary<string, Dictionary<string, OpenRun>> Open = new Dictionary<string, Dictionary<string, OpenRun>>();
-            public readonly Dictionary<string, RefusedBefore> Refused = new Dictionary<string, RefusedBefore>(); // by place
+            public readonly Dictionary<string, List<Refusal>> Refused = new Dictionary<string, List<Refusal>>(); // by place, each in the clock's order
+            // The mark of an account's last success, by its name and a place (KeyOf):
+            // of those from there, which is its address, or its client's name where it
+            // gives none; and of those that name the place at all.
+            public readonly Dictionary<string, int> LastFrom = new Dictionary<string, int>();
+            public readonly Dictionary<string, int> LastNaming = new Dictionary<string, int>();
         }
 
         private const int MarksBetweenChecks = 1000; // for a stop
@@ -58,6 +70,7 @@ namespace Noctuary.Helpers {
         private readonly Dictionary<string, Installation> installations = new Dictionary<string, Installation>();
         private readonly List<List<RefusedAttempt>> runs = new List<List<RefusedAttempt>>();
         private HashSet<string> namedFields; // the first attempt's fields for a name or a domain
+        private HashSet<string> noAccount;   // the texts that name none in the first attempt's record
 
         // accountField, sameFields: a row's of $AttemptRuns. gapTicks: $RefusedLogonGap.
         internal AttemptRunFinder(string accountField, string[] sameFields, long gapTicks, AttemptPlaces places, AttemptFields attemptFields) {
@@ -80,9 +93,9 @@ namespace Noctuary.Helpers {
                 if (i % MarksBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
                 Mark mark = marks[i];
                 if (mark.Accepted != null) {
-                    AddAccepted(mark.Accepted, InstallationOf(mark.Accepted.Record));
+                    AddAccepted(mark.Accepted, i, InstallationOf(mark.Accepted.Record));
                 } else if (mark.Refused != null) {
-                    AddRefused(mark.Refused, mark.MakesRun, InstallationOf(mark.Refused.Record));
+                    AddRefused(mark.Refused, i, mark.MakesRun, InstallationOf(mark.Refused.Record));
                 } else {
                     installations.Clear();
                 }
@@ -113,29 +126,43 @@ namespace Noctuary.Helpers {
 
         private static string PlaceOfAccount(string account) { return "\n" + account.ToUpperInvariant(); }
 
-        private static void AddAccepted(AcceptedAttempt accepted, Installation installation) {
-            foreach (string place in accepted.Places) {
-                installation.Open.Remove(place);
-                RefusedBefore since;
-                if (accepted.IsAnonymous || !installation.Refused.TryGetValue(place, out since)) { continue; }
-                installation.Refused.Remove(place);
-                since.ByName = place != accepted.Places[0];
-                RefusedBefore before = accepted.RefusedBefore;
-                if (before == null) { accepted.RefusedBefore = since; continue; }
-                // By its address and by its client's name.
-                before.Count += since.Count;
-                before.HasOutside |= since.HasOutside;
-                before.ByName = true;
-                if (since.First.OrderTicks < before.First.OrderTicks) { before.First = since.First; }
-                if (since.Last.OrderTicks > before.Last.OrderTicks) { before.Last = since.Last; }
-            }
+        private static void AddAccepted(AcceptedAttempt accepted, int mark, Installation installation) {
+            foreach (string place in accepted.Places) { installation.Open.Remove(place); }
             if (accepted.OnHost) { installation.Open.Remove(PlaceOfAccount(accepted.Account)); }
+            if (!accepted.IsAnonymous && accepted.Places.Count > 0) { CountBefore(accepted, mark, installation); }
         }
 
-        private void AddRefused(RefusedAttempt attempt, bool makesRun, Installation installation) {
+        // Counts for a success the attempts refused from its places since its
+        // account's last success from there. An account is told by its name alone: a
+        // refused attempt's record gives the domain as the client sent it, often none.
+        private static void CountBefore(AcceptedAttempt accepted, int mark, Installation installation) {
+            string account = accepted.Account.ToUpperInvariant();
+            int last = -1;
+            foreach (string place in accepted.Places) { last = Math.Max(last, MarkOf(installation.LastFrom, KeyOf(account, place))); }
+            installation.LastFrom[KeyOf(account, accepted.Places[0])] = mark;
+            foreach (string place in accepted.Places) {
+                int since = Math.Max(last, MarkOf(installation.LastNaming, KeyOf(account, place)));
+                installation.LastNaming[KeyOf(account, place)] = mark;
+                List<Refusal> refusals;
+                if (!installation.Refused.TryGetValue(place, out refusals)) { continue; }
+                for (int i = refusals.Count - 1; i >= 0 && refusals[i].Mark > since; i--) {
+                    if (accepted.RefusedBefore == null) { accepted.RefusedBefore = new RefusedBefore(); }
+                    accepted.RefusedBefore.Add(refusals[i].Attempt, refusals[i].Account, account, place != accepted.Places[0]);
+                }
+            }
+        }
+
+        private static string KeyOf(string account, string place) { return account + "\n" + place; }
+
+        private static int MarkOf(Dictionary<string, int> marks, string key) {
+            int mark;
+            return marks.TryGetValue(key, out mark) ? mark : -1;
+        }
+
+        private void AddRefused(RefusedAttempt attempt, int mark, bool makesRun, Installation installation) {
             string place = places.Of(attempt.Record, attempt.OtherSide);
             bool isNamed = place.Length > 0 && place != AttemptPlaces.NotNamed;
-            if (isNamed && attempt.OtherSide.Length > 0) { CountForSuccess(attempt, place, installation); }
+            if (isNamed && attempt.OtherSide.Length > 0) { KeepForSuccess(attempt, mark, place, installation); }
             if (!makesRun) {
                 if (isNamed) { EndRunOfItsAccount(attempt.Record, place, installation); }
                 return;
@@ -159,15 +186,17 @@ namespace Noctuary.Helpers {
             runs.Add(run.Attempts);
         }
 
-        private static void CountForSuccess(RefusedAttempt attempt, string place, Installation installation) {
-            RefusedBefore since;
-            if (!installation.Refused.TryGetValue(place, out since)) {
-                since = new RefusedBefore { First = attempt };
-                installation.Refused.Add(place, since);
+        private void KeepForSuccess(RefusedAttempt attempt, int mark, string place, Installation installation) {
+            List<Refusal> refusals;
+            if (!installation.Refused.TryGetValue(place, out refusals)) {
+                refusals = new List<Refusal>();
+                installation.Refused.Add(place, refusals);
             }
-            since.Count++;
-            if (attempt.Record.Placement == "Outside") { since.HasOutside = true; }
-            since.Last = attempt;
+            if (noAccount == null) { noAccount = attemptFields.NoValuesOf(attempt.Record.Kinds, accountField); }
+            object held;
+            attempt.Record.Fields.TryGetValue(accountField, out held);
+            string account = PowerShellValue.ReadText(held);
+            refusals.Add(new Refusal { Attempt = attempt, Account = noAccount.Contains(account) ? null : account.ToUpperInvariant(), Mark = mark });
         }
 
         // An attempt that makes no run ends its account's from its place where it

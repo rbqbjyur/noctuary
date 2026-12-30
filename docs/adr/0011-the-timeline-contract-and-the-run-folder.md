@@ -182,7 +182,9 @@ Refused logons in number (added 2026-12-22):
 A logon that got in directly after refused ones (added 2026-12-22):
 
 - Shown by the overview alone.
-- Said on the logon's own row too, with their number.
+- Said on the logon's own row too, with their number: of all refused from
+  its place, or, amended 2026-12-30, its own account's and beside them those for
+  other accounts.
 
 ## Decision Outcome
 
@@ -458,21 +460,33 @@ searching, not reading, so it takes no time on row heights or colour
   active at any of the attempts, with a caveat where they were not
   active at every one.
 - **A logon after refused ones** (added 2026-12-22). A logon that got in
-  directly after refused ones from its place says so on its own row,
+  after refused ones from its place says so on its own row,
   which on the timeline would else read as any other logon's: the
-  Descriptor gives their number (`after 20 refused logons from there`,
-  or `from WKS01` where it gives no address), Details the number, the
-  first and the last. They count whatever their account, logon type or
-  reason, and however long before, a pause of an hour or more among
-  them included: directly means that no logon from
-  that place got in between, and that the host did not stop or start. An
-  anonymous logon is passed over: it neither gives the number nor ends
+  Descriptor gives the number of those for its own account and, beside it,
+  of those for other accounts, with how many accounts (`after 3 refused
+  logons from there, and 26 for 21 other accounts`; `after 14 refused logons
+  from there, for 2 other accounts` where none was its own; `from WKS01`
+  in place of `from there` where it gives no address). Details gives for each
+  the number, the first and the last. Both go back to that account's own
+  last logon from that place, which is one from the same address, or, where it
+  gives none, from the same client's name, or to the last stop or start of the host,
+  whichever is later; another account's logon in between ends neither
+  (amended 2026-12-30: one number for all accounts, ended by any
+  logon from there, was another person's as often as the account's own).
+  So a refused logon can be counted on the logons of several accounts. They
+  count whatever their logon type or reason, and however long before, a
+  pause of an hour or more among them included. An account is told by its
+  name in any letter case, without its domain: a refused logon's
+  record gives the domain as the client sent it, often none, so two
+  accounts of one name in two domains count as one. One whose record names no
+  account is in neither number, and a caveat says so. An
+  anonymous logon is passed over: it neither gives the numbers nor ends
   the count, though it ends a row of attempts as any other does. Refused
   logons outside the date window count, with a caveat; so do those whose
   records give the client's name alone, with a caveat where the logon's
   gives an address. Nothing is said of a logon from the examined host
-  itself or from an address it held. The number is no indicator match
-  and changes no criticality. The refused logons' own rows stay as they
+  itself or from an address it held. The numbers are no indicator match
+  and change no criticality. The refused logons' own rows stay as they
   are, and the logon's `Records` does not name them.
 - **Host, where an action crosses hosts** (amended 2026-12-08): the
   source, ` > `, then the destination, the source first whichever side
@@ -694,8 +708,10 @@ searching, not reading, so it takes no time on row heights or colour
     `first` and `last`, and in a run with a date window `in date window`,
     how many of them are in it (added 2026-12-27), and its `Records` give
     every attempt's place; a
-    logon that got in directly after refused ones has `Refused before`,
-    with `count`, `first` and `last`.
+    logon that got in after refused ones has `Refused before` for those of its
+    own account, with `count`, `first` and `last`, and `Refused before for
+    other accounts`, with `accounts` too, how many; either is left out
+    where there are none (amended 2026-12-30).
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline,
     Accounts and Programs (added 2026-12-27); `<host>_noise.ods`, sheets
     Noise and Accounts noise.

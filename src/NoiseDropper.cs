@@ -83,7 +83,7 @@ namespace Noctuary.Helpers {
 
         private static bool IsAfterLogons(NoiseRule rule) { return rule.Needs.Length > 0 && rule.Needs[0] is DroppedLogon; }
 
-        // A logon that got in directly after refused ones is never noise, whatever
+        // A logon that got in after refused ones is never noise, whatever
         // its form.
         private void DropRow(Row row, NoiseRule[] rulesToTry) {
             if (row.RefusedBefore != null || row.DroppedBy != "") { return; }

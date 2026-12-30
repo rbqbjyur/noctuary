@@ -97,7 +97,7 @@ function Get-RowDescriptor {
     # stands first unless a piece that replaces it has a value. A row of
     # several attempts says how many first ($AttemptLabels) and until when
     # last, with how many are in the date window where not all are; a logon that
-    # got in directly after refused ones, after how many,
+    # got in after refused ones, after how many,
     # 'from there' where the phrase gives the address, else from what the Host
     # cell gives. Each match's addition goes on the end. An account given by
     # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name at the
@@ -176,14 +176,23 @@ function Get-RowDescriptor {
     }
     $before = $Row['RefusedBefore']
     if ($null -ne $before) {
-        $phrase += ', after ' + (Format-Count $before['Count']) + ' refused logon'
-        if ($before['Count'] -ne 1) { $phrase += 's' }
+        # Of its own account; those of other accounts beside them, or alone.
+        $own = $before['Own']; $others = $before['Others']
+        $told = $own
+        if ($null -eq $own) { $told = $others }
+        $phrase += ', after ' + (Format-Count $told['Count']) + ' refused logon'
+        if ($told['Count'] -ne 1) { $phrase += 's' }
         $from = 'there'
         $other = $Row['OtherSide']
         if ($other -cnotmatch '\(([^()]*)\)\z' -or @($Matches[1] -csplit ', ' | Where-Object { $phrase.Contains($_) }).Count -eq 0) {
             $from = Get-DescriptorValue -Value ($other -creplace '\A\(([^()]*)\)\z', '$1')
         }
         $phrase += ' from ' + $from
+        if ($null -ne $others) {
+            if ($null -eq $own) { $phrase += ', for ' } else { $phrase += ', and ' + (Format-Count $others['Count']) + ' for ' }
+            $phrase += (Format-Count $others['Accounts']) + ' other account'
+            if ($others['Accounts'] -ne 1) { $phrase += 's' }
+        }
     }
     foreach ($match in $Row['Matches']) { $phrase += $match['Addition'] }
     return $phrase

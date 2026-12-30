@@ -45,6 +45,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.
+- A logon that got in after refused ones gives those for its own account, and those
+  for other accounts beside them: `after 3 refused logons from there, and 26 for 21
+  other accounts`. Both go back to that account's last logon from there. It was one
+  number for every account, which any account's logon ended. In JSON Lines `Refused
+  before` holds the account's own alone, and the new key `Refused before for other
+  accounts` the rest, with `accounts`; either is left out where there are none.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
