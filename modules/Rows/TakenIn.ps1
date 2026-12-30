@@ -7,7 +7,8 @@
 # Windows writes some records as a part of another act, such as the network
 # logon before a Remote Desktop logon. A row all of whose records are such is
 # folded into the row of that act ($TakenInRules): its records stand among
-# that row's CrossReferences, marked TakenIn, and it has no row of its own.
+# that row's CrossReferences, marked TakenIn, and it has no row of its own. So
+# are those of a process's exit, on the row of its start.
 function Get-ShowingRecord {
     # The records of one kind that show a kind of action or a narrower one in
     # a row of theirs: @{ Records; RowOf }, a List of records and a record's Id
@@ -286,6 +287,43 @@ function Select-TakenInPair {
     return ,$pairOf
 }
 
+function Add-ProcessExitPair {
+    # Adds to -PairOf (Select-TakenInPair's) the records of each process's exit
+    # whose start has a row that shows it, by -ProcessExits (Get-ProcessExitPair's).
+    # The records of one row are one exit, so that one of them tied is enough for
+    # the others that show it; none is added where they name two starts, or one
+    # that has no such row.
+    param($Rows, $PairOf, $ProcessExits)
+    if ($ProcessExits.Count -eq 0) { return }
+    $startOf = [System.Collections.Generic.Dictionary[int, object]]::new() # an exit's Id to its start
+    foreach ($pair in $ProcessExits) { $startOf[$pair['Exit']['Id']] = $pair['Start'] }
+    $rowOfStart = [System.Collections.Generic.Dictionary[int, int]]::new() # a start's Id to its row's place
+    for ($i = 0; $i -lt $Rows.Count; $i++) {
+        # Not a logon's row, to which a 4688 can add.
+        if ($Rows[$i]['Actions'] -cnotcontains 'process created') { continue }
+        foreach ($record in $Rows[$i]['Records']) { $rowOfStart[$record['Id']] = $i }
+    }
+    for ($i = 0; $i -lt $Rows.Count; $i++) {
+        $row = $Rows[$i]
+        if ($row['Actions'] -cnotcontains 'process exited') { continue }
+        $start = $null
+        $takers = [System.Collections.Generic.HashSet[int]]::new() # -1 for a start with no row
+        foreach ($record in $row['Records']) {
+            if (-not $startOf.ContainsKey($record['Id'])) { continue }
+            $start = $startOf[$record['Id']]
+            $taker = -1
+            if ($rowOfStart.ContainsKey($start['Id'])) { $taker = $rowOfStart[$start['Id']] }
+            $null = $takers.Add($taker)
+        }
+        if ($takers.Count -ne 1 -or $takers.Contains(-1)) { continue }
+        for ($n = 0; $n -lt $row['Records'].Count; $n++) {
+            if ($row['Traces'][$n]['Part'] -cne 'foundational') { continue }
+            $rule = @{ Name = $ProcessExit['Name']; Via = $ProcessExit['Via']; RightKind = $row['Traces'][$n]['RecordKind']; Brings = $ProcessExit['Brings'] }
+            $PairOf[$row['Records'][$n]['Id']] = @{ Rule = $rule; Row = $i; Record = $row['Records'][$n]; Taker = $rowOfStart[$start['Id']]; Left = $start }
+        }
+    }
+}
+
 function Get-LastTaker {
     # The place of the row that a row's records end up on: its own where it
     # stays, which is where one of its records that show its action is no part
@@ -321,8 +359,9 @@ function Join-TakenInRow {
     # end that was not written after the row's own time. A network logon that keeps
     # its row is no connection: its logoff there is its own session's end
     # ($NetworkLogonEndedVia), with AtMostTicks, the longest it can have lasted,
-    # where the host's clock tells both places. -PairOf: Select-TakenInPair's.
-    # Changes the rows it is given alone.
+    # where the host's clock tells both places. Of a process's exit one entry has
+    # them, the Security log's before Sysmon's. -PairOf: Select-TakenInPair's,
+    # with Add-ProcessExitPair's. Changes the rows it is given alone.
     param($Rows, $PairOf, [string[]]$RuleNames, $UtcFields, [hashtable]$HostClock)
     $counts = [ordered]@{}
     foreach ($name in $RuleNames) { $counts[$name] = 0 }
@@ -357,8 +396,22 @@ function Join-TakenInRow {
             if ($caveat.StartsWith('record: ', [StringComparison]::Ordinal)) { Add-RowCaveat -Row $Rows[$taker] -Caveat $caveat }
         }
     }
-    if ($entriesOf.Count -gt 0) { $timePlaces = $CompiledHelperTypes['TimePlaces']::new($HostClock, $SameActSeconds) }
+    if ($entriesOf.Count -gt 0) {
+        $timePlaces = $CompiledHelperTypes['TimePlaces']::new($HostClock, $SameActSeconds)
+        $timeFieldOf = Get-ProcessTimeField -ActionTraces $ActionTraces
+    }
     foreach ($taker in $entriesOf.Keys) {
+        $exited = $null
+        foreach ($kind in $ProcessExit['Kinds']) {
+            foreach ($entry in $entriesOf[$taker]) {
+                if ($null -ne $exited -or $entry['Via'] -cne $ProcessExit['Via'] -or $entry['RecordKind'] -cne $kind) { continue }
+                $time = Get-ProcessTime -Record $entry['Record'] -TimeFieldOf $timeFieldOf -UtcFields $UtcFields
+                if ($null -eq $time['Time']) { continue }
+                $exited = $entry
+                $exited['Label'] = $ProcessExit['Label']
+                $exited['Time'] = $time
+            }
+        }
         $latestOf = @{}
         foreach ($entry in $entriesOf[$taker]) {
             if ($entry['Brings'] -cnotcontains 'TimeCreated') { continue }
@@ -393,8 +446,9 @@ function Get-RecordWithTakenIn {
 
 function Invoke-TakenInRow {
     # The step 'taking in records': the rows of $Run.Rows that $TakenInRules fold
-    # into another, those rules that hold on the host's release and role alone.
-    # $Run.TakenIn: each rule's name to the rows it folded, 0 too.
+    # into another, those rules that hold on the host's release and role alone, and
+    # those of a process's exit. $Run.TakenIn: each rule's name, and the exits', to
+    # the rows folded, 0 too.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     $facts = $Run.HostFacts
@@ -447,9 +501,13 @@ function Invoke-TakenInRow {
         }
     }
     $pairOf = Select-TakenInPair -Pairs $pairs -NotSettled $notSettled -HostClock $Run.HostClock
+    if ($null -ne $rows -and $rows.Count -gt 0 -and $null -ne $Run.HostClock) {
+        if ($null -eq $Run.ProcessExits) { $Run.ProcessExits = Get-ProcessExitPair -RecordsByKind $Run.RecordsByKind }
+        Add-ProcessExitPair -Rows $rows -PairOf $pairOf -ProcessExits $Run.ProcessExits
+    }
     $utcFields = $null
     if ($null -ne $Run.HostClock) { $utcFields = $Run.HostClock['UtcFields'] }
-    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }) -UtcFields $utcFields -HostClock $Run.HostClock
+    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $ProcessExit['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
     $Run.Rows = $folded['Rows']
     $Run.TakenIn = $folded['Counts']
     Write-RunLogField 'Taken in' (@(foreach ($name in $Run.TakenIn.Keys) {

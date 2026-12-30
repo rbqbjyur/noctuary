@@ -527,8 +527,9 @@ function Invoke-UseJoin {
     # $Run.UsesOfRun, the Id of that run's record to the uses its row cites; of
     # several runs in the period the first takes it. A BAM value tied to no
     # start or exit does not settle it. Nor does a use or a run with no place on
-    # the host's clock. A run whose own row the date window will take out does
-    # not take a use that is in the window, which would leave with it. What was
+    # the host's clock. A start or an exit that a row of its own would leave the
+    # date window with does not take a use that is in the window, which could
+    # leave with it: whether the two will be one row is not known yet. What was
     # set beside what is in the run log.
     param([hashtable]$Run)
     $Run.UsesOfRun = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
@@ -608,15 +609,18 @@ function Invoke-UseJoin {
 }
 
 function Add-UseCrossReference {
-    # On each row that holds a run's record (-UsesOfRun, Invoke-UseJoin's), the
-    # uses set beside it, as cross-references: what they count is of every run
-    # in the period, and their account is never the row's. How many rows took one.
+    # On each row that holds a run's record (-UsesOfRun, Invoke-UseJoin's), one
+    # taken in too, the uses set beside it, as cross-references: what they count is
+    # of every run in the period, and their account is never the row's. How many
+    # rows took one.
     param($Rows, $UsesOfRun, $UtcFields)
     $rowCount = 0
     if ($null -eq $UsesOfRun -or $UsesOfRun.Count -eq 0) { return $rowCount }
     foreach ($row in $Rows) {
         $cited = $false
-        foreach ($record in $row['Records']) {
+        $records = $row['Records']
+        if ($row['CrossReferences'].Count -gt 0) { $records = Get-RecordWithTakenIn -Row $row }
+        foreach ($record in $records) {
             if (-not $UsesOfRun.ContainsKey($record['Id'])) { continue }
             foreach ($use in $UsesOfRun[$record['Id']]) {
                 $kind = $use['Kinds'][0]

@@ -669,7 +669,7 @@ searching, not reading, so it takes no time on row heights or colour
     gives each entry's place (added 2026-12-27). An entry of Details has
     `label`, `value`, `record` (the kind of record, empty for one of the
     row's other times) and `field` (empty for what the analyser counted
-    itself, and for the time of a process's exit or start taken from
+    itself, and for the time of a process's exit taken from
     that record: added 2026-12-24), and for a long value `file`, its
     file relative to the run folder, and `length`, its characters, a
     number, `value` being the cell's text (added 2026-12-23); one of

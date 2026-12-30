@@ -277,8 +277,8 @@ A record that Windows writes as part of another act, such as the network
 logon before a Remote Desktop logon, and that stands on that act's row
 instead of having one. Unlike a cross-reference it has no row of its own;
 unlike the act's own records it dates nothing but the end of a Remote
-Desktop connection or of a logon session, and it names the account only
-where they name none,
+Desktop connection, of a logon session or of a process, and it names the
+account only where they name none,
 as in the start of a PowerShell engine.
 _Avoid_: merged, folded, absorbed record
 
