@@ -3,7 +3,7 @@
 //
 // The long values of Details: each goes to a text file of its own in the run
 // folder's values\, and its field names the file (ADR 0011).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Globalization;

@@ -38,6 +38,9 @@ function Write-RunRecord {
     Write-RunLogField 'Ran' ('noctuary {0} (SHA-256 {1})' -f $NoctuaryVersion, $Run.ScriptSha256)
     # The ones they were read by: another stopped the run (Read-FileContent).
     Write-RunLogField 'File list' ('{0} (SHA-256 {1}): {2} files' -f $FileListName, $FileList.Sha256, (Format-Count $FileList.Sha256Of.Count))
+    $loadedBefore = ''
+    if ($Run.HelpersLoadedBefore) { $loadedBefore = ': loaded by an earlier run in this process' }
+    Write-RunLogField 'Helpers file' ('{0} (SHA-256 {1}){2}' -f $HelpersFileName, $FileList.Sha256Of[$HelpersFileName], $loadedBefore)
     Write-RunLogField 'Knowledge file' ('{0} (SHA-256 {1})' -f $KnowledgeFileName, $FileList.Sha256Of[$KnowledgeFileName])
     Write-RunLogField 'Rules file' ('{0} (SHA-256 {1}): {2} detection rules' -f $RulesFile['Name'], $FileList.Sha256Of[$RulesFile['Name']], (Format-Count $DetectionRules.Count))
     $pointsInTime = @('{0} ({1}, {2})' -f $KnowledgePointInTime['Commit'], $KnowledgePointInTime['Build'], $KnowledgePointInTime['Grading'])

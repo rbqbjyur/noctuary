@@ -3,7 +3,7 @@
 //
 // What a field's value says of the host it names: no name is looked up, and no
 // two forms of a name are read as one.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

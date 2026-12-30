@@ -5,7 +5,7 @@
 // noctuary.ps1 and the knowledge file explain: each here holds the fields that
 // are looked at. Every name in them is noctuary's own, so one is compared with
 // another as it stands.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

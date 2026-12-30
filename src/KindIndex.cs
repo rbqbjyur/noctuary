@@ -3,7 +3,7 @@
 //
 // The kinds of event record by their event, made by New-KindIndex from
 // $RecordKinds and $RecordKindTests.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Globalization;

@@ -3,7 +3,7 @@
 //
 // The values that say most of a row's actions, which its Details begin with
 // (RowDetails, step 1).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Text;

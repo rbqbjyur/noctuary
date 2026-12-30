@@ -3,7 +3,7 @@
 //
 // One output file of EvtxECmd read line by line (Read-EventLogOutput): each line
 // counted for the event log it is of, and made a ToolRecord where it is kept.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

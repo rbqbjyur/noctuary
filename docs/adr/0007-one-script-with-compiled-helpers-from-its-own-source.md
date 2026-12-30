@@ -50,7 +50,8 @@ compiles C#.
 
 Chosen option: one script to start, `noctuary.ps1`, with files beside it:
 most of its functions, in PowerShell modules, a file for each part of the
-work (amended 2026-12-29: they were in no module); its C# source;
+work (amended 2026-12-29: they were in no module); its C#, as one DLL built
+from source in the repository (amended 2026-12-29: the source itself);
 its knowledge tables, as PowerShell literals; the indicators and the
 detection rules,
 read as data; and a file list that names each of these and the script
@@ -58,12 +59,12 @@ with its SHA-256, made when the files are put together (amended
 2026-12-23: the functions and the knowledge tables were in the script,
 which held the SHA-256 of the rules file; amended 2026-12-22: every table
 was in the script);
-C# compiled at run time with Add-Type from the `.cs` files, one helper's
-source in the script (amended 2026-12-26: it was text in a file of
-functions), only where a measurement shows PowerShell falls short;
-every helper built at the start of a run unless the same source is
-already loaded, a failure stopping the run, with no PowerShell
-fallback. Because an examiner still starts one script, and one hash, the
+C# only where a measurement shows PowerShell falls short, built from its
+`.cs` files before the release, the same bytes from the same source, and
+loaded at the start of a run, a failure stopping the run, with no PowerShell
+fallback (amended 2026-12-29: it was compiled with Add-Type at the start of
+each run, from `.cs` files in the release and one helper's source in the
+script; amended 2026-12-26: from text in a file of functions). Because an examiner still starts one script, and one hash, the
 file list's, still stands for everything a run was made of, while each
 part of the work, and the knowledge, is read, changed and reviewed in a
 file of its own (amended 2026-12-23: it read "because one file is one
@@ -80,9 +81,11 @@ several conditions, a join's several records) without a parser of the
 analyser's own; because a CRC-32 in PowerShell was far too slow for a
 collection's zip, and a PowerShell class could not be made to serve as
 a stream over a split zip's zip parts in the form tried, where a
-compiled one read them with nothing written to disk; because source in
-those files is read in the same diff as the rest of the code, where a
-library would be a binary no diff shows; and because a failure found
+compiled one read them with nothing written to disk; because the C# source
+is read in the same diff as the rest of the code, and whoever doubts the DLL
+builds it again and compares its SHA-256 (amended 2026-12-29: it read "where
+a library would be a binary no diff shows", from when no compiler tried gave
+the same bytes twice); and because a failure found
 at the start costs the examiner nothing, while two code paths would
 each need testing.
 
@@ -114,19 +117,22 @@ collection, five runs of each, 328 s of processor time with hashtables and
 (added 2026-12-26).
 
 - A run reads its own files and no others of noctuary's: the script, the
-  file list, the files of functions, the C# source, the knowledge file and
-  the rules file (amended 2026-12-26: without the C# source; amended
+  file list, the files of functions, the DLL, the knowledge file and
+  the rules file (amended 2026-12-29: the C# source in the DLL's place;
+  amended 2026-12-26: without the C# source; amended
   2026-12-23: the script and the rules file; amended 2026-12-22: the script
   alone). The script's own SHA-256 is compared
   with the file list's as the run starts; each other file is compared
   before anything of it is used (amended 2026-12-29: each was read once;
-  a module's files are read again as PowerShell loads them). A list or a
+  a module's files and the DLL are read again as they are loaded). A list or a
   file that is missing, or a file that is another, stops the run before any
   input is read. The README, licence and third-party notices ship beside them and
   are never read.
 - The file list, `noctuary-files.sha256`, is in the form sha256sum writes
   and checks. A release ships with its list; in a clone,
-  `build/Write-FileList.ps1` makes one. The list shows that the files are
+  `build/Write-FileList.ps1` makes one, which `build/Build-Helpers.ps1` runs
+  once it has built the DLL (amended 2026-12-29: a clone had no DLL to
+  build). The list shows that the files are
   those it was made from, not who made it: someone who can change a file
   can make the list again. What settles that is the list's own SHA-256,
   which `run.log` records, against the one published with the release.
@@ -158,12 +164,25 @@ collection, five runs of each, 328 s of processor time with hashtables and
   before the first module, and in the module Common, and a test holds each
   pair equal. (Added 2026-12-29.)
 - The C# source, `src/<name>.cs`, each file named for its main class, is
-  read as the knowledge file is: by the list, once, compared with its
-  SHA-256, and compiled from the bytes that were hashed. As files of their own, a reader's editor
-  and a diff show it as C#. The files are compiled together, so that one can
-  use another's class. The console window's helper stays in the script,
-  which needs it before those files are read and where one of them is
-  missing. (Added 2026-12-26.)
+  built into one DLL, `noctuary-helpers.dll`, for the .NET Framework, by
+  `build/Build-Helpers.ps1` with the .NET SDK. `global.json` names the SDK,
+  and `src/packages.lock.json` the two packages of reference assemblies the
+  build alone needs, with their hashes. The same source gives the same bytes
+  in any folder, so building it again checks the DLL: an archive is made only
+  where a second build, in another folder, has the SHA-256 of the first. A
+  release carries the DLL, unsigned, and not the source, which its tag has. As
+  files of their own, a reader's editor and a diff show the source as C#, and
+  one file can use another's class. (Amended 2026-12-29: a release carried the
+  source, which each run read and compiled; the console window's helper stood
+  in the script. Added 2026-12-26.)
+- A run loads the DLL by its path, once the modules are loaded, and checks it
+  first as it does their files. .NET keeps one DLL of a name in a process until
+  the process ends. A later run in the same shell uses the one already loaded,
+  and its log says so; where that one is another build's, the run stops and
+  says to open a new window. (Added 2026-12-29.)
+- A run that stops before the DLL is loaded has no helper to ask whether its
+  window would close with it. It waits for a key where explorer.exe started
+  powershell.exe, and nowhere else. (Added 2026-12-29.)
 - A tool's record, a kept record, an occurrence, a row and a match are each a
   class in that source, which gives its fields, their types and what each
   holds. A step in C# reads a field as such; a step in PowerShell reads and
@@ -207,21 +226,14 @@ collection, five runs of each, 328 s of processor time with hashtables and
   run still checks each line of the rules file, its tables' names and
   numbers of rows, and what the rows of either file refer to in other
   tables.
-- Compiled helpers are C# 5, the language the compiler in the .NET
-  Framework that Windows ships takes, and use only assemblies Windows
-  ships; nothing is installed for them (shown on Windows 11; other
-  releases not yet tested). The namespace of the `.cs` files carries a hash
-  of them all, that of the console window's helper one of its source
-  (amended 2026-12-26: each helper's type name carried a hash of its own).
-  At the start of the run, every helper not already loaded
-  in the PowerShell process from the same source (by an earlier run)
-  is compiled, all in one call, and each compile is logged with its
-  time; the run log says which were compiled and which were already
-  loaded. One helper is compiled by itself where that call would come too
-  late: the one that reads and sets the console window's state, before a
-  prompted run's first question, and as a run ends that got no further
-  than its arguments and whose window would close with it (added
-  2026-12-21).
+- Compiled helpers are C# 5 and use only assemblies Windows ships; nothing is
+  installed for them (shown on Windows 11; other releases not yet tested). The
+  run log names the DLL with its SHA-256. (Amended 2026-12-29: every helper not
+  yet loaded from the same source was compiled as a run started, C# 5 being
+  what the compiler in the .NET Framework takes, and the run log gave each
+  compile with its time; one helper was compiled by itself where that came
+  too late. Amended 2026-12-26: each helper's type name carried a hash of its
+  own.)
 - A helper is added only where a measurement shows PowerShell falls
   short. There is no timed target to measure against (amended
   2026-12-12): the time a step takes is weighed against what a first
@@ -286,21 +298,31 @@ collection, five runs of each, 328 s of processor time with hashtables and
   why a row stays, what a rule asks beyond its record's values and the count
   of the dropped records stand in C#; the rules stay tables, and what is
   made of them once a run stays in PowerShell (added 2026-12-27).
-- A run whose helpers can't be compiled, or whose PowerShell language
+- A run whose helpers can't be loaded, or whose PowerShell language
   mode is not FullLanguage, stops with the cause named.
 - Each run records the script's own SHA-256 beside its version, and the
   file list's. The list names every file of code and knowledge the run
-  read, and the helpers' type names are tied to their source, so the list's
+  read, the DLL among them, so the list's
   hash identifies the code and the knowledge a run used (amended
+  2026-12-29: the helpers' type names were tied to their source; amended
   2026-12-23: the script's did, holding the rules file's). The run log
-  names the knowledge file and the rules file with their SHA-256 too.
+  names the DLL, the knowledge file and the rules file with their SHA-256 too.
 
 ### Consequences
 
 - The Timeline Explorer plugin released with the analyser (ADR 0011)
-  is a compiled library, built from source in the repository. It is
+  is a compiled library, built from source in the repository, as the helpers'
+  DLL is since 2026-12-29. It is
   optional and no part of a run: the script never loads it, and the
   reasons above are about the run. (Added 2026-12-07.)
+- No run starts a compiler. PowerShell starting the C# compiler on files in a
+  temporary folder is also how some attacks run code: published detection rules
+  look for it, noctuary's own among them, so a security product on the analysis
+  machine could report it or block it. None was seen to. What comes with the DLL
+  is a binary in the release, which its source, the build and the published
+  SHA-256 answer for, and a step a clone needs before its first run. It is no
+  faster to speak of: the compile took a median of 1.1 s over 78 runs, on
+  Windows 11 with Windows PowerShell 5.1. (Added 2026-12-29.)
 - The indicators are apart from the script because of what they are:
   many are converted from public detection rules, and name the commands,
   tools and strings those rules look for. As PowerShell literals,
@@ -340,13 +362,12 @@ collection, five runs of each, 328 s of processor time with hashtables and
   starts each, part of the difference the check of the tables' shape), and
   there was no detection. The knowledge as JSON was no faster.
   (Added 2026-12-23.)
-- An analysis machine whose security product blocks the compiler, or
+- An analysis machine whose security product blocks the DLL, or
   that enforces a constrained language mode, stops every run until the
-  examiner allows it; the analyser does not run in a reduced form.
-  On one test machine, Windows 11 25H2 with Windows PowerShell 5.1 and
-  Microsoft Defender on, 2.0.0's helpers compiled in 0.8 s with no
-  detection (amended 2026-12-23: both were still to be measured); a
-  block or a slow compile elsewhere reopens this decision.
+  examiner allows it; the analyser does not run in a reduced form
+  (amended 2026-12-29: it was the compiler that a product could block; on one
+  test machine, Windows 11 25H2 with Windows PowerShell 5.1 and
+  Microsoft Defender on, 2.0.0's helpers compiled with no detection).
 - The code is long, and its tables, the knowledge file's among them,
   are read in PowerShell's syntax;
   the project's own checks read that syntax rather than the analyser

@@ -8,12 +8,14 @@
 .DESCRIPTION
     The list names every file a run reads with its SHA-256, in the form
     sha256sum writes: noctuary.ps1, noctuary-knowledge.ps1,
-    noctuary-rules.json, each .ps1 and .psm1 file in a module's folder in
-    modules\ and each .cs file in src\. noctuary.ps1 reads it at each start and
-    stops where a file is missing or another.
+    noctuary-rules.json, noctuary-helpers.dll and each .ps1 and .psm1 file in a
+    module's folder in modules\. noctuary.ps1 reads it at each start and stops
+    where a file is missing or another.
 
-    A release holds its list. A clone does not: run this once, and again
-    after any change to one of the files. A list already there is replaced.
+    A release holds its list. A clone does not: Build-Helpers.ps1 makes the
+    first one, with the DLL. Run this again after any change to one of the
+    files; after one in src\, Build-Helpers.ps1, which this asks for where
+    the DLL is older than a file there. A list already there is replaced.
 .PARAMETER Folder
     The folder noctuary.ps1 stands in. Default: the one above this script's.
 .EXAMPLE
@@ -28,6 +30,14 @@ Set-StrictMode -Version 2.0
 # when it is started with -File.
 if (-not $Folder) { $Folder = Split-Path -Parent $PSScriptRoot }
 
+$helpersPath = Join-Path $Folder 'noctuary-helpers.dll'
+if (-not (Test-Path -LiteralPath $helpersPath)) { throw 'noctuary-helpers.dll is not there: build\Build-Helpers.ps1 builds it' }
+$builtAt = (Get-Item -LiteralPath $helpersPath).LastWriteTimeUtc
+# A release's folder has no src\.
+$sourcePath = Join-Path $Folder 'src'
+$newer = @(if (Test-Path -LiteralPath $sourcePath) { Get-ChildItem -LiteralPath $sourcePath -File | Where-Object { $_.LastWriteTimeUtc -gt $builtAt } | ForEach-Object { $_.Name } })
+if ($newer.Count -gt 0) { throw ('noctuary-helpers.dll is older than src\{0}: build\Build-Helpers.ps1 builds it again' -f $newer[0]) }
+
 # In an order no machine's language changes, so that the same files give the
 # same list everywhere.
 $names = [string[]]@(
@@ -35,10 +45,9 @@ $names = [string[]]@(
         Get-ChildItem -LiteralPath $module.FullName -File | Where-Object { $_.Extension -in '.ps1', '.psm1' } |
             ForEach-Object { 'modules/' + $module.Name + '/' + $_.Name }
     }
-    Get-ChildItem -LiteralPath (Join-Path $Folder 'src') -Filter '*.cs' -File | ForEach-Object { 'src/' + $_.Name }
 )
 [Array]::Sort($names, [StringComparer]::Ordinal)
-$names += 'noctuary-knowledge.ps1', 'noctuary-rules.json', 'noctuary.ps1'
+$names += 'noctuary-helpers.dll', 'noctuary-knowledge.ps1', 'noctuary-rules.json', 'noctuary.ps1'
 
 $lines = foreach ($name in $names) {
     (Get-FileHash -LiteralPath (Join-Path $Folder $name) -Algorithm SHA256).Hash.ToLowerInvariant() + '  ' + $name

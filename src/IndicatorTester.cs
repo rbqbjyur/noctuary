@@ -5,7 +5,7 @@
 // each row gets of the result of its records (RowIndicators.cs), and the sets of
 // indicators not tested. The signs of a path or a command line alone and the
 // known normal cases are asked in PowerShell, of the few rows given back for it.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

@@ -9,7 +9,7 @@
 // first its record stands in, such as a reconnect's. Of two such logons on one
 // row the larger number stands, with its times and caveats. None for a logon
 // from an address of the examined host's (OtherSidePlace).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

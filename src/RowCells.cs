@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // A row's cells as the CSV holds them (ADR 0011).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections.Generic;
     using System.Text;
 

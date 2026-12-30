@@ -4,7 +4,7 @@
 // A rule by which two records are paired, read once from its row: of
 // $JoinRules, of $CrossReferences, or of $TakenInRules with what those have and
 // it leaves out. The knowledge file explains the fields.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
 

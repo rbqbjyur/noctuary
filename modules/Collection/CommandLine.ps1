@@ -25,9 +25,8 @@ function Read-CommandLine {
     # noctuary does not take; keeps each parameter given in
     # $Run.Arguments and whether the run is a prompted one in $Run.Prompted;
     # checks that the input is there and reads the case indicator file. Where
-    # the input leads is checked once the helpers are compiled
-    # (Assert-InputLocation), the other parameters' values by the steps that
-    # use them ($CommandLineParameters, CheckedBy).
+    # the input leads (Assert-InputLocation) and the other parameters' values
+    # are checked by later steps ($CommandLineParameters, CheckedBy).
     param([hashtable]$Run, [System.Collections.IDictionary]$BoundParameters, [System.Collections.IDictionary]$CallerDefaults)
     Write-ConsoleOpening   # before a prompted run's questions
     $Run.CallerParameterDefaults = @(Format-ParameterDefault -Defaults $CallerDefaults)
@@ -247,8 +246,7 @@ function Get-InputLocationRefusal {
 
 function Assert-InputLocation {
     # The step 'checking where the input leads': refuses an input inside
-    # this machine's Windows folder, or its system volume's root. After the
-    # helpers are compiled, which it needs.
+    # this machine's Windows folder, or its system volume's root.
     param([string]$InputPath)
     $refusal = Get-InputLocationRefusal -InputPath $InputPath -WindowsFolder ([Environment]::GetFolderPath('Windows')) `
         -SystemVolumeRoot ([System.IO.Path]::GetPathRoot([Environment]::SystemDirectory))

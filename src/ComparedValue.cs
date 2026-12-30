@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // A field's value as a rule compares it ($JoinRules' Compare).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Globalization;
     using System.Text;

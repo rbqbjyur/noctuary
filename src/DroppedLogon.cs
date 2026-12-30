@@ -3,7 +3,7 @@
 //
 // A noise rule's 'a dropped logon': the logon session whose ID the record holds
 // in Field began with a logon that another noise rule dropped.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections;
     using System.Collections.Generic;
 

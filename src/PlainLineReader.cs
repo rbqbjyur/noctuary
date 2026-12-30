@@ -9,7 +9,7 @@
 // other line is left to PowerShell's reader (ConvertFrom-ToolOutputLine), which
 // alone says what is wrong with a line. So no line is read otherwise than by
 // that reader, only sooner: it takes most of its time in .NET's own parser.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

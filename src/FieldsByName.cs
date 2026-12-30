@@ -8,7 +8,7 @@
 // parameter that asks for a [hashtable] takes it. So one step moves to C# at a
 // time, and the steps not moved stay as they are. Measured on Windows
 // PowerShell 5.1 as well: docs/adr/0007.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

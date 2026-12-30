@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // One attempt that was refused, a row's, as the runs of attempts are found by it.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
 
     public sealed class RefusedAttempt {

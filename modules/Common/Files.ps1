@@ -4,8 +4,8 @@
 # Functions of noctuary, read by noctuary.ps1; not a script to run.
 
 # noctuary's files that are read as text, each once and checked against the
-# file list: the knowledge file, the rules file and the C# source. The modules
-# are checked and loaded by noctuary.ps1 (ADR 0007).
+# file list: the knowledge file and the rules file. The modules and the
+# helpers' DLL are checked by noctuary.ps1, then loaded (ADR 0007).
 
 function Set-FileList {
     # Keeps the file list noctuary.ps1 read (its Read-FileList), for every module.
@@ -30,10 +30,9 @@ function ConvertTo-ExtendedLengthPath {
     return '\\?\' + $Path
 }
 
-function Read-FileContent {
-    # A file's text and the SHA-256 of the very bytes it was made from, read
-    # once: @{ Text; Sha256 }. Throws why it cannot be read, and, with
-    # -Sha256, where its own is another.
+function Read-FileByte {
+    # A file's bytes and their SHA-256, read once: @{ Bytes; Sha256 }. Throws
+    # why it cannot be read, and, with -Sha256, where its own is another.
     param([string]$Path, [string]$Sha256)
     try {
         $bytes = [System.IO.File]::ReadAllBytes($Path)
@@ -45,9 +44,17 @@ function Read-FileContent {
     $algorithm = [System.Security.Cryptography.SHA256]::Create()
     try { $found = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() } finally { $algorithm.Dispose() }
     if ($PSBoundParameters.ContainsKey('Sha256') -and $found -cne $Sha256) { throw ("its SHA-256 is`n{0}`nthe file list's is`n{1}" -f $found, $Sha256) }
+    return @{ Bytes = $bytes; Sha256 = $found }
+}
+
+function Read-FileContent {
+    # A file's text and the SHA-256 of the very bytes it was made from, read
+    # once: @{ Text; Sha256 }. Throws as Read-FileByte does.
+    param([string]$Path, [string]$Sha256)
+    $file = Read-FileByte @PSBoundParameters
     # $false, $true: no BOM expected; bytes that are no UTF-8 throw.
     $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
-    try { return @{ Text = $utf8.GetString($bytes); Sha256 = $found } } catch { throw 'it is not UTF-8' }
+    try { return @{ Text = $utf8.GetString($file.Bytes); Sha256 = $file.Sha256 } } catch { throw 'it is not UTF-8' }
 }
 
 function Read-ScriptFile {

@@ -3,7 +3,7 @@
 //
 // Where a record of a row was read from: what Source and JSON Lines' Records
 // say of it.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections;
     using System.Collections.Generic;
 

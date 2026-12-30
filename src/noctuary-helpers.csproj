@@ -1,0 +1,43 @@
+<!--
+  SPDX-License-Identifier: 0BSD
+  Copyright (C) 2026 by outis
+
+  noctuary-helpers.dll: the C# noctuary's PowerShell uses (ADR 0007), every
+  .cs file of this folder. Built by ../build/Build-Helpers.ps1 for the .NET
+  Framework Windows 11 has, in C# 5: the same bytes from the same source, SDK
+  (../global.json) and packages (packages.lock.json), whatever the folder.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>5</LangVersion>
+    <AssemblyName>noctuary-helpers</AssemblyName>
+    <RootNamespace>Noctuary.Helpers</RootNamespace>
+    <Authors>outis</Authors>
+    <Copyright>Copyright (C) 2026 by outis</Copyright>
+    <Description>noctuary's compiled helpers</Description>
+    <!-- noctuary's own, as modules/Common/Config.ps1 has it -->
+    <Version>2.2.0</Version>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- the package versions and hashes in packages.lock.json; the build script restores nothing else -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+  </PropertyGroup>
+
+  <!-- nothing of the machine, the folder or the commit in the DLL -->
+  <PropertyGroup>
+    <Deterministic>true</Deterministic>
+    <DebugType>none</DebugType>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/src/</PathMap>
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
+
+  <!-- what the compiler reads in place of Windows' own files; nothing of them is in the DLL or needed by a run -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.PowerShell.5.1.ReferenceAssemblies" Version="1.0.0" PrivateAssets="all" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>

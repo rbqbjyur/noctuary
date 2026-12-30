@@ -5,7 +5,7 @@
 // writes: the names are in KeptRecord.cs, at Fields. A name met more than once
 // keeps every text, in document order; nothing is trimmed, cased or converted.
 // Forms of EvtxECmd 2026.10.2 and 2026.11.0, carried to 2026.12.0.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

@@ -3,7 +3,7 @@
 //
 // One noise rule ($NoiseRules) ready for many rows, and what it did to them. Its
 // clauses are the store's (Get-NoiseWay).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

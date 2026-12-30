@@ -3,7 +3,7 @@
 //
 // The accounts a record names, by what $FieldRoles says of its fields: each
 // side of an action has one account, given in up to four fields.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
 

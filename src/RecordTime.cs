@@ -4,7 +4,7 @@
 // One time of a record, as Get-RecordTime reads it for the steps in
 // PowerShell: its own (TimeField), or a field of its payload under its event's
 // own kind.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

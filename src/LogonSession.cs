@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // One logon session. By 2-logon-sessions/sessions.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections.Generic;
 
     public sealed class LogonSession : FieldsByName<LogonSession> {

@@ -3,7 +3,7 @@
 //
 // One record as stage 2 keeps it, an event (EventRecordKinds.cs) or any other
 // (New-KeptRecord). All by 2-row-values/reading bar the last three.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

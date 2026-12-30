@@ -4,7 +4,7 @@
 // The zip parts of one split zip read as one seekable stream, with
 // nothing joined on disk (ADR 0007: a PowerShell class could not be
 // made to serve; compiled, a 4.25 GiB split zip was read in 15.952 s).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.IO;
 

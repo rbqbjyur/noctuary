@@ -4,7 +4,7 @@
 // What the tables say of the fields of a record, by its kinds. The name of a
 // field can be the evidence's, which PowerShell's -ceq compares by the culture;
 // so each name is looked up in the tables once, and what was found is kept.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections.Generic;
 
     // One field of the records of one set of kinds.

@@ -4,7 +4,7 @@
 // What a noise rule asks beyond the values of the record it tests (ADR 0005):
 // one class for each word of $NoiseContext's Needs, made by NoiseNeeds.cs. What
 // a class looks up in the input's records it looks up as it is made.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections;
 
     public enum NoiseAnswer { NotMet, Met, NotRecorded }

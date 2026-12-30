@@ -3,7 +3,7 @@
 //
 // The time a payload's field holds, as Get-RecordTime reads it for the steps in
 // PowerShell, which says what each form is and where it was seen.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Globalization;
     using System.Text.RegularExpressions;

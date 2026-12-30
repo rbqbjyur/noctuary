@@ -3,7 +3,7 @@
 //
 // A logon ID as it is compared: ConvertTo-ComparedValue's 'number', for the
 // steps in C#.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Globalization;
 

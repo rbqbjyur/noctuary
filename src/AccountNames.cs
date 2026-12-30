@@ -5,7 +5,7 @@
 // account has another name once it or its host is renamed, and a record that gives
 // the SID alone does not say which one it had. A logon session gives the name it
 // had from then on, until a later one gives another.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

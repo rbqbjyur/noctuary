@@ -3,7 +3,7 @@
 //
 // What a row says of the indicators that could not be tested on it, or that it
 // may match by no more than how its record was written out.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

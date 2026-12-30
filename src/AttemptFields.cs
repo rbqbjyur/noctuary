@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // What the attempts of a run have in common, by their records.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

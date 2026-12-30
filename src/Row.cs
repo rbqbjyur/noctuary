@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // One row of the timeline (New-Row).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
 

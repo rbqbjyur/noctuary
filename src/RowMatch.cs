@@ -5,7 +5,7 @@
 // actions that it met (New-Match). One object a run for each, shared by every
 // row that has it, so never changed after: the first of a row's matches is
 // replaced by a copy with its Addition.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     public sealed class RowMatch : FieldsByName<RowMatch> {
         public string Name;          // what the cell shows: an indicator's title, "case indicator: <value>", a condition's name
         public string Indicator;     // its key in $Indicators, since a title can stand on several; "" for the other two

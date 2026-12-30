@@ -6,7 +6,7 @@
 // OfRefusedLogon, one after another: the first that settles it is the answer.
 // A row that none settles keeps its basis "", and is looked at again among the
 // active windows (2-active-windows/attribution).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

@@ -6,7 +6,7 @@
 // without any such record; the records of the kinds with one Otherwise are
 // joined with one another as that action, and each occurrence of it then chooses
 // among those of Actions as a whole. One in none stays as it is.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

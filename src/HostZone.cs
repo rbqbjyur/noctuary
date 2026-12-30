@@ -5,7 +5,7 @@
 // the one question asked for every row: a UTC time in host local time. The
 // rules are those the hive held when it was written: an earlier change of the
 // host's zone is not in them.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

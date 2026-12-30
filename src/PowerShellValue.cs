@@ -4,7 +4,7 @@
 // Values as PowerShell hands them on, read the way its own steps read them:
 // one can stand in a wrapper of PowerShell's own, and a field's value is a
 // text or a list of texts.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

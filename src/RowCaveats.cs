@@ -3,7 +3,7 @@
 //
 // The one way a step in C# writes a row's Caveats: Add-RowCaveat's rule, which
 // the steps in PowerShell go by.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
 
     public static class RowCaveats {

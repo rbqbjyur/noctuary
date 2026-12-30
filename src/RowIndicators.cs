@@ -3,7 +3,7 @@
 //
 // What a row's own records give of the indicators, and those taken in from rows
 // that folded into it: what is matched, what cannot be told, and why.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

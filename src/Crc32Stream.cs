@@ -4,7 +4,7 @@
 // Change 1-staging: a stream read through it, with the CRC-32 (the
 // zip format's: reflected polynomial 0xEDB88320) of what was read.
 // Compiled because it works byte by byte over every entry extracted.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.IO;
 

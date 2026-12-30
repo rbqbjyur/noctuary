@@ -3,7 +3,7 @@
 //
 // One text as the outputs write it: a time, a count, a cell, a CSV line. The
 // steps not moved here have the same in PowerShell, named at each.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Globalization;
     using System.Text;

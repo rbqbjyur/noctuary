@@ -9,7 +9,7 @@
 // refused ones gets their number. With a date window the attempts outside it are
 // among the rows, so that a run is whole; Invoke-RefusedLogonRun takes out after
 // it what has no part in the window.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

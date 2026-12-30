@@ -4,7 +4,7 @@
 // Writes the timeline and the noise file (Invoke-TimelineOutput,
 // modules\Outputs\Outputs.ps1): every row, in the timeline's order, to the files of
 // its kind in each form asked for.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

@@ -3,7 +3,7 @@
 //
 // One action found: its records, before it is a row. Made by
 // OccurrenceBuilder.cs.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections;
 
     public sealed class Occurrence : FieldsByName<Occurrence> {

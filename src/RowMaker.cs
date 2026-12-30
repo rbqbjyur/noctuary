@@ -4,7 +4,7 @@
 // The rows of the occurrences (Invoke-ActionRow): which occurrences make a row,
 // which are one action and so one row, and what the row takes from them. When
 // its action was is RowTimes.cs's.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

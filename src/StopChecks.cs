@@ -3,7 +3,7 @@
 //
 // Looks at the run's stop while a list is gone through, so that a long pass
 // ends soon after a Ctrl+C.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections.Generic;
     using System.Threading;
 

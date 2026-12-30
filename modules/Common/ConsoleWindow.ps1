@@ -47,12 +47,6 @@ function Test-ShellStartedWith {
     return $false
 }
 
-function Initialize-ConsoleWindowHelper {
-    # Compiles the ConsoleWindow helper by itself, where it is not loaded, and
-    # returns its record (Initialize-CompiledHelper).
-    return ,(Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -eq 'ConsoleWindow' }))
-}
-
 function Test-RunOwnsConsole {
     # Whether the run reads and writes powershell.exe's own console: neither
     # redirected, and not another host's (the ISE, a runspace).

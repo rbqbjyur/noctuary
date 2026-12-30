@@ -46,7 +46,7 @@ function New-RunState {
         ToolWarnings     = @()  # lines for the Warnings section: a tool's signature not Valid, or not its vendor's
         ToolRuns         = @()  # each tool process started, or tried: its record (Invoke-ToolProcess)
         # Change 1-intake-forms.
-        CompiledHelpers = @()       # one record a namespace of compiled helpers (Initialize-CompiledHelper)
+        HelpersLoadedBefore = $false # whether an earlier run in this process loaded the helpers' DLL (Import-CompiledHelper)
         IndexLimit    = $null       # -IndexLimit's value, or its default (ConvertTo-IndexLimit)
         UnwrappedFiles = @{}       # each .gz around a zip, by its path: where it is unwrapped to, or why not; Invoke-Unwrapping's
         Intake        = $null       # the input's form and listing (Read-InputListing)
@@ -273,7 +273,7 @@ function New-RunProgress {
         RowInHand = $null   # the row of the step in hand, once there is one
         Step      = ''      # the step in hand
         Counts    = [long[]]@(0, 0) # that row's Counts, for the step to fill or pass on; no row's before the first step
-        Stop      = $null   # the CancellationTokenSource a Ctrl+C cancels, once 'compiling the helpers' has made it
+        Stop      = $null   # the CancellationTokenSource a Ctrl+C cancels, once 'watching for Ctrl+C' has made it
         # For the display alone, set where a run is shown as one (Start-Display).
         Title       = ''
         StartUtc    = $null

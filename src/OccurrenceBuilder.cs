@@ -4,7 +4,7 @@
 // What the steps from records to occurrences share while they are at one kind of
 // action (ActionJoiner.cs) or at the records of several (EitherActionJoiner.cs):
 // which occurrence each record is in, by which rules, and which are left apart.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;
