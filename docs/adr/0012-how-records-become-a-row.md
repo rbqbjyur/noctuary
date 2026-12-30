@@ -125,8 +125,19 @@ repeat on most rows and give the analyst nothing to act on.
   overview says from when they were, or why they were not. A time the
   clock was set back over can be before or after the change; the order
   its log was written in settles which, where it can (added
-  2026-12-22). Where two records can still be ordered or spaced in more
-  than one way and the join holds in only some, they are not joined,
+  2026-12-22). In the host's own System log a record's number beside
+  that of the record of the change says it whatever the times are, so
+  that one stamped a hair past the time the clock went back from is
+  still before the change; one of the last three before the change that
+  bears the new time already is after it (added 2026-12-30). A clock put
+  right while Windows was not running leaves no record of its own: a
+  start dated before the clean stop numbered just ahead of it is taken
+  as a change of at least that size. Order holds across it; the time
+  spent off is not known, so there is no distance over it, and no join
+  with a time limit reaches across. That a clock was set forward over a
+  stop is not seen (added 2026-12-30).
+  Where two records can still be ordered or spaced in more than one way
+  and the join holds in only some, they are not joined,
   and the run counts them. A time of unknown zone is ordered
   against, and measured from, no time but one of the same field: so a run
   in a Prefetch file, a value of BAM's or a launch asked for in the shell

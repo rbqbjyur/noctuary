@@ -869,15 +869,16 @@ function ConvertTo-TimeText {
 
 function Invoke-SetBackCaveat {
     # The step 'finding the rows from before the clock was set back': a caveat,
-    # with by how much, on each row that stands later than records of its log
-    # written after it, the clock set back by $LeastSetBackSeconds or more in
-    # between; of several such steps the first. The row is dated by an event's
-    # record, or by a field of one, and that time has one place. Where no record
-    # of that log is from after the step with an earlier time, as where the clock
-    # was set on again at once, the log's order shows nothing. None where the
-    # row's caveat says that the clock was set back over a time of it, a task's
-    # change among them: the two would contradict each other. The rows stay
-    # where they are.
+    # with by how much (at least, for a step over a stop of Windows), on each
+    # row that stands later than records of its log written after it, the clock
+    # set back by $LeastSetBackSeconds or more in between; of several such
+    # steps the first. The row is dated by an event's record, or by a field of
+    # one, and every place of that time is from before the step. Where no
+    # record of that log is from after the step with an earlier time, as where
+    # the clock was set on again at once, the log's order shows nothing. None
+    # where the row's caveat says that the clock was set back over a time of
+    # it, a task's change among them: the two would contradict each other. The
+    # rows stay where they are.
     param([hashtable]$Run)
     if ($null -eq $Run.HostClock) { return }
     $map = $Run.HostClock['Map']
@@ -887,7 +888,7 @@ function Invoke-SetBackCaveat {
         $back = [TimeSpan]::FromTicks($map[$i]['To'] - $map[$i + 1]['From'])
         if ($back.TotalSeconds -lt $LeastSetBackSeconds) { continue }
         $place = $map[$i]['To'] - $map[$i]['Shift']
-        @{ New = $map[$i + 1]['From']; Last = $last; Place = $place; Back = $back; Earliest = $CompiledHelperTypes['HostClockPlaces']::EarliestTimesAfter($Run.Records, $place) }
+        @{ New = $map[$i + 1]['From']; Last = $last; Place = $place; Back = $back; By = $(if ($map[$i + 1]['OverStop']) { ' by at least ' } else { ' by ' }); Earliest = $CompiledHelperTypes['HostClockPlaces']::EarliestTimesAfter($Run.Records, $place) }
     })
     if ($steps.Count -eq 0) { return }
     $timePlaces = $CompiledHelperTypes['TimePlaces']::new($Run.HostClock, $SameActSeconds)
@@ -903,9 +904,9 @@ function Invoke-SetBackCaveat {
             if ($null -eq $time -or $time.Ticks -ne $ticks) { continue }
             $places = $timePlaces.Of($record, $field)
             foreach ($step in $over) {
-                if ($places.Length -ne 1 -or $places[0] -gt $step['Place']) { continue }
+                if ($places.Length -eq 0 -or $places[-1] -gt $step['Place']) { continue }
                 if (-not $step['Earliest'].ContainsKey($record['File']) -or $step['Earliest'][$record['File']] -ge $ticks) { continue }
-                Add-RowCaveat -Row $row -Caveat ('{0} by {1:00}:{2:00}:{3:00}' -f $SetBackCaveat, [Math]::Floor($step['Back'].TotalHours), $step['Back'].Minutes, $step['Back'].Seconds)
+                Add-RowCaveat -Row $row -Caveat ('{0}{1}{2:00}:{3:00}:{4:00}' -f $SetBackCaveat, $step['By'], [Math]::Floor($step['Back'].TotalHours), $step['Back'].Minutes, $step['Back'].Seconds)
                 break
             }
             break
