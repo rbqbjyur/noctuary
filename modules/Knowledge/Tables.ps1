@@ -88,12 +88,12 @@ $TableShapes = @{
         Fields = @{
             Role = 'string'; Artefact = 'string'; Called = 'string'
             Main = 'string-or-null'; BesideBy = 'string-or-null'; NoMain = 'string-or-null'
-            ReadByFolder = 'boolean'
+            ReadByFolder = 'boolean'; AlwaysCopied = 'boolean'; TimesKept = 'boolean'
         }
     }
     FilesToReadRules = @{
         Form   = 'rows'
-        Fields = @{ Role = 'string'; Tools = 'string-list'; HostFolder = 'string'; NamePattern = 'string'; BelowWindowsOld = 'boolean' }
+        Fields = @{ Role = 'string'; Tools = 'string-list'; HostFolder = 'string'; FoldersBelow = 'boolean'; NotBelow = 'string-or-null'; NamePattern = 'string'; BelowWindowsOld = 'boolean' }
     }
     KindsNotRead = @{
         Form   = 'rows'

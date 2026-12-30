@@ -462,6 +462,8 @@ function New-FileToRead {
                                         # them stored by ranges or under another path (StoredAt), a side file not staged (Set-FileDecision), or an event
                                         # log where another is left out (Select-FileToRead)
         Decision     = $null            # what is done with it, and why (Get-UploadDecision's form, and its Ranges)
+        HostTimes    = $null            # of a role whose TimesKept is $true: its own times on the host (Get-FileHostTime's), $null
+                                        # where the collector recorded none
         # Set by staging:
         ToolsGoneWithout = [string[]]@() # those of Tools the run goes on without, at the analyst's request
         How          = $null            # 'in place', 'extracted', 'laid out', 'copied', 'not staged' (Processing
@@ -484,19 +486,41 @@ function Get-RuleInstallation {
     # The file's name is not looked at. -Comparison: how two folder names are
     # compared; as -eq compares them where it is not given. Pure.
     param([string]$HostPath, [hashtable]$Rule, [StringComparison]$Comparison = [StringComparison]::InvariantCultureIgnoreCase)
-    $folders = $HostPath.Substring(3).Split('\')   # below the drive, the file's name last
-    $places = @(@{ Installation = 'current'; Folders = $Rule['HostFolder'].Split('\') })
-    if ($Rule['BelowWindowsOld']) { $places += @{ Installation = 'previous'; Folders = @('Windows.old') + $Rule['HostFolder'].Split('\') } }
-    foreach ($place in $places) {
-        if ($folders.Count - 1 -ne $place.Folders.Count) { continue }
-        $same = $true
-        for ($i = 0; $i -lt $place.Folders.Count; $i++) {
-            if ($place.Folders[$i] -eq '*') { if ($folders[$i] -eq '') { $same = $false } }
-            elseif (-not [string]::Equals($folders[$i], $place.Folders[$i], $Comparison)) { $same = $false }
-        }
-        if ($same) { return $place.Installation }
+    $parts = $HostPath.Substring(3).Split('\')   # below the drive, the file's name last
+    $folders = @($parts | Select-Object -First ($parts.Count - 1))
+    foreach ($place in (Get-RulePlace -Rule $Rule)) {
+        if ($folders.Count -ne $place.Folders.Count -and -not ($Rule['FoldersBelow'] -and $folders.Count -gt $place.Folders.Count)) { continue }
+        if (-not (Test-FolderStart -Folders $folders -Start $place.Folders -Comparison $Comparison)) { continue }
+        if ($null -ne $place.NotBelow -and (Test-FolderStart -Folders $folders -Start $place.NotBelow -Comparison $Comparison)) { continue }
+        return $place.Installation
     }
     return $null
+}
+
+function Get-RulePlace {
+    # A rule's folder in each installation it is taken from: @{ Installation;
+    # Folders; NotBelow }, the folders' names in order, below the drive;
+    # NotBelow those of the folder left out, $null for none. Pure.
+    param([hashtable]$Rule)
+    $folders = $Rule['HostFolder'].Split('\')
+    $notBelow = $null
+    if ($null -ne $Rule['NotBelow']) { $notBelow = $Rule['NotBelow'].Split('\') }
+    @{ Installation = 'current'; Folders = $folders; NotBelow = $notBelow }
+    if (-not $Rule['BelowWindowsOld']) { return }
+    if ($null -ne $notBelow) { $notBelow = @('Windows.old') + $notBelow }
+    @{ Installation = 'previous'; Folders = @('Windows.old') + $folders; NotBelow = $notBelow }
+}
+
+function Test-FolderStart {
+    # Whether a path's folders (-Folders) begin with those of -Start, a * there
+    # standing for any one folder's name. Pure.
+    param([string[]]$Folders, [string[]]$Start, [StringComparison]$Comparison)
+    if ($Folders.Count -lt $Start.Count) { return $false }
+    for ($i = 0; $i -lt $Start.Count; $i++) {
+        if ($Start[$i] -eq '*') { if ($Folders[$i] -eq '') { return $false } }
+        elseif (-not [string]::Equals($Folders[$i], $Start[$i], $Comparison)) { return $false }
+    }
+    return $true
 }
 
 function Get-MainFileKey {
@@ -642,7 +666,9 @@ function Select-FileToRead {
     # file beside them, and for the files of a collection that a rule names and
     # no path on a drive is known of (Get-FilePassedOver), and for a virtual disk
     # outside a collection; the listing rows
-    # of the collector's uploads.json and log.json. -CollectionRoot: the folder of the input an extracted
+    # of the collector's uploads.json and log.json, and, where the times of a file
+    # chosen are needed ($FileRoles, TimesKept), of its rows that hold them
+    # (TargetsUploads). -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
     # are taken from there. -EventLogFiles: in a collection, the event logs
     # are those Test-EventLogToRead takes by it, and where it leaves one out,
@@ -661,6 +687,8 @@ function Select-FileToRead {
     if ($rootPrefix -ne '') { $rootPrefix += '/' }
     $indexes = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
     $collectorFiles = @{}
+    $targetsUploadsName = $VelociraptorCollectionRoot[0]['ResultsFolder'] + $VelociraptorCollectionRoot[0]['TargetsUploads']
+    $targetsUploads = $null
     $logLeftOut = $false
     $others = New-Object 'System.Collections.Generic.List[object]'   # files no rule chose, whose name is one of a kind not read
     $passedOver = New-Object 'System.Collections.Generic.List[object]'   # not-read.csv's rows of files no path on a drive is known of
@@ -676,6 +704,7 @@ function Select-FileToRead {
             continue
         }
         if ($inCollection -and -not $storedName.Contains('/')) { $collectorFiles[$storedName] = $file; continue }
+        if ($inCollection -and $storedName -eq $targetsUploadsName) { $targetsUploads = $file }
         $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
         if (-not $inCollection -and $name -match $VirtualDiskNamePattern) {
             $passedOver.Add((New-NotReadRow -Path $file.Path -SourcePath 'not determined (a loose file)' -Reason $VirtualDiskReason))
@@ -761,6 +790,8 @@ function Select-FileToRead {
         }
     })
     $hivesRead = @($chosen | Where-Object { $_.Role -ceq 'hive' } | ForEach-Object { $_.StoredName.Substring($_.StoredName.LastIndexOf('/') + 1) })
+    $rolesWithTimes = @($Roles | Where-Object { $_['TimesKept'] } | ForEach-Object { $_['Role'] })
+    if ($Layout -cne 'Velociraptor' -or @($chosen | Where-Object { $rolesWithTimes -ccontains $_.Role }).Count -eq 0) { $targetsUploads = $null }
     $manifest = $null
     if ($Layout -ceq 'latro') { $manifest = $collectorFiles[$LatroManifestName] }
     $kapeLogs = @()
@@ -770,6 +801,7 @@ function Select-FileToRead {
         KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others -HivesRead $hivesRead)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
+        TargetsUploads = $targetsUploads
     }
 }
 
@@ -789,7 +821,8 @@ function Invoke-FileChoice {
     $chosen = Select-FileToRead -Files $Run.Intake.Files -Recognised $Run.Intake.Recognised -Rules $FilesToReadRules `
         -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] }) -Layout ([string]$Run.Intake['Layout'])
     $Run.FilesToRead = $chosen.Files
-    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest; KapeLogs = $chosen.KapeLogs; Kape = $kapeRecord }
+    $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest; KapeLogs = $chosen.KapeLogs; Kape = $kapeRecord
+        TargetsUploads = $chosen.TargetsUploads }
     $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
@@ -1001,22 +1034,103 @@ function Read-InputText {
     return [System.Text.Encoding]::UTF8.GetString($bytes.ToArray())
 }
 
+function ConvertFrom-TargetsUploadText {
+    # The rows of Velociraptor's artifact Windows.Triage.Targets, JSON Lines,
+    # for the files' own times: Rows, a dictionary (letter case aside) from a
+    # file's path on the host to an array of its rows, each @{ Created;
+    # Modified }, as written; and Problems, one line for each line that could
+    # not be read. A row of a file in a shadow copy, which has no path on a
+    # drive, is passed over. Pure.
+    param([string]$Text)
+    $rows = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    $problems = @()
+    $lineNumber = 0
+    foreach ($line in $Text.Split("`n")) {
+        $lineNumber++
+        if ([string]::IsNullOrWhiteSpace($line)) { continue }
+        try {
+            $record = ConvertFrom-Json -InputObject $line
+            $hostPath = ([string](Get-JsonField $record 'SourceFile')) -replace '^\\\\\.\\', ''
+            if ($hostPath -notmatch '^[a-z]:\\.') { continue }
+            $row = @{ Created = [string](Get-JsonField $record $CollectorTimes['Velociraptor']['Created']); Modified = [string](Get-JsonField $record $CollectorTimes['Velociraptor']['Modified']) }
+            if ($rows.ContainsKey($hostPath)) { $rows[$hostPath] = @($rows[$hostPath]) + $row } else { $rows[$hostPath] = @($row) }
+        } catch {
+            $problems += ('{0} line {1} could not be read: {2}' -f $VelociraptorCollectionRoot[0]['TargetsUploads'], $lineNumber, (Get-EvidenceErrorMessage $_.Exception))
+        }
+    }
+    return @{ Rows = $rows; Problems = $problems }
+}
+
+function ConvertFrom-CollectorTimeText {
+    # A file's time as a collector wrote it, in the collector's own form
+    # (-Form, $CollectorTimes'), to the tick and of kind Utc. $null for a text
+    # of any other form, never a guess, and for a time of 1601 or before, which
+    # stands for none. Pure.
+    param([string]$Text, [string]$Form)
+    if ($Text -cnotmatch $Form) { return $null }
+    $fraction = ''
+    if ($Matches.ContainsKey('fraction')) { $fraction = $Matches['fraction'] }
+    return (ConvertTo-HostTime -Text ('{0}T{1}.{2}' -f $Matches['date'], $Matches['time'], $fraction.PadRight(7, '0')))
+}
+
+function ConvertTo-HostTime {
+    # yyyy-MM-ddTHH:mm:ss.fffffff as a time of kind Utc; $null where it is none, or of 1601 or before. Pure.
+    param([string]$Text)
+    $time = [DateTime]::MinValue
+    $styles = [System.Globalization.DateTimeStyles]::AssumeUniversal -bor [System.Globalization.DateTimeStyles]::AdjustToUniversal
+    if (-not [DateTime]::TryParseExact($Text, "yyyy-MM-dd'T'HH:mm:ss.fffffff", [System.Globalization.CultureInfo]::InvariantCulture, $styles, [ref]$time)) { return $null }
+    if ($time.Year -le 1601) { return $null }
+    return $time
+}
+
+function Get-FileHostTime {
+    # A file's own times on the examined host, by the collector's record of it:
+    # @{ Created; Modified; From }, a time $null where the record has none, From
+    # the record's name. $null where neither is known: no row, rows that differ
+    # (several runs into one folder), a loose file, or one KAPE left out as a
+    # duplicate, whose rows are those of the file with its content. Never the
+    # times of the copy in the input. -TimeRows: Read-UploadRecord's. Pure.
+    param([hashtable]$File, $TimeRows, [string]$Layout)
+    if ($File.Beside -or $null -ne $File['StoredAt'] -or $null -eq $File.HostPath -or -not $CollectorTimes.ContainsKey($Layout)) { return $null }
+    $key = $File.HostPath
+    if ($PlainNameLayouts -ccontains $Layout) { $key = $File.StoredName }
+    if (-not $TimeRows.ContainsKey($key)) { return $null }
+    $rows = @($TimeRows[$key])
+    foreach ($row in $rows) { if ($row.Created -cne $rows[0].Created -or $row.Modified -cne $rows[0].Modified) { return $null } }
+    $form = $CollectorTimes[$Layout]['Form']
+    $times = @{ Created = ConvertFrom-CollectorTimeText -Text $rows[0].Created -Form $form; Modified = ConvertFrom-CollectorTimeText -Text $rows[0].Modified -Form $form
+        From = $CollectorTimes[$Layout]['Record'] }
+    if ($null -eq $times.Created -and $null -eq $times.Modified) { return $null }
+    return $times
+}
+
+function Get-ColumnText {
+    # A CSV row's cell, '' where the CSV has no such column. Pure.
+    param($Record, [string]$Column)
+    $property = $Record.PSObject.Properties[$Column]
+    if ($null -eq $property) { return '' }
+    return [string]$property.Value
+}
+
 function Read-UploadRecord {
     # What the collector recorded of its files: @{ Rows; PaddingMessages;
-    # Problems; ManifestRows }, from Velociraptor's uploads.json and log.json,
+    # Problems; ManifestRows; TimeRows }, from Velociraptor's uploads.json and log.json,
     # or latro's manifest (their listing rows, $null where the input holds
     # none), or KAPE's logs, read already (Read-KapeRecord). One that cannot be read is a problem named, and what it records is
-    # not known. ManifestRows: the manifest's rows, in order.
+    # not known. ManifestRows: the manifest's rows, in order. TimeRows: the rows
+    # that hold the files' own times, by stored name, Velociraptor's by the path
+    # on the host and empty where none is needed.
     param([hashtable]$Source, [hashtable]$CollectorRecords)
-    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @(); ManifestRows = @() }
+    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @(); ManifestRows = @(); TimeRows = @{} }
     if ($null -ne $CollectorRecords['Kape']) {
         $kape = $CollectorRecords['Kape']
-        return @{ Rows = $kape.Rows; PaddingMessages = @(); Problems = $kape.Problems; ManifestRows = $kape.InOrder }
+        return @{ Rows = $kape.Rows; PaddingMessages = @(); Problems = $kape.Problems; ManifestRows = $kape.InOrder; TimeRows = $kape.Rows }
     }
     if ($null -ne $CollectorRecords['Manifest']) {
         try {
             $manifest = ConvertFrom-LatroManifestText -Text (Read-InputText -Source $Source -File $CollectorRecords['Manifest'])
             $records.Rows = $manifest.Rows
+            $records.TimeRows = $manifest.Rows
             $records.ManifestRows = $manifest.InOrder
         } catch {
             $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords['Manifest'].Path, (Get-EvidenceErrorMessage $_.Exception))
@@ -1031,6 +1145,15 @@ function Read-UploadRecord {
             $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
+    if ($null -ne $CollectorRecords['TargetsUploads']) {
+        try {
+            $targets = ConvertFrom-TargetsUploadText -Text (Read-InputText -Source $Source -File $CollectorRecords['TargetsUploads'])
+            $records.TimeRows = $targets.Rows
+            $records.Problems += $targets.Problems
+        } catch {
+            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords['TargetsUploads'].Path, (Get-EvidenceErrorMessage $_.Exception))
+        }
+    }
     if ($null -ne $CollectorRecords.Log) {
         try {
             $records.PaddingMessages = @(Select-PaddingLogMessage -Text (Read-InputText -Source $Source -File $CollectorRecords.Log))
@@ -1043,7 +1166,8 @@ function Read-UploadRecord {
 
 function ConvertFrom-LatroManifestText {
     # latro's collection.csv: @{ InOrder; Rows }, InOrder each row as it stands
-    # there, @{ Artefact; Outcome; Source; Entry; Size; BytesCopied; Detail },
+    # there, @{ Artefact; Outcome; Source; Entry; Size; BytesCopied; Detail;
+    # Created; Modified }, the last two '' where it has no such column,
     # and Rows a dictionary (letter case aside) from each stored name to an
     # array of its rows. Size and BytesCopied: a count of bytes, $null where
     # empty or none. Throws where it holds no row or lacks a column. Pure.
@@ -1056,7 +1180,8 @@ function ConvertFrom-LatroManifestText {
             foreach ($column in $LatroManifestColumns) { if ($columns -cnotcontains $column) { throw ('it has no column {0}' -f $column) } }
         }
         $row = @{ Artefact = [string]$record.Artefact; Outcome = [string]$record.Outcome; Source = [string]$record.Source; Entry = [string]$record.Entry
-            Size = $null; BytesCopied = $null; Detail = [string]$record.Detail }
+            Size = $null; BytesCopied = $null; Detail = [string]$record.Detail
+            Created = Get-ColumnText -Record $record -Column $CollectorTimes['latro']['Created']; Modified = Get-ColumnText -Record $record -Column $CollectorTimes['latro']['Modified'] }
         $count = [long]0
         foreach ($column in 'Size', 'BytesCopied') {
             if ([long]::TryParse([string]$record.$column, [Globalization.NumberStyles]::None, [Globalization.CultureInfo]::InvariantCulture, [ref]$count)) { $row[$column] = $count }
@@ -1188,7 +1313,8 @@ function ConvertFrom-KapeCopyLogText {
             throw ('its FileSize ''{0}'' is not a count of bytes' -f $record.FileSize)
         }
         @{ Artefact = ''; Outcome = 'copied'; Source = $record.SourceFile; Entry = $record.DestinationFile.Substring($folder.Length).Replace('\', '/')
-            Size = $size; BytesCopied = $size; Detail = ''; Sha1 = $record.SourceFileSha1 }
+            Size = $size; BytesCopied = $size; Detail = ''; Sha1 = $record.SourceFileSha1
+            Created = Get-ColumnText -Record $record -Column $CollectorTimes['KAPE']['Created']; Modified = Get-ColumnText -Record $record -Column $CollectorTimes['KAPE']['Modified'] }
     }
 }
 
@@ -1340,19 +1466,21 @@ function Get-UncollectedFile {
 
 function Test-FolderOfRule {
     # Whether a folder of the examined host is one that a rule's files are in,
-    # or one above it, below Windows.old too where the rule takes it. Pure.
+    # or can be in below it, or one above it, below Windows.old too where the
+    # rule takes it. Pure.
     param([string]$Folder, [object[]]$Rules)
     if ($Folder -notmatch '^[a-z]:(?:\\(?<below>.*))?$') { return $false }
     $parts = @("$($Matches['below'])".Split('\') | Where-Object { $_ -ne '' })
     foreach ($rule in $Rules) {
-        $places = @($rule['HostFolder'])
-        if ($rule['BelowWindowsOld']) { $places += 'Windows.old\' + $rule['HostFolder'] }
-        foreach ($place in $places) {
-            $placeParts = $place.Split('\')
-            if ($parts.Count -gt $placeParts.Count) { continue }
+        foreach ($place in (Get-RulePlace -Rule $rule)) {
+            if ($parts.Count -gt $place.Folders.Count -and -not $rule['FoldersBelow']) { continue }
             $same = $true
-            for ($i = 0; $i -lt $parts.Count; $i++) { if ($placeParts[$i] -ne '*' -and $placeParts[$i] -ne $parts[$i]) { $same = $false; break } }
-            if ($same) { return $true }
+            for ($i = 0; $i -lt [Math]::Min($parts.Count, $place.Folders.Count); $i++) {
+                if ($place.Folders[$i] -ne '*' -and $place.Folders[$i] -ne $parts[$i]) { $same = $false; break }
+            }
+            if (-not $same) { continue }
+            if ($null -ne $place.NotBelow -and (Test-FolderStart -Folders $parts -Start $place.NotBelow -Comparison InvariantCultureIgnoreCase)) { continue }
+            return $true
         }
     }
     return $false
@@ -1387,6 +1515,33 @@ function Get-FileDecision {
     $decision = Get-UploadDecision -StoredLength $File.Length -Records $rows -Ranges $ranges -PaddingLogged $paddingLogged
     $decision['Ranges'] = $ranges
     return $decision
+}
+
+function Set-CopiedAlways {
+    # Has each file of a role that is always copied ($FileRoles, AlwaysCopied)
+    # copied; a side file with its main file and that file's other side files.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
+    param([object[]]$Files, [object[]]$Roles)
+    $rolesCopied = @($Roles | Where-Object { $_['AlwaysCopied'] } | ForEach-Object { $_['Role'] })
+    foreach ($file in $Files) {
+        if ($rolesCopied -cnotcontains $file.Role) { continue }
+        if ($null -ne $file.Main) { $file.Main.SetCopied = $true } else { $file.SetCopied = $true }
+    }
+}
+
+function Set-HostTime {
+    # Gives each file whose role's times are needed ($FileRoles, TimesKept) its
+    # own times on the host, and says in run.log how many have them.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
+    param([hashtable]$Run, $TimeRows)
+    $rolesWithTimes = @($FileRoles | Where-Object { $_['TimesKept'] } | ForEach-Object { $_['Role'] })
+    $files = @($Run.FilesToRead | Where-Object { $rolesWithTimes -ccontains $_.Role })
+    if ($files.Count -eq 0) { return }
+    foreach ($file in $files) { $file.HostTimes = Get-FileHostTime -File $file -TimeRows $TimeRows -Layout ([string]$Run.Intake['Layout']) }
+    $known = @($files | Where-Object { $null -ne $_.HostTimes }).Count
+    Write-RunLogField 'File times' ("files whose own times on the host are needed: {0},`nof them with a time in the collector's record: {1}" -f (Format-Count $files.Count), (Format-Count $known))
 }
 
 function Set-FileDecision {
@@ -1566,7 +1721,9 @@ function Invoke-Staging {
         $Run.CollectorRecordProblems = $uploadRecords.Problems
         $Run.UncollectedFiles = @(Get-UncollectedFile -ManifestRows $uploadRecords['ManifestRows'] -Intake $Run.Intake -Rules $FilesToReadRules `
                 -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] }))
+        Set-CopiedAlways -Files $Run.FilesToRead -Roles $FileRoles
         Set-FileDecision -Run $Run -Source $source -UploadRecords $uploadRecords
+        Set-HostTime -Run $Run -TimeRows $uploadRecords['TimeRows']
         $counts = $Run.Progress.Counts
         $counts[1] = $Run.FilesToRead.Count
         $filesBefore = 0

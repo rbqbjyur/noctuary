@@ -85,6 +85,22 @@ $KapeStoredNames = @(
     @{ Stored = '$Secure_$SDS'; OnHost = '$Secure:$SDS' }
 )
 
+# Where each collector's record of a file has the file's own times on the host,
+# all UTC: Velociraptor's and latro's are marked Z, KAPE's by the columns' names
+# alone (the knowledge base, inferred). uploads.json, Velociraptor's own
+# record, has none.
+#   Record            - what the record is called
+#   Created, Modified - its columns
+#   Form              - how it writes a time, a regular expression: a text of
+#                       any other form is no time
+$MarkedTimeForm = '\A(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})T(?<time>[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.(?<fraction>[0-9]{1,7}))?Z\z'
+$CollectorTimes = @{
+    'Velociraptor' = @{ Record = 'Windows.Triage.Targets'; Created = 'Created'; Modified = 'Modified'; Form = $MarkedTimeForm }
+    'latro'        = @{ Record = 'collection.csv'; Created = 'Created'; Modified = 'Modified'; Form = $MarkedTimeForm }
+    'KAPE'         = @{ Record = 'KAPE''s copy log'; Created = 'CreatedOnUtc'; Modified = 'ModifiedOnUtc'
+        Form = '\A(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2}) (?<time>[0-9]{2}:[0-9]{2}:[0-9]{2})\.(?<fraction>[0-9]{7})\z' }
+}
+
 # A file is copied in pieces of this many bytes (1 MiB): never held whole in
 # memory, and a stop of the run is acted on between two pieces.
 $CopyPieceBytes = 1048576
@@ -102,6 +118,9 @@ $CopyPieceBytes = 1048576
 #                 in, below its drive letter, letter case aside, * standing
 #                 for any one folder's name; a loose file is chosen by its
 #                 name alone
+#   FoldersBelow - whether a file at any depth below that folder is taken too
+#   NotBelow    - a folder, given as HostFolder is, in and below which none is
+#                 taken; $null for none
 #   NamePattern - the file's name, a regular expression, letter case aside
 #   BelowWindowsOld - whether it is also taken from that folder below
 #                 Windows.old, a previous installation's
@@ -123,21 +142,21 @@ $CopyPieceBytes = 1048576
 # LocalService and NetworkService) are not read: whether one can hold a launch
 # is not known.
 $FilesToReadRules = @(
-    @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd', 'AppCompatCacheParser'); HostFolder = 'Windows\System32\config'; NamePattern = '^SYSTEM$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SOFTWARE$'; BelowWindowsOld = $true }
-    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^(SYSTEM|SOFTWARE)\.LOG[12]?$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY$'; BelowWindowsOld = $false }
-    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
-    @{ Role = 'Prefetch file'; Tools = @('PECmd'); HostFolder = 'Windows\Prefetch'; NamePattern = '^.+\.pf$'; BelowWindowsOld = $true }
-    @{ Role = 'RecentFileCache file'; Tools = @('RecentFileCacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^RecentFileCache\.bcf$'; BelowWindowsOld = $true }
-    @{ Role = 'SRUM database'; Tools = @('SrumECmd'); HostFolder = 'Windows\System32\SRU'; NamePattern = '^SRUDB\.dat$'; BelowWindowsOld = $true }
-    @{ Role = 'SRUM side file'; Tools = @(); HostFolder = 'Windows\System32\SRU'; NamePattern = '^(SRU.*\.(log|chk|jrs)|SRUDB\.jfm)$'; BelowWindowsOld = $true }
-    @{ Role = 'Amcache hive'; Tools = @('AmcacheParser'); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^Amcache\.hve$'; BelowWindowsOld = $true }
-    @{ Role = 'Amcache hive log'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^Amcache\.hve\.LOG[12]?$'; BelowWindowsOld = $true }
-    @{ Role = 'Amcache database'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; NamePattern = '^.+\.db(-wal|-journal)?$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*'; NamePattern = '^NTUSER\.DAT$'; BelowWindowsOld = $true }
-    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*'; NamePattern = '^NTUSER\.DAT\.LOG[12]?$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
-    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; NamePattern = '^UsrClass\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd', 'AppCompatCacheParser'); HostFolder = 'Windows\System32\config'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^SYSTEM$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^SOFTWARE$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^(SYSTEM|SOFTWARE)\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Windows\System32\config'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^SECURITY$'; BelowWindowsOld = $false }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Windows\System32\config'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^SECURITY\.LOG[12]?$'; BelowWindowsOld = $false }
+    @{ Role = 'Prefetch file'; Tools = @('PECmd'); HostFolder = 'Windows\Prefetch'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^.+\.pf$'; BelowWindowsOld = $true }
+    @{ Role = 'RecentFileCache file'; Tools = @('RecentFileCacheParser'); HostFolder = 'Windows\AppCompat\Programs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^RecentFileCache\.bcf$'; BelowWindowsOld = $true }
+    @{ Role = 'SRUM database'; Tools = @('SrumECmd'); HostFolder = 'Windows\System32\SRU'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^SRUDB\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'SRUM side file'; Tools = @(); HostFolder = 'Windows\System32\SRU'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^(SRU.*\.(log|chk|jrs)|SRUDB\.jfm)$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache hive'; Tools = @('AmcacheParser'); HostFolder = 'Windows\AppCompat\Programs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^Amcache\.hve$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache hive log'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^Amcache\.hve\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'Amcache database'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^.+\.db(-wal|-journal)?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^NTUSER\.DAT$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^NTUSER\.DAT\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^UsrClass\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
 )

@@ -997,6 +997,18 @@ function Test-WindowsOldInInput {
     return $false
 }
 
+function Format-RulePlace {
+    # The place of a rule of $FilesToReadRules in one installation, as the
+    # overview writes it. Pure.
+    param([hashtable]$Rule, [string]$Installation)
+    $installationFolder = ''
+    if ($Installation -ceq 'previous') { $installationFolder = 'Windows.old\' }
+    $place = $installationFolder + $Rule['HostFolder']
+    if ($Rule['FoldersBelow']) { $place += ' or a folder below it' }
+    if ($null -ne $Rule['NotBelow']) { $place += ', ' + $installationFolder + $Rule['NotBelow'] + ' left out' }
+    return $place
+}
+
 function Get-CollectorOutcome {
     # The collector's own words for each place of $FilesToReadRules it failed
     # on, by the place as Get-SearchedLine writes it: each outcome once, of the
@@ -1005,8 +1017,7 @@ function Get-CollectorOutcome {
     $outcomes = @{}
     foreach ($file in $UncollectedFiles) {
         if ($null -eq $file['Rule'] -or $null -ne (Get-FileRole -Name $file['Rule']['Role'])['Main']) { continue }
-        $folder = $file['Rule']['HostFolder']
-        if ($file['Installation'] -ceq 'previous') { $folder = 'Windows.old\' + $folder }
+        $folder = Format-RulePlace -Rule $file['Rule'] -Installation $file['Installation']
         $place = @($ToolTable | Where-Object { $_['Name'] -ceq $file['Rule']['Tools'][0] })[0]['Reads'] + ' in ' + $folder
         if (-not $outcomes.ContainsKey($place)) { $outcomes[$place] = $file['Outcome'] }
         elseif (($outcomes[$place] -split '; ') -cnotcontains $file['Outcome']) { $outcomes[$place] += '; ' + $file['Outcome'] }
@@ -1126,8 +1137,8 @@ function Get-SearchedLine {
     $placesSeen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)   # two rules can share one
     foreach ($rule in $Rules) {
         if ($null -ne (Get-FileRole -Name $rule['Role'])['Main']) { continue }   # a side file is said with its main file
-        $places = [ordered]@{ current = $rule['HostFolder'] }
-        if ($rule['BelowWindowsOld']) { $places['previous'] = 'Windows.old\' + $rule['HostFolder'] }
+        $places = [ordered]@{ current = Format-RulePlace -Rule $rule -Installation 'current' }
+        if ($rule['BelowWindowsOld']) { $places['previous'] = Format-RulePlace -Rule $rule -Installation 'previous' }
         $tool = @($ToolTable | Where-Object { $_['Name'] -ceq $rule['Tools'][0] })[0]
         # As in the Warnings (Get-StageWarning): a file that later builds do not
         # have is said to be missing only on a host known to be of one that has.
@@ -1533,7 +1544,7 @@ function Invoke-OverviewOutput {
 
     $searched = @{
         IntakeCheck = $Run.IntakeCheck; Intake = $Run.Intake; FilesToRead = $Run.FilesToRead; FilesPassedOver = $Run.FilesPassedOver
-        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest']) + @($Run.CollectorRecords['KapeLogs']); Rules = $FilesToReadRules
+        CollectorFiles = @($Run.CollectorRecords['Uploads'], $Run.CollectorRecords['Log'], $Run.CollectorRecords['Manifest'], $Run.CollectorRecords['TargetsUploads']) + @($Run.CollectorRecords['KapeLogs']); Rules = $FilesToReadRules
         CollectorOutcomes = (Get-CollectorOutcome -UncollectedFiles $Run.UncollectedFiles)
         EventLogOutputs = $Run.EventLogOutputs; HiveReadings = $Run.HiveReadings; FileOutcomes = $Run.FileOutcomes
         KindsWithRecord = $kindsWithRecord; KindsRead = $RecordKinds.Count + $OtherRecordKinds.Count; DateWindow = $Run.DateWindow; KnownUtc = $knownUtc
