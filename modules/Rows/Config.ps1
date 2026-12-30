@@ -51,16 +51,23 @@ $SrumPeriodUse = @{
 # end: $LogonSessionEndedVia.
 $ConnectionEndedVia = 'connection ended'
 
+# The same record on the row of the network logon itself, which opened no such
+# connection: the logon had ended by that time, and Windows can write it minutes
+# after the end. It gives that row a period too.
+$NetworkLogonEndedVia = 'logon session ended by'
+
 # The kinds of action that go on for a time and whose end a record of the row,
 # or one taken into it, gives, for the date window (Get-RowPeriod): such a row
 # is kept where any part of that time is in it. A use of a program in SRUM is
 # one too, by its own record. For the label of that end in Details too
 # (src\DetailLabels.cs).
-#   Action   - the kind of action; its row's time is the start
+#   Action   - the kind of action, with every narrower one ($BroaderActions);
+#              its row's time is the start
 #   EndKinds - the kinds of record that show the end, by when each was written:
 #              the latest there is taken; @() where the end is the time that a
-#              record taken in brings ($TakenInRules), its connection's, and no
-#              record of the row's own: a reconnect's logoff is of its new logon
+#              record taken in brings ($TakenInRules), its connection's or the
+#              network logon's, and no record of the row's own: a reconnect's
+#              logoff is of its new logon
 #   EndLabel - what Details calls the time of that end; '' for the label of any
 #              other record's time, 'Record written'
 $ActionPeriods = @(
@@ -69,12 +76,14 @@ $ActionPeriods = @(
     @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = '' }
     @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = '' }
     @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = '' }
+    @{ Action = 'network logon'; EndKinds = @(); EndLabel = '' }
 )
 
 # What a row says that reaches past a bound of the date window (Get-PeriodCaveat).
 $PeriodCaveats = @{
     'began before'          = 'time: began before the date window'
     'ended after'           = 'time: ended after the date window'
+    'may have ended after'  = 'time: may have ended after the date window'
     'first recorded before' = 'time: first recorded before the date window'
     'may have begun before' = 'time: may have begun before the date window'
     'last recorded after'   = 'time: last recorded after the date window'

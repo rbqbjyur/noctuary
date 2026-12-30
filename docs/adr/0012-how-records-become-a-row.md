@@ -422,7 +422,7 @@ repeat on most rows and give the analyst nothing to act on.
   taken in, below (amended 2026-12-27).
 - **A record taken in** (added 2026-12-27). Windows writes some records
   as part of another act: the network logon and the credential check
-  before a Remote Desktop logon, the logoff of that network logon, the
+  before a Remote Desktop logon, the logoff of a network logon, the
   logoff of an interactive, unlock, Remote Desktop or cached interactive
   logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one, the tickets a domain
   controller asks of itself for one, the credentials check before a
@@ -431,16 +431,18 @@ repeat on most rows and give the analyst nothing to act on.
   a new or deleted account's place in the group None, the providers,
   console and listener of a PowerShell engine as it starts. The
   knowledge base ties each to its act, but for the logoff of a logon of
-  type 2, 7, 10 or 11, whose tie to its logon is noctuary's own choice, by
+  type 2, 7, 10 or 11, or of a network logon that opens no Remote Desktop
+  connection, whose tie to its logon is noctuary's own choice, by
   the account, address or identifier they share, and within some seconds, or 2 minutes for a
   network logon, unless the identifier is that act's alone, as a
   PowerShell engine's is, or a logon ID's within one boot. A row whose
   every record that shows its action is such a part of one other row's
   act has no row of its own: its records stand on that row, all of them,
   marked as taken in. It goes to the nearest such row, and on to that
-  one's where it goes in turn. The logoff of a network logon goes only
-  where that logon does: where the logon keeps its row, so does its
-  logoff.
+  one's where it goes in turn. The logoff of a network logon goes where
+  that logon does: into the Remote Desktop logon's or reconnect's row, or,
+  where the logon keeps its row, into that one (amended 2026-12-30: there it
+  kept a row of its own, so that one act had two).
   Where the order or the nearest cannot be told, or a record belongs to
   another act or to none, the row stays whole. So do a logoff, a network
   logon and a PowerShell console or listener where the host's boot is not known,
@@ -490,6 +492,19 @@ repeat on most rows and give the analyst nothing to act on.
   reconnected, so this is not the session's end, which the overview says
   once. The logoff that is among a reconnect's own records is not that
   end.
+  On the row of a network logon itself the same record is no connection's
+  end. Windows can write it minutes after the session is over, so it says
+  that the logon had ended by its time and how long it can have lasted at
+  most: Details give `Logon session ended by`, the time and that length in
+  whole seconds, rounded up (added 2026-12-30). The length is the time that
+  passed, with the changes to the host's clock taken out, and is left out
+  where the clock was set back over either time so that its place cannot
+  be told. A network logon whose row has no such line has no end recorded;
+  that is never said to be a session still open. Its period, for the date
+  window, goes to that time (ADR 0004). The alternative was a pair of
+  rows, one for each end, as a process's start and exit have: a network
+  logon is one act, mostly over within seconds, and a second row for each
+  told nothing the first does not.
   The logoff of a logon of type 2, 7, 10 or 11 with no 4647 goes into the
   row of the logon with its logon ID (added 2026-12-28). Details give the
   latest such time as `Logon session ended`, beside `Connection ended`

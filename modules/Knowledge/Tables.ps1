@@ -312,7 +312,7 @@ $TableShapes = @{
             WindowsPrograms = 'string-list'; ProgramField = 'string'
             Roles = 'string-list'; Releases = 'string-list'
             First = 'one of: , by time, by record number'; FirstOf = 'string-list'
-            Via = 'string'; Brings = 'string-list'; Onward = 'boolean'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+            Via = 'string'; Brings = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
 

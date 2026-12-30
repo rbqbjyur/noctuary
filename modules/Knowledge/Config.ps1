@@ -609,7 +609,7 @@ $HandHeldTables = @{
            AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
            WindowsPrograms = @(); ProgramField = ''
            Roles = @(); Releases = @(); First = ''; FirstOf = @()
-           Via = $LogonSessionEndedVia; Brings = @('TimeCreated'); Onward = $false; Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' }
+           Via = $LogonSessionEndedVia; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' }
     )
     OtherRecordKinds = @(
         @{ Name = 'SRUM use in a period'; Tool = 'SrumECmd'; Table = 'AppResourceUseInfo'; Grade = 'none'; RestsOn = 'the record in the tool''s output' }
