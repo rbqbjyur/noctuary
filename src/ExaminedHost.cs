@@ -3,7 +3,7 @@
 //
 // What a row says of the examined host: its name, as a side of what crossed
 // hosts too, and a time by its clock, each with why where it is not determined.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
 

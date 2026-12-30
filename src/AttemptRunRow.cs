@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // The one row of a run of several attempts.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

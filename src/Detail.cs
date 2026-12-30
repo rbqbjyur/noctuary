@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // One entry of a row's Details: a value under its label (RowDetails).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     public sealed class Detail {
         public string Label;           // noctuary's own words, else the field's name as the record gives it
         public string Value;

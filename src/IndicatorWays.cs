@@ -4,7 +4,7 @@
 // The ways each indicator can be met ($IndicatorTests), asked of one record
 // again where more than ClauseStore's answer is needed: why an indicator is
 // undecided, and whether a match rests on a pattern read across lines.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

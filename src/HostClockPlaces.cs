@@ -6,7 +6,7 @@
 // written at, and each put in the clock's order with its place and its boot
 // span. How the steps are read, and which of several places a log's order
 // leaves, is PowerShell's.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

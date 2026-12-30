@@ -7,6 +7,7 @@
 # holds the two equal, and $ShellStartArguments below.
 $FileListName = 'noctuary-files.sha256'
 $KnowledgeFileName = 'noctuary-knowledge.ps1'
+$HelpersFileName = 'noctuary-helpers.dll'
 $FilesBelongTogether = "noctuary's files belong together:`nreplace all of them together"
 $RulesFile = @{ Name = 'noctuary-rules.json'; Format = 1 }
 
@@ -51,11 +52,11 @@ $ShellStartArguments = @{
 $DisplayRows = @(
     @{ Name = 'Start and input'; Tool = $null; Tells = $true; Steps = @{
             'checking the language mode' = ''; 'reading the clock' = ''; 'hashing the script' = ''; 'reading the file list' = ''
-            'reading the functions' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
+            'reading the functions' = ''; 'loading the helpers' = ''; 'reading the knowledge file' = ''; 'reading the rules file' = ''; 'checking the tables' = ''
             'reading the command line' = ''; 'checking the date window' = ''; 'checking the index limit' = ''; 'checking the tools arguments' = ''
-            'compiling the helpers' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
+            'watching for Ctrl+C' = ''; 'checking where the input leads' = ''; 'choosing the output parent' = ''
             'creating the run folder' = ''; 'choosing how the run is shown' = ''; 'clearing QuickEdit' = ''; 'opening the run log' = ''; 'writing the run record' = ''; 'copying the case indicator file' = ''
-            'recording the helpers' = ''; 'unwrapping the input' = 'bytes'; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
+            'unwrapping the input' = 'bytes'; 'listing the input' = ''; 'choosing the files to read' = ''; 'finding the tools' = '' } }
     @{ Name = 'Intake check'; Tool = $null; Tells = $true; Steps = @{ 'checking the input' = 'bytes' } }
     @{ Name = 'Staging'; Tool = $null; Tells = $true; Steps = @{ 'staging the files' = 'files' } }
     @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $true; Steps = @{ 'reading the hives' = 'files'; 'stating the host facts' = '' } }

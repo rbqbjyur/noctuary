@@ -15,7 +15,7 @@
 //   3. A rule by an identifier, or by the last record before one in its log,
 //      ties to any member, until none adds more.
 // A record several would take goes to the nearest.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
 

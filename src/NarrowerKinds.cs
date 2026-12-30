@@ -4,7 +4,7 @@
 // The kinds of record narrower than an event's own that show each kind of action,
 // with the tests that tell them: whether a record may show an action, though it
 // was not given such a kind.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

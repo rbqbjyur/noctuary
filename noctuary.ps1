@@ -9,10 +9,10 @@
     matches and ATT&CK techniques, an accounts output and an overview.
 .DESCRIPTION
     A run checks that PowerShell runs in FullLanguage mode, reads its own
-    files and checks each against its file list, checks its tables, reads
-    its command line and the date window or asks for them, compiles its
-    helpers, checks where the input and the output parent lead, creates the
-    run folder noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes
+    files and checks each against its file list, loads its helpers, checks
+    its tables, reads its command line and the date window or asks for them,
+    checks where the input and the output parent lead, creates the run folder
+    noctuary_<yyyyMMddTHHmmss>Z in the output parent, writes
     run.log there (what ran, the knowledge it carries, when, by whom, where
     and on what), unwraps a zip or zip part that is in a .gz into a working
     folder in %TEMP%, lists the input, recognising a Velociraptor
@@ -116,8 +116,11 @@
     window finishes it, no other key does, and the exit code stays the run's
     own. That is judged so: a visible console window with powershell.exe as
     its only process, started with this script on its command line, without
-    -NonInteractive, and ending with it. A run in a language mode other than
-    FullLanguage, or one PowerShell refuses to load, does not hold its window.
+    -NonInteractive, and ending with it. A run that stops before its helpers
+    are loaded goes by whether explorer.exe started powershell.exe, in place
+    of the visible window and the only process. A run in a language mode other
+    than FullLanguage, or one PowerShell refuses to load, does not hold its
+    window.
 
     Every value is taken as text and checked by the script. A refusal
     declines the run before any analysis and exits 3 (STOPPED), naming
@@ -292,16 +295,18 @@ param(
 
 # noctuary's files beside this one, in its own folder. The modules,
 # modules\<Module>\<Module>.psm1, each with its part files beside it. The C#
-# source, src\<X>.cs. The knowledge file: the knowledge tables,
-# '$Name = <literal>' statements and comments. The rules file: indicators and
-# detection rules, data. The file list names each, and this script, with its
-# SHA-256. It is made when the files are put together for a release or a test,
-# or in a clone (build\Write-FileList.ps1), and is in no commit.
+# helpers, a DLL built from src\ (build\Build-Helpers.ps1). The knowledge
+# file: the knowledge tables, '$Name = <literal>' statements and comments. The
+# rules file: indicators and detection rules, data. The file list names each,
+# and this script, with its SHA-256. The DLL and the list are made when the
+# files are put together for a release or a test, or in a clone, and are in no
+# commit (build\Write-FileList.ps1 makes the list).
 #region FILES
 $FileListName = 'noctuary-files.sha256'
 # In the order they are loaded: one uses those before it alone.
 $ModuleNames = @('Common', 'Knowledge', 'Display', 'Collection', 'Tools', 'Host', 'Rows', 'Signs', 'Outputs')
 $KnowledgeFileName = 'noctuary-knowledge.ps1'
+$HelpersFileName = 'noctuary-helpers.dll'
 # What a run says of a file it cannot use.
 $FilesBelongTogether = "noctuary's files belong together:`nreplace all of them together"
 # The rules file's name, and its format's number (Read-RulesFile).
@@ -329,167 +334,6 @@ $ClosingLine = 'The run is over. Close this window or press Ctrl+C to finish.'
 # The display, once Common is loaded: its own variable then stands here.
 $DisplayShown = $null
 
-# The one helper a run needs to end, so that its source stands here: a row of
-# $CompiledHelpers (modules\Common\CompiledHelpers.ps1), which MAIN adds it to.
-$ConsoleWindowHelper = @{
-    # Change 1-prompts: this process's own console window. Nothing in
-    # PowerShell 5.1 or the .NET Framework reads or sets QuickEdit,
-    # counts a console's processes or tells whether its window shows.
-    # And a Ctrl+C while a .NET call runs, which no PowerShell handler
-    # sees before the call returns.
-    Name      = 'ConsoleWindow'
-    Namespace = $null
-    Source    = @'
-namespace HELPER_NAMESPACE {
-    using System;
-    using System.Collections.Generic;
-    using System.ComponentModel;
-    using System.Runtime.InteropServices;
-    using System.Threading;
-
-    public static class ConsoleWindow {
-        private const int StandardInput = -10;   // STD_INPUT_HANDLE
-        private const int StandardOutput = -11;  // STD_OUTPUT_HANDLE
-        private const ushort KeyEvent = 1;       // KEY_EVENT
-        private const ushort AltKey = 0x12;      // VK_MENU
-
-        // What a Ctrl+C or Ctrl+Break cancels; null while none is watched for.
-        private static volatile CancellationTokenSource stop;
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern IntPtr GetStdHandle(int which);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool GetConsoleMode(IntPtr console, out uint mode);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool SetConsoleMode(IntPtr console, uint mode);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern uint GetConsoleProcessList([Out] uint[] processIds, uint length);
-
-        [DllImport("kernel32.dll")]
-        private static extern IntPtr GetConsoleWindow();
-
-        [DllImport("user32.dll")]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool IsWindowVisible(IntPtr window);
-
-        // The console's input mode. Throws where standard input is no console.
-        public static int GetInputMode() {
-            uint mode;
-            if (!GetConsoleMode(GetStdHandle(StandardInput), out mode)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
-            return (int)mode;
-        }
-
-        public static void SetInputMode(int mode) {
-            if (!SetConsoleMode(GetStdHandle(StandardInput), (uint)mode)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
-        }
-
-        // The console's output mode. Throws where standard output is no console.
-        public static int GetOutputMode() {
-            uint mode;
-            if (!GetConsoleMode(GetStdHandle(StandardOutput), out mode)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
-            return (int)mode;
-        }
-
-        // How many processes are attached to the console, this one included
-        // (the whole count, even where the list is too short to hold it).
-        public static int CountProcesses() {
-            uint[] processIds = new uint[16];
-            uint count = GetConsoleProcessList(processIds, (uint)processIds.Length);
-            if (count == 0) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
-            return (int)count;
-        }
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool WriteConsoleW(IntPtr console, string text, uint length, out uint written, IntPtr reserved);
-
-        // Writes to the console in Unicode, whatever its code page, which
-        // Console.Out keeps to: a name outside it would come out as '?'.
-        public static void WriteText(string text) {
-            while (text.Length > 0) {
-                uint written;
-                if (!WriteConsoleW(GetStdHandle(StandardOutput), text, (uint)text.Length, out written, IntPtr.Zero)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
-                text = text.Substring((int)written);
-            }
-        }
-
-        // INPUT_RECORD, with the fields of a KEY_EVENT_RECORD.
-        [StructLayout(LayoutKind.Explicit, CharSet = CharSet.Unicode)]
-        private struct InputRecord {
-            [FieldOffset(0)] public ushort EventType;
-            [FieldOffset(4)] public int KeyDown;
-            [FieldOffset(8)] public ushort RepeatCount;
-            [FieldOffset(10)] public ushort VirtualKeyCode;
-            [FieldOffset(14)] public char Character;
-            [FieldOffset(16)] public uint ControlKeyState;
-        }
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool ReadConsoleInputW(IntPtr console, [Out] InputRecord[] records, uint length, out uint read);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool FlushConsoleInputBuffer(IntPtr console);
-
-        [DllImport("kernel32.dll", SetLastError = true)]
-        private static extern uint WaitForSingleObject(IntPtr handle, uint milliseconds);
-
-        // The keys typed since the last call, waited for no longer than given;
-        // none is written to the console. A character put in by its Alt code
-        // comes with the release of the Alt key.
-        public static ConsoleKeyInfo[] ReadKeys(int milliseconds) {
-            List<ConsoleKeyInfo> keys = new List<ConsoleKeyInfo>();
-            IntPtr console = GetStdHandle(StandardInput);
-            if (WaitForSingleObject(console, (uint)milliseconds) != 0) { return keys.ToArray(); }
-            InputRecord[] records = new InputRecord[256];
-            uint read;
-            if (!ReadConsoleInputW(console, records, (uint)records.Length, out read)) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
-            for (int i = 0; i < read; i++) {
-                InputRecord record = records[i];
-                if (record.EventType != KeyEvent) { continue; }
-                if (record.KeyDown == 0 && !(record.VirtualKeyCode == AltKey && record.Character != 0)) { continue; }
-                for (int j = 0; j < Math.Max(1, (int)record.RepeatCount); j++) {
-                    keys.Add(new ConsoleKeyInfo(record.Character, (ConsoleKey)record.VirtualKeyCode, false, false, false));
-                }
-            }
-            return keys.ToArray();
-        }
-
-        // Drops what was typed and not yet read.
-        public static void DropKeys() {
-            if (!FlushConsoleInputBuffer(GetStdHandle(StandardInput))) { throw new Win32Exception(Marshal.GetLastWin32Error()); }
-        }
-
-        public static bool IsVisible() { return IsWindowVisible(GetConsoleWindow()); }
-
-        // From here a Ctrl+C or Ctrl+Break cancels the source, then goes on to
-        // PowerShell's own handler, which stops the script as without this.
-        public static void CancelOnControlC(CancellationTokenSource source) {
-            bool watched = stop != null;
-            stop = source;
-            if (!watched) { Console.CancelKeyPress += CancelStop; }
-        }
-
-        public static void LeaveControlC() {
-            Console.CancelKeyPress -= CancelStop;
-            stop = null;
-        }
-
-        private static void CancelStop(object sender, ConsoleCancelEventArgs e) {
-            CancellationTokenSource source = stop;
-            if (source != null) { source.Cancel(); }
-        }
-    }
-}
-'@
-}
-
 # The functions of the next part stand in the module Common too, text for text,
 # as do the settings above that it has: a module does not see this script's own.
 # A Pester test holds each pair equal.
@@ -515,10 +359,9 @@ function Get-FileSha256 {
     return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
-function Read-FileContent {
-    # A file's text and the SHA-256 of the very bytes it was made from, read
-    # once: @{ Text; Sha256 }. Throws why it cannot be read, and, with
-    # -Sha256, where its own is another.
+function Read-FileByte {
+    # A file's bytes and their SHA-256, read once: @{ Bytes; Sha256 }. Throws
+    # why it cannot be read, and, with -Sha256, where its own is another.
     param([string]$Path, [string]$Sha256)
     try {
         $bytes = [System.IO.File]::ReadAllBytes($Path)
@@ -530,23 +373,17 @@ function Read-FileContent {
     $algorithm = [System.Security.Cryptography.SHA256]::Create()
     try { $found = [BitConverter]::ToString($algorithm.ComputeHash($bytes)).Replace('-', '').ToLowerInvariant() } finally { $algorithm.Dispose() }
     if ($PSBoundParameters.ContainsKey('Sha256') -and $found -cne $Sha256) { throw ("its SHA-256 is`n{0}`nthe file list's is`n{1}" -f $found, $Sha256) }
-    # $false, $true: no BOM expected; bytes that are no UTF-8 throw.
-    $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
-    try { return @{ Text = $utf8.GetString($bytes); Sha256 = $found } } catch { throw 'it is not UTF-8' }
+    return @{ Bytes = $bytes; Sha256 = $found }
 }
 
-function Get-CompiledHelperNamespace {
-    # The namespace of sources compiled together: Noctuary.Helpers.S<the
-    # SHA-256 of them, one after another as the files hold them, lower-case
-    # hex>. Pure.
-    param([string[]]$Sources)
-    $sha256 = [System.Security.Cryptography.SHA256]::Create()
-    try {
-        $digest = $sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes(-join $Sources))
-    } finally {
-        $sha256.Dispose()
-    }
-    return 'Noctuary.Helpers.S' + (-join ($digest | ForEach-Object { $_.ToString('x2') }))
+function Read-FileContent {
+    # A file's text and the SHA-256 of the very bytes it was made from, read
+    # once: @{ Text; Sha256 }. Throws as Read-FileByte does.
+    param([string]$Path, [string]$Sha256)
+    $file = Read-FileByte @PSBoundParameters
+    # $false, $true: no BOM expected; bytes that are no UTF-8 throw.
+    $utf8 = New-Object System.Text.UTF8Encoding -ArgumentList $false, $true
+    try { return @{ Text = $utf8.GetString($file.Bytes); Sha256 = $file.Sha256 } } catch { throw 'it is not UTF-8' }
 }
 
 function Split-ConsoleText {
@@ -660,11 +497,11 @@ function Read-FileList {
     # file's name to its SHA-256, in the list's order }. Its form is what
     # sha256sum writes, a file a line, a slash in a name. Throws unless it
     # names -ScriptSha256 for this script, the knowledge file, the rules file,
-    # each module's own file and one of C# source; the others are checked
+    # the helpers' DLL and each module's own file; the others are checked
     # before each is used.
     param([string]$Folder, [string]$ScriptSha256)
     # A file in a folder that is no module's is refused, not passed over.
-    $form = '\A(?<sha256>[0-9a-f]{64})  (?<name>(modules/(' + ($ModuleNames -join '|') + ')/)?[A-Za-z0-9-]+\.(psm1|ps1|json)|src/[A-Za-z0-9]+\.cs)\z'
+    $form = '\A(?<sha256>[0-9a-f]{64})  (?<name>(modules/(' + ($ModuleNames -join '|') + ')/)?[A-Za-z0-9-]+\.(psm1|ps1|json)|' + [regex]::Escape($HelpersFileName) + ')\z'
     try {
         $list = Read-FileContent -Path (Join-Path $Folder $FileListName)
         $sha256Of = [ordered]@{}
@@ -676,11 +513,10 @@ function Read-FileList {
             }
             $sha256Of[$Matches['name']] = $Matches['sha256']
         }
-        $needed = @('noctuary.ps1', $KnowledgeFileName, $RulesFile['Name']) + @($ModuleNames | ForEach-Object { 'modules/{0}/{0}.psm1' -f $_ })
+        $needed = @('noctuary.ps1', $KnowledgeFileName, $RulesFile['Name'], $HelpersFileName) + @($ModuleNames | ForEach-Object { 'modules/{0}/{0}.psm1' -f $_ })
         foreach ($name in $needed) {
             if (-not $sha256Of.Contains($name)) { throw ('it does not name {0}' -f $name) }
         }
-        if (@($sha256Of.Keys -like 'src/*').Count -eq 0) { throw 'it names no file of C# source' }
         if ($sha256Of['noctuary.ps1'] -cne $ScriptSha256) {
             throw ("the SHA-256 it gives noctuary.ps1 is`n{0}`nthis script's is`n{1}" -f $sha256Of['noctuary.ps1'], $ScriptSha256)
         }
@@ -712,9 +548,10 @@ function Assert-LoadedFile {
     param([string]$Folder, [string]$Name, [hashtable]$List, [string]$What)
     $path = Join-Path $Folder $Name
     $advice = $FilesBelongTogether
+    if ($Name -ceq $HelpersFileName) { $advice += "`na clone's is built by build\Build-Helpers.ps1" }
     try {
         if (-not $List.Sha256Of.Contains($Name)) { throw 'the file list does not name it' }
-        $null = Read-FileContent -Path $path -Sha256 $List.Sha256Of[$Name]
+        $null = Read-FileByte -Path $path -Sha256 $List.Sha256Of[$Name]
         if (Test-InternetMark -Path $path) {
             $advice = "unblock the archive before it is unpacked,`nor every file of this folder (Unblock-File)"
             throw 'it is marked as from the internet'
@@ -801,17 +638,6 @@ function Write-EarlyEnd {
     Write-Host ('=' * 79)
 }
 
-function Get-ConsoleWindowType {
-    # The class of $ConsoleWindowHelper, compiled here where a run ended before
-    # it compiled its helpers. In the namespace the module Common gives it, so
-    # that it is compiled once.
-    $name = (Get-CompiledHelperNamespace -Sources $ConsoleWindowHelper['Source']) + '.ConsoleWindow'
-    if ($null -eq ($name -as [type])) {
-        Add-Type -TypeDefinition $ConsoleWindowHelper['Source'].Replace('HELPER_NAMESPACE', $name.Substring(0, $name.LastIndexOf('.'))) -Language CSharp -ErrorAction Stop
-    }
-    return ($name -as [type])
-}
-
 function Test-ShellEndsWithScript {
     # Whether a powershell.exe started with these arguments runs the script
     # and then ends: they name its file, and no -NoExit keeps the shell open.
@@ -830,14 +656,18 @@ function Test-WindowClosesWithRun {
     # Whether a window someone can see closes as the run ends, as one opened
     # from Explorer does: the shell ends with the script and is its console's
     # only process, and was not started -NonInteractive, with nobody to close
-    # it. Never judged by the parent process, which is explorer.exe for a
-    # prompt that stays open too.
+    # it. A run that stopped before the helpers were loaded cannot ask the
+    # console: there it is whether explorer.exe started the shell.
     param([string]$ScriptPath)
     $processArguments = [System.Environment]::GetCommandLineArgs()
     if (-not [System.Environment]::UserInteractive -or -not (Test-RunOwnsConsole)) { return $false }
     if (-not (Test-ShellEndsWithScript -ProcessArguments $processArguments -ScriptPath $ScriptPath)) { return $false }
     if (Test-ShellStartedWith -ProcessArguments $processArguments -ScriptPath $ScriptPath -SwitchName '-NonInteractive' -ShortestForm '-noni') { return $false }
-    $console = Get-ConsoleWindowType
+    $console = 'Noctuary.Helpers.ConsoleWindow' -as [type]
+    if ($null -eq $console) {
+        $parentId = (Get-CimInstance -ClassName Win32_Process -Filter "ProcessId = $PID").ParentProcessId
+        return ((Get-Process -Id $parentId).ProcessName -eq 'explorer')
+    }
     return ($console::CountProcesses() -eq 1 -and $console::IsVisible())
 }
 
@@ -922,10 +752,10 @@ function Set-InterruptedExitCode {
 # knowledge tables are defined, all in one scope, and nothing below runs.
 if ($MyInvocation.InvocationName -eq '.') {
     $FileList = Read-FileList -Folder $PSScriptRoot -ScriptSha256 (Get-FileSha256 -Path $PSCommandPath)
-    $CompiledHelpers = @($ConsoleWindowHelper)
     $ModuleNames | ForEach-Object { Assert-ModuleFile -Folder $PSScriptRoot -Module $_ -List $FileList }
     foreach ($functionFile in @($ModuleNames | ForEach-Object { $FileList.Sha256Of.Keys -like "modules/$_/*.ps1" })) { . (Join-Path $PSScriptRoot $functionFile) }
-    $CompiledHelpers += Read-SourceFile -Folder $PSScriptRoot
+    Assert-LoadedFile -Folder $PSScriptRoot -Name $HelpersFileName -List $FileList -What "the helpers' DLL"
+    $null = Import-CompiledHelper -Folder $PSScriptRoot
     # Not Invoke-KnowledgeFileReading, which sets the script's tables: a test
     # that dot-sources this in a scope of its own has them there.
     $KnowledgeTables = Read-ScriptFile -Folder $PSScriptRoot -Name $KnowledgeFileName -What 'the knowledge file'
@@ -981,10 +811,13 @@ try {
     Invoke-RunStep 'reading the functions' {
         foreach ($module in $ModuleNames) { if ($module -ne 'Common') { Assert-ModuleFile -Folder $PSScriptRoot -Module $module -List $OwnFiles } }
         Set-FileList -List $OwnFiles
-        Add-CompiledHelper -Helpers (@($ConsoleWindowHelper) + @(Read-SourceFile -Folder $PSScriptRoot))
     }
     foreach ($module in $ModuleNames) {
         if ($module -ne 'Common') { $Modules += Import-Module -Name (Get-ModulePath -Folder $PSScriptRoot -Module $module) -Scope Local -DisableNameChecking -PassThru }
+    }
+    Invoke-RunStep 'loading the helpers' {
+        Assert-LoadedFile -Folder $PSScriptRoot -Name $HelpersFileName -List $OwnFiles -What "the helpers' DLL"
+        $Run.HelpersLoadedBefore = Import-CompiledHelper -Folder $PSScriptRoot
     }
     Invoke-RunStep 'reading the knowledge file' { Invoke-KnowledgeFileReading -Folder $PSScriptRoot }
     Invoke-RunStep 'reading the rules file' { Invoke-RulesFileReading -Run $Run }
@@ -999,12 +832,7 @@ try {
     }
     Invoke-RunStep 'checking the index limit' { $Run.IndexLimit = ConvertTo-IndexLimit -Given $Run.Arguments['IndexLimit'] }
     Invoke-RunStep 'checking the tools arguments' { Read-ToolArgument -Run $Run }
-    Invoke-RunStep 'compiling the helpers' {
-        # A prompted run has compiled one of them already, before its questions.
-        $compiledBefore = @($Run.CompiledHelpers | ForEach-Object { $_.Names })
-        $Run.CompiledHelpers += Initialize-CompiledHelper -Helpers @($CompiledHelpers | Where-Object { $_['Name'] -notin $compiledBefore })
-        Enable-ControlCCancelling -Run $Run
-    }
+    Invoke-RunStep 'watching for Ctrl+C' { Enable-ControlCCancelling -Run $Run }
     Invoke-RunStep 'checking where the input leads' { Assert-InputLocation -InputPath $Run.InputFullPath }
     Invoke-RunStep 'choosing the output parent' { $Run.OutputParent = Get-OutputParent -Run $Run }
     Invoke-RunStep 'creating the run folder' { $Run.Folder = New-RunFolder -OutputParent $Run.OutputParent -StartUtc $Run.StartUtc }
@@ -1026,7 +854,6 @@ try {
     Invoke-RunStep 'writing the run record' { Write-RunRecord -Run $Run }
     # Stage 3: 3-indicators/case-and-order
     Invoke-RunStep 'copying the case indicator file' { Copy-CaseIndicatorFile -Run $Run }
-    Invoke-RunStep 'recording the helpers' { Write-CompiledHelperRecord -Records $Run.CompiledHelpers }
     Invoke-RunStep 'unwrapping the input' { Invoke-Unwrapping -Run $Run }
     Invoke-RunStep 'listing the input' {
         $Run.Intake = Read-InputListing -InputPath $Run.InputFullPath -IndexLimit $Run.IndexLimit -Unwrapped $Run.UnwrappedFiles

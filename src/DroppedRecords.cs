@@ -3,7 +3,7 @@
 //
 // The records whose every row a noise rule dropped; one taken in from a row that
 // folded into another is a record of that one too.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

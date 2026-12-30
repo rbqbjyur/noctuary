@@ -3,7 +3,7 @@
 //
 // A program's path as a record writes it: the volume in front, and the path on
 // it.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Text.RegularExpressions;
 

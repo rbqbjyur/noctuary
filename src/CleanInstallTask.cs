@@ -5,7 +5,7 @@
 // clean installs of Windows, the action the record holds in Field, and the input
 // does not show that somebody made it what it was at the run, or asked for the run
 // to be stopped.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

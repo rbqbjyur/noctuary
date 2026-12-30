@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // Whether a program's path lies in the Windows folder of one installation.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

@@ -3,7 +3,7 @@
 //
 // A noise rule's 'the service's own file': the service that the bytes of a System
 // 7036 name is set, in the SYSTEM hive, to run the file Windows sets for it.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

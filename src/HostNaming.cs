@@ -5,7 +5,7 @@
 // is, and what Host gives for the other side. The examined host's side is what
 // the traces of the row's records say. What names the other side is what
 // $FieldRoles says of the records' fields, each value as the record gives it.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

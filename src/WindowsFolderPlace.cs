@@ -5,7 +5,7 @@
 // record holds in Field is one the rule lists, in the Windows folder of the
 // record's own installation, and the row holds no record of another kind than the
 // rule's and RecordKind.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

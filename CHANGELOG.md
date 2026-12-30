@@ -16,6 +16,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   internet, whatever the execution policy: the message names the file. Unblock the
   downloaded archive before unpacking it, or every file of the folder
   (`Unblock-File`).
+- noctuary's C# comes as one DLL, `noctuary-helpers.dll`, in place of the source in
+  `src\`: a run loads it and no longer starts the C# compiler. Built again from the
+  source with the SDK `global.json` names, it has the same SHA-256. A clone builds it
+  with `build\Build-Helpers.ps1`, which makes the file list too.
+- `run.log` names the DLL and its SHA-256 (`Helpers file`), in place of each helper
+  compiled (`Helper`).
+- A second run in one PowerShell window stops, with exit code 3, where the first was
+  another build's: the message says to open a new window.
+- A run that stops while it still checks its own files holds its window open only
+  where it was started from Explorer.
 
 ### Fixed
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,

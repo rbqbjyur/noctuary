@@ -3,7 +3,7 @@
 //
 // Drops the rows a noise rule covers (ADR 0005): their DroppedBy, and a caveat
 // where the rule's knowledge is not settled.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

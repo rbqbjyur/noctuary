@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // One record a tool wrote, as every later step reads it (New-ToolRecord).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
 

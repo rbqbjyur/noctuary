@@ -3,7 +3,7 @@
 //
 // What a rule ties to each of the records asked about (RecordPairing.cs), an
 // entry a record.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

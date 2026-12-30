@@ -6,7 +6,7 @@
 // that folded into it, or one a cross-reference brings; the part of such a value
 // after its last \ or /; the address of one of a field that holds an address and
 // a port; or an account a definitive attribution gives the row, or its last part.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

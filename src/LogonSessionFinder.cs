@@ -8,7 +8,7 @@
 // in no established boot span is one of its own, with no Twin, and with no End
 // unless it is itself an end. Which end is a logon's own is Find-PairedRecord's:
 // PowerShell calls it between Read and GiveEnds.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

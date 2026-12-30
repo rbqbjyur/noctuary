@@ -7,7 +7,7 @@
 //
 // Candidates are looked up by compared value, then by place, and taken outwards
 // from the seed's: never every one for each seed.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

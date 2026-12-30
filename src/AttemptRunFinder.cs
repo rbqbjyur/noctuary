@@ -12,7 +12,7 @@
 // set back over its last attempt, so that its last is never before its first.
 // An installation of Windows has runs and refusals of its own, which a success
 // in the other leaves.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Threading;

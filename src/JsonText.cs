@@ -5,7 +5,7 @@
 // ConvertTo-Json. A row has about a hundred keys and strings: in
 // PowerShell their text took a third of the time a row took to write
 // (0.39 of 1.2 ms, measured in PowerShell 7).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Specialized;

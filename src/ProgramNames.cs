@@ -3,7 +3,7 @@
 //
 // The indicators that are a program's name ($ProgramNames), looked for in the
 // fields that can hold one ($ProgramFields).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

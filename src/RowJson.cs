@@ -4,7 +4,7 @@
 // A row as a line of JSON Lines (ADR 0011): by column the exact value, no
 // control picture in it, several values as an array, of one or none too, else
 // the CSV's cell; then what only this form holds.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections;
     using System.Collections.Generic;
     using System.Globalization;

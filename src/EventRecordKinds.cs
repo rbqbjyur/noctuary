@@ -5,7 +5,7 @@
 // every event record the reader handed on: a KeptRecord made of it with its
 // payload's fields, its kinds and its placement in the date window, and the
 // reader's let go; one of no kind a run reads is counted.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;
@@ -53,8 +53,8 @@ namespace HELPER_NAMESPACE {
         private HashSet<string> utcFields;
 
         // handedOn: $Run.EventRecords, a copy left out null. serializer:
-        // New-PayloadSerializer's, in an assembly Add-Type does not reference by
-        // itself, so its method is called by name. records, recordsByKind,
+        // New-PayloadSerializer's, in an assembly this one does not reference,
+        // so its method is called by name. records, recordsByKind,
         // timesNotRead: $Run's of these names, written here.
         public EventRecordKinds(IList handedOn, object serializer, List<object> records, Dictionary<string, List<object>> recordsByKind,
                 Dictionary<string, int> timesNotRead) {

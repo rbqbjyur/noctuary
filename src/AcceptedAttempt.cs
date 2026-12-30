@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // One attempt that succeeded, and the refused ones directly before it.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections.Generic;
 
     // The attempts refused from one place since the last success from there and

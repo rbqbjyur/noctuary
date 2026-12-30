@@ -2,7 +2,7 @@
 // Copyright (C) 2026 by outis
 //
 // Where an attempt came from, as text to compare one attempt's with another's.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections.Generic;
     using System.Text.RegularExpressions;
 

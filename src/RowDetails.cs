@@ -3,7 +3,7 @@
 //
 // A row's Details (ADR 0011), the most telling first, each of a field's values
 // once.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

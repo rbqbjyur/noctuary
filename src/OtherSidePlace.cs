@@ -4,7 +4,7 @@
 // Where the lines of another host stand, from the Host cell's text of it,
 // "KALI (203.0.113.50)". Not public here: RFC 1918, RFC 4193, link-local,
 // multicast and the unspecified address.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Net;

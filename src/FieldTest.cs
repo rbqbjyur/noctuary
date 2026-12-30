@@ -5,7 +5,7 @@
 // field meets it, as Test-FieldCondition tells it for the steps in PowerShell.
 // Texts compare by their characters, exactly or with a capital and its small
 // letter alike.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Net;

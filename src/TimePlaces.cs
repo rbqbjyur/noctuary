@@ -4,7 +4,7 @@
 // The places of a record's times on the host's clock, as Get-RecordPlace and
 // Get-WrittenPlaceOf give them to the steps in PowerShell, which say what has a
 // place and which of several is taken.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

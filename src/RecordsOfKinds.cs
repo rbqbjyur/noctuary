@@ -3,7 +3,7 @@
 //
 // Every record of the input by its kinds ($Run.RecordsByKind), those outside the
 // date window too, for what a noise rule asks of other records.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections;
     using System.Collections.Generic;
     using System.Threading;

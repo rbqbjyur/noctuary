@@ -3,7 +3,7 @@
 //
 // The step 'joining the records': every kind of action's occurrences, from the
 // tables and the run's records.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

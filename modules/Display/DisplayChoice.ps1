@@ -16,8 +16,7 @@ $CursorPositionLimitMilliseconds = 1000
 function Set-DisplayChoice {
     # Asks the console whether it can show the display, and keeps why not in
     # $Run.LineModeCause ($null: it can) and the run log. A console that cannot
-    # be asked is one that cannot show it, and never stops the run. Needs the
-    # ConsoleWindow helper compiled.
+    # be asked is one that cannot show it, and never stops the run.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Sets a field of the run''s state and writes to its log; changes nothing else.')]
     param([hashtable]$Run)

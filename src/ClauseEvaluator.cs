@@ -8,7 +8,7 @@
 // 2026-12-22).
 // It reads no table of the script, writes nothing but the count of
 // patterns timed out that it is given, and starts no thread.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

@@ -4,7 +4,7 @@
 // A noise rule's 'a record beside': a record that the row of $NoiseContext
 // describes is within its seconds of the rule's own and, where the row asks it,
 // holds in RecordField what that one holds in Field, in any case.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

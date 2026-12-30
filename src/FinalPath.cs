@@ -9,7 +9,7 @@
 // the identity Windows gives a file: its volume's serial number, its
 // file index and its creation time, the same through a share and on
 // the volume (seen on Windows 11, 2026-12-21).
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.ComponentModel;

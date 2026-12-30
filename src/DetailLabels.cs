@@ -4,7 +4,7 @@
 // The last of making a row's Details (RowDetails): what a code means beside
 // it, each value's label in noctuary's words, and a value that two fields of one
 // label give once.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Globalization;

@@ -15,7 +15,7 @@
 #                                 Timeline Explorer's Layouts/Default
 #   SHA256SUMS                    of them all
 #
-# Needs the .NET 10 SDK. NuGet takes the packages from its cache, or from
+# Needs the .NET SDK that ../global.json names. NuGet takes the packages from its cache, or from
 # nuget.org: the plugin's at the versions and hashes in packages.lock.json,
 # the self-test's at the versions its project names.
 # Exit status: 0 built and every check passed; 1 a step failed; 2 usage, or
@@ -25,7 +25,7 @@ set -euo pipefail
 
 # ---- CONFIG -----------------------------------------------------------------
 
-BUILD_SCRIPT_VERSION="1.1.0"
+BUILD_SCRIPT_VERSION="1.1.1"
 # the real folder (-P): the compiler names source files by it, so a linked path
 # would not match Directory.Build.props' PathMap and would end up in the DLL
 SCRIPT_FOLDER="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -120,6 +120,8 @@ case "${1-}" in
 esac
 
 check_tools
+# dotnet looks for global.json from the current folder up
+cd -- "${SCRIPT_FOLDER}"
 work_folder="$(mktemp -d)"
 trap 'rm -rf -- "${work_folder:?}" || true' EXIT
 

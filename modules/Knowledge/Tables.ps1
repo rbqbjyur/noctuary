@@ -82,10 +82,6 @@ $TableShapes = @{
             TargetsUploads = 'string'
         }
     }
-    CompiledHelpers = @{
-        Form   = 'rows'
-        Fields = @{ Name = 'string'; Namespace = 'string-or-null'; Source = 'string' }
-    }
     # Change 1-staging
     FileRoles = @{
         Form   = 'rows'

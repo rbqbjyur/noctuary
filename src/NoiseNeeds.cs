@@ -4,7 +4,7 @@
 // What the noise rules ask beyond a record's own values, by the rule's name, made
 // of the rows of $NoiseContext: a new word of Needs is a class of its own and a
 // line here. Any of the rows of one rule is enough.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System;
     using System.Collections;
     using System.Collections.Generic;

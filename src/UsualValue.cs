@@ -4,7 +4,7 @@
 // A noise rule's 'the usual value': the record holds in Field what more than half
 // of the rule's records do that were written since the same start of Windows,
 // which a record of RecordKind begins.
-namespace HELPER_NAMESPACE {
+namespace Noctuary.Helpers {
     using System.Collections;
     using System.Collections.Generic;
     using System.Globalization;

@@ -34,9 +34,6 @@ function Read-PromptedRunInput {
     if ($null -ne $nobodyBecause) {
         throw ("{0}-InputPath is needed:`nnobody can be asked for the input, since`n{1}" -f $RefusalPrefix, $nobodyBecause)
     }
-    # Compiled before the first question, so that nothing but a call stands
-    # between the last answer and QuickEdit cleared.
-    $Run.CompiledHelpers = Initialize-ConsoleWindowHelper
     Set-DisplayChoice -Run $Run
     if ($null -eq $Run.LineModeCause) { Start-Display -Run $Run }
     Write-ConsoleSection -Title 'Input'
