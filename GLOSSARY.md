@@ -891,9 +891,9 @@ failures, its counts and its result block. It never shows rows.
 _Avoid_: dashboard, live view, TUI, interactive mode
 
 **Last frame**:
-What the display shows once the run is over, stopped runs included: the
-result block, with as much of the rest as the window has room for. It
-stays until the analyst leaves it.
+What the display shows once the run is over, stopped runs included: what
+the result block says and the counts, with as much of the rest as the
+window has room for. It stays until the analyst leaves it.
 _Avoid_: end screen, final screen, summary
 
 **Line mode**:

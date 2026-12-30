@@ -40,7 +40,7 @@ function Read-PromptedRunInput {
     $Run.InputFullPath = Read-AcceptedAnswer -Run $Run -Subject 'Input' -Question @(
         'The path of the input, with no default: a collection''s zip, the folder of a'
         '  split zip''s parts, an extracted collection''s folder, or a loose file'
-    ) -Expected @('the path of a file or folder that is there and can be reached') `
+    ) -OneText -Expected @('the path of a file or folder that is there and can be reached') `
         -GetMeaning { param($Text) ConvertFrom-InputAnswer -Text $Text }
     Write-ConsoleField 'Input' $Run.InputFullPath
     if (Test-DisplayShown) { Update-DisplayText -Run $Run }
@@ -71,14 +71,17 @@ function Read-AcceptedAnswer {
     # given the text typed and returns @{ Accepted; Value }, Value a text or
     # $null for none. The question goes to the run log once, and every answer
     # under -Subject, as typed and as taken. For the display's panel alone:
-    # -PanelTitle, and -Invalid, what was wrong with the answers before, which
-    # line mode has printed already.
+    # -PanelTitle; -OneText, the lines of the question are one text, which the
+    # panel breaks for its own width; and -Invalid, what was wrong with the
+    # answers before, which line mode has printed already.
     param([hashtable]$Run, [string]$Subject, [string[]]$Question, [string[]]$Expected, [scriptblock]$GetMeaning,
-        [string]$PanelTitle = $Subject, [string[]]$Invalid = @())
+        [string]$PanelTitle = $Subject, [switch]$OneText, [string[]]$Invalid = @())
+    $panelQuestion = $Question
+    if ($OneText) { $panelQuestion = @(foreach ($line in $Question) { $line.Trim() }) -join ' ' }
     Add-RunLogField -Run $Run -Label 'Question' -Value ($Question -join "`n")
     while ($true) {
         $typed = $null
-        if (Test-DisplayShown) { $typed = Read-PanelLine -Run $Run -Title $PanelTitle -Question $Question -Invalid $Invalid }
+        if (Test-DisplayShown) { $typed = Read-PanelLine -Run $Run -Title $PanelTitle -Question $panelQuestion -Invalid $Invalid }
         # In lines: line mode, or a display that ended while the question waited.
         if ($null -eq $typed) {
             foreach ($line in $Question) { Write-ConsoleLine $line }
@@ -91,15 +94,17 @@ function Read-AcceptedAnswer {
             return $meaning.Value
         }
         Add-RunLogField -Run $Run -Label 'Answer' -Value ("{0}: '{1}'`nnot accepted, asked again" -f $Subject, $typed)
-        $Invalid = ('Invalid input: ' + ($Expected -join "`n  ")) -split "`n"
-        foreach ($line in $Invalid) { Write-ConsoleLine $line }
+        $Invalid = @('Invalid input: ' + ($Expected -join ' '))
+        foreach ($line in (('Invalid input: ' + ($Expected -join "`n  ")) -split "`n")) { Write-ConsoleLine $line }
     }
 }
 
 function Read-PromptLine {
     # One line typed at "> ". Throws where the console's input has ended. A
     # question left open (a Ctrl+C at it) has its line ended, so that the
-    # run's ending starts on one of its own.
+    # run's ending starts on one of its own. The terminal's answer to
+    # Test-CursorPositionAnswered's query, where it came after the limit, is
+    # read here as if typed, and is taken out.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidUsingWriteHost', '',
         Justification = 'The console lines are the host''s by design, never the pipeline''s.')]
     param()
@@ -112,7 +117,7 @@ function Read-PromptLine {
         if (-not $lineEnded) { Write-ConsoleLine }
     }
     if ($null -eq $typed) { throw 'a question was not answered: the console''s input has ended' }
-    return $typed
+    return ($typed -replace $CursorPositionAnswerPattern, '')
 }
 
 function ConvertFrom-InputAnswer {
@@ -142,11 +147,11 @@ function Read-DateWindowAnswer {
     param([hashtable]$Run)
     $invalid = @()
     while ($true) {
-        $startText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, start' -Expected $DateWindowBoundForms -Invalid $invalid `
+        $startText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, start' -OneText -Expected $DateWindowBoundForms -Invalid $invalid `
             -Question (@('The first time to keep (default: none):') + @($DateWindowBoundForms | ForEach-Object { '  ' + $_ })) `
             -GetMeaning { param($Text) ConvertFrom-DateWindowBoundAnswer -Text $Text -ParameterName 'StartUtc' }
         if ($null -eq $startText) { $startShown = 'none' } else { $startShown = $startText }
-        $endText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, end' -Expected $DateWindowBoundForms `
+        $endText = Read-AcceptedAnswer -Run $Run -Subject 'Date window, end' -OneText -Expected $DateWindowBoundForms `
             -PanelTitle ('Date window, end (start: {0})' -f $startShown) `
             -Question @('The last time to keep, in the same forms (default: none); a day, minute or', '  second is kept whole') `
             -GetMeaning { param($Text) ConvertFrom-DateWindowBoundAnswer -Text $Text -ParameterName 'EndUtc' }
@@ -274,6 +279,6 @@ function Confirm-LittleFreeSpace {
     }
     $choice = Read-Choice -Run $Run -Subject 'Free space' -Question ($question + 'What next?') -Choices $FreeSpaceChoices -DefaultAnswer 'stop'
     if ($choice -eq 'stop') { throw "stopped at the question whether to go on`nwith little free space" }
-    Add-DisplayAnswer -Run $Run -Label 'Free space' -Value 'little; going on'
+    Add-DisplayAnswer -Run $Run -Label 'Free space' -Value 'little, going on'
     Disable-QuickEdit -Run $Run
 }

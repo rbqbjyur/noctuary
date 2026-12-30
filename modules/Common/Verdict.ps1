@@ -530,10 +530,13 @@ function Get-UsableFailText {
     return 'The outputs are written and can be used; what is missing is limited to the files that Warnings names or counts.'
 }
 
-function Get-ResultBlockLine {
-    # The result block's lines: the verdict and what it covers, a row a check,
-    # the host, of some FAILs that the outputs can be used (Get-UsableFailText),
-    # the number of entries in the Warnings and the finish. Pure.
+function Get-ResultBlockPart {
+    # What the result block says, a part each: the verdict and what it covers, a
+    # row a check, the host, of some FAILs that the outputs can be used
+    # (Get-UsableFailText), the number of entries in the Warnings and the
+    # finish. @{ Name; First; Next; Text; Last; Whole }: First stands before the
+    # Text, Next before each further line of it; the rest as Split-ConsoleText
+    # takes them. Pure.
     param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
     $stopped = $null -ne $Run.StopCause
     $hostFacts = $Run['HostFacts']
@@ -565,15 +568,23 @@ function Get-ResultBlockLine {
         $duration = ', after {0}:{1:00}:{2:00}' -f ($elapsed.Days * 24 + $elapsed.Hours), $elapsed.Minutes, $elapsed.Seconds
     }
 
-    '=' * 79
-    Split-ConsoleText -First '  ' -Next '    ' -Text ('RESULT: {0} - {1}' -f $Outcome.Outcome, $covers) -Last ('(exit code {0})' -f $Outcome.ExitCode)
+    @{ Name = 'Verdict'; First = '  '; Next = '    '; Text = ('RESULT: {0} - {1}' -f $Outcome.Outcome, $covers); Last = ('(exit code {0})' -f $Outcome.ExitCode); Whole = @() }
     foreach ($row in $rows) {
-        Split-ConsoleText -First ('    |-{0} : ' -f $row.Name.PadRight(10)) -Next ('    |' + ' ' * 16) -Text ('{0}: {1}' -f $row.Status, $row.Detail) -Whole $paths
+        @{ Name = $row.Name; First = ('    |-{0} : ' -f $row.Name.PadRight(10)); Next = ('    |' + ' ' * 16); Text = ('{0}: {1}' -f $row.Status, $row.Detail); Last = ''; Whole = $paths }
     }
     $usable = Get-UsableFailText -Run $Run
-    if ($usable -ne '') { Split-ConsoleText -First '  ' -Next '    ' -Text $usable }
-    '  Warnings: {0}, Failures: {1}' -f $entries[0], $entries[1]
-    '  Finished: {0}{1}' -f (Format-UtcTime $Finished), $duration
+    if ($usable -ne '') { @{ Name = 'Usable'; First = '  '; Next = '    '; Text = $usable; Last = ''; Whole = @() } }
+    @{ Name = 'Entries'; First = '  '; Next = '    '; Text = ('Warnings: {0}, Failures: {1}' -f $entries[0], $entries[1]); Last = ''; Whole = @() }
+    @{ Name = 'Finished'; First = '  '; Next = '    '; Text = ('Finished: {0}{1}' -f (Format-UtcTime $Finished), $duration); Last = ''; Whole = @() }
+}
+
+function Get-ResultBlockLine {
+    # The result block's lines, 79 columns wide, between its two rules. Pure.
+    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
+    '=' * 79
+    foreach ($part in (Get-ResultBlockPart -Run $Run -Outcome $Outcome -Finished $Finished)) {
+        Split-ConsoleText -First $part['First'] -Next $part['Next'] -Text $part['Text'] -Last $part['Last'] -Whole $part['Whole']
+    }
     '=' * 79
 }
 

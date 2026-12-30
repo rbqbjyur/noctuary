@@ -13,6 +13,10 @@
 $ConsoleModeVirtualTerminal = 0x4
 $CursorPositionLimitMilliseconds = 1000
 
+# A terminal's answer to that query, ESC[<row>;<column>R, and the beginning of one.
+$CursorPositionAnswerPattern = '\x1B\[\d+;\d+R'
+$CursorPositionAnswerBegun = '\x1B(\[[\d;]*)?$'
+
 function Set-DisplayChoice {
     # Asks the console whether it can show the display, and keeps why not in
     # $Run.LineModeCause ($null: it can) and the run log. A console that cannot
@@ -66,20 +70,19 @@ function Test-ConsoleTakesVT {
 
 function Test-CursorPositionAnswered {
     # Whether the terminal answers a query for the cursor's position (DSR,
-    # ESC[6n) in time. The answer, ESC[<row>;<column>R, comes as keys typed;
-    # keys the user typed before it are read with it and lost.
+    # ESC[6n) in time. The answer comes as keys typed; keys the user typed
+    # before it are read with it and lost. One that has begun as the limit ends
+    # is read to its end, for as long again at most; one that comes later is
+    # taken out of the line typed at a question (Read-PromptLine).
     param([int]$LimitMilliseconds)
-    $escape = [string][char]27
+    $console = Get-CompiledHelperType -Name 'ConsoleWindow'
     $typed = ''
     $sinceAsked = [System.Diagnostics.Stopwatch]::StartNew()
-    [Console]::Out.Write($escape + '[6n')
-    while ($sinceAsked.ElapsedMilliseconds -lt $LimitMilliseconds) {
-        if (-not [Console]::KeyAvailable) {
-            [System.Threading.Thread]::Sleep(10)
-            continue
-        }
-        $typed += [Console]::ReadKey($true).KeyChar
-        if ($typed -match ($escape + '\[\d+;\d+R$')) { return $true }
+    [Console]::Out.Write([string][char]27 + '[6n')
+    while ($sinceAsked.ElapsedMilliseconds -lt $LimitMilliseconds -or
+        ($typed -match $CursorPositionAnswerBegun -and $sinceAsked.ElapsedMilliseconds -lt 2 * $LimitMilliseconds)) {
+        foreach ($key in $console::ReadKeys(10)) { $typed += $key.KeyChar }
+        if ($typed -match $CursorPositionAnswerPattern) { return $true }
     }
     return $false
 }

@@ -120,24 +120,17 @@ function Set-LastFrame {
     try {
         $treatedAsInputBefore = [Console]::TreatControlCAsInput
         Set-DisplayText -Run $Run
-        # It stands under the result block.
-        $Run.Progress.Shown.Settings = @($Run.Progress.Shown.Settings | Where-Object { $_['Label'] -cne 'Run folder' })
-        $counts = @()
-        $stop = @()
-        if ($null -eq $Run.StopCause) { $counts = @(Get-CountLine -Run $Run) + @(Get-SheetSplitLine -Run $Run) }
-        else { $stop = @(Format-FieldLine -Label 'Stopped at' -Value $Run.StopStep) + @(Get-StopCauseLine -Run $Run) }
-        $stop += @($Run.EndingLines)   # last, so that where it stopped always has its line
-        $folder = @()
-        if ($null -ne $Run.Folder) { $folder = @('Run folder: {0}' -f $Run.Folder) }
+        # A label whose value the run never came to says so.
+        foreach ($field in @($Run.Progress.Shown.Settings) + @($Run.Progress.Shown.Contents) + @($Run.Progress.Shown.Counts)) {
+            if ($field['Value'] -eq '') { $field['Value'] = 'not reached' }
+        }
         $ended = @{
             Outcome      = $Outcome.Outcome
             ExitCode     = $Outcome.ExitCode
             FinishedText = Format-UtcTime $Finished
             InRunLog     = $RunLogEnded   # whether run.log holds the end, all Warnings with it
-            Counts       = @(Get-EndLine -Text $counts)
-            Stop         = @(Get-EndLine -Text $stop)
-            Block        = @(Get-EndLine -Text (Get-ResultBlockLine -Run $Run -Outcome $Outcome -Finished $Finished))
-            Folder       = @(Get-EndLine -Text $folder)
+            Result       = @(Get-EndPart -Run $Run -Outcome $Outcome -Finished $Finished)
+            After        = @(foreach ($line in $Run.EndingLines) { New-EndPart -Text $line })
         }
         $script:DisplayShown.Ending = @{ Run = $Run; Outcome = $Outcome; Finished = $Finished; TreatedAsInputBefore = $treatedAsInputBefore }
         [Console]::TreatControlCAsInput = $true
@@ -152,14 +145,41 @@ function Set-LastFrame {
     }
 }
 
-function Get-EndLine {
-    # Lines of the run's end as the display takes them, @{ Text; Word; At }:
-    # the status word that has a colour, and where it stands. Pure.
-    param([string[]]$Text)
-    foreach ($line in $Text) {
-        if ($line -cmatch $StatusLinePattern) { @{ Text = $line; Word = $Matches['status']; At = $Matches['before'].Length } }
-        else { @{ Text = $line; Word = ''; At = 0 } }
+function Get-EndPart {
+    # What the display's result says, a New-EndPart each: where a stopped run
+    # stopped and why, the parts of the result block, and each output that goes on
+    # in further sheets. The number of Warnings and Failures is left out: their
+    # heading beside it has it. Pure.
+    param([hashtable]$Run, [hashtable]$Outcome, [DateTime]$Finished)
+    if ($null -ne $Run.StopCause) {
+        New-EndPart -First 'Stopped at : ' -Text $Run.StopStep
+        New-EndPart -First 'Cause      : ' -Text (ConvertTo-OneLineText (ConvertTo-UnbrokenText $Run.StopCause))
     }
+    foreach ($part in (Get-ResultBlockPart -Run $Run -Outcome $Outcome -Finished $Finished)) {
+        if ($part['Name'] -ceq 'Entries') { continue }
+        # The block's own two columns on the left are the console's.
+        New-EndPart -First $part['First'].Substring(2) -Next $part['Next'].Substring(2) -Text (ConvertTo-OneLineText (ConvertTo-UnbrokenText $part['Text'])) -Last $part['Last'] -Shortens ($part['Name'] -ceq 'Processing')
+    }
+    if ($null -eq $Run.StopCause -and $null -ne $Run.RowCounts) {
+        foreach ($split in $Run.OutputsSplitOverSheets) { New-EndPart -Next '  ' -Text ('INFO: ' + (ConvertTo-OneLineText $split)) }
+    }
+}
+
+function New-EndPart {
+    # A text of the run's end as the display takes it: First stands before it,
+    # Next before each further line (as wide as First where not given), Last is
+    # kept together at its end; Word and At: the status word that has a colour,
+    # and where it stands in the first line; BreakAfter: what its lines break
+    # after. Shortens: cut before any other. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
+    param([string]$First = '', [string]$Next = (' ' * $First.Length), [string]$Text, [string]$Last = '', [bool]$Shortens = $false)
+    $part = @{ First = $First; Next = $Next; Text = $Text; BreakAfter = ' '; Last = $Last; Word = ''; At = 0; Shortens = $Shortens }
+    if (('  ' + $First + $Text) -cmatch $StatusLinePattern) {   # the console's lines begin two columns in
+        $part['Word'] = $Matches['status']
+        $part['At'] = $Matches['before'].Length - 2
+    }
+    return $part
 }
 
 function Read-PanelLine {
@@ -178,7 +198,7 @@ function Read-PanelLine {
             $null = $script:DisplayShown.Changed.Set()
             while ($keys.Count -eq 0) {
                 if (-not (Test-DisplayShown)) { return $null }
-                if ([Console]::WindowWidth -lt $progress.LeastWidth -or [Console]::WindowHeight -lt $progress.LeastHeight) {
+                if (-not (Test-WindowShowsQuestion -Progress $progress)) {
                     [System.Threading.Thread]::Sleep(100)
                     continue
                 }
@@ -191,6 +211,12 @@ function Read-PanelLine {
         $null = $script:DisplayShown.Changed.Set()
     }
     return $line['Typed']
+}
+
+function Test-WindowShowsQuestion {
+    # Whether the window is large enough now for a frame with a question.
+    param([hashtable]$Progress)
+    return ([Console]::WindowWidth -ge $Progress.LeastWidth -and [Console]::WindowHeight -ge $Progress.LeastHeight)
 }
 
 function Edit-TypedLine {
@@ -229,19 +255,26 @@ function Add-DisplayAnswer {
 }
 
 function Get-DisplaySetting {
-    # The run's settings as given and in force, @{ Label; Value } each: the
-    # input first, which the smallest window keeps. Pure.
+    # The run's settings as given and in force, @{ Label; Value } each, all of
+    # them from the first frame on: a Value is '' until it is known. Options: what
+    # only some runs have, in one text, the answers to questions asked while the
+    # run works among them. Pure.
     param([hashtable]$Run)
-    if ($null -eq $Run.InputFullPath) { @{ Label = 'Input'; Value = 'not given yet' } }
-    else { @{ Label = 'Input'; Value = $Run.InputFullPath } }
-    if ($null -ne $Run.Folder) { @{ Label = 'Run folder'; Value = $Run.Folder } }
-    if ($null -ne $Run.DateWindow -or $Run.DateWindowAnswered) { @{ Label = 'Date window'; Value = ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] } }
-    if ($Run.Arguments.ContainsKey('SkipIntakeCheck')) { @{ Label = 'Intake'; Value = 'not checked, at the analyst''s request: not verified' } }
-    if ($Run.ToolsNamedToGoWithout.Count -gt 0) {
-        @{ Label = 'Without'; Value = '{0}: gone without where not found, at the analyst''s request' -f ($Run.ToolsNamedToGoWithout -join ', ') }
-    }
-    if ($null -ne $Run.ToolsFolder) { @{ Label = 'Tools folder'; Value = $Run.ToolsFolder } }
-    foreach ($answer in $Run.Progress.Answers) { $answer }
+    $inputText = 'not given yet'
+    if ($null -ne $Run.InputFullPath) { $inputText = $Run.InputFullPath }
+    @{ Label = 'Input'; Value = $inputText }
+    @{ Label = 'Run folder'; Value = [string]$Run.Folder }
+    $windowText = ''
+    if ($Run.DateWindowAnswered -or -not $Run.Prompted) { $windowText = ((Format-DateWindow -DateWindow $Run.DateWindow) -split "`n")[0] }
+    @{ Label = 'Date window'; Value = $windowText }
+    $options = @(
+        if ($Run.Arguments.ContainsKey('SkipIntakeCheck')) { 'intake not checked, at the analyst''s request: not verified' }
+        if ($Run.ToolsNamedToGoWithout.Count -gt 0) { 'gone without where not found, at the analyst''s request: ' + ($Run.ToolsNamedToGoWithout -join ', ') }
+        if ($null -ne $Run.ToolsFolder) { 'tools folder: ' + $Run.ToolsFolder }
+        foreach ($answer in $Run.Progress.Answers) { '{0}: {1}' -f $answer['Label'].ToLowerInvariant(), $answer['Value'] }
+    )
+    if ($options.Count -eq 0) { $options = @('none') }
+    @{ Label = 'Options'; Value = $options -join '; ' }
 }
 
 function Get-DisplayHost {
@@ -279,32 +312,31 @@ function Get-AfterRowText {
 }
 
 function Get-DisplayContent {
-    # What the collection holds, @{ Label; Value } each, once the files to read
-    # are chosen: those, by role; what a tool reads that is not in the input;
-    # and what this release does not read. Side files are not counted. InRows:
-    # the rows beside have it too, each its own part. Pure.
+    # What of the collection this release does not read, @{ Label; Value }, ''
+    # until the files to read are chosen. The files it reads, and that a tool has
+    # none, stand beside the tools' rows. Pure.
     param([hashtable]$Run)
-    if ($Run.FilesToRead.Count -eq 0) { return }
-    $counts = @{}
-    foreach ($file in $Run.FilesToRead) { $counts[$file.Role] = 1 + $counts[$file.Role] }
-    $toRead = @(foreach ($role in $FileRoles) {
-        if ($null -eq $role['Main'] -and $counts.ContainsKey($role['Role'])) { '{0}s {1}' -f $role['Role'], (Format-Count $counts[$role['Role']]) }
-    })
-    @{ Label = 'Files to read'; Value = $toRead -join ', '; InRows = $true }
-    $notInInput = @(Get-FilesNotInInput -Run $Run)
-    if ($notInInput.Count -gt 0) { @{ Label = 'Not in the input'; Value = $notInInput -join ', ' } }
-    $notRead = @(foreach ($kind in $Run.KindsNotRead) { '{0} {1}' -f $kind['Kind'], (Format-Count $kind['Count']) })
-    if ($notRead.Count -gt 0) { @{ Label = 'Not read'; Value = 'by this release: ' + ($notRead -join ', ') } }
+    $text = ''
+    if ($Run.FilesToRead.Count -gt 0) {
+        $text = 'none of the kinds noctuary knows of'
+        $notRead = @(foreach ($kind in $Run.KindsNotRead) { '{0} {1}' -f $kind['Kind'], (Format-Count $kind['Count']) })
+        if ($notRead.Count -gt 0) { $text = 'by this release: ' + ($notRead -join ', ') }
+    }
+    @{ Label = 'Not read'; Value = $text }
 }
 
 function Get-DisplayCount {
-    # The run's counts, @{ Label; Value } each, as Get-CountLine has them;
-    # nothing before the rows are counted. Pure.
+    # The run's counts, @{ Label; Value } each, the noise file's with the
+    # timeline's; '' before the rows are counted. Pure.
     param([hashtable]$Counts)
-    if ($null -eq $Counts) { return }
-    @{ Label = 'Timeline'; Value = Get-TimelineCountText -Counts $Counts }
-    @{ Label = 'Criticality'; Value = @(Get-LevelCountText -Counts $Counts) -join ', ' }
-    @{ Label = 'Noise file'; Value = Format-RowCount $Counts['Dropped'] }
+    $rows = ''
+    $levels = ''
+    if ($null -ne $Counts) {
+        $rows = '{0}; noise file: {1}' -f (Get-TimelineCountText -Counts $Counts), (Format-RowCount $Counts['Dropped'])
+        $levels = @(Get-LevelCountText -Counts $Counts) -join ', '
+    }
+    @{ Label = 'Timeline'; Value = $rows }
+    @{ Label = 'Criticality'; Value = $levels }
 }
 
 function Set-RowVerdict {
