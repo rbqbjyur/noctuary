@@ -101,7 +101,7 @@ namespace Noctuary.Helpers {
             return addresses;
         }
 
-        private HashSet<string> NoValuesOf(List<string> kinds, string field) {
+        internal HashSet<string> NoValuesOf(IEnumerable<string> kinds, string field) {
             HashSet<string> nothing = new HashSet<string> { "", "-" };
             foreach (string kind in kinds) {
                 List<DetailTables.NoValue> ofKind;

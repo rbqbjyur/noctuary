@@ -5,8 +5,8 @@
 // one kind of attempt ($AttemptRuns), every run of several is one row, in the
 // place of its first. A row that is not one attempt by one record that holds
 // the account and the reason, whatever that attempt took in, or that has no
-// place on the clock, is left as it is. A logon that got in directly after
-// refused ones gets their number. With a date window the attempts outside it are
+// place on the clock, is left as it is. A logon that got in after refused
+// ones gets their number. With a date window the attempts outside it are
 // among the rows, so that a run is whole; Invoke-RefusedLogonRun takes out after
 // it what has no part in the window.
 namespace Noctuary.Helpers {

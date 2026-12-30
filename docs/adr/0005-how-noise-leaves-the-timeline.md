@@ -236,7 +236,7 @@ reach.
   the host's is another, or is not determined, it is not applied, and the
   run log and the overview say so (added 2026-12-26).
 - A row with an indicator match is never dropped, nor is that of a logon
-  that got in directly after refused ones (ADR 0011; the last added
+  that got in after refused ones (ADR 0011; the last added
   2026-12-22). An event's tie to an
   ATT&CK technique does not override a noise condition: that
   precedence is the analyser's own, since a noise condition is the

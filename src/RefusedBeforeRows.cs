@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: 0BSD
 // Copyright (C) 2026 by outis
 //
-// Puts on the row of each logon that got in directly after refused ones
-// RefusedBefore: @{ Count; First; Last; RecordKind }, First and Last each a
-// time, @{ Time; KnownUtc }; with a caveat where one of them is outside the
-// date window, and one where only the client's name ties one to the logon's
-// address. The row is the logon's own, or the one its own folded into, else the
-// first its record stands in, such as a reconnect's. Of two such logons on one
-// row the larger number stands, with its times and caveats. None for a logon
-// from an address of the examined host's (OtherSidePlace).
+// Puts on the row of each logon that got in after refused ones RefusedBefore:
+// @{ Own; Others; RecordKind }. Own: those for the logon's own account, @{ Count;
+// First; Last }, First and Last each a time, @{ Time; KnownUtc }; Others: those for
+// other accounts, with Accounts, for how many; each null for none. With a caveat
+// where one of them is outside the date window, one where only the client's
+// name ties one to the logon's address, and one where a record names no account:
+// that one is in neither, and alone gives the caveat and no RefusedBefore. The row is the logon's own, or the one its
+// own folded into, else the first its record stands in, such as a reconnect's. Of
+// two such logons on one row the one with the larger number for its own account
+// stands, or with as many the larger for others, with its times and caveats. None
+// for a logon from an address of the examined host's (OtherSidePlace).
 namespace Noctuary.Helpers {
     using System;
     using System.Collections;
@@ -43,9 +46,13 @@ namespace Noctuary.Helpers {
                 Row row = foundOf[one.Record.Id].Row;
                 if (row == null || new OtherSidePlace(row.OtherSide, held).IsHeld) { continue; }
                 RefusedBefore most;
-                if (!mostOf.TryGetValue(row, out most) || one.RefusedBefore.Count > most.Count) { mostOf[row] = one.RefusedBefore; }
+                if (!mostOf.TryGetValue(row, out most) || IsMore(one.RefusedBefore, most)) { mostOf[row] = one.RefusedBefore; }
             }
             foreach (KeyValuePair<Row, RefusedBefore> pair in StopChecks.Each(mostOf, stop)) { WriteOne(pair.Key, pair.Value, recordKind); }
+        }
+
+        private static bool IsMore(RefusedBefore one, RefusedBefore other) {
+            return one.Own.Count != other.Own.Count ? one.Own.Count > other.Own.Count : one.Others.Count > other.Others.Count;
         }
 
         private void FindIn(Row row) {
@@ -65,13 +72,25 @@ namespace Noctuary.Helpers {
         }
 
         private static void WriteOne(Row row, RefusedBefore before, string recordKind) {
+            if (before.HasUnnamed) { RowCaveats.Add(row, "account: refused logons before it not counted, their records naming no account"); }
+            if (before.Own.Count + before.Others.Count == 0) { return; }
             row.RefusedBefore = new Hashtable(StringComparer.OrdinalIgnoreCase);
-            row.RefusedBefore["Count"] = before.Count;
             row.RefusedBefore["RecordKind"] = recordKind;
-            row.RefusedBefore["First"] = AttemptRunRow.TimeOf(before.First);
-            row.RefusedBefore["Last"] = AttemptRunRow.TimeOf(before.Last);
+            row.RefusedBefore["Own"] = TableOf(before.Own);
+            Hashtable others = TableOf(before.Others);
+            if (others != null) { others["Accounts"] = before.OtherAccounts.Count; }
+            row.RefusedBefore["Others"] = others;
             if (before.HasOutside) { RowCaveats.Add(row, "record: outside the date window, used for the refused logons before it"); }
             if (before.ByName) { RowCaveats.Add(row, "host: refused logons before it counted by the client's name, their records giving no address"); }
+        }
+
+        private static Hashtable TableOf(RefusedSpan span) {
+            if (span.Count == 0) { return null; }
+            Hashtable table = new Hashtable(StringComparer.OrdinalIgnoreCase);
+            table["Count"] = span.Count;
+            table["First"] = AttemptRunRow.TimeOf(span.First);
+            table["Last"] = AttemptRunRow.TimeOf(span.Last);
+            return table;
         }
     }
 }
