@@ -1315,9 +1315,9 @@ function Get-MetCondition {
             $null = $met.Add('a Velociraptor collection')
             if ($Intake['Packing'] -ceq 'extracted') { $null = $met.Add('an extracted Velociraptor collection') }
         }
-        if ($Intake['Layout'] -ceq 'KAPE' -and
+        if ($Intake['Layout'] -ceq 'KAPE' -and $Intake['Packing'] -ceq 'extracted' -and
             @($Intake['Files'] | Where-Object { Test-KapeLog -Name ($_['Path'] -replace '^.*[/\\]') -Log 'SkipLog.csv.csv' }).Count -eq 0) {
-            $null = $met.Add('a KAPE collection with no skip log')
+            $null = $met.Add('an extracted KAPE collection with no skip log')
         }
         $isZip = $Intake['Packing'] -cin @('zip', 'split zip')
         foreach ($listed in $Intake['Files'], $Intake['NotRead']) {

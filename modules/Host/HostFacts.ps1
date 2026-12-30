@@ -30,10 +30,14 @@ $ManagementServices = @{
     'MAM SyncML Server' = 'MAM SyncML Server (apps alone)'   # by its name it manages apps, not the host
 }
 
-# The ProviderID of entries that Windows 11 25H2 has of its own on a clean
-# install, on a host no service manages (a finding of the project's, not yet
-# reviewed by the knowledge base): none is an enrolment where it names no user.
-$WindowsOwnEnrolments = @('Cloud Authority', 'Deploy Authority', 'Local Authority')
+# The entries of Enrollments that Windows 11 25H2 has of its own with a
+# ProviderID, on a host no service manages: each entry's GUID and its ProviderID
+# (the knowledge base, inferred). An entry with both is no enrolment.
+$WindowsOwnEnrolments = @{
+    '8345CBE6-CEFC-462A-8219-78F3FC0377C1' = 'Deploy Authority'
+    'C429BE2D-071B-4E13-B616-4141C334ECDF' = 'Cloud Authority'
+    'E17005D5-A50E-4E57-BE94-1D4FA69C6F93' = 'Local Authority'
+}
 
 # How the name begins that stands in an enrolment where no user made it.
 $EnrolmentPlaceholder = 'fooUser@'
@@ -467,7 +471,7 @@ function Get-EnrolmentFact {
         $provider = Get-ValueData -Hive $Software -Place ('{0}\{1}|ProviderID' -f $key, $enrolment)
         if ($null -eq $provider) { continue }
         $user = Get-ValueData -Hive $Software -Place ('{0}\{1}|UPN' -f $key, $enrolment)
-        if ($null -eq $user -and $WindowsOwnEnrolments -ccontains $provider) {
+        if ($WindowsOwnEnrolments[$enrolment] -ceq $provider) {
             $ownNames += $provider
             continue
         }

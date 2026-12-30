@@ -755,7 +755,7 @@ $FieldLabels = @(
         'Defender 1013', 'Defender 2003', 'Sysmon 3', 'Sysmon 5'
     ) }
     @{ Label = 'UserAccountControl changes'; Field = 'UserAccountControl'; RecordKinds = @('Security 4720', 'Security 4738') }
-    @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 101', 'TaskScheduler 102', 'TaskScheduler 103') }
+    @{ Label = 'Runs as'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 100', 'TaskScheduler 101', 'TaskScheduler 102', 'TaskScheduler 103', 'TaskScheduler 110') }
     @{ Label = 'Stop requested by'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 330') }
     # The record does not tell whose account it is: the one the task runs as, or another.
     @{ Label = 'User given'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 106') }

@@ -35,14 +35,15 @@ function Get-CleanInstallTask {
 
 function Get-HostNoiseRule {
     # -Rules ($NoiseRules) for a host whose Windows folder is -WindowsFolder, ''
-    # where not known, in their order. A rule with no value under C:\Windows\,
-    # and every rule where the folder is C:\Windows, is the same object. Any
-    # other is a copy whose Clauses name the host's folder (ConvertTo-HostTest),
-    # with NoFolder: true where the folder is not known and some test has no
-    # value but such paths. Where the folder is known, its Words name it, and on
-    # another drive than C: its Caveat says so. Pure.
+    # where not known, in their order. A rule with no value in a folder of the
+    # host (Test-HostFolderValue) is the same object. Any other is a copy whose
+    # Clauses name the host's own (ConvertTo-HostTest), with NoFolder: true
+    # where the folder is not known and some test has no value but such paths.
+    # Where the folder is known, its Words name it, and on another drive than
+    # C: its Caveat says so. Pure.
     param([object[]]$Rules, [string]$WindowsFolder)
     $root = $WindowsFolder.TrimEnd('\')
+    if ($root -eq 'C:\Windows') { $root = 'C:\Windows' } # as the Words write it, not C:\WINDOWS
     foreach ($rule in $Rules) {
         $changed = $false
         $noFolder = $false
@@ -51,7 +52,7 @@ function Get-HostNoiseRule {
                         $hostTest = ConvertTo-HostTest -Test $test -WindowsFolder $root
                         if (-not [object]::ReferenceEquals($hostTest, $test)) {
                             $changed = $true
-                            if ($root -eq '' -and @($test['Values'] | Where-Object { $_ -notlike 'C:\Windows\*' }).Count -eq 0) { $noFolder = $true }
+                            if ($root -eq '' -and @($test['Values'] | Where-Object { -not (Test-HostFolderValue -Value $_) }).Count -eq 0) { $noFolder = $true }
                         }
                         $hostTest
                     })

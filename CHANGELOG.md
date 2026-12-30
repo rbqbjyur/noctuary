@@ -60,6 +60,32 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The display's settings that only some runs have, such as a tools folder, share one
   line, `Options`. `Files to read` and `Not in the input` are gone from it: each
   progress row says how many files it has, or `no file to read`.
+- The knowledge is that of a later revision of the knowledge base:
+  - 78 converted detection rules are gone, most of them for signs of the knowledge
+    base's own, 14 in number, which read the same starts and script blocks with their
+    ordinary forms left out;
+  - a Remote Desktop client's row reads `A remote desktop connection was attempted to`,
+    since its record does not show that the connection was made; the host's own reads `A
+    connection reached the remote desktop service`, no longer `accepted`. The rows for
+    their ends are reworded to match;
+  - a wake with target state 5 and wake source 3 is a resume from sleep, no longer from
+    hibernation, on Windows 10 1709 to 22H2 and Windows 11 21H2 and 22H2. The running
+    period after it starts at the record's own wake time;
+  - Task Scheduler's 110 (a run asked for) stands on the row of the run;
+  - a clock change by the Windows Time service names the program, and a failed WinRM
+    connection reads `WinRM's client got an error`;
+  - a 4738 that names no changed attribute reads `was written to, no change shown`;
+  - LocalSessionManager 40 gives five of its reasons in words, such as `replaced by
+    another connection (5)`;
+  - tests on a path below the Windows folder or the system drive, those of the noise
+    rules too, go by the host's own;
+  - a start of `svchost.exe` that goes to noise says that the account of a BAM value on
+    its row goes with it.
+- Of the enrolments in a management service, Windows' own three are told by their GUID
+  and their name. One of these names under another GUID counts as an enrolment, also
+  where no user is named.
+- The statement on a missing KAPE skip log is made only of a folder: a zip with none is
+  of a run that left no file out.
 
 ### Fixed
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
