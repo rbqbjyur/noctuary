@@ -18,19 +18,19 @@ namespace Noctuary.Helpers {
         private readonly Dictionary<int, long> settled;
         private readonly long sameActTicks;
 
-        // Whether the host's clock was set: where never, every time has one place.
+        // Whether the host's clock was set, by either installation's System log:
+        // where never, every time has one place.
         public readonly bool ClockWasSet;
 
         // hostClock: New-EmptyHostClock's form. sameActSeconds: $SameActSeconds.
         public TimePlaces(IDictionary hostClock, int sameActSeconds) {
-            IList map = (IList)PowerShellValue.Unwrap(hostClock["Map"]);
             utcFields = (HashSet<string>)PowerShellValue.Unwrap(hostClock["UtcFields"]);
             writtenKnownUtc = PowerShellValue.ReadFlag(hostClock["WrittenKnownUtc"]);
-            clockPlaces = new HostClockPlaces(map, utcFields, writtenKnownUtc);
+            clockPlaces = new HostClockPlaces(hostClock);
             several = (Dictionary<int, long[]>)PowerShellValue.Unwrap(hostClock["Several"]);
             settled = (Dictionary<int, long>)PowerShellValue.Unwrap(hostClock["Settled"]);
             sameActTicks = sameActSeconds * TimeSpan.TicksPerSecond;
-            ClockWasSet = map.Count > 1;
+            ClockWasSet = clockPlaces.WasSet;
         }
 
         // Every place of one time of a record, ascending, empty for none.
@@ -43,7 +43,7 @@ namespace Noctuary.Helpers {
             if (!writtenKnownUtc || !utcFields.Contains(record.Kinds[0] + "|" + field)) { return none; }
             DateTime? time = RecordTime.Read(record, field, utcFields).Time;
             if (time == null) { return none; }
-            long[] places = clockPlaces.PlacesOf(time.Value.Ticks);
+            long[] places = clockPlaces.PlacesOf(record, time.Value.Ticks);
             if (places.Length == 1) { return places; }
             long[] written = WrittenAt(record);
             if (written.Length != 1) { return places; }
@@ -57,7 +57,7 @@ namespace Noctuary.Helpers {
             long settledPlace;
             if (settled.TryGetValue(record.Id, out settledPlace)) { return new long[] { settledPlace }; }
             long[] places;
-            return several.TryGetValue(record.Id, out places) ? places : clockPlaces.PlacesOf(record.Time.Value.Ticks);
+            return several.TryGetValue(record.Id, out places) ? places : clockPlaces.PlacesOf(record, record.Time.Value.Ticks);
         }
     }
 }

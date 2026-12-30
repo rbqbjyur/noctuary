@@ -912,6 +912,14 @@ searching, not reading, so it takes no time on row heights or colour
   established opens none; the overview counts such logons, Windows' own
   accounts' aside, and a row of that time that no active window
   contains says that its boot is not established (added 2026-12-22).
+  The logon sessions of the installation in `Windows.old` open theirs
+  too, by the boots of its own System log. None reaches over the upgrade:
+  at the latest one ends with that log's last record, its end not
+  recorded, and one with no known logon begins no earlier than its own
+  installation's System log. An event of one installation dated in the
+  other's time takes none of its windows, and its row says that its boot
+  is not established. A row that no active window contains says whether
+  its time lies before that log or between the two (added 2026-12-30).
   The logon records written beside a reconnect, a switch back or an
   unlock begin no logon session, and nor does a logon whose logon ID
   recurs from one session to the next, so that no end can be tied to
