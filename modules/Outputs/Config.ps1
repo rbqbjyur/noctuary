@@ -12,6 +12,9 @@ $LaterKnowledge = @()
 # in the run folder's values\ (src\ValueFiles.cs).
 $LongValueLength = 1000
 
+# The most characters of a cell that Calc shows; it holds them all.
+$OdsShownCharacters = 32767
+
 # Stage 2: 2-descriptors
 # The most characters of one value a Descriptor takes; Details has it whole.
 # Of one over $LongValueLength it takes none, only its length.

@@ -8,8 +8,8 @@
 .DESCRIPTION
     The list names every file a run reads with its SHA-256, in the form
     sha256sum writes: noctuary.ps1, noctuary-knowledge.ps1,
-    noctuary-rules.json, each .ps1 file in a module's folder in modules\
-    and each .cs file in src\. noctuary.ps1 reads it at each start and
+    noctuary-rules.json, each .ps1 and .psm1 file in a module's folder in
+    modules\ and each .cs file in src\. noctuary.ps1 reads it at each start and
     stops where a file is missing or another.
 
     A release holds its list. A clone does not: run this once, and again
@@ -20,16 +20,20 @@
     powershell.exe -File .\build\Write-FileList.ps1
 #>
 [CmdletBinding()]
-param([string]$Folder = (Split-Path -Parent $PSScriptRoot))
+param([string]$Folder)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
+# Not param's default: Windows PowerShell 5.1 has no $PSScriptRoot there yet
+# when it is started with -File.
+if (-not $Folder) { $Folder = Split-Path -Parent $PSScriptRoot }
 
 # In an order no machine's language changes, so that the same files give the
 # same list everywhere.
 $names = [string[]]@(
     foreach ($module in (Get-ChildItem -LiteralPath (Join-Path $Folder 'modules') -Directory)) {
-        Get-ChildItem -LiteralPath $module.FullName -Filter '*.ps1' -File | ForEach-Object { 'modules/' + $module.Name + '/' + $_.Name }
+        Get-ChildItem -LiteralPath $module.FullName -File | Where-Object { $_.Extension -in '.ps1', '.psm1' } |
+            ForEach-Object { 'modules/' + $module.Name + '/' + $_.Name }
     }
     Get-ChildItem -LiteralPath (Join-Path $Folder 'src') -Filter '*.cs' -File | ForEach-Object { 'src/' + $_.Name }
 )

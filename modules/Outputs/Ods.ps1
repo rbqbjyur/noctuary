@@ -13,8 +13,6 @@
 # The rows Calc opens on a sheet, the header among them: it drops any past
 # them without a word (Calc 26.8.3.1). More go on in further sheets.
 $OdsSheetRowLimit = 1048576
-# The most characters of a cell that Calc shows; it holds them all.
-$OdsShownCharacters = 32767
 
 # The workbooks, in the order written.
 #   Output - its file's name, as an output's (Get-OutputFileName)

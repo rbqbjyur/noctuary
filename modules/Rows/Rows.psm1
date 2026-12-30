@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: 0BSD
+# Copyright (C) 2026 by outis
+#
+# The module Rows: from records to rows: joins, kinds, logon sessions, active
+# windows, cross-references, programs and their uses, the date window on rows.
+# Loaded by noctuary.ps1, which checks its files first (ADR 0007); not a script to
+# run. A new part file, and a function or table another module uses, is named
+# here.
+
+# As noctuary.ps1 sets them for itself. A module sees none of that, only the
+# caller's own, where they are the session's: its $PSDefaultParameterValues first,
+# before any command.
+$PSDefaultParameterValues = @{}
+Set-StrictMode -Version 2.0
+$ErrorActionPreference = 'Stop'
+$VerbosePreference = 'SilentlyContinue'
+$DebugPreference = 'SilentlyContinue'
+$WarningPreference = 'Continue'
+$InformationPreference = 'SilentlyContinue'
+
+foreach ($used in 'Common', 'Knowledge', 'Tools', 'Host') {
+    Import-Module -Name ([WildcardPattern]::Escape((Join-Path (Split-Path -Parent $PSScriptRoot) "$used/$used.psm1"))) -DisableNameChecking
+}
+foreach ($part in 'ActionRows', 'ActiveWindows', 'Bam', 'Config', 'CrossReferences', 'FileValues', 'Joins', 'Launches', 'LogonSessions', 'ProgramUses', 'Programs', 'RefusedLogons', 'RowDateWindow', 'Rows', 'RunBox', 'TakenIn') { . (Join-Path $PSScriptRoot "$part.ps1") }
+
+Export-ModuleMember -Function @(
+    'Add-MeetingAttempt', 'Add-RowCaveat', 'ConvertTo-IpAddress', 'ConvertTo-TimeText', 'Get-ActionAndBroader', 'Get-FileNameCount'
+    'Get-HostKindTest', 'Get-LogonTypeOfLogoff', 'Get-ProgramCaveat', 'Get-ProgramCount', 'Get-ProgramFileName', 'Get-RecordProgram'
+    'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
+    'Get-WindowsPlace', 'Get-WindowsVolume', 'Invoke-ActionRow', 'Invoke-ActiveWindow', 'Invoke-CrossReference', 'Invoke-FileValue'
+    'Invoke-LogonSession', 'Invoke-RecordAccount', 'Invoke-RecordJoin', 'Invoke-RecordKind', 'Invoke-RefusedLogonRun', 'Invoke-RowAccount'
+    'Invoke-RowDateWindow', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UseJoin'
+    'Invoke-WindowAttribution', 'New-Match', 'New-Row', 'Test-HeldOnRelease', 'Test-ProvedPath', 'Test-SameVolume'
+) -Variable @(
+    'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NoObjects', 'PeriodCaveats', 'ProgramEntryFates', 'ProgramSources'
+    'SetBackCaveat', 'SrumPeriodUse', 'SrumUse', 'TaskChangeVia'
+)
