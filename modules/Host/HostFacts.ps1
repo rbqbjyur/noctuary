@@ -123,6 +123,8 @@ function Get-HostFactSet {
         RoleText   = $facts['Host role'].Text            # the role as an output shows it
         RoleRestsOn = $role.RestsOn                      # string[], the statements of $HostRoleTests that held
         SystemRoot = $systemRoot                         # its Windows folder, or $null where not read or not alike
+        ProgramFiles = (Get-ProgramFolder -Records $Records -ValueName 'ProgramFilesDir')          # its Program Files folder and the
+        ProgramFilesX86 = (Get-ProgramFolder -Records $Records -ValueName 'ProgramFilesDir (x86)') # 32-bit one, or $null as above
         ServicesAsSet = $services                        # each service of $ServiceFiles that runs the file Windows sets for it, or $null
         ServicesReason = $servicesReason                 # why ServicesAsSet is $null, else ''
         Domain     = $facts['Host domain'].Data          # @{ Joined; DnsName; ShortName; Sid }, or $null
@@ -901,6 +903,21 @@ function Get-HostSystemRoot {
     # Pure.
     param([hashtable]$Software)
     return (Get-ValueData -Hive $Software -Place 'Microsoft\Windows NT\CurrentVersion|SystemRoot')
+}
+
+function Get-ProgramFolder {
+    # A Program Files folder of the examined host, by the value of its registry
+    # that gives it, or $null where none was read, two do not agree or it is no
+    # path with a drive.
+    # -Records: $Run's of the hives. Pure.
+    param([object[]]$Records, [string]$ValueName)
+    $folders = @(foreach ($record in $Records) {
+        $values = $record.Values
+        if ($values['Category'] -cne 'program folders' -or $values['ValueName'] -cne $ValueName -or $values['Deleted'] -or $record.File.Installation -ceq 'previous') { continue }
+        ([string]$values['ValueData']).TrimEnd('\')
+    })
+    if (@($folders | Sort-Object -Unique).Count -ne 1 -or $folders[0] -notmatch '\A[A-Za-z]:(\\|\z)') { return $null }
+    return $folders[0]
 }
 
 function Get-PreviousSystemRoot {

@@ -25,14 +25,15 @@ function New-FieldReading {
     # first seven parameters, the tables among them keyed for lookup; TimedOut, each
     # pattern to how many values it ran past the limit on, the one thing the
     # functions below write to; and Evaluator, the compiled helper made of
-    # them. -SharedFieldNames: by RecordKind (Group-TableRow). -SystemRoot: the
-    # examined host's Windows folder, $null where it is not known.
+    # them. -SharedFieldNames: by RecordKind (Group-TableRow). -SystemRoot,
+    # -ProgramFiles, -ProgramFilesX86: the examined host's Windows folder and
+    # its two Program Files folders, $null or '' where not known.
     # -PatternTimeLimit: in milliseconds. -HostName, -HostAddresses: the
     # examined host's, '' and @() where not known.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes objects in memory; changes nothing outside them.')]
     param($SharedFieldNames, [object[]]$HexadecimalFields, [object[]]$EmptyFields, [object[]]$OwnSids, $SystemRoot, [int]$PatternTimeLimit, [int]$PatternTimeOutsAllowed,
-        [string]$HostName = '', [string[]]$HostAddresses = @())
+        [string]$HostName = '', [string[]]$HostAddresses = @(), [string]$ProgramFiles = '', [string]$ProgramFilesX86 = '')
     $evaluatorType = Get-CompiledHelperType -Name 'ClauseEvaluator'
     $sharedByKey = [System.Collections.Generic.Dictionary[string, string]]::new()
     foreach ($kind in $SharedFieldNames.Keys) {
@@ -44,16 +45,23 @@ function New-FieldReading {
     foreach ($row in $EmptyFields) { $null = $emptyKeys.Add($evaluatorType::FieldKey($row['RecordKind'], $row['Field'])) }
     $timedOut = [System.Collections.Generic.Dictionary[string, int]]::new()
     $ownSidRows = [object[]]@($OwnSids)
+    # By the names a pattern has them under; what is not known is left out.
+    $folders = @{ SystemRoot = [string]$SystemRoot; SystemDrive = [string]$SystemRoot -replace '\A([A-Za-z]:)?.*\z', '$1'; ProgramFiles = $ProgramFiles; ProgramFilesX86 = $ProgramFilesX86 }
+    foreach ($name in @($folders.Keys)) {
+        $folders[$name] = $folders[$name].TrimEnd('\')
+        if ($folders[$name] -ceq '') { $folders.Remove($name) }
+    }
     return @{
         SharedFieldNames       = $sharedByKey
         HexadecimalFields      = $hexadecimalKeys
         EmptyFields            = $emptyKeys
         OwnSids                = $ownSidRows
         SystemRoot             = $SystemRoot
+        Folders                = $folders
         PatternTimeLimit       = $PatternTimeLimit
         PatternTimeOutsAllowed = $PatternTimeOutsAllowed
         TimedOut               = $timedOut
-        Evaluator              = $evaluatorType::new($sharedByKey, $hexadecimalKeys, $emptyKeys, $ownSidRows, $SystemRoot, $PatternTimeLimit, $PatternTimeOutsAllowed, $timedOut,
+        Evaluator              = $evaluatorType::new($sharedByKey, $hexadecimalKeys, $emptyKeys, $ownSidRows, $folders, $PatternTimeLimit, $PatternTimeOutsAllowed, $timedOut,
             $HostName, $HostAddresses)
     }
 }
@@ -67,7 +75,8 @@ function New-RunFieldReading {
     if ($null -eq $HostFacts) { $HostFacts = @{} }
     return New-FieldReading -SharedFieldNames (Group-TableRow -Rows $SharedFieldNames -Field 'RecordKind') -HexadecimalFields $HexadecimalFields `
         -EmptyFields $EmptyMeansNotRecorded -OwnSids $WindowsOwnSids -SystemRoot $HostFacts['SystemRoot'] -PatternTimeLimit $PatternTimeLimit `
-        -PatternTimeOutsAllowed $PatternTimeOutsAllowed -HostName $HostFacts['Name'] -HostAddresses ([string[]]@($HostFacts['Addresses'] | Where-Object { $null -ne $_ }))
+        -PatternTimeOutsAllowed $PatternTimeOutsAllowed -HostName $HostFacts['Name'] -HostAddresses ([string[]]@($HostFacts['Addresses'] | Where-Object { $null -ne $_ })) `
+        -ProgramFiles $HostFacts['ProgramFiles'] -ProgramFilesX86 $HostFacts['ProgramFilesX86']
 }
 
 function New-ReadyTest {
@@ -85,8 +94,8 @@ function Get-ClauseResult {
     # -Clauses: a list of clauses, each a list of ready tests of one reading;
     # @() holds for every record. Result: 1, 0 or -1. LeftOut: string[], the
     # fields left out in the clauses that are -1. TimedOut: a pattern in one of
-    # those ran past its time. A -1 with neither rests on a Windows folder not
-    # known, or on a value of the table that cannot be read.
+    # those ran past its time. A -1 with neither rests on a folder of the host
+    # not known, or on a value of the table that cannot be read.
     param([object[]]$Clauses, $Fields, [string]$LeftOut)
     if ($Clauses.Count -eq 0) { return @{ Result = 1; LeftOut = $NoStrings; TimedOut = $false } }
     return $Clauses[0][0].Evaluator.ResultOfClauses($Clauses, $Fields, $LeftOut)

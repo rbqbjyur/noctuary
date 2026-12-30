@@ -137,10 +137,11 @@ function Get-LineProgram {
 }
 
 function Find-CommandLineSign {
-    # The signs that a HostApplication, not '', meets: @{ Matched; NotSettled },
-    # string[] each, the indicators' keys. NotSettled: those of a pattern not
-    # tested to its end, or that need the Windows folder, which is not known.
-    # -Set: New-CommandLineSignSet's. Never change what it gives.
+    # The signs that a HostApplication, not '', meets: @{ Matched; NotSettled;
+    # NoFolder }, string[] each, the indicators' keys. NotSettled: those of a
+    # pattern not tested to its end, or that need a folder of the host that is
+    # not known, NoFolder these alone. -Set: New-CommandLineSignSet's. Never
+    # change what it gives.
     param([string]$Line, [hashtable]$Set)
     if ($Set['Remembered'].ContainsKey($Line)) { return $Set['Remembered'][$Line] }
     $fields = [System.Collections.Generic.Dictionary[string, object]]::new()
@@ -150,7 +151,8 @@ function Find-CommandLineSign {
     $kind = 'path'
     if ($fields['Image'].StartsWith('\', [StringComparison]::Ordinal)) { $kind = 'name' }
     $found = Find-ClauseMatch -Store $Set['Store'] -RecordKind $kind -Fields $fields
-    $result = @{ Matched = [string[]]@($found['Matched']); NotSettled = [string[]]@(foreach ($entry in $found['Undecided']) { $entry['Owner'] }) }
+    $result = @{ Matched = [string[]]@($found['Matched']); NotSettled = [string[]]@(foreach ($entry in $found['Undecided']) { $entry['Owner'] })
+        NoFolder = Get-SignWithoutFolder -Undecided $found['Undecided'] }
     $Set['Remembered'][$Line] = $result
     return $result
 }
@@ -174,13 +176,16 @@ function Get-RowCommandLineSign {
     if ($lines.Count -eq 0) { return $null }
     $matched = [System.Collections.Generic.List[string]]::new()
     $notSettled = [System.Collections.Generic.HashSet[string]]::new()
+    $noFolder = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($line in $lines) {
         $result = Find-CommandLineSign -Line $line -Set $Set
         foreach ($name in $result['Matched']) { if (-not $matched.Contains($name)) { $matched.Add($name) } }
         $notSettled.UnionWith([string[]]$result['NotSettled'])
+        $noFolder.UnionWith([string[]]$result['NoFolder'])
     }
     $notSettled.ExceptWith($matched)
-    return @{ Matched = $matched.ToArray(); NotSettled = [string[]]@($notSettled) }
+    $noFolder.ExceptWith($matched)
+    return @{ Matched = $matched.ToArray(); NotSettled = [string[]]@($notSettled); NoFolder = [string[]]@($noFolder) }
 }
 
 function Get-CommandLineSignLogText {
@@ -193,7 +198,7 @@ function Get-CommandLineSignLogText {
     'of them, naming a double quote, so not told where HostApplication lacks it: {0}' -f (Format-Count $Set['NamesQuote'])
     'not looked at on an engine''s start, other values tested too: {0}, and {1} in part' -f (Format-Count $Set['NotLookedAt']), (Format-Count $Set['InPart'])
     if ($Counts['RowsNotSettled'] -gt 0) {
-        'not settled there, a pattern not tested to its end or the Windows folder not known: {0}, on {1}' -f (Format-Count $Counts['NotSettled'].Count), (Format-RowCount $Counts['RowsNotSettled'])
+        'not settled there, a pattern not tested to its end or a folder of the host not known: {0}, on {1}' -f (Format-Count $Counts['NotSettled'].Count), (Format-RowCount $Counts['RowsNotSettled'])
     }
 }
 
@@ -207,7 +212,7 @@ function New-RunBoxSignSet {
     # made; Signs, OfStart: how many of the two kinds are asked; NotLookedAt:
     # how many of a process's creation are not. The last three count what was
     # put to them; NotSettled: the signs not told on some command, a pattern not
-    # tested to its end or the Windows folder not known.
+    # tested to its end or a folder of the host not known.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes objects in memory; changes nothing outside them.')]
     param($Ways, [hashtable]$Reading)
@@ -260,14 +265,17 @@ function Add-RunBoxMatch {
     # once, that of the command its time is of before that of another, whose
     # match says so; and a caveat for each other command that meets one, naming
     # it. A sign of a process's creation says 'if it started', as on a launch
-    # asked for: the value shows no start. -Indicators: by Indicator.
+    # asked for: the value shows no start. -Indicators: by Indicator. Gives the
+    # signs that no command meets and a folder of the host not known leaves open.
     param([hashtable]$Row, [hashtable]$Record, [hashtable]$Set, $Indicators)
     $Set['Rows']++
     $new = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal) # the matches by indicator
+    $noFolder = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($reading in (Get-RunBoxReading -Record $Record)) {
         $Set['Commands']++
         $found = Find-ClauseMatch -Store $Set['Store'] -RecordKind $reading['Form'] -Fields $reading['Fields']
         foreach ($entry in $found['Undecided']) { $null = $Set['NotSettled'].Add($entry['Owner']) }
+        $noFolder.UnionWith((Get-SignWithoutFolder -Undecided $found['Undecided']))
         if ($found['Matched'].Count -eq 0) { continue }
         if (-not $reading['IsDated']) { Add-RowCaveat -Row $Row -Caveat ($RunBoxSignCaveat + ': ' + $reading['Command']) }
         # On a key that dates none, the descriptor names no command to tell it from.
@@ -288,4 +296,6 @@ function Add-RunBoxMatch {
         }
     }
     if ($new.Count -gt 0) { $Row['Matches'] = [object[]]($Row['Matches'] + @($new.Values)) }
+    $noFolder.ExceptWith([string[]]@($new.Keys))
+    return ,[string[]]@($noFolder)
 }

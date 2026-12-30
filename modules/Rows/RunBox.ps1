@@ -232,6 +232,6 @@ function Get-RunBoxSignLogText {
         (Format-Count $Set['OfStart']), (Format-Count $Set['Commands']), (Format-RowCount $Set['Rows'])
     'not looked at on such a command, other values or that a text is not there tested too: {0}' -f (Format-Count $Set['NotLookedAt'])
     if ($Set['NotSettled'].Count -gt 0) {
-        'not settled there, a pattern not tested to its end or the Windows folder not known: {0}' -f (Format-Count $Set['NotSettled'].Count)
+        'not settled there, a pattern not tested to its end or a folder of the host not known: {0}' -f (Format-Count $Set['NotSettled'].Count)
     }
 }

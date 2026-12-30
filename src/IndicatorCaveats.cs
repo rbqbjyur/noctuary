@@ -29,16 +29,18 @@ namespace Noctuary.Helpers {
         }
 
         // The caveat of a row on which that many indicators were not tested for one
-        // field. why: of UndecidedReason.
+        // field. why: of UndecidedReason, bar FolderNotKnown, which no row says.
         public string OfUntested(string field, int count, string why) {
             string said = " not recorded: indicators not tested (";
-            if (why == UndecidedReason.FolderNotKnown) { said = ": the Windows folder is not known, indicators not tested ("; }
+            if (why == UndecidedReason.HostNotKnown) { said = ": the host's name or addresses are not known, indicators not tested ("; }
             if (why == UndecidedReason.ValueNotReadable) { said = ": a value it is tested for cannot be read, indicators not tested ("; }
             return WordsOf(field) + said + count + ")";
         }
 
         // The caveats of a row with that result: one for each field's words, with
-        // how many different indicators it leaves untested; then one for each field
+        // how many different indicators it leaves untested, bar those for a folder
+        // of the host that is not known, which is said once, in the Warnings (the
+        // ordinary start of a program of Windows is such a row); then one for each field
         // with a program's name that is no match, or a pattern not tested to its
         // end, with the titles; and one, whatever their number, for the matches
         // that may rest on a pattern read across lines, with theirs. titleOf: an
@@ -47,6 +49,7 @@ namespace Noctuary.Helpers {
             List<string> caveats = new List<string>();
             OrderedDictionary untested = new OrderedDictionary(StringComparer.Ordinal); // of UntestedFor
             foreach (UndecidedField entry in result.Undecided) {
+                if (entry.Why == UndecidedReason.FolderNotKnown) { continue; }
                 // Told apart by the caveat's own words, its number aside.
                 string said = OfUntested(entry.Field, 0, entry.Why);
                 if (!untested.Contains(said)) { untested.Add(said, new UntestedFor { First = entry }); }

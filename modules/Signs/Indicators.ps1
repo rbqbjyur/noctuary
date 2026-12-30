@@ -66,6 +66,14 @@ function Add-MeetingOfRow {
     foreach ($meeting in $Meetings) { Add-MeetingAttempt -Attempts $meeting.Attempts -Match $meeting.Match -Places $meeting.Places }
 }
 
+function Test-ResultWithoutFolder {
+    # Whether a row's IndicatorResult (src\RowIndicators.cs) has an indicator
+    # not tested for want of a folder of the host. Pure.
+    param($Result)
+    foreach ($entry in $Result.Undecided) { if ($entry.Why -ceq $FolderNotKnownReason) { return $true } }
+    return $false
+}
+
 function Measure-IndicatorResult {
     # The rows of each result added up: @{ Fields; Indicators; Patterns;
     # Kinds; NotRecorded; Named }. Fields: $Run.UntestedFields; Indicators
@@ -196,7 +204,7 @@ function Invoke-IndicatorTest {
     # (Get-ClearedSign), then of those that the command line of a PowerShell
     # engine's start meets (Get-RowCommandLineSign), of those that a command
     # typed in the Run box meets (Add-RunBoxMatch), and of the case indicators; the run's CaseIndicatorRows, CaseIndicatorAttempts,
-    # ClearedSigns, EngineSignRows, UntestedSets, UntestedFields,
+    # ClearedSigns, EngineSignRows, UntestedSets, UntestedFields, FolderNotKnown,
     # UntestedIndicators and PatternsTimedOut; and run.log's account of them.
     # With no row, the case indicators' rows and attempts alone, each 0.
     param([hashtable]$Run)
@@ -236,10 +244,11 @@ function Invoke-IndicatorTest {
     $pathCounts = @{ Rows = 0; RowsNotSettled = 0; NameAlone = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
     $lineCounts = @{ Rows = 0; RowsNotSettled = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
     $engineSignRows = 0
+    $folderCounts = @{ Rows = 0; Indicators = [System.Collections.Generic.HashSet[string]]::new() } # Run.ps1's FolderNotKnown
 
     $programs = $CompiledHelperTypes['ProgramNames']::new($ProgramNames, $leftOutNames, $programFieldsByKind, $reading['Evaluator'], $PatternTimeLimit, $HostAfterProgram, $NotInFileName)
     $rowIndicators = $CompiledHelperTypes['RowIndicators']::new($byKey, $store,
-        $CompiledHelperTypes['IndicatorWays']::new($reading['Evaluator'], $ways, [bool]$reading['SystemRoot']), $programs)
+        $CompiledHelperTypes['IndicatorWays']::new($reading['Evaluator'], $ways), $programs)
     $tester = $CompiledHelperTypes['IndicatorTester']::new($rowIndicators, $CompiledHelperTypes['IndicatorCaveats']::new((Group-TableRow -Rows $FieldWords -Field 'Field')),
         (Get-OtherHostTest -Ways $ways), $CompiledHelperTypes['HostValues']::new((Group-TableRow -Rows $SpecialValues -Field 'RecordKind'), $Run.HostFacts['Name']),
         [string[]]@(foreach ($case in $KnownNormalCases) { $case['Indicator'] }))
@@ -254,12 +263,14 @@ function Invoke-IndicatorTest {
     $matchOfPath = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($asked in $rowsToAsk) {
         $row = $asked.Row
+        $noFolder = [System.Collections.Generic.HashSet[string]]::new()
         $ofPath = $null
         if ($asked.AsksPath) { $ofPath = Get-RowPathSign -Row $row -Set $pathSigns }
         if ($null -ne $ofPath) {
             $pathCounts['Rows']++
             if ($ofPath['NotSettled'].Count -gt 0) { $pathCounts['RowsNotSettled']++; $pathCounts['NotSettled'].UnionWith($ofPath['NotSettled']) }
             if ($ofPath['NameAlone']) { $pathCounts['NameAlone']++ }
+            $noFolder.UnionWith([string[]]$ofPath['NoFolder'])
             $new = @(foreach ($name in $ofPath['Matched']) {
                 if ($asked.Result.Matched -ccontains $name) { continue }
                 $of = $name + "`n" + $ofPath['OfLaunch']
@@ -291,13 +302,19 @@ function Invoke-IndicatorTest {
         if ($null -ne $ofLine) {
             $lineCounts['Rows']++
             if ($ofLine['NotSettled'].Count -gt 0) { $lineCounts['RowsNotSettled']++; $lineCounts['NotSettled'].UnionWith($ofLine['NotSettled']) }
+            $noFolder.UnionWith([string[]]$ofLine['NoFolder'])
             $held = @(foreach ($match in $row['Matches']) { $match['Indicator'] })
             $new = @(foreach ($name in $ofLine['Matched']) { if ($held -cnotcontains $name) { $tester.MatchOf($name) } })
             if ($new.Count -gt 0) { $row['Matches'] = [object[]]($row['Matches'] + $new); $engineSignRows++ }
         }
         # Such a key is the one record of its row.
         if ($asked.AsksPath -and $row['Records'][0]['Kinds'] -ccontains 'RunMRU key') {
-            Add-RunBoxMatch -Row $row -Record $row['Records'][0] -Set $runBoxSigns -Indicators $byKey
+            $noFolder.UnionWith((Add-RunBoxMatch -Row $row -Record $row['Records'][0] -Set $runBoxSigns -Indicators $byKey))
+        }
+        if ($noFolder.Count -gt 0) {
+            $folderCounts['Indicators'].UnionWith($noFolder)
+            # Else counted with its result, below.
+            if (-not (Test-ResultWithoutFolder -Result $asked.Result)) { $folderCounts['Rows']++ }
         }
     }
     if ($noParent.Count -gt 0) { $CompiledHelperTypes['IndicatorTester']::AddUnnamedParents($Run.Rows, $noParent, $stop) }
@@ -320,6 +337,12 @@ function Invoke-IndicatorTest {
         Add-MeetingOfRow -Meetings $meetings
     }
 
+    foreach ($result in $tester.Results) {
+        if (-not (Test-ResultWithoutFolder -Result $result)) { continue }
+        $folderCounts['Rows'] += $result.Rows
+        foreach ($entry in $result.Undecided) { if ($entry.Why -ceq $FolderNotKnownReason) { $folderCounts['Indicators'].UnionWith([string[]]$entry.Indicators) } }
+    }
+    $Run.FolderNotKnown = @{ Rows = $folderCounts['Rows']; Indicators = $folderCounts['Indicators'].Count }
     $counts = Measure-IndicatorResult -Results $tester.Results
     $Run.ClearedSigns = $clearedSigns
     $Run.EngineSignRows = $engineSignRows

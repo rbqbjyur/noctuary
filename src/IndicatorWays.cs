@@ -15,7 +15,8 @@ namespace Noctuary.Helpers {
         public const string WrittenEmpty = "written empty";
         public const string PatternNotEnded = "pattern not tested to its end";
         public const string ValueNotReadable = "value of the test not readable";
-        public const string FolderNotKnown = "Windows folder not known";
+        public const string FolderNotKnown = "a folder of the host not known";
+        public const string HostNotKnown = "the host's name or addresses not known";
 
         public string Field;
         public string Why; // one of the above
@@ -24,14 +25,12 @@ namespace Noctuary.Helpers {
     public sealed class IndicatorWays {
         private readonly ClauseEvaluator evaluator;
         private readonly Dictionary<string, List<IDictionary>> waysOf = new Dictionary<string, List<IDictionary>>(); // by the indicator's key
-        private readonly bool isWindowsFolderKnown;
         private readonly Dictionary<string, ReadyWay[]> readyWays = new Dictionary<string, ReadyWay[]>(); // by kind of record and key, once asked for
-        private readonly Dictionary<string, bool> maybeNeverTold = new Dictionary<string, bool>();        // the same
+        private readonly Dictionary<string, bool> mayStayUntold = new Dictionary<string, bool>();        // the same
 
         // ways: Get-IndicatorWay's.
-        public IndicatorWays(ClauseEvaluator evaluator, IEnumerable ways, bool isWindowsFolderKnown) {
+        public IndicatorWays(ClauseEvaluator evaluator, IEnumerable ways) {
             this.evaluator = evaluator;
-            this.isWindowsFolderKnown = isWindowsFolderKnown;
             foreach (object item in ways) {
                 IDictionary way = PowerShellValue.ReadTable(item);
                 string indicator = PowerShellValue.ReadText(way["Owner"]);
@@ -66,23 +65,20 @@ namespace Noctuary.Helpers {
         }
 
         // Whether one of an indicator's tests of a kind of record may not be told
-        // whatever the record holds: a value of the table that cannot be read, or
-        // one that needs the Windows folder, which is not known.
-        internal bool MayNeverBeTold(string recordKind, string indicator) {
+        // though the record holds its field: a value of the table that cannot be
+        // read, or a pattern that names a folder of the host that is not known.
+        internal bool MayStayUntold(string recordKind, string indicator) {
             string key = recordKind + "\n" + indicator;
             bool may;
-            if (maybeNeverTold.TryGetValue(key, out may)) { return may; }
+            if (mayStayUntold.TryGetValue(key, out may)) { return may; }
             foreach (ReadyWay way in WaysFor(recordKind, indicator)) {
-                foreach (ReadyTest[] clause in way.Clauses) { may = may || Array.Exists(clause, MayNeverBeTold); }
+                foreach (ReadyTest[] clause in way.Clauses) { may = may || Array.Exists(clause, MayStayUntold); }
             }
-            maybeNeverTold.Add(key, may);
+            mayStayUntold.Add(key, may);
             return may;
         }
 
-        private bool MayNeverBeTold(ReadyTest test) {
-            return test.HasUnreadableValue ||
-                (!isWindowsFolderKnown && Array.Exists(test.Values, delegate(string value) { return value.Contains(ClauseEvaluator.SystemRootMark); }));
-        }
+        private static bool MayStayUntold(ReadyTest test) { return test.HasUnreadableValue || test.NamesFolderNotKnown; }
 
         // Why an indicator is undecided on a record for another reason than a field
         // left out: one for each test that the record's value could not be put to.
@@ -101,7 +97,8 @@ namespace Noctuary.Helpers {
                         reasons.Add(new UndecidedReason {
                             Field = test.Field,
                             Why = answer == Answer.TimedOut ? UndecidedReason.PatternNotEnded
-                                : test.HasUnreadableValue ? UndecidedReason.ValueNotReadable : UndecidedReason.FolderNotKnown
+                                : test.HasUnreadableValue ? UndecidedReason.ValueNotReadable
+                                : test.NamesFolderNotKnown ? UndecidedReason.FolderNotKnown : UndecidedReason.HostNotKnown
                         });
                     }
                 }

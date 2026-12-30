@@ -170,7 +170,9 @@ name on every row would not help an analyst read it (added
   indicators not tested (4)`), never one for each indicator. In the JSON
   Lines form the row names the set of indicators each such field left
   untested; the Warnings section has a line for each kind of record,
-  field and reason, with its rows and its number of indicators, and the
+  field and reason, with its rows and its number of indicators (a folder of
+  the host that is not known has one line for the host, over every way an
+  indicator is put to a row, and no caveat: amended 2026-12-30), and the
   overview's JSON Lines form one for each set, with the titles; the run
   log gives, for each field, the number of indicators and of rows
   (amended 2026-12-22: the overview counted, for each indicator, the

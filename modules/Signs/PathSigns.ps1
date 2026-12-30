@@ -60,7 +60,7 @@ function New-PathSignSet {
     # InPart }.
     # Store: their ways by what the value gives, 'path', 'name' or 'cut name';
     # Letters: the drive letters that an open one is tried as, those the tests
-    # or the Windows folder name and one that none does, since all others give
+    # or the host's folders name and one that none does, since all others give
     # what that one gives; Signs: how many are asked; NotLookedAt: how many of
     # a process's creation are not, as they test other values too; InPart: how
     # many of those asked have a way or a test that is not.
@@ -72,7 +72,7 @@ function New-PathSignSet {
     $inPart = [System.Collections.Generic.HashSet[string]]::new() # with a way or a test left out
     $ofCreation = [System.Collections.Generic.HashSet[string]]::new()
     $named = [System.Collections.Generic.SortedSet[char]]::new()
-    if ($Reading['SystemRoot']) { $null = $named.Add([char]::ToUpperInvariant($Reading['SystemRoot'][0])) }
+    foreach ($folder in $Reading['Folders'].Values) { $null = $named.Add([char]::ToUpperInvariant($folder[0])) }
     foreach ($way in $Ways) {
         if ($way['Kinds'] -cnotcontains 'Sysmon 1' -and $way['Kinds'] -cnotcontains 'Security 4688') { continue }
         $null = $ofCreation.Add($way['Owner'])
@@ -110,14 +110,22 @@ function New-PathSignSet {
     }
 }
 
+function Get-SignWithoutFolder {
+    # Of a record's undecided entries (Find-ClauseMatch's), the keys of the
+    # signs that a folder of the host not known leaves open: those with no
+    # field left out and no pattern past its time (Get-ClauseResult). Pure.
+    param([object[]]$Undecided)
+    return ,[string[]]@(foreach ($entry in $Undecided) { if ($entry['Fields'].Count -eq 0 -and -not $entry['TimedOut']) { $entry['Owner'] } })
+}
+
 function Find-PathSign {
     # The signs that a program (Get-RecordProgram's, not '') meets: @{ Matched;
-    # NotSettled; NameAlone }. Matched: string[], the indicators' keys.
+    # NotSettled; NoFolder; NameAlone }. Matched: string[], the indicators' keys.
     # NotSettled: string[], those that some of the paths it can stand for
-    # would meet, or that need the Windows folder, which is not known; none
-    # for a name alone, of which NameAlone says so. A path with none of the
-    # volumes of Split-ProgramPath in front, as on a share, gives its name
-    # alone. -Set: New-PathSignSet's. Never change what it gives.
+    # would meet, or that need a folder of the host that is not known, NoFolder
+    # these alone; none for a name alone, of which NameAlone says so. A path
+    # with none of the volumes of Split-ProgramPath in front, as on a share,
+    # gives its name alone. -Set: New-PathSignSet's. Never change what it gives.
     param([string]$Program, [hashtable]$Set)
     if ($Set['Remembered'].ContainsKey($Program)) { return $Set['Remembered'][$Program] }
     $kind = 'path'
@@ -136,17 +144,20 @@ function Find-PathSign {
 
     $matched = $null
     $some = [System.Collections.Generic.HashSet[string]]::new()
+    $noFolder = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($value in $values) {
         $fields = [System.Collections.Generic.Dictionary[string, object]]::new()
         $fields['Image'] = $value
         $found = Find-ClauseMatch -Store $Set['Store'] -RecordKind $kind -Fields $fields
         $some.UnionWith([string[]]@($found['Matched']))
         foreach ($entry in $found['Undecided']) { $null = $some.Add($entry['Owner']) }
+        $noFolder.UnionWith((Get-SignWithoutFolder -Undecided $found['Undecided']))
         if ($null -eq $matched) { $matched = [string[]]@($found['Matched']) }
         else { $matched = [string[]]@(foreach ($name in $matched) { if ([Array]::IndexOf($found['Matched'], $name) -ge 0) { $name } }) }
     }
     $some.ExceptWith($matched)
-    $result = @{ Matched = $matched; NotSettled = [string[]]@($some); NameAlone = $kind -cne 'path' }
+    $noFolder.ExceptWith($matched)
+    $result = @{ Matched = $matched; NotSettled = [string[]]@($some); NoFolder = [string[]]@($noFolder); NameAlone = $kind -cne 'path' }
     $Set['Remembered'][$Program] = $result
     return $result
 }
@@ -154,9 +165,10 @@ function Find-PathSign {
 function Get-RowPathSign {
     # What the records of a row of the five kinds give of the signs, or $null
     # where it has none or holds an event of the start, whose path answers:
-    # @{ Matched; NotSettled; NameAlone; OfLaunch }. Matched: string[], each
-    # once, met by any of them; NotSettled: those none of them meets and one
-    # leaves open; NameAlone: none gives a folder; OfLaunch: the row has
+    # @{ Matched; NotSettled; NoFolder; NameAlone; OfLaunch }. Matched: string[],
+    # each once, met by any of them; NotSettled, NoFolder: those none of them
+    # meets and one leaves open, as Find-PathSign has them; NameAlone: none
+    # gives a folder; OfLaunch: the row has
     # launches asked for alone, so nothing shows that the program started.
     param([hashtable]$Row, [hashtable]$Set)
     $results = [System.Collections.Generic.List[object]]::new()
@@ -172,14 +184,17 @@ function Get-RowPathSign {
     if ($results.Count -eq 0) { return $null }
     $matched = [System.Collections.Generic.List[string]]::new()
     $notSettled = [System.Collections.Generic.HashSet[string]]::new()
+    $noFolder = [System.Collections.Generic.HashSet[string]]::new()
     $nameAlone = $true
     foreach ($result in $results) {
         foreach ($name in $result['Matched']) { if (-not $matched.Contains($name)) { $matched.Add($name) } }
         $notSettled.UnionWith([string[]]$result['NotSettled'])
+        $noFolder.UnionWith([string[]]$result['NoFolder'])
         if (-not $result['NameAlone']) { $nameAlone = $false }
     }
     $notSettled.ExceptWith($matched)
-    return @{ Matched = $matched.ToArray(); NotSettled = $notSettled; NameAlone = $nameAlone; OfLaunch = $ofLaunch }
+    $noFolder.ExceptWith($matched)
+    return @{ Matched = $matched.ToArray(); NotSettled = $notSettled; NoFolder = [string[]]@($noFolder); NameAlone = $nameAlone; OfLaunch = $ofLaunch }
 }
 
 function Get-PathSignLogText {
@@ -189,7 +204,7 @@ function Get-PathSignLogText {
     param([hashtable]$Counts, [hashtable]$Set)
     if ($Counts['Rows'] -eq 0) { return }
     'signs of a start''s path alone: {0}, put to Prefetch, BAM, SRUM uses and launches on {1}' -f (Format-Count $Set['Signs']), (Format-RowCount $Counts['Rows'])
-    'not settled there, drive letter or Windows folder not known: {0}, on {1}' -f (Format-Count $Counts['NotSettled'].Count), (Format-RowCount $Counts['RowsNotSettled'])
+    'not settled there, drive letter or a folder of the host not known: {0}, on {1}' -f (Format-Count $Counts['NotSettled'].Count), (Format-RowCount $Counts['RowsNotSettled'])
     if ($Counts['NameAlone'] -gt 0) { 'rows with a name and no folder, no sign of a folder told: {0}' -f (Format-Count $Counts['NameAlone']) }
     'not looked at there, other values tested too: {0}, and {1} in part' -f (Format-Count $Set['NotLookedAt']), (Format-Count $Set['InPart'])
 }

@@ -191,10 +191,12 @@ function New-RunState {
         EngineSignRows = 0          # the rows of a PowerShell engine's start with a sign of its HostApplication
                                     # (Get-RowCommandLineSign)
         UntestedSets  = @()         # the sets of indicators not tested for one field, @{ Name; RecordKind; Field; Why; Indicators;
-                                    # Rows }: Name 'U1' on, Why 'left out', 'written empty', 'Windows folder not known' or
-                                    # 'value of the test not readable'; a List[object] once made
-        UntestedFields = @()        # @{ RecordKind; Field; Why; Rows; Of; Indicators }: the rows with the caveat, of those with a
+                                    # Rows }: Name 'U1' on, Why 'left out', 'written empty', 'a folder of the host not known',
+                                    # 'the host's name or addresses not known' or 'value of the test not readable'; a List[object] once made
+        UntestedFields = @()        # @{ RecordKind; Field; Why; Rows; Of; Indicators }: the rows not tested for it, of those with a
                                     # record of the kind, and how many indicators; a List[object] once made
+        FolderNotKnown = @{ Rows = 0; Indicators = 0 } # the rows with an indicator not told for want of a folder of the host, whichever
+                                    # way it was put to them, and how many indicators
         UntestedIndicators = @{}    # an indicator's key to the rows it could not be tested on, Dictionary[string, int]
         PatternsTimedOut = @{}      # an indicator's key to the values not tested to their end, Dictionary[string, int]
 
