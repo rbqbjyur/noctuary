@@ -42,6 +42,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   of a row of its own. Details give its time (`Exited`) and now its exit code. An exit
   whose start is not in the input keeps its row.
 - A date window keeps a process that started before it and exited in it or after it.
+- Refused logons from one address have a row for each account: an attempt for another
+  account in between no longer ends the row, so an unbroken run stands as one. Rows
+  from one address can now overlap in time.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
