@@ -44,10 +44,21 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   folders, as it could its Windows folder. Where one of them is not known, a path that
   is in no such folder on any drive is now tested; one that is stays not tested, said
   once in the overview's Warnings and no longer in the Caveats of each row.
+- Each part of the display keeps its place from the first question to the last frame,
+  for a window's size: the progress rows, their bars, the settings, the counts and the
+  lists no longer move as the run fills them. A label is there before its value.
+- On the display's last frame the result is broken to its pane. In a low window it
+  stands where the progress rows were, and a long list of files in it is cut:
+  `... the rest in run.log`. The verdict and the exit code are always whole.
+- The display's settings that only some runs have, such as a tools folder, share one
+  line, `Options`. `Files to read` and `Not in the input` are gone from it: each
+  progress row says how many files it has, or `no file to read`.
 
 ### Fixed
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
   ended with an error.
+- A terminal slow to answer whether it can show the display left its answer in the
+  input: the first question took it as typed and refused the path after it.
 
 ## 2.2.0 - 2026-12-29
 

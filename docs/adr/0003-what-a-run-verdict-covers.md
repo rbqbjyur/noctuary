@@ -260,9 +260,9 @@ cannot be filled says so. The rule itself is unchanged.
   the noise file's rows (the last added 2026-12-22); they are shown,
   never graded (amended 2026-12-12); a run that stopped, or whose input
   did not match its reference hash, gives none (added 2026-12-22). On the
-  display's last frame they stand above it, or left of it in a wide
-  window, only where the window has room for all of them (amended
-  2026-12-27, 2026-12-28).
+  display's last frame they are always there, in their own place or, in a
+  low window, after the result (amended 2026-12-27, 2026-12-28,
+  2026-12-30).
 - How the result is shown (added 2026-12-27). A run is shown as the
   display, full screen, from its first question on, or once it has a run
   folder where it asks none, where someone can see its console and the
@@ -278,14 +278,26 @@ cannot be filled says so. The rule itself is unchanged.
     stays until `q` or Ctrl+C, from Explorer and from an open shell
     alike; every other key is ignored, and what was typed while the run
     worked is dropped, so that no stray key takes the result away.
-  - In a window of 80 x 24 or more, the last frame always has the result
-    block, the run folder and, for a run that stopped, where and why. The
-    counts, the failures and the warnings have the lines that are left; a
-    list that is not whole says so. In a smaller one it has the verdict and
-    the exit code.
+  - The window's size alone decides where each part of the display stands,
+    from the first question to the last frame (added 2026-12-30). A label is
+    there before its value is known, and what a window has no room for is
+    left out from the start. Chosen over giving each part the lines it needs
+    at the moment: there the rows, the bars and the lists moved as the run
+    filled them, and the analyst had to look for each again. The price is
+    lines that stay empty. One part takes another's place: where a window is
+    too low for the rows and the result both, the result stands in the rows'
+    place on the last frame.
+  - In a window of 80 x 24 or more, the last frame always has the result,
+    the run folder, the counts and, for a run that stopped, where and why
+    (amended 2026-12-30: the counts had only the lines that were left).
+    Where the result is too long for its place, the processing check's list
+    of files is cut first, then any other long text, the verdict and the exit
+    code never; a text that is cut says that the rest is in the run log. The
+    failures and the warnings have a place of their own; a list that is not
+    whole says so. In a smaller window it has the verdict and the exit code.
   - From 120 columns on, Windows Terminal's own default, the display has two
-    panes: the examined host's facts at the left, the run's progress or its
-    result at the right. The analyst sees whose collection this is while the
+    panes: the question, then the examined host's facts, at the left, the
+    run's progress at the right. The analyst sees whose collection this is while the
     run works, so a wrong one is noticed early. For that the host facts are
     stated as soon as the registry hives are read. The display gives them in
     short, `not determined` without the reason; what each rests on is in the

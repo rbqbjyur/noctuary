@@ -187,13 +187,13 @@ are shown at four times their speed.
 
 The host's name, release, role, time zone, domain and addresses come once the registry
 hives are read. From 120 columns on they stand left of the work. In a narrower window
-they stand above it; one that is also low has room for the name alone. What each rests
+they stand below it; one that is also low has room for the name alone. What each rests
 on is in `run.log`. Once the rows are attributed, the three accounts with the most days
 with a logon in the last 30 days come under them, whatever the date window.
 
-The last frame has the result, with the counts where there is room for them. It stays
-until you press `q` or Ctrl+C, also from an open shell. The terminal is then as it was
-before the run, and the result is in `run.log`.
+The last frame has the result and the counts. It stays until you press `q` or Ctrl+C,
+also from an open shell. The terminal is then as it was before the run, and the result
+is in `run.log`.
 
 The window needs 80 columns and 24 rows. A smaller one shows a notice: the run goes on,
 but a question waits until the window is large enough. `NO_COLOR` turns the colours off.
