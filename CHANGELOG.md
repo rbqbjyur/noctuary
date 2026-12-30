@@ -34,6 +34,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   logoff whose logon is not in the input keeps its row.
 - A date window keeps a network logon that began before it and whose logoff is in it
   or after it.
+- `Connection ended` on the row of a Remote Desktop logon or reconnect reads
+  `Connection ended by`: the logoff that gives the time can be written minutes after
+  the connection ended. Where that time is after the date window, the caveat says that
+  the connection may have ended after it, no longer that it did.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 

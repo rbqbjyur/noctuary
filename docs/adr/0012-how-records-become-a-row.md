@@ -483,15 +483,16 @@ repeat on most rows and give the analyst nothing to act on.
   address, in that time can be among them, which the overview says
   once. Where a network logon from a public address keeps its row, the
   overview says to look for the Remote Desktop logon after it.
-  The logoff of a network logon taken in says when the connection ended,
-  and Details give the latest such time after the row's own as
-  `Connection ended`. After is told with the changes to the host's clock
-  taken out ("Order and distance", above), and both times stand as they
-  were written: where the clock was set back between the two, the end can
-  read earlier than the row. The session can go on without its connection and be
-  reconnected, so this is not the session's end, which the overview says
-  once. The logoff that is among a reconnect's own records is not that
-  end.
+  The logoff of a network logon taken in says by when the connection had
+  ended, and Details give the latest such time after the row's own as
+  `Connection ended by` (amended 2026-12-30: it was `Connection ended`,
+  but Windows can write the logoff minutes after the end). After is told
+  with the changes to the host's clock taken out ("Order and distance",
+  above), and both times stand as they were written: where the clock was
+  set back between the two, the end can read earlier than the row. The
+  session can go on without its connection and be reconnected, so this is
+  not the session's end, which the overview says once. The logoff that is
+  among a reconnect's own records is not that end.
   On the row of a network logon itself the same record is no connection's
   end. Windows can write it minutes after the session is over, so it says
   that the logon had ended by its time and how long it can have lasted at
@@ -507,7 +508,7 @@ repeat on most rows and give the analyst nothing to act on.
   told nothing the first does not.
   The logoff of a logon of type 2, 7, 10 or 11 with no 4647 goes into the
   row of the logon with its logon ID (added 2026-12-28). Details give the
-  latest such time as `Logon session ended`, beside `Connection ended`
+  latest such time as `Logon session ended`, beside `Connection ended by`
   where the row has both. It is the end of that logon session, often
   seconds after the logon, and is not shown to be the user's sign-out:
   what it ends is not settled, which the overview says once. A row of its

@@ -5071,7 +5071,7 @@ $TakenInRules = @(
        AlsoEqual = @('LogonType=LogonType=equal'); NotDiffering = @(); OtherHostIn = ''
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
-       Via = 'connection ended'; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+       Via = 'connection ended by'; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Most likely, never always: given in words, by no tie.
     @{ Name = 'PowerShell console started (PowerShell 40961), part of PowerShell engine started, between its console''s two records'; Action = 'PowerShell engine started'; RightAction = 'PowerShell console started'
        LeftKind = 'Windows PowerShell 400 where Header/ProcessId is not recorded and HostName is ConsoleHost'; LeftField = ''; LeftTime = 'TimeCreated'

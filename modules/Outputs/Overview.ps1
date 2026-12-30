@@ -51,9 +51,9 @@ $CaveatMeanings = @(
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
     @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
-    @{ Holds = 'time: began before the date window'; Means = 'the row stands at its action''s start, before the window: the action was under way when the window opens or, for a network logon, may have been' }
+    @{ Holds = 'time: began before the date window'; Means = 'the row stands at its action''s start, before the window: the action was under way when the window opens or, for a network logon or a Remote Desktop connection, may have been' }
     @{ Holds = 'time: ended after the date window'; Means = 'the action was still under way when the window closes' }
-    @{ Holds = 'time: may have ended after the date window'; Means = 'the network logon''s logoff was written after the window closes: the logon had ended by then, perhaps before' }
+    @{ Holds = 'time: may have ended after the date window'; Means = 'the network logon''s logoff was written after the window closes: the logon, or the Remote Desktop connection it opened, had ended by then, perhaps before' }
     @{ Holds = 'time: first recorded before the date window'; Means = 'the use went on into the window: the row stands where it was first recorded, before the window' }
     @{ Holds = 'time: may have begun before the date window'; Means = 'the use was first recorded in the window, and may have begun before it' }
     @{ Holds = 'time: last recorded after the date window'; Means = 'the use went on after the window closes' }
