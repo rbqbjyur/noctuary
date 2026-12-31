@@ -529,6 +529,14 @@ the first tactic in the cell.
   database that passes is one for which SrumECmd reported no lost row in the tables
   noctuary reads. A Prefetch file that is zeros throughout is reported in Warnings as
   not read, and changes no verdict unless the run read no other file.
+- **Shortcut files, Jump Lists and Recycle Bin `$I` files that pass** are ones whose
+  tool reported no error. LECmd, JLECmd and RBCmd say nothing of some damage, so an
+  automatic Jump List passes only where its size, its streams and its entries agree,
+  and a `$I` file only where its size is that of its path or the 544 bytes that every
+  one of an earlier Windows has. What still passes: a shortcut with zeros in its last
+  block of extra data, a Jump List damaged so that it shows no entry or only in a part
+  of a shortcut it holds, and a `$I` file with zeros in its size or time or, at 544
+  bytes, in a part of its path.
 - **A Prefetch run or a BAM value** shows that a program ran, not who started it
   or with what command line. A launch in UserAssist or RecentApps shows that it
   was asked for in that user's shell, bar the two apps

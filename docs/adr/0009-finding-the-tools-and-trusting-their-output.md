@@ -239,7 +239,21 @@ time on provenance alone.
   that names no table known, a read that did not finish, a missing CSV, or a
   CSV whose rows are not as many as SrumECmd counts. Its exit code is no sign:
   it is 0 also for a database read in part or not opened (the knowledge base,
-  inferred; added 2026-12-24). Outputs a tool wrote are read even where it
+  inferred; added 2026-12-24). JLECmd and RBCmd pass some damaged files with
+  no word of it (the knowledge base, run over copies damaged on purpose; no
+  collection has shown one), so what the run already has is set against each
+  other. An automatic Jump List fails where its size is no multiple of 512
+  bytes, where its file has not as many numbered streams as JLECmd wrote out
+  entries, or where an entry has no path or one with zeros in it (the zeros: the
+  project's own runs over damaged copies). A Recycle Bin `$I` file fails where
+  RBCmd gives no path, or where its size is neither that which its path makes in
+  the form of Windows 10 and later, nor the 544 bytes of the form before it. Each
+  held for every such file read from the collections (the knowledge base,
+  inferred). A file that fails so is said not to be shown read whole, never to
+  be damaged: it can be of a form not met. Data after a shortcut's end fails a
+  custom Jump List and no automatic one, where whole shortcuts have it too, one
+  of them zeros alone. Some damage is still not seen: the README names it
+  (added 2026-12-31). Outputs a tool wrote are read even where it
   exits 1, the failure put to its file, or, where one process read several
   event logs, to the run, naming the output (amended 2026-12-23:
   it said to its file in every case). The outcome for each file goes into the
