@@ -159,6 +159,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   for, each with the reason. They were put down to the user.
 
 ### Fixed
+- A line of the programs output said `no run shown` of a file whose run is on the
+  timeline for the other installation, the current one or that of `Windows.old`. Its
+  caveats now give the time of the first run, use or launch of a file at its path there
+  that is on the timeline, else in the noise file, else outside the date window, and
+  say which. A line whose file a row can name by a short (8.3) path says so. Which
+  programs have a line is as before.
 - `Host` no longer names a loopback address as another host, in any kind of record
   and however it is written (127.0.0.0/8, `::1`, `::ffff:127.0.0.1`): a share access
   from `::1` read `(::1) > <host>`. The address stays in Details.

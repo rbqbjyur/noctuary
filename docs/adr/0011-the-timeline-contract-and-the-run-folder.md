@@ -963,8 +963,14 @@ searching, not reading, so it takes no time on row heights or colour
   and, in place of by when, that the file was on a removable, optical or mapped
   network drive, which of them not recorded; a second caveat says that the
   number is made of file sizes and is no serial number or ID of the medium (the
-  knowledge base, inferred; added 2026-12-28). Which programs are in it: ADR
-  0012.
+  knowledge base, inferred; added 2026-12-28). "No run shown" is of the line's own
+  path and installation. Two more caveats say what the rows have beside that
+  (added 2026-12-31), each only where it holds: that a file at this path ran, was
+  used or was launched in the other installation, with the time of the first row on
+  the timeline that shows it, where none is there of the first in the noise file,
+  and where neither has one of the first outside the date window, and which of the
+  three it is; and that a row names a short (8.3) path that can be this file. Which
+  programs are in it: ADR 0012.
 - **The accounts output** has one row per active window and one per
   host running period, a `Kind` column telling them apart (`active
   window`, `running period`), sorted by start on the host's clock, a
