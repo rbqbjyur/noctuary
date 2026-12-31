@@ -512,7 +512,12 @@ searching, not reading, so it takes no time on row heights or colour
   was given. A script can install under the account of a user who did
   not act. One of Windows' own accounts there, or none, leaves the row
   `not determined (...)` (added 2026-12-31, the owner's decision of
-  2026-12-29). Any other
+  2026-12-29). An account's lockout (4740) is Windows' own answer to refused
+  logons: where its record names one of Windows' own accounts as acting, as a
+  rule SYSTEM under the computer's name, the row is `not determined (...)`,
+  since the knowledge base does not hold a tie from the lockout to the
+  refusals before it; a person's account there is still the answer (added
+  2026-12-31). Any other
   installing, creating, changing or deleting of something is an act,
   put down to the accounts active then where no record names one:
   antimalware protection turned off is one such (added 2026-12-22). Two
