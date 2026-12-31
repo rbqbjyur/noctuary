@@ -88,7 +88,7 @@ $FieldLabels = @(
     @{ Label = 'Hardware clock at change'; Field = 'CmosTime'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Program path (one of these, by file name only)'; Field = 'CandidatePath'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Command invocations'; Field = 'CommandInvocations'; RecordKinds = @('Windows PowerShell 800') }
-    @{ Label = 'Command line'; Field = 'CommandLine'; RecordKinds = @('Security 4688', 'Sysmon 1') }
+    @{ Label = 'Command line'; Field = 'CommandLine'; RecordKinds = @('Security 4688', 'Sysmon 1', 'System Restore 8194') }
     @{ Label = 'Pipeline command'; Field = 'CommandLine'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Compatible IDs'; Field = 'CompatibleIds'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
     @{ Label = 'Configuration file'; Field = 'Configuration'; RecordKinds = @('Sysmon 16') }
@@ -113,6 +113,7 @@ $FieldLabels = @(
     @{ Label = 'New security intelligence version'; Field = 'Current security intelligence Version'; RecordKinds = @('Defender 2001') }
     @{ Label = 'New security intelligence version'; Field = 'Current Signature Version'; RecordKinds = @('Defender 2001') }
     @{ Label = 'Data description'; Field = 'DataDescription'; RecordKinds = @('Security 4694', 'Security 4695') }
+    @{ Label = 'Restore point description'; Field = 'Description'; RecordKinds = @('System Restore 8194') }
     @{ Label = 'Destination address'; Field = 'DestAddress'; RecordKinds = @('Security 5152', 'Security 5156', 'Security 5157') }
     @{ Label = 'Destination replication agent'; Field = 'DestinationDRA'; RecordKinds = @('Security 4929') }
     @{ Label = 'Destination host'; Field = 'DestinationHostname'; RecordKinds = @('Sysmon 3') }

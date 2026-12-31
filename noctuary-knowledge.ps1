@@ -1677,6 +1677,7 @@ $RecordKinds = @(
     @{ Name = 'Security 4799 where CallerProcessName is %SystemRoot%\System32\svchost.exe and SubjectUserSid is S-1-5-20'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4799; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4799 where CallerProcessName is %SystemRoot%\System32\SearchIndexer.exe, %SystemRoot%\System32\srtasks.exe, %SystemRoot%\System32\CompatTelRunner.exe or %SystemRoot%\System32\oobe\msoobe.exe and SubjectUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4799; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4799 where CallerProcessName is %SystemRoot%\System32\svchost.exe or %SystemRoot%\System32\VSSVC.exe and SubjectUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4799; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Security 4799 where SubjectUserSid is S-1-5-18'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4799; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4800'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4800; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4801'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4801; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Security 4802'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4802; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
@@ -1772,6 +1773,7 @@ $RecordKinds = @(
     @{ Name = 'System 7045'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'System 7045 where Header/UserId is S-1-5-18 and ImagePath ends with }\MpKslDrv.sys and ImagePath starts with %SystemDrive%\ProgramData\Microsoft\Windows Defender\Definition Updates\{ and ServiceName starts with MpKsl and ServiceType is kernel mode driver and StartType is demand start'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'System 7045 where ServiceType is kernel mode driver'; Provider = 'Service Control Manager'; EventId = 7045; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'System Restore 8194'; Provider = 'System Restore'; EventId = 8194; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TZUtil 20001'; Provider = 'Microsoft-Windows-TZUtil'; EventId = 20001; FieldsHeld = $true; Logs = @('Microsoft-Windows-TZUtil/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 100'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 100; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 101'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 101; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -2306,6 +2308,7 @@ $RecordKindTests = @(
     @{ RecordKind = 'Security 4799 where CallerProcessName is %SystemRoot%\System32\SearchIndexer.exe, %SystemRoot%\System32\srtasks.exe, %SystemRoot%\System32\CompatTelRunner.exe or %SystemRoot%\System32\oobe\msoobe.exe and SubjectUserSid is S-1-5-18'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4799 where CallerProcessName is %SystemRoot%\System32\svchost.exe or %SystemRoot%\System32\VSSVC.exe and SubjectUserSid is S-1-5-18'; Field = 'CallerProcessName'; Test = 'in'; Values = @('{SystemRoot}\System32\svchost.exe', '{SystemRoot}\System32\VSSVC.exe'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4799 where CallerProcessName is %SystemRoot%\System32\svchost.exe or %SystemRoot%\System32\VSSVC.exe and SubjectUserSid is S-1-5-18'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Security 4799 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserSid'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 4929 where StatusCode is 0'; Field = 'StatusCode'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Security 5137 where ObjectClass is groupPolicyContainer'; Field = 'ObjectClass'; Test = 'equals'; Values = @('groupPolicyContainer'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ RecordKind = 'Security 5140 where IpAddress is ::1 or 127.0.0.1'; Field = 'IpAddress'; Test = 'in'; Values = @('::1', '127.0.0.1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -3244,6 +3247,7 @@ $ActionTraces = @(
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'EventLog 6008'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'restart initiated'; RecordKind = 'User32 1074 where param5 is restart'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
     @{ Action = 'scheduled task created'; RecordKind = 'TaskScheduler 106'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: Audit Other Object Access Events is enabled for Success, by local or group policy.
@@ -4982,103 +4986,104 @@ $ActionKinds = @(
     @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task not started'; Label = 'A scheduled task did not start'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Security Center watch registered'; Label = 'A watch for changes to the antivirus, firewall and antispyware products was registered, in the form of the Security Center service'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Server Manager WMI provider started'; Label = 'Server Manager''s WMI provider was started'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service started'; Label = 'A service started'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became active'; Label = 'A session became active'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'share connection failed'; Label = 'A share could not be opened on a server'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB connection failed'; Label = 'A try to connect to a server for SMB failed'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed under LOCAL SERVICE, as the Windows Time service changes it'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account written no change shown'; Label = 'A user account was written to, no change shown'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows start or session program started'; Label = 'A process was created'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM connection failed'; Label = 'WinRM''s client got an error'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 288; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 289; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 290; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 291; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 292; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 293; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 294; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 295; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 296; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 297; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 298; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restore point created'; Label = 'A restore point was created'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task not started'; Label = 'A scheduled task did not start'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Security Center watch registered'; Label = 'A watch for changes to the antivirus, firewall and antispyware products was registered, in the form of the Security Center service'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Server Manager WMI provider started'; Label = 'Server Manager''s WMI provider was started'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service started'; Label = 'A service started'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became active'; Label = 'A session became active'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'share connection failed'; Label = 'A share could not be opened on a server'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB connection failed'; Label = 'A try to connect to a server for SMB failed'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed under LOCAL SERVICE, as the Windows Time service changes it'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account written no change shown'; Label = 'A user account was written to, no change shown'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows start or session program started'; Label = 'A process was created'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM connection failed'; Label = 'WinRM''s client got an error'; Place = 288; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 289; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 290; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 291; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 292; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 293; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 294; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 295; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 296; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 297; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 298; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 299; Grade = 'none'; RestsOn = 'the name of the action' }
 )
 
 # $BroaderActions: each kind of action and the next broader ones it is a case
@@ -5546,6 +5551,16 @@ $TakenInRules = @(
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
        Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'local group membership enumerated (Security 4799), part of restore point created'; Action = 'restore point created'; RightAction = 'local group membership enumerated'
+       LeftKind = 'System Restore 8194'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4799 where SubjectUserSid is S-1-5-18'; RightField = 'CallerProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'right first'; Choice = 'every'
+       WindowSeconds = 90; SameBoot = $false; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'local group membership enumerated'; Brings = @('TargetUserName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'WMI provider started (WMI-Activity 5857, cimwin32.dll), part of Server Manager WMI provider started'; Action = 'Server Manager WMI provider started'; RightAction = 'WMI provider started'
        LeftKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; LeftField = ''; LeftTime = 'TimeCreated'
@@ -7154,6 +7169,7 @@ $DescriptorPieces = @(
     @{ Action = 'restart after unexpected shutdown'; Piece = 1; InsteadOfLabel = $false; Text = ' (bug check code {})'; FieldPlace = 1; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckCode'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'restart initiated'; Piece = 1; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'User32 1074'; Field = 'param7'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'restart initiated'; Piece = 2; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'User32 1074'; Field = 'param1'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'restore point created'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'System Restore 8194'; Field = 'Description'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task created'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} was created'; FieldPlace = 1; RecordKind = 'Security 4698'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task created'; Piece = 1; InsteadOfLabel = $true; Text = 'Scheduled task {} was created'; FieldPlace = 2; RecordKind = 'TaskScheduler 106'; Field = 'TaskName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'scheduled task created'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4698'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -8503,6 +8519,8 @@ $DetailFields = @(
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckParameter2'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckParameter3'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckParameter4'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Field = 'Description'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Field = 'CommandLine'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task created'; RecordKind = 'Security 4698'; Field = 'TaskContent'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task created'; RecordKind = 'Security 4698'; Field = 'TaskName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task created'; RecordKind = 'Security 4698'; Field = 'SubjectUserName'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -11632,6 +11650,7 @@ $ActionLevels = @(
     @{ Action = 'removable drive mounted'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'restart after unexpected shutdown'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'restart initiated'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'restore point created'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'scheduled task created'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'scheduled task deleted'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'scheduled task disabled'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
@@ -12233,6 +12252,27 @@ $NoiseRules = @(
        Words = 'PuaCount 0, as at every start of Windows that the knowledge base has read; a record with another count stays'
        Caveat = 'that such a record tells of no policy and no act is inferred by the knowledge base; that Windows started then is dropped with it'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'restore point that Windows made by itself'; Kinds = @('System Restore 8194'); Roles = @(); Releases = @()
+       Actions = @('restore point created')
+       Clauses = @(
+           @(@{ Field = 'Description'; Test = 'equals'; Values = @('Scheduled Checkpoint', 'Windows Update',
+               'Windows Modules Installer') }),
+           @(@{ Field = 'Description'; Test = 'not-equals'; Values = @('Scheduled Checkpoint') },
+             @{ Field = 'CommandLine'; Test = 'equals'; Values = @(
+               '{SystemRoot}\System32\rundll32.exe /d srrstr.dll,ExecuteScheduledSPPCreation',
+               '{SystemRoot}\System32\srtasks.exe ExecuteScheduledSPPCreation') }),
+           @(@{ Field = 'Description'; Test = 'not-equals'; Values = @('Windows Update') },
+             @{ Field = 'CommandLine'; Test = 'starts-with'; Values = @('{SystemRoot}\System32\svchost.exe ') }),
+           @(@{ Field = 'Description'; Test = 'not-equals'; Values = @('Windows Modules Installer') },
+             @{ Field = 'CommandLine'; Test = 'equals'; Values = @('{SystemRoot}\servicing\TrustedInstaller.exe') },
+             @{ Field = 'CommandLine'; Test = 'starts-with'; Values = @(
+               '{SystemRoot}\WinSxS\amd64_microsoft-windows-servicingstack_') }),
+           @(@{ Field = 'Description'; Test = 'not-equals'; Values = @('Windows Modules Installer') },
+             @{ Field = 'CommandLine'; Test = 'equals'; Values = @('{SystemRoot}\servicing\TrustedInstaller.exe') },
+             @{ Field = 'CommandLine'; Test = 'matches'; Values = @('\A(?:[^\\]+\\){3}[^\\ ]+\\TiWorker\.exe(?: |\z)') }))
+       Words = 'Scheduled Checkpoint by rundll32.exe or srtasks.exe with ExecuteScheduledSPPCreation, Windows Update by svchost.exe, Windows Modules Installer by TiWorker.exe or TrustedInstaller.exe, each by its whole path in the Windows folder'
+       Caveat = 'that these records are routine is inferred by the knowledge base; the program and the description can both be given by anybody, so a restore point that somebody else asked for can look the same; the lookups of a group''s members that its process made go with it'
+       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
     @{ Name = 'start of a listed program of Windows, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @()
        Actions = @('process created')
        Clauses = @(

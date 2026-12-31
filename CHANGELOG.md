@@ -233,6 +233,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A use that SRUM alone shows of Windows' own `spoolsv.exe`, `SearchIndexer.exe` or
   `wininit.exe` as SYSTEM, or `msdtc.exe` as NETWORK SERVICE, goes to the noise file. One
   with bytes sent or received stays.
+- A restore point that was created (System Restore 8194) is a row: its description
+  and the program that asked for it, `not determined`. The lookups of a group's
+  members (4799) that its process made as SYSTEM in the 90 seconds before it stand
+  on that row, by the process ID, which only Windows 11 was seen to write in the
+  8194; they were rows of their own. Details name each such group once. Windows' own, scheduled or before an update,
+  are noise, told by the description with the program's whole path. Both can be given
+  by anybody, which each such row says.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the

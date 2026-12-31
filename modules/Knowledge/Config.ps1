@@ -549,6 +549,7 @@ $NotDeterminedActions = @(
     @{ Action = 'PowerShell runspace created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'PowerShell runspace pool created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'PowerShell runspace state changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'restore point created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'Windows error report created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'application error'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'application hang'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
@@ -1194,6 +1195,7 @@ $OwnDescriptorPieces = @(
     @{ Action = 'scheduled task ran'; Piece = 94; InsteadOfLabel = $false; Text = ' at the request of {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 330'; Field = 'UserContext'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 95; InsteadOfLabel = $false; Text = ': it ran longer than the task allows'; FieldPlace = 1; RecordKind = 'TaskScheduler 329'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 96; InsteadOfLabel = $false; Text = ': the computer was no longer idle'; FieldPlace = 1; RecordKind = 'TaskScheduler 328'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'restore point created'; Piece = 90; InsteadOfLabel = $false; Text = ', asked for by {}'; FieldPlace = 1; RecordKind = 'System Restore 8194'; Field = 'ProcessFileName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -1272,6 +1274,10 @@ $OwnDetailOrder = @(
     @{ Action = 'software installed'; RecordKind = 'MsiInstaller 11707'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'Product', 'Message', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'Description', 'CommandLine', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'file system filter loaded'; RecordKind = 'FilterManager 6'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(

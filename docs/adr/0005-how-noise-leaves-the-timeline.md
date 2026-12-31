@@ -223,6 +223,14 @@ reach.
   `0x3e7`, which its service logons share) are noise even beside a logon
   of SYSTEM that stays: an analyst learns nothing more from them than
   from the logon (added 2026-12-22).
+- A restore point that Windows made by itself is dropped where its
+  description and the program that asked are together one of the pairs the
+  knowledge base holds: a scheduled one, one of Windows Update, one of the
+  Windows Modules Installer. The program is told by its whole path in the
+  Windows folder, a scheduled one by its whole command line. Any process
+  can give either, which the rule's caveat says. One that an installer or
+  a person asked for stays, and so does one whose text cannot be split
+  into the two (added 2026-12-31).
 - Refused logons are not noise, however many: those that follow one
   another are one row of the timeline (ADR 0011), so that their number
   buries nothing (added 2026-12-22).
