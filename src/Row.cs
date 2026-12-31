@@ -43,6 +43,7 @@ namespace Noctuary.Helpers {
         // By 3-indicators/match and 2-correlator, then put in order by 3-indicators/case-and-order:
         public object[] Matches = Empty.Objects; // each a RowMatch, the strongest first
         // By 3-indicators/match:
+        public string[] NormalCases = Empty.Texts; // the rows of $KnownNormalCases that its signs hold, "<indicator>\n<form>"
         public object[] Untested = Empty.Objects; // of @{ RecordKind; Field; Count; Set }: the fields for which, most often left out,
                                        // indicators were not tested, how many, and their set in $Run.UntestedSets, "U1" on
         // By 3-techniques:

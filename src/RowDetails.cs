@@ -63,11 +63,12 @@ namespace Noctuary.Helpers {
         }
 
         // What the outputs write as Details. shown: the row as they speak of it
-        // (Get-ShownRow), the same object but for a row of several attempts or of
-        // several files. Of one of several attempts: how many there were, and in
-        // the date window, the first and the last, what all share, then the fields
-        // that are not the same in every one. Of a password spray, after the times,
-        // the accounts tried and let in. Of a logon that got in after refused ones:
+        // (Get-ShownRow), the same object but for a row of several attempts, of
+        // several files, or of a report of a wake that gives no time of the
+        // sleep. Of one of several attempts: how many there were, and in the date
+        // window, the first and the last, what all share, then the fields that are
+        // not the same in every one. Of a password spray, after the times, the
+        // accounts tried and let in. Of a logon that got in after refused ones:
         // those, at the end; so too the errors of a PowerShell engine.
         public List<Detail> Of(Row row, Row shown) {
             List<Detail> details = OfRecords(shown);

@@ -26,6 +26,7 @@ namespace Noctuary.Helpers {
             public bool IsLogonId;
         }
 
+        private static readonly char[] separators = new char[] { '\\', '/' };
         private readonly DetailTables tables;
         private readonly Func<KeptRecord, KindFacts> factsOf;
         private readonly Dictionary<string, Place[]> placesOf = new Dictionary<string, Place[]>();
@@ -40,7 +41,8 @@ namespace Noctuary.Helpers {
         // action's, those ranked from 90 on (our own choice: Binary, a header's, a
         // logon's privileges); where none but those last and a logon ID gives a
         // value, every field of the row's records, in the records' order; then a
-        // value of its phrase that the Descriptor cuts.
+        // value of its phrase that the Descriptor cuts, or a path there that it
+        // gives as the file's name.
         public List<LeadingValue> Of(string[] actions, KeptRecord[] records) {
             List<LeadingValue> leading = new List<LeadingValue>();
             List<LeadingValue> last = new List<LeadingValue>();
@@ -69,7 +71,7 @@ namespace Noctuary.Helpers {
                 leading.Clear();
                 foreach (KeptRecord record in records) { AddEveryField(leading, record, ref group); }
             }
-            AddCutValues(leading, actions[0], records, ref group);
+            AddShortenedValues(leading, actions[0], records, ref group);
             return leading;
         }
 
@@ -85,15 +87,16 @@ namespace Noctuary.Helpers {
             }
         }
 
-        private void AddCutValues(List<LeadingValue> leading, string action, KeptRecord[] records, ref int group) {
+        private void AddShortenedValues(List<LeadingValue> leading, string action, KeptRecord[] records, ref int group) {
             List<DetailTables.PhraseField> phraseFields;
             if (!tables.PhraseFields.TryGetValue(action, out phraseFields)) { return; }
             foreach (DetailTables.PhraseField field in phraseFields) {
+                bool holdsPath = tables.PathFields.ContainsKey(field.RecordKind + "\n" + field.Field);
                 foreach (KeptRecord record in records) {
                     object held;
                     if (Array.IndexOf(record.Kinds, field.RecordKind) < 0 || !record.Fields.TryGetValue(field.Field, out held)) { continue; }
                     foreach (string value in PowerShellValue.ReadTexts(held)) {
-                        if (value.Length <= tables.DescriptorValueLength) { continue; }
+                        if (value.Length <= tables.DescriptorValueLength && !(holdsPath && value.IndexOfAny(separators) >= 0)) { continue; }
                         group++;
                         leading.Add(new LeadingValue { Group = group, Record = record, Field = field.Field, Value = value });
                     }

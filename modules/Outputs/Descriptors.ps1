@@ -87,6 +87,81 @@ function Get-LoneSidField {
     return ,$lone
 }
 
+function Get-ProgramPathField {
+    # The fields that hold a program's path, those of $ProgramFields and
+    # $OtherPathFields: a Dictionary of "<kind of record>`n<field>" to the name
+    # the signs test the field by, which is Image for the path of the program a
+    # row is of ($ProgramPathFields). Pure.
+    param($ProgramFields, $SharedFieldNames, $ProgramPathFields, $OtherPathFields)
+    $testedAs = [System.Collections.Generic.Dictionary[string, string]]::new()
+    foreach ($row in $ProgramFields) { if ($row['Holds'] -cin 'path', 'path and host') { $testedAs[$row['RecordKind'] + "`n" + $row['Field']] = $row['Field'] } }
+    foreach ($row in $SharedFieldNames) {
+        $key = $row['RecordKind'] + "`n" + $row['Field']
+        if ($testedAs.ContainsKey($key)) { $testedAs[$key] = $row['Shared'] }
+    }
+    foreach ($kind in $ProgramPathFields.Keys) { foreach ($field in $ProgramPathFields[$kind]) { $testedAs[$kind + "`n" + $field] = 'Image' } }
+    foreach ($row in $OtherPathFields) { $testedAs[$row['RecordKind'] + "`n" + $row['Field']] = 'Image' }
+    return ,$testedAs
+}
+
+function Test-ReadsFolder {
+    # Whether a test of a program's path reads the folder, not the file's name
+    # alone: what the path contains, starts with or matches is looked for in all
+    # of it; what it is or ends with, only where a value has a folder's name in
+    # front of the file's. Pure.
+    param([hashtable]$Test)
+    $word = $Test['Test'] -creplace '\Anot-', ''
+    if ($word -cin 'contains', 'contains-all', 'starts-with', 'matches') { return $true }
+    if ($word -cnotin 'equals', 'ends-with') { return $false }
+    foreach ($value in $Test['Values']) { if ($value.LastIndexOf('\') -gt 0) { return $true } }
+    return $false
+}
+
+function Get-FolderTest {
+    # The signs of -Tests ($IndicatorTests) and the known normal cases of them
+    # in -Cases ($KnownNormalCases) whose own tests read the folder of a program's
+    # path (Test-ReadsFolder): a Dictionary of the indicator's key, or of
+    # "<indicator>`n<form>", to the fields so read, a HashSet[string].
+    # -PathFields: Get-ProgramPathField's. Pure.
+    param([object[]]$Tests, [object[]]$Cases, $PathFields)
+    $names = [System.Collections.Generic.HashSet[string]]::new([string[]]@($PathFields.Values))
+    $fieldsOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.HashSet[string]]]::new()
+    foreach ($row in @($Tests; $Cases)) {
+        $key = $row['Indicator']
+        if ($row.ContainsKey('Form')) { $key += "`n" + $row['Form'] }
+        foreach ($clause in $row['Clauses']) {
+            foreach ($test in $clause) {
+                if (-not $names.Contains($test['Field']) -or -not (Test-ReadsFolder -Test $test)) { continue }
+                if (-not $fieldsOf.ContainsKey($key)) { $fieldsOf[$key] = [System.Collections.Generic.HashSet[string]]::new() }
+                $null = $fieldsOf[$key].Add($test['Field'])
+            }
+        }
+    }
+    return ,$fieldsOf
+}
+
+function Get-ProgramInPhrase {
+    # A program's path, -Value, as the row's Descriptor gives it: the file's
+    # name, with a computer's name or a group of services that stands after it.
+    # The whole path where the folder tells how the row is rated: a sign that
+    # matches, or a known normal case of one, reads it (-FolderTests,
+    # Get-FolderTest's; -TestedAs: the name they test the field by), or a case
+    # indicator is that path. Pure.
+    param([hashtable]$Row, [string]$Value, [string]$TestedAs, $FolderTests)
+    $name = $Value.Substring($Value.LastIndexOfAny([char[]]'\/') + 1)
+    if ($name.Length -eq 0) { return $Value }
+    foreach ($sign in @(foreach ($match in $Row['Matches']) { $match['Indicator'] }; $Row['NormalCases'])) {
+        if ($null -ne $sign -and $FolderTests.ContainsKey($sign) -and $FolderTests[$sign].Contains($TestedAs)) { return $Value }
+    }
+    $asIndicator = 'case indicator: ' + $Value
+    foreach ($match in $Row['Matches']) {
+        if ($match['Indicator'] -cne '' -or -not $asIndicator.StartsWith($match['Name'], [StringComparison]::OrdinalIgnoreCase)) { continue }
+        # What stands after the path, a computer's name or a group, holds no folder.
+        if ($asIndicator.Substring($match['Name'].Length) -cmatch '\A(?: [^\\/]*)?\z') { return $Value }
+    }
+    return $name
+}
+
 function Get-RowDescriptor {
     # The row's Descriptor (ADR 0011): the phrase of its first action. A piece
     # takes the first of its fields, by FieldPlace, that a record of the row
@@ -103,13 +178,16 @@ function Get-RowDescriptor {
     # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name at the
     # row's time before it, where -NameOfSid (Get-NameOfSid's) holds one. A
     # return code is in hexadecimal, a bug check code other than 0 in
-    # hexadecimal with its decimal number after it. A use in SRUM recorded more
+    # hexadecimal with its decimal number after it. A program's path in a field
+    # of -PathFields (Get-ProgramPathField's) is its file's name, unless its
+    # folder tells how the row is rated (Get-ProgramInPhrase); Details have it
+    # whole (src\LeadingValues.cs). A use in SRUM recorded more
     # than once says from when to when it was in use and how often
     # ($SrumPeriodUse), in place of its program's piece. A PowerShell pipeline
     # with an 800 is told by that record alone ($PipelinePhrase).
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # Pure.
-    param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null)
+    param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null, $PathFields = $null, $FolderTests = $null)
     $action = $Row['Actions'][0]
     $phrase = $ActionKinds[$action][0]['Label']
     $attempts = $Row['Attempts']
@@ -154,6 +232,10 @@ function Get-RowDescriptor {
             if ($field['Field'] -ceq $BugCheckCode['Field'] -and $BugCheckCode['RecordKinds'] -ccontains $field['RecordKind']) {
                 $hexadecimal = ConvertTo-HexadecimalCode -Value $value
                 if ($hexadecimal -cnotin @('', '0x0')) { $value = $hexadecimal + ' (' + $value + ')' }
+            }
+            $key = $field['RecordKind'] + "`n" + $field['Field']
+            if ($null -ne $PathFields -and $PathFields.ContainsKey($key)) {
+                $value = Get-ProgramInPhrase -Row $Row -Value $value -TestedAs $PathFields[$key] -FolderTests $FolderTests
             }
             if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
             $text = $field['Text']

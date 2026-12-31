@@ -45,6 +45,7 @@ namespace Noctuary.Helpers {
         internal readonly string[] BugCheckCodeKinds;
         internal readonly string BugCheckCodeField;
         internal readonly int DescriptorValueLength; // the longest value a Descriptor gives whole
+        internal readonly Dictionary<string, string> PathFields; // the keys: the fields of a program's path, "<kind of record>\n<field>"
 
         // tables: by the names Invoke-TimelineOutput gives them, those it groups
         // (Group-TableRow) by the text named above.
@@ -94,6 +95,7 @@ namespace Noctuary.Helpers {
             BugCheckCodeKinds = PowerShellValue.ReadTexts(bugCheckCode["RecordKinds"]);
             BugCheckCodeField = Read(bugCheckCode, "Field");
             DescriptorValueLength = ReadInt(tables, "DescriptorValueLength");
+            PathFields = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["PathFields"]);
         }
 
         // Three of them for a step that reads no others.

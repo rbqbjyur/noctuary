@@ -127,6 +127,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Windows folder, with their number and their paths. A file elsewhere, one in the
   Windows folder's `Temp`, one recorded alone and one with an indicator match keep a
   row of their own. The overview counts the entries beside the rows.
+- A program's path in the Descriptor is its file name: `Process a.exe was created from
+  explorer.exe`. Details have the whole path, now on every such row. The Descriptor
+  keeps the path where the folder is what an indicator or a known normal case tests, or
+  where a case indicator is that path. A command line stays whole.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files

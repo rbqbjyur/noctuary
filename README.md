@@ -319,7 +319,7 @@ The timeline's columns:
 | Account | The account the action is put down to |
 | Attribution | `definitive`, `active window (W12)` or `not determined (reason)` |
 | Tactics | ATT&CK tactics, first the one the action serves (inferred from the record where ATT&CK lists a technique under several); `not told` first where the record does not show which, `not stated` where it is not known |
-| Descriptor | What happened, in one phrase |
+| Descriptor | What happened, in one phrase. A program is named by its file name, or by its whole path where the folder is part of what matched; Details have the path. |
 | Details | The values that matter, one per line |
 | Techniques | ATT&CK techniques, strongest first |
 | Indicator match | The rules, indicators or case indicators that matched |
