@@ -35,6 +35,7 @@ namespace Noctuary.Helpers {
             if (row.Untested.Length > 0) { AppendUntested(to, row.Untested); }
             if (row.Attempts != null) {
                 AppendSpan(to, "Attempts", row.Attempts, OutputText.OfTime(row.Time.Value, row.TimeKnownUtc));
+                if (row.Attempts["Spray"] != null) { AppendSpray(to, PowerShellValue.ReadTable(row.Attempts["Spray"])); }
             }
             if (row.RefusedBefore != null) {
                 AppendRefused(to, "Refused before", PowerShellValue.ReadTable(row.RefusedBefore["Own"]));
@@ -121,6 +122,31 @@ namespace Noctuary.Helpers {
             AppendText(to, ',', "first", first);
             AppendText(to, ',', "last", RowDetails.ReadTimeText(PowerShellValue.ReadTable(span["Last"])));
             to.Append('}');
+        }
+
+        // spray: PasswordSpray.WriteTo's.
+        private static void AppendSpray(StringBuilder to, IDictionary spray) {
+            AppendName(to, ',', "Accounts tried");
+            AppendNumber(to, '{', "count", PowerShellValue.ReadNumber(spray["Tried"]));
+            AppendName(to, ',', "refused");
+            AppendTexts(to, PowerShellValue.ReadTexts(spray["RefusedAccounts"]));
+            AppendLetIn(to, "let in", spray["GotIn"]);
+            AppendLetIn(to, "let in, as before from there", spray["LetInAsBefore"]);
+            to.Append('}');
+        }
+
+        private static void AppendLetIn(StringBuilder to, string name, object letIn) {
+            AppendName(to, ',', name);
+            to.Append('[');
+            object[] items = PowerShellValue.ReadList(letIn);
+            for (int i = 0; i < items.Length; i++) {
+                IDictionary table = PowerShellValue.ReadTable(items[i]);
+                if (i > 0) { to.Append(','); }
+                AppendText(to, '{', "account", PowerShellValue.ReadText(table["Account"]));
+                AppendText(to, ',', "time", RowDetails.ReadTimeText(table));
+                to.Append('}');
+            }
+            to.Append(']');
         }
 
         // Each place in the tool output once, the row's own first.

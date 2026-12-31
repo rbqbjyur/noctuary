@@ -874,11 +874,13 @@ $GroupConditions = @()
 # ends every account's run from there. No number of attempts and no time between
 # two is set. Anonymous: the kind of EndedBy's record that accepted no account:
 # it ends the runs too, but is no logon that got in after refused ones, nor one
-# that stands between.
+# that stands between. SpraySameFields: what the attempts of a password spray
+# share beside the address, whatever the account and the reason
+# (src\SprayFinder.cs).
 $AttemptRuns = @(
     @{ Action = 'logon refused'; RecordKind = 'Security 4625'; AccountField = 'TargetUserName'
        SameFields = @('TargetDomainName', 'LogonType', 'Status', 'SubStatus'); EndedBy = 'Security 4624'
-       Anonymous = 'Security 4624 type 3 where TargetUserSid is S-1-5-7' }
+       Anonymous = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; SpraySameFields = @('LogonType') }
 )
 
 # What a row of several attempts reads in place of its kind of action's Label

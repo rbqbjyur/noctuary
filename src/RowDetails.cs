@@ -66,7 +66,8 @@ namespace Noctuary.Helpers {
         // (Get-ShownRow), the same object but for a row of several attempts. Of
         // one of those: how many there were, and in the date window, the first and
         // the last, what all share, then the fields that are not the same in every
-        // one. Of a logon that got in after refused ones: those, at the end.
+        // one. Of a password spray, after the times, the accounts tried and let in.
+        // Of a logon that got in after refused ones: those, at the end.
         public List<Detail> Of(Row row, Row shown) {
             List<Detail> details = OfRecords(shown);
             if (row.RefusedBefore != null) { AddRefused(details, row.RefusedBefore); }
@@ -80,10 +81,25 @@ namespace Noctuary.Helpers {
             all.Add(new Detail { Label = "Attempts", Value = number, RecordKind = kind });
             all.Add(DescribeAttempt("First attempt", row.Time.Value, row.TimeKnownUtc, kind));
             all.Add(DescribeAttempt("Last attempt", ReadTime(last), PowerShellValue.ReadFlag(last["KnownUtc"]), kind));
+            if (row.Attempts["Spray"] != null) { AddSpray(all, PowerShellValue.ReadTable(row.Attempts["Spray"]), kind); }
             all.AddRange(details);
             string differing = DescribeDiffering(PowerShellValue.ReadTable(row.Attempts["Differ"]), kind);
             if (differing.Length > 0) { all.Add(new Detail { Label = "Not the same in every attempt", Value = differing, RecordKind = kind }); }
             return all;
+        }
+
+        private static void AddSpray(List<Detail> details, IDictionary spray, string kind) {
+            details.Add(new Detail { Label = "Accounts refused", Value = string.Join(", ", PowerShellValue.ReadTexts(spray["RefusedAccounts"])), RecordKind = kind });
+            AddLetIn(details, "Accounts let in", spray["GotIn"], kind);
+            AddLetIn(details, "Accounts let in, as before from there", spray["LetInAsBefore"], kind);
+        }
+
+        private static void AddLetIn(List<Detail> details, string label, object letIn, string kind) {
+            string[] texts = Array.ConvertAll(PowerShellValue.ReadList(letIn), delegate(object one) {
+                IDictionary table = PowerShellValue.ReadTable(one);
+                return PowerShellValue.ReadText(table["Account"]) + " (" + ReadTimeText(table) + ")";
+            });
+            if (texts.Length > 0) { details.Add(new Detail { Label = label, Value = string.Join(", ", texts), RecordKind = kind }); }
         }
 
         private static DateTime ReadTime(IDictionary time) { return (DateTime)PowerShellValue.Unwrap(time["Time"]); }
@@ -134,7 +150,7 @@ namespace Noctuary.Helpers {
             return string.Join(", ", fields);
         }
 
-        // The Details of the row's records:
+        // The Details of the row's records, of a password spray what they share first:
         //   1. the values that say most of its actions (LeadingValues);
         //   2. the account that requested the action, of the action or a broader one;
         //   3. the row's other times, and each record's own that cannot be read;
@@ -146,12 +162,23 @@ namespace Noctuary.Helpers {
             KeptRecord[] records = new KeptRecord[row.Records.Length];
             for (int i = 0; i < records.Length; i++) { records[i] = (KeptRecord)PowerShellValue.Unwrap(row.Records[i]); }
             DetailList details = new DetailList();
+            bool isSpray = row.Attempts != null && row.Attempts["Spray"] != null;
+            if (isSpray) { AddShared(details, PowerShellValue.ReadTable(row.Attempts["Spray"]), records[0]); }
             AddLeading(details, row, records);
             AddRequester(details, row, records);
             AddTimes(details, row, records);
             foreach (object reference in row.CrossReferences) { AddBrought(details, PowerShellValue.ReadTable(reference)); }
             foreach (KeptRecord record in records) { AddHostsAndAccounts(details, record, row); }
-            return labels.Apply(details.Entries, row.Actions, records, row.OrderTicks);
+            return labels.Apply(details.Entries, row.Actions, !isSpray, records, row.OrderTicks);
+        }
+
+        // What a password spray's attempts share: its Descriptor does not say it, as
+        // that of any other refused logon does.
+        private static void AddShared(DetailList details, IDictionary spray, KeptRecord record) {
+            foreach (string field in PowerShellValue.ReadTexts(spray["SharedFields"])) {
+                object held;
+                if (record.Fields.TryGetValue(field, out held)) { details.Add(field, PowerShellValue.ReadText(held), record.Kinds[0]); }
+            }
         }
 
         // Step 1. A time stands under its time label in the timeline's form; one
