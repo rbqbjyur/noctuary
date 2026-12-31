@@ -512,7 +512,9 @@ repeat on most rows and give the analyst nothing to act on.
   controller asks of itself for one, the credentials check before a
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
-  a new or deleted account's place in the group None, the providers,
+  a new or deleted account's place in the group None, the lookups of a
+  group's members by the process that asks for a restore point (added
+  2026-12-31), the providers,
   console and listener of a PowerShell engine as it starts, the client's error
   of WinRM's failed request for its own listeners (added 2026-12-31). The
   knowledge base ties each to its act, but for the logoff of a logon of
@@ -571,7 +573,8 @@ repeat on most rows and give the analyst nothing to act on.
   bring, marked as through them (the client's name and the network
   logon's ID and authentication package; a product's version, language
   and manufacturer; the SID in a PowerShell record's header, and the
-  process ID where the engine's own record holds none), a Source
+  process ID where the engine's own record holds none; the groups looked
+  up, added 2026-12-31), a Source
   reference for each kind of record, and those indicators that are a
   sign of a record (ADR 0008). A noise rule reads its own records alone,
   and what it took in is dropped or kept with it.

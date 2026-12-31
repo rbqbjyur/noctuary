@@ -678,7 +678,9 @@ $TableShapes = @{
 # them. Patterns: the forms the text can have, tried in this order, a group a
 # value; a group Rest that takes part says that the text holds more than its
 # groups name. An 11707 names the product after a word in the language of
-# Windows, so any word is taken there. A 1000 and a 1002 have their values in
+# Windows, so any word is taken there. An 8194 gives the file name of the
+# program that asked too, where its path is not quoted; its text is split only
+# where it holds the separator once. A 1000 and a 1002 have their values in
 # the order of the names later releases of Windows give them (the knowledge
 # base, inferred), told by the form of those that have one. After the report's
 # ID stand the package and the app's ID in it, both or neither, and last, in a
@@ -727,6 +729,8 @@ $DataParts = @(
        Patterns = @(, '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z') }
     @{ RecordKind = 'MsiInstaller 11707'; Field = 'Data'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Patterns = @(, '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z') }
+    @{ RecordKind = 'System Restore 8194'; Field = 'Data'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+       Patterns = @(, '\A(?:(?=(?:(?:(?!\.exe )[^"\\])+\\)*(?<ProcessFileName>(?:(?!\.exe )[^"\\])+(?i:\.exe))(?: |, ))|)(?<CommandLine>(?:[^,]|,(?! ))+), (?<Description>(?:[^,]|,(?! ))+)\z') }
     @{ RecordKind = 'Application Error 1000'; Field = 'Data'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
            '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:(?<Rest>(?!(?:, (?:[^,]|,(?! ))+){2}\z), .*)|, (?<PackageFullName>(?:[^,]|,(?! ))+), (?<PackageRelativeAppId>(?:[^,]|,(?! ))+))?\z'
