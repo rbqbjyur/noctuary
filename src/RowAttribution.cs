@@ -32,6 +32,7 @@ namespace Noctuary.Helpers {
         private sealed class ActionFacts {
             public bool IsRefusedLogon;
             public bool IsTaskRun;
+            public bool IsCarriedOut; // by Windows, on what somebody else did ($CarriedOutActions)
             public string Note = ""; // why nobody is named where no record says who acted, by the nearest kind that has one; "" for left open
             public readonly List<List<Decision>> Decisions = new List<List<Decision>>(); // of each kind that has any, the nearest first
         }
@@ -47,8 +48,9 @@ namespace Noctuary.Helpers {
         private const string ActNotKnown = "whether a person's act was behind it is not known";
         private const string CreatorNotShown = "account: named as the process's creator, a reading not shown on this release";
 
-        private readonly Dictionary<string, List<Decision>> decisions; // by kind of action, as the next three
+        private readonly Dictionary<string, List<Decision>> decisions; // by kind of action, as the next four
         private readonly Dictionary<string, List<string>> notDeterminedNotes;
+        private readonly Dictionary<string, List<string>> carriedOutActions;
         private readonly Dictionary<string, List<string>> broaderActions;
         private readonly Dictionary<string, ActionFacts> factsOfAction = new Dictionary<string, ActionFacts>(); // of those asked for
         private readonly HashSet<string> requesterKinds = new HashSet<string>();   // of record: its acting account asked for the action, a logon's
@@ -63,8 +65,8 @@ namespace Noctuary.Helpers {
         private readonly bool creatorShown;
 
         // tables, by their names in the script, each as Group-TableRow gives it:
-        // AttributionFields and NotDeterminedActions by Action, BroaderActions by
-        // Narrower, FieldRoles, CountedAccounts (Get-CountedAccountField) and
+        // AttributionFields, NotDeterminedActions and CarriedOutActions by Action,
+        // BroaderActions by Narrower, FieldRoles, CountedAccounts (Get-CountedAccountField) and
         // SpecialValues by RecordKind, IdentifierValues by Identifier; WindowsOwnSids
         // and DefenderSettings as they stand. nameOfSid: Get-NameOfSid's. taskChangeVia: $TaskChangeVia.
         // creatorShown: whether, on the host's release, a 4688 whose Target is set
@@ -82,6 +84,7 @@ namespace Noctuary.Helpers {
                 foreach (Decision decision in ofAction) { if (decision.RequesterField != "") { requesterKinds.Add(decision.RecordKind); } }
             }
             notDeterminedNotes = DetailTables.ReadGroups(tables["NotDeterminedActions"], delegate(IDictionary row) { return PowerShellValue.ReadText(row["Note"]); });
+            carriedOutActions = DetailTables.ReadGroups(tables["CarriedOutActions"], delegate(IDictionary row) { return PowerShellValue.ReadText(row["Action"]); });
             broaderActions = DetailTables.ReadBroaderActions(tables["BroaderActions"]);
             recordAccounts = new RecordAccounts(tables["FieldRoles"], tables["SpecialValues"]);
             countedAccounts = new RecordAccounts(tables["CountedAccounts"], tables["SpecialValues"]);
@@ -128,12 +131,14 @@ namespace Noctuary.Helpers {
             // The account the owner's decision names for the kind of action.
             string putDownBy = row.PutDownBy; // the Via of the cross-references that alone name who acted; "" where any record can
             bool isLeftOpen = false; // by one kind of action at least
+            bool isCarriedOut = false;
             string note = "";        // the first of those of the others
             foreach (string action in row.Actions) {
                 ActionFacts facts = FactsOf(action);
                 List<NamedAccount> decided = DecidedAccounts(row, facts);
                 if (decided.Count > 0) { return Definitive(decided, row); }
                 if (facts.IsTaskRun) { putDownBy = taskChangeVia; }
+                if (facts.IsCarriedOut) { isCarriedOut = true; }
                 if (facts.Note == "") { isLeftOpen = true; } else if (note == "") { note = facts.Note; }
             }
 
@@ -152,9 +157,10 @@ namespace Noctuary.Helpers {
             // start by a task or by the service manager is put down as the task's run or
             // the service's start is (Find-StartOrigin). Where a record of the row is a
             // launch that nobody need have asked for, only an event's record names who
-            // acted.
+            // acted. Where Windows carries the action out on what somebody else did, one
+            // of its own accounts names nobody.
             bool isUnasked = Array.Exists(row.Records, delegate(object record) { return RowTimes.ReadRecord(record).Unasked; });
-            Attribution acting = ByActingAccounts(row, putDownBy, isUnasked);
+            Attribution acting = ByActingAccounts(row, putDownBy, isUnasked, isCarriedOut);
             if (acting != null) { return acting; }
 
             // None, and a record that is no event's names who acted, the user in whose
@@ -277,6 +283,7 @@ namespace Noctuary.Helpers {
                 List<Decision> ofName;
                 if (name == "logon refused") { facts.IsRefusedLogon = true; }
                 if (name == "scheduled task ran") { facts.IsTaskRun = true; }
+                if (carriedOutActions.ContainsKey(name)) { facts.IsCarriedOut = true; }
                 if (facts.Note == "" && notDeterminedNotes.TryGetValue(name, out notes)) { facts.Note = notes[0]; }
                 if (decisions.TryGetValue(name, out ofName)) { facts.Decisions.Add(ofName); }
             }
@@ -321,7 +328,7 @@ namespace Noctuary.Helpers {
         }
 
         // Null where none is named.
-        private Attribution ByActingAccounts(Row row, string putDownBy, bool isUnasked) {
+        private Attribution ByActingAccounts(Row row, string putDownBy, bool isUnasked, bool isCarriedOut) {
             List<NamedAccount> accounts = new List<NamedAccount>();
             List<string> caveats = new List<string>();
             KeptRecord creator;
@@ -340,7 +347,7 @@ namespace Noctuary.Helpers {
                     usedRecord = creator;
                 }
                 NamedAccount account = recordAccounts.OnSide(record, "acting", source.OnlyFields);
-                if (account == null) { continue; }
+                if (account == null || (isCarriedOut && IsWindowsOwn(account))) { continue; }
                 accounts.Add(account);
                 if (usedFrom != "" && usedRecord.Placement == "Outside") { caveats.Add("record: outside the date window, used for " + usedFrom); }
                 if (usedFrom == "creator" && !creatorShown) { caveats.Add(CreatorNotShown); }

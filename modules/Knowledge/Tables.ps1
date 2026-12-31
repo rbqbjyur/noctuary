@@ -354,6 +354,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Action = 'string'; Note = 'string'; DecidedBy = 'string' }
     }
+    CarriedOutActions = @{ Form = 'rows'; Fields = @{ Action = 'string'; DecidedBy = 'string' } }
     NotDeterminedPrograms = @{
         Form   = 'rows'
         Fields = @{ Action = 'string'; RecordKind = 'string'; Path = 'string'; Note = 'string'; DecidedBy = 'string'; UnlessLaunched = 'boolean' }
@@ -1420,7 +1421,7 @@ function Test-TableReference {
         @('TimeFields', 'Releases', 'release', $false),
         @('FieldRoles', 'RecordKind', 'record kind', $false), @('SpecialValues', 'RecordKind', 'record kind', $false),
         @('AttributionFields', 'Action', 'kind of action', $false), @('AttributionFields', 'RecordKind', 'record kind', $false),
-        @('NotDeterminedActions', 'Action', 'kind of action', $false),
+        @('NotDeterminedActions', 'Action', 'kind of action', $false), @('CarriedOutActions', 'Action', 'kind of action', $false),
         @('NotDeterminedPrograms', 'Action', 'kind of action', $false), @('NotDeterminedPrograms', 'RecordKind', 'record kind', $false),
         @('WindowEdges', 'Action', 'kind of action', $false), @('WindowEdges', 'LogonIdKind', 'record kind', $true),
         @('GroupConditions', 'Action', 'kind of action', $false), @('GroupConditions', 'RecordKind', 'record kind', $false),
@@ -1796,6 +1797,7 @@ function Assert-TableReference {
         EitherActionRecords = $EitherActionRecords; RecordParts = $RecordParts
         ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; ActionsOfSeveralRecords = $ActionsOfSeveralRecords; CrossReferences = $CrossReferences; TakenInRules = $TakenInRules
         FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions; NotDeterminedPrograms = $NotDeterminedPrograms
+        CarriedOutActions = $CarriedOutActions
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields

@@ -414,6 +414,8 @@ The aim is the account a responder would hold responsible, in this order:
   user's hive holds a launch of it in the period.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
+- An account's lockout is `not determined` where its record names SYSTEM, under the
+  computer's name, as it does where Windows locked the account after refused logons.
 - What Windows may have done by itself, such as an antimalware scan or a change of
   a Defender value that is no setting, is `not determined`.
 - Windows' own accounts (SYSTEM, the service accounts) are named only where a
