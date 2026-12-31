@@ -685,7 +685,9 @@ function Get-WarningEntry {
     $fieldEntries = @(foreach ($untested in $UntestedFields) {
             if ($untested['Why'] -ceq $FolderNotKnownReason) { continue }
             # Without its number, as Get-RowCount counts the caveat.
-            $item = (Get-UntestedCaveat -Field $untested['Field'] -Count 0 -FieldWords $FieldWords -Why $untested['Why']) -creplace ' \([^()]*\)', ''
+            $lackingKind = ''
+            if ($untested['HeldByAnother']) { $lackingKind = $untested['RecordKind'] }
+            $item = (Get-UntestedCaveat -Field $untested['Field'] -Count 0 -FieldWords $FieldWords -Why $untested['Why'] -LackingKind $lackingKind) -creplace ' \([^()]*\)', ''
             $null = $ofFields.Add($item)
             # Not each of them on every such row.
             $number = '1 indicator, named with -JsonLines'
