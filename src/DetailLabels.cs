@@ -191,11 +191,13 @@ namespace Noctuary.Helpers {
 
         // One text that two records give under one label, in one of them as EvtxECmd
         // writes it, each run of line breaks and tabs as one ', ': once, with its
-        // breaks. A text's last break may be lost before it comes here.
+        // breaks. A text's last break may be lost before it comes here. What goes has
+        // no break inside it, so nothing goes for a text that goes itself.
         private static void DropAsToolWrote(List<Detail> details) {
             foreach (Detail one in details.ToArray()) {
-                if (one.Value.IndexOfAny(breaks) < 0) { continue; }
-                string written = breaksAndTabs.Replace(one.Value.TrimEnd(breaks), ", ");
+                string broken = one.Value.TrimEnd(breaks);
+                if (broken.IndexOfAny(breaks) < 0) { continue; }
+                string written = breaksAndTabs.Replace(broken, ", ");
                 details.RemoveAll(delegate(Detail held) {
                     if (held == one || !PowerShellValue.IsSame(held.Label, one.Label)) { return false; }
                     string text = held.Value.TrimEnd(breaks);
