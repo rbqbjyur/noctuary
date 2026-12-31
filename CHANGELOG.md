@@ -68,6 +68,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     since its record does not show that the connection was made; the host's own reads `A
     connection reached the remote desktop service`, no longer `accepted`. The rows for
     their ends are reworded to match;
+  - a connection to the host's Remote Desktop that was refused for its user name or
+    password (RdpCoreTS 140) says so on its row, `refused: wrong user name or password`,
+    with T1110. Windows writes that record for some refusals alone, by one source those of
+    a user name that does not exist, which the overview says once;
   - a wake with target state 5 and wake source 3 is a resume from sleep, no longer from
     hibernation, on Windows 10 1709 to 22H2 and Windows 11 21H2 and 22H2. The running
     period after it starts at the record's own wake time;
@@ -77,6 +81,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - a 4738 that names no changed attribute reads `was written to, no change shown`;
   - LocalSessionManager 40 gives five of its reasons in words, such as `replaced by
     another connection (5)`;
+  - Winlogon's notices of a session opened (System 7001) and ended (7002) are read. They
+    make no row;
   - tests on a path below the Windows folder or the system drive, those of the noise
     rules too, go by the host's own;
   - a start of `svchost.exe` that goes to noise says that the account of a BAM value on
