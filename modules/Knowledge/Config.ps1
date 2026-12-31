@@ -1348,6 +1348,11 @@ $OpenValueLabels = @(
     @{ Label = 'Program name (first 29 characters)'; Field = 'ExecutableName'; RecordKind = 'Prefetch run'; WhereField = 'NameAtLimit'; WhereValue = 'True'; NotBeside = @() }
 )
 
+# The kinds of record of a program's file that no row is made of, beside
+# Amcache's, which $OtherRecordKinds has: an indicator can be tested on them, in
+# the programs output (Invoke-ProgramSign).
+$FileRecordKinds = @('ShimCache entry', 'MUICache value', 'RecentFileCache entry')
+
 # The roles a host can have, as the tables and $Run.HostFacts.Roles write them.
 $HostRoleWords = @('workstation', 'member server', 'standalone server', 'domain controller')
 

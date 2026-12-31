@@ -102,6 +102,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A row by active window says which accounts only a network logon (logon type 3 or 8)
   shows active then: `account: only a network logon shown active for CORP\anna and 2
   more`. Every name stays. The overview's Warnings count such rows.
+- It also says which accounts only credentials given for a program show active then:
+  `account: only credentials given for a program shown active for CORP\bob`. That is a
+  logon by `runas`, by a program of another account's, or at an elevation prompt:
+  nobody signed in with it, and it can have no recorded end. Every name stays.
 - The explicit credentials (Security 4648) that Windows writes for a sign-in or an
   unlock at the host itself, or for a batch or service logon, stand on the row of that
   logon, in place of a row that read like a `runas`. Those a person gave, those for
@@ -279,6 +283,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   each path, on a drive other than Windows', that a row, Amcache, the ShimCache or MUICache
   has and that can be its file (`D:\setup.exe can be this file (named by a row)`). The
   line stays, since the path alone does not show that it is one file.
+- The programs output is tested for file names that are a sign by the file alone, as
+  the row of a file recorded in Amcache is: 25 names of tools made for attack (high) and
+  the service programs of PsExec, PAExec, RemCom, CSExec and Winexe (low). Such a line
+  has the indicator's name and level and stands before those with no match, below those
+  with a case indicator. It says that the file was there, not that it ran. The overview
+  and `run.log` count these lines apart from those with a case indicator.
+- A line for a `PSEXESVC.exe` that the ShimCache names on a share says that the file's
+  modified time is most likely when PsExec was used against the host in the path, by
+  that host's clock.
 
 ### Fixed
 - On a host with no BAM values the device name of Windows' volume was not known, so

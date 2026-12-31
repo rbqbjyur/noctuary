@@ -986,7 +986,7 @@ function Get-RowCount {
     # the records of -Records kept on the date window's margin, in a row or
     # not. ByCaveat: the rows that carry each caveat, its text taken without
     # what stands in brackets, or what follows $RunBoxSignCaveat,
-    # $SetBackCaveat or $NetworkLogonAloneCaveat.
+    # $SetBackCaveat, $NetworkLogonAloneCaveat or $ProgramCredentialsAloneCaveat.
     # UnknownZoneByFile: under the file its first
     # record was read from, by its path on the host where it has one. Accounts: of the rows attributed by active window. The
     # dictionaries are in the order first met. Pure.
@@ -1006,6 +1006,7 @@ function Get-RowCount {
                 if ($caveat.StartsWith($RunBoxSignCaveat, [StringComparison]::Ordinal)) { $caveat = $RunBoxSignCaveat }
                 if ($caveat.StartsWith($SetBackCaveat, [StringComparison]::Ordinal)) { $caveat = $SetBackCaveat }
                 if ($caveat.StartsWith($NetworkLogonAloneCaveat, [StringComparison]::Ordinal)) { $caveat = $NetworkLogonAloneCaveat }
+                if ($caveat.StartsWith($ProgramCredentialsAloneCaveat, [StringComparison]::Ordinal)) { $caveat = $ProgramCredentialsAloneCaveat }
                 # Brackets within brackets go from the inside out.
                 do { $before = $caveat; $caveat = $before -creplace ' \([^()]*\)', '' } while ($caveat -cne $before)
                 if ($texts.Add($caveat)) { $byCaveat[$caveat] = 1 + $byCaveat[$caveat] }
@@ -1206,11 +1207,31 @@ function Get-ProgramPart {
     return @{ Cells = $cells; Exact = $exact }
 }
 
+function Get-ProgramMatchCount {
+    # How many of -Lines, those of the programs output, a case indicator matched
+    # and how many an indicator, a line with both in each: @{ OfCase; OfSign;
+    # Levels }, Levels each criticality of the second to its lines, the highest
+    # first. Pure.
+    param($Lines)
+    $counts = @{ OfCase = 0; OfSign = 0; Levels = [System.Collections.Generic.SortedDictionary[string, int]]::new([System.StringComparer]::Ordinal) }
+    foreach ($line in $Lines) {
+        if (@($line['Matches'] | Where-Object { $_['Indicator'] -ceq '' }).Count -gt 0) { $counts['OfCase']++ }
+        # In the order they speak, so the first has the line's level of these.
+        $signs = @($line['Matches'] | Where-Object { $_['Indicator'] -cne '' })
+        if ($signs.Count -eq 0) { continue }
+        $counts['OfSign']++
+        $level = $signs[0]['Criticality']
+        if (-not $counts['Levels'].ContainsKey($level)) { $counts['Levels'][$level] = 0 }
+        $counts['Levels'][$level]++
+    }
+    return $counts
+}
+
 function Invoke-ProgramsOutput {
     # The step 'writing the programs output': the lines, those with a match
-    # first, then by path, to <host>_programs in the run folder, in each form
-    # asked for. What came of every entry read is in the run log; entries that
-    # do not add up fail Processing.
+    # first, by their level, then by path, to <host>_programs in the run folder,
+    # in each form asked for. What came of every entry read is in the run log;
+    # entries that do not add up fail Processing.
     param([hashtable]$Run)
     $files = @(foreach ($form in (Get-AskedForm -Arguments $Run.Arguments)) {
             New-RunOutputFile -Run $Run -HostName $Run.HostFacts['Name'] -Output 'programs' -Form $form -Noise $false -Columns $ProgramsColumns
@@ -1224,7 +1245,9 @@ function Invoke-ProgramsOutput {
     $rowSources = $CompiledHelperTypes['RowSources']::new((Get-FileNameCount -Files $Run.FilesToRead))
     $lines = [object[]]@($Run.ProgramLines)
     $keys = [string[]]@(foreach ($line in $lines) {
-            [string][int]($line['Matches'].Count -eq 0) + $line['Entries'][0]['Text'].ToUpperInvariant() + [char]0 + $line['Entries'][0]['Installation'] + [char]0 + $line['Note']
+            $level = ''
+            if ($line['Matches'].Count -gt 0) { $level = $line['Matches'][0]['Criticality'] }
+            [string][int]($level -ceq '') + $level + [char]0 + $line['Entries'][0]['Text'].ToUpperInvariant() + [char]0 + $line['Entries'][0]['Installation'] + [char]0 + $line['Note']
         })
     [Array]::Sort([Array]$keys, [Array]$lines, [System.Collections.IComparer][System.StringComparer]::Ordinal)
     Write-RowOutput -Rows $lines -Files $files -ToParts {
@@ -1233,7 +1256,8 @@ function Invoke-ProgramsOutput {
     }
 
     $said = @(foreach ($file in $files) { $file['Name'] })
-    $said += 'programs: {0}, with a case indicator: {1}' -f (Format-Count $lines.Count), (Format-Count @($lines | Where-Object { $_['Matches'].Count -gt 0 }).Count)
+    $matched = Get-ProgramMatchCount -Lines $lines
+    $said += 'programs: {0}, with a case indicator: {1}, with an indicator: {2}' -f (Format-Count $lines.Count), (Format-Count $matched['OfCase']), (Format-Count $matched['OfSign'])
     $read = @{ Amcache = 0; ShimCache = 0; MUICache = 0; RecentFileCache = 0 }
     if ($null -ne $Run.RecordsByKind) {
         $read['Amcache'] = @($Run.ToolRecords['AmcacheParser'] | Where-Object { $null -ne $_ }).Count

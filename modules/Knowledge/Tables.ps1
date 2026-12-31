@@ -480,6 +480,7 @@ $TableShapes = @{
     # Stage 3: 3-evaluator/forms
     CriticalityLevels = @{ Form = 'strings' }
     HostRoleWords = @{ Form = 'strings' }
+    FileRecordKinds = @{ Form = 'strings' }
     HeaderFields = @{
         Form   = 'rows'
         Fields = @{ RecordKind = 'string'; Value = 'one of: Level, Keywords, Computer'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
@@ -1648,6 +1649,8 @@ function Test-TableReference {
     foreach ($word in $Tables['GapConditionWords']) { $null = $defined['condition of the run'].Add($word) }
     foreach ($row in $Tables['KnowledgeGaps']) { $null = $defined['knowledge gap'].Add($row['Item']) }
     $defined['kind of record'] = $defined['record kind']
+    $defined['kind of record tested'] = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($name in @($defined['kind of record']) + $Tables['FileRecordKinds']) { $null = $defined['kind of record tested'].Add($name) }
     $metBy = 'kind of record, kind of action or condition of the run'
     $defined[$metBy] = New-Object 'System.Collections.Generic.HashSet[string]'
     foreach ($name in @($defined['kind of record']) + @($defined['kind of action']) + $Tables['GapConditionWords']) { $null = $defined[$metBy].Add($name) }
@@ -1666,7 +1669,7 @@ function Test-TableReference {
             @('HostRoleTests', 'Roles', 'role', $null), @('NoiseRules', 'Roles', 'role', $null), @('NoiseRules', 'Releases', 'release', $null),
             @('HostRoleTests', 'Releases', 'release', $null),
             @('ActionLevels', 'Action', 'kind of action', $null), @('NoiseRules', 'Actions', 'kind of action', $null),
-            @('IndicatorTests', 'Kinds', 'kind of record', $null), @('ProgramFields', 'RecordKind', 'kind of record', $null),
+            @('IndicatorTests', 'Kinds', 'kind of record tested', $null), @('ProgramFields', 'RecordKind', 'kind of record', $null),
             @('KnownNormalCases', 'Kinds', 'kind of record', $null),
             @('SharedFieldNames', 'RecordKind', 'kind of record', $null), @('HexadecimalFields', 'RecordKind', 'kind of record', $null),
             @('EmptyMeansNotRecorded', 'RecordKind', 'kind of record', $null), @('HeaderFields', 'RecordKind', 'kind of record', $null),
@@ -1804,7 +1807,7 @@ function Assert-TableReference {
         ValueMeanings = $ValueMeanings; MessageReferences = $MessageReferences; MessageTexts = $MessageTexts
         AttemptRuns = $AttemptRuns; AttemptLabels = $AttemptLabels; OpenValueLabels = $OpenValueLabels
         # Stage 3: 3-evaluator/forms
-        CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; KnowledgeGaps = $KnowledgeGaps
+        CriticalityLevels = $CriticalityLevels; HostRoleWords = $HostRoleWords; FileRecordKinds = $FileRecordKinds; KnowledgeGaps = $KnowledgeGaps
         Indicators = $Indicators; IndicatorTests = $IndicatorTests; ProgramNames = $ProgramNames; IndicatorsLeftOut = $IndicatorsLeftOut
         DetectionRules = $DetectionRules; RuleSets = $RuleSets
         ProgramFields = $ProgramFields; SharedFieldNames = $SharedFieldNames; HexadecimalFields = $HexadecimalFields

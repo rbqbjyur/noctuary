@@ -595,6 +595,40 @@ function Invoke-ProgramIndicator {
     }
 }
 
+function Invoke-ProgramSign {
+    # The step 'testing the indicators on the programs': each line against the
+    # indicators that a record of a program's file meets by its path, which say
+    # that the file was there, not that it ran. Its Matches are then in the order
+    # they speak (Get-OrderedMatch): a case indicator first. A text with no folder
+    # is tested as a file of that name in one.
+    param([hashtable]$Run)
+    if ($null -eq $Run.ProgramLines -or $Run.ProgramLines.Count -eq 0) { return }
+    $kinds = [System.Collections.Generic.HashSet[string]]::new([string[]]@(foreach ($source in $ProgramSources) { $source['RecordKind'] }))
+    $tests = [object[]]@(foreach ($test in $IndicatorTests) { if ($kinds.Overlaps([string[]]$test['Kinds'])) { $test } })
+    $leftOutNames = [System.Collections.Generic.HashSet[string]]::new([string[]]@(foreach ($row in $IndicatorsLeftOut) { $row['Indicator'] }))
+    $byKey = Group-TableRow -Rows $Indicators -Field 'Indicator'
+    $ways = Get-IndicatorWay -Tests $tests -Indicators $byKey -LeftOutNames $leftOutNames
+    $store = New-ClauseStore -Ways $ways -RecordKinds $kinds -Reading (New-RunFieldReading -HostFacts $Run.HostFacts)
+    foreach ($line in $Run.ProgramLines) {
+        $names = [System.Collections.Generic.List[string]]::new()
+        foreach ($entry in $line['Entries']) {
+            $path = $entry['Text']
+            if ($path.Length -eq 0) { continue }
+            if ($path.IndexOf('\') -lt 0) { $path = '\' + (Get-ProgramFileName -Text $path) }
+            $found = Find-ClauseMatch -Store $store -RecordKind $entry['Record']['Kinds'][0] -Fields @{ FullPath = $path }
+            foreach ($name in $found['Matched']) { if (-not $names.Contains($name)) { $names.Add($name) } }
+            foreach ($undecided in $found['Undecided']) {
+                if ($undecided['TimedOut']) { $Run.PatternsTimedOut[$undecided['Owner']] = 1 + $Run.PatternsTimedOut[$undecided['Owner']] }
+            }
+        }
+        if ($names.Count -eq 0) { continue }
+        $signs = @(foreach ($name in $names) {
+                New-Match -Name $byKey[$name][0]['Title'] -Indicator $name -Behaviour $byKey[$name][0]['Behaviour'] -Criticality $byKey[$name][0]['Criticality']
+            })
+        $line['Matches'] = Get-OrderedMatch -Matches ([object[]](@($line['Matches']) + $signs))
+    }
+}
+
 function Invoke-FileIndicator {
     # The step 'testing the case indicators on the files': each line of the
     # files output against the case indicators.

@@ -365,7 +365,17 @@ searching, not reading, so it takes no time on row heights or colour
   stands for, the first by name and how many more: one can stay open for hours
   after a share was last used. It says shown, since a session that was
   locked, or one reconnected with no Security 4778 written, has no
-  active window (added 2026-12-31). Of a
+  active window (added 2026-12-31). A second caveat, of the same form, says
+  which only credentials given for a program show active: a logon of type 2
+  that another person's account asked for, by the Secondary Logon service
+  (seclogo, as with runas) or by a program itself (Advapi), or one of type 2
+  or 11 by consent.exe, at an elevation prompt. Nobody signed in with it,
+  and where no logoff is recorded its active window runs on to the host's
+  next stop or the last record; where it ends is not settled here. A logon
+  that Windows' setup asks for (OOBE) is a person's first session and is
+  none of these. An account with a network logon and such a logon, and no
+  other, has neither caveat, since neither would be true of it (added
+  2026-12-31). Of a
   row that holds a value of BAM's it is the account of that value's SID
   alone, with its own active windows; where that account was not active
   then, the row is `not determined (...)`. It is never
@@ -1011,7 +1021,8 @@ searching, not reading, so it takes no time on row heights or colour
   own, since every `Last` is a time (added 2026-12-28).
 - **The programs output** (added 2026-12-27) has one line for each program
   that no row names, by its path without regard to case and for each
-  installation, those with a match first and then by path. Its columns:
+  installation, those with a match first, by their level (added 2026-12-31),
+  and then by path. Its columns:
   Program (the path, as the ShimCache or MUICache writes it where one does),
   Criticality, Indicator match, Host, Account (the user in whose hive MUICache
   names it, else empty), Named by, SHA-1 (where it is of the whole file), Size,
@@ -1036,8 +1047,13 @@ searching, not reading, so it takes no time on row heights or colour
   used or was launched in the other installation, with the time of the first row on
   the timeline that shows it, where none is there of the first in the noise file,
   and where neither has one of the first outside the date window, and which of the
-  three it is; and that a row names a short (8.3) path that can be this file. Which
-  programs are in it: ADR 0012.
+  three it is; and that a row names a short (8.3) path that can be this file. Of a
+  `PSEXESVC.exe` that the ShimCache names on a share, a caveat gives its modified time
+  as most likely that of a use of PsExec against the host in the path, by that host's
+  clock, and says that from which host is not recorded (the knowledge base, inferred;
+  added 2026-12-31). The overview counts the lines with a case indicator and, by level,
+  those with an indicator apart (added 2026-12-31). Which programs are in it: ADR 0012;
+  which indicators are tested on them: ADR 0008.
 - **The accounts output** has one row per active window and one per
   host running period, a `Kind` column telling them apart (`active
   window`, `running period`), sorted by start on the host's clock, a

@@ -28,6 +28,11 @@ $PackagedAppForm = [regex]::new('_[0-9a-z]{13}\\Application\z', [System.Text.Reg
 # one that is tied to no run (the knowledge base, inferred).
 $AmcacheWrittenTogether = 20
 
+# PsExec's service file on a share, as the ShimCache names it. Its modified time
+# is most likely that of a use of PsExec against the host in the path, by that
+# host's clock (the knowledge base, inferred).
+$PsExecServiceOnShare = [regex]::new('\A\\\\(?<host>[^\\?]+)\\.+\\PSEXESVC\.exe\z', [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant')
+
 # On a row or a line of a program whose file name another record gives with no folder.
 $NamedAloneCaveat = 'another record gives a program of this file name with no folder: it can be this one'
 
@@ -630,8 +635,9 @@ function Get-ProgramCaveat {
     # shows no run, and by when the file was there: of each source that tells it
     # the earliest such time. Of a ShimCache entry SIGN.MEDIA=<number> <file>, the
     # drives it can be of and what the number is (the knowledge base's, inferred).
-    # Then what the rows have of a file that can be this one. -KnownUtc: whether
-    # Amcache's times are known to be UTC. Pure.
+    # Then what the rows have of a file that can be this one, and what the time of
+    # PsExec's service file on a share most likely is. -KnownUtc: whether Amcache's
+    # times are known to be UTC. Pure.
     param([hashtable]$Line, [bool]$KnownUtc)
     $caveats = [System.Collections.Generic.List[string]]::new()
     $entries = $Line['Entries']
@@ -664,6 +670,10 @@ function Get-ProgramCaveat {
     foreach ($entry in $entries) {
         $more = @(
             if ($null -ne $entry['FolderModified']) { 'the app''s folder was last modified ' + (ConvertTo-TimeText -Time $entry['FolderModified'] -KnownUtc $true) }
+            if ($null -ne $entry['Modified'] -and $PsExecServiceOnShare.IsMatch($entry['Text'])) {
+                'file modified {0}: most likely when PsExec was used against {1}, by that host''s clock; from which host is not recorded' -f `
+                (ConvertTo-TimeText -Time $entry['Modified'] -KnownUtc $true), $PsExecServiceOnShare.Match($entry['Text']).Groups['host'].Value
+            }
             if ($entry['NamedAlone']) { $NamedAloneCaveat }
             if ($entry['Text'] -match '~[0-9]') { 'a short (8.3) name: a row can name the same file by its long one' }
             if ($entry['Hash'].Length -gt 0 -and -not $entry['WholeHash']) { 'SHA-1 of its first {0} bytes: {1}' -f (Format-Count $AmcacheHashedBytes), $entry['Hash'] }

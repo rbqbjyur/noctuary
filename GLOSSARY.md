@@ -814,7 +814,7 @@ Attribution where no record names the account of an action made on the
 examined host, so the row names every account with an active window
 containing its time.
 It says who could have acted, not who did; the row says which accounts only a
-network logon shows active then. For a scheduled task's run
+network logon, or only credentials given for a program, shows active then. For a scheduled task's run
 or a program's start by a task,
 the time taken is that of the task's creation or last change. A
 service's start or stop, a driver's load, and the other kinds of action
@@ -984,7 +984,8 @@ _Avoid_: super-timeline, merged timeline, unified timeline, report
 **Programs output**:
 The analyser's output of the programs that no row names, a line each,
 from Amcache, the ShimCache, MUICache and RecentFileCache. They have no
-place on the timeline: what names them gives no time of their own.
+place on the timeline: what names them gives no time of their own. Case
+indicators and the indicators on a file's name alone are tested on them.
 _Avoid_: program inventory, execution evidence
 
 **Files output**:

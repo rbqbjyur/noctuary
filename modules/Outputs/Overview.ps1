@@ -64,6 +64,7 @@ $CaveatMeanings = @(
     @{ Holds = 'account: active when the task was created or last changed'; Means = 'the accounts put forward are those who can have set the task up, not those active when it ran' }
     @{ Holds = 'account: not every one put forward was active at every attempt'; Means = 'the row stands for several attempts: an account put forward was active at one of them at least' }
     @{ Holds = $NetworkLogonAloneCaveat; Means = 'an account put forward may have held no more than a connection from another host, such as to a share' }
+    @{ Holds = $ProgramCredentialsAloneCaveat; Means = 'an account put forward may never have signed in: its password was given to start a program, as with runas or at an elevation prompt' }
     @{ Holds = 'account: named as the process''s creator'; Means = 'whom a process start with a Target account names as its creator is known from other releases of Windows alone' }
     @{ Holds = $PasswordGiverCaveat; Means = 'the program ran as an account other than the one the row is put down to: its password was given, by that person or by someone else' }
     @{ Holds = $ServicePathAloneCaveat; Means = 'the start is that of a service at this path; that its installation is of this very service is not shown' }
@@ -1724,9 +1725,10 @@ function Get-LogonDayLine {
 }
 
 function Get-ProgramsLine {
-    # The overview's section Programs: the lines of the programs output and
-    # those with a match, and the rows of files recorded in Amcache, with the
-    # number of their entries where a row has several.
+    # The overview's section Programs: the lines of the programs output, those
+    # with a case indicator and, by level, those with an indicator, and the rows
+    # of files recorded in Amcache, with the number of their entries where a row
+    # has several.
     # -HasDateWindow: whether the run has one, which limits the rows alone. Pure.
     param($Lines, $Rows, [bool]$HasDateWindow = $false)
     $found = [System.Collections.Generic.List[object]]::new()
@@ -1738,8 +1740,11 @@ function Get-ProgramsLine {
     $shown = 'in the programs output: a file was there, no run of it is shown'
     if ($HasDateWindow) { $shown += '; not limited by the date window' }
     $found.Add((New-OverviewLine -Section 'Programs' -Item 'programs that no row names' -Value $shown -Count @($Lines).Count))
-    $matched = @($Lines | Where-Object { $_['Matches'].Count -gt 0 }).Count
-    if ($matched -gt 0) { $found.Add((New-OverviewLine -Section 'Programs' -Item 'of them with a case indicator' -Value '1 critical' -Count $matched -RestsOn 'case-indicators.txt')) }
+    $matched = Get-ProgramMatchCount -Lines $Lines
+    if ($matched['OfCase'] -gt 0) { $found.Add((New-OverviewLine -Section 'Programs' -Item 'of them with a case indicator' -Value '1 critical' -Count $matched['OfCase'] -RestsOn 'case-indicators.txt')) }
+    foreach ($level in $matched['Levels'].GetEnumerator()) {
+        $found.Add((New-OverviewLine -Section 'Programs' -Item 'of them with an indicator' -Value $level.Key -Count $level.Value -RestsOn 'knowledge base'))
+    }
     $found.Add((New-OverviewLine -Section 'Programs' -Item 'rows of a program''s file recorded in Amcache' -Value $told -Count $made))
     return ,$found
 }
