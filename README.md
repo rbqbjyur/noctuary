@@ -269,7 +269,8 @@ From these it reads:
 - `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows of
   program starts, runs, uses and launches;
 - these three and `RecentFileCache.bcf`, for the programs that no other row names:
-  a row for each file Amcache recorded, and the rest in the programs output;
+  a row for each file Amcache recorded, or for those of one folder recorded at once,
+  and the rest in the programs output;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
 
@@ -566,7 +567,12 @@ the first tactic in the cell.
 - **A file recorded in Amcache** is a row where no other row names the program. It
   shows that the file was there at some time up to the row's time, not that it ran
   and not when it came. Windows writes many entries at once: a row whose entry was
-  written with 20 or more others within a second says so.
+  written with 20 or more others within a second says so. Of such entries, the files of
+  one folder in Program Files, Program Files (x86) or the Windows folder are one row,
+  `93 files in c:\program files (x86)\contoso were recorded in Amcache`, with their
+  paths in Details. A file elsewhere, in the Windows folder's `Temp`, or with an
+  indicator match, has its own. The SHA-1s of the files on such a row are in
+  AmcacheParser's CSV in `native\`, by the places JSON Lines gives under `Records`.
 - **A line of the programs output** shows as little: that a file of that path was there,
   by the time given where one is known. A program that Amcache, the ShimCache, MUICache
   or `RecentFileCache.bcf` names and a row names too, wherever in the row's records, is
@@ -574,7 +580,12 @@ the first tactic in the cell.
   lines have no time. A program that only a row outside the window names is in neither
   the timeline nor this output, unless a case indicator matches it by a value that no
   row left has: then it is a line, whose caveat says so. A row that names a program by
-  its file name alone does not take its line away; the line says so.
+  its file name alone does not take its line away; the line says so. Neither does a
+  run of a file at the same path in the other installation, the current one or that
+  of `Windows.old`, nor a row that names a short (8.3) path: the line gives the time
+  of the first such run, use or launch on the timeline, else of the first in the noise
+  file, else of the first outside the date window, or says that the short path can be
+  this file. Whether it is the same file is not known.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
   has no row and no line, unless a case indicator matches it.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its

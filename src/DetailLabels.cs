@@ -11,7 +11,8 @@ namespace Noctuary.Helpers {
     using System.Text.RegularExpressions;
 
     internal sealed class DetailLabels {
-        private static readonly Regex lineBreaks = new Regex(@"(?:, |\r?\n)+");
+        private static readonly Regex breaksAndTabs = new Regex(@"[\r\n\t]+");
+        private static readonly char[] breaks = { '\r', '\n' };
         private readonly DetailTables tables;
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
@@ -184,25 +185,26 @@ namespace Noctuary.Helpers {
                 }
                 kept.Add(detail);
             }
-            DropWithoutBreaks(kept);
+            DropAsToolWrote(kept);
             return kept;
         }
 
-        // One text that two records give under one label, whose line breaks EvtxECmd
-        // wrote as ', ' in one of them: once, with its breaks.
-        private static void DropWithoutBreaks(List<Detail> details) {
-            for (int i = details.Count - 1; i >= 0; i--) {
-                Detail one = details[i];
-                if (one.Value.IndexOf('\n') < 0) { continue; }
-                string text = lineBreaks.Replace(one.Value, "\n").Trim();
-                int other = details.FindIndex(delegate(Detail held) {
-                    return held != one && PowerShellValue.IsSame(held.Label, one.Label) && lineBreaks.Replace(held.Value, "\n").Trim() == text;
+        // One text that two records give under one label, in one of them as EvtxECmd
+        // writes it, each run of line breaks and tabs as one ', ': once, with its
+        // breaks. A text's last break may be lost before it comes here. What goes has
+        // no break inside it, so nothing goes for a text that goes itself.
+        private static void DropAsToolWrote(List<Detail> details) {
+            foreach (Detail one in details.ToArray()) {
+                string broken = one.Value.TrimEnd(breaks);
+                if (broken.IndexOfAny(breaks) < 0) { continue; }
+                string written = breaksAndTabs.Replace(broken, ", ");
+                details.RemoveAll(delegate(Detail held) {
+                    if (held == one || !PowerShellValue.IsSame(held.Label, one.Label)) { return false; }
+                    string text = held.Value.TrimEnd(breaks);
+                    return text == written || text == written + ", ";
                 });
-                if (other >= 0) { details.RemoveAt(CountLines(one) > CountLines(details[other]) ? other : i); }
             }
         }
-
-        private static int CountLines(Detail detail) { return OutputText.CountLines(OutputText.WithoutLastBreaks(detail.Value)); }
 
         // A label can be a field's name as the evidence gives it.
         private static void ReplaceValue(List<Detail> details, string label, string value, string instead) {

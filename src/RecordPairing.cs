@@ -100,7 +100,7 @@ namespace Noctuary.Helpers {
                 if (rule.SameBoot && record.BootSpan == -1 && !withoutBoot) { continue; }
                 string compared = "";
                 if (rule.Compare != "none") {
-                    string value = ReadField(record, field);
+                    string value = ReadCompared(record, field, rule);
                     if (value == null) { continue; }
                     if (!comparedValues.TryGetValue(value, out compared)) {
                         compared = ComparedValue.Read(value, rule.Compare, windowsFolder, isLeft);
@@ -126,6 +126,12 @@ namespace Noctuary.Helpers {
         private static string ReadField(KeptRecord record, string field) {
             object held;
             return record.Fields.TryGetValue(field, out held) ? PowerShellValue.Unwrap(held) as string : null;
+        }
+
+        // What a rule compares of a record: the text under the field's name, or, as
+        // a program's path, the one the record is tied by where it has one.
+        private static string ReadCompared(KeptRecord record, string field, PairingRule rule) {
+            return rule.Compare == "program path" && record.TiePath != null ? record.TiePath : ReadField(record, field);
         }
 
         // The SID a record gives of the account its process ran as, in a field of
@@ -374,7 +380,7 @@ namespace Noctuary.Helpers {
                 KeptRecord left = seedsLeft ? seed : candidate;
                 KeptRecord right = seedsLeft ? candidate : seed;
                 if (rule.Compare == "program path" &&
-                    !ProgramPath.VolumesAgree(ReadField(left, rule.LeftField), ReadField(right, rule.RightField), pairing.windowsFolder)) { return false; }
+                    !ProgramPath.VolumesAgree(ReadCompared(left, rule.LeftField, rule), ReadCompared(right, rule.RightField, rule), pairing.windowsFolder)) { return false; }
                 if (rule.SameAccount.Length > 0 && !AccountsAgree(left, right)) { return false; }
                 if (rule.LeftLogReachesBack && !LogReachesBack(left, right)) { return false; }
                 if (!AlsoAgree(left, right)) { return false; }

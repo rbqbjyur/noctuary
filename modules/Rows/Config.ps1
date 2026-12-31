@@ -95,6 +95,15 @@ $TimerWake = @{
     Grade = 'inferred'; RestsOn = 'what the value means'
 }
 
+# How the 140 of a task's update that Windows wrote with its creation stands on
+# the creation's row, taken in by Find-CreationOfUpdate's test and no rule of
+# $TakenInRules (Add-TaskUpdatePair): its name among the rows taken in, its Via,
+# the kind of record that goes and the field it brings, the account it names,
+# which is not shown to be who updated the task. It dates nothing and puts
+# nothing down to anyone.
+$TaskUpdate = @{ Name = 'scheduled task updated (TaskScheduler 140), part of scheduled task created'; Via = 'task update'
+                 RecordKind = 'TaskScheduler 140'; Brings = [string[]]@('UserName') }
+
 # The kinds of action that go on for a time and whose end a record of the row,
 # or one taken into it, gives, for the date window (Get-RowPeriod): such a row
 # is kept where any part of that time is in it. A use of a program in SRUM is
