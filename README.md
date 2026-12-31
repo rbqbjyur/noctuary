@@ -113,7 +113,7 @@ version, so replace the folder as a whole.
   | Tool | Reads |
   |---|---|
   | EvtxECmd | event logs |
-  | RECmd | the SYSTEM, SOFTWARE and SECURITY hives, `NTUSER.DAT` and `UsrClass.dat` |
+  | RECmd | the SYSTEM, SOFTWARE and SECURITY hives, `NTUSER.DAT`, `UsrClass.dat` and packaged programs' `User.dat` |
   | AppCompatCacheParser | the ShimCache, in the SYSTEM hive |
   | PECmd | Prefetch files |
   | AmcacheParser | `Amcache.hve` |

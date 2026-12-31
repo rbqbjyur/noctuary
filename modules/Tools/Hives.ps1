@@ -5,7 +5,9 @@
 
 # Change 1-recmd: the hives read with RECmd, one process a hive, by
 # noctuary's own batch file. A hive whose logs were applied is read again as
-# the hive file alone, and the two readings are made one.
+# the hive file alone, and the two readings are made one. What a plugin of
+# RECmd's reads is taken from the file the plugin writes: the row RECmd's own
+# output has for it gives the last write of another key.
 
 # Change t-recmd-system.
 # The kinds of hive RECmd is given, by file name; the first row that matches
@@ -14,8 +16,8 @@
 #                 aside
 #   HiveType    - the word RECmd's output has for the kind; its batch file's
 #                 can be another ($HiveBatchFileName)
-#   HoldsRuns   - whether a program's run, or a look-up of one, comes from
-#                 it: of a dirty one, what its transaction logs show that
+#   HoldsRuns   - whether a program's run, a look-up of one, or what a user
+#                 opened or chose comes from it: of a dirty one, what its transaction logs show that
 #                 RECmd did not apply is then a part read. The latest runs can
 #                 be in the logs alone: of four dirty SYSTEM hives read with
 #                 and without them, 7 to 21 of the 41 to 65 BAM values
@@ -26,11 +28,24 @@ $HiveKinds = @(
     @{ NamePattern = '^SECURITY$'; HiveType = 'Security'; HoldsRuns = $false }
     @{ NamePattern = '^NTUSER\.DAT$'; HiveType = 'NtUser'; HoldsRuns = $true }
     @{ NamePattern = '^UsrClass\.dat$'; HiveType = 'UsrClass'; HoldsRuns = $true }
+    @{ NamePattern = '^User\.dat$'; HiveType = 'User'; HoldsRuns = $true }   # a packaged program's own
 )
 
-# The fact whose values are dated by their key's last write alone, so that two
-# readings of a hive with another last write hold two states of it.
-$KeyTimedFact = 'RunMRU'
+# The facts whose values are dated by their key's last write alone, so that two
+# readings of a hive with another last write hold two states of them.
+$KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Reading Locations', 'Paint Recent File List')
+
+# The facts whose values are read and kept, and make no row in this build: they
+# are counted as such (Add-RowlessValueCount). A fact goes from here to
+# $RecordUses once a reader makes rows of it.
+$FactsWithNoRow = @('RecentDocs', 'TypedPaths', 'WordWheelQuery', 'File MRU', 'Place MRU', 'OpenSavePidlMRU', 'LastVisitedPidlMRU', 'Reading Locations', 'TrustRecords', 'recent items',
+    'Paint Recent File List')
+
+# A plugin's error line as the Warnings have it: the plugin, and what it says. It
+# caught the error and went on, so the rows it gave and those of the other entries
+# stay; what it did not read can be nothing the key still holds: a deleted value,
+# which --recover true adds, gives such a line too (the knowledge base, inferred).
+$PluginErrorText = 'RECmd''s plugin {0} could not read something in the hive; its other rows and all other values stand. It reports: {1}'
 
 function Get-HiveArgument {
     # RECmd's arguments for one hive. --nl true: a dirty hive with no log
@@ -48,9 +63,9 @@ function ConvertFrom-HiveConsole {
     # lines show each thing ($HiveConsoleLines), the counts, the log names and
     # the sequence number after a replay they hold, where it stopped and the
     # bytes it read, what is wrong with those (Get-HiveLengthProblem, which
-    # -BinsEnd is for), and the lines not known. Pure.
+    # -BinsEnd is for), its plugins' errors, and the lines not known. Pure.
     param($Lines, [object[]]$Patterns, $BinsEnd = $null)
-    $console = @{ Shown = @{}; Rows = $null; Hives = $null; LogsApplied = $null; Sequence = $null; StopsAt = $null; BytesRead = $null; LengthProblem = $null; NotKnown = @() }
+    $console = @{ Shown = @{}; Rows = $null; Hives = $null; LogsApplied = $null; Sequence = $null; StopsAt = $null; BytesRead = $null; LengthProblem = $null; PluginErrors = @(); NotKnown = @() }
     foreach ($pattern in $Patterns) { $console.Shown[$pattern['Shows']] = 0 }
     $console.NotKnown = @(foreach ($line in $Lines) {
         $known = $line -eq ''
@@ -65,6 +80,7 @@ function ConvertFrom-HiveConsole {
                 if ($Matches.ContainsKey('logs')) { $console.LogsApplied = $Matches['logs'] }
                 if ($Matches.ContainsKey('sequence') -and $null -eq $console.Sequence) { $console.Sequence = [Convert]::ToInt64($Matches['sequence'], 16) }
                 if ($Matches.ContainsKey('stop')) { $console.StopsAt = [Convert]::ToInt64($Matches['stop'], 16) }
+                if ($Matches.ContainsKey('plugin')) { $console.PluginErrors += $PluginErrorText -f $Matches['plugin'], (ConvertTo-QuotedConsoleLine -Line $Matches['errors']) }
                 if ($Matches.ContainsKey('read')) { $console.BytesRead = [Convert]::ToInt64($Matches['read'], 16) }
             }
         }
@@ -168,6 +184,11 @@ function Get-HiveLogPart {
     # -Reading: its state; -Shown: what RECmd's lines show; -Sequence: the
     # hive's sequence number after the replay, $null where no line gives it;
     # -Logs: @{ Name; Length; LastEntry } for each of its logs in the input.
+    # A log that is not there is no sign of a loss where the hive is not dirty: 11
+    # of 28 hives of packaged programs were collected with no .LOG2, each clean and
+    # its .LOG2 of 0 bytes in the $MFT (the knowledge base, inferred). Of a dirty
+    # one it can have been as empty, but neither the $MFT, which noctuary does not
+    # read, nor as a rule the log that is there (there, research) shows that here.
     # That no log holds an entry above that number does not show the logs
     # whole, and nothing here says so. Pure.
     param([string]$Reading, [hashtable]$Shown, $Sequence, [object[]]$Logs)
@@ -271,7 +292,8 @@ function New-HiveReading {
         LogsApplied = $null            # the names of the logs RECmd says it applied
         Caveat      = $null            # what rests on this reading says so, and Processing is WARN; $null for none
         DataAfter   = $false           # whether RECmd found data after the length the hive's header gives
-        LogParts    = @()              # what the logs of a dirty hive that holds runs show was not applied, or cannot be told (Get-HiveLogPart)
+        LogParts    = @()              # parts read, WARN: what the logs of a dirty hive ($HiveKinds, HoldsRuns) show was not applied, or cannot be told (Get-HiveLogPart), and what a plugin says it did not read
+        PluginFiles = @()              # the files its plugins wrote, from the run folder, each with its number of lines
         Problems    = @('not read')    # what is wrong with it, as far as RECmd shows it: any fails Processing
         Records     = @()              # its records, until the hive's readings are made one
     }
@@ -321,14 +343,97 @@ function Invoke-WaitingHiveReading {
     }
 }
 
+function Get-PluginFile {
+    # The file that the plugin behind a line of RECmd's output wrote, as
+    # @{ OutputFile; Lines; Next }, its lines read once and kept in -PluginFiles
+    # by path; $null where the line names none that this reading's process
+    # writes. RECmd puts it in a folder named by the time beside its own output,
+    # its name the output's and the plugin's (the knowledge base, inferred). Only
+    # that end of the path is taken from the line: no other file is opened.
+    param([string]$RunFolder, [hashtable]$Reading, [hashtable]$Values, [hashtable]$PluginFiles)
+    $end = '\\(?<file>[0-9]{14}\\' + [regex]::Escape($Reading.Name) + '_[A-Za-z0-9]+\.json)\z'
+    if (-not ([string]$Values['PluginDetailFile'] -cmatch $end)) { return $null }
+    $path = $Reading.OutputPath.Substring(0, $Reading.OutputPath.LastIndexOf('\') + 1) + $Matches['file']
+    if (-not $PluginFiles.ContainsKey($path)) {
+        $lineReader = New-ToolLineReader -Tool ('RECmd ' + $Values['Category']) -Keys $ToolOutputKeys
+        $PluginFiles[$path] = @{
+            OutputFile = Get-PathInRunFolder -RunFolder $RunFolder -Path $path
+            Lines      = @(Read-ToolJsonLine -Path (ConvertTo-ExtendedLengthPath $path) -LineReader $lineReader)
+            Next       = 0   # the place in Lines of the next one not yet taken
+        }
+    }
+    return $PluginFiles[$path]
+}
+
+function Get-PluginLine {
+    # What a plugin's own file has of the value that a line of RECmd's output
+    # (-Values) is of, in that line's place: @{ Values; OutputFile; Line;
+    # TimeKey; Problem }. The two have the plugin's rows in one order (the
+    # knowledge base, inferred), so the next line of the file is this one's,
+    # which its name and its key are held to; where the plugin reads the keys
+    # below the one asked for, RECmd's line has their name, its Extension, and
+    # the path in its text (the project's own runs, 2026.11.0). The key is then
+    # the value's own.
+    # The last write in RECmd's line is that of the key asked for: it is left
+    # out, and the plugin's OpenedOn is the time.
+    param([string]$RunFolder, [hashtable]$Reading, [hashtable]$Values, [hashtable]$PluginFiles)
+    $notTaken = @{ Values = $null; OutputFile = $null; Line = $null; TimeKey = $null; Problem = 'it names no file of a plugin of this hive''s' }
+    $file = Get-PluginFile -RunFolder $RunFolder -Reading $Reading -Values $Values -PluginFiles $PluginFiles
+    if ($null -eq $file) { return $notTaken }
+    if ($file.Next -ge $file.Lines.Count) {
+        $notTaken.Problem = 'its plugin''s file holds no line for it: {0}' -f $file.OutputFile
+        return $notTaken
+    }
+    $line = $file.Lines[$file.Next]
+    $file.Next++
+    $notTaken.Problem = $line.Problem
+    if ($null -eq $line.Problem) {
+        $ofPlugin = $line.Values
+        $keyAsked = [string]$Values['KeyPath']
+        $isOfKey = $ofPlugin['BatchKeyPath'] -ceq $keyAsked -or $ofPlugin['BatchKeyPath'].StartsWith($keyAsked + '\', [StringComparison]::Ordinal)
+        $isOfText = -not $ofPlugin.ContainsKey('Extension') -or
+            $Values['ValueData'] -ceq ('Extension: {0} Absolute path: {1}' -f $ofPlugin['Extension'], $ofPlugin['AbsolutePath'])
+        if (-not $isOfKey -or -not $isOfText -or $ofPlugin['BatchValueName'] -cne $Values['ValueName']) { $notTaken.Problem = 'of another value' }
+    }
+    if ($null -ne $notTaken.Problem) {
+        $notTaken.Problem = 'its line {0} in {1}: {2}' -f $line.Line, $file.OutputFile, $notTaken.Problem
+        return $notTaken
+    }
+    $both = $Values.Clone()
+    $both.Remove('LastWriteTimestamp')
+    foreach ($key in $ofPlugin.Keys) { $both[$key] = $ofPlugin[$key] }
+    $both['KeyPath'] = $ofPlugin['BatchKeyPath']
+    return @{ Values = $both; OutputFile = $file.OutputFile; Line = $line.Line; TimeKey = 'OpenedOn'; Problem = $null }
+}
+
+function Get-HiveLineSource {
+    # Where the record of a line of RECmd's output (-Values, its number -Line)
+    # comes from, as Get-PluginLine gives it: the line itself, or, of a fact the
+    # batch file asks a plugin for (-PluginFacts), the plugin's own. A line of a
+    # plugin not asked for, or a value as itself where one was, is a problem.
+    param([string]$RunFolder, [hashtable]$Reading, [hashtable]$Values, [long]$Line, [string[]]$PluginFacts, [hashtable]$PluginFiles)
+    $byPlugin = $PluginFacts -ccontains $Values['Category']
+    if ($byPlugin -ne ($Values['ValueType'] -ceq '(plugin)')) {
+        $problem = 'it is of a plugin, where none was asked for'
+        if ($byPlugin) { $problem = 'it is of no plugin, where one was asked for' }
+        return @{ Values = $null; OutputFile = $null; Line = $null; TimeKey = $null; Problem = $problem }
+    }
+    if ($byPlugin) { return (Get-PluginLine -RunFolder $RunFolder -Reading $Reading -Values $Values -PluginFiles $PluginFiles) }
+    return @{ Values = $Values; OutputFile = $Reading.Output.OutputFile; Line = $Line; TimeKey = 'LastWriteTimestamp'; Problem = $null }
+}
+
 function Read-HiveOutput {
-    # Reads one reading's JSON line by line into its records and its Output.
-    # A line that names another hive than the one given, or a last write
-    # time not of the form tested, is a problem, never a record.
+    # Reads one reading's JSON line by line into its records and its Output,
+    # and with it the files its plugins wrote (Get-HiveLineSource). A line that
+    # names another hive than the one given, or a time not of the form tested,
+    # is a problem, never a record, and so is a plugin's line that RECmd's
+    # output has none for.
     param([hashtable]$Run, [hashtable]$Reading)
     $output = $Reading.Output
     if (-not [System.IO.File]::Exists($Reading.OutputPath)) { return }
     $lineReader = New-ToolLineReader -Tool 'RECmd' -Keys $ToolOutputKeys
+    $pluginFacts = [string[]]@($HiveBatchFile['Entries'] | Where-Object { $_['ByPlugin'] } | ForEach-Object { $_['Fact'] } | Select-Object -Unique)
+    $pluginFiles = @{}
     $reader = New-Object System.IO.StreamReader -ArgumentList $Reading.OutputPath, ([System.Text.Encoding]::UTF8)
     try {
         $Reading.Records = @(while ($null -ne ($line = $reader.ReadLine())) {
@@ -337,9 +442,13 @@ function Read-HiveOutput {
             $problem = $read.Problem
             if ($null -eq $problem -and -not [string]::Equals([string]$read.Values['HivePath'], $Reading.HivePath, [StringComparison]::Ordinal)) { $problem = 'its HivePath is not the hive given' }
             if ($null -eq $problem) {
-                $record = New-ToolRecord -Tool 'RECmd' -File $Reading.File -OutputFile $output.OutputFile -Line $output.Lines `
-                    -Values $read.Values -TimeKey 'LastWriteTimestamp'
-                if ($null -ne $record.TimeText -and $null -eq $record.TimeUtc) { $problem = 'its LastWriteTimestamp is not of the form tested' }
+                $source = Get-HiveLineSource -RunFolder $Run['Folder'] -Reading $Reading -Values $read.Values -Line $output.Lines -PluginFacts $pluginFacts -PluginFiles $pluginFiles
+                $problem = $source.Problem
+            }
+            if ($null -eq $problem) {
+                $record = New-ToolRecord -Tool 'RECmd' -File $Reading.File -OutputFile $source.OutputFile -Line $source.Line `
+                    -Values $source.Values -TimeKey $source.TimeKey
+                if ($null -ne $record.TimeText -and $null -eq $record.TimeUtc) { $problem = 'its {0} is not of the form tested' -f $source.TimeKey }
             }
             if ($null -ne $problem) {
                 $output.Problems += '{0}: {1}' -f $output.Lines, $problem
@@ -351,6 +460,12 @@ function Read-HiveOutput {
         })
     } finally {
         $reader.Dispose()
+    }
+    foreach ($file in @($pluginFiles.Values | Sort-Object { $_.OutputFile })) {
+        $Reading.PluginFiles += '{0}: {1} lines' -f $file.OutputFile, (Format-Count $file.Lines.Count)
+        if ($file.Next -lt $file.Lines.Count) {
+            $output.Problems += '{0}: none for {1} of the lines of {2}' -f ($output.Lines + 1), ($file.Lines.Count - $file.Next), $file.OutputFile
+        }
     }
 }
 
@@ -378,12 +493,13 @@ function Complete-HiveReading {
     $Reading.DataAfter = $console.Shown['data after the length in the header'] -gt 0
     if (-not $Reading.Alone) { $Reading.Caveat = $state.Caveat }
     $Reading.Problems = @(Get-HiveReadingProblem -Reading $Reading -Console $console -ShownRead $shownRead)
+    $Reading.LogParts = @($console.PluginErrors)
     # The hive file alone has none of its logs beside it, and those of a hive
     # not dirty are nothing it lacks.
     if ($Reading.Alone -or $state.Reading -ceq 'clean' -or @($HiveKinds | Where-Object { $_['HiveType'] -ceq $kind -and $_['HoldsRuns'] }).Count -eq 0) { return }
     try {
         $logs = @(Read-HiveLog -Files @($Run.FilesToRead | Where-Object { [object]::ReferenceEquals($_.Main, $Reading.File) }))
-        $Reading.LogParts = @(Get-HiveLogPart -Reading $state.Reading -Shown $console.Shown -Sequence $console.Sequence -Logs $logs)
+        $Reading.LogParts += @(Get-HiveLogPart -Reading $state.Reading -Shown $console.Shown -Sequence $console.Sequence -Logs $logs)
     } catch {
         $Reading.Problems += 'its transaction logs could not be read: {0}' -f (Get-ErrorMessage $_.Exception)
     }
@@ -409,7 +525,8 @@ function Get-HiveValueKey {
     # path, name, type, data and whether it was deleted, each text with its
     # length before it, so that no two values share one. The key's last
     # write time is not part of it: another value's change moves it. Only of
-    # $KeyTimedFact is it, whose values have no other time.
+    # $KeyTimedFacts is it, whose values have no other time. Of a plugin's row the
+    # time and the place it gives the value are part of it, for the same reason.
     # -KeyColumns: what makes a row of a parser's CSV the same instead, those
     # columns alone. Pure.
     param([hashtable]$Values, [string[]]$KeyColumns = @())
@@ -417,7 +534,8 @@ function Get-HiveValueKey {
     if ($names.Count -eq 0) { $names = @('KeyPath', 'ValueName', 'ValueType', 'ValueData') }
     $parts = @(foreach ($name in $names) { '{0}:{1}' -f ([string]$Values[$name]).Length, $Values[$name] })
     if ($KeyColumns.Count -eq 0) { $parts += [string]$Values['Deleted'] }
-    if ($Values['Category'] -ceq $KeyTimedFact) { $parts += [string]$Values['LastWriteTimestamp'] }
+    if ($KeyTimedFacts -ccontains $Values['Category']) { $parts += [string]$Values['LastWriteTimestamp'] }
+    if ($Values['ValueType'] -ceq '(plugin)') { $parts += foreach ($name in 'OpenedOn', 'MruPosition', 'Details') { '{0}:{1}' -f ([string]$Values[$name]).Length, $Values[$name] } }
     return $parts -join ' '
 }
 
@@ -500,12 +618,22 @@ function Write-HiveReadingRecord {
         if ($null -ne $Reading.LogsApplied) { $how += '; logs RECmd says it applied: {0}' -f $Reading.LogsApplied }
         $lines += $how
     }
+    $lines += @($Reading.PluginFiles | ForEach-Object { 'its plugin''s own file: {0}' -f $_ })
     if ($null -ne $Reading.Caveat) { $lines += 'caveat: {0}' -f $Reading.Caveat }
     $problems = @($Reading.Problems)
     if ($null -ne $Reading.Output) { $problems += @($Reading.Output.Problems | ForEach-Object { 'line {0}' -f $_ }) }
     $lines += @($problems | Select-Object -First $HiveProblemsShown | ForEach-Object { 'problem: {0}' -f $_ })
     if ($problems.Count -gt $HiveProblemsShown) { $lines += 'and {0} more' -f (Format-Count ($problems.Count - $HiveProblemsShown)) }
     Write-RunLogField 'Hive' ($lines -join "`n")
+}
+
+function Add-RowlessValueCount {
+    # Counts the values read of $FactsWithNoRow into $Run.OpenedCounts, by why
+    # they are in no row. A key with no value gives a record too, with no name,
+    # and holds nothing to count.
+    param([hashtable]$Run)
+    $values = @($Run.HiveRecords | Where-Object { $FactsWithNoRow -ccontains $_.Values['Category'] -and ([string]$_.Values['ValueName']).Length -gt 0 })
+    $Run.OpenedCounts['not made into rows by this build'] += $values.Count
 }
 
 function Invoke-HiveReading {
@@ -565,6 +693,7 @@ function Invoke-HiveReading {
     foreach ($reading in $firstReadings) {
         $Run.HiveRecords += @(Get-HiveRecord -Reading $reading -SecondReading $secondReadings[$reading.Name] -Sources $HiveValueSources)
     }
+    Add-RowlessValueCount -Run $Run
     foreach ($reading in $Run.HiveReadings) {
         Write-HiveReadingRecord -Reading $reading
         $reading.Records = @()

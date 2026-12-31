@@ -110,6 +110,7 @@ function New-RunState {
         NoLaunches    = 0           # how many UserAssist values and RecentApps entries hold no launch's time, and are not in Records
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
         RunBoxCounts  = $null       # the values of RunMRU that are no record of their own, by why, @{ Further; Repeated; NoCommand } (Add-RunBoxRecord)
+        OpenedCounts  = @{}         # what was read of files and folders opened and is in no row, by why, each reason as the overview words it, to its number
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
         UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
         UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)

@@ -144,7 +144,13 @@ $CopyPieceBytes = 1048576
 # to. Amcache.hve and its databases (there, run and inferred): AmcacheParser
 # reads every .db file beside the hive once one is an Inventory*.db, each
 # with its -wal and -journal (inferred, its code). A user's two hives (the
-# knowledge base): of every folder of Users, Default's too. The
+# knowledge base): of every folder of Users, Default's too. A packaged
+# program's own hive (there, inferred): on Windows 10 21H2 and Windows 11 in its
+# package's folder of a profile, on Windows 10 1803 and 1809 in ProgramData, by the
+# user's SID; on the releases between, not known. RECmd alone is given it: SBECmd
+# takes no file of its name, and none read held ShellBags. Those of the program's
+# dialogs are in UserClasses.dat beside it, which is not read: SBECmd can lose
+# folders of one and not say so. The
 # hives of Windows' own accounts (DEFAULT, and those of systemprofile,
 # LocalService and NetworkService) are not read: whether one can hold a launch
 # is not known. A $I file's (there, research): in the folder of the user's
@@ -175,6 +181,10 @@ $FilesToReadRules = @(
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^NTUSER\.DAT\.LOG[12]?$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd', 'SBECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^UsrClass\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*\AppData\Local\Packages\*\SystemAppData\Helium'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^User\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Packages\*\SystemAppData\Helium'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^User\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'ProgramData\Packages\*\*\SystemAppData\Helium'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^User\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'hive log'; Tools = @(); HostFolder = 'ProgramData\Packages\*\*\SystemAppData\Helium'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^User\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
     # Before the two below: of a loose file its name alone tells, and a deleted shortcut's $I file ends in .lnk too.
     @{ Role = 'Recycle Bin $I file'; Tools = @('RBCmd'); HostFolder = '$Recycle.Bin'; FoldersBelow = $true; NotBelow = '$Recycle.Bin\*\*'; NamePattern = '^\$I[0-9A-Z]{6}(\.|$)'; BelowWindowsOld = $false }
     @{ Role = 'Jump List'; Tools = @('JLECmd'); HostFolder = 'Users\*\AppData\Roaming\Microsoft\Windows\Recent\AutomaticDestinations'; FoldersBelow = $false; NotBelow = 'Users\Default'

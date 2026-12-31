@@ -8,7 +8,8 @@
 # output's form"; ADR 0010): a line with another key, without one that is
 # always there, or with a value of another type is not read, and fails its
 # file. One row a key:
-#   Tool   - the tool's name, as $ToolTable gives it
+#   Tool   - the tool's name, as $ToolTable gives it; for the file a plugin of
+#            RECmd's writes, 'RECmd ' and the fact of the batch file it reads
 #   Key    - the key, letter case included
 #   Type   - 'text', 'text-or-null', 'number' (whole), 'number-or-null',
 #            'true-or-false' or 'list-of-text' (an array of texts, an empty one
@@ -23,6 +24,9 @@
 # (inferred, a run of each; no damaged log compared). RECmd's
 # batch JSON (run, 2026.11.0): the same 15 keys in every line, a null written
 # as null; whether a line can hold another or lack one is an open question.
+# The file of a plugin that reads a dialogs' key (the project's own runs over the
+# user hives of ten collections, 2026.11.0): eight keys in every line, a null
+# written as null; OpenedOn is one but in the entry the key lists first.
 # PECmd's JSON (the knowledge base, 2026.11.0): 16 keys in every
 # line, the others left out where they have no value; Directories and
 # FilesLoaded are where it could not read all of a file.
@@ -88,6 +92,22 @@ $ToolOutputKeys = @(
     @{ Tool = 'RECmd'; Key = 'Deleted'; Type = 'true-or-false'; Always = $true }
     @{ Tool = 'RECmd'; Key = 'LastWriteTimestamp'; Type = 'text-or-null'; Always = $true }
     @{ Tool = 'RECmd'; Key = 'PluginDetailFile'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'Extension'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'ValueName'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'MruPosition'; Type = 'number'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'AbsolutePath'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'OpenedOn'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'Details'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'BatchKeyPath'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd OpenSavePidlMRU'; Key = 'BatchValueName'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'Executable'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'ValueName'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'MruPosition'; Type = 'number'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'AbsolutePath'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'OpenedOn'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'Details'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'BatchKeyPath'; Type = 'text'; Always = $true }
+    @{ Tool = 'RECmd LastVisitedPidlMRU'; Key = 'BatchValueName'; Type = 'text'; Always = $true }
     @{ Tool = 'PECmd'; Key = 'SourceFilename'; Type = 'text'; Always = $true }
     @{ Tool = 'PECmd'; Key = 'SourceCreated'; Type = 'text'; Always = $true }
     @{ Tool = 'PECmd'; Key = 'SourceModified'; Type = 'text'; Always = $true }
@@ -302,7 +322,9 @@ $ToolOutputKeys = @(
 # ('clean'), but only where the output shows that it was read: a hive passed
 # over prints none. Every line that hives with no known damage gave is here,
 # as 170 kept batch runs and the stage's own printed them (run, 2026.11.0),
-# so that any other is a problem: of a cut or damaged hive RECmd prints lines
+# so that any other is a problem, but for a plugin's error line, which names a
+# value the plugin could not read whole (run, one hive of ten used hosts): the
+# rest of the hive is read, so it is a part read. Of a cut or damaged hive RECmd prints lines
 # of many forms, and exits 0. They come on standard output, warnings and
 # errors too: of the runs whose standard error was looked at, only one that an
 # exception ended wrote there (run, 2026.11.0). It is read all the same, by
@@ -324,6 +346,7 @@ $ToolOutputKeys = @(
 # what the logs themselves show of that is Get-HiveLogPart's.
 $HiveConsoleLines = @(
     @{ Shows = 'processing'; Pattern = '^Processing hive '; Reading = $null; Caveat = $null }
+    @{ Shows = 'a plugin''s error'; Pattern = '^Plugin (?<plugin>.+?) error\. Errors: (?<errors>.+)$'; Reading = $null; Caveat = $null }
     @{ Shows = 'counts'; Pattern = '^Found (?<rows>[0-9,]+) key/value pairs? across (?<hives>[0-9,]+) files?$'; Reading = $null; Caveat = $null }
     @{ Shows = 'nothing on the hive'; Pattern = '^(RECmd version |Author: |https://|Note: |Command line: |Found key |Total search time: |Saving batch mode JSON file to )'; Reading = $null; Caveat = $null }
     @{ Shows = 'one log'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: (applied [0-9,]+ |its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
