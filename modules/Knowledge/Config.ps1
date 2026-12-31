@@ -644,6 +644,15 @@ $WindowsOwnSids = @(
     @{ Test = 'begins with'; Sid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Name = ''; Caveat = 'the kind of SID of the OpenSSH server''s own accounts is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # the OpenSSH server's, one a connection
 )
 
+# The uses in SRUM that show which device Windows' volume is, beside those of
+# Prefetch and BAM (Get-WindowsVolume): one of Programs, paths below the Windows
+# folder, run as Sid. They are those of the noise rule on the same three. That
+# these show Windows' volume is inferred.
+$WindowsVolumeUse = @{
+    RecordKind = 'SRUM use in a period'; Sid = 'S-1-5-18'
+    Programs = @('\System32\csrss.exe', '\System32\lsass.exe', '\System32\services.exe')
+}
+
 # The rows of the knowledge tables that no table script makes, written by hand
 # in those tables' forms, by table: those of SRUM, the Run box (RunMRU) and
 # Amcache; a join rule, which says why itself; the tie of a logoff to its
