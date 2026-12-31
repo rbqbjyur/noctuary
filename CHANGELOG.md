@@ -58,6 +58,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A process's exit (Security 4689, Sysmon 5) stands on the row of its start, in place
   of a row of its own. Details give its time (`Exited`) and now its exit code. An exit
   whose start is not in the input keeps its row.
+- A program's start (Security 4688, Sysmon 1) that a scheduled task or the service
+  manager made is put down as the task's run or the service's start is: to whoever
+  created or last changed the task, or installed the service, else `not determined`.
+  It was put down to the account the program ran as, often the computer's. What such a
+  program starts itself, in the same logon session, is put down the same way. `run.log`
+  counts them (`start by a task or a service`).
 - A date window keeps a process that started before it and exited in it or after it.
 - The row of an exit whose start is not in the input is put down to the account its own
   record names (Security 4689, Sysmon 5), `definitive`, Windows' own accounts included,
@@ -215,8 +221,47 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `cimwin32.dll` at most 7 seconds after it, in one row of the noise file. The tie is
   by time alone, so a start that another client asked for in those seconds is hidden
   with them, which the row says. Any other start of `cimwin32.dll` keeps its row.
+- Accesses to another host that failed are rows, at the level low and `not determined`,
+  since no record says who asked: a share that could not be opened (SMBClient 31010), a
+  try to connect to a server for SMB (SMBClient 30803, a log not read before) and a
+  computer that DCOM could not communicate with (DistributedCOM 10028), its row with the
+  program that asked.
+  None of the three says that a logon was refused.
+- What Windows does at each of its starts goes to the noise file: a Security 4688 by which
+  it started one of its own programs as SYSTEM, ten pairs of program and parent (some come
+  again with a new Windows session), and a 4902 of a per-user audit policy table with no
+  user in it. Any other program or parent, and a table with a user in it, stays.
+- A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
+  that Prefetch alone shows goes to the noise file, on the releases of Windows where the
+  knowledge base holds it to be ordinary. On another release, on one that is not known,
+  and from `Windows.old`, it stays. The same holds of a use of either as SYSTEM that SRUM
+  alone shows.
+- A use that SRUM alone shows of Windows' own `spoolsv.exe`, `SearchIndexer.exe` or
+  `wininit.exe` as SYSTEM, or `msdtc.exe` as NETWORK SERVICE, goes to the noise file. One
+  with bytes sent or received stays.
+- A restore point that was created (System Restore 8194) is a row: its description
+  and the program that asked for it, `not determined`. The lookups of a group's
+  members (4799) that its process made as SYSTEM in the 90 seconds before it stand
+  on that row, by the process ID, which only Windows 11 was seen to write in the
+  8194; they were rows of their own. Details name each such group once. Windows' own, scheduled or before an update,
+  are noise, told by the description with the program's whole path. Both can be given
+  by anybody, which each such row says.
 
 ### Fixed
+- On a host with no BAM values the device name of Windows' volume was not known, so
+  no noise rule on SRUM's uses that goes by the Windows folder dropped anything.
+  It is now also read from SRUM's uses of `csrss.exe`, `lsass.exe` and
+  `services.exe` in `System32` run as SYSTEM, taken to show Windows' volume
+  (inferred). On such a host these uses of Windows' own leave the timeline, a
+  known ordinary form can take a sign off a use, and a use under a user of
+  Windows' own `taskhostw.exe` or `cleanmgr.exe` reads `not determined` as on
+  any other host. Where those uses name two devices, or another than BAM does,
+  the volume is unknown, and no noise rule that goes by the Windows folder drops
+  anything there.
+- A known ordinary form could take a sign off a row of `Windows.old` by the volume that
+  the current installation's records gave Windows, and the other way round. Each
+  installation's rows now go by its own records alone, `Windows.old`'s only where its
+  own `SOFTWARE` hive gives its Windows folder.
 - A line of the programs output said `no run shown` of a file whose run is on the
   timeline for the other installation, the current one or that of `Windows.old`. Its
   caveats now give the time of the first run, use or launch of a file at its path there

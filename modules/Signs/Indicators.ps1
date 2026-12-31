@@ -259,7 +259,7 @@ function Invoke-IndicatorTest {
     if ($Run.RecordsByKind.ContainsKey('Windows PowerShell 400')) { $lineSigns = New-CommandLineSignSet -Ways $ways -Reading $reading }
     $runBoxSigns = $null
     if ($Run.RecordsByKind.ContainsKey('RunMRU key')) { $runBoxSigns = New-RunBoxSignSet -Ways $ways -Reading $reading }
-    $ordinaryForms = New-OrdinaryFormSet -Cases $KnownNormalCases -RecordsByKind $Run.RecordsByKind -Reading $reading
+    $ordinaryForms = New-OrdinaryFormSet -Cases $KnownNormalCases -Places (Get-WindowsPlaceByInstallation -Run $Run) -Reading $reading
     $clearedSigns = [System.Collections.Generic.List[object]]::new()
     $pathCounts = @{ Rows = 0; RowsNotSettled = 0; NameAlone = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }
     $lineCounts = @{ Rows = 0; RowsNotSettled = 0; NotSettled = [System.Collections.Generic.HashSet[string]]::new() }

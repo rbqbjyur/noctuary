@@ -420,7 +420,10 @@ function Group-ActRecord {
     # Time, Leads and Act; as Names does whatever belongs together, a folder's
     # path or a place's Key.
     param([hashtable]$Run, [object[]]$Items, [double]$Seconds)
-    $dated = @($Items | Where-Object { $null -ne $_['Time'] } | Sort-Object -Property { $_['Time'] })
+    $withTime = @($Items | Where-Object { $null -ne $_['Time'] })
+    # Of two at one time the one read first: Windows PowerShell 5.1's Sort-Object keeps no order of equals.
+    $places = @(for ($place = 0; $place -lt $withTime.Count; $place++) { $place })
+    $dated = @($places | Sort-Object -Property { $withTime[$_]['Time'] }, { $_ } | ForEach-Object { $withTime[$_] })
     # By letter case too: an address keeps it, and a path's Names have none.
     $leading = [hashtable]::new([StringComparer]::Ordinal)
     $ofAnAct = @($dated | Where-Object { $_['Act'] -ne '' })

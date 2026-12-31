@@ -29,7 +29,9 @@ namespace Noctuary.Helpers {
                                        // int too on a run of refused logons: the place of the attempt that took it in;
                                        // and with AsOwnRow, a Row, a use that a task's run took: the row it would have been
         public bool TaskChangeNotTold; // a change of the row's task may have come before it, which was the last not told; read
-                                       // of a task's run alone
+                                       // of a task's run, and of a start that one made, alone
+        public string PutDownBy = "";  // of a program's start that a task or the service manager made, or a start of theirs, the Via of
+                                       // the cross-references that alone say whose it is (Find-StartOrigin); "" for any other row
         // By 2-host:
         public string ExaminedSide = ""; // "source" or "destination"; "" where the action does not cross hosts
         public string OtherSide = "";  // the other host as Host gives it, "?" where not named, "" where ExaminedSide is ""

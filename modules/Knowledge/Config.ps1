@@ -433,13 +433,16 @@ $EventsToRead = @(
     @{ EventId = 8197; WindowOnTimeCreated = $false }
     @{ EventId = 9009; WindowOnTimeCreated = $false }
     @{ EventId = 10000; WindowOnTimeCreated = $false }
+    @{ EventId = 10028; WindowOnTimeCreated = $false }
     @{ EventId = 11000; WindowOnTimeCreated = $false }
     @{ EventId = 11707; WindowOnTimeCreated = $false }
     @{ EventId = 11708; WindowOnTimeCreated = $false }
     @{ EventId = 11724; WindowOnTimeCreated = $false }
     @{ EventId = 20001; WindowOnTimeCreated = $false }
     @{ EventId = 20003; WindowOnTimeCreated = $false }
+    @{ EventId = 30803; WindowOnTimeCreated = $false }
     @{ EventId = 31001; WindowOnTimeCreated = $false }
+    @{ EventId = 31010; WindowOnTimeCreated = $false }
     @{ EventId = 40961; WindowOnTimeCreated = $false }
     @{ EventId = 40962; WindowOnTimeCreated = $false }
     @{ EventId = 53504; WindowOnTimeCreated = $false }
@@ -546,6 +549,7 @@ $NotDeterminedActions = @(
     @{ Action = 'PowerShell runspace created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'PowerShell runspace pool created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'PowerShell runspace state changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'restore point created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'Windows error report created'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'application error'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'application hang'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
@@ -564,6 +568,9 @@ $NotDeterminedActions = @(
     @{ Action = 'suspicious behaviour detected'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'WinRM operation failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'WinRM connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'share connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'SMB connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'DCOM connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'system time adjusted to time zone'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'system time synchronised with hardware clock'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'time zone bias changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
@@ -637,6 +644,15 @@ $WindowsOwnSids = @(
     @{ Test = 'begins with'; Sid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Name = ''; Caveat = 'the kind of SID of the OpenSSH server''s own accounts is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # the OpenSSH server's, one a connection
 )
 
+# The uses in SRUM that show which device Windows' volume is, beside those of
+# Prefetch and BAM (Get-WindowsVolume): one of Programs, paths below the Windows
+# folder, run as Sid. They are those of the noise rule on the same three. That
+# these show Windows' volume is inferred.
+$WindowsVolumeUse = @{
+    RecordKind = 'SRUM use in a period'; Sid = 'S-1-5-18'
+    Programs = @('\System32\csrss.exe', '\System32\lsass.exe', '\System32\services.exe')
+}
+
 # The kinds of record that a reader puts together itself by what a record says
 # and when, in a field Act (Group-ActRecord): $JoinRules of their own tie those
 # of one act (JoinRulesOfActs.ps1). Each HandHeld part file adds its own kinds.
@@ -644,9 +660,10 @@ $ActRecordKinds = @()
 
 # The rows of the knowledge tables that no table script makes, written by hand
 # in those tables' forms, by table: those of SRUM, the Run box (RunMRU) and
-# Amcache; a join rule, which says why itself; and the tie of a logoff to its
+# Amcache; a join rule, which says why itself; the tie of a logoff to its
 # logon of types 2, 7, 10 and 11, which is noctuary's own choice (the owner,
-# 2026-12-28). The first three by hand, because for them the table scripts read the answers on events, Prefetch, BAM and the
+# 2026-12-28); and the field that names the other host of a failed access,
+# which the knowledge base gives no one form. The first three by hand, because for them the table scripts read the answers on events, Prefetch, BAM and the
 # shell's launches alone, and because the knowledge base ties no action to
 # AppTimelineProvider's or Amcache's entries and gives a Run box command no
 # time of its own. What they hold is the knowledge base's at
@@ -735,6 +752,11 @@ $HandHeldTables = @{
         # it as a SID. Not side acting: that would name SYSTEM as who installed.
         @{ RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
         @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
+        # The host that was asked for, a name or an address as the program gave
+        # it. OtherServer: Set-SmbServer's.
+        @{ RecordKind = 'SMBClient 30803'; Field = 'OtherServer'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'SMBClient 31010'; Field = 'OtherServer'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'DistributedCOM 10028'; Field = 'param1'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
     )
     DescriptorPieces = @(
         @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
@@ -874,6 +896,46 @@ $HandHeldTables = @{
            Words = 'a text that begins svc. and ends _1234567890abc, which SRUM gives a host of services, on a row with no run of it known'
            Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: that such a text is a host of services is inferred too, and it names no service: an intruder''s looks the same'
            Grade = 'inferred'; RestsOn = 'knowledge base' }
+        # The two are ordinary on some releases alone, as their starts by Prefetch are.
+        @{ Name = 'mscorsvw.exe used as SYSTEM, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @()
+           Releases = @(
+                'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709'
+                'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'
+                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2'
+                'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(, @{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\Microsoft.NET\Framework64\v4.0.30319\mscorsvw.exe', '\Microsoft.NET\Framework\v4.0.30319\mscorsvw.exe') }),
+            @(, @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-18') }))
+           Words = 'mscorsvw.exe of .NET Framework 4 by its path in the Windows folder, as SYSTEM, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a use by an intruder, a file put in the place of the program and an intruder''s code in it look the same; that native images of .NET code were made, as an installer or an intruder can ask for with ngen.exe, is dropped with it'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Name = 'TiWorker.exe used as SYSTEM, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @()
+           Releases = @(
+                'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1709'
+                'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'
+                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2'
+                'Windows Server 2012', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(, @{ Field = 'ExeInfo'; Test = 'contains'; Values = @('\WinSxS\amd64_microsoft-windows-servicingstack_') }),
+            @(, @{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\TiWorker.exe') }),
+            @(, @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-18') }))
+           Words = 'TiWorker.exe below a servicing stack''s folder of WinSxS, by its path in the Windows folder, as SYSTEM, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a use by an intruder, a file put in the place of the program and an intruder''s code in it look the same; that Windows was serviced, an update or a feature that a person or an intruder can have asked for, is dropped with it'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        # The first two clauses together hold each of the four to its own account.
+        @{ Name = 'spoolsv.exe, SearchIndexer.exe, wininit.exe or msdtc.exe used with no network use, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(@{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\System32\spoolsv.exe', '\System32\SearchIndexer.exe', '\System32\wininit.exe') },
+              @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-20') }),
+            @(@{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\System32\msdtc.exe') }, @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-18') }),
+            @(, @{ Field = 'BytesSent'; Test = 'not-exists'; Values = @() }),
+            @(, @{ Field = 'BytesReceived'; Test = 'not-exists'; Values = @() }))
+           Words = 'one of the first three as SYSTEM or msdtc.exe as NETWORK SERVICE, by its path in the Windows folder, with no byte sent or received, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a second copy started under that account, a file put in its place and an intruder''s code or DLL in it look the same; that printing, the index or the transaction coordinator worked, or Windows ran, is dropped with it'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
     )
     NoiseContext = @(
         @{ Rule = 'listed program of Windows used, by SRUM'
@@ -887,6 +949,21 @@ $HandHeldTables = @{
            SecondsBefore = 0; SecondsAfter = 0
            Grade = 'inferred'; RestsOn = 'knowledge base' }
         @{ Rule = 'svchost.exe used, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'mscorsvw.exe used as SYSTEM, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'TiWorker.exe used as SYSTEM, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'spoolsv.exe, SearchIndexer.exe, wininit.exe or msdtc.exe used with no network use, by SRUM'
            Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
            Clauses = @()
            SecondsBefore = 0; SecondsAfter = 0
@@ -1132,6 +1209,7 @@ $OwnDescriptorPieces = @(
     @{ Action = 'scheduled task ran'; Piece = 94; InsteadOfLabel = $false; Text = ' at the request of {}'; FieldPlace = 1; RecordKind = 'TaskScheduler 330'; Field = 'UserContext'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 95; InsteadOfLabel = $false; Text = ': it ran longer than the task allows'; FieldPlace = 1; RecordKind = 'TaskScheduler 329'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'scheduled task ran'; Piece = 96; InsteadOfLabel = $false; Text = ': the computer was no longer idle'; FieldPlace = 1; RecordKind = 'TaskScheduler 328'; Field = 'TaskInstanceId'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    @{ Action = 'restore point created'; Piece = 90; InsteadOfLabel = $false; Text = ', asked for by {}'; FieldPlace = 1; RecordKind = 'System Restore 8194'; Field = 'ProcessFileName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -1210,6 +1288,10 @@ $OwnDetailOrder = @(
     @{ Action = 'software installed'; RecordKind = 'MsiInstaller 11707'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(
            'Product', 'Message', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
+       ) }
+    @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Grade = 'none'; RestsOn = 'our own choice'
+       Fields = @(
+           'Description', 'CommandLine', 'Data', 'Binary', 'Header/ProcessId', 'Header/UserId'
        ) }
     @{ Action = 'file system filter loaded'; RecordKind = 'FilterManager 6'; Grade = 'none'; RestsOn = 'our own choice'
        Fields = @(

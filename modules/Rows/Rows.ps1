@@ -270,6 +270,31 @@ function Set-FailedActionName {
     $Fields['ActionName'] = $task
 }
 
+function Set-SmbServer {
+    # The other host of an access over SMB that failed (SMBClient 30803,
+    # 31010), in the forms $FieldRoles gives. An address held as the bytes of a
+    # socket address becomes its text: the family, the port, then the address,
+    # of IPv6 four bytes later (the knowledge base's, inferred); bytes of
+    # another form stay. The server's name goes into the field OtherServer:
+    # that of the share, \SERVER\SHARE, or the one given, where that is not the
+    # address itself.
+    param($Fields)
+    $address = ''
+    foreach ($field in 'RemoteAddress', 'Address') {
+        if (-not $Fields.ContainsKey($field)) { continue }
+        $bytes = ConvertFrom-HexText ([string]$Fields[$field])
+        if ($null -eq $bytes) { continue }
+        $family = [BitConverter]::ToString($bytes, 0, [Math]::Min(2, $bytes.Length))
+        if ($family -ceq '02-00' -and $bytes.Length -ge 8) { $held = $bytes[4..7] }
+        elseif ($family -ceq '17-00' -and $bytes.Length -ge 24) { $held = $bytes[8..23] }
+        else { continue }
+        $address = [System.Net.IPAddress]::new([byte[]]$held).ToString()
+        $Fields[$field] = $address
+    }
+    if ($Fields.ContainsKey('ServerName') -and [string]$Fields['ServerName'] -cne $address) { $Fields['OtherServer'] = $Fields['ServerName'] }
+    if ($Fields.ContainsKey('ShareName') -and [string]$Fields['ShareName'] -cmatch '\A\\([^\\]+)\\') { $Fields['OtherServer'] = $Matches[1] }
+}
+
 function Add-ClockStep {
     # By how much and which way a record says the host's clock was set, as its
     # field ClockStep; none where either time cannot be read. -ClockField: a
@@ -755,7 +780,7 @@ function Invoke-RecordKind {
     $eventRecords = $CompiledHelperTypes['EventRecordKinds']::new($Run.EventRecords, (New-PayloadSerializer), $records, $recordsByKind, $timesNotRead)
     $eventRecords.Kinds = $kindIndex
     $eventRecords.PreviousKinds = $previousKindIndex
-    $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys; 'TaskScheduler 202'))
+    $eventRecords.KindsWithMadeValues = [System.Collections.Generic.HashSet[string]]::new([string[]]@($dataParts.Keys; $clockFields.Keys; 'TaskScheduler 202'; 'SMBClient 30803'; 'SMBClient 31010'))
     $eventRecords.HeaderValues = $headerValues
     $eventRecords.PayloadTimes = $payloadTimes
     if ($null -ne $Run.DateWindow) {
@@ -775,6 +800,7 @@ function Invoke-RecordKind {
         if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $record['Fields'] -Parts $dataParts[$ownKind][0] }
         if ($ownKind -ceq 'Application Hang 1002') { Add-HangKind -Fields $record['Fields'] }
         if ($ownKind -ceq 'TaskScheduler 202') { Set-FailedActionName -Fields $record['Fields'] }
+        if ($ownKind -cin 'SMBClient 30803', 'SMBClient 31010') { Set-SmbServer -Fields $record['Fields'] }
         if ($clockFields.ContainsKey($ownKind)) { Add-ClockStep -Record $record -ClockField $clockFields[$ownKind][0] }
     }
     $given = @{ Run = $Run; Records = $records; RecordsByKind = $recordsByKind; TimesNotRead = $timesNotRead; TracesByKind = $tracesByKind }

@@ -620,7 +620,7 @@ function Get-ProgramCount {
 
 function Get-WindowsPlace {
     # Where the Windows folder of one installation is, as its records of
-    # Prefetch and BAM name it: @{ Drive; Folder; Volumes }: 'C:'; the path
+    # Prefetch, BAM and SRUM name it: @{ Drive; Folder; Volumes }: 'C:'; the path
     # after it, '\Windows'; Get-WindowsVolume's. $null where -WindowsFolder is
     # no folder on a drive. -RecordsByKind: $Run's; those of -Installation
     # alone tell. Pure.
@@ -628,7 +628,7 @@ function Get-WindowsPlace {
     $split = Split-ProgramPath -Value $WindowsFolder.TrimEnd('\') -WindowsFolder ''
     if ($null -eq $split -or $split['Form'] -cne 'drive') { return $null }
     $ofOne = [System.Collections.Generic.Dictionary[string, object]]::new()
-    foreach ($kind in 'Prefetch run', 'BAM value') {
+    foreach ($kind in 'Prefetch run', 'BAM value', 'SRUM use in a period') {
         if ($RecordsByKind.ContainsKey($kind)) { $ofOne[$kind] = @($RecordsByKind[$kind] | Where-Object { $_['Installation'] -ceq $Installation }) }
     }
     return @{ Drive = $split['Volume']; Folder = $split['Path']; Volumes = (Get-WindowsVolume -RecordsByKind $ofOne -WindowsFolder $WindowsFolder) }
@@ -681,26 +681,33 @@ function Test-ProvedPath {
 }
 
 function Get-WindowsVolume {
-    # What the records of Prefetch and BAM call the volume of the Windows
+    # What the records of Prefetch, BAM and SRUM call the volume of the Windows
     # folder: a HashSet[string] of at most one name of each form, a device's
-    # and an ID, that a program in that folder is on. None at all where, by
-    # either form, programs in a folder of that path are on two volumes, or with
-    # no Windows folder known. A path not proved (Test-ProvedPath) shows no
+    # and an ID, that a program in that folder is on. Of SRUM, which names a
+    # volume by its device alone, only the uses of $WindowsVolumeUse tell. None
+    # at all where, by either form, programs that tell are on two volumes, or
+    # with no Windows folder known. A path not proved (Test-ProvedPath) shows no
     # volume.
     # -RecordsByKind: $Run's.
     param($RecordsByKind, [string]$WindowsFolder)
     $volumes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     if ($WindowsFolder -ceq '') { return ,$volumes }
     $folder = $WindowsFolder.Substring(2).TrimEnd('\') + '\' # after the drive letter
+    $programsOfUses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($program in $WindowsVolumeUse['Programs']) { $null = $programsOfUses.Add($folder.TrimEnd('\') + $program) }
     foreach ($form in 'device', 'id') {
         $found = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        foreach ($kind in 'Prefetch run', 'BAM value') {
+        foreach ($kind in 'Prefetch run', 'BAM value', 'SRUM use in a period') {
             if (-not $RecordsByKind.ContainsKey($kind)) { continue }
+            $isUse = $kind -ceq $WindowsVolumeUse['RecordKind']
             foreach ($record in $RecordsByKind[$kind]) {
+                if ($isUse -and -not [string]::Equals($record['Fields']['Sid'], $WindowsVolumeUse['Sid'], [StringComparison]::Ordinal)) { continue }
                 if (-not (Test-ProvedPath -Record $record)) { continue }
                 $split = Split-ProgramPath -Value (Get-RecordProgram -Record $record) -WindowsFolder $WindowsFolder
                 if ($null -eq $split -or $split['Form'] -cne $form) { continue }
-                if ($split['Path'].StartsWith($folder, [StringComparison]::OrdinalIgnoreCase)) { $null = $found.Add($split['Volume']) }
+                if ($isUse) { $tells = $programsOfUses.Contains($split['Path']) }
+                else { $tells = $split['Path'].StartsWith($folder, [StringComparison]::OrdinalIgnoreCase) }
+                if ($tells) { $null = $found.Add($split['Volume']) }
             }
         }
         if ($found.Count -gt 1) { $volumes.Clear(); break }
