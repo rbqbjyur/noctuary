@@ -152,6 +152,7 @@ $FieldLabels = @(
     @{ Label = 'Target account'; Field = 'EventXML/Param1'; RecordKinds = @('RemoteConnectionManager 1149') }
     @{ Label = 'Target account domain'; Field = 'EventXML/Param2'; RecordKinds = @('RemoteConnectionManager 1149') }
     @{ Label = 'Source address'; Field = 'EventXML/Param3'; RecordKinds = @('RemoteConnectionManager 1149') }
+    @{ Label = 'Source address'; Field = 'IPString'; RecordKinds = @('RdpCoreTS 140') }
     @{ Label = 'Disconnect reason code'; Field = 'EventXML/Reason'; RecordKinds = @('LocalSessionManager 40') }
     @{ Label = 'Session ID'; Field = 'EventXML/Session'; RecordKinds = @('LocalSessionManager 40') }
     @{ Label = 'Session ID'; Field = 'EventXML/SessionID'; RecordKinds = @(

@@ -240,7 +240,7 @@ $TableShapes = @{
             LeftKind = 'string'; LeftField = 'string'; LeftTime = 'string'
             RightKind = 'string'; RightField = 'string'; RightTime = 'string'
             Basis = 'one of: identifier, time, shared values'; Identifier = 'string'
-            Compare = 'one of: equal, none, number, account name, program path'
+            Compare = 'one of: equal, none, number, account name, program path, address'
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every, last by record number'
             BeforeLeftField = 'string'; NotAcross = 'string'
             WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'

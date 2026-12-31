@@ -157,8 +157,8 @@ repeat on most rows and give the analyst nothing to act on.
   (RemoteConnectionManager 1149) goes with the last 261 before it in the
   same log, at most 60 seconds before, never with the nearest by time; a
   recovered record, or one with no number, is joined to nothing by it. The
-  row still says that a connection was accepted, never that anyone logged
-  on (added 2026-12-28). A
+  row still says that a connection reached the service, never that anyone
+  logged on (added 2026-12-28, reworded 2026-12-30). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's

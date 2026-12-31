@@ -1443,6 +1443,7 @@ $RecordKinds = @(
     @{ Name = 'RdpCoreTS 131'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'RdpCoreTS 131 where ConnType is TCP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'RdpCoreTS 131 where ConnType is UDP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 131; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'RdpCoreTS 140'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'RdpCoreTS 142'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 142; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'RdpCoreTS 226'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 226; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; Provider = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS'; EventId = 226; FieldsHeld = $true; Logs = @('Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1805,6 +1806,8 @@ $RecordKinds = @(
     @{ Name = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 600 where ProviderName is Registry, Alias, Environment, FileSystem, Function, Variable, Certificate or WSMan and RunspaceId is empty'; Provider = 'PowerShell'; EventId = 600; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows PowerShell 800'; Provider = 'PowerShell'; EventId = 800; FieldsHeld = $true; Logs = @('Windows PowerShell'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Winlogon 7001'; Provider = 'Microsoft-Windows-Winlogon'; EventId = 7001; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Winlogon 7002'; Provider = 'Microsoft-Windows-Winlogon'; EventId = 7002; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
 )
 
 # $OtherRecordKinds: the kinds of record a run reads that are no event's: the
@@ -3053,19 +3056,21 @@ $ActionTraces = @(
     # Needs: the connection came from another host.
     @{ Action = 'remote desktop accepted connection ended'; RecordKind = 'RdpCoreTS 103'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the connection came from another host.
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RdpCoreTS 131 where ConnType is TCP'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 131 where ConnType is TCP'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: the connection came from another host.
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RemoteConnectionManager 261'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RemoteConnectionManager 261'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the connection came from another host.
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RdpCoreTS 65'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 65'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: network-level authentication on, and the network logon it makes succeeded; the connection came
     # from another host.
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RemoteConnectionManager 1149'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 4; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RemoteConnectionManager 1149'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 4; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the connection came from another host.
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RdpCoreTS 131 where ConnType is UDP'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 0; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 140'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 5; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: the connection came from another host.
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 131 where ConnType is UDP'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 0; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the connection came from another host; the destination's RdpCoreTS 66 assigns the connection a
     # session.
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RdpCoreTS 98'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 0; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 98'; Part = 'complementary'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 0; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'remote desktop connection ended'; RecordKind = 'RDPClient 1026'; Part = 'foundational'; Side = 'source'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'remote desktop connection ended'; RecordKind = 'RDPClient 1105'; Part = 'complementary'; Side = 'source'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'remote desktop connection ended'; RecordKind = 'RDPClient 226'; Part = 'complementary'; Side = 'source'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -4088,7 +4093,7 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    @{ Name = 'remote desktop connection accepted, RdpCoreTS 131 where ConnType is TCP and RdpCoreTS 65 by time'; Action = 'remote desktop connection accepted'
+    @{ Name = 'remote desktop service reached, RdpCoreTS 131 where ConnType is TCP and RdpCoreTS 65 by time'; Action = 'remote desktop service reached'
        LeftKind = 'RdpCoreTS 131 where ConnType is TCP'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RdpCoreTS 65'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
@@ -4096,7 +4101,15 @@ $JoinRules = @(
        SoleCandidate = $true; LeftLogReachesBack = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    @{ Name = 'remote desktop connection accepted, RdpCoreTS 131 where ConnType is TCP and RemoteConnectionManager 261 by time'; Action = 'remote desktop connection accepted'
+    @{ Name = 'remote desktop service reached, RdpCoreTS 131 where ConnType is TCP and RdpCoreTS 140 by ClientIP'; Action = 'remote desktop service reached'
+       LeftKind = 'RdpCoreTS 131 where ConnType is TCP'; LeftField = 'ClientIP'; LeftTime = 'TimeCreated'
+       RightKind = 'RdpCoreTS 140'; RightField = 'IPString'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'address'; Order = 'left first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 30; SameBoot = $false; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop service reached, RdpCoreTS 131 where ConnType is TCP and RemoteConnectionManager 261 by time'; Action = 'remote desktop service reached'
        LeftKind = 'RdpCoreTS 131 where ConnType is TCP'; LeftField = ''; LeftTime = 'TimeCreated'
        RightKind = 'RemoteConnectionManager 261'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
@@ -4639,7 +4652,7 @@ $ActionKinds = @(
     @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'remote desktop accepted connection ended'; Label = 'A connection to the remote desktop service ended'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection accepted'; Label = 'A connection reached the remote desktop service'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop service reached'; Label = 'A connection reached the remote desktop service'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection, or a step of a try at one, ended'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was attempted'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
@@ -5215,6 +5228,7 @@ $FieldRoles = @(
     @{ RecordKind = 'RDPClient 1026'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RDPClient 1102'; Field = 'Value'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RdpCoreTS 131'; Field = 'ClientIP'; Party = 'host'; Form = 'address and port'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'RdpCoreTS 140'; Field = 'IPString'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param1'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param2'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param3'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
@@ -6614,8 +6628,8 @@ $DescriptorPieces = @(
     @{ Action = 'raw drive read'; Piece = 1; InsteadOfLabel = $true; Text = 'Drive {} was read directly'; FieldPlace = 1; RecordKind = 'Sysmon 9'; Field = 'Device'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'raw drive read'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Sysmon 9'; Field = 'User'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'raw drive read'; Piece = 3; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Sysmon 9'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'remote desktop connection accepted'; Piece = 1; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'RdpCoreTS 131'; Field = 'ClientIP'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
-    @{ Action = 'remote desktop connection accepted'; Piece = 2; InsteadOfLabel = $false; Text = ' on listener {}'; FieldPlace = 1; RecordKind = 'RemoteConnectionManager 261'; Field = 'EventXML/listenerName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'remote desktop service reached'; Piece = 1; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'RdpCoreTS 131'; Field = 'ClientIP'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'remote desktop service reached'; Piece = 2; InsteadOfLabel = $false; Text = ' on listener {}'; FieldPlace = 1; RecordKind = 'RemoteConnectionManager 261'; Field = 'EventXML/listenerName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote desktop connection ended'; Piece = 1; InsteadOfLabel = $false; Text = ' (reason code {})'; FieldPlace = 1; RecordKind = 'RDPClient 1026'; Field = 'Value'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote desktop connection started'; Piece = 1; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'RDPClient 1024'; Field = 'Value'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote desktop session disconnected'; Piece = 1; InsteadOfLabel = $true; Text = 'The remote desktop session of {} was disconnected'; FieldPlace = 1; RecordKind = 'Security 4779'; Field = 'AccountName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -7886,13 +7900,13 @@ $DetailFields = @(
     @{ Action = 'raw drive read'; RecordKind = 'Sysmon 9'; Field = 'Image'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'raw drive read'; RecordKind = 'Sysmon 9'; Field = 'Device'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'raw drive read'; RecordKind = 'Sysmon 9'; Field = 'User'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RdpCoreTS 131'; Field = 'ClientIP'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param3'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param1'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param2'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RemoteConnectionManager 261'; Field = 'EventXML/listenerName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RdpCoreTS 131'; Field = 'ConnType'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
-    @{ Action = 'remote desktop connection accepted'; RecordKind = 'RdpCoreTS 65'; Field = 'ConnectionName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 131'; Field = 'ClientIP'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param3'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param1'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param2'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RemoteConnectionManager 261'; Field = 'EventXML/listenerName'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 131'; Field = 'ConnType'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'remote desktop service reached'; RecordKind = 'RdpCoreTS 65'; Field = 'ConnectionName'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop connection ended'; RecordKind = 'RDPClient 1026'; Field = 'Value'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop connection started'; RecordKind = 'RDPClient 1024'; Field = 'Value'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'remote desktop connection started'; RecordKind = 'RDPClient 1027'; Field = 'DomainName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -8902,6 +8916,10 @@ $TechniqueTies = @(
        Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Of = 'record'; Subject = 'RdpCoreTS 140'; Technique = 'T1110'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $true; Kinds = @()
+       Clauses = @()
+       Grade = 'research'; RestsOn = 'knowledge base' }
     @{ Of = 'record'; Subject = 'Security 1102'; Technique = 'T1685.005'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
@@ -10771,6 +10789,7 @@ $Techniques = @(
     @{ Technique = 'T1098'; Name = 'Account Manipulation'; Tactics = @('TA0003', 'TA0004') }
     @{ Technique = 'T1098.007'; Name = 'Account Manipulation: Additional Local or Domain Groups'; Tactics = @('TA0003', 'TA0004') }
     @{ Technique = 'T1105'; Name = 'Ingress Tool Transfer'; Tactics = @('TA0011') }
+    @{ Technique = 'T1110'; Name = 'Brute Force'; Tactics = @('TA0006') }
     @{ Technique = 'T1112'; Name = 'Modify Registry'; Tactics = @('TA0003', 'TA0112') }
     @{ Technique = 'T1134.001'; Name = 'Access Token Manipulation: Token Impersonation/Theft'; Tactics = @('TA0004', 'TA0005') }
     @{ Technique = 'T1134.002'; Name = 'Access Token Manipulation: Create Process with Token'; Tactics = @('TA0004', 'TA0005') }
@@ -11069,7 +11088,7 @@ $ActionLevels = @(
     @{ Action = 'raw drive read'; Roles = @(); Criticality = '3 medium'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
     @{ Action = 'remote desktop accepted connection ended'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'remote desktop accepted connection ended'; Roles = @('workstation'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
-    @{ Action = 'remote desktop connection accepted'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
+    @{ Action = 'remote desktop service reached'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'remote desktop connection ended'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'remote desktop connection started'; Roles = @(); Criticality = '5 informational'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
     @{ Action = 'remote desktop session disconnected'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
