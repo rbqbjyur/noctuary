@@ -54,7 +54,7 @@ namespace Noctuary.Helpers {
             this.broaderActions = DetailTables.ReadBroaderActions(broaderActions);
             Dictionary<string, List<DetailTables.FieldRole>> roles = DetailTables.ReadFieldRoles(fieldRoles);
             hostNaming = new HostNaming(fieldRoles, specialValues, hostFacts);
-            places = new AttemptPlaces(roles, hostNaming, new HostValues(specialValues, null));
+            places = new AttemptPlaces(roles, hostNaming, new HostValues(specialValues, fieldRoles, null));
             attemptFields = new AttemptFields(roles, DetailTables.ReadNoValues(specialValues));
             SprayFinder sprayFinder = new SprayFinder(accountField, PowerShellValue.ReadTexts(attemptRun["SpraySameFields"]), sprayPause.Ticks, sprayLeastAccounts);
             finder = new AttemptRunFinder(accountField, sameFields, gap.Ticks, places, attemptFields, sprayFinder);

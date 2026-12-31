@@ -250,7 +250,8 @@ function Invoke-IndicatorTest {
     $rowIndicators = $CompiledHelperTypes['RowIndicators']::new($byKey, $store,
         $CompiledHelperTypes['IndicatorWays']::new($reading['Evaluator'], $ways), $programs)
     $tester = $CompiledHelperTypes['IndicatorTester']::new($rowIndicators, $CompiledHelperTypes['IndicatorCaveats']::new((Group-TableRow -Rows $FieldWords -Field 'Field')),
-        (Get-OtherHostTest -Ways $ways), $CompiledHelperTypes['HostValues']::new((Group-TableRow -Rows $SpecialValues -Field 'RecordKind'), $Run.HostFacts['Name']),
+        (Get-OtherHostTest -Ways $ways), $CompiledHelperTypes['HostValues']::new((Group-TableRow -Rows $SpecialValues -Field 'RecordKind'),
+            (Group-TableRow -Rows $FieldRoles -Field 'RecordKind'), $Run.HostFacts['Name']),
         [string[]]@(foreach ($case in $KnownNormalCases) { $case['Indicator'] }))
     $stop = [System.Threading.CancellationToken]::None
     if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }

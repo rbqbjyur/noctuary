@@ -38,7 +38,7 @@ namespace Noctuary.Helpers {
         private const int RowsBetweenChecks = 1000; // for a stop, and for the count
 
         // <IPv4>:<port>, as RdpCoreTS 131 writes its ClientIP on TCP (inferred).
-        private static readonly Regex addressAndPort = new Regex(@"^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z");
+        internal static readonly Regex AddressAndPort = new Regex(@"^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z");
 
         private readonly Dictionary<string, HostRole[]> rolesByKind = new Dictionary<string, HostRole[]>(); // of the kinds that have one
         private readonly HostValues hostValues;
@@ -66,7 +66,7 @@ namespace Noctuary.Helpers {
             }
             object name = PowerShellValue.Unwrap(hostFacts["Name"]);
             hasName = name != null;
-            hostValues = new HostValues(specialValues, name);
+            hostValues = new HostValues(specialValues, fieldRoles, name);
             heldAddresses = PowerShellValue.ReadTexts(hostFacts["Addresses"]);
             isClient = IsClientRelease(PowerShellValue.ReadText(hostFacts["Release"]));
             string[] hostRoles = PowerShellValue.ReadTexts(hostFacts["Roles"]);
@@ -237,7 +237,7 @@ namespace Noctuary.Helpers {
                         string written = value;
                         if (role.Form == "address and port") {
                             // Any other form stays whole.
-                            Match address = addressAndPort.Match(value);
+                            Match address = AddressAndPort.Match(value);
                             if (address.Success) { written = address.Groups[1].Value; }
                         }
                         if (brings == null) {

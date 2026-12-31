@@ -129,6 +129,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   for, each with the reason. They were put down to the user.
 
 ### Fixed
+- `Host` no longer names a loopback address as another host, in any kind of record
+  and however it is written (127.0.0.0/8, `::1`, `::ffff:127.0.0.1`): a share access
+  from `::1` read `(::1) > <host>`. The address stays in Details.
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
   ended with an error.
 - A terminal slow to answer whether it can show the display left its answer in the
