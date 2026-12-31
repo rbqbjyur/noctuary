@@ -597,7 +597,9 @@ the first tactic in the cell.
   file, else of the first outside the date window, or says that the short path can be
   this file. Whether it is the same file is not known.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
-  has no row and no line, unless a case indicator matches it.
+  has no row and no line, unless a case indicator matches it. Nor has a packaged app
+  that the ShimCache names by its folder (`...\<package>\Application`): the entry names
+  no file.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its
   program's path and records the file's size, up to 30 MiB: Amcache hashes no
   more than that of a file. A SHA-1 given as a case indicator is compared, as any
