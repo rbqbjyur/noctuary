@@ -1030,7 +1030,8 @@ or a transaction log, its hive and that hive's other logs with it; a
 file KAPE left out as a duplicate, written under its own name from the
 one stored; a
 hive to be read without its transaction logs, or, with its other logs,
-without one that could not be staged), or where that is faster (an
+without one that could not be staged), where its tool would also read
+what lies beside it (a Recycle Bin `$I` file), or where that is faster (an
 extracted collection's event logs, where some are left out).
 
 ## Relationships

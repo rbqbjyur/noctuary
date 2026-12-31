@@ -10,8 +10,10 @@
 # file. One row a key:
 #   Tool   - the tool's name, as $ToolTable gives it
 #   Key    - the key, letter case included
-#   Type   - 'text', 'text-or-null', 'number' (whole), 'true-or-false' or
-#            'list-of-text' (an array of texts, an empty one too)
+#   Type   - 'text', 'text-or-null', 'number' (whole), 'number-or-null',
+#            'true-or-false' or 'list-of-text' (an array of texts, an empty one
+#            too); JLECmd's have 'time', 'fraction', 'object' and 'list' besides
+#            (Test-JumpListValue), and a Key of theirs is '<object>.<key>'
 #   Always - whether every line holds it
 # EvtxECmd's plain JSON, with --rr (the knowledge base: read
 # from the code of 2026.11.0, inferred): a key whose value is null is left
@@ -26,6 +28,21 @@
 # FilesLoaded are where it could not read all of a file.
 # RecentFileCacheParser's JSON (the knowledge base, 2026.11.0,
 # inferred): one object a file, all ten keys in each, a damaged file's too.
+# LECmd's JSON (the knowledge base, 2026.11.0): one object a shortcut it could
+# load, an empty value's key left out (inferred, 410 shortcuts); no run wrote
+# Anomalies, and that it can be there is from its code (inferred).
+# SourceFile and FileSize were in all of them, and neither can be empty: the
+# others that were can be (inferred), so none of those is asked for.
+# SBECmd's JSON (the knowledge base, 2026.11.0): all 20 keys in every line, a
+# null written as null (run; that LastWriteTime was null in none is of those
+# runs alone).
+# JLECmd's JSON is one object with others in it, so its Key is
+# '<object>.<key>', and it has types of its own (Test-JumpListValue). From the
+# JSON of 150 Jump Lists (run, 2026.11.0), where a value that is null is left
+# out. In none of them: RelativePath and WorkingDirectory, columns of
+# JLECmd's CSV. In all 6 shares seen, DeviceName and NetworkProviderType: not
+# asked for, since a share opened with no drive letter may have neither
+# (inferred). KindInJson is __type in the files (ConvertFrom-JumpListText).
 $ToolOutputKeys = @(
     @{ Tool = 'EvtxECmd'; Key = 'RecordNumber'; Type = 'number'; Always = $true }
     @{ Tool = 'EvtxECmd'; Key = 'EventRecordId'; Type = 'text'; Always = $false }
@@ -110,6 +127,169 @@ $ToolOutputKeys = @(
     @{ Tool = 'RecentFileCacheParser'; Key = 'FileNames'; Type = 'list-of-text'; Always = $true }
     @{ Tool = 'RecentFileCacheParser'; Key = 'ParseErrors'; Type = 'list-of-text'; Always = $true }
     @{ Tool = 'RecentFileCacheParser'; Key = 'ParsingError'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'LECmd'; Key = 'SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'LECmd'; Key = 'SourceCreated'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'SourceModified'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'SourceAccessed'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'TargetCreated'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'TargetModified'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'TargetAccessed'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'FileSize'; Type = 'number'; Always = $true }
+    @{ Tool = 'LECmd'; Key = 'RelativePath'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'WorkingDirectory'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'FileAttributes'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'HeaderFlags'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'DriveType'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'VolumeSerialNumber'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'VolumeLabel'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'LocalPath'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'NetworkPath'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'CommonPath'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'Arguments'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'TargetIDAbsolutePath'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'TargetMFTEntryNumber'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'TargetMFTSequenceNumber'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'MachineID'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'MachineMACAddress'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'MACVendor'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'TrackerCreatedOn'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'ExtraBlocksPresent'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'Name'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'IconLocation'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'ShowWindow'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'EnvironmentVariables'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'VolumeDroid'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'FileDroid'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'VolumeDroidBirth'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'FileDroidBirth'; Type = 'text'; Always = $false }
+    @{ Tool = 'LECmd'; Key = 'Anomalies'; Type = 'text'; Always = $false }
+    @{ Tool = 'SBECmd'; Key = 'Value'; Type = 'text'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'ShellType'; Type = 'text'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'BagPath'; Type = 'text'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'Slot'; Type = 'number'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'NodeSlot'; Type = 'number'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'MRUPosition'; Type = 'number'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'ChildBags'; Type = 'number'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'AbsolutePath'; Type = 'text'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'CreatedOn'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'ModifiedOn'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'AccessedOn'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'LastWriteTime'; Type = 'text'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'FirstInteracted'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'LastInteracted'; Type = 'text-or-null'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'HasExplored'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'MFTEntry'; Type = 'number-or-null'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'MFTSequenceNumber'; Type = 'number-or-null'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'ExtensionBlockCount'; Type = 'number'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'Miscellaneous'; Type = 'text'; Always = $true }
+    @{ Tool = 'SBECmd'; Key = 'SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.AppId'; Type = 'object'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.Directory'; Type = 'list'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.DestListVersion'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.DestListCount'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.PinnedDestListCount'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.LastUsedEntryNumber'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.HasSps'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.DestListPropertyStore'; Type = 'object'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.EmptyDestListPropertyStore'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.DestListEntries'; Type = 'list'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AutomaticList.ParseErrors'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'CustomList.SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'CustomList.AppId'; Type = 'object'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'CustomList.Version'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'CustomList.NumberOfCategories'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'CustomList.Entries'; Type = 'list'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'CustomList.ParseErrors'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AppId.AppId'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'AppId.Description'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.EntryNumber'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.MRUPosition'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.InteractionCount'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.Pinned'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.Path'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.Hostname'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.MacAddress'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.CreatedOn'; Type = 'time'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.LastModified'; Type = 'time'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.VolumeDroid'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.VolumeBirthDroid'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.FileDroid'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.FileBirthDroid'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'DestListEntry.Lnk'; Type = 'object'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.Name'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.Unknown0'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.Rank'; Type = 'fraction'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.Unknown2'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.HeaderType'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.CategoryType'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.KnownCategoryId'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.NumberOfEntries'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.LnkFiles'; Type = 'list'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Category.ParseErrors'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.SourceFile'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.RawBytes'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.Header'; Type = 'object'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.LocationFlags'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.TargetIDs'; Type = 'list'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.ExtraBlocks'; Type = 'list'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.VolumeInfo'; Type = 'object'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.NetworkShareInfo'; Type = 'object'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.Name'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.Arguments'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.LocalPath'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.CommonPath'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.RelativePath'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.WorkingDirectory'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.IconLocation'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.ExtraDataTerminated'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.TrailingDataSize'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Shortcut.ParseErrors'; Type = 'list-of-text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.Signature'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.DataFlags'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.FileAttributes'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.TargetCreationDate'; Type = 'time'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.TargetCreationDateRaw'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.TargetModificationDate'; Type = 'time'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.TargetModificationDateRaw'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.TargetLastAccessedDate'; Type = 'time'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.TargetLastAccessedDateRaw'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.FileSize'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.IconIndex'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.ShowWindow'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.HotKey'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.Reserved0'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.Reserved1'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'Header.Reserved2'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'VolumeInfo.Size'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'VolumeInfo.DriveType'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'VolumeInfo.VolumeSerialNumber'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'VolumeInfo.VolumeLabelOffset'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'VolumeInfo.VolumeLabelOffsetUnicode'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'VolumeInfo.VolumeLabel'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.Size'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.ShareFlags'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.NetworkShareNameOffset'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.DeviceNameOffset'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.NetworkShareNameOffsetUnicode'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.DeviceNameOffsetUnicode'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.HasValidProviderType'; Type = 'true-or-false'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.NetworkProviderType'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.NetworkShareName'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'NetworkShareInfo.DeviceName'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.MachineId'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.VolumeDroid'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.FileDroid'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.VolumeDroidBirth'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.FileDroidBirth'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.MacAddress'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.CreationTime'; Type = 'time'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.Length'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.Version'; Type = 'number'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'TrackerBlock.KindInJson'; Type = 'text'; Always = $false }
+    @{ Tool = 'JLECmd'; Key = 'EnvironmentBlock.EnvironmentVariablesAscii'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'EnvironmentBlock.EnvironmentVariablesUnicode'; Type = 'text'; Always = $true }
+    @{ Tool = 'JLECmd'; Key = 'EnvironmentBlock.KindInJson'; Type = 'text'; Always = $false }
 )
 
 # RECmd's console lines a hive's reading is judged by (the knowledge base:

@@ -224,9 +224,9 @@
     given as a day, minute or second covers all of it. Default: none.
 .PARAMETER ToolsFolder
     A folder holding the tools (EvtxECmd, RECmd, PECmd,
-    RecentFileCacheParser, AppCompatCacheParser, SrumECmd, AmcacheParser),
-    each in the folder or in a folder one or two levels down; used alone, in
-    place of PATH.
+    RecentFileCacheParser, AppCompatCacheParser, SrumECmd, AmcacheParser,
+    SBECmd, LECmd, JLECmd, RBCmd), each in the folder or in a folder one or
+    two levels down; used alone, in place of PATH.
 .PARAMETER IndexLimit
     The most files and folders the loose fallback indexes: a whole number
     of at least 100000 (the default).
@@ -887,6 +887,10 @@ try {
     # After the hives, whose reading gives the caches its rows are held against.
     Invoke-RunStep 'reading the ShimCaches' { Invoke-ShimCacheReading -Run $Run }
     Invoke-RunStep 'reading the Amcache hives' { Invoke-AmcacheReading -Run $Run }
+    Invoke-RunStep 'reading the ShellBags' { Invoke-ShellBagReading -Run $Run }
+    Invoke-RunStep 'reading the shortcut files' { Invoke-ShortcutReading -Run $Run }
+    Invoke-RunStep 'reading the Jump Lists' { Invoke-JumpListReading -Run $Run }
+    Invoke-RunStep 'reading the Recycle Bin files' { Invoke-RecycleBinReading -Run $Run }
     Invoke-RunStep 'reading the Prefetch files' { Invoke-PrefetchReading -Run $Run }
     Invoke-RunStep 'reading the RecentFileCache files' { Invoke-RecentFileCacheReading -Run $Run }
     Invoke-RunStep 'reading the SRUM databases' { Invoke-SrumReading -Run $Run }

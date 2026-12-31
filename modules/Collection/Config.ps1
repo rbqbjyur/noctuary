@@ -88,18 +88,24 @@ $KapeStoredNames = @(
 # Where each collector's record of a file has the file's own times on the host,
 # all UTC: Velociraptor's and latro's are marked Z, KAPE's by the columns' names
 # alone (the knowledge base, inferred). uploads.json, Velociraptor's own
-# record, has none.
+# record, has none: they are in the rows of the artifact that collected, of
+# Windows.Triage.Targets and of latro's own (read in one collection of latro
+# 2.5.0, a lead of ours, sent to the Librarian).
 #   Record            - what the record is called
 #   Created, Modified - its columns
 #   Form              - how it writes a time, a regular expression: a text of
 #                       any other form is no time
 $MarkedTimeForm = '\A(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})T(?<time>[0-9]{2}:[0-9]{2}:[0-9]{2})(?:\.(?<fraction>[0-9]{1,7}))?Z\z'
 $CollectorTimes = @{
-    'Velociraptor' = @{ Record = 'Windows.Triage.Targets'; Created = 'Created'; Modified = 'Modified'; Form = $MarkedTimeForm }
+    'Velociraptor' = @{ Record = 'the artifact''s Uploads rows'; Created = 'Created'; Modified = 'Modified'; Form = $MarkedTimeForm }
     'latro'        = @{ Record = 'collection.csv'; Created = 'Created'; Modified = 'Modified'; Form = $MarkedTimeForm }
     'KAPE'         = @{ Record = 'KAPE''s copy log'; Created = 'CreatedOnUtc'; Modified = 'ModifiedOnUtc'
         Form = '\A(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2}) (?<time>[0-9]{2}:[0-9]{2}:[0-9]{2})\.(?<fraction>[0-9]{7})\z' }
 }
+
+# The rows of latro's own Velociraptor artifact, in the collection's results,
+# with the same columns as Windows.Triage.Targets' (above).
+$LatroArtifactUploads = 'Windows.Triage.Latro%2FUploads.json'
 
 # A file is copied in pieces of this many bytes (1 MiB): never held whole in
 # memory, and a stop of the run is acted on between two pieces.
@@ -107,7 +113,8 @@ $CopyPieceBytes = 1048576
 
 # The files a run reads: the event logs, the hives with their transaction
 # logs, the Amcache hives with theirs and their databases, the SRUM databases
-# with their logs, the Prefetch files and the other tools' files. One row a
+# with their logs, the Prefetch files, the shortcuts, Jump Lists and Recycle
+# Bin $I files, and the other tools' files. One row a
 # role and place; the first that matches a file is its rule. Of a
 # collection's event logs, only those an event read can be written to, by
 # $EventLogs (Test-EventLogToRead):
@@ -140,7 +147,16 @@ $CopyPieceBytes = 1048576
 # knowledge base): of every folder of Users, Default's too. The
 # hives of Windows' own accounts (DEFAULT, and those of systemprofile,
 # LocalService and NetworkService) are not read: whether one can hold a launch
-# is not known.
+# is not known. A $I file's (there, research): in the folder of the user's
+# SID, on any volume; without that folder on FAT and exFAT volumes, where
+# whether Windows itself writes one is open. What lies deeper is a deleted
+# folder's content, and Windows.old has no Recycle Bin. A $I file and the
+# deleted $R file have the same six characters after the two (there,
+# research), so a loose .lnk is taken for one by the whole of such a name.
+# The Jump Lists' places (there): one in the Default profile is nobody's act.
+# The shortcuts' (there): a profile's Recent folder, Office's, the desktop and
+# the Start menu, Public's desktop and the machine's Start menu; they are taken
+# from anywhere in a profile, since a shortcut can be put anywhere.
 $FilesToReadRules = @(
     @{ Role = 'event log'; Tools = @('EvtxECmd'); HostFolder = 'Windows\System32\winevt\Logs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '\.evtx$'; BelowWindowsOld = $true }
     @{ Role = 'hive'; Tools = @('RECmd', 'AppCompatCacheParser'); HostFolder = 'Windows\System32\config'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^SYSTEM$'; BelowWindowsOld = $true }
@@ -155,8 +171,17 @@ $FilesToReadRules = @(
     @{ Role = 'Amcache hive'; Tools = @('AmcacheParser'); HostFolder = 'Windows\AppCompat\Programs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^Amcache\.hve$'; BelowWindowsOld = $true }
     @{ Role = 'Amcache hive log'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^Amcache\.hve\.LOG[12]?$'; BelowWindowsOld = $true }
     @{ Role = 'Amcache database'; Tools = @(); HostFolder = 'Windows\AppCompat\Programs'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^.+\.db(-wal|-journal)?$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^NTUSER\.DAT$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd', 'SBECmd'); HostFolder = 'Users\*'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^NTUSER\.DAT$'; BelowWindowsOld = $true }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^NTUSER\.DAT\.LOG[12]?$'; BelowWindowsOld = $true }
-    @{ Role = 'hive'; Tools = @('RECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
+    @{ Role = 'hive'; Tools = @('RECmd', 'SBECmd'); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^UsrClass\.dat$'; BelowWindowsOld = $true }
     @{ Role = 'hive log'; Tools = @(); HostFolder = 'Users\*\AppData\Local\Microsoft\Windows'; FoldersBelow = $false; NotBelow = $null; NamePattern = '^UsrClass\.dat\.LOG[12]?$'; BelowWindowsOld = $true }
+    # Before the two below: of a loose file its name alone tells, and a deleted shortcut's $I file ends in .lnk too.
+    @{ Role = 'Recycle Bin $I file'; Tools = @('RBCmd'); HostFolder = '$Recycle.Bin'; FoldersBelow = $true; NotBelow = '$Recycle.Bin\*\*'; NamePattern = '^\$I[0-9A-Z]{6}(\.|$)'; BelowWindowsOld = $false }
+    @{ Role = 'Jump List'; Tools = @('JLECmd'); HostFolder = 'Users\*\AppData\Roaming\Microsoft\Windows\Recent\AutomaticDestinations'; FoldersBelow = $false; NotBelow = 'Users\Default'
+        NamePattern = '^[0-9a-f]+\.automaticDestinations-ms$'; BelowWindowsOld = $true }
+    @{ Role = 'Jump List'; Tools = @('JLECmd'); HostFolder = 'Users\*\AppData\Roaming\Microsoft\Windows\Recent\CustomDestinations'; FoldersBelow = $false; NotBelow = 'Users\Default'
+        NamePattern = '^[0-9a-f]+\.customDestinations-ms$'; BelowWindowsOld = $true }
+    @{ Role = 'shortcut file'; Tools = @('LECmd'); HostFolder = 'Users\*'; FoldersBelow = $true; NotBelow = $null; NamePattern = '^(?!\$R[0-9A-Z]{6}\.lnk$).*\.lnk$'; BelowWindowsOld = $true }
+    @{ Role = 'shortcut file'; Tools = @('LECmd'); HostFolder = 'ProgramData\Microsoft\Windows\Start Menu'; FoldersBelow = $true; NotBelow = $null
+        NamePattern = '^(?!\$R[0-9A-Z]{6}\.lnk$).*\.lnk$'; BelowWindowsOld = $true }
 )

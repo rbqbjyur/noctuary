@@ -11,7 +11,9 @@
 # then shows differs between an elevated run and one that is not, so whether a
 # hive has a log is told from what was staged, not from the console: one with
 # none is read once, as it is, given --nl true. Any other is read without it
-# first, and that run's console says whether there is a second.
+# first, and that run's console says whether there is a second. SBECmd, which
+# reads a folder's hives in one process and writes JSON (ShellBags.ps1), uses
+# the parts here that take one reading or one hive.
 #
 # A reading: @{ Alone; Reading; Csv; CsvProblem; Console; ToolRun }
 #   Alone      - whether the process was given --nl true: the second reading of
@@ -143,6 +145,13 @@ function Invoke-ParserProcess {
     }
 }
 
+function Get-HiveLogFile {
+    # A hive's transaction logs, their records in $Run.FilesToRead: a side file
+    # found by the hive's name is a log of it.
+    param([hashtable]$Run, [hashtable]$Hive)
+    $Run.FilesToRead | Where-Object { [object]::ReferenceEquals($_.Main, $Hive) -and (Get-FileRole -Name $_.Role)['BesideBy'] -ceq 'name' }
+}
+
 function Test-HiveLogStaged {
     # Whether one of a hive's logs (-Files, their records in $Run.FilesToRead)
     # was staged and holds more than 0 bytes: the parsers pass over one of
@@ -153,6 +162,22 @@ function Test-HiveLogStaged {
         if ($null -ne $file.ReadPath -and (New-Object System.IO.FileInfo -ArgumentList $file.ReadPath).get_Length() -gt 0) { return $true }
     }
     return $false
+}
+
+function Copy-ParserHive {
+    # Copies a hive file alone into a folder of its own for a tool to read:
+    # @{ Path; ToolRun }, ToolRun $null, or where it could not be copied that of
+    # a process not started, with why. No process was tried, so no record of one
+    # is in $Run.ToolRuns. A full volume stops the run.
+    param([hashtable]$Run, [string]$ToolName, [hashtable]$File, [string]$Folder)
+    try {
+        return @{ Path = (Copy-HiveAlone -HivePath $File.ReadPath -Folder $Folder); ToolRun = $null }
+    } catch {
+        if (Test-DiskFull -Exception $_.Exception) {
+            throw ("no space left in the working folder`n{0}`nfor {1}:`n{2}" -f $Run.WorkingFolder, $File.InputPath, (Get-ErrorMessage $_.Exception))
+        }
+        return @{ Path = $null; ToolRun = @{ Tool = $ToolName; Outcome = 'not started'; Error = 'the hive file could not be copied: {0}' -f (Get-ErrorMessage $_.Exception) } }
+    }
 }
 
 function Invoke-ParserReading {
@@ -167,20 +192,15 @@ function Invoke-ParserReading {
     $first = Invoke-ParserProcess -Run $Run -ToolName $ToolName -HivePath $File.ReadPath -Name $name -Alone (-not $HasLog) -Arguments $Arguments
     $first
     if (-not $HasLog -or $first.Reading -cne 'replayed') { return }
-    try {
-        $copyPath = Copy-HiveAlone -HivePath $File.ReadPath -Folder ('{0}\{1}\{2}' -f (ConvertTo-ExtendedLengthPath $Run.WorkingFolder), $ToolName, $nameAlone)
-    } catch {
-        if (Test-DiskFull -Exception $_.Exception) {
-            throw ("no space left in the working folder`n{0}`nfor {1}:`n{2}" -f $Run.WorkingFolder, $File.InputPath, (Get-ErrorMessage $_.Exception))
-        }
-        # No process was tried, so no record of one is in $Run.ToolRuns.
+    $copy = Copy-ParserHive -Run $Run -ToolName $ToolName -File $File -Folder ('{0}\{1}\{2}' -f (ConvertTo-ExtendedLengthPath $Run.WorkingFolder), $ToolName, $nameAlone)
+    if ($null -ne $copy.ToolRun) {
         return @{
             Alone = $true; Reading = 'not determined'; Csv = @{}; CsvProblem = $null
             Console = ConvertFrom-ToolConsole -Lines @() -Patterns @(Get-ToolConsolePattern -Tool $ToolName)
-            ToolRun = @{ Tool = $ToolName; Outcome = 'not started'; Error = 'the hive file could not be copied: {0}' -f (Get-ErrorMessage $_.Exception) }
+            ToolRun = $copy.ToolRun
         }
     }
-    Invoke-ParserProcess -Run $Run -ToolName $ToolName -HivePath $copyPath -Name $nameAlone -Alone $true -Arguments $Arguments
+    Invoke-ParserProcess -Run $Run -ToolName $ToolName -HivePath $copy.Path -Name $nameAlone -Alone $true -Arguments $Arguments
 }
 
 function Read-ParserTable {
@@ -201,10 +221,7 @@ function Read-ParserTable {
     foreach ($row in $csv.Rows) {
         $record = New-ToolRecord -Tool $Reading.ToolRun.Tool -File $File -OutputFile $output.OutputFile -Line $row.Line -Values $row.Values `
             -TimeKey $timeColumn -Times $csv.Times
-        if ($null -ne $Run.DateWindow) {
-            if ($null -eq $record.TimeUtc) { $record.WindowPlacement = 'NoTime' }
-            else { $record.WindowPlacement = Get-DateWindowPlacement -Time $record.TimeUtc -TimeKnownUtc $true -DateWindow $Run.DateWindow }
-        }
+        Set-RecordWindowPlacement -Record $record -DateWindow $Run.DateWindow
         $record
     }
 }
@@ -232,8 +249,9 @@ function Get-ParserRecord {
 }
 
 function Write-ParserHiveRecord {
-    # The run log's lines for one hive read by a parser: of each reading, the
-    # CSV files read of it and how the hive was read; then the records kept,
+    # The run log's lines for one hive read by a parser, or by SBECmd: of each
+    # reading, the CSV files read of it, or its JSON file (Output), and how the
+    # hive was read; then the records kept,
     # by where they came from. What is wrong with it is in the file's own
     # lines ('File').
     param([hashtable]$Run, [hashtable]$File, [string]$ToolName, [object[]]$Readings, [object[]]$Records)
@@ -243,6 +261,10 @@ function Write-ParserHiveRecord {
         foreach ($table in @($reading.Csv.Keys | Sort-Object)) {
             $csv = $reading.Csv[$table]
             $lines += '{0}: {1}, {2} rows' -f (Get-PathInRunFolder -RunFolder $Run.Folder -Path $csv.Path), $table, (Format-Count $csv.Rows.Count)
+        }
+        if ($null -ne $reading['Output']) {
+            $lines += '{0}: {1} lines, {2} kept, {3} not read' -f $reading.Output.OutputFile, (Format-Count $reading.Output.Lines),
+                (Format-Count $reading.Output.Kept), (Format-Count $reading.Output.Problems.Count)
         }
         $how = 'read: {0}' -f $reading.Reading
         if ($i -gt 0) { $how = 'read, the hive file alone: {0}' -f $reading.Reading }
@@ -273,8 +295,7 @@ function Invoke-ParserStep {
     $number = 0
     foreach ($hive in $hives) {
         $number++
-        # A side file found by the hive's name is a log of it.
-        $logFiles = @($Run.FilesToRead | Where-Object { [object]::ReferenceEquals($_.Main, $hive) -and (Get-FileRole -Name $_.Role)['BesideBy'] -ceq 'name' })
+        $logFiles = @(Get-HiveLogFile -Run $Run -Hive $hive)
         $hasLog = $false
         $logProblem = $null
         try { $hasLog = Test-HiveLogStaged -Files $logFiles } catch { $logProblem = 'its transaction logs could not be read: {0}' -f (Get-ErrorMessage $_.Exception) }
