@@ -270,6 +270,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   8194; they were rows of their own. Details name each such group once. Windows' own, scheduled or before an update,
   are noise, told by the description with the program's whole path. Both can be given
   by anybody, which each such row says.
+- A line of the programs output for a ShimCache entry `SIGN.MEDIA=<number> <file>` names
+  each path, on a drive other than Windows', that a row, Amcache, the ShimCache or MUICache
+  has and that can be its file (`D:\setup.exe can be this file (named by a row)`). The
+  line stays, since the path alone does not show that it is one file.
 
 ### Fixed
 - On a host with no BAM values the device name of Windows' volume was not known, so

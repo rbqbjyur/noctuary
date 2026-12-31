@@ -369,9 +369,9 @@ function Invoke-UnnamedProgram {
     # $ProgramEntryFates), makes a row of each Amcache entry of a program that no
     # other row names, at its time, and puts the programs left in
     # $Run.ProgramLines, each @{ Entries; Matches; Note }, with what the rows have
-    # of a file that can be its own (Set-RunElsewhere, Set-ShortPathNamed). A row
-    # of any time names its programs: one that the date window then takes out does
-    # too.
+    # of a file that can be its own (Set-RunElsewhere, Set-ShortPathNamed,
+    # Set-MediumPath). A row of any time names its programs: one that the date
+    # window then takes out does too.
     param([hashtable]$Run)
     $Run.ProgramLines = [System.Collections.Generic.List[object]]::new()
     $Run.ProgramEntries = [System.Collections.Generic.List[object]]::new()
@@ -446,6 +446,7 @@ function Invoke-UnnamedProgram {
     }
     Set-RunElsewhere -Lines $Run.ProgramLines -Rows $Run.Rows -Bound $bound -WindowsFolder $windowsFolder
     Set-ShortPathNamed -Lines $Run.ProgramLines -Texts $texts -WindowsFolder $windowsFolder
+    Set-MediumPath -Lines $Run.ProgramLines -Entries $entries -Texts $texts -WindowsFolder $windowsFolder
 }
 
 function Test-SameVolume {
@@ -579,6 +580,51 @@ function Set-ShortPathNamed {
     }
 }
 
+function Set-MediumPath {
+    # Puts MediumPaths on a line (-Lines: $Run.ProgramLines) of a ShimCache entry
+    # SIGN.MEDIA=<number> <file>: each path of a drive letter, :\ and that file that
+    # a row or an entry of its installation names, by letter: @{ Path; By }[], By 'a
+    # row' where one does, else the entries' sources. Such a path can be the file of
+    # the line, and of entries with other numbers too (the knowledge base, inferred).
+    # None on the drive of the Windows folder, which no such entry is of. -Entries:
+    # $Run.ProgramEntries, what came of each settled; -Texts: Get-NamedText's.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Changes hashtables in memory; changes nothing outside them.')]
+    param($Lines, $Entries, [hashtable]$Texts, [string]$WindowsFolder)
+    foreach ($installation in 'current', 'previous') {
+        $keys = [System.Collections.Generic.HashSet[string]]::new()
+        $media = @(foreach ($line in $Lines) {
+                $entry = $line['Entries'][0]
+                if ($entry['Installation'] -cne $installation -or $entry['Text'] -notmatch '\ASIGN\.MEDIA=[0-9A-F]+ (?<file>.+)\z') { continue }
+                $key = '\' + $Matches['file'].ToUpperInvariant()
+                $null = $keys.Add($key)
+                @{ Line = $line; File = $Matches['file']; Key = $key }
+            })
+        if ($media.Count -eq 0) { continue }
+        $namedBy = @{}   # by key, each volume with what names the path on it
+        foreach ($key in $keys) { $namedBy[$key] = [System.Collections.Generic.SortedDictionary[string, string]]::new([StringComparer]::Ordinal) }
+        foreach ($entry in $Entries) {
+            if ($entry['Installation'] -cne $installation -or $null -eq $entry['Identity'] -or -not $keys.Contains($entry['Identity']['Key'])) { continue }
+            $by = $namedBy[$entry['Identity']['Key']]
+            $volume = $entry['Identity']['Volume']
+            if ($entry['Why'] -ceq 'row') { $by[$volume] = 'a row' }
+            elseif (-not $by.ContainsKey($volume)) { $by[$volume] = $entry['Source'] }
+            elseif ($by[$volume] -cne 'a row' -and ($by[$volume] -csplit ' and ') -cnotcontains $entry['Source']) { $by[$volume] += ' and ' + $entry['Source'] }
+        }
+        $named = Find-NamedProgram -Texts $Texts[$installation] -Keys $keys -WindowsFolder $WindowsFolder
+        foreach ($key in $named.Keys) { foreach ($volume in $named[$key]) { $namedBy[$key][$volume] = 'a row' } }
+        foreach ($medium in $media) {
+            $by = $namedBy[$medium['Key']]
+            $medium['Line']['MediumPaths'] = @(foreach ($volume in $by.Keys) {
+                    if (-not $volume.StartsWith('drive|', [StringComparison]::Ordinal)) { continue }
+                    $drive = $volume.Substring('drive|'.Length)
+                    if ($WindowsFolder.StartsWith($drive, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                    @{ Path = $drive + '\' + $medium['File']; By = $by[$volume] }
+                })
+        }
+    }
+}
+
 function Get-ProgramCaveat {
     # What one line of the programs output leaves open: string[]. First, that it
     # shows no run, and by when the file was there: of each source that tells it
@@ -593,6 +639,7 @@ function Get-ProgramCaveat {
     elseif ($entries[0]['Text'].StartsWith('SIGN.MEDIA=', [StringComparison]::OrdinalIgnoreCase)) {
         $caveats.Add('no run shown: a file on a removable, optical or mapped network drive (which of them, and its letter, not recorded)')
         $caveats.Add('the number after SIGN.MEDIA= is made of file sizes: no serial number or ID of the medium')
+        foreach ($medium in $Line['MediumPaths']) { $caveats.Add(('{0} can be this file (named by {1})' -f $medium['Path'], $medium['By'])) }
     } elseif (Test-PackagedAppFolder -Entry $entries[0]) {
         $caveats.Add('no run shown: the entry names a packaged app')
     } elseif ($null -eq $entries[0]['Identity'] -or ($entries[0]['Identity']['Volume'] -ceq '' -and -not $entries[0]['Text'].StartsWith('\\', [StringComparison]::Ordinal))) {
