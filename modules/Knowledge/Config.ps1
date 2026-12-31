@@ -1199,9 +1199,11 @@ $OwnDetailOrder = @(
 # What Details calls a value that its record leaves open, in place of its
 # label in $FieldLabels: Label for Field of RecordKind, a kind that is no event's, where
 # the record's WhereField is WhereValue; not where a record of one of NotBeside
-# is on the row, which gives the value itself.
+# is on the row, which gives the value itself: not the one of a Prefetch run in
+# WinSxS, whose start names the program in System32 (Get-PrefetchTiePath).
 $OpenValueLabels = @(
     @{ Label = 'Program path (by file name only)'; Field = 'FullPath'; RecordKind = 'Prefetch run'; WhereField = 'PathValidated'; WhereValue = 'False'; NotBeside = @('Security 4688', 'Sysmon 1') }
+    @{ Label = 'Program path (by file name only)'; Field = 'FullPath'; RecordKind = 'Prefetch run'; WhereField = 'PathInWinSxS'; WhereValue = 'True'; NotBeside = @() }
     @{ Label = 'Program name (first 29 characters)'; Field = 'ExecutableName'; RecordKind = 'Prefetch run'; WhereField = 'NameAtLimit'; WhereValue = 'True'; NotBeside = @() }
 )
 

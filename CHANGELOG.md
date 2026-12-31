@@ -203,6 +203,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   was active, the accounts output has those windows, and records of one boot are
   joined there as in the current logs. No boot, logon session or window reaches over
   the upgrade. `run.log` and the overview's `clock` say what that log gave.
+- A Prefetch run of a program its file lists in `WinSxS`, as `dllhost.exe` and
+  `RuntimeBroker.exe` on Windows 11 25H2, stands on the row of its start (4688,
+  Sysmon 1), which names the program in `System32`. It was a second row of that start,
+  put down to whoever was active. Details still give the path the file lists, `by file
+  name only`. A program that runs from `WinSxS`, such as `TiWorker.exe`, keeps its path.
 
 ## 2.2.0 - 2026-12-29
 
