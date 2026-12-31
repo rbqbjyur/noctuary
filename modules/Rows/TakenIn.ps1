@@ -298,10 +298,11 @@ function Add-ProcessExitPair {
     if ($ProcessExits.Count -eq 0) { return }
     $startOf = [System.Collections.Generic.Dictionary[int, object]]::new() # an exit's Id to its start
     foreach ($pair in $ProcessExits) { $startOf[$pair['Exit']['Id']] = $pair['Start'] }
+    $startActions = Get-ActionAndNarrower -Action 'process created' -BroaderActions $BroaderActions
     $rowOfStart = [System.Collections.Generic.Dictionary[int, int]]::new() # a start's Id to its row's place
     for ($i = 0; $i -lt $Rows.Count; $i++) {
         # Not a logon's row, to which a 4688 can add.
-        if ($Rows[$i]['Actions'] -cnotcontains 'process created') { continue }
+        if (-not $startActions.Overlaps([string[]]$Rows[$i]['Actions'])) { continue }
         foreach ($record in $Rows[$i]['Records']) { $rowOfStart[$record['Id']] = $i }
     }
     for ($i = 0; $i -lt $Rows.Count; $i++) {
