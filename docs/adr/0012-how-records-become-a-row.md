@@ -448,7 +448,11 @@ repeat on most rows and give the analyst nothing to act on.
   as part of another act: the network logon and the credential check
   before a Remote Desktop logon, the logoff of a network logon, the
   logoff of an interactive, unlock, Remote Desktop or cached interactive
-  logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one, the tickets a domain
+  logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one
+  of these, or for a batch or service logon (amended 2026-12-31: it was for a
+  Remote Desktop logon alone), what lsass.exe writes beside an unlock or a
+  cached interactive logon, a write to a Microsoft account beside its cached
+  interactive logon (both added 2026-12-31, below), the tickets a domain
   controller asks of itself for one, the credentials check before a
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
@@ -485,6 +489,22 @@ repeat on most rows and give the analyst nothing to act on.
   those rows apart, the engine's `not determined` beside the console's
   account, or to put a caveat on each such row; the overview says once
   that these are tied by their times alone.
+  At an unlock and a cached interactive logon lsass.exe writes a logon of
+  type 7 of its own, with its own explicit credentials and its own logoff
+  (added 2026-12-31). It is no unlock: it goes into the logon beside it, and
+  its credentials with it. Its logoff ends a session that is over in
+  milliseconds, so it gives that row no `Logon session ended`. The unlock
+  itself is the type 7 that names `User32`, a kind of action of its own, since
+  a logon at the console and one that returns to a session are not one act.
+  The knowledge base has it on the examined host alone. noctuary goes by the
+  address in the record, as for any logon: another host's there says that the
+  session was in use over Remote Desktop, and a row without that host and its
+  technique would hide it. Explicit credentials that consent.exe asked for are
+  an elevation, and those of an account other than SYSTEM an act of whoever
+  gave them, such as a `runas`: both keep their row, beside a logon too.
+  A sign-in with a Microsoft account's cached credentials writes the account
+  with nothing shown as changed (4738); it goes into that logon only where the
+  host is known to be no domain controller.
   The row that takes them in keeps its own time, techniques and phrase,
   and the account its own records name. Where they name none, and the
   record taken in names who acted, the row is put down to that account:

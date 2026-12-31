@@ -356,7 +356,8 @@ function Join-TakenInRow {
     # rows folded, by the name of the rule that ties the first such record of each.
     # Of a row's entries whose rule brings TimeCreated, the latest of each Via
     # alone has Label and Time, as Get-CrossReference gives them; no connection's
-    # end that was not written after the row's own time. A network logon that keeps
+    # end that was not written after the row's own time, and no logon session's end
+    # that came with a logon taken in. A network logon that keeps
     # its row is no connection: its logoff there is its own session's end
     # ($NetworkLogonEndedVia), with AtMostTicks, the longest it can have lasted,
     # where the host's clock tells both places. Of a process's exit one entry has
@@ -416,6 +417,8 @@ function Join-TakenInRow {
         foreach ($entry in $entriesOf[$taker]) {
             if ($entry['Brings'] -cnotcontains 'TimeCreated') { continue }
             if ($entry['Via'] -ceq $ConnectionEndedVia -and $entry['Record']['OrderTicks'] -le $Rows[$taker]['OrderTicks']) { continue }
+            # The end of the session of a logon that the row took in, not of the row's own.
+            if ($entry['Via'] -ceq $LogonSessionEndedVia -and $PairOf[$entry['Record']['Id']]['Taker'] -ne $taker) { continue }
             $latest = $latestOf[$entry['Via']]
             if ($null -eq $latest -or $entry['Record']['OrderTicks'] -gt $latest['Record']['OrderTicks']) { $latestOf[$entry['Via']] = $entry }
         }
