@@ -803,8 +803,9 @@ service's start or stop, a driver's load, and the other kinds of action
 ADR 0011 lists as not determined where no record names who acted are
 never attributed this way, nor is a row, bar a scheduled task's run, whose
 records name Windows' own
-accounts alone. A value of BAM's on the row leaves only the active windows
-of the account it names.
+accounts alone. Nor is a start by Prefetch alone of LogonUI.exe,
+MpCmdRun.exe or WmiPrvSE.exe, Windows' own files by their paths. A value
+of BAM's on the row leaves only the active windows of the account it names.
 
 **Attribution basis**:
 What a row's attribution rests on: definitive, by active window, or

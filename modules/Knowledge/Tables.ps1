@@ -347,6 +347,10 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{ Action = 'string'; Note = 'string'; DecidedBy = 'string' }
     }
+    NotDeterminedPrograms = @{
+        Form   = 'rows'
+        Fields = @{ Action = 'string'; RecordKind = 'string'; Path = 'string'; Note = 'string'; DecidedBy = 'string' }
+    }
     GivenAccounts = @{ Form = 'rows'; Fields = @{ Field = 'string'; Form = 'one of: qualified name, SID'; RecordKinds = 'string-list'; DecidedBy = 'string' } }
     ServiceAccountFields = @{ Form = 'strings' }
     DefenderSettings = @{
@@ -1390,6 +1394,7 @@ function Test-TableReference {
         @('FieldRoles', 'RecordKind', 'record kind', $false), @('SpecialValues', 'RecordKind', 'record kind', $false),
         @('AttributionFields', 'Action', 'kind of action', $false), @('AttributionFields', 'RecordKind', 'record kind', $false),
         @('NotDeterminedActions', 'Action', 'kind of action', $false),
+        @('NotDeterminedPrograms', 'Action', 'kind of action', $false), @('NotDeterminedPrograms', 'RecordKind', 'record kind', $false),
         @('WindowEdges', 'Action', 'kind of action', $false), @('WindowEdges', 'LogonIdKind', 'record kind', $true),
         @('GroupConditions', 'Action', 'kind of action', $false), @('GroupConditions', 'RecordKind', 'record kind', $false),
         @('DescriptorPieces', 'Action', 'kind of action', $false), @('DescriptorPieces', 'RecordKind', 'record kind', $false),
@@ -1757,7 +1762,7 @@ function Assert-TableReference {
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
         EitherActionRecords = $EitherActionRecords; RecordParts = $RecordParts
         ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences; TakenInRules = $TakenInRules
-        FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions
+        FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions; NotDeterminedPrograms = $NotDeterminedPrograms
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
         OwnDescriptorPieces = $OwnDescriptorPieces; OwnDetailOrder = $OwnDetailOrder; DataParts = $DataParts; ClockFields = $ClockFields

@@ -373,6 +373,10 @@ The aim is the account a responder would hold responsible, in this order:
   started the program. The account a program ran as is given in Details (`Runs as`).
   Where BAM gives it, only that account's active windows count, and the row is
   `not determined` where it had none at that time.
+- The exception is a start that Prefetch alone shows of Windows' own LogonUI.exe,
+  MpCmdRun.exe or WmiPrvSE.exe: it is `not determined`, since Windows runs them
+  under its own accounts as a rule. They are told by path: the host's Windows
+  folder, and for MpCmdRun.exe Defender's folders.
 - A row whose records name none but Windows' own accounts, such as a start that ran
   as SYSTEM, is `not determined`, not put down to whoever was logged on.
 - A use that SRUM counts is put down to the user SRUM names, also where a task or a

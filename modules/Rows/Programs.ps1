@@ -505,6 +505,35 @@ function Test-WindowsProgram {
     return $CompiledHelperTypes['WindowsPlace']::Holds($Path, $Programs, $Place)
 }
 
+function Test-PathInPlace {
+    # Whether a program's path as a record gives it matches -Pattern, of the path
+    # below the drive, {Windows} the Windows folder, letter case aside, and is on
+    # that folder's volume. -Place: Get-WindowsPlace's; no where it is $null or
+    # the volume is not known. Pure.
+    param([string]$Path, [string]$Pattern, [hashtable]$Place)
+    if ($null -eq $Place) { return $false }
+    $split = Split-ProgramPath -Value $Path -WindowsFolder ($Place['Drive'] + $Place['Folder'])
+    if ($null -eq $split) { return $false }
+    if ($split['Form'] -ceq 'drive') {
+        if (-not [string]::Equals($split['Volume'], $Place['Drive'], [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    } elseif (-not $Place['Volumes'].Contains($split['Volume'])) { return $false }
+    $resolved = $Pattern.Replace('{Windows}', [regex]::Escape($Place['Folder']))
+    return [regex]::IsMatch($split['Path'], $resolved, 'IgnoreCase, CultureInvariant')
+}
+
+function Get-WindowsPlaceByInstallation {
+    # Get-WindowsPlace's of each installation, by its name; none where -Run
+    # holds no records by kind or no host facts. Pure.
+    param($Run)
+    $places = @{}
+    if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['HostFacts']) { return $places }
+    $places['current'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' `
+        -WindowsFolder $Run['HostFacts']['SystemRoot']
+    $places['previous'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
+        -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+    return $places
+}
+
 function Test-ProvedPath {
     # Whether the path a record gives (Get-RecordProgram) is the program's: a
     # Prefetch file's only where the file's hash proves it. Pure.
