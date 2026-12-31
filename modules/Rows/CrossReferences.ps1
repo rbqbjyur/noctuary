@@ -247,31 +247,15 @@ function Get-ProcessTime {
     return $time
 }
 
-function Find-TaskChange {
-    # For each row of a task's run, or of a task that did not start, the entry
-    # of CrossReferences that says whose the version that ran is (ADR 0011), or
-    # that was to run: of the task's creation or last
-    # change before the run began, the record that names who made it, bringing
-    # its Subject, else the record that dates it, bringing nothing. The task
-    # is the one of the same TaskName, as written, with no deletion of that name
-    # since, both records from below Windows.old or neither: a name alone does
-    # not show that an upgrade carried the task over (inferred, the knowledge
-    # base; who acted is a 4698's or 4702's Subject, never the account a 106 or
-    # 140 names). A change that only a 106 or 140 shows takes the 4698 or 4702
-    # of its task at most -BesideSeconds away, before the run and with no
-    # deletion between: one registration can write a 106 and a 140, or a record
-    # too far for its join rule. $null for a run with no such change.
-    # @{ OrderNotTold = $true } alone where the
-    # input holds a change or deletion of the task that may have come before
-    # the run and which was the last cannot be told: one of them has no time
-    # that can be read, or the run's start, its TaskScheduler 100, has none or
-    # is not there; a 203 or 101 stands for the start that was not. ChangedBy, on the entry: the
-    # record that dates the change, its first, where Record says who made it.
-    # UpdateAlone: whether the change is an update, with no creation of the task
-    # at most -BesideSeconds before it that no deletion followed.
-    # -Occurrences: over all records, by action. A List[object], an entry a
-    # row. Pure.
-    param($Rows, $Occurrences, [int]$BesideSeconds, [hashtable]$HostClock)
+function Get-TaskChangeList {
+    # Each task's creations, changes and deletions, from -Occurrences, over all
+    # records, by action: @{ ByTask; NotPlaced }. ByTask: a task, by its
+    # installation and its TaskName as written, to a List of entries, each
+    # New-PlacedRecord's of the first of the act's records to be written, with
+    # Records, Naming (its 4698 or 4702 of that installation), Created,
+    # Updated and Deleted. NotPlaced: the tasks with a change of no known
+    # time. Pure.
+    param($Occurrences, [hashtable]$HostClock)
     $byTask = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     $notPlaced = [System.Collections.Generic.HashSet[string]]::new() # the tasks with a change of no known time
     foreach ($action in 'scheduled task created', 'scheduled task updated', 'scheduled task deleted') {
@@ -294,6 +278,7 @@ function Find-TaskChange {
             $task = $first['Installation'] + "`n" + $task
             if (-not $dated) { $null = $notPlaced.Add($task); continue }
             $entry = New-PlacedRecord -Record $first -HostClock $HostClock
+            $entry['Records'] = $occurrence['Records']
             $entry['Naming'] = $naming
             $entry['Deleted'] = $action -ceq 'scheduled task deleted'
             $entry['Created'] = $action -ceq 'scheduled task created'
@@ -302,6 +287,68 @@ function Find-TaskChange {
             $byTask[$task].Add($entry)
         }
     }
+    return @{ ByTask = $byTask; NotPlaced = $notPlaced }
+}
+
+function Get-TaskBesideSeconds {
+    # As far apart as the records of one act on a task are tied: the widest
+    # window of the join rules of its creation and change. Pure.
+    param($JoinRules)
+    $besideSeconds = 0
+    foreach ($rule in $JoinRules) {
+        if ($rule['Action'] -cin 'scheduled task created', 'scheduled task updated') { $besideSeconds = [Math]::Max($besideSeconds, $rule['WindowSeconds']) }
+    }
+    return $besideSeconds
+}
+
+function Find-CreationOfUpdate {
+    # The creation that a task's update is part of, one registration writing
+    # both: the latest of the task's creations in -Changes at or before
+    # -Update, at most -BesideSeconds before it and with no deletion since;
+    # $null where there is none. Both as Get-TaskChangeList's entries. The one
+    # test for whose a run is (Find-TaskChange) and for the update's own row
+    # (Add-TaskUpdatePair). Pure.
+    param($Changes, [hashtable]$Update, [int]$BesideSeconds)
+    $creation = $null
+    $deleted = [long]-1
+    foreach ($other in $Changes) {
+        if ($other['First'] -gt $Update['First']) { continue }
+        if ($other['Created'] -and ($null -eq $creation -or $other['First'] -gt $creation['First'])) { $creation = $other }
+        if ($other['Deleted']) { $deleted = [Math]::Max($deleted, $other['First']) }
+    }
+    if ($null -eq $creation -or $deleted -ge $creation['First'] -or
+        $Update['First'] - $creation['First'] -gt $BesideSeconds * [TimeSpan]::TicksPerSecond) { return $null }
+    return $creation
+}
+
+function Find-TaskChange {
+    # For each row of a task's run, or of a task that did not start, the entry
+    # of CrossReferences that says whose the version that ran is (ADR 0011), or
+    # that was to run: of the task's creation or last
+    # change before the run began, the record that names who made it, bringing
+    # its Subject, else the record that dates it, bringing nothing. The task
+    # is the one of the same TaskName, as written, with no deletion of that name
+    # since, both records from below Windows.old or neither: a name alone does
+    # not show that an upgrade carried the task over (inferred, the knowledge
+    # base; who acted is a 4698's or 4702's Subject, never the account a 106 or
+    # 140 names). A change that only a 106 or 140 shows takes the 4698 or 4702
+    # of its task at most -BesideSeconds away, before the run and with no
+    # deletion between: one registration can write a 106 and a 140, or a record
+    # too far for its join rule. $null for a run with no such change.
+    # @{ OrderNotTold = $true } alone where the
+    # input holds a change or deletion of the task that may have come before
+    # the run and which was the last cannot be told: one of them has no time
+    # that can be read, or the run's start, its TaskScheduler 100, has none or
+    # is not there; a 203 or 101 stands for the start that was not. ChangedBy, on the entry: the
+    # record that dates the change, its first, where Record says who made it.
+    # UpdateAlone: whether the change is an update that is part of no creation
+    # (Find-CreationOfUpdate).
+    # -Occurrences: over all records, by action. A List[object], an entry a
+    # row. Pure.
+    param($Rows, $Occurrences, [int]$BesideSeconds, [hashtable]$HostClock)
+    $changes = Get-TaskChangeList -Occurrences $Occurrences -HostClock $HostClock
+    $byTask = $changes['ByTask']
+    $notPlaced = $changes['NotPlaced']
 
     $entries = [System.Collections.Generic.List[object]]::new()
     foreach ($row in $Rows) {
@@ -350,17 +397,8 @@ function Find-TaskChange {
                 $naming = $other['Naming']
             }
         }
-        $updateAlone = $change['Updated']
-        if ($updateAlone) {
-            $created = [long]-1
-            $deleted = [long]-1
-            foreach ($other in $byTask[$task]) {
-                if ($other['First'] -gt $change['First']) { continue }
-                if ($other['Created']) { $created = [Math]::Max($created, $other['First']) }
-                if ($other['Deleted']) { $deleted = [Math]::Max($deleted, $other['First']) }
-            }
-            $updateAlone = $created -lt 0 -or $deleted -ge $created -or $change['First'] - $created -gt $BesideSeconds * [TimeSpan]::TicksPerSecond
-        }
+        $updateAlone = $change['Updated'] -and
+            $null -eq (Find-CreationOfUpdate -Changes $byTask[$task] -Update $change -BesideSeconds $BesideSeconds)
         $entry = @{
             Record = $change['Record']; RecordKind = $change['Record']['Kinds'][0]; Via = $TaskChangeVia; Brings = $NoStrings
             ChangedBy = $change['Record']; UpdateAlone = $updateAlone
@@ -421,11 +459,7 @@ function Invoke-CrossReference {
         $logLines.Add((Get-CrossReferenceLogLine -Name $reference['Name'] -RowCount $rowCount -NotSettledCount $notSettled.Count))
     }
 
-    # As far apart as one act's own records are tied.
-    $besideSeconds = 0
-    foreach ($rule in $JoinRules) {
-        if ($rule['Action'] -cin 'scheduled task created', 'scheduled task updated') { $besideSeconds = [Math]::Max($besideSeconds, $rule['WindowSeconds']) }
-    }
+    $besideSeconds = Get-TaskBesideSeconds -JoinRules $JoinRules
     $rowCount = 0
     $notToldCount = 0
     if ($null -ne $Run['SpanOccurrences']) {

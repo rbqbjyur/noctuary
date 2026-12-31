@@ -42,6 +42,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   of a row of its own. Details give its time (`Exited`) and now its exit code. An exit
   whose start is not in the input keeps its row.
 - A date window keeps a process that started before it and exited in it or after it.
+- A scheduled task's update that Windows writes with its creation (a TaskScheduler 140
+  at the creation or at most 10 seconds after it) stands on the row of the creation, in
+  place of a row of its own that read `not determined`. Details give the account the
+  140 names as `User given (via task update)`: it is not shown to be who updated the
+  task, and nothing is put down to it.
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.

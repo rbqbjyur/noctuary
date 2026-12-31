@@ -543,6 +543,22 @@ repeat on most rows and give the analyst nothing to act on.
   period, for the date window, goes to that exit (ADR 0004). An exit whose
   start is not in the input, or is tied to none, keeps its row, and nothing
   on it says that its start was not recorded.
+  A task's update written with its creation goes into the row of the creation
+  (added 2026-12-31; it was a row of its own, reading `not determined` beside
+  a creation that names an account). Windows can write a TaskScheduler 106
+  and a 140 for one registration, and one registration is one act. The tie is
+  noctuary's own: the same TaskName as written, both records from below
+  `Windows.old` or neither, the 140 at or after the creation and no further
+  from it than the creation's own records are tied, with no deletion of the
+  task between, and none for a task one of whose creations, updates or
+  deletions has no time that can be read. It is the test by which a task's
+  run is put down (ADR 0011). Where the clock was set back over the update,
+  or over a creation or deletion of the task, how far apart they are or
+  their order is open, and the update keeps its row. The 140 gives the row
+  no time, and puts it down to nobody: the account it names is not
+  shown to be who updated the task, and Details give it as `User given (via
+  task update)`. An update further off or after a deletion keeps its row, and
+  so does one whose row holds a 4702, which names who updated.
   The row does not show when any other record it took in was written. For
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the
