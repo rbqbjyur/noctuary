@@ -73,6 +73,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The write to a Microsoft account that Windows makes at its sign-in with cached
   credentials (Security 4738, no change shown) stands on the row of that logon, except
   where the host is a domain controller or its role is not known.
+- A Remote Desktop connection tried from the examined host has the records its client
+  wrote for it on its row (1025, 1027 to 1029, 1102, 1103, 1401, 1402), matched by
+  process ID: a row with a 1025 is one whose destination gave it a session. The row of
+  its end (1026) names the destination.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files

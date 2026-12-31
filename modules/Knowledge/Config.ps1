@@ -1366,9 +1366,9 @@ $GapStatements = @(
     @{ Items = @('rv-zone-unknown', 'zones-of-joined-times', 'rv-zone-defender-detection-time'); Met = @('a time of unknown zone')
        Statement = 'A time without a Z is of unknown zone and can be hours off, and so can its row''s place in the timeline: Defender''s Detection Time on Windows before 10 1709 and on Windows Server before 2022 is one.' }
     @{ Items = @('multi-trace-activities-without-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'PowerShell 4103', 'Windows PowerShell 800', 'Defender 1118', 'Defender 1119',
-        'remote desktop connection started', 'remote desktop service reached',
+        'remote desktop service reached',
         'remote desktop session reconnected', 'remote desktop session disconnected')
-       Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either, bar any records taken in, which Joins counts.' }
+       Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection to this host are not tied to each other either, bar any records taken in, which Joins counts.' }
     @{ Items = @('record-shows-several-actions'); Met = @('a record on several rows')
        Statement = 'One record can stand behind several rows, where it shows several actions: rows are not a count of records.' }
     @{ Items = @('powershell-joins', 'identifier-bounds-others'); Met = @('a join caveat')

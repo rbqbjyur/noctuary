@@ -156,8 +156,12 @@ repeat on most rows and give the analyst nothing to act on.
   record that names a Remote Desktop connection's user and address
   (RemoteConnectionManager 1149) goes with the last 261 before it in the
   same log, at most 60 seconds before, never with the nearest by time; a
-  recovered record, or one with no number, is joined to nothing by it. The
-  row still says that a connection reached the service, never that anyone
+  recovered record, or one with no number, is joined to nothing by it. What
+  the Remote Desktop client of the examined host writes of a connection it
+  tries goes so with the last 1024 before it of the same process ID, in the
+  same boot and at most an hour before (added 2026-12-31); two connections
+  open at once in one process are not told apart. The row of the 1149
+  still says that a connection reached the service, never that anyone
   logged on (added 2026-12-28, reworded 2026-12-30). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
