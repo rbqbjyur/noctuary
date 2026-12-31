@@ -171,8 +171,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   line reads so, at the level medium and with T1059.001. It read as any start of a
   PowerShell engine, informational.
 - The PowerShell engines that Windows' compatibility appraiser starts as SYSTEM, told
-  by five command lines, each whole, are noise. One whose account no record gives keeps
-  its row, and so does the row of each one's stop.
+  by five command lines, each whole, are noise, and so are their stops. One whose
+  account no record gives keeps its row, and that of its stop.
 
 ### Fixed
 - `Host` no longer names a loopback address as another host, in any kind of record

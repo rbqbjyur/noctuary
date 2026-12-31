@@ -12015,6 +12015,12 @@ $NoiseRules = @(
        Words = 'one of five command lines of the appraiser, each whole, the console''s own record being of SYSTEM'
        Caveat = 'that these records are routine is inferred by the knowledge base; the same line run as SYSTEM by anybody else looks the same; the line does not say which powershell.exe ran; that the appraiser ran, which can be an intruder''s step, is hidden here too'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'stop of a PowerShell engine that Windows'' compatibility appraiser started'; Kinds = @('Windows PowerShell 403'); Roles = @(); Releases = @()
+       Actions = @('PowerShell engine stopped')
+       Clauses = @()
+       Words = 'its start, told by the RunspaceId, dropped as the appraiser''s'
+       Caveat = 'that the stop is as ordinary as its start is inferred by the knowledge base; the record does not say who stopped the engine, and how long it ran is hidden too'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'start of a listed program of Windows, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @()
        Actions = @('process created')
        Clauses = @(
@@ -12092,6 +12098,10 @@ $NoiseRules = @(
 #                       RecordKind is the first of each
 #   'a dropped logon'   the logon of the logon session that Field names was
 #                       dropped by another rule
+#   'a dropped start of its engine'   of the records of RecordKind, one alone of
+#                       the same installation holds in RecordField what Field
+#                       does, in any case; its row, of an engine that the
+#                       compatibility appraiser started, was dropped by another rule
 #   'the service's own file'   the service that the bytes in Field name runs the
 #                       file Windows sets for it, by the host's SYSTEM hive
 #                       ($ServiceFiles); with no hive that tells, met by all
@@ -12153,6 +12163,11 @@ $NoiseContext = @(
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'stop of a Windows service that comes and goes'
        Needs = 'the service''s own file'; Field = 'Binary'; RecordKind = ''; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'stop of a PowerShell engine that Windows'' compatibility appraiser started'
+       Needs = 'a dropped start of its engine'; Field = 'RunspaceId'; RecordKind = 'Windows PowerShell 400'; RecordField = 'RunspaceId'
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0
        Grade = 'inferred'; RestsOn = 'knowledge base' }

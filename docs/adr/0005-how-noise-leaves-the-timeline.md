@@ -202,11 +202,13 @@ reach.
   stated number of seconds, is gone, and no rule asks for a record of the same
   account now: the credentials a logon was asked for with, and a new or
   deleted local account's place in the group None, stand on the row of the act
-  they are part of (ADR 0012; amended 2026-12-27). Three more are each of one
+  they are part of (ADR 0012; amended 2026-12-27). Four more are each of one
   sort of rule: the program's place in the host's own Windows folder; the
-  service's file in the SYSTEM hive, the one Windows sets for it; and a
+  service's file in the SYSTEM hive, the one Windows sets for it; a
   scheduled task and action of a clean install, with what the input shows of
-  the task before the run (added 2026-12-28). A context is looked for among
+  the task before the run (added 2026-12-28); and the start of the same
+  PowerShell engine, dropped by a rule, without which its stop stays (added
+  2026-12-31). A context is looked for among
   all records of the input, those outside the date window too, which give the
   row nothing and make no row there (added 2026-12-22).
 - Where a row holds several records of a kind the rule tests, each must

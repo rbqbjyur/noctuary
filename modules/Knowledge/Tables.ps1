@@ -602,7 +602,7 @@ $TableShapes = @{
     NoiseContext = @{
         Form   = 'clause rows'
         Fields = @{
-            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon, the service''s own file, its place in the Windows folder, a task of a clean install'; Field = 'string'
+            Rule = 'string'; Needs = 'one of: a record beside, the usual value, a dropped logon, the service''s own file, its place in the Windows folder, a task of a clean install, a dropped start of its engine'; Field = 'string'
             RecordKind = 'string'; RecordField = 'string'
             Clauses = 'clauses'; SecondsBefore = 'integer'; SecondsAfter = 'integer'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -1707,7 +1707,7 @@ function Test-TableReference {
         # Which of Field, RecordKind and RecordField each word of Needs reads.
         $given = @($row['Field'], $row['RecordKind'], $row['RecordField'] | ForEach-Object { [int]($_ -cne '') }) -join ''
         $read = @{ 'a record beside' = @('010', '111'); 'the usual value' = @('110'); 'a dropped logon' = @('100'); 'the service''s own file' = @('100')
-            'its place in the Windows folder' = @('100', '110'); 'a task of a clean install' = @('110') }
+            'its place in the Windows folder' = @('100', '110'); 'a task of a clean install' = @('110'); 'a dropped start of its engine' = @('111') }
         if ($read[$row['Needs']] -cnotcontains $given) {
             $problems.Add(('table NoiseContext: ''{0}'' of ''{1}'': a Field, a RecordKind or a RecordField missing, or given where it says nothing' -f $row['Needs'], $row['Rule']))
         }

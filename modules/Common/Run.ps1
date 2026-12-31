@@ -139,7 +139,7 @@ function New-RunState {
 
         # Stage 2: 2-joins/rows
         Rows          = @()         # the timeline's rows (New-Row); a List[object] once made
-        RowsOutside   = @()         # the rows the date window took out, a List[object], until the records are accounted for (Invoke-RowDateWindow)
+        RowsOutside   = @()         # the rows the date window took out, a List[object] (Invoke-RowDateWindow); once the records are accounted for, the appraiser's engines' starts alone
         RecordCounts  = $null       # each record counted once, @{ HandedOn; InRows; NotInRows; Dropped } (Get-RecordCount)
 
         # Stage 2: 2-taken-in
