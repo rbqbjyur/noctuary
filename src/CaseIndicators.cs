@@ -5,7 +5,8 @@
 // in any case, a value of one of the row's records, of one taken in from a row
 // that folded into it, or one a cross-reference brings; the part of such a value
 // after its last \ or /; the address of one of a field that holds an address and
-// a port; or an account a definitive attribution gives the row, or its last part.
+// a port; the name of an account a record gives by its SID alone, or that name's
+// last part; or an account a definitive attribution gives the row, or its last part.
 namespace Noctuary.Helpers {
     using System;
     using System.Collections;
@@ -24,6 +25,8 @@ namespace Noctuary.Helpers {
         private readonly IDictionary attemptsOf;
         private readonly Dictionary<string, List<string>> addressAndPortFields; // by kind of record
         private readonly Regex addressAndPort; // as HostNaming.cs reads it
+        private readonly Dictionary<string, List<string>> loneSidFields = new Dictionary<string, List<string>>(); // by kind of record
+        private AccountNames nameOfSid; // null where only the SID itself is tested
 
         // set: New-CaseIndicatorSet's, whose Rows and Attempts are counted here.
         // fieldRoles: $FieldRoles by RecordKind (Group-TableRow). patternTimeLimit:
@@ -38,6 +41,18 @@ namespace Noctuary.Helpers {
                 return PowerShellValue.ReadText(role["Form"]) == "address and port" ? PowerShellValue.ReadText(role["Field"]) : null;
             });
             addressAndPort = new Regex(@"^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(patternTimeLimit));
+        }
+
+        // Has a record that gives an account by its SID alone tested by the account's
+        // name too, the one its row shows. fields: Get-LoneSidField's.
+        public void TestNamesOfSids(AccountNames names, IEnumerable<string> fields) {
+            nameOfSid = names;
+            foreach (string field in fields) {
+                string[] parts = field.Split('\n');
+                List<string> ofKind;
+                if (!loneSidFields.TryGetValue(parts[0], out ofKind)) { loneSidFields.Add(parts[0], ofKind = new List<string>()); }
+                ofKind.Add(parts[1]);
+            }
         }
 
         // Puts on each row, after its matches, those of the case indicators it
@@ -95,7 +110,7 @@ namespace Noctuary.Helpers {
             List<List<string>> sources = new List<List<string>>();
             attemptOf = new List<int>();
             for (int i = 0; i < row.Records.Length; i++) {
-                sources.Add(TextsOf(RowTimes.ReadRecord(row.Records[i]), null));
+                sources.Add(TextsOf(RowTimes.ReadRecord(row.Records[i]), null, row.OrderTicks));
                 attemptOf.Add(i);
             }
             foreach (object item in row.CrossReferences) {
@@ -103,7 +118,7 @@ namespace Noctuary.Helpers {
                 bool isTakenIn = PowerShellValue.ReadFlag(reference["TakenIn"]);
                 // A use that a task's run took is read whole, as on its own row.
                 bool isWhole = isTakenIn || reference["AsOwnRow"] != null;
-                sources.Add(TextsOf(RowTimes.ReadRecord(reference["Record"]), isWhole ? null : PowerShellValue.ReadTexts(reference["Brings"])));
+                sources.Add(TextsOf(RowTimes.ReadRecord(reference["Record"]), isWhole ? null : PowerShellValue.ReadTexts(reference["Brings"]), row.OrderTicks));
                 attemptOf.Add(isTakenIn && row.Attempts != null ? (int)PowerShellValue.ReadNumber(reference["Attempt"]) : -1);
             }
             if (row.AttributionBasis == "definitive") {
@@ -114,7 +129,8 @@ namespace Noctuary.Helpers {
         }
 
         // brings: the fields a cross-reference takes from the record, null for all.
-        private List<string> TextsOf(KeptRecord record, string[] brings) {
+        // rowTicks: the row's place in time, for an account's name at it.
+        private List<string> TextsOf(KeptRecord record, string[] brings, long rowTicks) {
             List<string> texts = new List<string>();
             foreach (KeyValuePair<string, object> field in record.Fields) {
                 // The host that wrote the record is no value of the action's.
@@ -122,6 +138,16 @@ namespace Noctuary.Helpers {
             }
             foreach (string kind in record.Kinds) {
                 List<string> fields;
+                if (loneSidFields.TryGetValue(kind, out fields)) {
+                    foreach (string field in fields) {
+                        object held;
+                        if ((brings != null && Array.IndexOf(brings, field) < 0) || !record.Fields.TryGetValue(field, out held)) { continue; }
+                        foreach (string sid in PowerShellValue.ReadTexts(held)) {
+                            string name = nameOfSid.Find(sid, rowTicks);
+                            if (name != null) { texts.Add(name); }
+                        }
+                    }
+                }
                 if (!addressAndPortFields.TryGetValue(kind, out fields)) { continue; }
                 foreach (string field in fields) {
                     object held;
