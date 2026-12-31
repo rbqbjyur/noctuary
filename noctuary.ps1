@@ -20,8 +20,8 @@
     output (zipped, split over zip parts, or in a folder) or else reading
     it by the loose fallback, writes
     not-read.csv, chooses the files it reads (event logs; the SYSTEM,
-    SOFTWARE and SECURITY hives and each user's NTUSER.DAT and UsrClass.dat,
-    with their transaction logs; Amcache.hve with its transaction logs and
+    SOFTWARE and SECURITY hives, each user's NTUSER.DAT and UsrClass.dat and
+    the User.dat of each packaged program, with their transaction logs; Amcache.hve with its transaction logs and
     databases; Prefetch files; RecentFileCache.bcf; SRUDB.dat with the files
     beside it), finds the tools those need and records them, checks a zip,
     or a split zip's parts read in order as one (each of latro's alone),

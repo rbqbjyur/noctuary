@@ -879,7 +879,8 @@ searching, not reading, so it takes no time on row heights or colour
   each reading of a hive; the second reading of a replayed hive, made
   without its logs, has `-alone` at the end of its name; amended
   2026-12-23: it put the two readings in `replayed\` and `unreplayed\`
-  under it), `filters\` where a tool was
+  under it; and beside them a folder named by the time with the files of
+  RECmd's plugins, ADR 0010, added 2026-12-31), `filters\` where a tool was
   given a filter (RECmd's batch file; a run that gave RECmd no hive
   has none; amended 2026-12-23), `values\` where Details had a long
   value (added 2026-12-23), the copy of the

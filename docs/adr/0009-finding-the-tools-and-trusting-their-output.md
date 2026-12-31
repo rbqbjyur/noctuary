@@ -264,7 +264,7 @@ time on provenance alone.
   are read by the analyser's own batch file for RECmd, which ships with the
   script and is copied into the run folder (amended 2026-12-30: it was
   defined in the script): one process for each hive,
-  every entry with RECmd's plugins disabled, so that each value comes
+  every entry for them with RECmd's plugins disabled, so that each value comes
   out as itself rather than as a plugin's summary of its key (the
   project's tests showed a plugin's rows in place of the values), and
   binary values included as their bytes. The SECURITY hive is read too,
@@ -290,6 +290,25 @@ time on provenance alone.
   its tenant and, as whom the host was joined for, its user; on a host in an
   Active Directory domain too, whom that names is not known, and the overview
   says so.
+- **What a user opened, chose, typed or searched for.** The same batch
+  file asks for RecentDocs, TypedPaths, WordWheelQuery, Office's lists of
+  files and places, Word's Reading Locations, Office's TrustRecords, Paint's
+  recent files, and the two keys of the dialogs to open and to save.
+  All but the last two are read with plugins disabled, as the host facts'
+  values are: a plugin of RECmd's dates some of their rows by another key, gives
+  others twice, fails on the key, or, of TrustRecords, leaves out when editing
+  or content was enabled (the knowledge base, inferred). The setting for
+  recent items and the policies on them are read too: they can tell why an
+  opening left no record. The
+  dialogs' two keys are read by RECmd's plugins, which read the shell items
+  in them, and from the plugin's own file (ADR 0010). Those entries stand
+  last in the batch file, since an exception in a plugin ends the hive's
+  reading. A plugin's error line is a part read of the hive, processing WARN:
+  the plugin could not read something in it, which can be a deleted value that
+  RECmd adds by default, and its other rows and the hive's other values stand
+  (the knowledge base, inferred). The
+  values are read and kept; no row is made from them yet, and the overview
+  counts them as `not made into rows by this build` (added 2026-12-31).
 - **Hives and their transaction logs.** Each hive is read with its
   logs applied where they are in the input. RECmd's own lines show
   which hives it found holding changes not yet written into them and
@@ -329,7 +348,8 @@ time on provenance alone.
 - **What a replay leaves out.** RECmd says that logs were applied also
   where one of the two is missing or gave no entry, and no line of its
   says that one is missing (the knowledge base, inferred). So for a dirty hive
-  that program runs come from (SYSTEM and the users' hives, not SOFTWARE or
+  that program runs, or what a user opened or chose, come from (SYSTEM and the
+  users' hives, those of packaged programs too since 2026-12-31, not SOFTWARE or
   SECURITY) the analyser looks at the logs itself, and each of these is a part
   read, processing WARN: a `.LOG1` or `.LOG2` that is not in the input or is
   empty; a log that gave no entry to apply; logs that hold an entry above the
@@ -359,6 +379,22 @@ time on provenance alone.
   key's row. The hives of Windows' own accounts (DEFAULT, the system
   profile's, LocalService's and NetworkService's) are not read: whether
   one can hold a program's launch is not known (added 2026-12-24).
+  A packaged program has a hive of its own in the profile,
+  `AppData\Local\Packages\<package>\SystemAppData\Helium\User.dat`, on
+  Windows 10 21H2 and Windows 11; on Windows 10 1803 and 1809 it is in
+  `ProgramData\Packages\<package>\<the user's SID>\SystemAppData\Helium`, and
+  on the releases between it is not known which. Both are looked in. It
+  is read by RECmd as the other two are, for the choices made in the program's
+  dialogs, Paint's recent files and Office's lists of files and places. Of the
+  30 such hives the knowledge base read, none held RecentDocs, TypedPaths,
+  WordWheelQuery, UserAssist, RunMRU or ShellBags, which are not asked for; none
+  was of an Office, whose lists are expected there. The ShellBags of the
+  program's dialogs are in `UserClasses.dat` beside it, which is not read: SBECmd
+  can leave out folders of one with no word of it (all the knowledge base,
+  inferred). A `.LOG2` that is not in the input is no sign of a loss where such a
+  hive is not dirty; of a dirty one it is a part read, as of any other, though it
+  can have been empty on the host: its size there is in the `$MFT`, which the
+  analyser does not read (added 2026-12-31).
 - **The evidence.** No input is hashed again after a tool's run. No
   output path the run gives a tool may name a staged input or lie in a
   folder that holds one. No tool is started without its input option,

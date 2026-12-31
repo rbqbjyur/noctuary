@@ -108,6 +108,16 @@ see.
   analysis machine's local time with no marker (the knowledge base, inferred,
   first shown by the project's test; added 2026-12-12); how it is read is
   decided with the release that reads it.
+- **The files of RECmd's plugins.** Where the batch file asks a plugin to
+  read a key (ADR 0009), RECmd's own output has a row for each value that
+  gives the last write of the key asked for, not of the key below it that
+  holds the value. The plugin writes a JSON file of its own, beside RECmd's
+  output in a folder named by the time, with the value's own key and time (the
+  knowledge base, inferred). The analyser takes the record from there: its
+  place is that file and line, and the other key's time is left out. The two
+  are held together line by line. A row with no line, a line with no row, a
+  line of another value and a key not tested each fail processing (added
+  2026-12-31).
 - **CSV read.** AppCompatCacheParser, RBCmd, AmcacheParser, SrumECmd,
   SumECmd and WxTCmd, which write no JSON. Each runs in .NET's
   invariant globalisation mode (ADR 0009), and where it takes a time

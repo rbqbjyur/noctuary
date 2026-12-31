@@ -432,7 +432,8 @@ function Add-HiveOutcome {
     foreach ($reading in $Readings) {
         foreach ($problem in $reading.Problems) { $judgement.Problems.Add($problem) }
         if ($null -ne $reading.Caveat) { $judgement.PartsRead.Add($reading.Caveat) }
-        foreach ($part in $reading.LogParts) { $judgement.FileParts.Add($part) }
+        # What a plugin reports of both readings is said once.
+        foreach ($part in $reading.LogParts) { if (-not $judgement.FileParts.Contains($part)) { $judgement.FileParts.Add($part) } }
     }
     if ($judgement.Problems.Count -eq 0) {
         if ($judgement.FileParts.Count -eq 0) { $judgement.Pass = 'RECmd reported no damage' }

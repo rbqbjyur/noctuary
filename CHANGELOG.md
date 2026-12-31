@@ -175,6 +175,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Of the enrolments in a management service, Windows' own three are told by their GUID
   and their name. One of these names under another GUID counts as an enrolment, also
   where no user is named.
+- RECmd is asked for more of the users' hives: RecentDocs, TypedPaths, WordWheelQuery,
+  Office's `File MRU`, `Place MRU` and `TrustRecords`, Word's `Reading Locations`, and
+  the dialogs' `OpenSavePidlMRU` and `LastVisitedPidlMRU`; and for the setting and the
+  policies that can tell why an opening left no record (`Start_TrackDocs`,
+  `NoRecentDocsHistory`, `ClearRecentDocsOnExit`, `NoRemoteDestinations`,
+  `DisableSearchBoxSuggestions`), SOFTWARE's `NoRecentDocsHistory` too; and for Paint's
+  `Recent File List`. No row is made from them yet: the overview counts them as
+  `not made into rows by this build`.
+- The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
+  profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
+  the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview
+  says where the input has none.
+- Processing is WARN for a hive in which a plugin of RECmd's could not read something. The
+  line names the plugin and gives its error; everything else read from the hive stands.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
   of a run that left no file out.
 - A use that SRUM records once of a program that is the action of a scheduled task
