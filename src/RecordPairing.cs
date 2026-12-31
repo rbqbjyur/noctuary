@@ -182,7 +182,7 @@ namespace Noctuary.Helpers {
             private readonly long[][] candidatePlaces;
             private readonly long[][] limits;    // of the left records, the places of the field the right one's time must be before; null for none
             private readonly Dictionary<string, CandidatePlaces> placesByKey = new Dictionary<string, CandidatePlaces>();
-            private readonly Dictionary<Hashtable, List<long>> leftNumbers = new Dictionary<Hashtable, List<long>>(); // of a rule with TakesLast, by the file, ascending
+            private readonly Dictionary<int, List<long>> leftNumbers = new Dictionary<int, List<long>>(); // of a rule with TakesLast, by a left record's Id: those of its file and key, ascending
 
             public Search(RecordPairing pairing, List<KeptRecord> seeds, List<KeptRecord> candidates, PairingRule rule, bool seedsLeft, bool takesNearest,
                     int unknownBootSeconds, CancellationToken stop) {
@@ -207,9 +207,10 @@ namespace Noctuary.Helpers {
                 seedKeys = pairing.ReadKeys(seeds, seedsLeft ? rule.LeftField : rule.RightField, rule, tiesWithoutBoot, stop);
                 seedPlaces = ReadPlaces(seeds, seedsLeft ? rule.LeftTime : rule.RightTime);
                 candidatePlaces = ReadPlaces(candidates, seedsLeft ? rule.RightTime : rule.LeftTime);
-                if (rule.TakesLast) { IndexLeftNumbers(seedsLeft ? seeds : candidates); }
                 if (rule.BeforeLeftField != "") { limits = pairing.ReadPlaces(seedsLeft ? seeds : candidates, rule.BeforeLeftField, stop); }
-                IndexCandidates(pairing.ReadKeys(candidates, seedsLeft ? rule.RightField : rule.LeftField, rule, tiesWithoutBoot, stop));
+                string[] candidateKeys = pairing.ReadKeys(candidates, seedsLeft ? rule.RightField : rule.LeftField, rule, tiesWithoutBoot, stop);
+                if (rule.TakesLast) { IndexLeftNumbers(seedsLeft ? seeds : candidates, seedsLeft ? seedKeys : candidateKeys); }
+                IndexCandidates(candidateKeys);
             }
 
             // The places of the time the rule measures by. As it was written where
@@ -228,28 +229,36 @@ namespace Noctuary.Helpers {
                 return places;
             }
 
-            private void IndexLeftNumbers(List<KeptRecord> lefts) {
-                foreach (KeptRecord left in lefts) {
-                    if (!NumberTells(left)) { continue; }
-                    List<long> ofFile;
-                    if (!leftNumbers.TryGetValue(left.File, out ofFile)) { ofFile = new List<long>(); leftNumbers.Add(left.File, ofFile); }
-                    ofFile.Add(left.RecordNumber);
+            // Two left records are of one row of numbers where their file and their key
+            // are the same: the last of one process is not the last of another.
+            private void IndexLeftNumbers(List<KeptRecord> lefts, string[] keys) {
+                Dictionary<Hashtable, Dictionary<string, List<long>>> byFile = new Dictionary<Hashtable, Dictionary<string, List<long>>>();
+                for (int i = 0; i < lefts.Count; i++) {
+                    if (keys[i] == null || !NumberTells(lefts[i])) { continue; }
+                    Dictionary<string, List<long>> ofFile;
+                    if (!byFile.TryGetValue(lefts[i].File, out ofFile)) { ofFile = new Dictionary<string, List<long>>(); byFile.Add(lefts[i].File, ofFile); }
+                    List<long> ofKey;
+                    if (!ofFile.TryGetValue(keys[i], out ofKey)) { ofKey = new List<long>(); ofFile.Add(keys[i], ofKey); }
+                    ofKey.Add(lefts[i].RecordNumber);
+                    leftNumbers[lefts[i].Id] = ofKey;
                 }
-                foreach (List<long> ofFile in leftNumbers.Values) { ofFile.Sort(); }
+                foreach (Dictionary<string, List<long>> ofFile in byFile.Values) {
+                    foreach (List<long> ofKey in ofFile.Values) { ofKey.Sort(); }
+                }
             }
 
             // Whether a record's number says where in its log it was written: not a
             // recovered one's.
             private static bool NumberTells(KeptRecord record) { return record.RecordNumber >= 0 && record.Recovered == ""; }
 
-            // Whether the left record is the last of all the left ones before the right
-            // one in its log.
+            // Whether the left record is the last of all the left ones of its key before
+            // the right one in its log.
             private bool IsLastBefore(KeptRecord left, KeptRecord right) {
                 if (!ReferenceEquals(left.File, right.File) || !NumberTells(left) || !NumberTells(right)) { return false; }
-                List<long> ofFile = leftNumbers[left.File];
-                int next = ofFile.BinarySearch(right.RecordNumber);
+                List<long> ofKey = leftNumbers[left.Id];
+                int next = ofKey.BinarySearch(right.RecordNumber);
                 if (next < 0) { next = ~next; }
-                return next > 0 && ofFile[next - 1] == left.RecordNumber;
+                return next > 0 && ofKey[next - 1] == left.RecordNumber;
             }
 
             // Every place of every candidate, sorted once, then shared out by key, so

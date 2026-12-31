@@ -4149,19 +4149,19 @@ $JoinRules = @(
        SoleCandidate = $true; LeftLogReachesBack = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    @{ Name = 'remote desktop connection ended, RDPClient 1026 and RDPClient 226 by time'; Action = 'remote desktop connection ended'
-       LeftKind = 'RDPClient 1026'; LeftField = ''; LeftTime = 'TimeCreated'
-       RightKind = 'RDPClient 226'; RightField = ''; RightTime = 'TimeCreated'
-       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+    @{ Name = 'remote desktop connection ended, RDPClient 1026 and RDPClient 226 by Header/ProcessId'; Action = 'remote desktop connection ended'
+       LeftKind = 'RDPClient 1026'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 226'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    @{ Name = 'remote desktop connection ended, RDPClient 1026 and RDPClient 1105 by time'; Action = 'remote desktop connection ended'
-       LeftKind = 'RDPClient 1026'; LeftField = ''; LeftTime = 'TimeCreated'
-       RightKind = 'RDPClient 1105'; RightField = ''; RightTime = 'TimeCreated'
-       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+    @{ Name = 'remote desktop connection ended, RDPClient 1026 and RDPClient 1105 by Header/ProcessId'; Action = 'remote desktop connection ended'
+       LeftKind = 'RDPClient 1026'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1105'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4173,11 +4173,67 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
-    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1028 by time'; Action = 'remote desktop connection started'
-       LeftKind = 'RDPClient 1024'; LeftField = ''; LeftTime = 'TimeCreated'
-       RightKind = 'RDPClient 1028'; RightField = ''; RightTime = 'TimeCreated'
-       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
-       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1028 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1028'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1402 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1402'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1027 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1027'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1401 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1401'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1102 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1102'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1103 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1103'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1025 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1025'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection started, RDPClient 1024 and RDPClient 1029 by Header/ProcessId'; Action = 'remote desktop connection started'
+       LeftKind = 'RDPClient 1024'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1029'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4943,6 +4999,20 @@ $CrossReferences = @(
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
        Via = 'logon session'; Brings = @('LogonType', 'AuthenticationPackageName', 'WorkstationName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection ended, its remote desktop connection started, from RDPClient 1105'
+       LeftKind = 'RDPClient 1105'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1024'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 86400; SameBoot = $true
+       Via = 'remote desktop connection started'; Brings = @('Value'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'remote desktop connection ended, its remote desktop connection started, from RDPClient 1026'
+       LeftKind = 'RDPClient 1026'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'RDPClient 1024'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 86400; SameBoot = $true
+       Via = 'remote desktop connection started'; Brings = @('Value'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
     # Usually, never always.
     @{ Name = 'user-initiated logoff, its logon session'
        LeftKind = 'Security 4647'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'

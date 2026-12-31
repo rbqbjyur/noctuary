@@ -27,7 +27,7 @@ namespace Noctuary.Helpers {
         internal string NotAcross = "";
         internal string First = "";
         internal bool TakesNearest;   // Choice: of the records it holds for the nearest alone, else every one
-        internal bool TakesLast;      // Choice: each right record goes with the last left one before it in its log, by record number, or with none
+        internal bool TakesLast;      // Choice: each right record goes with the last left one before it in its log, of its shared value where the rule has one, by record number, or with none
         internal long WindowTicks;    // below 0: no limit
         internal bool SameBoot;
         internal bool LeftLogReachesBack;
