@@ -116,7 +116,7 @@ namespace Noctuary.Helpers {
             foreach (PairingRule rule in memberRules) {
                 if (rule.LeftKind != recordKind || rule.RightKind != recordKind) { continue; }
                 if (rule.LeftField == rule.RightField && !rule.TakesNearest && rule.Order == "any" && rule.WindowTicks < 0) {
-                    string[] keys = settings.Pairing.ReadKeys(records, rule.LeftField, rule, false, settings.Progress.Stop);
+                    string[] keys = settings.Pairing.ReadKeys(records, true, rule, false, settings.Progress.Stop);
                     Dictionary<string, SeedTie> tieOfKey = new Dictionary<string, SeedTie>();
                     for (int i = 0; i < keys.Length; i++) {
                         if (keys[i] == null) { continue; }

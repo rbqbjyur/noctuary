@@ -8,8 +8,10 @@ namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Text.RegularExpressions;
 
     internal sealed class DetailLabels {
+        private static readonly Regex lineBreaks = new Regex(@"(?:, |\r?\n)+");
         private readonly DetailTables tables;
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
@@ -182,8 +184,25 @@ namespace Noctuary.Helpers {
                 }
                 kept.Add(detail);
             }
+            DropWithoutBreaks(kept);
             return kept;
         }
+
+        // One text that two records give under one label, whose line breaks EvtxECmd
+        // wrote as ', ' in one of them: once, with its breaks.
+        private static void DropWithoutBreaks(List<Detail> details) {
+            for (int i = details.Count - 1; i >= 0; i--) {
+                Detail one = details[i];
+                if (one.Value.IndexOf('\n') < 0) { continue; }
+                string text = lineBreaks.Replace(one.Value, "\n").Trim();
+                int other = details.FindIndex(delegate(Detail held) {
+                    return held != one && PowerShellValue.IsSame(held.Label, one.Label) && lineBreaks.Replace(held.Value, "\n").Trim() == text;
+                });
+                if (other >= 0) { details.RemoveAt(CountLines(one) > CountLines(details[other]) ? other : i); }
+            }
+        }
+
+        private static int CountLines(Detail detail) { return OutputText.CountLines(OutputText.WithoutLastBreaks(detail.Value)); }
 
         // A label can be a field's name as the evidence gives it.
         private static void ReplaceValue(List<Detail> details, string label, string value, string instead) {

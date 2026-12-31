@@ -87,8 +87,10 @@ namespace Noctuary.Helpers {
         // rule asks for one boot, no boot span. A process ID or a logon ID ends with
         // its boot, so no upgrade carries it: where the rule asks for no one boot, it
         // ties two records from below Windows.old or two that are not. withoutBoot:
-        // a record in no boot span has a key too, one no record of a span has.
-        internal string[] ReadKeys(List<KeptRecord> records, string field, PairingRule rule, bool withoutBoot, CancellationToken stop) {
+        // a record in no boot span has a key too, one no record of a span has. isLeft:
+        // the rule's left side.
+        internal string[] ReadKeys(List<KeptRecord> records, bool isLeft, PairingRule rule, bool withoutBoot, CancellationToken stop) {
+            string field = isLeft ? rule.LeftField : rule.RightField;
             HashSet<string> nothing = NothingValuesOf(rule.Identifier, rule.Compare);
             Dictionary<string, string> comparedValues = new Dictionary<string, string>(); // each value is read once: a logon ID stands on many records
             string[] keys = new string[records.Count];
@@ -101,7 +103,7 @@ namespace Noctuary.Helpers {
                     string value = ReadField(record, field);
                     if (value == null) { continue; }
                     if (!comparedValues.TryGetValue(value, out compared)) {
-                        compared = ComparedValue.Read(value, rule.Compare, windowsFolder);
+                        compared = ComparedValue.Read(value, rule.Compare, windowsFolder, isLeft);
                         if (NamesNothing(value, compared, nothing)) { compared = null; }
                         comparedValues.Add(value, compared);
                     }
@@ -204,11 +206,11 @@ namespace Noctuary.Helpers {
                     }
                     splits = (long[])PowerShellValue.Unwrap(pairing.splits[rule.NotAcross]);
                 }
-                seedKeys = pairing.ReadKeys(seeds, seedsLeft ? rule.LeftField : rule.RightField, rule, tiesWithoutBoot, stop);
+                seedKeys = pairing.ReadKeys(seeds, seedsLeft, rule, tiesWithoutBoot, stop);
                 seedPlaces = ReadPlaces(seeds, seedsLeft ? rule.LeftTime : rule.RightTime);
                 candidatePlaces = ReadPlaces(candidates, seedsLeft ? rule.RightTime : rule.LeftTime);
                 if (rule.BeforeLeftField != "") { limits = pairing.ReadPlaces(seedsLeft ? seeds : candidates, rule.BeforeLeftField, stop); }
-                string[] candidateKeys = pairing.ReadKeys(candidates, seedsLeft ? rule.RightField : rule.LeftField, rule, tiesWithoutBoot, stop);
+                string[] candidateKeys = pairing.ReadKeys(candidates, !seedsLeft, rule, tiesWithoutBoot, stop);
                 if (rule.TakesLast) { IndexLeftNumbers(seedsLeft ? seeds : candidates, seedsLeft ? seedKeys : candidateKeys); }
                 IndexCandidates(candidateKeys);
             }
