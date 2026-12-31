@@ -135,7 +135,11 @@ reach.
   in the shell, stays, since it says more. A path that a Prefetch file's
   hash does not prove counts too, and its row says so in Details. The
   knowledge base has seen these records with Windows on C: alone; on
-  another drive the row's caveat says it (added 2026-12-25).
+  another drive the row's caveat says it (added 2026-12-25). Two programs
+  are listed on some releases alone, `mscorsvw.exe` and `TiWorker.exe`, the
+  second by the beginning and the end of its path. Each has a rule of its
+  own for those releases, which takes no record of `Windows.old`, whose
+  release is not read (added 2026-12-31).
 - A use that SRUM alone shows is dropped the same way: a listed program by
   its path in the Windows folder, three of them as SYSTEM alone, and
   `svchost.exe` with no group of services or a listed one; and a host of
