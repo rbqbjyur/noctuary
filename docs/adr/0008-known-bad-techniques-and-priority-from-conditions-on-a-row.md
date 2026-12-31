@@ -187,7 +187,16 @@ name on every row would not help an analyst read it (added
   overview's JSON Lines form one for each set, with the titles; the run
   log gives, for each field, the number of indicators and of rows
   (amended 2026-12-22: the overview counted, for each indicator, the
-  rows it could not be tested on).
+  rows it could not be tested on). An indicator that one of the row's own
+  records tests on a field is not untested for another of them that lacks
+  the field, the two being of one act: a Security 4688 without a command
+  line beside a Sysmon 1 with one. Where indicators are still left and
+  another record holds the field, the caveat does not say it is not
+  recorded but names the record that lacks it (`no command line in
+  Security 4688: indicators not tested (26)`), and the Warnings section
+  gives those rows a line of their own. On a row of several attempts each
+  attempt counts by itself, and a record taken in tests nothing for the
+  row's own (added 2026-12-31).
 - An indicator on a process's start whose tests can all be met by the new
   process's path alone, exclusions included, is also put to the path that
   Prefetch, BAM, UserAssist, RecentApps or a use from SRUM (the last added

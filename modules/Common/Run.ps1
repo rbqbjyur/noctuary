@@ -147,7 +147,7 @@ function New-RunState {
 
         # The programs that no other row names
         ProgramEntries = @()        # what Amcache, the ShimCache, MUICache and RecentFileCache name (New-ProgramEntry); a List[object] once made
-        ProgramLines  = @()         # the programs no row names, @{ Entries; Matches; Note; DroppedBy } (Invoke-UnnamedProgram); a List[object] once made
+        ProgramLines  = @()         # the programs no row names, @{ Entries; Matches; Note; DroppedBy; RunsElsewhere; ShortPathNamed }, the last two where they hold (Invoke-UnnamedProgram); a List[object] once made
 
         # Stage 2: 2-cross-references
         ServiceStartNotTied = $null # by the Id of a service start's record, why no installation names who (Find-ServiceInstall)
