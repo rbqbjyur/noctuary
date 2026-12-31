@@ -230,8 +230,9 @@ $ServiceNotTied = @{
     OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
 }
 
-# What tells what started a program, or on whose account (Find-StartOrigin). The names here are ours: the ties rest on our own finding,
-# measured on staged hosts and sent to the knowledge base, not reviewed there yet.
+# What tells what started a program, or on whose account (Find-StartOrigin). The
+# names here are ours. Which of the ties the knowledge base holds, and which are
+# our own finding, not reviewed: ADR 0011.
 # ActionSeconds: the longest from a program's start to the TaskScheduler 200 of
 # the action it is. ServiceManager: below the Windows folder. HostPrograms: those
 # that hold many services, or anything a caller names, so that their path alone

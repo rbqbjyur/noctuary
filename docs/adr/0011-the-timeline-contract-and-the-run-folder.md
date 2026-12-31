@@ -480,9 +480,14 @@ searching, not reading, so it takes no time on row heights or colour
   is an account whose SID begins S-1-5-21- or S-1-12-1- and that nothing
   shows to be a computer's. The row cites the record that names the
   account. Any other start is as before: one by a program of Windows' own
-  in a person's desktop session, above all, goes by active window. All
-  these ties are our own finding, measured on staged hosts and not reviewed
-  by the knowledge base yet (added 2026-12-31). A driver's load has no such tie built yet. A
+  in a person's desktop session, above all, goes by active window. For a
+  start in a 4688 the knowledge base holds these ties: to a task's run; to a
+  service's installation, by the path alone too where one service has the
+  file; (1); (2); and (3) below a start that (2) settles. They were read on
+  Windows 11 25H2 and Windows Server 2022 alone. The rest is our own
+  finding, measured on staged hosts and not reviewed: (3) below any other
+  start, (4), (5), and every tie of a start that Sysmon 1 alone recorded
+  (added 2026-12-31). A driver's load has no such tie built yet. A
   service's stop or unexpected end is `not determined
   (...)` too: its records do not show who or what ended it (added
   2026-12-22). A scheduled task that did not start is likewise `not
