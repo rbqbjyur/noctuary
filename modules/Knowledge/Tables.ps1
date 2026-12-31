@@ -349,7 +349,7 @@ $TableShapes = @{
     }
     NotDeterminedPrograms = @{
         Form   = 'rows'
-        Fields = @{ Action = 'string'; RecordKind = 'string'; Path = 'string'; Note = 'string'; DecidedBy = 'string' }
+        Fields = @{ Action = 'string'; RecordKind = 'string'; Path = 'string'; Note = 'string'; DecidedBy = 'string'; UnlessLaunched = 'boolean' }
     }
     GivenAccounts = @{ Form = 'rows'; Fields = @{ Field = 'string'; Form = 'one of: qualified name, SID'; RecordKinds = 'string-list'; DecidedBy = 'string' } }
     ServiceAccountFields = @{ Form = 'strings' }

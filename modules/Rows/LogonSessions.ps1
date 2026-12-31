@@ -148,6 +148,7 @@ function Invoke-RowAccount {
     }
     $rowAttribution = $CompiledHelperTypes['RowAttribution']::new($tables, $nameOfSid, $TaskChangeVia, $creatorShown, [string]$Run.HostFacts['Name'])
     $rowAttribution.AttributeAll($Run.Rows, $counts, $stop)
+    Set-UseNotDetermined -Run $Run
 }
 
 function Get-NameOfSid {
