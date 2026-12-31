@@ -167,6 +167,13 @@ reach.
   (added 2026-12-26). A 4781 whose old and new names are the same is told
   so too, and dropped only as SYSTEM: that condition is the analyser's
   own (added 2026-12-27).
+- A refresh of Server Manager is told so by the start of its WMI provider.
+  The starts of three more providers at most 7 seconds after it are part of
+  that row (ADR 0012) and go with it. That tie is by time alone: a start of
+  `cimwin32.dll` that another client asked for in those seconds goes too, as
+  the caveat says; any other start of it stays. The watch that the Security
+  Center service registers for changes to the security products is told so
+  too, by its query, its namespace and its account (added 2026-12-31).
 - What such a form cannot tell, the caveat on each row says. Of the
   accounts and groups: an intruder's code that runs as SYSTEM writes the
   same record; a 4735 or 4737 does not say what changed; an account an

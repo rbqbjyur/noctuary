@@ -1791,8 +1791,13 @@ $RecordKinds = @(
     @{ Name = 'WLAN-AutoConfig 8003'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8003; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WLAN-AutoConfig 11000'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 11000; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WMI-Activity 5857'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\cimwin32.dll'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\netadaptercim.dll'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\nettcpip.dll'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is one of 15 values'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5857; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WMI-Activity 5860'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5860; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WMI-Activity 5860 where Operation_TemporaryEssStarted/NamespaceName is ROOT\SecurityCenter and Operation_TemporaryEssStarted/Query is SELECT * FROM __InstanceOperationEvent WHERE TargetInstance ISA ''AntiVirusProduct'' OR TargetInstance ISA ''FirewallProduct'' OR TargetInstance ISA ''AntiSpywareProduct'' and Operation_TemporaryEssStarted/User is NT AUTHORITY\LOCAL SERVICE'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5860; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WMI-Activity 5861'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER is NTEventLogEventConsumer="SCM Event Log Consumer" and Operation_ESStoConsumerBinding/ESS is SCM Event Log Filter and Operation_ESStoConsumerBinding/Namespace is //./root/subscription and Operation_ESStoConsumerBinding/PossibleCause is a text of 526 characters'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with ActiveScriptEventConsumer'; Provider = 'Microsoft-Windows-WMI-Activity'; EventId = 5861; FieldsHeld = $true; Logs = @('Microsoft-Windows-WMI-Activity/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -2309,8 +2314,19 @@ $RecordKindTests = @(
     @{ RecordKind = 'User32 1074 where param5 is power off'; Field = 'param5'; Test = 'equals'; Values = @('power off'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'User32 1074 where param5 is restart'; Field = 'param5'; Test = 'equals'; Values = @('restart'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Field = 'AddServiceID/AddServiceStatus'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\cimwin32.dll'; Field = 'Operation_StartedOperational/Code'; Test = 'equals'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\cimwin32.dll'; Field = 'Operation_StartedOperational/ProviderPath'; Test = 'in'; Values = @('%systemroot%\system32\wbem\cimwin32.dll'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; Field = 'Operation_StartedOperational/Code'; Test = 'equals'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; Field = 'Operation_StartedOperational/ProviderPath'; Test = 'in'; Values = @('%systemroot%\system32\wbem\mgmtprovider.dll'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\netadaptercim.dll'; Field = 'Operation_StartedOperational/Code'; Test = 'equals'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\netadaptercim.dll'; Field = 'Operation_StartedOperational/ProviderPath'; Test = 'in'; Values = @('%systemroot%\system32\wbem\netadaptercim.dll'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\nettcpip.dll'; Field = 'Operation_StartedOperational/Code'; Test = 'equals'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\nettcpip.dll'; Field = 'Operation_StartedOperational/ProviderPath'; Test = 'in'; Values = @('%systemroot%\system32\wbem\nettcpip.dll'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is one of 15 values'; Field = 'Operation_StartedOperational/Code'; Test = 'equals'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is one of 15 values'; Field = 'Operation_StartedOperational/ProviderPath'; Test = 'in'; Values = @('%systemroot%\system32\wbem\wmipcima.dll', '%systemroot%\system32\wbem\wmiprov.dll', '%SystemRoot%\System32\sppwmi.dll', 'C:\Windows\System32\wbem\WmiPerfClass.dll', '%SystemRoot%\System32\Win32_DeviceGuard.dll', 'C:\Windows\System32\wbem\Win32_TPM.dll', '%systemroot%\system32\profprov.dll', '%systemroot%\system32\wbem\vdswmi.dll', '%systemroot%\system32\wbem\ntevt.dll', '%SystemRoot%\System32\storagewmi.dll', '%systemroot%\system32\umpowmi.dll', '%SystemRoot%\system32\domgmt.dll', 'C:\Windows\System32\domgmt.dll', '%systemroot%\system32\wbem\ServerManager.DeploymentProvider.dll', '%windir%\system32\wbem\servercompprov.dll'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5860 where Operation_TemporaryEssStarted/NamespaceName is ROOT\SecurityCenter and Operation_TemporaryEssStarted/Query is SELECT * FROM __InstanceOperationEvent WHERE TargetInstance ISA ''AntiVirusProduct'' OR TargetInstance ISA ''FirewallProduct'' OR TargetInstance ISA ''AntiSpywareProduct'' and Operation_TemporaryEssStarted/User is NT AUTHORITY\LOCAL SERVICE'; Field = 'Operation_TemporaryEssStarted/NamespaceName'; Test = 'in'; Values = @('ROOT\SecurityCenter'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5860 where Operation_TemporaryEssStarted/NamespaceName is ROOT\SecurityCenter and Operation_TemporaryEssStarted/Query is SELECT * FROM __InstanceOperationEvent WHERE TargetInstance ISA ''AntiVirusProduct'' OR TargetInstance ISA ''FirewallProduct'' OR TargetInstance ISA ''AntiSpywareProduct'' and Operation_TemporaryEssStarted/User is NT AUTHORITY\LOCAL SERVICE'; Field = 'Operation_TemporaryEssStarted/Query'; Test = 'equals'; Values = @('SELECT * FROM __InstanceOperationEvent WHERE TargetInstance ISA ''AntiVirusProduct'' OR TargetInstance ISA ''FirewallProduct'' OR TargetInstance ISA ''AntiSpywareProduct'''); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WMI-Activity 5860 where Operation_TemporaryEssStarted/NamespaceName is ROOT\SecurityCenter and Operation_TemporaryEssStarted/Query is SELECT * FROM __InstanceOperationEvent WHERE TargetInstance ISA ''AntiVirusProduct'' OR TargetInstance ISA ''FirewallProduct'' OR TargetInstance ISA ''AntiSpywareProduct'' and Operation_TemporaryEssStarted/User is NT AUTHORITY\LOCAL SERVICE'; Field = 'Operation_TemporaryEssStarted/User'; Test = 'in'; Values = @('NT AUTHORITY\LOCAL SERVICE'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER is NTEventLogEventConsumer="SCM Event Log Consumer" and Operation_ESStoConsumerBinding/ESS is SCM Event Log Filter and Operation_ESStoConsumerBinding/Namespace is //./root/subscription and Operation_ESStoConsumerBinding/PossibleCause is a text of 526 characters'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'equals'; Values = @('NTEventLogEventConsumer="SCM Event Log Consumer"'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER is NTEventLogEventConsumer="SCM Event Log Consumer" and Operation_ESStoConsumerBinding/ESS is SCM Event Log Filter and Operation_ESStoConsumerBinding/Namespace is //./root/subscription and Operation_ESStoConsumerBinding/PossibleCause is a text of 526 characters'; Field = 'Operation_ESStoConsumerBinding/ESS'; Test = 'equals'; Values = @('SCM Event Log Filter'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER is NTEventLogEventConsumer="SCM Event Log Consumer" and Operation_ESStoConsumerBinding/ESS is SCM Event Log Filter and Operation_ESStoConsumerBinding/Namespace is //./root/subscription and Operation_ESStoConsumerBinding/PossibleCause is a text of 526 characters'; Field = 'Operation_ESStoConsumerBinding/Namespace'; Test = 'equals'; Values = @('//./root/subscription'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -3248,6 +3264,8 @@ $ActionTraces = @(
     @{ Action = 'screen saver dismissed'; RecordKind = 'Security 4800'; Part = 'complementary'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the audit policy subcategory Audit Other Logon/Logoff Events (success).
     @{ Action = 'screen saver started'; RecordKind = 'Security 4802'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
+    # Needs: The Microsoft-Windows-WMI-Activity/Operational log is enabled.
+    @{ Action = 'Security Center watch registered'; RecordKind = 'WMI-Activity 5860 where Operation_TemporaryEssStarted/NamespaceName is ROOT\SecurityCenter and Operation_TemporaryEssStarted/Query is SELECT * FROM __InstanceOperationEvent WHERE TargetInstance ISA ''AntiVirusProduct'' OR TargetInstance ISA ''FirewallProduct'' OR TargetInstance ISA ''AntiSpywareProduct'' and Operation_TemporaryEssStarted/User is NT AUTHORITY\LOCAL SERVICE'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
     @{ Action = 'security group changed'; RecordKind = 'Security 4735'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Security Group Management is enabled for Success, by local or group policy.
@@ -3287,6 +3305,8 @@ $ActionTraces = @(
     @{ Action = 'security intelligence update failed'; RecordKind = 'Defender 2001'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'security log cleared'; RecordKind = 'Security 1102'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'security log full'; RecordKind = 'Security 1104'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    # Needs: The Microsoft-Windows-WMI-Activity/Operational log is enabled.
+    @{ Action = 'Server Manager WMI provider started'; RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'service connect timed out'; RecordKind = 'System 7009'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'service control sent'; RecordKind = 'System 7035'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: The service is created through the Service Control Manager, not by writing its registry key
@@ -4915,89 +4935,91 @@ $ActionKinds = @(
     @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service started'; Label = 'A service started'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became active'; Label = 'A session became active'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed under LOCAL SERVICE, as the Windows Time service changes it'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account written no change shown'; Label = 'A user account was written to, no change shown'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM connection failed'; Label = 'WinRM''s client got an error'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 288; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 289; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 290; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 291; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 292; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Security Center watch registered'; Label = 'A watch for changes to the antivirus, firewall and antispyware products was registered, in the form of the Security Center service'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Server Manager WMI provider started'; Label = 'Server Manager''s WMI provider was started'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service started'; Label = 'A service started'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became active'; Label = 'A session became active'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed under LOCAL SERVICE, as the Windows Time service changes it'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account written no change shown'; Label = 'A user account was written to, no change shown'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM connection failed'; Label = 'WinRM''s client got an error'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 288; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 289; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 290; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 291; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 292; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 293; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 294; Grade = 'none'; RestsOn = 'the name of the action' }
 )
 
 # $BroaderActions: each kind of action and the next broader ones it is a case
@@ -5084,7 +5106,9 @@ $BroaderActions = @(
     @{ Narrower = 'logon from another host'; Broader = 'logon'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'restart after unexpected shutdown'; Broader = 'operating system started'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'restart initiated'; Broader = 'shutdown or restart initiated'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'Security Center watch registered'; Broader = 'WMI temporary consumer registered'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'security log cleared'; Broader = 'event log cleared'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
+    @{ Narrower = 'Server Manager WMI provider started'; Broader = 'WMI provider started'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service start type set back and forth'; Broader = 'service start type changed'; Grade = 'opinion'; RestsOn = 'the broader action' } # opinion
     @{ Narrower = 'service started'; Broader = 'service state changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'service stopped'; Broader = 'service state changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
@@ -5462,6 +5486,36 @@ $TakenInRules = @(
        WindowsPrograms = @(); ProgramField = ''
        Roles = @(); Releases = @(); First = ''; FirstOf = @()
        Via = 'network logon'; Brings = @('WorkstationName', 'TargetLogonId', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'WMI provider started (WMI-Activity 5857, cimwin32.dll), part of Server Manager WMI provider started'; Action = 'Server Manager WMI provider started'; RightAction = 'WMI provider started'
+       LeftKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; LeftField = ''; LeftTime = 'TimeCreated'
+       RightKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\cimwin32.dll'; RightField = ''; RightTime = 'TimeCreated'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 7; SameBoot = $false; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'WMI provider started'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'WMI provider started (WMI-Activity 5857, NetAdapterCim.dll), part of Server Manager WMI provider started'; Action = 'Server Manager WMI provider started'; RightAction = 'WMI provider started'
+       LeftKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; LeftField = ''; LeftTime = 'TimeCreated'
+       RightKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\netadaptercim.dll'; RightField = ''; RightTime = 'TimeCreated'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 7; SameBoot = $false; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'WMI provider started'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    @{ Name = 'WMI provider started (WMI-Activity 5857, NetTCPIP.dll), part of Server Manager WMI provider started'; Action = 'Server Manager WMI provider started'; RightAction = 'WMI provider started'
+       LeftKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; LeftField = ''; LeftTime = 'TimeCreated'
+       RightKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\nettcpip.dll'; RightField = ''; RightTime = 'TimeCreated'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
+       WindowSeconds = 7; SameBoot = $false; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'WMI provider started'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'software installation finished (MsiInstaller 1033), part of software installed'; Action = 'software installed'; RightAction = 'software installation finished'
        LeftKind = 'MsiInstaller 11707'; LeftField = 'Binary'; LeftTime = 'TimeCreated'
@@ -11477,6 +11531,7 @@ $ActionLevels = @(
     @{ Action = 'scheduled task updated'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Action = 'screen saver dismissed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'screen saver started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Security Center watch registered'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'security group changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'security group created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'security group deleted'; Roles = @(); Criticality = '4 low'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
@@ -11485,6 +11540,7 @@ $ActionLevels = @(
     @{ Action = 'security intelligence update failed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'security log cleared'; Roles = @(); Criticality = '2 high'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
     @{ Action = 'security log full'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'Server Manager WMI provider started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'service connect timed out'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'service control sent'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'service installed'; Roles = @(); Criticality = '5 informational'; Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
@@ -11982,6 +12038,18 @@ $NoiseRules = @(
                '%windir%\system32\wbem\servercompprov.dll') }))
        Words = 'one of 15 providers by its path, started without an error'
        Caveat = 'that these records are routine is inferred by the knowledge base; whoever or whatever used the provider is not told'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'refresh of Server Manager, by the start of its WMI provider'; Kinds = @('WMI-Activity 5857'); Roles = @(); Releases = @()
+       Actions = @('Server Manager WMI provider started')
+       Clauses = @()
+       Words = 'mgmtprovider.dll started without an error, with the first start of NetTCPIP.dll, NetAdapterCim.dll and cimwin32.dll at most 7 s after it'
+       Caveat = 'that these records are routine is inferred by the knowledge base; a start of cimwin32.dll, NetAdapterCim.dll or NetTCPIP.dll that another client asked for in those 7 s is hidden with them, a WMI query from another host among them; whoever asks for Server Manager''s provider, on the host or from another one, looks the same'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'watch for changes to the security products, in the form of the Security Center service'; Kinds = @('WMI-Activity 5860'); Roles = @(); Releases = @()
+       Actions = @('Security Center watch registered')
+       Clauses = @()
+       Words = 'the one query for antivirus, firewall and antispyware products, whole, in ROOT\SecurityCenter by LOCAL SERVICE'
+       Caveat = 'that these records are routine is inferred by the knowledge base; another program that runs as LOCAL SERVICE and registers the same query looks the same'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'error report of a failed Windows update, Store app update or servicing'; Kinds = @('Windows Error Reporting 1001'); Roles = @(); Releases = @()
        Actions = @('Windows update or servicing failure reported')
