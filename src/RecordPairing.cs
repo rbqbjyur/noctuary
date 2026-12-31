@@ -3,7 +3,9 @@
 //
 // Which records a rule ties. A clock set back can give a time several places
 // (New-EmptyHostClock), and every comparison is made at each: a pair the rule
-// holds for at some of them alone is undetermined, never tied.
+// holds for at some of them alone is undetermined, never tied. Not so of a rule
+// with MeasuredAsWritten, between two times that one stretch of the clock can
+// hold.
 //
 // Candidates are looked up by compared value, then by place, and taken outwards
 // from the seed's: never every one for each seed.
@@ -21,6 +23,7 @@ namespace Noctuary.Helpers {
         private readonly IDictionary splits;
         private readonly string windowsFolder;
         private readonly IDictionary logFirstTimes;
+        private readonly HashSet<string> utcFields;
         internal readonly TimePlaces TimePlaces;
 
         // identifierValues: $IdentifierValues by Identifier (Group-TableRow).
@@ -32,6 +35,7 @@ namespace Noctuary.Helpers {
             splits = PowerShellValue.ReadTable(hostClock["Splits"]);
             this.windowsFolder = windowsFolder ?? "";
             this.logFirstTimes = logFirstTimes;
+            utcFields = (HashSet<string>)PowerShellValue.Unwrap(hostClock["UtcFields"]);
             TimePlaces = new TimePlaces(hostClock, sameActSeconds);
         }
 
@@ -64,6 +68,26 @@ namespace Noctuary.Helpers {
             }
             return paired;
         }
+
+        // How far apart, in ticks, a rule with MeasuredAsWritten takes the times of
+        // two records to be where the clock was set back over one of them: as they
+        // were written, where one stretch between the clock's steps can hold both.
+        // -1 for all others, which go by their places.
+        internal long DistanceAsWritten(PairingRule rule, KeptRecord left, KeptRecord right) {
+            if (!rule.MeasuredAsWritten) { return -1; }
+            long[] leftPlaces = TimePlaces.Of(left, rule.LeftTime);
+            long[] rightPlaces = TimePlaces.Of(right, rule.RightTime);
+            if (leftPlaces.Length == 0 || rightPlaces.Length == 0 || leftPlaces.Length + rightPlaces.Length == 2) { return -1; }
+            long apart = WrittenTicks(right, rule.RightTime) - WrittenTicks(left, rule.LeftTime);
+            // Two places of one stretch are as far apart as the times written in it.
+            foreach (long leftPlace in leftPlaces) {
+                if (Array.IndexOf(rightPlaces, leftPlace + apart) >= 0) { return Math.Abs(apart); }
+            }
+            return -1;
+        }
+
+        // A time that has a place, so that it is there.
+        private long WrittenTicks(KeptRecord record, string field) { return RecordTime.Read(record, field, utcFields).Time.Value.Ticks; }
 
         // The values of an identifier that tie nothing, as written, as numbers and
         // as compare has them.
@@ -300,6 +324,7 @@ namespace Noctuary.Helpers {
                 if (seedKeys[seedIndex] == null || seedPlaces[seedIndex] == null || !placesByKey.TryGetValue(seedKeys[seedIndex], out ofKey)) { return; }
                 List<FoundPair> found = new List<FoundPair>();
                 for (int at = 0; at < seedPlaces[seedIndex].Length; at++) { FindAround(seedIndex, at, ofKey, found); }
+                if (rule.MeasuredAsWritten) { found = MeasureAsWritten(seedIndex, found); }
                 if (found.Count == 0) { return; }
                 if (found.Count == 1 && found[0].Ways == found[0].WaysNeeded) {
                     paired.Partners[seedIndex] = new List<KeptRecord>(1) { candidates[found[0].Candidate] };
@@ -352,6 +377,25 @@ namespace Noctuary.Helpers {
                     // as near is still looked at.
                     if (waysNeeded == 1 && takesNearest) { farEnough = distance; }
                 }
+            }
+
+            // The pairs found, a candidate that goes by its time as written
+            // (DistanceAsWritten) with that one distance from every place of the
+            // seed, and left out where it is over the window.
+            private List<FoundPair> MeasureAsWritten(int seedIndex, List<FoundPair> found) {
+                List<FoundPair> measured = new List<FoundPair>();
+                HashSet<int> done = new HashSet<int>();
+                int seedPlaceCount = seedPlaces[seedIndex].Length;
+                foreach (FoundPair pair in found) {
+                    KeptRecord candidate = candidates[pair.Candidate];
+                    long distance = pairing.DistanceAsWritten(rule, seedsLeft ? seeds[seedIndex] : candidate, seedsLeft ? candidate : seeds[seedIndex]);
+                    if (distance < 0) { measured.Add(pair); continue; }
+                    if (!done.Add(pair.Candidate) || (rule.WindowTicks >= 0 && distance > rule.WindowTicks)) { continue; }
+                    for (int at = 0; at < seedPlaceCount; at++) {
+                        measured.Add(new FoundPair { Candidate = pair.Candidate, SeedPlace = at, Distance = distance, Ways = 1, WaysNeeded = seedPlaceCount });
+                    }
+                }
+                return measured;
             }
 
             private void FindReach(long seedPlace, long window, out long from, out long to) {

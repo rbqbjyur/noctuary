@@ -93,11 +93,22 @@ function Get-HiveUser {
     # one user's hive have one; of a loose file its path in the input. Sid: the
     # one SID whose profile that folder is by the profile list of the same
     # installation, '' where the input does not show one alone. ProfilePath: the
-    # folder's path as that list writes it, '' in the same way. Pure.
+    # folder's path as that list writes it, '' in the same way. Of a packaged
+    # program's hive in ProgramData, whose folder has its user's SID for a name (the
+    # knowledge base, inferred), Sid is that one, and Folder the SID too where the
+    # list does not give it one folder of Users. Pure.
     param([hashtable]$File, [object[]]$HiveRecords)
-    if ([string]$File['HostPath'] -notmatch '\A[A-Za-z]:(?:\\Windows\.old)?(?<profile>\\Users\\(?<name>[^\\]+))\\') { return @{ Folder = $File['InputPath']; Sid = ''; ProfilePath = '' } }
-    $user = @{ Folder = $Matches['name']; Sid = ''; ProfilePath = '' }
-    $profilePath = $Matches['profile']
+    $ofSid = ''
+    $profilePath = ''
+    if ([string]$File['HostPath'] -match '\A[A-Za-z]:(?:\\Windows\.old)?(?<profile>\\Users\\(?<name>[^\\]+))\\') {
+        $user = @{ Folder = $Matches['name']; Sid = ''; ProfilePath = '' }
+        $profilePath = $Matches['profile']
+    } elseif ([string]$File['HostPath'] -match '\A[A-Za-z]:(?:\\Windows\.old)?\\ProgramData\\Packages\\[^\\]+\\(?<sid>S-1-[0-9-]+)\\') {
+        $ofSid = $Matches['sid']
+        $user = @{ Folder = $ofSid; Sid = $ofSid; ProfilePath = '' }
+    } else {
+        return @{ Folder = $File['InputPath']; Sid = ''; ProfilePath = '' }
+    }
     $sids = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $paths = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($record in $HiveRecords) {
@@ -106,12 +117,15 @@ function Get-HiveUser {
         if (($record['File']['Installation'] -ceq 'previous') -ne ($File['Installation'] -ceq 'previous')) { continue }
         # The drive is a letter or Windows' variable for the system's.
         if ([string]$values['ValueData'] -notmatch '\A(?<drive>[A-Za-z]:|%SystemDrive%)(?<listed>\\.*?)\\?\z') { continue }
-        if (-not [string]::Equals($Matches['listed'], $profilePath, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        if ($ofSid -ceq '' -and -not [string]::Equals($Matches['listed'], $profilePath, [StringComparison]::OrdinalIgnoreCase)) { continue }
         $path = $Matches['drive'] + $Matches['listed']
-        if ([string]$values['KeyPath'] -match '\\(?<sid>S-1-[0-9-]+)\z') { $null = $sids.Add($Matches['sid']); $null = $paths.Add($path) }
+        if ([string]$values['KeyPath'] -notmatch '\\(?<sid>S-1-[0-9-]+)\z') { continue }
+        if ($ofSid -cne '' -and $Matches['sid'] -ne $ofSid) { continue }
+        $null = $sids.Add($Matches['sid']); $null = $paths.Add($path)
     }
     if ($sids.Count -eq 1) { $user['Sid'] = @($sids)[0] }
     if ($paths.Count -eq 1) { $user['ProfilePath'] = @($paths)[0] }
+    if ($ofSid -cne '' -and $user['ProfilePath'] -match '\\Users\\(?<name>[^\\]+)\z') { $user['Folder'] = $Matches['name'] }
     return $user
 }
 

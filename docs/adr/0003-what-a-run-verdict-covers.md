@@ -109,8 +109,9 @@ cannot be filled says so. The rule itself is unchanged.
   event record its tools wrote, every run time a Prefetch file keeps,
   every value RECmd wrote of BAM's and of UserAssist's and every entry of
   RecentApps (all added 2026-12-24), every value of RunMRU (added
-  2026-12-27), every entry of Amcache, the ShimCache, MUICache and
-  RecentFileCache (added 2026-12-28), is accounted
+  2026-12-27), every value of what a user opened, chose, typed or searched for
+  that RECmd wrote (added 2026-12-31), every entry of Amcache, the
+  ShimCache, MUICache and RecentFileCache (added 2026-12-28), is accounted
   for (in a row, in the programs output,
   filtered out by the analyser after the run, dropped by a noise rule,
   or not in a row with its reason; what a tool filtered during its own
@@ -125,9 +126,10 @@ cannot be filled says so. The rule itself is unchanged.
     transaction logs, which are not in the input: a part read (amended
     2026-12-12, ADR 0009); so is one that program runs come from, where
     one of its logs is missing, empty or not applied in full (added
-    2026-12-24, ADR 0009); so is a SRUM database SrumECmd read without
-    its transaction logs, or from a copy it repaired without them (added
-    2026-12-24, ADR 0009); and where a cut file is read, since the
+    2026-12-24, ADR 0009); so is a hive in which a plugin of RECmd's reports
+    that it could not read something (added 2026-12-31, ADR 0009); so is a
+    SRUM database SrumECmd read without its transaction logs, or from a copy
+    it repaired without them (added 2026-12-24, ADR 0009); and where a cut file is read, since the
     collection holds only a part of it: a part read too, named in
     Warnings (added 2026-12-20, ADR 0002); so is a file with zeros where
     the collector could not read a range of it, and one whose lengths leave

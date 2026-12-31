@@ -551,10 +551,11 @@ that everything the run read went through its tool and into the
 outputs without error, the records each event log holds read by its
 tool, no damage reported in a hive, each tool's output read, every
 event record, every run time of a Prefetch file, every value of BAM,
-of UserAssist and of RunMRU, every entry of RecentApps, of Amcache, the
+of UserAssist, of RunMRU and of the keys of what a user opened, chose,
+typed or searched for, every entry of RecentApps, of Amcache, the
 ShimCache, MUICache and RecentFileCache, and every row of SRUM's
-application resource use and network use accounted for, and the outputs written. It says nothing of what the
-collection holds.
+application resource use and network use accounted for, and the
+outputs written. It says nothing of what the collection holds.
 
 **Tied**:
 Said of the collector's log: latro's belongs to the zip or zip parts its

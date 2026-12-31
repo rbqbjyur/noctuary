@@ -21,7 +21,10 @@
 #   ValueName     - the value, letter case aside; left out for every value of
 #                   the key, or one row for the key itself where it has none
 #   Recursive     - whether the keys below it are read too
-#   DisablePlugin - true: a key's values come out as themselves
+#   DisablePlugin - true: a key's values come out as themselves; false: RECmd's
+#                   own plugin for the key reads them, and gives its rows in place
+#                   of the values. An entry with false says why in a comment, and
+#                   so does one with true whose key has a plugin that misreads it
 #   IncludeBinary - true: binary values come out, as their bytes (upper-case
 #                   hexadecimal pairs joined by hyphens: the knowledge base,
 #                   inferred)
@@ -45,6 +48,15 @@
 # each of those took RECmd no less time (the project's own measure).
 # The folders and the profile list tell what a known folder's GUID in a
 # program's path stands for, and whose profile a user's hive is.
+# What a user opened, chose, typed or searched for: the entries after the
+# profiles' (the knowledge base, inferred from runs of RECmd on Linux over the
+# user hives of ten used hosts). A packaged program has a hive of its own, of
+# the type User, to which no entry of NTUSER applies. Whatever the program itself
+# writes for its user can be there. The 30 that were read held its dialogs'
+# choices, Paint's files, a file's path in Notepad's key Autosave and a share in
+# MountPoints2, the last two not asked for here, and none of RecentDocs,
+# TypedPaths, WordWheelQuery, UserAssist, RunMRU, Office's keys or ShellBags; none
+# was of an Office.
 Description: 'The registry values noctuary reads'
 Author: 'outis'
 Version: '1'
@@ -474,6 +486,14 @@ Keys:
         DisablePlugin: true
         IncludeBinary: true
     -
+        Description: 'hive read'
+        HiveType: 'User'
+        Category: 'hive read'
+        KeyPath: '*'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
         Description: 'UserAssist'
         HiveType: 'NTUSER'
         Category: 'UserAssist'
@@ -549,4 +569,238 @@ Keys:
         ValueName: 'ProfileImagePath'
         Recursive: false
         DisablePlugin: true
+        IncludeBinary: true
+    # The files and folders noted last, below them a key for each ending and one
+    # for folders. No plugin: its rows of those keys can have the last write
+    # of the key above, where the values have their own key's.
+    -
+        Description: 'RecentDocs'
+        HiveType: 'NTUSER'
+        Category: 'RecentDocs'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\RecentDocs'
+        Recursive: true
+        DisablePlugin: true
+        IncludeBinary: true
+    # The paths entered in File Explorer. RECmd has no plugin for the key.
+    -
+        Description: 'TypedPaths'
+        HiveType: 'NTUSER'
+        Category: 'TypedPaths'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\TypedPaths'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    # The terms searched for in File Explorer, some of them in a key below. No
+    # plugin: it fails on a key that has no value for the order.
+    -
+        Description: 'WordWheelQuery'
+        HiveType: 'NTUSER'
+        Category: 'WordWheelQuery'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\WordWheelQuery'
+        Recursive: true
+        DisablePlugin: true
+        IncludeBinary: true
+    # Office's documents and folders, in the application's key and in that of each
+    # account. No plugin: it gives those of an account twice. Each value has its
+    # own time in its text.
+    -
+        Description: 'File MRU'
+        HiveType: 'NTUSER'
+        Category: 'File MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\File MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'File MRU'
+        HiveType: 'NTUSER'
+        Category: 'File MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\User MRU\*\File MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'Place MRU'
+        HiveType: 'NTUSER'
+        Category: 'Place MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\Place MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'Place MRU'
+        HiveType: 'NTUSER'
+        Category: 'Place MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\User MRU\*\Place MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    # The documents closed in Word, a key for each, whose own last write is the
+    # time of the last closing.
+    -
+        Description: 'Reading Locations'
+        HiveType: 'NTUSER'
+        Category: 'Reading Locations'
+        KeyPath: 'Software\Microsoft\Office\*\Word\Reading Locations\*'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    # The documents whose editing or content was enabled. No plugin: the one time it
+    # gives is the created time of the document's file; when the enabling was, in
+    # the value's 24 bytes, it leaves out. It also fails, with no row, where
+    # another key of the hive is missing.
+    -
+        Description: 'TrustRecords'
+        HiveType: 'NTUSER'
+        Category: 'TrustRecords'
+        KeyPath: 'Software\Microsoft\Office\*\*\Security\Trusted Documents\TrustRecords'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    # The setting for recent items and the policies on them, which can tell why
+    # an opening left no record. SOFTWARE's own Start_TrackDocs is not read: on
+    # Windows 10 and 11 and on Windows Server from 2016 it is 1 from the
+    # installation on (the knowledge base, inferred), so it is no user's choice.
+    -
+        Description: 'recent items'
+        HiveType: 'NTUSER'
+        Category: 'recent items'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced'
+        ValueName: 'Start_TrackDocs'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'recent items'
+        HiveType: 'NTUSER'
+        Category: 'recent items'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+        ValueName: 'NoRecentDocsHistory'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'recent items'
+        HiveType: 'NTUSER'
+        Category: 'recent items'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Policies\Explorer'
+        ValueName: 'ClearRecentDocsOnExit'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'recent items'
+        HiveType: 'NTUSER'
+        Category: 'recent items'
+        KeyPath: 'Software\Policies\Microsoft\Windows\Explorer'
+        ValueName: 'NoRemoteDestinations'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'recent items'
+        HiveType: 'NTUSER'
+        Category: 'recent items'
+        KeyPath: 'Software\Policies\Microsoft\Windows\Explorer'
+        ValueName: 'DisableSearchBoxSuggestions'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'recent items'
+        HiveType: 'Software'
+        Category: 'recent items'
+        KeyPath: 'Microsoft\Windows\CurrentVersion\Policies\Explorer'
+        ValueName: 'NoRecentDocsHistory'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    # The files opened in Paint, in the hive of its package where it is one. No
+    # time of their own, nor a plugin's.
+    -
+        Description: 'Paint Recent File List'
+        HiveType: 'NTUSER'
+        Category: 'Paint Recent File List'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Applets\Paint\Recent File List'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'Paint Recent File List'
+        HiveType: 'User'
+        Category: 'Paint Recent File List'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Applets\Paint\Recent File List'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    # Office's two lists again, of an Office from the Microsoft Store: expected in
+    # the hive of its package, of which none was read.
+    -
+        Description: 'File MRU'
+        HiveType: 'User'
+        Category: 'File MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\File MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'File MRU'
+        HiveType: 'User'
+        Category: 'File MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\User MRU\*\File MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'Place MRU'
+        HiveType: 'User'
+        Category: 'Place MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\Place MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'Place MRU'
+        HiveType: 'User'
+        Category: 'Place MRU'
+        KeyPath: 'Software\Microsoft\Office\*\*\User MRU\*\Place MRU'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    # What was chosen in the dialogs to open and to save, and which program showed
+    # one last. The plugin: it reads the shell items, and its own file, which
+    # noctuary reads in place of these rows, has each ending's key with its own
+    # last write. Recursive would give the values again as themselves. Last of all,
+    # as an exception in a plugin ends the hive's reading.
+    -
+        Description: 'OpenSavePidlMRU'
+        HiveType: 'NTUSER'
+        Category: 'OpenSavePidlMRU'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\OpenSavePidlMRU'
+        Recursive: false
+        DisablePlugin: false
+        IncludeBinary: true
+    -
+        Description: 'LastVisitedPidlMRU'
+        HiveType: 'NTUSER'
+        Category: 'LastVisitedPidlMRU'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\LastVisitedPidlMRU'
+        Recursive: false
+        DisablePlugin: false
+        IncludeBinary: true
+    -
+        Description: 'OpenSavePidlMRU'
+        HiveType: 'User'
+        Category: 'OpenSavePidlMRU'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\OpenSavePidlMRU'
+        Recursive: false
+        DisablePlugin: false
+        IncludeBinary: true
+    -
+        Description: 'LastVisitedPidlMRU'
+        HiveType: 'User'
+        Category: 'LastVisitedPidlMRU'
+        KeyPath: 'Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32\LastVisitedPidlMRU'
+        Recursive: false
+        DisablePlugin: false
         IncludeBinary: true

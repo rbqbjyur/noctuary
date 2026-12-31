@@ -39,11 +39,12 @@ function Get-RecordCount {
     # -JoinRules: the table; -BroaderActions: table by Narrower;
     # -NoKindRecords, -RepeatedEventRecords, -NoProgramRuns,
     # -NoProgramBamValues, -RepeatedBamValues, -NoLaunches, -RepeatedLaunches,
-    # -RunBoxCounts, -UseRowCounts: $Run's, records counted and not kept;
+    # -RunBoxCounts, -UseRowCounts, -OpenedCounts: $Run's, records counted and
+    # not kept, the last by its own reasons;
     # -UsesOfRun: $Run's; -RowsOutside: the rows the date window took out. Pure.
     param($Records, $Rows, $RowsOutside = @(), $Traces, $JoinRules, $BroaderActions, $PairsLeftApart, [int]$NoKindRecords, [int]$RepeatedEventRecords = 0, [int]$NoProgramRuns = 0,
         [int]$NoProgramBamValues = 0, [int]$RepeatedBamValues = 0,
-        [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0, [hashtable]$UseRowCounts = $null, $UsesOfRun = $null, [hashtable]$RunBoxCounts = $null)
+        [int]$NoLaunches = 0, [int]$RepeatedLaunches = 0, [hashtable]$UseRowCounts = $null, $UsesOfRun = $null, [hashtable]$RunBoxCounts = $null, [hashtable]$OpenedCounts = @{})
     $inRows = New-Object 'System.Collections.Generic.HashSet[int]'
     $inRowsOutside = New-Object 'System.Collections.Generic.HashSet[int]'
     foreach ($of in @(@{ Rows = $Rows; Ids = $inRows }, @{ Rows = $RowsOutside; Ids = $inRowsOutside })) {
@@ -102,6 +103,11 @@ function Get-RecordCount {
         $notInRows['of SRUM, network use tied to no such use'] = $UseRowCounts['NetworkAlone']
         foreach ($count in $UseRowCounts.Values) { $useRows += $count }
     }
+    $opened = 0
+    foreach ($reason in @($OpenedCounts.Keys | Sort-Object)) {
+        $notInRows[$reason] = $OpenedCounts[$reason]
+        $opened += $OpenedCounts[$reason]
+    }
     # The uses whose run is in a row, which cites them.
     $withRun = New-Object 'System.Collections.Generic.HashSet[int]'
     if ($null -ne $UsesOfRun) {
@@ -150,7 +156,7 @@ function Get-RecordCount {
             $notInRows['no tie to its action is held']++
         }
     }
-    $handedOn = $Records.Count + $NoKindRecords + $RepeatedEventRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches + $runBoxValues + $useRows
+    $handedOn = $Records.Count + $NoKindRecords + $RepeatedEventRecords + $NoProgramRuns + $NoProgramBamValues + $RepeatedBamValues + $NoLaunches + $RepeatedLaunches + $runBoxValues + $useRows + $opened
     return @{ HandedOn = $handedOn; InRows = $inRows.Count; NotInRows = $notInRows; Dropped = 0 }
 }
 
@@ -174,7 +180,7 @@ function Invoke-RecordAccount {
         -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords `
         -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
         -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches -UseRowCounts $Run['UseRowCounts'] -UsesOfRun $Run['UsesOfRun'] `
-        -RunBoxCounts $Run['RunBoxCounts']
+        -RunBoxCounts $Run['RunBoxCounts'] -OpenedCounts $Run.OpenedCounts
     $Run.RowsOutside = $CompiledHelperTypes['DroppedEngineStart']::StartsAmong($Run.RowsOutside)
     Write-RecordAccount -Run $Run
 }

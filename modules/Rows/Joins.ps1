@@ -41,7 +41,8 @@ function Find-PairedRecord {
     # -UnknownBootSeconds: a rule that compares logon IDs in one boot also ties
     # two records of one file, in no boot span either, whose times as written
     # are no further apart than that; below 0, none. A rule of one field
-    # (src\PairingRule.cs) measures its times as written. The compiled
+    # (src\PairingRule.cs) measures its times as written, and one with
+    # MeasuredAsWritten where the clock was set back over them. The compiled
     # src\RecordPairing.cs. Pure.
     param(
         [System.Collections.Generic.List[object]]$Seeds, [System.Collections.Generic.List[object]]$Candidates, [hashtable]$Rule,

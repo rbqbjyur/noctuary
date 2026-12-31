@@ -181,6 +181,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - Of the enrolments in a management service, Windows' own three are told by their GUID
   and their name. One of these names under another GUID counts as an enrolment, also
   where no user is named.
+- RECmd is asked for more of the users' hives: RecentDocs, TypedPaths, WordWheelQuery,
+  Office's `File MRU`, `Place MRU` and `TrustRecords`, Word's `Reading Locations`, and
+  the dialogs' `OpenSavePidlMRU` and `LastVisitedPidlMRU`; and for the setting and the
+  policies that can tell why an opening left no record (`Start_TrackDocs`,
+  `NoRecentDocsHistory`, `ClearRecentDocsOnExit`, `NoRemoteDestinations`,
+  `DisableSearchBoxSuggestions`), SOFTWARE's `NoRecentDocsHistory` too; and for Paint's
+  `Recent File List`. No row is made from them yet: the overview counts them as
+  `not made into rows by this build`.
+- The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
+  profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
+  the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview
+  says where the input has none.
+- Processing is WARN for a hive in which a plugin of RECmd's could not read something. The
+  line names the plugin and gives its error; everything else read from the hive stands.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
   of a run that left no file out.
 - A use that SRUM records once of a program that is the action of a scheduled task
@@ -241,6 +255,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   before it lost their caveat. The log's record numbers now say on which side it is.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
+- Where the clock was set back over a launch asked for in the shell, its records in
+  UserAssist and RecentApps and the start it asked for are one row. They were two or
+  three, each launch's with the caveat that it may be the same action as another row,
+  and a start that only a Prefetch file shows named the accounts active then, not the
+  user who asked for it.
 - The records below `Windows.old` go by the clock and the boots of that
   installation's own System log. Before, a clock set back that this log alone records
   was not known, so rows from before it stood hours late with no caveat, and none of
