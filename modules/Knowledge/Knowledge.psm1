@@ -44,7 +44,7 @@ Export-ModuleMember -Function @(
     'EventsToRead', 'FieldRoles', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
     'HostRoleTests', 'HostRoleWords', 'IdentifierValues', 'Indicators', 'IndicatorsLeftOut', 'IndicatorTests', 'JoinRules'
     'KnowledgePointInTime', 'KnownNormalCases', 'LogonSessionEndedVia', 'LogonTypes', 'MessageReferences', 'MessageTexts', 'NoiseContext'
-    'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'OpenValueLabels', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'
+    'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'NotDeterminedPrograms', 'OpenValueLabels', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'
     'OwnDetailOrder', 'PatternTimeLimit', 'ProgramFields', 'ProgramNames', 'ReadableReleases', 'RecordKinds', 'RecordKindTests', 'RecordParts'
     'RecordUses', 'RuleSets', 'RulesFileTables', 'ServiceFiles', 'SpecialValues', 'Tactics', 'TakenInRules', 'Techniques', 'TechniqueTies'
     'TieStrengths', 'TimeFields', 'ToolCsvForms', 'ValueMeanings', 'VelociraptorCollectionRoot', 'WindowEdges', 'WindowsOwnSids', 'WrittenAt'

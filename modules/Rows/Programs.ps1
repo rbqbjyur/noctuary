@@ -310,11 +310,14 @@ function Add-AmcacheRow {
         -TimeText (ConvertTo-TimeText -Time $Entry['Time'] -KnownUtc $Given['KnownUtc']) -TimeField $source['TimeField'] -TimeLabel $Entry['TimeLabel'] `
         -File $Entry['Record']['File'] -OutputFile $Entry['Record']['OutputFile'] -Line $Entry['Record']['Line'] -Caveat $source['Caveat']
     if ($null -ne $Run.HostClock) {
-        $at = Get-OrderTicks -ClockMap $Run.HostClock['Map'] -Ticks $Entry['Time'].Ticks
+        $at = Get-RecordTicksPlace -Record $record -Ticks $Entry['Time'].Ticks -HostClock $Run.HostClock
         if ($at.Length -gt 0 -and (Test-PlacedByOwnTime -Record $record -HostClock $Run.HostClock)) {
             $record['OrderTicks'] = $at[0]
             $spans = @($at | ForEach-Object { Get-BootSpan -HostClock $Run.HostClock -OrderTicks $_ } | Select-Object -Unique)
-            if ($spans.Count -eq 1 -and $record['Installation'] -ceq 'current') { $record['BootSpan'] = $spans[0] }
+            # One of Windows.old is in its own installation's boots alone.
+            $isOwn = $record['Installation'] -ceq 'current'
+            if ($record['Installation'] -ceq 'previous') { $isOwn = $null -ne $Run.HostClock['Previous'] -and $spans[0] -ge $Run.HostClock['Previous']['FirstSpan'] }
+            if ($spans.Count -eq 1 -and $isOwn) { $record['BootSpan'] = $spans[0] }
         }
     }
     Add-OtherRecord -Record $record -Run $Run -Records $Run.Records -RecordsByKind $Run.RecordsByKind -TimesNotRead $Run.TimesNotRead -TracesByKind $Given['TracesByKind']
@@ -500,6 +503,35 @@ function Test-WindowsProgram {
     # (src\WindowsPlace.cs). Pure.
     param([string]$Path, $Programs, [hashtable]$Place)
     return $CompiledHelperTypes['WindowsPlace']::Holds($Path, $Programs, $Place)
+}
+
+function Test-PathInPlace {
+    # Whether a program's path as a record gives it matches -Pattern, of the path
+    # below the drive, {Windows} the Windows folder, letter case aside, and is on
+    # that folder's volume. -Place: Get-WindowsPlace's; no where it is $null or
+    # the volume is not known. Pure.
+    param([string]$Path, [string]$Pattern, [hashtable]$Place)
+    if ($null -eq $Place) { return $false }
+    $split = Split-ProgramPath -Value $Path -WindowsFolder ($Place['Drive'] + $Place['Folder'])
+    if ($null -eq $split) { return $false }
+    if ($split['Form'] -ceq 'drive') {
+        if (-not [string]::Equals($split['Volume'], $Place['Drive'], [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    } elseif (-not $Place['Volumes'].Contains($split['Volume'])) { return $false }
+    $resolved = $Pattern.Replace('{Windows}', [regex]::Escape($Place['Folder']))
+    return [regex]::IsMatch($split['Path'], $resolved, 'IgnoreCase, CultureInvariant')
+}
+
+function Get-WindowsPlaceByInstallation {
+    # Get-WindowsPlace's of each installation, by its name; none where -Run
+    # holds no records by kind or no host facts. Pure.
+    param($Run)
+    $places = @{}
+    if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['HostFacts']) { return $places }
+    $places['current'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' `
+        -WindowsFolder $Run['HostFacts']['SystemRoot']
+    $places['previous'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
+        -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+    return $places
 }
 
 function Test-ProvedPath {

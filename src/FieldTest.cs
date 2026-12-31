@@ -59,6 +59,7 @@ namespace Noctuary.Helpers {
                 case "starts-with": return Array.Exists(values, delegate(string value) { return text.StartsWith(value, comparison); });
                 case "not-starts-with": return !Array.Exists(values, delegate(string value) { return text.StartsWith(value, comparison); });
                 case "ends-with": return Array.Exists(values, delegate(string value) { return text.EndsWith(value, comparison); });
+                case "not-ends-with": return !Array.Exists(values, delegate(string value) { return text.EndsWith(value, comparison); });
                 case "contains": return Array.Exists(values, delegate(string value) { return text.IndexOf(value, comparison) >= 0; });
                 case "is-address": return ReadAddress(text) != null;
                 case "is-not-address": return ReadAddress(text) == null;

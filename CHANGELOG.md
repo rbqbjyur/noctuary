@@ -10,6 +10,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Changed
+- A start of Windows' own LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe that Prefetch
+  alone shows is `not determined`, in place of the accounts active then: Windows
+  runs these under its own accounts as a rule, and who set the start off is not
+  recorded. A program of the same name in another folder is as before.
 - noctuary's functions are PowerShell modules, `modules\`, which PowerShell loads by
   their paths. Each file is still checked against the file list first.
 - A run stops, with exit code 3, where one of those files is marked as from the
@@ -51,6 +55,24 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   number for every account, which any account's logon ended. In JSON Lines `Refused
   before` holds the account's own alone, and the new key `Refused before for other
   accounts` the rest, with `accounts`; either is left out where there are none.
+- A password spray is one row in place of one for each account: refused logons for at
+  least 5 accounts from one address, no more than 5 minutes apart. The Descriptor reads
+  `19 accounts tried from 203.0.113.50, 1 got in, until ...`; Details names the
+  accounts refused and those let in. JSON Lines has them under the new key `Accounts
+  tried`. An account tried as often as there are accounts keeps a row of its own.
+- A row by active window says which accounts only a network logon (logon type 3 or 8)
+  shows active then: `account: only a network logon shown active for CORP\anna and 2
+  more`. Every name stays. The overview's Warnings count such rows.
+- The explicit credentials (Security 4648) that Windows writes for a sign-in or an
+  unlock at the host itself, or for a batch or service logon, stand on the row of that
+  logon, in place of a row that read like a `runas`. Those a person gave, those for
+  another host and those `consent.exe` asked for keep their row.
+- An unlock reads `Account X unlocked or reconnected to a session (logon type 7)`. The
+  second logon of type 7 that `lsass.exe` writes beside an unlock or a logon with cached
+  credentials stands on that logon's row: it is no unlock.
+- The write to a Microsoft account that Windows makes at its sign-in with cached
+  credentials (Security 4738, no change shown) stands on the row of that logon, except
+  where the host is a domain controller or its role is not known.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
@@ -74,6 +96,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     since its record does not show that the connection was made; the host's own reads `A
     connection reached the remote desktop service`, no longer `accepted`. The rows for
     their ends are reworded to match;
+  - a connection to the host's Remote Desktop that was refused for its user name or
+    password (RdpCoreTS 140) says so on its row, `refused: wrong user name or password`,
+    with T1110. Windows writes that record for some refusals alone, by one source those of
+    a user name that does not exist, which the overview says once;
   - a wake with target state 5 and wake source 3 is a resume from sleep, no longer from
     hibernation, on Windows 10 1709 to 22H2 and Windows 11 21H2 and 22H2. The running
     period after it starts at the record's own wake time;
@@ -83,6 +109,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   - a 4738 that names no changed attribute reads `was written to, no change shown`;
   - LocalSessionManager 40 gives five of its reasons in words, such as `replaced by
     another connection (5)`;
+  - Winlogon's notices of a session opened (System 7001) and ended (7002) are read. They
+    make no row;
   - tests on a path below the Windows folder or the system drive, those of the noise
     rules too, go by the host's own;
   - a start of `svchost.exe` that goes to noise says that the account of a BAM value on
@@ -92,6 +120,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   where no user is named.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
   of a run that left no file out.
+- A use that SRUM records once, under a user, of a program that is the action of a
+  scheduled task that ran as that user in its period, is on that run's row, unless a
+  start, exit or Prefetch run takes it or the user's hive holds a launch of it then. It
+  was a row of its own, put down to the user.
+- A use under a user of Windows' own `taskhostw.exe` is `not determined`, and one of its
+  own `cleanmgr.exe` that no task's run takes and no launch in the user's hive accounts
+  for, each with the reason. They were put down to the user.
 
 ### Fixed
 - `Host` no longer names a loopback address as another host, in any kind of record
@@ -112,6 +147,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   before it lost their caveat. The log's record numbers now say on which side it is.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
+- The records below `Windows.old` go by the clock and the boots of that
+  installation's own System log. Before, a clock set back that this log alone records
+  was not known, so rows from before it stood hours late with no caveat, and none of
+  that installation's logon sessions had an active window. Its rows can now name who
+  was active, the accounts output has those windows, and records of one boot are
+  joined there as in the current logs. No boot, logon session or window reaches over
+  the upgrade. `run.log` and the overview's `clock` say what that log gave.
 
 ## 2.2.0 - 2026-12-29
 

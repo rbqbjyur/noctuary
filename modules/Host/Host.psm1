@@ -25,9 +25,9 @@ foreach ($part in 'Config', 'Host', 'HostClock', 'HostFacts', 'LogonDays') { . (
 
 Export-ModuleMember -Function @(
     'Get-BootSpan', 'Get-HostFactSet', 'Get-HostValueMeaning', 'Get-OrderTicks', 'Get-PreviousSystemRoot', 'Get-PreviousWindowsFolder'
-    'Get-ReadableReleaseName', 'Get-RecordPlace', 'Get-RecordTime', 'Get-SystemLogFile', 'Get-WindowsStartTrace', 'Get-WrittenPlaceOf'
-    'Invoke-HostClock', 'Invoke-LogonDay', 'Invoke-RowHost', 'New-EmptyHostClock', 'Select-FurthestLog', 'Test-ClientRelease'
-    'Test-FieldNamesOtherHost', 'Test-PlacedByOwnTime', 'Test-RoleApplies', 'Test-SystemLogTwice', 'Write-HostFactRecord'
+    'Get-ReadableReleaseName', 'Get-RecordPlace', 'Get-RecordTicksPlace', 'Get-RecordTime', 'Get-SystemLogFile', 'Get-WindowsStartTrace', 'Get-WrittenPlaceOf'
+    'Invoke-HostClock', 'Invoke-LogonDay', 'Invoke-RowHost', 'New-EmptyHostClock', 'Select-FurthestLog', 'Test-ClientRelease', 'Test-ClockSet'
+    'Test-FieldNamesOtherHost', 'Test-InOtherInstallation', 'Test-OfPreviousClock', 'Test-PlacedByOwnTime', 'Test-RoleApplies', 'Test-SystemLogTwice', 'Write-HostFactRecord'
 ) -Variable @(
     'SameActSeconds'
 )

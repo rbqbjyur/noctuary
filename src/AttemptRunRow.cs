@@ -19,7 +19,8 @@ namespace Noctuary.Helpers {
         // which it leaves as they are; MetBy, empty here (Add-MeetingAttempt). Each
         // record an attempt took in is on the run's row, its entry of
         // CrossReferences a copy with Attempt, the attempt's place in Rows, in their
-        // order. The other side is what all name.
+        // order. The other side is what all name. Of a password spray Spray too
+        // (PasswordSpray.WriteTo).
         internal static Row Make(List<RefusedAttempt> run, AttemptFields attemptFields, HostNaming hostNaming, CancellationToken stop) {
             Row first = run[0].Row;
             Row row = (Row)first.Clone();
@@ -74,12 +75,14 @@ namespace Noctuary.Helpers {
         }
 
         // Of a row of several attempts how many are in the date window, "4,623 of
-        // them in the date window"; "" where all are, or there is none.
+        // them in the date window"; of a spray, whose Descriptor speaks of accounts,
+        // "12 of the refused logons in the date window"; "" where all are, or there
+        // is none.
         public static string TellInWindow(Row row) {
             if (row.Attempts["InWindow"] == null) { return ""; }
             long inWindow = PowerShellValue.ReadNumber(row.Attempts["InWindow"]);
             if (inWindow == PowerShellValue.ReadNumber(row.Attempts["Count"])) { return ""; }
-            return (inWindow == 0 ? "none" : OutputText.OfCount(inWindow)) + " of them in the date window";
+            return (inWindow == 0 ? "none" : OutputText.OfCount(inWindow)) + (row.Attempts["Spray"] == null ? " of them" : " of the refused logons") + " in the date window";
         }
 
         // An attempt's time, as a row's Attempts and RefusedBefore hold one:
