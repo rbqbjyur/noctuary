@@ -361,6 +361,12 @@ repeat on most rows and give the analyst nothing to act on.
     less than a use hidden on another account's row. A BAM value tied to no
     start or exit does not settle it. What the use counts is of every run in
     the period, and its label says so.
+  - A scheduled task's run is such a record too, from the start of its action
+    (its end, where the log no longer holds the start) to the run's last
+    record, where no start, exit or Prefetch run takes the use, and more
+    narrowly: the use is of one writing and of a user's account, the run names
+    that account, and that user's hive holds no launch of the path in the
+    period (added 2026-12-31).
   - Network use adds its bytes to the use of the same program or app and account
     that has a row in its minute, else in the one before or after (amended
     2026-12-27: an app package's was tied to none). A path is compared with
