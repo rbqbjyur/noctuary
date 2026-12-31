@@ -1084,16 +1084,18 @@ function Invoke-TimelineOutput {
     $kindsByName = Group-TableRow -Rows $ActionKinds -Field 'Name'
     $sidTables = @{ NameOfSid = $Run.NameOfSid; LoneSidFields = (Get-LoneSidField -FieldRoles $FieldRoles -OtherRecordKinds $OtherRecordKinds) }
     $null = $sidTables.LoneSidFields.Add($SrumUse['RecordKind'] + "`n" + $SrumUse['SidField'])
+    $pathTables = @{ PathFields = Get-ProgramPathField -ProgramFields $ProgramFields -SharedFieldNames $SharedFieldNames -ProgramPathFields $ProgramPathFields -OtherPathFields $OtherPathFields }
+    $pathTables.FolderTests = Get-FolderTest -Tests $IndicatorTests -Cases $KnownNormalCases -PathFields $pathTables.PathFields
 
     $shownRows = [object[]]::new($Run.Rows.Count)
     $descriptors = [string[]]::new($Run.Rows.Count)
     for ($i = 0; $i -lt $shownRows.Length; $i++) {
         $shownRows[$i] = Get-ShownRow -Row $Run.Rows[$i]
-        $descriptors[$i] = Get-RowDescriptor -Row $shownRows[$i] -Pieces $piecesByAction -ActionKinds $kindsByName @sidTables
+        $descriptors[$i] = Get-RowDescriptor -Row $shownRows[$i] -Pieces $piecesByAction -ActionKinds $kindsByName @sidTables @pathTables
     }
 
     $detailTables = Get-DetailTable -PiecesByAction $piecesByAction -KindsByName $kindsByName -SidTables $sidTables -LogonSessions $Run.LogonSessions `
-        -WindowsFolder $Run.HostFacts['SystemRoot']
+        -WindowsFolder $Run.HostFacts['SystemRoot'] -PathFields $pathTables.PathFields
     $rowSources = $CompiledHelperTypes['RowSources']::new((Get-FileNameCount -Files $Run.FilesToRead))
     $valuesFolder = Join-Path $Run.Folder 'values'
     $valueFiles = $CompiledHelperTypes['ValueFiles']::new((ConvertTo-ExtendedLengthPath $valuesFolder), $LongValueLength, $ValueFileLabelLength)
@@ -1122,8 +1124,10 @@ function Invoke-TimelineOutput {
 
 function Get-DetailTable {
     # The tables a row's Details are made by, as src\DetailTables.cs reads them.
-    # -PiecesByAction, -KindsByName and -SidTables are the Descriptor's too.
-    param($PiecesByAction, $KindsByName, [hashtable]$SidTables, $LogonSessions, [string]$WindowsFolder)
+    # -PiecesByAction, -KindsByName, -SidTables and -PathFields are the
+    # Descriptor's too.
+    param($PiecesByAction, $KindsByName, [hashtable]$SidTables, $LogonSessions, [string]$WindowsFolder,
+        $PathFields = [System.Collections.Generic.Dictionary[string, string]]::new())
     $ownDetails = @($OwnDetailFields; Get-OwnDetailRow -Order $OwnDetailOrder -Held $DetailFields)
     $tables = @{
         DetailFields          = Group-TableRow -Rows (Join-OwnTableRow -Held $DetailFields -Own $ownDetails -Order 'Rank') -Field 'Action'
@@ -1145,6 +1149,7 @@ function Get-DetailTable {
         ReturnCode            = $ReturnCode
         BugCheckCode          = $BugCheckCode
         DescriptorValueLength = $DescriptorValueLength
+        PathFields            = $PathFields
     }
     return $CompiledHelperTypes['DetailTables']::new($tables + $SidTables)
 }

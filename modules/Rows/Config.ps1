@@ -203,7 +203,7 @@ $ProgramEntryFates = @(
     @{ Fate = 'line'; Words = 'in the programs output'; Note = '' }
     @{ Fate = 'named'; Words = 'of a program that a row names'; Note = 'here for its match alone: other records name the program, and a value it matched is on no row' }
     @{ Fate = 'library'; Words = 'a .dll or .sys file'; Note = 'here for its match alone: a .dll or .sys file' }
-    @{ Fate = 'no file'; Words = 'no path, or a packaged app''s text'; Note = 'here for its match alone: no path recorded' }
+    @{ Fate = 'no file'; Words = 'no path, or a packaged app''s text'; Note = 'here for its match alone: it gives no file''s path' }
     @{ Fate = 'repeated'; Words = 'the same entry held again'; Note = '' }
 )
 

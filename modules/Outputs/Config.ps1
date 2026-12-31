@@ -20,6 +20,14 @@ $OdsShownCharacters = 32767
 # Of one over $LongValueLength it takes none, only its length.
 $DescriptorValueLength = 300
 
+# The fields of a phrase that hold a program's path beside those of
+# $ProgramFields (Get-ProgramPathField): SRUM's text, which can have a group of
+# services after the path, and the path of a file that Amcache recorded.
+$OtherPathFields = @(
+    @{ RecordKind = 'SRUM use in a period'; Field = 'ExeInfo' }
+    @{ RecordKind = 'Amcache file entry'; Field = 'FullPath' }
+)
+
 # The return code of a task's action, and the error of a run that failed or of a
 # task that did not start, a decimal number in its record: the Descriptor gives
 # it in hexadecimal, as Windows' own lists of codes do, and Details both ways

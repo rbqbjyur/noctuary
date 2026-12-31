@@ -19,6 +19,11 @@ $NamedPathForm = [regex]::new('(?:(?<windows>%SystemRoot%|%windir%)|(?<![A-Z0-9]
 # What can stand after a path in such a text and also in a file's name.
 $NamedPathEnds = [char[]]" ',;)]}&=!%``"
 
+# How the ShimCache names a packaged app: the folder of its package, whose name
+# ends in the 13 characters of its publisher's ID, and \Application, which is no
+# file (the knowledge base, inferred).
+$PackagedAppForm = [regex]::new('_[0-9a-z]{13}\\Application\z', [System.Text.RegularExpressions.RegexOptions]'IgnoreCase, CultureInvariant')
+
 # How many other entries of its hive, within 1 s, make an Amcache entry's time
 # one that is tied to no run (the knowledge base, inferred).
 $AmcacheWrittenTogether = 20
@@ -31,9 +36,12 @@ function Get-ProgramIdentity {
     # Key: the path after its volume, in upper case; of a share, the whole
     # path; of a text that is no path (a medium's file, a name alone), the
     # text. Volume: '<form>|<name>', '' without one. $null for a text that
-    # names no file: none, a packaged app's (with tabs), a registry path. Pure.
+    # names no file: none, a packaged app's (with tabs, $PackagedAppForm's, or that
+    # of ImmersiveControlPanel in the Windows folder), a registry path. Pure.
     param([string]$Text, [string]$WindowsFolder)
     if ($Text.Length -eq 0 -or $Text.IndexOf("`t") -ge 0 -or $Text.StartsWith('\REGISTRY\', [StringComparison]::OrdinalIgnoreCase)) { return $null }
+    if ($PackagedAppForm.IsMatch($Text)) { return $null }
+    if ($WindowsFolder -cne '' -and [string]::Equals($Text, $WindowsFolder.TrimEnd('\') + '\ImmersiveControlPanel\Application', [StringComparison]::OrdinalIgnoreCase)) { return $null }
     if ($Text.StartsWith('\\?\UNC\', [StringComparison]::OrdinalIgnoreCase)) { $Text = '\' + $Text.Substring(7) }
     $split = Split-ProgramPath -Value $Text -WindowsFolder $WindowsFolder
     if ($null -eq $split) { return @{ Key = $Text.ToUpperInvariant(); Volume = '' } }
@@ -43,20 +51,31 @@ function Get-ProgramIdentity {
 function Get-ProgramFileName {
     # The file's name in such a text: what follows its last backslash; of a
     # ShimCache entry SIGN.MEDIA=<number> <file>, which can have none, what
-    # follows the number (the knowledge base). Pure.
+    # follows the number (the knowledge base); of a packaged app's folder
+    # ($PackagedAppForm) that folder's name, which names the app. Pure.
     param([string]$Text)
+    if ($PackagedAppForm.IsMatch($Text)) { $Text = $Text.Substring(0, $Text.LastIndexOf('\')) }
     $start = $Text.LastIndexOf('\') + 1
     if ($start -eq 0 -and $Text.StartsWith('SIGN.MEDIA=', [StringComparison]::OrdinalIgnoreCase)) { $start = $Text.IndexOf(' ') + 1 }
     return $Text.Substring($start)
 }
 
+function Test-PackagedAppFolder {
+    # Whether an entry (New-ProgramEntry) names a packaged app by its folder, with
+    # \Application after it: such a text names no file (Get-ProgramIdentity). Pure.
+    param([hashtable]$Entry)
+    return $null -eq $Entry['Identity'] -and $Entry['Text'].EndsWith('\Application', [StringComparison]::OrdinalIgnoreCase)
+}
+
 function New-ProgramEntry {
     # One thing a source names: @{ Source; Text; Identity; Installation;
     # Record; Time; TimeLabel; Fields; Hash; WholeHash; Size; Original; Modified;
-    # By; User; Crowded; Pass; Row; NamedAlone; Why }.
+    # FolderModified; By; User; Crowded; Pass; Row; NamedAlone; Why }.
     # Source: a Name of $ProgramSources; Record: its place, as New-KeptRecord's;
     # Time: an Amcache entry's key's last write, else $null; Fields: of an
-    # Amcache entry, those of its row; Hash: Amcache's SHA-1; By: the time by
+    # Amcache entry, those of its row; Hash: Amcache's SHA-1; Modified: the
+    # file's time in the ShimCache; FolderModified: that time where the entry
+    # names a packaged app by its folder, whose time it is; By: the time by
     # which the file was there, $null where not known; User: a MUICache value's
     # (Get-HiveUser); Pass: of a crowded entry the number of its pass, else 0
     # (Set-CrowdedEntry); Row: its row, $null without one; NamedAlone: another
@@ -68,7 +87,7 @@ function New-ProgramEntry {
     $record = New-KeptRecord -Id -1 -Kinds $Source['RecordKind'] -File $ToolRecord['File'] -SourceKey $Source['SourceKey'] -OutputFile $ToolRecord['OutputFile'] -Line $ToolRecord['Line']
     return @{
         Source = $Source['Name']; Text = $Text; Identity = (Get-ProgramIdentity -Text $Text -WindowsFolder $WindowsFolder); Installation = $record['Installation']; Record = $record
-        Time = $null; TimeLabel = ''; Fields = $null; Hash = ''; WholeHash = $true; Size = ''; Original = ''; Modified = $null; By = $null; User = $null
+        Time = $null; TimeLabel = ''; Fields = $null; Hash = ''; WholeHash = $true; Size = ''; Original = ''; Modified = $null; FolderModified = $null; By = $null; User = $null
         Crowded = $false; Pass = 0; Row = $null; NamedAlone = $false; Why = ''
     }
 }
@@ -166,7 +185,7 @@ function Read-ProgramEntry {
     foreach ($record in $Run.ToolRecords['AppCompatCacheParser']) {
         if ($null -eq $record) { continue }
         $entry = New-ProgramEntry -Source $sourceOf['ShimCache'] -Text ([string]$record['Values']['Path']) -ToolRecord $record -WindowsFolder $WindowsFolder
-        $entry['Modified'] = $record['TimeUtc']
+        if (Test-PackagedAppFolder -Entry $entry) { $entry['FolderModified'] = $record['TimeUtc'] } else { $entry['Modified'] = $record['TimeUtc'] }
         $key = $record['File']['InputPath'] + '|' + $record['Values']['ControlSet']
         if ($keyTimes.ContainsKey($key)) { $entry['By'] = $keyTimes[$key] }
         $entries.Add($entry)
@@ -574,6 +593,8 @@ function Get-ProgramCaveat {
     elseif ($entries[0]['Text'].StartsWith('SIGN.MEDIA=', [StringComparison]::OrdinalIgnoreCase)) {
         $caveats.Add('no run shown: a file on a removable, optical or mapped network drive (which of them, and its letter, not recorded)')
         $caveats.Add('the number after SIGN.MEDIA= is made of file sizes: no serial number or ID of the medium')
+    } elseif (Test-PackagedAppFolder -Entry $entries[0]) {
+        $caveats.Add('no run shown: the entry names a packaged app')
     } elseif ($null -eq $entries[0]['Identity'] -or ($entries[0]['Identity']['Volume'] -ceq '' -and -not $entries[0]['Text'].StartsWith('\\', [StringComparison]::Ordinal))) {
         $caveats.Add('no run shown, and no path recorded')
     } else {
@@ -595,6 +616,7 @@ function Get-ProgramCaveat {
     if ($Line['ShortPathNamed']) { $caveats.Add('a row names a short (8.3) path that can be this file') }
     foreach ($entry in $entries) {
         $more = @(
+            if ($null -ne $entry['FolderModified']) { 'the app''s folder was last modified ' + (ConvertTo-TimeText -Time $entry['FolderModified'] -KnownUtc $true) }
             if ($entry['NamedAlone']) { $NamedAloneCaveat }
             if ($entry['Text'] -match '~[0-9]') { 'a short (8.3) name: a row can name the same file by its long one' }
             if ($entry['Hash'].Length -gt 0 -and -not $entry['WholeHash']) { 'SHA-1 of its first {0} bytes: {1}' -f (Format-Count $AmcacheHashedBytes), $entry['Hash'] }

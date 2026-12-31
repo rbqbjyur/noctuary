@@ -135,6 +135,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Windows folder, with their number and their paths. A file elsewhere, one in the
   Windows folder's `Temp`, one recorded alone and one with an indicator match keep a
   row of their own. The overview counts the entries beside the rows.
+- A program's path in the Descriptor is its file name: `Process a.exe was created from
+  explorer.exe`. Details have the whole path, now on every such row. The Descriptor
+  keeps the path where the folder is what an indicator or a known normal case tests, or
+  where a case indicator is that path. A command line stays whole.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
@@ -288,6 +292,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   that is on the timeline, else in the noise file, else outside the date window, and
   say which. A line whose file a row can name by a short (8.3) path says so. Which
   programs have a line is as before.
+- A packaged app that the ShimCache names by its folder, with `\Application` after it,
+  was a line of the programs output, as if a file of that path had been there, with the
+  folder's time as `File modified`. It has no line now, and `run.log` counts it with the
+  other entries that name no file. A case indicator meets it by its package's name too;
+  it is then a line that says what it is, with the folder's time in a caveat. The
+  caveat of a line that is there for its match alone, of an entry that names no file,
+  now says `it gives no file's path`.
 - `Host` no longer names a loopback address as another host, in any kind of record
   and however it is written (127.0.0.0/8, `::1`, `::ffff:127.0.0.1`): a share access
   from `::1` read `(::1) > <host>`. The address stays in Details.

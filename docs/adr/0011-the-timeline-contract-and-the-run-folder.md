@@ -761,6 +761,16 @@ searching, not reading, so it takes no time on row heights or colour
   with the kind the record names, stay as they are (added 2026-12-28). `Time
   label` alone names the tool and its column, since it says where the row's
   time was read.
+- **Programs in the Descriptor** (added 2026-12-31). Where a value of the
+  phrase is a program's path, the Descriptor gives the file's name and
+  Details the whole path: `Process a.exe was created from explorer.exe`. What
+  stands after the path stays, such as the group of services after
+  `svchost.exe`. A command line, and a text that can hold one, stays whole.
+  The Descriptor keeps the whole path where the folder tells how the row is
+  rated: a sign that matches the row, or a known normal case of one, tests the
+  folder of that path, or a case indicator is that path. Which signs those are
+  is read from their own tests. One that tests the file's name alone, as the
+  one of PsExec does, leaves the name.
 - **Line breaks.** Only Details holds them, written CR LF; every other
   cell is one line, its values joined by `; `, and the Descriptor says
   what happened on that line, a value longer than 300 characters cut

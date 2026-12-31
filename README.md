@@ -319,7 +319,7 @@ The timeline's columns:
 | Account | The account the action is put down to |
 | Attribution | `definitive`, `active window (W12)` or `not determined (reason)` |
 | Tactics | ATT&CK tactics, first the one the action serves (inferred from the record where ATT&CK lists a technique under several); `not told` first where the record does not show which, `not stated` where it is not known |
-| Descriptor | What happened, in one phrase |
+| Descriptor | What happened, in one phrase. A program is named by its file name, or by its whole path where the folder is part of what matched; Details have the path. |
 | Details | The values that matter, one per line |
 | Techniques | ATT&CK techniques, strongest first |
 | Indicator match | The rules, indicators or case indicators that matched |
@@ -604,7 +604,9 @@ the first tactic in the cell.
   file, else of the first outside the date window, or says that the short path can be
   this file. Whether it is the same file is not known.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
-  has no row and no line, unless a case indicator matches it.
+  has no row and no line, unless a case indicator matches it. Nor has a packaged app
+  that the ShimCache names by its folder (`...\<package>\Application`): the entry names
+  no file.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its
   program's path and records the file's size, up to 30 MiB: Amcache hashes no
   more than that of a file. A SHA-1 given as a case indicator is compared, as any
