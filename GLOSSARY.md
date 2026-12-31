@@ -719,10 +719,10 @@ release can make rows from.
 The analyser's rule that keeps one known ordinary form of an action off
 the timeline, told by its record's values and, where these do not settle
 it, by its context: a record beside it, a value most such records share,
-a dropped logon it belongs to, the file a service is set to run, a
-program's place in the host's own Windows folder, or, for a scheduled task's
-run, the host's release, the task's last change and any request to stop the
-run. Written from a condition the knowledge base holds or from an unreviewed
+a dropped logon it belongs to, the dropped start of its PowerShell engine,
+the file a service is set to run, a program's place in the host's own Windows
+folder, or, for a scheduled task's run, the host's release, the task's last
+change and any request to stop the run. Written from a condition the knowledge base holds or from an unreviewed
 test, never on an account alone.
 
 **Drop**:

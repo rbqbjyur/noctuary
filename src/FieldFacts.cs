@@ -12,7 +12,7 @@ namespace Noctuary.Helpers {
         public string[] NoValues;    // the values that say nothing
         public bool HoldsTime;       // it holds a time ($TimeFields)
         public bool IsNotOfAction;   // Details gives it on no row where nothing says what to give
-        public bool IsUnnamedData;   // the one text of a record's values without names
+        public bool IsUnnamedData;   // the one text of a record's values, those without names
 
         // Whether a value of the field says anything.
         public bool Says(string value) {
@@ -56,7 +56,7 @@ namespace Noctuary.Helpers {
                 // A clock step is one of two of the record's fields; Header/Computer
                 // is the host that wrote the record, no value of the action's.
                 IsNotOfAction = PowerShellValue.IsSame(name, "ClockStep") || PowerShellValue.IsSame(name, "Header/Computer"),
-                IsUnnamedData = PowerShellValue.IsSame(name, "Data")
+                IsUnnamedData = PowerShellValue.IsSame(name, "Data") || PowerShellValue.IsSame(name, "ContextInfo")
             };
             List<string> times;
             if (tables.TimeFields.TryGetValue(kinds[0], out times)) {

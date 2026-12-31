@@ -26,7 +26,7 @@ foreach ($used in 'Common') {
 $KnowledgeTables = $null
 foreach ($table in 'KnowledgePointInTime', 'KnowledgeGaps', 'VelociraptorCollectionRoot', 'RecordKinds', 'OtherRecordKinds', 'RecordKindTests',
         'EventLogs', 'TimeFields', 'IdentifierValues', 'ActionTraces', 'JoinRules', 'WrittenAt', 'RecordParts', 'ActionKinds',
-        'BroaderActions', 'CrossReferences', 'TakenInRules', 'FieldRoles', 'SpecialValues', 'ValueMeanings', 'MessageReferences',
+        'BroaderActions', 'ActionsOfSeveralRecords', 'CrossReferences', 'TakenInRules', 'FieldRoles', 'SpecialValues', 'ValueMeanings', 'MessageReferences',
         'WindowEdges', 'DescriptorPieces', 'DetailFields', 'ProgramFields', 'SharedFieldNames', 'HexadecimalFields', 'KnownNormalCases',
         'TechniqueTies', 'Techniques', 'Tactics', 'TieStrengths', 'ActionLevels', 'HostRoleTests', 'NoiseRules', 'NoiseContext',
         'ServiceFiles', 'CleanInstallTasks', 'LogonTypes') {
@@ -39,7 +39,7 @@ Export-ModuleMember -Function @(
     'Group-TableRow', 'Invoke-HiveBatchFileReading', 'Invoke-KnowledgeFileReading', 'Invoke-RulesFileReading', 'New-ClauseStore', 'New-ReadyTest', 'New-RunFieldReading'
     'Test-HostFolderValue', 'Test-StringList', 'Test-WindowsOwnSid'
 ) -Variable @(
-    'ActionKinds', 'ActionLevels', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'BroaderActions', 'CleanInstallTasks'
+    'ActionKinds', 'ActionLevels', 'ActionsOfSeveralRecords', 'ActionTraces', 'AttemptLabels', 'AttemptRuns', 'AttributionFields', 'BroaderActions', 'CleanInstallTasks'
     'ClockFields', 'CrossReferences', 'DataParts', 'DescriptorPieces', 'DetailFields', 'DetectionRules', 'EitherActionRecords', 'EventLogs'
     'EventsToRead', 'FieldRoles', 'GapConditionValues', 'GapStatements', 'GroupConditions', 'HeaderFields', 'HiveBatchFile', 'HiveReadFact'
     'HostRoleTests', 'HostRoleWords', 'IdentifierValues', 'Indicators', 'IndicatorsLeftOut', 'IndicatorTests', 'JoinRules'

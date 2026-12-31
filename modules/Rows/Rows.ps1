@@ -164,15 +164,15 @@ function Add-RowCaveat {
 # Stage 2: 2-row-values/reading
 
 function Add-DataPart {
-    # The values a record's one unnamed text holds, each put with its fields
+    # The values that one text of a record holds, each put with its fields
     # under a name of its own; the text stays, and where no value of it is left
     # without a name the record has the field DataAllNamed too, with no value:
     # Details leaves that text out. -Parts: a row of $DataParts. Nothing is
     # added where the text does not parse whole, where it does so in two ways,
     # or where the record has a field of such a name.
     param($Fields, [hashtable]$Parts)
-    if (-not $Fields.ContainsKey('Data') -or $Fields['Data'] -isnot [string]) { return }
-    $text = $Fields['Data']
+    if (-not $Fields.ContainsKey($Parts['Field']) -or $Fields[$Parts['Field']] -isnot [string]) { return }
+    $text = $Fields[$Parts['Field']]
     $found = [System.Collections.Generic.List[object]]::new() # @(name, value)
     $isAllNamed = $true
     if ($Parts['Names'].Count -gt 0) {
@@ -364,6 +364,7 @@ function Test-FieldCondition {
                     { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
                     { $_ -in 'ends-with', 'not-ends-with' } { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
+                    'matches' { [regex]::IsMatch($text, $value, [System.Text.RegularExpressions.RegexOptions]$(if ($AnyCase) { 'CultureInvariant, IgnoreCase' } else { 'CultureInvariant' })) }
                     # equals, equals-field, not-equals-field, in, not-in. Not -eq, which passes over some characters.
                     default { [string]::Equals($text, $value, $comparison) }
                 })
@@ -379,7 +380,7 @@ function Test-FieldCondition {
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
             { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with', 'not-ends-with' } { -not $found }
-            default { $found } # equals, equals-field, in, starts-with, ends-with, contains
+            default { $found } # equals, equals-field, in, starts-with, ends-with, contains, matches
         }
         if (-not $met) { return $false }
     }

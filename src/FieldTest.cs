@@ -10,6 +10,7 @@ namespace Noctuary.Helpers {
     using System.Collections.Generic;
     using System.Net;
     using System.Net.Sockets;
+    using System.Text.RegularExpressions;
 
     public sealed class FieldTest {
         private readonly string field;
@@ -17,6 +18,7 @@ namespace Noctuary.Helpers {
         private readonly string[] values;
         private readonly StringComparison comparison;
         private readonly HashSet<string> valueSet; // of equals, in and not-in: a list can be of 41 values
+        private readonly Regex[] patterns;         // of matches
 
         public FieldTest(string field, string test, string[] values, bool anyCase) {
             this.field = field;
@@ -25,6 +27,10 @@ namespace Noctuary.Helpers {
             comparison = anyCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
             if (test == "equals" || test == "in" || test == "not-in") {
                 valueSet = new HashSet<string>(values, anyCase ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+            }
+            if (test == "matches") {
+                RegexOptions options = RegexOptions.CultureInvariant | (anyCase ? RegexOptions.IgnoreCase : RegexOptions.None);
+                patterns = Array.ConvertAll(values, delegate(string value) { return new Regex(value, options); });
             }
         }
 
@@ -61,6 +67,7 @@ namespace Noctuary.Helpers {
                 case "ends-with": return Array.Exists(values, delegate(string value) { return text.EndsWith(value, comparison); });
                 case "not-ends-with": return !Array.Exists(values, delegate(string value) { return text.EndsWith(value, comparison); });
                 case "contains": return Array.Exists(values, delegate(string value) { return text.IndexOf(value, comparison) >= 0; });
+                case "matches": return Array.Exists(patterns, delegate(Regex pattern) { return pattern.IsMatch(text); });
                 case "is-address": return ReadAddress(text) != null;
                 case "is-not-address": return ReadAddress(text) == null;
                 case "is-not-loopback": {

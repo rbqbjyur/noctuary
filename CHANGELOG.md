@@ -101,6 +101,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - An unlock reads `Account X unlocked or reconnected to a session (logon type 7)`. The
   second logon of type 7 that `lsass.exe` writes beside an unlock or a logon with cached
   credentials stands on that logon's row: it is no unlock.
+- The two records of one PowerShell pipeline, Windows PowerShell's 800 and PowerShell's
+  4103, are one row where they name the same runspace and pipeline and follow each other
+  by number within 5 seconds. They were a row each. The row is worded by the 800, and
+  Details give what ran once.
+- Details give the values in a PowerShell 4103's context each under a label of its own,
+  no longer the context as one text.
 - The write to a Microsoft account that Windows makes at its sign-in with cached
   credentials (Security 4738, no change shown) stands on the row of that logon, except
   where the host is a domain controller or its role is not known.
@@ -162,6 +168,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   by SYSTEM reads `SYSTEM`. It stays `not determined` where no record of the
   installation is tied to it, where the service's start type was changed in between, or where the order cannot
   be told, each with its reason. `run.log`'s `Cross-refs` counts the rows.
+- WinRM's failed request for its own listeners, which Windows makes as SYSTEM (WinRM 142,
+  `Enumeration`, error 2150858770), is one row with the request (145) and its client's
+  error (161), matched by process ID. The error was a row of its own, on a host `?`.
+  The row goes to noise where the request is shown and the BITS service started in the
+  same process, from 10 s before the request to 1 s after it (Bits-Client 306).
+- The BITS service's watch for remote PowerShell sessions (WMI-Activity 5860) goes to
+  noise where the service started in the same process at most 10 s before (Bits-Client
+  306).
+- `join: may be the same action as another row` is no longer in the Caveats of a row
+  where the other record is of an event that makes no row.
 - Of the enrolments in a management service, Windows' own three are told by their GUID
   and their name. One of these names under another GUID counts as an enrolment, also
   where no user is named.
@@ -177,6 +193,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A use under a user of Windows' own `taskhostw.exe` is `not determined`, and one of its
   own `cleanmgr.exe` that no task's run takes and no launch in the user's hive accounts
   for, each with the reason. They were put down to the user.
+- A PowerShell console started as SYSTEM with nothing but the program on its command
+  line reads so, at the level medium and with T1059.001. It read as any start of a
+  PowerShell engine, informational.
+- The PowerShell engines that Windows' compatibility appraiser starts as SYSTEM, told
+  by five command lines, each whole, are noise, and so are their stops. One whose
+  account no record gives keeps its row, and that of its stop.
+- The watch for changes to the security products that the Security Center service
+  registers (WMI-Activity 5860) is noise, told by its query, its namespace and LOCAL
+  SERVICE.
+- A refresh of Server Manager is noise: the start of its WMI provider
+  (WMI-Activity 5857), with the first start of `NetTCPIP.dll`, `NetAdapterCim.dll` and
+  `cimwin32.dll` at most 7 seconds after it, in one row of the noise file. The tie is
+  by time alone, so a start that another client asked for in those seconds is hidden
+  with them, which the row says. Any other start of `cimwin32.dll` keeps its row.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the

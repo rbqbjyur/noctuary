@@ -523,11 +523,30 @@ function Get-RecordWithTakenIn {
     return ,$records
 }
 
+function Set-ActionOfSeveralRecords {
+    # Gives a row of a broader action the narrower one of $ActionsOfSeveralRecords
+    # that its records show together, those taken in among them.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Changes objects in memory; nothing outside them.')]
+    param($Rows, $RecordsByKind)
+    foreach ($told in $ActionsOfSeveralRecords) {
+        # Most runs hold no record of such a kind: their rows need not be read.
+        if (@($told['RecordKinds'] | Where-Object { -not $RecordsByKind.ContainsKey($_) }).Count -gt 0) { continue }
+        foreach ($row in $Rows) {
+            if ($row['Actions'] -cnotcontains $told['Under']) { continue }
+            $kinds = @(foreach ($record in (Get-RecordWithTakenIn -Row $row)) { $record['Kinds'] })
+            if (@($told['RecordKinds'] | Where-Object { $kinds -cnotcontains $_ }).Count -gt 0) { continue }
+            $row['Actions'] = [string[]]@(foreach ($action in $row['Actions']) { if ($action -ceq $told['Under']) { $told['Action'] } else { $action } })
+        }
+    }
+}
+
 function Invoke-TakenInRow {
     # The step 'taking in records': the rows of $Run.Rows that $TakenInRules fold
     # into another, those rules that hold on the host's release and role alone,
     # those of a process's exit, those of a task's update written with its
-    # creation and those of a timer's wake, which it keeps in $Run.TimerWakes.
+    # creation and those of a timer's wake, which it keeps in $Run.TimerWakes;
+    # then the actions that several records of a row show together.
     # $Run.TakenIn: each rule's name, and those three, to the rows folded, 0 too.
     param([hashtable]$Run)
     $rows = $Run['Rows']
@@ -595,6 +614,7 @@ function Invoke-TakenInRow {
     if ($null -ne $Run.HostClock) { $utcFields = $Run.HostClock['UtcFields'] }
     $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $TaskUpdate['Name']; $TimerWake['Name']; $ProcessExit['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
     $Run.Rows = $folded['Rows']
+    if ($null -ne $Run.RecordsByKind) { Set-ActionOfSeveralRecords -Rows $Run.Rows -RecordsByKind $Run.RecordsByKind }
     $Run.TakenIn = $folded['Counts']
     Write-RunLogField 'Taken in' (@(foreach ($name in $Run.TakenIn.Keys) {
                 if ($whyNot.ContainsKey($name)) { '{0}, not applied, {1}' -f $name, $whyNot[$name] }
