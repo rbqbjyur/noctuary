@@ -433,13 +433,16 @@ $EventsToRead = @(
     @{ EventId = 8197; WindowOnTimeCreated = $false }
     @{ EventId = 9009; WindowOnTimeCreated = $false }
     @{ EventId = 10000; WindowOnTimeCreated = $false }
+    @{ EventId = 10028; WindowOnTimeCreated = $false }
     @{ EventId = 11000; WindowOnTimeCreated = $false }
     @{ EventId = 11707; WindowOnTimeCreated = $false }
     @{ EventId = 11708; WindowOnTimeCreated = $false }
     @{ EventId = 11724; WindowOnTimeCreated = $false }
     @{ EventId = 20001; WindowOnTimeCreated = $false }
     @{ EventId = 20003; WindowOnTimeCreated = $false }
+    @{ EventId = 30803; WindowOnTimeCreated = $false }
     @{ EventId = 31001; WindowOnTimeCreated = $false }
+    @{ EventId = 31010; WindowOnTimeCreated = $false }
     @{ EventId = 40961; WindowOnTimeCreated = $false }
     @{ EventId = 40962; WindowOnTimeCreated = $false }
     @{ EventId = 53504; WindowOnTimeCreated = $false }
@@ -564,6 +567,9 @@ $NotDeterminedActions = @(
     @{ Action = 'suspicious behaviour detected'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'WinRM operation failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'WinRM connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'share connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'SMB connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
+    @{ Action = 'DCOM connection failed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'system time adjusted to time zone'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'system time synchronised with hardware clock'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'time zone bias changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
@@ -639,9 +645,10 @@ $WindowsOwnSids = @(
 
 # The rows of the knowledge tables that no table script makes, written by hand
 # in those tables' forms, by table: those of SRUM, the Run box (RunMRU) and
-# Amcache; a join rule, which says why itself; and the tie of a logoff to its
+# Amcache; a join rule, which says why itself; the tie of a logoff to its
 # logon of types 2, 7, 10 and 11, which is noctuary's own choice (the owner,
-# 2026-12-28). The first three by hand, because for them the table scripts read the answers on events, Prefetch, BAM and the
+# 2026-12-28); and the field that names the other host of a failed access,
+# which the knowledge base gives no one form. The first three by hand, because for them the table scripts read the answers on events, Prefetch, BAM and the
 # shell's launches alone, and because the knowledge base ties no action to
 # AppTimelineProvider's or Amcache's entries and gives a Run box command no
 # time of its own. What they hold is the knowledge base's at
@@ -730,6 +737,11 @@ $HandHeldTables = @{
         # it as a SID. Not side acting: that would name SYSTEM as who installed.
         @{ RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
         @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
+        # The host that was asked for, a name or an address as the program gave
+        # it. OtherServer: Set-SmbServer's.
+        @{ RecordKind = 'SMBClient 30803'; Field = 'OtherServer'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'SMBClient 31010'; Field = 'OtherServer'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        @{ RecordKind = 'DistributedCOM 10028'; Field = 'param1'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
     )
     DescriptorPieces = @(
         @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }

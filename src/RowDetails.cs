@@ -327,7 +327,7 @@ namespace Noctuary.Helpers {
             // Never Fields.Keys: a dictionary keeps the object that makes.
             foreach (KeyValuePair<string, object> field in record.Fields) {
                 DetailTables.FieldRole role;
-                if (!roles.TryGetValue(field.Key, out role) || (role.Party == "account" && saidSides.Contains(role.Side))) { continue; }
+                if (!roles.TryGetValue(field.Key, out role) || facts.Of(field.Key).IsNotOfAction || (role.Party == "account" && saidSides.Contains(role.Side))) { continue; }
                 foreach (string value in telling[field.Key]) { details.Add(field.Key, value, record.Kinds[0]); }
             }
         }
