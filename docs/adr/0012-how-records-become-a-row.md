@@ -368,9 +368,10 @@ repeat on most rows and give the analyst nothing to act on.
   - A scheduled task's run is such a record too, from the start of its action
     (its end, where the log no longer holds the start) to the run's last
     record, where no start, exit or Prefetch run takes the use, and more
-    narrowly: the use is of one writing and of a user's account, the run names
-    that account, and that user's hive holds no launch of the path in the
-    period (added 2026-12-31).
+    narrowly: the use is of one writing, the run names its account, and that
+    account's hive holds no launch of the path in the period (added
+    2026-12-31; amended 2026-12-31: only a user's use was taken, so one under
+    Windows' own accounts stood as a row beside the run it is shown with).
   - Network use adds its bytes to the use of the same program or app and account
     that has a row in its minute, else in the one before or after (amended
     2026-12-27: an app package's was tied to none). A path is compared with
@@ -528,6 +529,12 @@ repeat on most rows and give the analyst nothing to act on.
   reference for each kind of record, and those indicators that are a
   sign of a record (ADR 0008). A noise rule reads its own records alone,
   and what it took in is dropped or kept with it.
+  A timer's wake after which the host goes into hibernation within 10 s
+  stands on the row of that entry (added 2026-12-31): the host passes from sleep
+  into hibernation, one act. The tie is noctuary's own, by time within
+  one boot: the knowledge base holds no action for the two together. No
+  sleep time is brought where the wake's record gives its own time as the
+  sleep's (ADR 0011).
   Rows are folded once they are made. Joining these records as the act's
   own was the alternative: every step that reads a row's records would
   have had to tell them apart, and one that did not would have moved the

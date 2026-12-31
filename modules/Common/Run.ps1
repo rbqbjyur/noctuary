@@ -128,11 +128,13 @@ function New-RunState {
 
         # Stage 2: 2-joins/engine
         Occurrences   = @()         # the actions found, whatever the date window (src\Occurrence.cs)
-        SpanOccurrences = $null     # those of the actions that bound a span or change a task (Get-SpanAction): action to its List[object]
+        SpanOccurrences = $null     # those of the actions that bound a span, change a task or install a service (Get-SpanAction): action to its List[object]
         JoinRuleCounts = $null      # each join rule's name to the ties it made, Dictionary[string, int]
         PairsLeftApart = @()        # each record left untied, @{ Record; Rule; Why }
         UsesOfRun     = $null       # a run's record's Id to the uses in a period its row cites, Dictionary[int, List[object]] (Invoke-UseJoin)
+        UsesOfTaskRuns = $null      # of them, the Ids of those a scheduled task's run took, HashSet[int] (Invoke-UseJoin)
         LaunchedUses  = $null       # the Ids of the uses' records whose user's hive holds a launch of the program in their span, HashSet[int] (Invoke-UseJoin)
+        TimerWakes    = @()         # the resumes that show no act of a person (Get-TimerWake), once the records are taken in
         ProcessExits  = $null       # each process start with its own exit, @{ Start; Exit } (Get-ProcessExitPair), once made
 
         # Stage 2: 2-joins/rows
@@ -148,6 +150,7 @@ function New-RunState {
         ProgramLines  = @()         # the programs no row names, @{ Entries; Matches; Note; DroppedBy } (Invoke-UnnamedProgram); a List[object] once made
 
         # Stage 2: 2-cross-references
+        ServiceStartNotTied = $null # by the Id of a service start's record, why no installation names who (Find-ServiceInstall)
 
         # Stage 2: 2-host
 

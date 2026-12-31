@@ -131,7 +131,8 @@ function Get-RowValue {
     # List[object] of @{ Value; Record; Via }, the row's own records first
     # (Via ''), then those of the cross-references that bring the field.
     # Empty where none holds it; a field written empty gives ''. Values that
-    # differ in case are two. Pure. ::new(), since New-Object is over a
+    # differ in case are two. Of the field '@Via', which no record has: the Via
+    # of each record of that kind the row took in. Pure. ::new(), since New-Object is over a
     # hundred times slower and this runs several times a row.
     param([hashtable]$Row, [string]$RecordKind, [string]$Field)
     $values = [System.Collections.Generic.List[object]]::new()
@@ -144,6 +145,7 @@ function Get-RowValue {
     }
     foreach ($reference in $Row['CrossReferences']) {
         $record = $reference['Record']
+        if ($Field -ceq '@Via' -and $reference['TakenIn'] -and $record['Kinds'] -ccontains $RecordKind) { $values.Add(@{ Value = $reference['Via']; Record = $record; Via = $reference['Via'] }) }
         if ($reference['Brings'] -cnotcontains $Field) { continue }
         if ($record['Kinds'] -cnotcontains $RecordKind -or -not $record['Fields'].ContainsKey($Field)) { continue }
         foreach ($value in $record['Fields'][$Field]) {

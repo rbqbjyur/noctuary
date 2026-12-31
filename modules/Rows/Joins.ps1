@@ -67,10 +67,13 @@ function Get-SpanAction {
     # The kinds of action whose occurrences later steps read beside the rows.
     # What a logon session, a running period or an active window rests on: those $WindowEdges names, a logon with every narrower kind, and
     # the three whose own logons open no logon session. And what a task's run
-    # is put down by: its creation, change and deletion (Find-TaskChange). Pure.
+    # is put down by: its creation, change and deletion (Find-TaskChange), and a
+    # service's start: its installation, with every narrower kind
+    # (Find-ServiceInstall). Pure.
     param([object[]]$Edges, [object[]]$BroaderActions)
     $actions = [System.Collections.Generic.HashSet[string]]::new()
     $null = $actions.Add('logon')
+    $null = $actions.Add('service installed')
     do {
         $added = $false
         foreach ($pair in $BroaderActions) {

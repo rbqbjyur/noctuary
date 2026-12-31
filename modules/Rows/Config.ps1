@@ -65,6 +65,36 @@ $NetworkLogonEndedVia = 'logon session ended by'
 # row a period.
 $ProcessExit = @{ Name = 'process''s exit'; Via = 'exit'; Label = 'Exited'; Kinds = @('Security 4689', 'Sysmon 5'); Brings = [string[]]@('Status') }
 
+# A wake that shows no act of a person (ADR 0011): one by a timer, and one
+# that its record says a task of Windows' own asked for ($CleanInstallTasks).
+# Actions: those of a resume. A timer's wake: the time a 107 says it was
+# programmed for (ProgrammedFields) is at most TimerSeconds from the time the
+# clock was then set to. ReportWithinSeconds: the longest after its wake that a
+# report of the wake can be written and still name its task. The host goes back
+# to sleep or into hibernation where a 42 with a Reason of Again follows the
+# wake within AgainSeconds. Name, Via and Brings: how the wake's records stand
+# on the row of the hibernation that takes them in (Add-TimerWakePair), and
+# Times: the fields whose times that row is given as its own;
+# NoSleepFields: the two it leaves out, and no row shows, where the report
+# gives the wake's own time as the sleep's. Note, TaskNote (its {0} the task)
+# and AgainNote: why a row is not determined.
+$TimerWake = @{
+    Actions = [string[]]@('host resumed from sleep', 'host resumed from hibernation')
+    ClockKind = 'Kernel-General 1 where Reason is 2'; ClockField = 'NewTime'
+    ProgrammedKind = 'Kernel-Power 107'; ProgrammedFields = [string[]]@('ProgrammedWakeTimeAc', 'ProgrammedWakeTimeDc'); TimerSeconds = 2
+    ReportKind = 'Power-Troubleshooter 1'; TextField = 'WakeSourceText'; TextTask = "'NT TASK(\\[^']+)'"; ReportWithinSeconds = 60
+    EntryKind = 'Kernel-Power 42'; AgainSeconds = 10
+    Again = @{ '6' = 'host entered hibernation'; '7' = 'host entered sleep' }; TakenInBy = 'host entered hibernation'
+    Name = 'wake by a timer, hibernation'; Via = 'wake from sleep'
+    Brings = [string[]]@('WakeSourceType', 'WakeSourceText', 'SleepDuration')
+    Times = [string[]]@('WakeTime', 'ProgrammedWakeTimeAc', 'ProgrammedWakeTimeDc', 'SleepTime')
+    NoSleepFields = [string[]]@('SleepTime', 'SleepDuration')
+    Note = 'a timer woke the host; the records show no act of a person'
+    TaskNote = 'Windows'' own task {0} asked for the wake'
+    AgainNote = 'a timer woke the host just before; the records show no act of a person'
+    Grade = 'inferred'; RestsOn = 'what the value means'
+}
+
 # The kinds of action that go on for a time and whose end a record of the row,
 # or one taken into it, gives, for the date window (Get-RowPeriod): such a row
 # is kept where any part of that time is in it. A use of a program in SRUM is
@@ -169,6 +199,16 @@ $ProgramPathFields = @{
 # What the row of a task's run, or of a task that did not start, takes from the
 # task's creation or last change is marked by.
 $TaskChangeVia = 'task creation or change'
+
+# What the row of a service's start takes from the service's installation is
+# marked by, and why such a start is not determined (Find-ServiceInstall); {}:
+# the time of the change of the start type.
+$ServiceInstallVia = 'service installation'
+$ServiceNotTied = @{
+    NotInstalled = 'no record of the service''s installation is tied to its start'
+    StartTypeChanged = 'whether a person''s act was behind the last change of the service''s start type ({}) is not known'
+    OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
+}
 
 # The caveat of a row by active window that names accounts whose active windows
 # are all of a network logon (Get-OpenWindowAttribution): ' for ' and the first of
