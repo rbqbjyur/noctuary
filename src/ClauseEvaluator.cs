@@ -329,6 +329,17 @@ namespace Noctuary.Helpers {
             return pattern;
         }
 
+        // The name under which another kind of record holds a field of one.
+        internal string NameIn(string otherKind, string recordKind, string field) {
+            string kind = FieldKey(recordKind, "");
+            foreach (KeyValuePair<string, string> name in sharedFieldNames) {
+                if (name.Value == field && name.Key.StartsWith(kind, StringComparison.Ordinal)) {
+                    return OwnName(otherKind, name.Key.Substring(kind.Length));
+                }
+            }
+            return OwnName(otherKind, field);
+        }
+
         private string OwnName(string recordKind, string field) {
             string own;
             return sharedFieldNames.TryGetValue(FieldKey(recordKind, field), out own) ? own : field;

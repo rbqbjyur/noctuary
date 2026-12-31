@@ -30,7 +30,10 @@ namespace Noctuary.Helpers {
 
         // The caveat of a row on which that many indicators were not tested for one
         // field. why: of UndecidedReason, bar FolderNotKnown, which no row says.
-        public string OfUntested(string field, int count, string why) {
+        // lackingKind: the kind of the record that lacks a field another record of
+        // the row holds, which is then named; "" where none holds it.
+        public string OfUntested(string field, int count, string why, string lackingKind) {
+            if (lackingKind.Length > 0) { return "no " + WordsOf(field) + " in " + lackingKind + ": indicators not tested (" + count + ")"; }
             string said = " not recorded: indicators not tested (";
             if (why == UndecidedReason.HostNotKnown) { said = ": the host's name or addresses are not known, indicators not tested ("; }
             if (why == UndecidedReason.ValueNotReadable) { said = ": a value it is tested for cannot be read, indicators not tested ("; }
@@ -51,11 +54,13 @@ namespace Noctuary.Helpers {
             foreach (UndecidedField entry in result.Undecided) {
                 if (entry.Why == UndecidedReason.FolderNotKnown) { continue; }
                 // Told apart by the caveat's own words, its number aside.
-                string said = OfUntested(entry.Field, 0, entry.Why);
+                string said = OfUntested(entry.Field, 0, entry.Why, LackingKind(entry));
                 if (!untested.Contains(said)) { untested.Add(said, new UntestedFor { First = entry }); }
                 ((UntestedFor)untested[said]).Indicators.UnionWith(entry.Indicators);
             }
-            foreach (UntestedFor one in untested.Values) { caveats.Add(OfUntested(one.First.Field, one.Indicators.Count, one.First.Why)); }
+            foreach (UntestedFor one in untested.Values) {
+                caveats.Add(OfUntested(one.First.Field, one.Indicators.Count, one.First.Why, LackingKind(one.First)));
+            }
 
             OrderedDictionary titles = new OrderedDictionary(StringComparer.Ordinal); // what is said to a SortedSet of the titles
             foreach (UndecidedName name in result.MayName) {
@@ -71,6 +76,8 @@ namespace Noctuary.Helpers {
             foreach (DictionaryEntry one in titles) { caveats.Add((string)one.Key + " (" + string.Join(", ", (SortedSet<string>)one.Value) + ")"); }
             return caveats.ToArray();
         }
+
+        private static string LackingKind(UndecidedField entry) { return entry.HeldByAnother ? entry.RecordKind : ""; }
 
         private static void AddTitle(OrderedDictionary titles, string said, string title) {
             if (!titles.Contains(said)) { titles.Add(said, new SortedSet<string>(StringComparer.Ordinal)); }

@@ -15,6 +15,7 @@ namespace Noctuary.Helpers {
         public string RecordKind;
         public string Field;
         public string Why;          // of UndecidedReason, bar a pattern not tested to its end
+        public bool HeldByAnother;  // another record of the row holds the field that this one lacks
         public string[] Indicators; // their keys, in order as text
     }
 
@@ -60,6 +61,7 @@ namespace Noctuary.Helpers {
             public FoundIndicators Found; // null where no indicator tests the kind
             public NamedPrograms Names;   // null where no field of the kind can name a program
             public List<int> Places;      // the attempts it is of; null on a row that is not of several
+            public bool IsTakenIn;
         }
 
         // ClauseStore.Find's, or those of it that count.
@@ -115,9 +117,12 @@ namespace Noctuary.Helpers {
                     }
                 }
             }
+            // The records of several attempts are not of one act (ResultOf), which
+            // tells where they give more than one part.
+            if (row.Attempts != null && parts.Count > 1) { key.Append("\tof attempts"); }
             IndicatorResult result;
             if (!results.TryGetValue(key.ToString(), out result)) {
-                result = ResultOf(parts);
+                result = ResultOf(parts, row.Attempts != null);
                 results.Add(key.ToString(), result);
             }
             return result;
@@ -131,7 +136,7 @@ namespace Noctuary.Helpers {
             if (record.PartOf != -1) { return; }
             foreach (string kind in record.Kinds) {
                 StringBuilder partKey = new StringBuilder();
-                Part part = new Part { RecordKind = kind, Fields = record.Fields, IsEvent = record.EventId != -1 };
+                Part part = new Part { RecordKind = kind, Fields = record.Fields, IsEvent = record.EventId != -1, IsTakenIn = isTakenIn };
                 if (store.Kinds.ContainsKey(kind)) {
                     Hashtable found = store.Find(kind, record.Fields);
                     int number;
@@ -203,7 +208,11 @@ namespace Noctuary.Helpers {
             return matched;
         }
 
-        private IndicatorResult ResultOf(List<Part> parts) {
+        // An indicator is not untested for a field one record lacks where another
+        // of the row's own records tests it on that field: the two are of one act.
+        // The attempts of a row of several are not, and a record taken in is of
+        // another: each of these counts by itself.
+        private IndicatorResult ResultOf(List<Part> parts, bool isOfAttempts) {
             List<string> matched = new List<string>();
             HashSet<string> isMatched = new HashSet<string>();
             List<string> kinds = new List<string>();
@@ -231,12 +240,17 @@ namespace Noctuary.Helpers {
                                 });
                                 continue;
                             }
+                            bool isHeldByAnother = false;
+                            if (!isOfAttempts && !part.IsTakenIn && (reason.Why == UndecidedReason.LeftOut || reason.Why == UndecidedReason.WrittenEmpty)) {
+                                if (IsTestedOnAnother(parts, part, reason.Field, indicator)) { continue; }
+                                isHeldByAnother = IsHeld(parts, part.RecordKind, reason.Field);
+                            }
                             string key = part.RecordKind + "\n" + reason.Field + "\n" + reason.Why;
                             HashSet<string> ofField = (HashSet<string>)undecidedOf[key];
                             if (ofField == null) {
                                 ofField = new HashSet<string>();
                                 undecidedOf.Add(key, ofField);
-                                undecided.Add(new UndecidedField { RecordKind = part.RecordKind, Field = reason.Field, Why = reason.Why });
+                                undecided.Add(new UndecidedField { RecordKind = part.RecordKind, Field = reason.Field, Why = reason.Why, HeldByAnother = isHeldByAnother });
                             }
                             ofField.Add(indicator);
                         }
@@ -255,6 +269,31 @@ namespace Noctuary.Helpers {
                 Matched = matched.ToArray(), Undecided = undecided.ToArray(), MayName = mayName.ToArray(), TimedOut = timedOut.ToArray(),
                 AcrossLines = matched.FindAll(delegate(string indicator) { return !withinLines.Contains(indicator); }).ToArray(), Kinds = kinds.ToArray()
             };
+        }
+
+        // Whether a part of one of the row's own records holds, under the name its
+        // kind has for it, a field that a record of another kind lacks. Only a
+        // field its kind's ways read counts: the row's key, by which results are
+        // shared, tells those values apart.
+        private bool Holds(Part part, string recordKind, string field) {
+            if (part.IsTakenIn || part.Found == null) { return false; }
+            string name = ways.NameIn(part.RecordKind, recordKind, field);
+            return Array.IndexOf(store.Kinds[part.RecordKind].Reads, name) >= 0 &&
+                ClauseEvaluator.TestedTexts(part.Fields, name, true) != null;
+        }
+
+        private bool IsHeld(List<Part> parts, string recordKind, string field) {
+            return parts.Exists(delegate(Part part) { return Holds(part, recordKind, field); });
+        }
+
+        // Whether another of the row's own records holds the field that a part
+        // lacks, and tests the indicator on it to an answer.
+        private bool IsTestedOnAnother(List<Part> parts, Part lacking, string field, string indicator) {
+            return parts.Exists(delegate(Part other) {
+                return Holds(other, lacking.RecordKind, field) &&
+                    ways.Reads(other.RecordKind, indicator, ways.NameIn(other.RecordKind, lacking.RecordKind, field)) &&
+                    !Array.Exists(other.Found.Undecided, delegate(object entry) { return OwnerOf(entry) == indicator; });
+            });
         }
 
         // Of the indicators a part matches, those it matches with no pattern

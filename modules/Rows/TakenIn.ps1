@@ -8,7 +8,8 @@
 # logon before a Remote Desktop logon. A row all of whose records are such is
 # folded into the row of that act ($TakenInRules): its records stand among
 # that row's CrossReferences, marked TakenIn, and it has no row of its own. So
-# are those of a process's exit, on the row of its start.
+# are those of a process's exit, on the row of its start, and a task's update
+# written with its creation, on the creation's.
 function Get-ShowingRecord {
     # The records of one kind that show a kind of action or a narrower one in
     # a row of theirs: @{ Records; RowOf }, a List of records and a record's Id
@@ -357,6 +358,47 @@ function Add-TimerWakePair {
     }
 }
 
+function Add-TaskUpdatePair {
+    # Adds to -PairOf (Select-TakenInPair's) the 140 of each update that is part
+    # of its task's creation (Find-CreationOfUpdate), where a row shows that
+    # creation. None of a task one of whose changes has no time that can be
+    # read: a deletion may lie between. Nor where the clock was set back over
+    # the update, or over a creation or deletion of the task: how far apart
+    # they are, or their order, is then open. A 4702 of the update is not added, so
+    # that its row, which names who updated, stays whole. -Changes:
+    # Get-TaskChangeList's.
+    param($Rows, $PairOf, [hashtable]$Changes, [int]$BesideSeconds)
+    $rowOfCreation = [System.Collections.Generic.Dictionary[int, int]]::new() # a creation's record's Id to its row's place
+    $rowOfUpdate = [System.Collections.Generic.Dictionary[int, int]]::new() # an update's 140's Id to its row's place
+    for ($i = 0; $i -lt $Rows.Count; $i++) {
+        $row = $Rows[$i]
+        if ($row['Actions'] -ccontains 'scheduled task created') {
+            foreach ($record in $row['Records']) { $rowOfCreation[$record['Id']] = $i }
+        }
+        if ($row['Actions'] -cnotcontains 'scheduled task updated') { continue }
+        for ($n = 0; $n -lt $row['Records'].Count; $n++) {
+            if ($row['Traces'][$n]['RecordKind'] -ceq $TaskUpdate['RecordKind']) { $rowOfUpdate[$row['Records'][$n]['Id']] = $i }
+        }
+    }
+    if ($rowOfCreation.Count -eq 0 -or $rowOfUpdate.Count -eq 0) { return }
+    $rule = @{ Name = $TaskUpdate['Name']; Via = $TaskUpdate['Via']; RightKind = $TaskUpdate['RecordKind']; Brings = $TaskUpdate['Brings'] }
+    foreach ($task in $Changes['ByTask'].Keys) {
+        if ($Changes['NotPlaced'].Contains($task)) { continue }
+        # All that the test reads: a task is updated far more often than made.
+        $bounds = @(foreach ($change in $Changes['ByTask'][$task]) { if ($change['Created'] -or $change['Deleted']) { $change } })
+        if ($bounds.Count -eq 0 -or @($bounds | Where-Object { $_['First'] -ne $_['Last'] }).Count -gt 0) { continue }
+        foreach ($update in $Changes['ByTask'][$task]) {
+            if (-not $update['Updated'] -or $update['First'] -ne $update['Last']) { continue }
+            $creation = Find-CreationOfUpdate -Changes $bounds -Update $update -BesideSeconds $BesideSeconds
+            if ($null -eq $creation -or -not $rowOfCreation.ContainsKey($creation['Record']['Id'])) { continue }
+            foreach ($record in $update['Records']) {
+                if (-not $rowOfUpdate.ContainsKey($record['Id'])) { continue }
+                $PairOf[$record['Id']] = @{ Rule = $rule; Row = $rowOfUpdate[$record['Id']]; Record = $record; Taker = $rowOfCreation[$creation['Record']['Id']]; Left = $creation['Record'] }
+            }
+        }
+    }
+}
+
 function Get-LastTaker {
     # The place of the row that a row's records end up on: its own where it
     # stays, which is where one of its records that show its action is no part
@@ -395,7 +437,8 @@ function Join-TakenInRow {
     # ($NetworkLogonEndedVia), with AtMostTicks, the longest it can have lasted,
     # where the host's clock tells both places. Of a process's exit one entry has
     # them, the Security log's before Sysmon's. -PairOf: Select-TakenInPair's,
-    # with Add-ProcessExitPair's. Changes the rows it is given alone.
+    # with Add-ProcessExitPair's and Add-TaskUpdatePair's. Changes the rows it
+    # is given alone.
     param($Rows, $PairOf, [string[]]$RuleNames, $UtcFields, [hashtable]$HostClock)
     $counts = [ordered]@{}
     foreach ($name in $RuleNames) { $counts[$name] = 0 }
@@ -501,10 +544,10 @@ function Set-ActionOfSeveralRecords {
 function Invoke-TakenInRow {
     # The step 'taking in records': the rows of $Run.Rows that $TakenInRules fold
     # into another, those rules that hold on the host's release and role alone,
-    # those of a process's exit and those of a timer's wake, which it keeps in
-    # $Run.TimerWakes; then the actions that several records of a row show
-    # together. $Run.TakenIn: each rule's name, the exits' and the wakes', to
-    # the rows folded, 0 too.
+    # those of a process's exit, those of a task's update written with its
+    # creation and those of a timer's wake, which it keeps in $Run.TimerWakes;
+    # then the actions that several records of a row show together.
+    # $Run.TakenIn: each rule's name, and those three, to the rows folded, 0 too.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     $facts = $Run.HostFacts
@@ -562,10 +605,14 @@ function Invoke-TakenInRow {
         Add-ProcessExitPair -Rows $rows -PairOf $pairOf -ProcessExits $Run.ProcessExits
         $Run.TimerWakes = Get-TimerWake -Rows $rows -RecordsByKind $Run.RecordsByKind -UtcFields $Run.HostClock['UtcFields']
         Add-TimerWakePair -Rows $rows -PairOf $pairOf -Wakes $Run.TimerWakes
+        if ($null -ne $Run['SpanOccurrences']) {
+            $changes = Get-TaskChangeList -Occurrences $Run['SpanOccurrences'] -HostClock $Run.HostClock
+            Add-TaskUpdatePair -Rows $rows -PairOf $pairOf -Changes $changes -BesideSeconds (Get-TaskBesideSeconds -JoinRules $JoinRules)
+        }
     }
     $utcFields = $null
     if ($null -ne $Run.HostClock) { $utcFields = $Run.HostClock['UtcFields'] }
-    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $TimerWake['Name']; $ProcessExit['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
+    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $TaskUpdate['Name']; $TimerWake['Name']; $ProcessExit['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
     $Run.Rows = $folded['Rows']
     if ($null -ne $Run.RecordsByKind) { Set-ActionOfSeveralRecords -Rows $Run.Rows -RecordsByKind $Run.RecordsByKind }
     $Run.TakenIn = $folded['Counts']
