@@ -302,7 +302,8 @@ searching, not reading, so it takes no time on row heights or colour
   then: nothing in it shows a person's act. A program that a scheduled task or
   a service ran as a user stands under that user too, since SRUM does not say
   who set it up (added 2026-12-27); a use that a task's run is shown with (ADR
-  0012) has no row of its own and is not put down to the user (added 2026-12-31).
+  0012), of a user's account or one of Windows' own, has no row of its own and
+  does not change whom the run's row is put down to (added 2026-12-31).
   A use under a user of Windows' own `taskhostw.exe` or `cleanmgr.exe`, in
   System32 of the host's Windows folder, is `not determined (...)`, with the
   reason: Windows runs scheduled tasks in the first, and nothing in such a use
@@ -353,7 +354,7 @@ searching, not reading, so it takes no time on row heights or colour
   never by a `$` alone. The account an installed service is to run as and
   the service a Kerberos ticket is for do not count, nor does the SID in a
   record's header where its part is not known, bar that of a change of the
-  clock. A task's run and an action from another host keep their own rules.
+  clock or of a finished installation. A task's run and an action from another host keep their own rules.
   Any other row whose records name no account as having acted is attributed
   by active window: every account with an active window containing the
   row's time. A caveat says once which of them only a network logon
@@ -398,7 +399,24 @@ searching, not reading, so it takes no time on row heights or colour
   The host's sleep and hibernation are attributed by active window too,
   those that a lock written with them ended counted as open: the lock
   shows whose session it was, not who sent the host to sleep (added
-  2026-12-22). A scheduled task's run is put down to whoever created
+  2026-12-22). A resume by a timer is `not determined` (added 2026-12-31): it
+  shows no act of a person, though it does not show that nobody was
+  there. One is told where a time that the resume's Kernel-Power 107 says
+  the wake was programmed for is at most 2 s from the time the clock was
+  then set to, both in UTC. So is a resume whose record names a task of
+  Windows' own, one a clean install holds, as having asked for it, and
+  the reason names the task, unless that record was written more than
+  60 s after its wake: its text can then be another wake's. The active
+  windows such a resume reopens stay, since a person may come back. Two
+  cases open none, where within 10 s of a timer's wake the host asks for
+  sleep again. Into hibernation (Kernel-Power 42 of reason 6), the wake
+  and the entry are one row, `The host passed from sleep into
+  hibernation`, at the entry's time, `not determined`. Back to sleep
+  (reason 7, the system idle), both rows are `not determined`. The sleep
+  before the wake keeps its own row, by active window: a person can have
+  asked for it. Where the wake's record gives its own time as the
+  sleep's, no row shows `Sleep start time` or `Sleep duration`. A
+  scheduled task's run is put down to whoever created
   the task or last changed it, in the version that ran: the account the
   record of that change names, else the accounts active at that change;
   never the account it ran as, nor those active at the run, nor one that asked
@@ -410,9 +428,26 @@ searching, not reading, so it takes no time on row heights or colour
   written with the task's creation counts as the creation (added
   2026-12-22). A service's start, a start that timed out and a driver's
   load are likewise put down to whoever installed or last changed the
-  service or driver, never to the accounts active then; no tie to that
-  act is built yet, so each is `not determined (...)` (added
-  2026-12-22). A service's stop or unexpected end is `not determined
+  service or driver, never to the accounts active then (added
+  2026-12-22). A service's start takes the account of its installation,
+  a 7045: the 4697 joined with it names who installed it, else the 7045's
+  header, also where that is SYSTEM. A 4697 with no 7045 ties nothing,
+  since the two are not known to write ServiceName alike. The records
+  have no identifier in common, so the tie is by names: a 7036 after the
+  7045 whose param1 or key name (in Binary) is its ServiceName gives the
+  key name, and every later start of that key name is of it, until the
+  next installation of that ServiceName. An installation given two
+  different key names ties nothing. A start that timed out (7009) has the
+  display name alone, and is of the latest installation of that
+  ServiceName before it. An installation below `Windows.old` never
+  answers for the current one, nor the other way. The row is `not
+  determined (...)` where no record of the installation is tied to it,
+  where the service's start type was changed in between, whoever the 7040
+  names, since that record does not say whether a person made the change,
+  or where the order cannot be told. A 7040 that gives a key name is of
+  that key alone; for a 7009 either of its names counts (added
+  2026-12-31). A driver's load has no such tie built yet. A
+  service's stop or unexpected end is `not determined
   (...)` too: its records do not show who or what ended it (added
   2026-12-22). A scheduled task that did not start is likewise `not
   determined (...)`, unless the record of its creation or last change
@@ -427,7 +462,16 @@ searching, not reading, so it takes no time on row heights or colour
   wireless network's connection, an unclean stop of the operating
   system with the restart after it, a scheduled task's update, a
   service's start type changed, and an installation or a software
-  update finished, failed or not (added 2026-12-22). Any other
+  update finished, failed or not (added 2026-12-22), bar the finished
+  installation below. A finished installation, its 11707 or a 1033
+  whose status is 0, is put down to the account in that record's header
+  where it is a user's, told by the beginning of its SID: the record
+  names who attempted the installation, and in staged installations the
+  header named who started each, also where another account's password
+  was given. A script can install under the account of a user who did
+  not act. One of Windows' own accounts there, or none, leaves the row
+  `not determined (...)` (added 2026-12-31, the owner's decision of
+  2026-12-29). Any other
   installing, creating, changing or deleting of something is an act,
   put down to the accounts active then where no record names one:
   antimalware protection turned off is one such (added 2026-12-22). Two
@@ -437,7 +481,20 @@ searching, not reading, so it takes no time on row heights or colour
   act (added 2026-12-28). A
   process keeps the account its record names, and a service or batch
   logon the account that logged on, until a tie shows who set up the
-  task or service behind it (added 2026-12-22). A row whose time is of
+  task or service behind it (added 2026-12-22). So the row of a
+  process's exit whose start is not recorded is put down to the account
+  its own record names, a 4689's or a Sysmon 5's User, definitive, as a
+  start is to the account a 4688 names as acting, Windows' own and
+  computers' accounts included; one whose record names nobody goes by
+  active window (added 2026-12-31: a 4689's account went by active
+  window, as one a process runs as). The row says that the program
+  exited, not who ended it. A 4689's account is taken as the one the
+  process ran as; what it names where another session ended the process,
+  and whom a Sysmon 5's User names, are not known, so for such a row
+  that User is no longer one whose part names nobody. The overview says
+  once that the account may only be the one the process ran as. Where a
+  row holds both records the 4689's account alone is taken, since the
+  two can name one account of Windows' own differently. A row whose time is of
   unknown zone is placed among the active windows by its record-written
   time, where that is UTC, with a caveat where an account is put forward
   (amended 2026-12-23); a row that cannot be placed among them is
@@ -952,7 +1009,9 @@ searching, not reading, so it takes no time on row heights or colour
   or sleep the input shows; with none, its end is not determined and it
   runs to the input's last record for attribution, saying so; likewise
   with no opening record. A resume reopens the active windows the sleep
-  closed, not one locked or disconnected before it. At a boot, with no
+  closed, not one locked or disconnected before it; a resume by a timer
+  after which the host asked for sleep again within 10 s reopens none
+  (added 2026-12-31). At a boot, with no
   stop shown before it, a caveat says that the active window's own end
   is not recorded. A crash is recorded at the next start, and its row's
   caveat on its time says that it came before then. Every logon session

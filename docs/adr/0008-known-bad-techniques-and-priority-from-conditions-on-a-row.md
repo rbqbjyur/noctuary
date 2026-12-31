@@ -152,6 +152,14 @@ name on every row would not help an analyst read it (added
   which of the two an indicator is. Case indicators are tested on
   such a record as on the row's own, never on the name of the host that
   wrote it (added 2026-12-27).
+- A use that a scheduled task's run takes (ADR 0012) is tested as the row
+  it would have been: its program's indicators, the known ordinary forms
+  that take one away, its technique ties, its file values and the case
+  indicators read it as there, and what they give stands on the run's row,
+  since a task's events give none of it. A use that a process's start or
+  exit or a Prefetch run takes is not tested so: those rows test the same
+  path themselves. A count of rows counts the run's row once, however many
+  uses it takes (added 2026-12-31).
 - A converted rule that the knowledge base has not weighed itself raises
   a row's criticality as any other match does, for as long as the
   knowledge base is replacing such rules with statements of its own

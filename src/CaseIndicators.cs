@@ -101,7 +101,9 @@ namespace Noctuary.Helpers {
             foreach (object item in row.CrossReferences) {
                 IDictionary reference = PowerShellValue.ReadTable(item);
                 bool isTakenIn = PowerShellValue.ReadFlag(reference["TakenIn"]);
-                sources.Add(TextsOf(RowTimes.ReadRecord(reference["Record"]), isTakenIn ? null : PowerShellValue.ReadTexts(reference["Brings"])));
+                // A use that a task's run took is read whole, as on its own row.
+                bool isWhole = isTakenIn || reference["AsOwnRow"] != null;
+                sources.Add(TextsOf(RowTimes.ReadRecord(reference["Record"]), isWhole ? null : PowerShellValue.ReadTexts(reference["Brings"])));
                 attemptOf.Add(isTakenIn && row.Attempts != null ? (int)PowerShellValue.ReadNumber(reference["Attempt"]) : -1);
             }
             if (row.AttributionBasis == "definitive") {

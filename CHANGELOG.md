@@ -10,6 +10,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Changed
+- A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down
+  to the user in the header of its record, in place of `not determined`. With one of
+  Windows' own accounts there, or none, it is as before, and so are a failed
+  installation and a software update.
 - A start of Windows' own LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe that Prefetch
   alone shows is `not determined`, in place of the accounts active then: Windows
   runs these under its own accounts as a rule, and who set the start off is not
@@ -42,10 +46,23 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `Connection ended by`: the logoff that gives the time can be written minutes after
   the connection ended. Where that time is after the date window, the caveat says that
   the connection may have ended after it, no longer that it did.
+- A wake by a timer is `not determined`, in place of the accounts active then, and
+  so is a wake that a task of Windows' own asked for, whose reason names the task.
+  Where the host went into hibernation within 10 s of a timer's wake, the two are
+  one row, `The host passed from sleep into hibernation`, `not determined`. Where
+  it went back to sleep within 10 s, both rows are `not determined`. Neither opens
+  an active window, so the accounts output no longer has windows of a few seconds
+  for them.
+- A resume no longer shows `Sleep start time` or `Sleep duration: 0` where its
+  record gives the wake's own time as the sleep's.
 - A process's exit (Security 4689, Sysmon 5) stands on the row of its start, in place
   of a row of its own. Details give its time (`Exited`) and now its exit code. An exit
   whose start is not in the input keeps its row.
 - A date window keeps a process that started before it and exited in it or after it.
+- The row of an exit whose start is not in the input is put down to the account its own
+  record names (Security 4689, Sysmon 5), `definitive`, Windows' own accounts included,
+  as a start by 4688 is. It went by active window, or was `not determined`. Only one
+  whose record names nobody still goes by active window.
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.
@@ -119,15 +136,24 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     rules too, go by the host's own;
   - a start of `svchost.exe` that goes to noise says that the account of a BAM value on
     its row goes with it.
+- A service's start, and a start that timed out, is put down to the account that
+  installed the service, where a record of that installation is tied to the start: it
+  was `not determined`. The two are tied by the service's names, and an installation
+  by SYSTEM reads `SYSTEM`. It stays `not determined` where no record of the
+  installation is tied to it, where the service's start type was changed in between, or where the order cannot
+  be told, each with its reason. `run.log`'s `Cross-refs` counts the rows.
 - Of the enrolments in a management service, Windows' own three are told by their GUID
   and their name. One of these names under another GUID counts as an enrolment, also
   where no user is named.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
   of a run that left no file out.
-- A use that SRUM records once, under a user, of a program that is the action of a
-  scheduled task that ran as that user in its period, is on that run's row, unless a
-  start, exit or Prefetch run takes it or the user's hive holds a launch of it then. It
-  was a row of its own, put down to the user.
+- A use that SRUM records once of a program that is the action of a scheduled task
+  that ran in its period as the use's account, a user's or one of Windows' own, is on
+  that run's row, unless a start, exit or Prefetch run takes it or that account's hive
+  holds a launch of it then. It was a row of its own, put down to the user, or `not
+  determined` under Windows' own accounts. What the use is a sign of, the case
+  indicators it meets and what Amcache, the ShimCache and MUICache hold of its file
+  count on the run's row as on its own.
 - A use under a user of Windows' own `taskhostw.exe` is `not determined`, and one of its
   own `cleanmgr.exe` that no task's run takes and no launch in the user's hive accounts
   for, each with the reason. They were put down to the user.

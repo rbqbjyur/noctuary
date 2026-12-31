@@ -74,6 +74,20 @@ function Test-ResultWithoutFolder {
     return $false
 }
 
+function Add-SignOfUse {
+    # Puts on -Row, a task's run, what -Use, the row of a use it took, got of
+    # the indicators: each match of an indicator it has none of, its fields not
+    # tested and its caveats.
+    param([hashtable]$Row, [hashtable]$Use)
+    $held = @(foreach ($match in $Row['Matches']) { $match['Indicator'] })
+    $new = @(foreach ($match in $Use['Matches']) { if ($held -cnotcontains $match['Indicator']) { $match } })
+    if ($new.Count -gt 0) { $Row['Matches'] = [object[]]($Row['Matches'] + $new) }
+    $sets = @(foreach ($field in $Row['Untested']) { $field['Set'] })
+    $new = @(foreach ($field in $Use['Untested']) { if ($sets -cnotcontains $field['Set']) { $field } })
+    if ($new.Count -gt 0) { $Row['Untested'] = [object[]]($Row['Untested'] + $new) }
+    foreach ($caveat in $Use['Caveats']) { Add-RowCaveat -Row $Row -Caveat $caveat }
+}
+
 function Measure-IndicatorResult {
     # The rows of each result added up: @{ Fields; Indicators; Patterns;
     # Kinds; NotRecorded; Named }. Fields: $Run.UntestedFields; Indicators
@@ -258,19 +272,48 @@ function Invoke-IndicatorTest {
     $progressCounts = $Run.Progress.Counts
     if ($null -eq $progressCounts) { $progressCounts = [long[]]@(0, 0) }
 
+    # A use that a task's run took is tested as the row it would have been, so
+    # that its signs and their known ordinary forms read it as on any use's
+    # row; the run's row then gets what that one got (ADR 0008).
+    $taken = [System.Collections.Generic.List[object]]::new() # each @{ Row; Use }
+    # What such a row is counted for already, so that a count of rows below
+    # counts it once, whatever it took.
+    $countedOf = [System.Collections.Generic.Dictionary[object, object]]::new() # the row, and each use, to the row's HashSet[string]
+    foreach ($row in $Run.Rows) {
+        foreach ($reference in $row['CrossReferences']) {
+            if ($null -eq $reference['AsOwnRow']) { continue }
+            $taken.Add(@{ Row = $row; Use = $reference['AsOwnRow'] })
+            if (-not $countedOf.ContainsKey($row)) { $countedOf[$row] = [System.Collections.Generic.HashSet[string]]::new() }
+            $countedOf[$reference['AsOwnRow']] = $countedOf[$row]
+        }
+    }
+
     $meetings = [System.Collections.Generic.List[object]]::new()
     $rowsToAsk = $tester.TestAll($Run.Rows, $meetings, $progressCounts, $stop)
+    # Apart, so that the step's count of rows is the rows'.
+    if ($taken.Count -gt 0) { $rowsToAsk.AddRange($tester.TestAll([object[]]@(foreach ($one in $taken) { $one['Use'] }), $meetings, [long[]]@(0, 0), $stop)) }
+    # A row whose own result is without a folder is counted with it, below.
+    foreach ($one in $taken) {
+        foreach ($field in $one['Row']['Untested']) {
+            if ($tester.UntestedSets[[int]$field['Set'].Substring(1) - 1]['Why'] -ceq $FolderNotKnownReason) { $null = $countedOf[$one['Row']].Add('folder') }
+        }
+    }
     Add-MeetingOfRow -Meetings $meetings
     $matchOfPath = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($asked in $rowsToAsk) {
         $row = $asked.Row
+        $counted = $null # $null but for a row that took a use, and the use
+        $null = $countedOf.TryGetValue($row, [ref]$counted)
         $noFolder = [System.Collections.Generic.HashSet[string]]::new()
         $ofPath = $null
         if ($asked.AsksPath) { $ofPath = Get-RowPathSign -Row $row -Set $pathSigns }
         if ($null -ne $ofPath) {
-            $pathCounts['Rows']++
-            if ($ofPath['NotSettled'].Count -gt 0) { $pathCounts['RowsNotSettled']++; $pathCounts['NotSettled'].UnionWith($ofPath['NotSettled']) }
-            if ($ofPath['NameAlone']) { $pathCounts['NameAlone']++ }
+            if ($null -eq $counted -or $counted.Add('path')) { $pathCounts['Rows']++ }
+            if ($ofPath['NotSettled'].Count -gt 0) {
+                if ($null -eq $counted -or $counted.Add('not settled')) { $pathCounts['RowsNotSettled']++ }
+                $pathCounts['NotSettled'].UnionWith($ofPath['NotSettled'])
+            }
+            if ($ofPath['NameAlone'] -and ($null -eq $counted -or $counted.Add('name alone'))) { $pathCounts['NameAlone']++ }
             $noFolder.UnionWith([string[]]$ofPath['NoFolder'])
             $new = @(foreach ($name in $ofPath['Matched']) {
                 if ($asked.Result.Matched -ccontains $name) { continue }
@@ -294,7 +337,9 @@ function Invoke-IndicatorTest {
             if ($cleared.Count -gt 0) {
                 $names = @(foreach ($case in $cleared) { $case['Indicator'] })
                 $row['Matches'] = [object[]]@(foreach ($match in $row['Matches']) { if ($names -cnotcontains $match['Indicator']) { $match } })
-                Add-ClearedSign -ClearedSigns $clearedSigns -Cases $cleared
+                Add-ClearedSign -ClearedSigns $clearedSigns -Cases @(foreach ($case in $cleared) {
+                        if ($null -eq $counted -or $counted.Add($case['Indicator'] + "`n" + $case['Form'])) { $case }
+                    })
             }
         }
         # After the known normal cases: none is read for these, and none takes one off.
@@ -315,9 +360,10 @@ function Invoke-IndicatorTest {
         if ($noFolder.Count -gt 0) {
             $folderCounts['Indicators'].UnionWith($noFolder)
             # Else counted with its result, below.
-            if (-not (Test-ResultWithoutFolder -Result $asked.Result)) { $folderCounts['Rows']++ }
+            if (-not (Test-ResultWithoutFolder -Result $asked.Result) -and ($null -eq $counted -or $counted.Add('folder'))) { $folderCounts['Rows']++ }
         }
     }
+    foreach ($one in $taken) { Add-SignOfUse -Row $one['Row'] -Use $one['Use'] }
     if ($noParent.Count -gt 0) { $CompiledHelperTypes['IndicatorTester']::AddUnnamedParents($Run.Rows, $noParent, $stop) }
     $caseTester = $null
     if ($null -ne $caseIndicators) {
