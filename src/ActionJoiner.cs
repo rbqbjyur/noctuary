@@ -183,10 +183,11 @@ namespace Noctuary.Helpers {
         }
 
         // Whether the distance of a tie is open. Of one in no boot, or by a rule of
-        // one field, it is by the times as written, so it is known; and a clock never
-        // set gives every time one place.
+        // one field, it is by the times as written, so it is known, and so it is where
+        // DistanceAsWritten gives it; and a clock never set gives every time one place.
         private bool IsOpen(KeptRecord member, KeptRecord record, PairingRule rule, bool membersLeft) {
             if (!settings.Pairing.TimePlaces.ClockWasSet || rule.IsOfOneField || (rule.SameBoot && record.BootSpan == -1)) { return false; }
+            if (settings.Pairing.DistanceAsWritten(rule, membersLeft ? member : record, membersLeft ? record : member) >= 0) { return false; }
             return settings.Pairing.TimePlaces.Of(member, membersLeft ? rule.LeftTime : rule.RightTime).Length > 1 ||
                 settings.Pairing.TimePlaces.Of(record, membersLeft ? rule.RightTime : rule.LeftTime).Length > 1;
         }

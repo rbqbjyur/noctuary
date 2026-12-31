@@ -31,6 +31,7 @@ namespace Noctuary.Helpers {
         internal long WindowTicks;    // below 0: no limit
         internal bool SameBoot;
         internal bool LeftLogReachesBack;
+        internal bool MeasuredAsWritten; // RecordPairing.DistanceAsWritten
         internal bool IsByIdentifier; // Basis: an identifier, not time or shared values
         internal bool BothWays;
         internal bool SoleCandidate;
@@ -61,6 +62,7 @@ namespace Noctuary.Helpers {
                 WindowTicks = PowerShellValue.ReadNumber(row["WindowSeconds"]) * TimeSpan.TicksPerSecond,
                 SameBoot = PowerShellValue.ReadFlag(row["SameBoot"]),
                 LeftLogReachesBack = PowerShellValue.ReadFlag(row["LeftLogReachesBack"]),
+                MeasuredAsWritten = PowerShellValue.ReadFlag(row["MeasuredAsWritten"]),
                 IsByIdentifier = ReadText(row, "Basis") == "identifier",
                 BothWays = PowerShellValue.ReadFlag(row["BothWays"]),
                 SoleCandidate = PowerShellValue.ReadFlag(row["SoleCandidate"]),

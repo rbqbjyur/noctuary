@@ -109,6 +109,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   before it lost their caveat. The log's record numbers now say on which side it is.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
+- Where the clock was set back over a launch asked for in the shell, its records in
+  UserAssist and RecentApps and the start it asked for are one row. They were two or
+  three, each launch's with the caveat that it may be the same action as another row,
+  and a start that only a Prefetch file shows named the accounts active then, not the
+  user who asked for it.
 
 ## 2.2.0 - 2026-12-29
 

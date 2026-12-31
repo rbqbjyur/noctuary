@@ -149,7 +149,16 @@ repeat on most rows and give the analyst nothing to act on.
   whatever their zone and also where the clock was set back over them:
   both were read off one clock. It is wrong only where the clock was
   changed between the two, which the times cannot show (added
-  2026-12-26). So too where a record is taken in (below) by its record
+  2026-12-26). A launch asked for in the shell and its start, and the same
+  launch in UserAssist and in RecentApps, have fields of their own, all
+  read off that clock. Where it was set back over them, a time that can be
+  before the change or after it is measured as written too, and the nearest
+  within the join's limit is joined. Both times have to be known UTC, and a
+  start whose place its log settles keeps it. Its weak place: a program
+  started at the same reading of the clock before the change and after it,
+  whose launch can go to the other start. None is seen. The alternative
+  left them apart, one action on two or three rows, each with a caveat
+  (added 2026-12-31). So too where a record is taken in (below) by its record
   number, as the one that ends an MSI install is: the numbers of one log
   tell the order themselves, and the distance is that of the times as
   written (added 2026-12-27). A join can go by record number too: the
@@ -224,7 +233,9 @@ repeat on most rows and give the analyst nothing to act on.
   never joined to a value of BAM's, which would put two records that do
   not show a start together as one. The same program in both keys of one
   user's hive within 5 seconds is one launch, which goes to a start as
-  one, and a start takes one launch, the nearest: never two users'.
+  one, and a start takes one launch, the nearest: never two users'. Where
+  the clock was set back over them, their times are measured as written
+  ("Order and distance", above; added 2026-12-31).
   The launch is put down to the user whose hive holds it, and so is a
   start it is joined to where no event names the account that acted; both
   are definitive, since the input's profile list leads from the hive to

@@ -142,9 +142,11 @@ namespace Noctuary.Helpers {
                     long[] places = settings.Pairing.TimePlaces.Of(records[i], rule.RightTime);
                     foreach (KeptRecord partner in paired.Partners[i]) {
                         long[] partnerPlaces = settings.Pairing.TimePlaces.Of(partner, rule.LeftTime);
+                        long asWritten = settings.Pairing.DistanceAsWritten(rule, partner, records[i]);
                         claims.Add(new JoinClaim {
                             Occurrence = builder.OccurrenceOf[partner.Id], Record = records[i], RecordId = records[i].Id, Rule = rule,
-                            Distance = LeastDistance(places, partnerPlaces), Open = places.Length > 1 || partnerPlaces.Length > 1
+                            Distance = asWritten >= 0 ? asWritten : LeastDistance(places, partnerPlaces),
+                            Open = asWritten < 0 && (places.Length > 1 || partnerPlaces.Length > 1)
                         });
                     }
                 }

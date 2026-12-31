@@ -658,7 +658,7 @@ $HandHeldTables = @{
            RightKind = 'RemoteConnectionManager 1149'; RightField = ''; RightTime = 'TimeCreated'
            Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'last by record number'
            BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
-           SoleCandidate = $false; LeftLogReachesBack = $false
+           SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
            BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' }
     )
     FieldRoles = @(
