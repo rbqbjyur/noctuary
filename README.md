@@ -330,14 +330,14 @@ The timeline's columns:
 With `-JsonLines`, each row also gives the place of every record behind it: the
 file under `native\` and the line in it.
 
-The programs output has a line for each program, those that match a case indicator
-first:
+The programs output has a line for each program, those with an indicator match
+first, by criticality:
 
 | Column | Holds |
 |---|---|
 | Program | Its path. The ShimCache can also hold a folder, a name alone or, as `SIGN.MEDIA=` and a number, a file on a removable, optical or mapped network drive. |
-| Criticality | `1 critical` where a case indicator matched, else `6 not stated` |
-| Indicator match | The case indicators that matched |
+| Criticality | `1 critical` where a case indicator matched, the level of the indicator where one on the file's name did, else `6 not stated` |
+| Indicator match | The case indicators and indicators that matched |
 | Host | The examined host |
 | Account | The user in whose hive MUICache names it |
 | Named by | The artefacts that name it |
@@ -609,7 +609,12 @@ the first tactic in the cell.
   this file. A ShimCache entry `SIGN.MEDIA=<number> <file>` holds no drive letter: its
   line gives each path on a drive other than Windows' that a row, Amcache, the
   ShimCache or MUICache names and that can be this file. Whether it is the same file is
-  not known.
+  not known. A line matches an indicator where the file has the name of a tool made for
+  attack, such as `mimikatz.exe`, or of the service program of PsExec or a tool like it.
+  The match says that such a file was there, not that it ran or that a service was
+  installed. For a `PSEXESVC.exe` that the ShimCache names on a share, a caveat says that
+  its modified time is most likely when PsExec was used against the host in the path.
+  That no such line is there does not show that PsExec was not used.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
   has no row and no line, unless a case indicator matches it. Nor has a packaged app
   that the ShimCache names by its folder (`...\<package>\Application`): the entry names
@@ -640,7 +645,8 @@ the first tactic in the cell.
 - Read artefacts other than those [above](#what-it-reads): no MFT, USN journal
   or browser history in this release.
 - Test programs that only the ShimCache, MUICache or `RecentFileCache.bcf` names
-  against its rules. Case indicators alone are tested on them.
+  against its rules on a program's start. Case indicators and the indicators on a
+  file's name alone are tested on them.
 - Build a super-timeline. It holds the actions it knows, not every record: a
   Remote Desktop logon that only the Remote Desktop logs show has no row.
 - Correct a wrong clock on the host.

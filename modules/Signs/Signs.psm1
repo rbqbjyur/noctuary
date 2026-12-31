@@ -25,7 +25,7 @@ foreach ($part in 'CommandLineSigns', 'Config', 'Correlator', 'Criticality', 'In
 
 Export-ModuleMember -Function @(
     'Copy-CaseIndicatorFile', 'Format-KindList', 'Get-HostNoiseRule', 'Get-NoiseContextText', 'Get-UntestedCaveat', 'Invoke-ConditionGroup'
-    'Invoke-FileIndicator', 'Invoke-IndicatorTest', 'Invoke-MatchOrder', 'Invoke-NoiseRule', 'Invoke-ProgramIndicator', 'Invoke-RowCriticality', 'Invoke-RowTechnique'
+    'Invoke-FileIndicator', 'Invoke-IndicatorTest', 'Invoke-MatchOrder', 'Invoke-NoiseRule', 'Invoke-ProgramIndicator', 'Invoke-ProgramSign', 'Invoke-RowCriticality', 'Invoke-RowTechnique'
 ) -Variable @(
     'DescriptorSignLength', 'FieldWords', 'FolderNotKnownReason', 'RunBoxSignCaveat'
 )

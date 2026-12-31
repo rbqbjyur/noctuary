@@ -957,6 +957,7 @@ try {
     # Stage 3: 3-indicators/match
     Invoke-RunStep 'testing the indicators' { Invoke-IndicatorTest -Run $Run }
     Invoke-RunStep 'testing the case indicators on the programs' { Invoke-ProgramIndicator -Run $Run }
+    Invoke-RunStep 'testing the indicators on the programs' { Invoke-ProgramSign -Run $Run }
     Invoke-RunStep 'testing the case indicators on the files' { Invoke-FileIndicator -Run $Run }
 
     # Stage 2: 2-correlator

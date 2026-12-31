@@ -375,8 +375,12 @@ name on every row would not help an analyst read it (added
   only a part of a record's value is not compared (added 2.1.0: it read
   "no file hashes"). They are tested on the programs that no row names too,
   by path, file name, original file name and SHA-1, where a match makes the
-  line of the programs output critical (added 2026-12-27; ADR 0012); no other
-  indicator is, since a line shows no action. A row matching
+  line of the programs output critical (added 2026-12-27; ADR 0012). Of the
+  indicators only those that a record of a file alone can meet are tested on
+  them: names that are a sign by the file's presence (amended 2026-12-31: it
+  read "no other indicator is, since a line shows no action"). Such a match
+  says that the file was there, never that it ran, and gives the line the
+  indicator's level. A row matching
   one has an indicator match, is never
   dropped by a noise rule, and is critical. A file that cannot be read,
   or a line holding a control character, is refused before the run

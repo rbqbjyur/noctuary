@@ -984,7 +984,8 @@ _Avoid_: super-timeline, merged timeline, unified timeline, report
 **Programs output**:
 The analyser's output of the programs that no row names, a line each,
 from Amcache, the ShimCache, MUICache and RecentFileCache. They have no
-place on the timeline: what names them gives no time of their own.
+place on the timeline: what names them gives no time of their own. Case
+indicators and the indicators on a file's name alone are tested on them.
 _Avoid_: program inventory, execution evidence
 
 **Files output**:
