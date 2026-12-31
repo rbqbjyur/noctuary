@@ -796,7 +796,8 @@ account the records name, not the person at the keyboard.
 Attribution where no record names the account of an action made on the
 examined host, so the row names every account with an active window
 containing its time.
-It says who could have acted, not who did. For a scheduled task's run
+It says who could have acted, not who did; the row says which accounts only a
+network logon shows active then. For a scheduled task's run
 the time taken is that of the task's creation or last change. A
 service's start or stop, a driver's load, and the other kinds of action
 ADR 0011 lists as not determined where no record names who acted are

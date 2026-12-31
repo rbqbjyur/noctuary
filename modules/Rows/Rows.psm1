@@ -32,6 +32,6 @@ Export-ModuleMember -Function @(
     'Invoke-RowDateWindow', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UseJoin'
     'Invoke-WindowAttribution', 'New-Match', 'New-Row', 'Test-HeldOnRelease', 'Test-ProvedPath', 'Test-SameVolume'
 ) -Variable @(
-    'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NoObjects', 'PeriodCaveats', 'ProgramEntryFates', 'ProgramSources'
+    'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'PeriodCaveats', 'ProgramEntryFates', 'ProgramSources'
     'SetBackCaveat', 'SrumPeriodUse', 'SrumUse', 'TaskChangeVia'
 )

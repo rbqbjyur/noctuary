@@ -169,6 +169,11 @@ $ProgramPathFields = @{
 # task's creation or last change is marked by.
 $TaskChangeVia = 'task creation or change'
 
+# The caveat of a row by active window that names accounts whose active windows
+# are all of a network logon (Get-OpenWindowAttribution): ' for ' and the first of
+# them follow, with how many more, which the overview's count leaves out.
+$NetworkLogonAloneCaveat = 'account: only a network logon shown active'
+
 # The caveat of a row that stands later than rows written after it, since the
 # clock was then set back (Invoke-SetBackCaveat): ' by ' or ' by at least ' and
 # by how much follow, which the overview's count leaves out.
