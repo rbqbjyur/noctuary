@@ -129,6 +129,7 @@ function New-RunState {
         JoinRuleCounts = $null      # each join rule's name to the ties it made, Dictionary[string, int]
         PairsLeftApart = @()        # each record left untied, @{ Record; Rule; Why }
         UsesOfRun     = $null       # a run's record's Id to the uses in a period its row cites, Dictionary[int, List[object]] (Invoke-UseJoin)
+        UsesOfTaskRuns = $null      # of them, the Ids of those a scheduled task's run took, HashSet[int] (Invoke-UseJoin)
         LaunchedUses  = $null       # the Ids of the uses' records whose user's hive holds a launch of the program in their span, HashSet[int] (Invoke-UseJoin)
         TimerWakes    = @()         # the resumes that show no act of a person (Get-TimerWake), once the records are taken in
         ProcessExits  = $null       # each process start with its own exit, @{ Start; Exit } (Get-ProcessExitPair), once made

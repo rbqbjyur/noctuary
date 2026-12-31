@@ -587,7 +587,8 @@ function Invoke-UseJoin {
     # the host's clock. A scheduled task's run of the program takes a use that
     # none of those takes, and only one of one writing, under a person's account
     # that the run names, with no launch of the program in that user's hive in
-    # the span; $Run.LaunchedUses gets the Ids of the uses with such a launch. A
+    # the span; $Run.UsesOfTaskRuns gets the Ids of the uses it took, and
+    # $Run.LaunchedUses those of the uses with such a launch. A
     # start or an exit that a row of its own would leave the date window with
     # does not take a use that is in the window, which could leave with it:
     # whether the two will be one row is not known yet. What was set beside what
@@ -595,6 +596,7 @@ function Invoke-UseJoin {
     param([hashtable]$Run)
     $Run.UsesOfRun = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
     $Run.LaunchedUses = [System.Collections.Generic.HashSet[int]]::new()
+    $Run.UsesOfTaskRuns = [System.Collections.Generic.HashSet[int]]::new()
     if ($null -eq $Run.RecordsByKind -or $null -eq $Run.HostClock -or $null -eq $Run.UsePeriods -or $Run.UsePeriods.Count -eq 0) { return }
     $windowsFolder = [string]$Run.HostFacts['SystemRoot']
     $clock = $Run.HostClock
@@ -667,6 +669,7 @@ function Invoke-UseJoin {
             $id = $use['Run']['RecordId']
             if (-not $Run.UsesOfRun.ContainsKey($id)) { $Run.UsesOfRun[$id] = [System.Collections.Generic.List[object]]::new() }
             $Run.UsesOfRun[$id].Add($use['Record'])
+            if ($use['Run']['OfTask']) { $null = $Run.UsesOfTaskRuns.Add($use['Record']['Id']) }
             $null = $taken.Add($use['Record']['Id'])
         }
     }
@@ -683,9 +686,12 @@ function Invoke-UseJoin {
 function Add-UseCrossReference {
     # On each row that holds a run's record (-UsesOfRun, Invoke-UseJoin's), one
     # taken in too, the uses set beside it, as cross-references: what they count is
-    # of every run in the period, and their account is never the row's. How many
-    # rows took one.
-    param($Rows, $UsesOfRun, $UtcFields)
+    # of every run in the period, and their account is never the row's. Of a use
+    # that a task's run took (-OfTaskRuns, the uses' Ids), the entry holds in
+    # AsOwnRow the row the use would have been: the signs, the case indicators
+    # and the file values read it as that, since a task's events give none of
+    # its program's (ADR 0008). How many rows took one.
+    param($Rows, $UsesOfRun, $UtcFields, $OfTaskRuns)
     $rowCount = 0
     if ($null -eq $UsesOfRun -or $UsesOfRun.Count -eq 0) { return $rowCount }
     foreach ($row in $Rows) {
@@ -696,10 +702,14 @@ function Add-UseCrossReference {
             if (-not $UsesOfRun.ContainsKey($record['Id'])) { continue }
             foreach ($use in $UsesOfRun[$record['Id']]) {
                 $kind = $use['Kinds'][0]
-                Add-RowCrossReference -Row $row -Entry @{
+                $entry = @{
                     Record = $use; RecordKind = $kind; Via = $SrumPeriodUse['Via']; Brings = [string[]]$SrumPeriodUse['Brings']
                     Label = $SrumPeriodUse['TimeLabel']; Time = (Get-RecordTime -Record $use -RecordKind $kind -Field $use['TimeField'] -UtcFields $UtcFields)
                 }
+                if ($null -ne $OfTaskRuns -and $OfTaskRuns.Contains($use['Id'])) {
+                    $entry['AsOwnRow'] = New-Row -Actions @($SrumPeriodUse['Action']) -Records @($use) -Traces @($null)
+                }
+                Add-RowCrossReference -Row $row -Entry $entry
             }
             $cited = $true
         }

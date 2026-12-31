@@ -771,7 +771,7 @@ function Invoke-CrossReference {
     }
     $logLines.Add((Get-CrossReferenceLogLine -Name 'creator''s start record' -RowCount $rowCount -NotSettledCount $notSettled.Count))
 
-    $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $Run['HostClock']['UtcFields'])))
+    $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $Run['HostClock']['UtcFields'] -OfTaskRuns $Run['UsesOfTaskRuns'])))
     Write-RunLogField 'Cross-refs' ($logLines -join "`n")
 }
 
