@@ -51,6 +51,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   number for every account, which any account's logon ended. In JSON Lines `Refused
   before` holds the account's own alone, and the new key `Refused before for other
   accounts` the rest, with `accounts`; either is left out where there are none.
+- A row by active window says which accounts only a network logon (logon type 3 or 8)
+  shows active then: `account: only a network logon shown active for CORP\anna and 2
+  more`. Every name stays. The overview's Warnings count such rows.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files

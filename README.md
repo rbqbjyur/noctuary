@@ -388,7 +388,9 @@ The aim is the account a responder would hold responsible, in this order:
 An active window is what the logs show of an account being logged on and
 unlocked. It does not show that the account's owner acted. Its start or end may
 not be recorded, and it can run through a lock where locks were not audited: the
-row's caveats and the overview say so.
+row's caveats and the overview say so. A network logon opens one too, such as a
+share held open for hours: a caveat says for which accounts nothing else shows one
+then (`only a network logon shown active for CORP\anna and 2 more`).
 
 Refused logons that follow one another are one row, with their number, first and
 last, as long as the address, account, logon type and reason stay the same.
