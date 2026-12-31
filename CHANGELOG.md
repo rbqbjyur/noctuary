@@ -177,6 +177,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A use under a user of Windows' own `taskhostw.exe` is `not determined`, and one of its
   own `cleanmgr.exe` that no task's run takes and no launch in the user's hive accounts
   for, each with the reason. They were put down to the user.
+- A PowerShell console started as SYSTEM with nothing but the program on its command
+  line reads so, at the level medium and with T1059.001. It read as any start of a
+  PowerShell engine, informational.
+- The PowerShell engines that Windows' compatibility appraiser starts as SYSTEM, told
+  by five command lines, each whole, are noise. One whose account no record gives keeps
+  its row, and so does the row of each one's stop.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the

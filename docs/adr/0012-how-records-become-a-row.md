@@ -653,6 +653,10 @@ repeat on most rows and give the analyst nothing to act on.
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the
   overview says too.
+- **An action that several records show together** (added 2026-12-31). Where
+  no one record shows a narrower kind of action, but some of the row's records
+  do together, those taken in among them, the row is of that kind once every
+  record is on it. With one of them missing it stays of the broader kind.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from

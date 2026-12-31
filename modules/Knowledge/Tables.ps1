@@ -194,7 +194,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, not-ends-with, contains, not-exists, is-address, is-not-address, is-not-loopback, is-not-multicast'
+            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, not-ends-with, contains, not-exists, is-address, is-not-address, is-not-loopback, is-not-multicast, matches'
             Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -278,6 +278,12 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Narrower = 'string'; Broader = 'string'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
+        }
+    }
+    ActionsOfSeveralRecords = @{
+        Form   = 'rows'
+        Fields = @{
+            Action = 'string'; Under = 'string'; RecordKinds = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
 
@@ -552,7 +558,7 @@ $TableShapes = @{
     TechniqueTies = @{
         Form   = 'clause rows'
         Fields = @{
-            Of = 'one of: record, indicator'; Subject = 'string'; Technique = 'string'; Strength = 'string'; Serves = 'string-list'
+            Of = 'one of: record, indicator, action'; Subject = 'string'; Technique = 'string'; Strength = 'string'; Serves = 'string-list'
             Roles = 'string-list'; FromOtherHost = 'boolean'; Kinds = 'string-list'; Clauses = 'clauses'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -1304,7 +1310,7 @@ function Test-TableReference {
     $uniqueFields = @(
         @('EventsToRead', 'EventId'), @('RecordKinds', 'Name'), @('OtherRecordKinds', 'Name'), @('EventLogs', 'Log'), @('EventLogs', 'File'),
         @('ActionKinds', 'Name'), @('ActionKinds', 'Place'),
-        @('BroaderActions', 'Narrower', 'Broader'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
+        @('BroaderActions', 'Narrower', 'Broader'), @('ActionsOfSeveralRecords', 'Action'), @('ActionTraces', 'Action', 'RecordKind'), @('JoinRules', 'Name'),
         @('WrittenAt', 'Action', 'RecordKind'), @('EitherActionRecords', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TakenInRules', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
@@ -1384,6 +1390,8 @@ function Test-TableReference {
         @('RecordKinds', 'EventId', 'event ID', $false), @('RecordKinds', 'Logs', 'event log', $false),
         @('RecordKindTests', 'RecordKind', 'record kind', $false),
         @('BroaderActions', 'Narrower', 'kind of action', $false), @('BroaderActions', 'Broader', 'kind of action', $false),
+        @('ActionsOfSeveralRecords', 'Action', 'kind of action', $false), @('ActionsOfSeveralRecords', 'Under', 'kind of action', $false),
+        @('ActionsOfSeveralRecords', 'RecordKinds', 'record kind', $false),
         @('ActionTraces', 'Action', 'kind of action', $false), @('ActionTraces', 'RecordKind', 'record kind', $false),
         @('ActionTraces', 'Releases', 'release', $false),
         @('JoinRules', 'Action', 'kind of action', $false), @('JoinRules', 'NotAcross', 'kind of action', $true),
@@ -1666,6 +1674,7 @@ function Test-TableReference {
     foreach ($row in $Tables['IndicatorTests']) { foreach ($kind in $row['Kinds']) { $null = $testedOn.Add($row['Indicator'] + "`n" + $kind) } }
     foreach ($row in $Tables['TechniqueTies']) {
         $what = 'kind of record'
+        if ($row['Of'] -ceq 'action') { $what = 'kind of action' }
         if ($row['Of'] -ceq 'indicator') {
             $what = 'indicator'
             if ($row['Roles'].Count -gt 0) { $problems.Add(('table TechniqueTies: a role for the indicator ''{0}''' -f $row['Subject'])) }
@@ -1771,7 +1780,7 @@ function Assert-TableReference {
         RecordKinds = $RecordKinds; OtherRecordKinds = $OtherRecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
         EitherActionRecords = $EitherActionRecords; RecordParts = $RecordParts
-        ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; CrossReferences = $CrossReferences; TakenInRules = $TakenInRules
+        ActionKinds = $ActionKinds; BroaderActions = $BroaderActions; ActionsOfSeveralRecords = $ActionsOfSeveralRecords; CrossReferences = $CrossReferences; TakenInRules = $TakenInRules
         FieldRoles = $FieldRoles; SpecialValues = $SpecialValues; AttributionFields = $AttributionFields; NotDeterminedActions = $NotDeterminedActions; NotDeterminedPrograms = $NotDeterminedPrograms
         WindowEdges = $WindowEdges; GroupConditions = $GroupConditions
         DescriptorPieces = $DescriptorPieces; DetailFields = $DetailFields; OwnDetailFields = $OwnDetailFields
