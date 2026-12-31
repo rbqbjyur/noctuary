@@ -139,6 +139,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   explorer.exe`. Details have the whole path, now on every such row. The Descriptor
   keeps the path where the folder is what an indicator or a known normal case tests, or
   where a case indicator is that path. A command line stays whole.
+- An account that a record gives by its SID alone, as a group's new member or the
+  account a program ran as (BAM, SRUM), is in the Descriptor by its name: `Program
+  a.exe was running as WKS07\anna`. It was `WKS07\anna (S-1-5-21-...)`, which Details
+  keep. Where the input gives no name, the SID stays. A case indicator meets such a row
+  by the account's name as well as by its SID.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files

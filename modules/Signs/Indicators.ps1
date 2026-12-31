@@ -379,6 +379,11 @@ function Invoke-IndicatorTest {
     $caseTester = $null
     if ($null -ne $caseIndicators) {
         $caseTester = $CompiledHelperTypes['CaseIndicators']::new($caseIndicators, (Group-TableRow -Rows $FieldRoles -Field 'RecordKind'), $PatternTimeLimit)
+        if ($null -ne $Run.NameOfSid) {
+            $loneSidFields = Get-LoneSidField -FieldRoles $FieldRoles -OtherRecordKinds $OtherRecordKinds
+            $null = $loneSidFields.Add($SrumUse['RecordKind'] + "`n" + $SrumUse['SidField'])
+            $caseTester.TestNamesOfSids($Run.NameOfSid, $loneSidFields)
+        }
         $meetings.Clear()
         $caseTester.GiveToAll($Run.Rows, $meetings, $stop)
         Add-MeetingOfRow -Meetings $meetings

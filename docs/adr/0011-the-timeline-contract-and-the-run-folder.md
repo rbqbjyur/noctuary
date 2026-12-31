@@ -331,8 +331,11 @@ searching, not reading, so it takes no time on row heights or colour
   or its host is renamed (amended 2026-12-27); else by that of a record
   of the account's own creation, change, deletion or group listing, else
   by its SID; a group's member given so has its name before the SID,
-  `name (SID)`, in Descriptor and Details too (added 2026-12-22,
-  extended 2026-12-22). A logon session's
+  `name (SID)`, in Details too (added 2026-12-22, extended 2026-12-22),
+  and its name alone in the Descriptor, as has the account a program ran
+  as; with no name known the SID stays there (amended 2026-12-31). A SID
+  that is part of a path, a key or a file's name is left as it is. A
+  logon session's
   account has the name its logoff writes where that is another than the
   logon's own record does, which can be a Microsoft account's address or
   a domain's DNS name: the host's other records have the logoff's. With

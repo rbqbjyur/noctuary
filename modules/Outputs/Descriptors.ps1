@@ -67,26 +67,6 @@ function Get-DescriptorValue {
     return $Value.Substring(0, $length) + '...'
 }
 
-function Get-LoneSidField {
-    # The fields that give an account by its SID with no field for its name
-    # beside it: the one acted on, as a group's record gives its member, and of
-    # a record that is no event's (-OtherRecordKinds) the one a program ran as
-    # and the one who acted.
-    # A HashSet of "<kind of record>`n<field>". Pure.
-    param($FieldRoles, $OtherRecordKinds = @())
-    $lone = [System.Collections.Generic.HashSet[string]]::new()
-    $named = [System.Collections.Generic.HashSet[string]]::new()
-    $notEvents = [string[]]@(foreach ($kind in $OtherRecordKinds) { $kind['Name'] })
-    foreach ($role in $FieldRoles) {
-        if ($role['Party'] -cne 'account') { continue }
-        if ($role['Side'] -cne 'acted-on' -and -not ($role['Side'] -cin @('runs-as', 'acting') -and $notEvents -ccontains $role['RecordKind'])) { continue }
-        if ($role['Form'] -ceq 'SID') { $null = $lone.Add($role['RecordKind'] + "`n" + $role['Field']) }
-        elseif ($role['Form'] -cin @('name', 'qualified name')) { $null = $named.Add($role['RecordKind']) }
-    }
-    $null = $lone.RemoveWhere({ param($field) $named.Contains(($field -csplit "`n")[0]) })
-    return ,$lone
-}
-
 function Get-ProgramPathField {
     # The fields that hold a program's path, those of $ProgramFields and
     # $OtherPathFields: a Dictionary of "<kind of record>`n<field>" to the name
@@ -175,8 +155,9 @@ function Get-RowDescriptor {
     # got in after refused ones, after how many,
     # 'from there' where the phrase gives the address, else from what the Host
     # cell gives. Each match's addition goes on the end. An account given by
-    # its SID alone (-LoneSidFields, Get-LoneSidField's) has its name at the
-    # row's time before it, where -NameOfSid (Get-NameOfSid's) holds one. A
+    # its SID alone (-LoneSidFields, Get-LoneSidField's) is told by its name at
+    # the row's time, where -NameOfSid (Get-NameOfSid's) holds one; Details have
+    # the SID with it (src\DetailLabels.cs). A
     # return code is in hexadecimal, a bug check code other than 0 in
     # hexadecimal with its decimal number after it. A program's path in a field
     # of -PathFields (Get-ProgramPathField's) is its file's name, unless its
@@ -218,7 +199,7 @@ function Get-RowDescriptor {
             if ($null -eq $value) { continue }
             if ($null -ne $NameOfSid -and $LoneSidFields.Contains($field['RecordKind'] + "`n" + $field['Field'])) {
                 $name = $NameOfSid.Find($value, $Row['OrderTicks'])
-                if ($null -ne $name) { $value = $name + ' (' + $value + ')' }
+                if ($null -ne $name) { $value = $name }
             }
             # A crash's program that is a service host, with what is read as the
             # service's name after it.
