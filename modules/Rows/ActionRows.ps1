@@ -167,7 +167,7 @@ function Test-RecordAccount {
 function Invoke-RecordAccount {
     # The step 'accounting for the records', once no later step takes a row out
     # or folds one: counts every record once into $Run.RecordCounts, and lets
-    # go of the rows the date window took out.
+    # go of the rows the date window took out, bar those the noise rules ask for.
     param([hashtable]$Run)
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $Run.Rows -RowsOutside $Run.RowsOutside -JoinRules $JoinRules `
         -Traces (Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind') -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') `
@@ -175,7 +175,7 @@ function Invoke-RecordAccount {
         -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
         -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches -UseRowCounts $Run['UseRowCounts'] -UsesOfRun $Run['UsesOfRun'] `
         -RunBoxCounts $Run['RunBoxCounts']
-    $Run.RowsOutside = @()
+    $Run.RowsOutside = $CompiledHelperTypes['DroppedEngineStart']::StartsAmong($Run.RowsOutside)
     Write-RecordAccount -Run $Run
 }
 

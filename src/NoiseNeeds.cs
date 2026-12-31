@@ -31,6 +31,7 @@ namespace Noctuary.Helpers {
                     case "a record beside": need = new RecordBeside(row, records); break;
                     case "the usual value": need = new UsualValue(row, ruleOf[name], previousRuleOf[name], records); break;
                     case "a dropped logon": need = new DroppedLogon(row); break;
+                    case "a dropped start of its engine": need = new DroppedEngineStart(row, records); break;
                     case "the service's own file": need = new ServiceFile(row, servicesAsSet); break;
                     case "its place in the Windows folder": need = new WindowsFolderPlace(row, ruleOf[name], windowsPlaces, driveCaveats); break;
                     case "a task of a clean install": need = new CleanInstallTask(row, cleanInstallTasks, taskChangeVia, evaluator); break;

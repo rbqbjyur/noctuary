@@ -52,13 +52,14 @@ namespace Noctuary.Helpers {
             this.evaluator = evaluator;
         }
 
-        // sessions: $Run.LogonSessions. counts: the rows done and their number. The
-        // rules on a dropped logon come last, over the rows that are left, once the
-        // logons are dropped; that pass is not counted.
-        public void DropAll(IList rows, IList sessions, long[] counts, CancellationToken stop) {
+        // sessions: $Run.LogonSessions. rowsOutside: $Run.RowsOutside. counts: the
+        // rows done and their number. The rules on a dropped logon or start come
+        // last, over the rows that are left, once those are dropped; that pass is
+        // not counted.
+        public void DropAll(IList rows, IList sessions, IList rowsOutside, long[] counts, CancellationToken stop) {
             counts[1] = rows.Count;
-            NoiseRule[] first = Array.FindAll(rules, delegate(NoiseRule rule) { return !IsAfterLogons(rule); });
-            NoiseRule[] afterLogons = Array.FindAll(rules, IsAfterLogons);
+            NoiseRule[] first = Array.FindAll(rules, delegate(NoiseRule rule) { return !IsOnDropped(rule); });
+            NoiseRule[] onDropped = Array.FindAll(rules, IsOnDropped);
             for (int i = 0; i < rows.Count; i++) {
                 DropRow(IndicatorTester.ReadRow(rows[i]), first);
                 if ((i + 1) % RowsBetweenChecks == 0) {
@@ -67,21 +68,33 @@ namespace Noctuary.Helpers {
                 }
             }
             Interlocked.Add(ref counts[0], rows.Count % RowsBetweenChecks);
-            if (afterLogons.Length == 0) { return; }
+            if (onDropped.Length == 0) { return; }
 
-            // A logon's row that the date window took out is in no output and no
-            // count; what goes with it is.
+            // A row that the date window took out is in no output and no count; what
+            // goes with it is.
             object[] logonSessions = PowerShellValue.ReadList(sessions);
             foreach (LogonSession session in StopChecks.Each(logonSessions, stop)) {
-                if (session.LogonRow == null || session.LogonRow.Placement != "Outside") { continue; }
-                Verdict verdict = VerdictOn(session.LogonRow, first);
-                if (verdict.Rule != null && verdict.KeptBy == KeptBy.Nothing) { session.LogonRow.DroppedBy = verdict.Rule.Name; }
+                if (session.LogonRow != null && session.LogonRow.Placement == "Outside") { MarkOutside(session.LogonRow, first); }
             }
-            foreach (NoiseRule rule in afterLogons) { foreach (DroppedLogon need in rule.Needs) { need.Read(logonSessions); } }
-            foreach (object row in StopChecks.Each((IEnumerable<object>)rows, stop)) { DropRow(IndicatorTester.ReadRow(row), afterLogons); }
+            object[] outside = PowerShellValue.ReadList(rowsOutside);
+            foreach (object row in outside) { MarkOutside(IndicatorTester.ReadRow(row), first); }
+            foreach (NoiseRule rule in onDropped) {
+                foreach (NoiseNeed need in rule.Needs) {
+                    DroppedEngineStart ofStart = need as DroppedEngineStart;
+                    if (ofStart == null) { ((DroppedLogon)need).Read(logonSessions); continue; }
+                    ofStart.Read(rows);
+                    ofStart.Read(outside);
+                }
+            }
+            foreach (object row in StopChecks.Each((IEnumerable<object>)rows, stop)) { DropRow(IndicatorTester.ReadRow(row), onDropped); }
         }
 
-        private static bool IsAfterLogons(NoiseRule rule) { return rule.Needs.Length > 0 && rule.Needs[0] is DroppedLogon; }
+        private static bool IsOnDropped(NoiseRule rule) { return rule.Needs.Length > 0 && (rule.Needs[0] is DroppedLogon || rule.Needs[0] is DroppedEngineStart); }
+
+        private void MarkOutside(Row row, NoiseRule[] first) {
+            Verdict verdict = VerdictOn(row, first);
+            if (verdict.Rule != null && verdict.KeptBy == KeptBy.Nothing) { row.DroppedBy = verdict.Rule.Name; }
+        }
 
         // A logon that got in after refused ones is never noise, whatever
         // its form.
