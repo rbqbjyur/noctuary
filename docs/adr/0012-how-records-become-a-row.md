@@ -440,6 +440,20 @@ repeat on most rows and give the analyst nothing to act on.
     tied to no run, and says so. One written alone is no sign of a run, and
     has no words on it. No account is put forward: `not determined`. No level
     is held for it, so it is `6 not stated`.
+  - Such entries of one hive, none written more than a second after the one
+    before, are one pass (added 2026-12-31). Those of a pass whose files lie
+    in one folder next below the Windows folder or a Program Files folder are
+    one row, at the first entry's time: the folder, the number of files, and
+    their paths, as any long value in a file of their own (ADR 0011). A row
+    for each says no more, and hid the few files that lie elsewhere. JSON
+    Lines lists every entry under `Records`, a file's second too, which the
+    number leaves out. A file elsewhere or straight in one of those three
+    folders, one in the Windows folder's `Temp`, which is no installation
+    folder, an entry not of a pass, and one with an indicator match keep a
+    row of their own: the rows are made and tested one by one, and only then
+    folded. Where a Program Files folder or the Windows folder is not known
+    from the registry, its usual path on any drive is taken. The row is not a
+    run of an action, so it has no `Attempts`.
   - The others, and an Amcache entry without a time, have no place on a timeline.
     They are lines of the programs output (ADR 0011), one for each program.
   - A program is named by a row where a value of any of the row's records, the

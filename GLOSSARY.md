@@ -177,8 +177,9 @@ one record shows it or several, from one artefact or more. What Windows
 writes as part of the action stands on its row (**Record taken in**). Refused
 logons that follow one another, alike in what ADR 0011 names, are one
 action there: so many attempts over a period. One kind of row stands for
-no action: a file recorded in Amcache, which shows that a program's file
-was there and not that it ran (ADR 0012).
+no action: a file recorded in Amcache, or the files of one folder that
+Windows recorded there at once, which shows that a program's file was
+there and not that it ran (ADR 0012).
 
 **Source** (the column):
 The timeline's last column: a quick reference to the artefacts an

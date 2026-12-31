@@ -53,13 +53,14 @@ function Get-ProgramFileName {
 function New-ProgramEntry {
     # One thing a source names: @{ Source; Text; Identity; Installation;
     # Record; Time; TimeLabel; Fields; Hash; WholeHash; Size; Original; Modified;
-    # By; User; Crowded; NamedAlone; Why }.
+    # By; User; Crowded; Pass; Row; NamedAlone; Why }.
     # Source: a Name of $ProgramSources; Record: its place, as New-KeptRecord's;
     # Time: an Amcache entry's key's last write, else $null; Fields: of an
     # Amcache entry, those of its row; Hash: Amcache's SHA-1; By: the time by
     # which the file was there, $null where not known; User: a MUICache value's
-    # (Get-HiveUser); NamedAlone: another record gives its file's name with no
-    # folder; Why: what came of it, a Fate of $ProgramEntryFates, '' until that
+    # (Get-HiveUser); Pass: of a crowded entry the number of its pass, else 0
+    # (Set-CrowdedEntry); Row: its row, $null without one; NamedAlone: another
+    # record gives its file's name with no folder; Why: what came of it, a Fate of $ProgramEntryFates, '' until that
     # is settled.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
@@ -68,7 +69,7 @@ function New-ProgramEntry {
     return @{
         Source = $Source['Name']; Text = $Text; Identity = (Get-ProgramIdentity -Text $Text -WindowsFolder $WindowsFolder); Installation = $record['Installation']; Record = $record
         Time = $null; TimeLabel = ''; Fields = $null; Hash = ''; WholeHash = $true; Size = ''; Original = ''; Modified = $null; By = $null; User = $null
-        Crowded = $false; NamedAlone = $false; Why = ''
+        Crowded = $false; Pass = 0; Row = $null; NamedAlone = $false; Why = ''
     }
 }
 
@@ -105,7 +106,8 @@ function Set-CrowdedEntry {
     # Marks each of -Entries, of Amcache with a time, that was written with
     # $AmcacheWrittenTogether or more others of its hive within 1 s, whatever
     # their paths: such a time is tied to no run (the knowledge base,
-    # inferred).
+    # inferred). Those that follow one another within 1 s are one pass, numbered
+    # from 1 over all hives.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Changes hashtables in memory; changes nothing outside them.')]
     param($Entries)
@@ -117,15 +119,20 @@ function Set-CrowdedEntry {
         if (-not $ofHive.ContainsKey($hive)) { $ofHive[$hive] = [System.Collections.Generic.List[object]]::new() }
         $ofHive[$hive].Add($entry)
     }
+    $pass = 0
     foreach ($entriesOfHive in $ofHive.Values) {
         $ordered = $entriesOfHive.ToArray()
         $ticks = [long[]]@(foreach ($entry in $ordered) { $entry['Time'].Ticks })
         [Array]::Sort([Array]$ticks, [Array]$ordered)
-        $first = 0; $after = 0
+        $first = 0; $after = 0; $lastCrowded = -1
         for ($i = 0; $i -lt $ticks.Length; $i++) {
             while ($ticks[$i] - $ticks[$first] -gt [TimeSpan]::TicksPerSecond) { $first++ }
             while ($after -lt $ticks.Length -and $ticks[$after] - $ticks[$i] -le [TimeSpan]::TicksPerSecond) { $after++ }
             $ordered[$i]['Crowded'] = $after - $first - 1 -ge $AmcacheWrittenTogether
+            if (-not $ordered[$i]['Crowded']) { continue }
+            if ($lastCrowded -lt 0 -or $ticks[$i] - $ticks[$lastCrowded] -gt [TimeSpan]::TicksPerSecond) { $pass++ }
+            $ordered[$i]['Pass'] = $pass
+            $lastCrowded = $i
         }
     }
 }
@@ -333,6 +340,7 @@ function Add-AmcacheRow {
     if (-not $time['KnownUtc']) { Add-RowCaveat -Row $row -Caveat ('time: of unknown zone (' + $time['Label'] + ')') }
     if ($Entry['NamedAlone']) { Add-RowCaveat -Row $row -Caveat $NamedAloneCaveat }
     $Run.Rows.Add($row)
+    $Entry['Row'] = $row
 }
 
 function Invoke-UnnamedProgram {

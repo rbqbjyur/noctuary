@@ -522,6 +522,9 @@ $FieldLabels = @(
     @{ Label = 'Product'; Field = 'ProductName'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'Publisher'; Field = 'Publisher'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'File version'; Field = 'Version'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'Folder'; Field = 'Folder'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'Files'; Field = 'Files'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'File paths'; Field = 'FilePaths'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'File last modified'; Field = 'LastModifiedTimeUTC'; RecordKinds = @('ShimCache entry') }
     @{ Label = 'Friendly name'; Field = 'FriendlyAppName'; RecordKinds = @('MUICache value') }
     @{ Label = 'Company'; Field = 'ApplicationCompany'; RecordKinds = @('MUICache value') }
