@@ -47,5 +47,5 @@ Export-ModuleMember -Function @(
     'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'NotDeterminedPrograms', 'OpenValueLabels', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'
     'OwnDetailOrder', 'PatternTimeLimit', 'ProgramFields', 'ProgramNames', 'ReadableReleases', 'RecordKinds', 'RecordKindTests', 'RecordParts'
     'RecordUses', 'RuleSets', 'RulesFileTables', 'ServiceFiles', 'SpecialValues', 'Tactics', 'TakenInRules', 'Techniques', 'TechniqueTies'
-    'TieStrengths', 'TimeFields', 'ToolCsvForms', 'ValueMeanings', 'VelociraptorCollectionRoot', 'WindowEdges', 'WindowsOwnSids', 'WrittenAt'
+    'TieStrengths', 'TimeFields', 'ToolCsvForms', 'ValueMeanings', 'VelociraptorCollectionRoot', 'WindowEdges', 'WindowsOwnSids', 'WindowsVolumeUse', 'WrittenAt'
 )

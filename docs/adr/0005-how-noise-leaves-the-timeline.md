@@ -126,7 +126,8 @@ reach.
   below the Windows folder of the installation the record is of, on that
   folder's volume. The folder is read from the registry, never taken to
   be on C:, and its volume from the paths in Prefetch and BAM that are
-  proved; where either is not known, or two volumes could be it, the row
+  proved and, for its device name, from the uses in SRUM named below;
+  where either is not known, or two volumes could be it, the row
   stays. These records name no parent, command line or service, and
   Prefetch no account, so a start by an intruder, an intruder's code or
   service in the program, or a file put in its place cannot be told from
@@ -148,7 +149,14 @@ reach.
   `mscorsvw.exe` and `TiWorker.exe` on the releases of their rules by
   Prefetch, and, where SRUM ties no byte sent or received to the use,
   `spoolsv.exe`, `SearchIndexer.exe` and `wininit.exe` as SYSTEM and
-  `msdtc.exe` as NETWORK SERVICE (added 2026-12-31).
+  `msdtc.exe` as NETWORK SERVICE (added 2026-12-31). The device name of
+  Windows' volume is also read from SRUM's uses of
+  `csrss.exe`, `lsass.exe` and `services.exe` below `System32` of the
+  Windows folder, run as SYSTEM, each installation from its own records;
+  a file of such a name elsewhere, or under another account, shows
+  nothing, and two devices, in SRUM or between SRUM and BAM, leave the
+  volume unknown. That these three show Windows' volume is inferred
+  (added 2026-12-31).
 - The run of a scheduled task is dropped where the task's path and its
   action are together one of the pairs the knowledge base found on clean
   installs of Windows, never where each is only listed, whether the run
