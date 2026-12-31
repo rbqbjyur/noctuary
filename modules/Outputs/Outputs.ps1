@@ -409,8 +409,8 @@ $FieldLabels = @(
     @{ Label = 'Network profile'; Field = 'Profiles'; RecordKinds = @('Security 5031') }
     @{ Label = 'Program'; Field = 'Program'; RecordKinds = @('UserAssist value', 'RecentApps entry') }
     @{ Label = 'Program'; Field = 'AppPath'; RecordKinds = @('RecentApps entry') }
-    @{ Label = 'Programmed wake time AC'; Field = 'ProgrammedWakeTimeAc'; RecordKinds = @('Kernel-Power 107') }
-    @{ Label = 'Programmed wake time DC'; Field = 'ProgrammedWakeTimeDc'; RecordKinds = @('Kernel-Power 107') }
+    @{ Label = 'Programmed wake time AC'; Field = 'ProgrammedWakeTimeAc'; RecordKinds = @('Kernel-Power 107', '') }
+    @{ Label = 'Programmed wake time DC'; Field = 'ProgrammedWakeTimeDc'; RecordKinds = @('Kernel-Power 107', '') }
     @{ Label = 'Properties'; Field = 'Properties'; RecordKinds = @('Security 4662') }
     @{ Label = 'Protected data flags'; Field = 'ProtectedDataFlags'; RecordKinds = @('Security 4694', 'Security 4695') }
     @{ Label = 'Protocol'; Field = 'Protocol'; RecordKinds = @('Sysmon 3') }
@@ -537,7 +537,7 @@ $FieldLabels = @(
     @{ Label = 'Driver signed'; Field = 'Signed'; RecordKinds = @('Sysmon 6') }
     @{ Label = 'Module signed'; Field = 'Signed'; RecordKinds = @('Sysmon 7') }
     @{ Label = 'Sleep duration'; Field = 'SleepDuration'; RecordKinds = @('Power-Troubleshooter 1') }
-    @{ Label = 'Sleep start time'; Field = 'SleepTime'; RecordKinds = @('Power-Troubleshooter 1') }
+    @{ Label = 'Sleep start time'; Field = 'SleepTime'; RecordKinds = @('Power-Troubleshooter 1', '') }
     @{ Label = 'Update server or share'; Field = 'Source Path'; RecordKinds = @('Defender 2001') }
     @{ Label = 'Requesting server DNS record'; Field = 'SourceAddr'; RecordKinds = @('Security 4929') }
     @{ Label = 'Local address'; Field = 'SourceAddress'; RecordKinds = @('Security 5154', 'Security 5155', 'Security 5158', 'Security 5159') }
@@ -784,7 +784,7 @@ $FieldLabels = @(
     @{ Label = 'Virtual disk file'; Field = 'VhdFileName'; RecordKinds = @('VHDMP 1', 'VHDMP 2') }
     @{ Label = 'Wake source detail'; Field = 'WakeSourceText'; RecordKinds = @('Power-Troubleshooter 1') }
     @{ Label = 'Wake source type'; Field = 'WakeSourceType'; RecordKinds = @('Power-Troubleshooter 1') }
-    @{ Label = 'Wake time'; Field = 'WakeTime'; RecordKinds = @('Power-Troubleshooter 1') }
+    @{ Label = 'Wake time'; Field = 'WakeTime'; RecordKinds = @('Power-Troubleshooter 1', '') }
     @{ Label = 'Source host'; Field = 'Workstation'; RecordKinds = @('Security 4776') }
     @{ Label = 'Workstation in the record'; Field = 'WorkstationName'; RecordKinds = @('Security 4624', 'Security 4625', 'Security 4649') }
 )

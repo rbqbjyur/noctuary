@@ -528,6 +528,12 @@ repeat on most rows and give the analyst nothing to act on.
   reference for each kind of record, and those indicators that are a
   sign of a record (ADR 0008). A noise rule reads its own records alone,
   and what it took in is dropped or kept with it.
+  A timer's wake after which the host goes into hibernation within 10 s
+  stands on the row of that entry (added 2026-12-31): the host passes from sleep
+  into hibernation, one act. The tie is noctuary's own, by time within
+  one boot: the knowledge base holds no action for the two together. No
+  sleep time is brought where the wake's record gives its own time as the
+  sleep's (ADR 0011).
   Rows are folded once they are made. Joining these records as the act's
   own was the alternative: every step that reads a row's records would
   have had to tell them apart, and one that did not would have moved the

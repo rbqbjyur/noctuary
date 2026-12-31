@@ -510,9 +510,170 @@ function Get-DatedOccurrence {
     return $dated
 }
 
+function Get-RowRecord {
+    # A row's first record of -Kind, else $null. Pure.
+    param($Row, [string]$Kind)
+    foreach ($record in $Row['Records']) { if ($record['Kinds'] -ccontains $Kind) { return $record } }
+    return $null
+}
+
+function Test-TimerWake {
+    # Whether a timer woke the host: a time the 107 says the wake was programmed
+    # for is at most $TimerWake.TimerSeconds from the time the clock was then set
+    # to. Both in UTC, else it is not shown. Pure.
+    param($Clock, $Programmed, $UtcFields)
+    if ($null -eq $Clock -or $null -eq $Programmed) { return $false }
+    $woke = Get-RecordTime -Record $Clock -RecordKind $Clock['Kinds'][0] -Field $TimerWake['ClockField'] -UtcFields $UtcFields
+    if (-not $woke['KnownUtc']) { return $false }
+    foreach ($field in $TimerWake['ProgrammedFields']) {
+        $due = Get-RecordTime -Record $Programmed -RecordKind $TimerWake['ProgrammedKind'] -Field $field -UtcFields $UtcFields
+        if ($due['KnownUtc'] -and [Math]::Abs(($woke['Time'] - $due['Time']).TotalSeconds) -le $TimerWake['TimerSeconds']) { return $true }
+    }
+    return $false
+}
+
+function Get-WakeTask {
+    # The task of Windows' own that a report of a wake names as having asked for
+    # it, by its path, else ''. None where the report was written over
+    # $TimerWake.ReportWithinSeconds after the wake: its text can then be a later
+    # wake's. -OwnTasks: the paths $CleanInstallTasks holds. Pure.
+    param($Report, [System.Collections.Generic.HashSet[string]]$OwnTasks, $UtcFields)
+    if ($null -eq $Report -or -not $Report['Fields'].ContainsKey($TimerWake['TextField'])) { return '' }
+    $task = [regex]::Match([string]$Report['Fields'][$TimerWake['TextField']], $TimerWake['TextTask'], [System.Text.RegularExpressions.RegexOptions]::CultureInvariant)
+    if (-not $task.Success -or -not $OwnTasks.Contains($task.Groups[1].Value)) { return '' }
+    $written = Get-RecordTime -Record $Report -RecordKind $TimerWake['ReportKind'] -Field 'TimeCreated' -UtcFields $UtcFields
+    $woke = Get-RecordTime -Record $Report -RecordKind $TimerWake['ReportKind'] -Field 'WakeTime' -UtcFields $UtcFields
+    if (-not $written['KnownUtc'] -or -not $woke['KnownUtc'] -or ($written['Time'] - $woke['Time']).TotalSeconds -gt $TimerWake['ReportWithinSeconds']) { return '' }
+    return $task.Groups[1].Value
+}
+
+function Get-EntryAfterWake {
+    # Where the host went back to sleep or into hibernation straight after a
+    # timer's wake: @{ Record; Action }, the first 42 written within
+    # $TimerWake.AgainSeconds of the record of the clock's setting, where its
+    # Reason is one of $TimerWake.Again; else $null. Both times are when a record
+    # of one System log was written, so one zone's. Pure.
+    param($Clock, $RecordsByKind)
+    $first = $null
+    if (-not $RecordsByKind.ContainsKey($TimerWake['EntryKind'])) { return $null }
+    foreach ($record in $RecordsByKind[$TimerWake['EntryKind']]) {
+        if ($record['Installation'] -cne $Clock['Installation'] -or $record['BootSpan'] -ne $Clock['BootSpan'] -or $null -eq $record['Time']) { continue }
+        $seconds = ($record['Time'] - $Clock['Time']).TotalSeconds
+        if ($seconds -ge 0 -and $seconds -le $TimerWake['AgainSeconds'] -and ($null -eq $first -or $record['Time'] -lt $first['Time'])) { $first = $record }
+    }
+    if ($null -eq $first) { return $null }
+    $action = $TimerWake['Again'][[string]$first['Fields']['Reason']]
+    if ($null -eq $action) { return $null }
+    return @{ Record = $first; Action = $action }
+}
+
+function Get-TimerWake {
+    # The resumes of -Rows that show no act of a person (ADR 0011): one by a
+    # timer, and one that its record says a task of Windows' own asked for. A
+    # List[object] of @{ Records; Note; Again }: the records of the resume's row;
+    # why it is not determined; and Get-EntryAfterWake's, of a timer's wake
+    # alone, else $null. Pure.
+    param($Rows, $RecordsByKind, $UtcFields)
+    $wakes = [System.Collections.Generic.List[object]]::new()
+    $ownTasks = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($entry in $CleanInstallTasks) { foreach ($task in $entry['TaskNames']) { $null = $ownTasks.Add($task) } }
+    foreach ($row in $Rows) {
+        if ($TimerWake['Actions'] -cnotcontains $row['Actions'][0]) { continue }
+        $clock = Get-RowRecord -Row $row -Kind $TimerWake['ClockKind']
+        $byTimer = Test-TimerWake -Clock $clock -Programmed (Get-RowRecord -Row $row -Kind $TimerWake['ProgrammedKind']) -UtcFields $UtcFields
+        $task = Get-WakeTask -Report (Get-RowRecord -Row $row -Kind $TimerWake['ReportKind']) -OwnTasks $ownTasks -UtcFields $UtcFields
+        if (-not $byTimer -and $task -ceq '') { continue }
+        $note = $TimerWake['Note']
+        if ($task -cne '') { $note = $TimerWake['TaskNote'] -f $task }
+        $again = $null
+        if ($byTimer) { $again = Get-EntryAfterWake -Clock $clock -RecordsByKind $RecordsByKind }
+        $wakes.Add(@{ Records = $row['Records']; Note = $note; Again = $again })
+    }
+    return ,$wakes
+}
+
+function Set-WakeNotDetermined {
+    # After the attribution by the accounts the records name: each wake of
+    # -Wakes (Get-TimerWake) that still has its row, the hibernation that took
+    # one in, and the sleep straight after one, are not determined.
+    param($Rows, $Wakes)
+    $notes = [System.Collections.Generic.Dictionary[int, string]]::new() # a record's Id to its row's note
+    foreach ($wake in $Wakes) {
+        foreach ($record in $wake['Records']) { $notes[$record['Id']] = $wake['Note'] }
+        if ($null -eq $wake['Again']) { continue }
+        $note = $TimerWake['AgainNote']
+        if ($wake['Again']['Action'] -ceq $TimerWake['TakenInBy']) { $note = $wake['Note'] }
+        $notes[$wake['Again']['Record']['Id']] = $note
+    }
+    foreach ($row in $Rows) {
+        if ($row['AttributionBasis'] -cne '') { continue }
+        foreach ($record in $row['Records']) {
+            if (-not $notes.ContainsKey($record['Id'])) { continue }
+            $row['AttributionBasis'] = 'not determined'
+            $row['AttributionNote'] = $notes[$record['Id']]
+            break
+        }
+    }
+}
+
+function Remove-WakeSleptAgain {
+    # Takes out of -Occurrences (Get-DatedOccurrence's) each resume of -Wakes
+    # after which the host went straight back to sleep: it opens no active
+    # window.
+    param($Occurrences, $Wakes)
+    $ids = [System.Collections.Generic.HashSet[int]]::new()
+    foreach ($wake in $Wakes) {
+        if ($null -eq $wake['Again']) { continue }
+        foreach ($record in $wake['Records']) { $null = $ids.Add($record['Id']) }
+    }
+    if ($ids.Count -eq 0) { return }
+    foreach ($action in $TimerWake['Actions']) {
+        if (-not $Occurrences.ContainsKey($action)) { continue }
+        $kept = [System.Collections.Generic.List[object]]::new()
+        foreach ($occurrence in $Occurrences[$action]) {
+            $slept = $false
+            foreach ($record in $occurrence['Records']) { if ($ids.Contains($record['Id'])) { $slept = $true } }
+            if (-not $slept) { $kept.Add($occurrence) }
+        }
+        $Occurrences[$action] = $kept
+    }
+}
+
+function Test-SleepNotTimed {
+    # Whether a report of a wake gives the wake's own time as the sleep's, so
+    # that neither that time nor the duration of 0 says anything. Pure.
+    param($Record)
+    $fields = $Record['Fields']
+    return $fields.ContainsKey('SleepTime') -and $fields.ContainsKey('WakeTime') -and
+        [string]::Equals([string]$fields['SleepTime'], [string]$fields['WakeTime'], [System.StringComparison]::Ordinal)
+}
+
+function Get-RowWithoutSleepTime {
+    # The row, or where a report of a wake on it gives the wake's own time as
+    # the sleep's, a copy whose report has neither field of
+    # $TimerWake.NoSleepFields. The row and its records stay as they are. Pure.
+    param([hashtable]$Row)
+    $place = -1
+    foreach ($record in $Row['Records']) {
+        $place++
+        if ($record['Kinds'] -cnotcontains $TimerWake['ReportKind'] -or -not (Test-SleepNotTimed -Record $record)) { continue }
+        $report = $record.Clone()
+        $report['Fields'] = [System.Collections.Generic.Dictionary[string, object]]::new($record['Fields'])
+        foreach ($field in $TimerWake['NoSleepFields']) { $null = $report['Fields'].Remove($field) }
+        $shown = $Row.Clone()
+        $shown['Records'] = [object[]]$Row['Records'].Clone()
+        $shown['Records'][$place] = $report
+        $shown['OtherTimes'] = [object[]]@($Row['OtherTimes'] | Where-Object { $_['Label'] -cne 'EvtxECmd Payload SleepTime' })
+        return $shown
+    }
+    return $Row
+}
+
 function Invoke-ActiveWindow {
     # The step: the running periods, the active windows and the overview's
     # line on locks and disconnects, stored in $Run.
+    # The wakes that show no act of a person are then not determined, and one
+    # the host slept again after opens no window.
     param([hashtable]$Run)
     $noneByName = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     $recordsByKind = $Run.RecordsByKind
@@ -544,10 +705,12 @@ function Invoke-ActiveWindow {
     $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $recordsByKind
     $currentFrom = $hostClock['LogStart']
     if ($currentFrom -ge 0 -and $hostClock['SpanStarts'].Count -gt 0) { $currentFrom = [Math]::Min($currentFrom, $hostClock['SpanStarts'][0]) }
+    Remove-WakeSleptAgain -Occurrences $dated -Wakes $Run.TimerWakes
     $Run.ActiveWindows = Get-ActiveWindow -Sessions $Run.LogonSessions -Edges $WindowEdges -Occurrences $dated `
         -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids -SecurityFrom $securityFrom -ComputerSids $Run.ComputerAccountSids `
         -Previous $hostClock['Previous'] -CurrentFrom $currentFrom
 
+    Set-WakeNotDetermined -Rows $Run.Rows -Wakes $Run.TimerWakes
     # A logon and a logoff are dated without their zone, which is every
     # written time's on this host (Get-WrittenTime).
     if (-not $hostClock.WrittenKnownUtc) { return }

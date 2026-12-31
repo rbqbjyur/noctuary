@@ -352,13 +352,16 @@ The aim is the account a responder would hold responsible, in this order:
    reads `definitive`.
 2. Otherwise, every account with an active window at that time. A window opens
    at a logon, unlock, reconnect or resume, and closes at a lock, disconnect,
-   sleep, logoff or shutdown. Attribution names the windows, which are rows in
-   the accounts output.
+   sleep, logoff or shutdown; a resume by a timer after which the host slept again
+   opens none. Attribution names the windows, which are rows in the accounts output.
 3. Otherwise `not determined`, with the reason.
 
 - A finished installation is put down to the user in the header of the installer's
   record. Where the header holds one of Windows' own accounts, or none, it is
   `not determined`, as a failed installation and a software update are.
+- A resume by a timer is `not determined`, and so is one that a task of Windows' own
+  asked for. Where the host went into hibernation within 10 s of a timer's wake, the
+  two are one row.
 - A scheduled task's run is put down to whoever created or last changed the task, where
   the logs hold that change. It is never put down to the account it ran as, nor to one
   that asked for the run to be stopped. A task that did not start is put down to whoever

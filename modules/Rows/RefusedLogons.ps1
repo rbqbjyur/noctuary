@@ -40,9 +40,10 @@ function Add-MeetingAttempt {
 function Get-ShownRow {
     # The row as its Descriptor and Details speak of it: itself, or of several
     # attempts one whose only record is what all of them hold, so that no
-    # attempt's own value is given for every one. Pure.
+    # attempt's own value is given for every one; and without a sleep time that
+    # a report of a wake does not give (Get-RowWithoutSleepTime). Pure.
     param([hashtable]$Row)
-    if ($null -eq $Row['Attempts']) { return $Row }
+    if ($null -eq $Row['Attempts']) { return Get-RowWithoutSleepTime -Row $Row }
     return $CompiledHelperTypes['AttemptRunRow']::Shown($Row)
 }
 

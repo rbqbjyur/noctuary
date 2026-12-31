@@ -398,7 +398,24 @@ searching, not reading, so it takes no time on row heights or colour
   The host's sleep and hibernation are attributed by active window too,
   those that a lock written with them ended counted as open: the lock
   shows whose session it was, not who sent the host to sleep (added
-  2026-12-22). A scheduled task's run is put down to whoever created
+  2026-12-22). A resume by a timer is `not determined` (added 2026-12-31): it
+  shows no act of a person, though it does not show that nobody was
+  there. One is told where a time that the resume's Kernel-Power 107 says
+  the wake was programmed for is at most 2 s from the time the clock was
+  then set to, both in UTC. So is a resume whose record names a task of
+  Windows' own, one a clean install holds, as having asked for it, and
+  the reason names the task, unless that record was written more than
+  60 s after its wake: its text can then be another wake's. The active
+  windows such a resume reopens stay, since a person may come back. Two
+  cases open none, where within 10 s of a timer's wake the host asks for
+  sleep again. Into hibernation (Kernel-Power 42 of reason 6), the wake
+  and the entry are one row, `The host passed from sleep into
+  hibernation`, at the entry's time, `not determined`. Back to sleep
+  (reason 7, the system idle), both rows are `not determined`. The sleep
+  before the wake keeps its own row, by active window: a person can have
+  asked for it. Where the wake's record gives its own time as the
+  sleep's, no row shows `Sleep start time` or `Sleep duration`. A
+  scheduled task's run is put down to whoever created
   the task or last changed it, in the version that ran: the account the
   record of that change names, else the accounts active at that change;
   never the account it ran as, nor those active at the run, nor one that asked
@@ -961,7 +978,9 @@ searching, not reading, so it takes no time on row heights or colour
   or sleep the input shows; with none, its end is not determined and it
   runs to the input's last record for attribution, saying so; likewise
   with no opening record. A resume reopens the active windows the sleep
-  closed, not one locked or disconnected before it. At a boot, with no
+  closed, not one locked or disconnected before it; a resume by a timer
+  after which the host asked for sleep again within 10 s reopens none
+  (added 2026-12-31). At a boot, with no
   stop shown before it, a caveat says that the active window's own end
   is not recorded. A crash is recorded at the next start, and its row's
   caveat on its time says that it came before then. Every logon session

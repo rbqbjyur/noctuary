@@ -324,6 +324,39 @@ function Add-ProcessExitPair {
     }
 }
 
+function Add-TimerWakePair {
+    # Adds to -PairOf (Select-TakenInPair's) the records of each timer's wake of
+    # -Wakes (Get-TimerWake) after which the host went into hibernation, taken
+    # in by the row of that entry: one act, the host passing from sleep into
+    # hibernation. The wake's times of $TimerWake.Times go to that row's
+    # OtherTimes, so that Details give them as times: a cross-reference brings a
+    # value as its text. No sleep time the report does not give is brought.
+    param($Rows, $PairOf, $Wakes)
+    $placeOf = [System.Collections.Generic.Dictionary[int, int]]::new() # a record's Id to its row's place
+    for ($i = 0; $i -lt $Rows.Count; $i++) { foreach ($record in $Rows[$i]['Records']) { $placeOf[$record['Id']] = $i } }
+    foreach ($wake in $Wakes) {
+        if ($null -eq $wake['Again'] -or $wake['Again']['Action'] -cne $TimerWake['TakenInBy']) { continue }
+        $entry = $wake['Again']['Record']
+        if (-not $placeOf.ContainsKey($entry['Id']) -or $Rows[$placeOf[$entry['Id']]]['Actions'] -cnotcontains $TimerWake['TakenInBy']) { continue }
+        $taker = $placeOf[$entry['Id']]
+        $leftOut = $NoStrings
+        foreach ($record in $wake['Records']) {
+            if ($record['Kinds'] -ccontains $TimerWake['ReportKind'] -and (Test-SleepNotTimed -Record $record)) { $leftOut = $TimerWake['NoSleepFields'] }
+        }
+        $brings = [string[]]@($TimerWake['Brings'] | Where-Object { $leftOut -cnotcontains $_ })
+        $labels = @(foreach ($field in $TimerWake['Times']) { if ($leftOut -cnotcontains $field) { 'EvtxECmd Payload ' + $field } })
+        $place = $placeOf[$wake['Records'][0]['Id']]
+        $row = $Rows[$place]
+        $times = @(@{ Time = $row['Time']; KnownUtc = $row['TimeKnownUtc']; Label = $row['TimeLabel'] }) + @($row['OtherTimes'])
+        $Rows[$taker]['OtherTimes'] = [object[]]($Rows[$taker]['OtherTimes'] + @($times | Where-Object { $labels -ccontains $_['Label'] }))
+        for ($n = 0; $n -lt $row['Records'].Count; $n++) {
+            if ($row['Traces'][$n]['Part'] -cne 'foundational') { continue }
+            $rule = @{ Name = $TimerWake['Name']; Via = $TimerWake['Via']; RightKind = $row['Traces'][$n]['RecordKind']; Brings = $brings }
+            $PairOf[$row['Records'][$n]['Id']] = @{ Rule = $rule; Row = $place; Record = $row['Records'][$n]; Taker = $taker; Left = $entry }
+        }
+    }
+}
+
 function Get-LastTaker {
     # The place of the row that a row's records end up on: its own where it
     # stays, which is where one of its records that show its action is no part
@@ -449,9 +482,10 @@ function Get-RecordWithTakenIn {
 
 function Invoke-TakenInRow {
     # The step 'taking in records': the rows of $Run.Rows that $TakenInRules fold
-    # into another, those rules that hold on the host's release and role alone, and
-    # those of a process's exit. $Run.TakenIn: each rule's name, and the exits', to
-    # the rows folded, 0 too.
+    # into another, those rules that hold on the host's release and role alone,
+    # those of a process's exit and those of a timer's wake, which it keeps in
+    # $Run.TimerWakes. $Run.TakenIn: each rule's name, the exits' and the wakes',
+    # to the rows folded, 0 too.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     $facts = $Run.HostFacts
@@ -507,10 +541,12 @@ function Invoke-TakenInRow {
     if ($null -ne $rows -and $rows.Count -gt 0 -and $null -ne $Run.HostClock) {
         if ($null -eq $Run.ProcessExits) { $Run.ProcessExits = Get-ProcessExitPair -RecordsByKind $Run.RecordsByKind }
         Add-ProcessExitPair -Rows $rows -PairOf $pairOf -ProcessExits $Run.ProcessExits
+        $Run.TimerWakes = Get-TimerWake -Rows $rows -RecordsByKind $Run.RecordsByKind -UtcFields $Run.HostClock['UtcFields']
+        Add-TimerWakePair -Rows $rows -PairOf $pairOf -Wakes $Run.TimerWakes
     }
     $utcFields = $null
     if ($null -ne $Run.HostClock) { $utcFields = $Run.HostClock['UtcFields'] }
-    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $ProcessExit['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
+    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $TimerWake['Name']; $ProcessExit['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
     $Run.Rows = $folded['Rows']
     $Run.TakenIn = $folded['Counts']
     Write-RunLogField 'Taken in' (@(foreach ($name in $Run.TakenIn.Keys) {

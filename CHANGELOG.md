@@ -46,6 +46,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `Connection ended by`: the logoff that gives the time can be written minutes after
   the connection ended. Where that time is after the date window, the caveat says that
   the connection may have ended after it, no longer that it did.
+- A wake by a timer is `not determined`, in place of the accounts active then, and
+  so is a wake that a task of Windows' own asked for, whose reason names the task.
+  Where the host went into hibernation within 10 s of a timer's wake, the two are
+  one row, `The host passed from sleep into hibernation`, `not determined`. Where
+  it went back to sleep within 10 s, both rows are `not determined`. Neither opens
+  an active window, so the accounts output no longer has windows of a few seconds
+  for them.
+- A resume no longer shows `Sleep start time` or `Sleep duration: 0` where its
+  record gives the wake's own time as the sleep's.
 - A process's exit (Security 4689, Sysmon 5) stands on the row of its start, in place
   of a row of its own. Details give its time (`Exited`) and now its exit code. An exit
   whose start is not in the input keeps its row.

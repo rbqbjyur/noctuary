@@ -130,6 +130,7 @@ function New-RunState {
         PairsLeftApart = @()        # each record left untied, @{ Record; Rule; Why }
         UsesOfRun     = $null       # a run's record's Id to the uses in a period its row cites, Dictionary[int, List[object]] (Invoke-UseJoin)
         LaunchedUses  = $null       # the Ids of the uses' records whose user's hive holds a launch of the program in their span, HashSet[int] (Invoke-UseJoin)
+        TimerWakes    = @()         # the resumes that show no act of a person (Get-TimerWake), once the records are taken in
         ProcessExits  = $null       # each process start with its own exit, @{ Start; Exit } (Get-ProcessExitPair), once made
 
         # Stage 2: 2-joins/rows
