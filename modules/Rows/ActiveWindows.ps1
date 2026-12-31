@@ -860,7 +860,8 @@ function Get-WindowAttribution {
     # is held in UTC), with a caveat where that puts an account forward; not
     # one of a record written at a later start, which would name who was active
     # after a crash.
-    # A scheduled task's run whose task's creation or last change is shown
+    # A scheduled task's run, or a program's start by one (Find-StartOrigin),
+    # whose task's creation or last change is shown
     # (Find-TaskChange), by a record that names nobody, is placed there: it is
     # put down to who was active then, never at the run, with a caveat; to
     # nobody where that change is an update alone, which the system may have
@@ -876,7 +877,8 @@ function Get-WindowAttribution {
     # session of that boot has an active window (Get-ActiveWindow).
     # A row with a value of BAM's goes to the account of its SID, where that was
     # active then, else to nobody: it says whom the program ran as, never who
-    # started it, which a task can have done.
+    # started it, which a task can have done: where one is shown to have, the
+    # value counts for nothing here, nor does the next table.
     # A row of a program of $NotDeterminedPrograms (Get-NotDeterminedProgram,
     # -WindowsPlaces) takes no account of an active window: it goes to nobody,
     # with that table's note.
@@ -1005,7 +1007,9 @@ function Get-WindowAttribution {
             $answer = $null
         }
         $ranAs = ''
-        foreach ($record in $Rows[$positions[$k]]['Records']) { if ($record['Kinds'] -ccontains 'BAM value') { $ranAs = [string]$record['Fields']['SID'] } }
+        if (-not $placedByTaskChange.ContainsKey($positions[$k])) {
+            foreach ($record in $Rows[$positions[$k]]['Records']) { if ($record['Kinds'] -ccontains 'BAM value') { $ranAs = [string]$record['Fields']['SID'] } }
+        }
         if ($severalPlaces.ContainsKey($positions[$k])) {
             $atEach = [System.Collections.Generic.Dictionary[string, int[]]]::new() # the active windows of each, by their positions
             $atAny = [System.Collections.Generic.SortedSet[int]]::new()
@@ -1060,7 +1064,7 @@ function Get-WindowAttribution {
                 if ($null -ne $HostClock['Previous'] -and $places[$k] -gt $HostClock['Previous']['LogEnd']) { $rowAnswer = $noBootInUpgrade }
             }
         }
-        if ($rowAnswer['Accounts'].Count -gt 0) {
+        if ($rowAnswer['Accounts'].Count -gt 0 -and -not $placedByTaskChange.ContainsKey($positions[$k])) {
             $entry = Get-NotDeterminedProgram -Row $Rows[$positions[$k]] -Places $WindowsPlaces
             if ($null -ne $entry) {
                 $rowAnswer = $noPlace.Clone()

@@ -58,6 +58,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A process's exit (Security 4689, Sysmon 5) stands on the row of its start, in place
   of a row of its own. Details give its time (`Exited`) and now its exit code. An exit
   whose start is not in the input keeps its row.
+- A program's start (Security 4688, Sysmon 1) that a scheduled task or the service
+  manager made is put down as the task's run or the service's start is: to whoever
+  created or last changed the task, or installed the service, else `not determined`.
+  It was put down to the account the program ran as, often the computer's. What such a
+  program starts itself, in the same logon session, is put down the same way. `run.log`
+  counts them (`start by a task or a service`).
 - A date window keeps a process that started before it and exited in it or after it.
 - The row of an exit whose start is not in the input is put down to the account its own
   record names (Security 4689, Sysmon 5), `definitive`, Windows' own accounts included,

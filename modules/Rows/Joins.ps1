@@ -70,7 +70,8 @@ function Get-SpanAction {
     # the three whose own logons open no logon session. And what a task's run
     # is put down by: its creation, change and deletion (Find-TaskChange), and a
     # service's start: its installation, with every narrower kind
-    # (Find-ServiceInstall). Pure.
+    # (Find-ServiceInstall); and the starts of programs and the runs of tasks,
+    # which tell what started a program (Find-StartOrigin). Pure.
     param([object[]]$Edges, [object[]]$BroaderActions)
     $actions = [System.Collections.Generic.HashSet[string]]::new()
     $null = $actions.Add('logon')
@@ -83,7 +84,7 @@ function Get-SpanAction {
     } while ($added)
     foreach ($edge in $Edges) { $null = $actions.Add($edge['Action']) }
     foreach ($name in @('session unlocked', 'remote desktop session reconnected', 'console session switched back to')) { $null = $actions.Add($name) }
-    foreach ($name in @('scheduled task created', 'scheduled task updated', 'scheduled task deleted')) { $null = $actions.Add($name) }
+    foreach ($name in @('scheduled task created', 'scheduled task updated', 'scheduled task deleted', 'scheduled task ran', 'process created')) { $null = $actions.Add($name) }
     return ,$actions
 }
 
