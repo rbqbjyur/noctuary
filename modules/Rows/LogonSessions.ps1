@@ -186,3 +186,15 @@ function Get-ActionAndBroader {
     param([string]$Action, $BroaderActions)
     return ,$CompiledHelperTypes['DetailTables']::ActionAndBroader($Action, $BroaderActions)
 }
+
+function Get-ActionAndNarrower {
+    # A kind of action and every narrower one: a HashSet[string]. Pure.
+    param([string]$Action, [object[]]$BroaderActions)
+    $actions = [System.Collections.Generic.HashSet[string]]::new()
+    $null = $actions.Add($Action)
+    $broaderOf = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
+    foreach ($narrower in $broaderOf.Keys) {
+        if ((Get-ActionAndBroader -Action $narrower -BroaderActions $broaderOf).Contains($Action)) { $null = $actions.Add($narrower) }
+    }
+    return ,$actions
+}

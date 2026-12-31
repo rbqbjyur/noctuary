@@ -221,6 +221,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   computer that DCOM could not communicate with (DistributedCOM 10028), its row with the
   program that asked.
   None of the three says that a logon was refused.
+- What Windows does at each of its starts goes to the noise file: a Security 4688 by which
+  it started one of its own programs as SYSTEM, ten pairs of program and parent (some come
+  again with a new Windows session), and a 4902 of a per-user audit policy table with no
+  user in it. Any other program or parent, and a table with a user in it, stays.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the

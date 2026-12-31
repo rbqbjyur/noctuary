@@ -166,7 +166,14 @@ reach.
   A row that shows none of a rule's actions is in none of its counts
   (added 2026-12-26). A 4781 whose old and new names are the same is told
   so too, and dropped only as SYSTEM: that condition is the analyser's
-  own (added 2026-12-27).
+  own (added 2026-12-27). So are the programs Windows itself starts as
+  SYSTEM at its start and for a new Windows session, by a 4688: ten pairs
+  of a program and its parent, the parent told by its name, or in two of
+  them, where that is empty, by its process ID, 0x4. The caveat says what
+  it cannot tell: a parent that was set, a file in the program's place,
+  code in it, and who opened such a session. A row that an indicator match
+  keeps reads as any other start: its text does not call the program
+  Windows' own (added 2026-12-31).
 - A refresh of Server Manager is told so by the start of its WMI provider.
   The starts of three more providers at most 7 seconds after it are part of
   that row (ADR 0012) and go with it. That tie is by time alone: a start of
@@ -174,6 +181,10 @@ reach.
   the caveat says; any other start of it stays. The watch that the Security
   Center service registers for changes to the security products is told so
   too, by its query, its namespace and its account (added 2026-12-31).
+- The per-user audit policy table, which Windows makes at each start, is
+  noise where it holds no user (4902, `PuaCount` 0). A record with another
+  count stays: such a policy can keep a user's acts out of the Security log
+  (added 2026-12-31).
 - What such a form cannot tell, the caveat on each row says. Of the
   accounts and groups: an intruder's code that runs as SYSTEM writes the
   same record; a 4735 or 4737 does not say what changed; an account an
