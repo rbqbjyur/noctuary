@@ -1684,18 +1684,21 @@ function Get-LogonDayLine {
 
 function Get-ProgramsLine {
     # The overview's section Programs: the lines of the programs output and
-    # those with a match, and the rows of a file recorded in Amcache.
+    # those with a match, and the rows of files recorded in Amcache, with the
+    # number of their entries where a row has several.
     # -HasDateWindow: whether the run has one, which limits the rows alone. Pure.
     param($Lines, $Rows, [bool]$HasDateWindow = $false)
     $found = [System.Collections.Generic.List[object]]::new()
     $action = @($ProgramSources | Where-Object { $_['Name'] -ceq 'Amcache' })[0]['Action']
-    $made = 0
-    foreach ($row in $Rows) { if ($row['Actions'] -ccontains $action -and $row['DroppedBy'] -ceq '') { $made++ } }
+    $made = 0; $entries = 0
+    foreach ($row in $Rows) { if ($row['Actions'] -ccontains $action -and $row['DroppedBy'] -ceq '') { $made++; $entries += $row['Records'].Count } }
+    $told = 'on the timeline: no other row names the program'
+    if ($entries -gt $made) { $told += '; entries: ' + (Format-Count $entries) }
     $shown = 'in the programs output: a file was there, no run of it is shown'
     if ($HasDateWindow) { $shown += '; not limited by the date window' }
     $found.Add((New-OverviewLine -Section 'Programs' -Item 'programs that no row names' -Value $shown -Count @($Lines).Count))
     $matched = @($Lines | Where-Object { $_['Matches'].Count -gt 0 }).Count
     if ($matched -gt 0) { $found.Add((New-OverviewLine -Section 'Programs' -Item 'of them with a case indicator' -Value '1 critical' -Count $matched -RestsOn 'case-indicators.txt')) }
-    $found.Add((New-OverviewLine -Section 'Programs' -Item 'rows of a program''s file recorded in Amcache' -Value 'on the timeline: no other row names the program' -Count $made))
+    $found.Add((New-OverviewLine -Section 'Programs' -Item 'rows of a program''s file recorded in Amcache' -Value $told -Count $made))
     return ,$found
 }

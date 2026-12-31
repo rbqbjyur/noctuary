@@ -51,6 +51,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   number for every account, which any account's logon ended. In JSON Lines `Refused
   before` holds the account's own alone, and the new key `Refused before for other
   accounts` the rest, with `accounts`; either is left out where there are none.
+- The files Windows recorded in Amcache in one pass, with 20 or more others within a
+  second, are one row for each folder in Program Files, Program Files (x86) or the
+  Windows folder, with their number and their paths. A file elsewhere, one in the
+  Windows folder's `Temp`, one recorded alone and one with an indicator match keep a
+  row of their own. The overview counts the entries beside the rows.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files

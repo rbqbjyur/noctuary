@@ -673,6 +673,9 @@ $HandHeldTables = @{
         @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'command opened from the Run box'; Piece = 1; InsteadOfLabel = $true; Text = '{} was opened from the Run box'; FieldPlace = 1; RecordKind = 'RunMRU key'; Field = 'Command'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'file recorded in Amcache'; Piece = 1; InsteadOfLabel = $true; Text = '{} was recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'FullPath'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        # Of several files on one row (New-RecordedFileRow), which has no FullPath.
+        @{ Action = 'file recorded in Amcache'; Piece = 2; InsteadOfLabel = $true; Text = '{} files'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Files'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'file recorded in Amcache'; Piece = 3; InsteadOfLabel = $false; Text = ' in {} were recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Folder'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
     )
     DetailFields = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
@@ -692,6 +695,9 @@ $HandHeldTables = @{
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'ProductName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Publisher'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Version'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Folder'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Files'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'FilePaths'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     )
     ActionLevels = @(
         @{ Action = 'program used in a period'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }

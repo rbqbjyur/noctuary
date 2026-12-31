@@ -972,6 +972,9 @@ try {
     # Stage 2: 2-joins/clock, once every other caveat on a row's time is there
     Invoke-RunStep 'finding the rows from before the clock was set back' { Invoke-SetBackCaveat -Run $Run }
 
+    # Once each row has its matches, its noise rule and every caveat
+    Invoke-RunStep 'folding the files recorded in Amcache' { Invoke-RecordedFileFold -Run $Run }
+
     # Stage 2: 5-csv
     Invoke-RunStep 'counting the rows' { Invoke-RowCount -Run $Run }
     # Stage 3: 5-csv/one-walk, 5-jsonlines
