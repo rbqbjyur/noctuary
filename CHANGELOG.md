@@ -54,6 +54,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A row by active window says which accounts only a network logon (logon type 3 or 8)
   shows active then: `account: only a network logon shown active for CORP\anna and 2
   more`. Every name stays. The overview's Warnings count such rows.
+- The explicit credentials (Security 4648) that Windows writes for a sign-in or an
+  unlock at the host itself, or for a batch or service logon, stand on the row of that
+  logon, in place of a row that read like a `runas`. Those a person gave, those for
+  another host and those `consent.exe` asked for keep their row.
+- An unlock reads `Account X unlocked or reconnected to a session (logon type 7)`. The
+  second logon of type 7 that `lsass.exe` writes beside an unlock or a logon with cached
+  credentials stands on that logon's row: it is no unlock.
+- The write to a Microsoft account that Windows makes at its sign-in with cached
+  credentials (Security 4738, no change shown) stands on the row of that logon, except
+  where the host is a domain controller or its role is not known.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files

@@ -194,7 +194,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             RecordKind = 'string'; Field = 'string'
-            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, contains, not-exists, is-address, is-not-address, is-not-loopback, is-not-multicast'
+            Test = 'one of: equals, equals-field, not-equals-field, in, not-in, starts-with, not-starts-with, ends-with, not-ends-with, contains, not-exists, is-address, is-not-address, is-not-loopback, is-not-multicast'
             Values = 'string-list'; AnyCase = 'boolean'
             Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
