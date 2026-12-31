@@ -32,6 +32,8 @@ namespace Noctuary.Helpers {
                                        // of a task's run, and of a start that one made, alone
         public string PutDownBy = "";  // of a program's start that a task or the service manager made, or a start of theirs, the Via of
                                        // the cross-references that alone say whose it is (Find-StartOrigin); "" for any other row
+        public Hashtable NamedBy;      // of a program's start put down to the account that one record names, @{ Record; Field }, the
+                                       // row's own or a cited one (Find-StartOrigin); else null
         // By 2-host:
         public string ExaminedSide = ""; // "source" or "destination"; "" where the action does not cross hosts
         public string OtherSide = "";  // the other host as Host gives it, "?" where not named, "" where ExaminedSide is ""

@@ -62,8 +62,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   manager made is put down as the task's run or the service's start is: to whoever
   created or last changed the task, or installed the service, else `not determined`.
   It was put down to the account the program ran as, often the computer's. What such a
-  program starts itself, in the same logon session, is put down the same way. `run.log`
-  counts them (`start by a task or a service`).
+  program starts itself, in the same logon session, is put down the same way. A caveat
+  says where a service is tied by the program's path alone. `run.log` counts them
+  (`start by a task or a service`).
+- A program's start whose Security 4688 names two accounts is put down to the person who
+  had it run as the other: the 4688's Subject, the one who gave the credentials (runas),
+  the account its parent ran as, or, in a network logon's session, the account that
+  logged on. Most went by active window. A caveat says where who gave the password is
+  not recorded. A start that Sysmon alone recorded is put down to its parent's account
+  (`ParentUser`), else its own, Windows' own accounts included; it went by active window
+  or was `not determined`. `run.log` counts both (`start by an account a record names`).
 - A date window keeps a process that started before it and exited in it or after it.
 - The row of an exit whose start is not in the input is put down to the account its own
   record names (Security 4689, Sysmon 5), `definitive`, Windows' own accounts included,

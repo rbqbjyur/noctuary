@@ -379,7 +379,14 @@ The aim is the account a responder would hold responsible, in this order:
 - A program that a task or the service manager starts (Security 4688, Sysmon 1) is put
   down as the task's run or the service's start is, never to the account it ran as,
   and so is what it starts itself in the same logon session. The task is tied by the
-  process ID in TaskScheduler 200, the service by the command line in System 7045.
+  process ID in TaskScheduler 200, the service by the command line in System 7045, or
+  by the program's path where no command line is recorded, which a caveat says.
+- Where a start's Security 4688 names two accounts, the row is put down to the person
+  who had the program run as the other: its Subject; the one who gave the credentials
+  (runas), by the logon's 4624; the account its parent ran as; or, in the session of a
+  network logon (SSH, WMI, PsExec), the account that logged on. The row cites that
+  record. A caveat says where who gave the other account's password is not recorded. A
+  start that Sysmon alone recorded is put down to its parent's account, else its own.
 - The row of a process's exit whose start is not recorded is put down to the account
   its own record names (Security 4689, Sysmon 5): as a rule the one the process ran
   as, not shown to be who ended it.
@@ -397,8 +404,8 @@ The aim is the account a responder would hold responsible, in this order:
   MpCmdRun.exe or WmiPrvSE.exe: it is `not determined`, since Windows runs them
   under its own accounts as a rule. They are told by path: the host's Windows
   folder, and for MpCmdRun.exe Defender's folders.
-- A row whose records name none but Windows' own accounts, such as a start that ran
-  as SYSTEM, is `not determined`, not put down to whoever was logged on.
+- A row whose records name none but Windows' own accounts, such as a start that SRUM
+  says ran as SYSTEM, is `not determined`, not put down to whoever was logged on.
 - A use that SRUM counts is put down to the user SRUM names, also where a task or a
   service ran the program as that user and nothing ties the use to that run. One by
   Windows' own accounts, or where SRUM names none, is `not determined`. So is one of
