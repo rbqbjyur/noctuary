@@ -63,6 +63,10 @@ $DisplayRows = @(
     @{ Name = 'Registry hives'; Tool = 'RECmd'; Tells = $true; Steps = @{ 'reading the hives' = 'files'; 'stating the host facts' = '' } }
     @{ Name = 'ShimCaches'; Tool = 'AppCompatCacheParser'; Tells = $false; Steps = @{ 'reading the ShimCaches' = 'files' } }
     @{ Name = 'Amcache hives'; Tool = 'AmcacheParser'; Tells = $false; Steps = @{ 'reading the Amcache hives' = 'files' } }
+    @{ Name = 'ShellBags'; Tool = 'SBECmd'; Tells = $false; Steps = @{ 'reading the ShellBags' = 'files' } }
+    @{ Name = 'Shortcut files'; Tool = 'LECmd'; Tells = $false; Steps = @{ 'reading the shortcut files' = 'files' } }
+    @{ Name = 'Jump Lists'; Tool = 'JLECmd'; Tells = $false; Steps = @{ 'reading the Jump Lists' = 'files' } }
+    @{ Name = 'Recycle Bin'; Tool = 'RBCmd'; Tells = $false; Steps = @{ 'reading the Recycle Bin files' = 'files' } }
     @{ Name = 'Prefetch files'; Tool = 'PECmd'; Tells = $false; Steps = @{ 'reading the Prefetch files' = 'files' } }
     @{ Name = 'RecentFileCache files'; Tool = 'RecentFileCacheParser'; Tells = $false; Steps = @{ 'reading the RecentFileCache files' = 'files' } }
     @{ Name = 'SRUM databases'; Tool = 'SrumECmd'; Tells = $false; Steps = @{ 'reading the SRUM databases' = 'files' } }
@@ -107,7 +111,8 @@ $DisplayRows = @(
 # base, inferred). LastBuild 7601 is Windows 7 and Server 2008 R2:
 # a clean install of a later release has no RecentFileCache.bcf (there,
 # inferred; its sources disagree on whether later servers come to have one).
-# SrumECmd's: inferred.
+# SrumECmd's: inferred. LECmd's, JLECmd's, SBECmd's and RBCmd's 2026.11.0 are
+# the same way (there, inferred).
 $ToolTable = @(
     @{ Name = 'EvtxECmd'; ProgramFile = 'EvtxECmd.exe'; LibraryFile = 'EvtxECmd.dll'; Reads = 'event logs this release reads'; LastBuild = $null
         PassCounted = 'event logs: {0}, each record they hold read' }
@@ -123,6 +128,14 @@ $ToolTable = @(
         PassCounted = 'SRUM databases: {0}, SrumECmd reported no row lost of the tables noctuary reads' }
     @{ Name = 'AmcacheParser'; ProgramFile = 'AmcacheParser.exe'; LibraryFile = 'AmcacheParser.dll'; Reads = 'Amcache hives'; LastBuild = $null
         PassCounted = 'Amcache hives: {0}, AmcacheParser reported no damage' }
+    @{ Name = 'SBECmd'; ProgramFile = 'SBECmd.exe'; LibraryFile = 'SBECmd.dll'; Reads = 'user hives'; LastBuild = $null
+        PassCounted = 'user hives: {0}, each ShellBag SBECmd counts written out' }
+    @{ Name = 'LECmd'; ProgramFile = 'LECmd.exe'; LibraryFile = 'LECmd.dll'; Reads = 'shortcut files'; LastBuild = $null
+        PassCounted = 'shortcut files: {0}, each written out by LECmd' }
+    @{ Name = 'JLECmd'; ProgramFile = 'JLECmd.exe'; LibraryFile = 'JLECmd.dll'; Reads = 'Jump Lists'; LastBuild = $null
+        PassCounted = 'Jump Lists: {0}, JLECmd reported no error in them, and each entry an automatic one counts is written out' }
+    @{ Name = 'RBCmd'; ProgramFile = 'RBCmd.exe'; LibraryFile = 'RBCmd.dll'; Reads = 'Recycle Bin $I files'; LastBuild = $null
+        PassCounted = 'Recycle Bin $I files: {0}, RBCmd reported no error in them' }
 )
 
 # The width of the labels in the run log's and the console's "label : value"
@@ -170,6 +183,12 @@ $FileRoles = @(
         NoMain = 'no hive of its name beside it'; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
     @{ Role = 'Amcache database'; Artefact = 'an Amcache database'; Called = 'database'; Main = 'Amcache hive'; BesideBy = 'folder'
         NoMain = 'no Amcache.hve in its folder'; ReadByFolder = $false; AlwaysCopied = $false; TimesKept = $false }
+    # A shortcut's own times are when it was made and last made anew; of the Jump
+    # Lists the automatic ones' created time is needed (the knowledge base).
+    @{ Role = 'shortcut file'; Artefact = 'a shortcut file'; Called = 'shortcut file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true; AlwaysCopied = $false; TimesKept = $true }
+    @{ Role = 'Jump List'; Artefact = 'a Jump List'; Called = 'Jump List'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true; AlwaysCopied = $false; TimesKept = $true }
+    # RBCmd lists the files of a deleted folder that lies beside its $I file.
+    @{ Role = 'Recycle Bin $I file'; Artefact = 'a Recycle Bin $I file'; Called = '$I file'; Main = $null; BesideBy = $null; NoMain = $null; ReadByFolder = $true; AlwaysCopied = $true; TimesKept = $false }
 )
 
 # How many problems with the collector's own records run.log names before

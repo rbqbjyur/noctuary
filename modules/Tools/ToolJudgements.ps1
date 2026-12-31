@@ -28,6 +28,28 @@
 # 'number of problems', 'error' and 'export error' show are judged by
 # Get-SrumJudgement. That it has no administrator rights is no sign of a failed
 # read, nor of a whole one.
+# RBCmd's: the knowledge base, 2026.11.0: run, but for the lines on an empty file,
+# one not processed, a folder and the CSV, inferred from its code; of
+# -q its help says that each file's name is shown, its code that it is not. Each
+# line that names a file is graded nothing by itself: Get-RecycleBinJudgement puts
+# it to that file. The paths begin \\?\, as the folder is given.
+# LECmd's, with -q (the knowledge base, 2026.11.0): run, bar the lines that
+# 'problems in a file' and 'not an administrator' show, from its code
+# (inferred). None is graded by itself: Get-ShortcutJudgement judges a file by
+# its line in the JSON, and gives the reasons from here. The lines on a folder
+# that could not be listed and on an output that could not be written (inferred)
+# have no row, so that each is a problem.
+# SBECmd's, with -d and --json (the knowledge base, 2026.11.0): run, bar 'no
+# log applied' and 'an error', which are inferred. Its lines on how a hive
+# was read are the two parsers'. The number of ShellBags of each type, a
+# line each, has no row (ConvertFrom-ShellBagConsole). With -d it prints no
+# line on administrator rights, and none on a file it takes for no hive
+# (inferred).
+# JLECmd's (the knowledge base, 2026.11.0): of runs, bar what follows. Read
+# from its code (inferred): 'not an administrator', 'a list not written' and
+# 'a folder not read'. A list is judged by its JSON; 'a list not read' gives
+# why there is none. 'a stream of no entry' comes of whole lists: in all 15
+# looked at, the stream was the list's property store (run).
 $ToolConsoleLines = @(
     @{ Tool = 'PECmd'; Shows = 'a file not read'; Pattern = '^  (?<path>.+) ==> \((?<reason>.*)\)$'; Grade = 'none'; Text = $null }
     @{ Tool = 'PECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) Prefetch files$'; Grade = 'none'; Text = $null }
@@ -93,6 +115,64 @@ $ToolConsoleLines = @(
     @{ Tool = 'AmcacheParser'; Shows = 'stopped'; Pattern = ' stopped after '; Grade = 'problem'; Text = $null }
     @{ Tool = 'AmcacheParser'; Shows = 'cut hive'; Pattern = '^The hive is truncated: '; Grade = 'problem'; Text = $null }
     @{ Tool = 'AmcacheParser'; Shows = 'an error'; Pattern = 'There was an error'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'nothing on the files'; Grade = 'none'; Text = $null
+        Pattern = '^(RBCmd version |Author: |https://|Command line: |Console log: |Looking for files in |Source file: |CSV output will be saved to )|^Failed files$' }
+    @{ Tool = 'RBCmd'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) files?\. Processing\.\.\.$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'processed'; Pattern = '^Processed (?<read>[0-9,]+) out of (?<of>[0-9,]+) files? in [0-9.,]+ seconds$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'a failed file'; Pattern = '^  (?<path>\\\\\?\\.+?)(?<partly> did not parse completely)?$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'a problem in a file'; Pattern = '^(?<path>\\\\\?\\.+?): (?<reason>.+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'an empty file'; Pattern = '^(?<path>\\\\\?\\.+) is empty$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'no known form'; Pattern = '^Unknown header 0x[0-9A-F]+! '; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'a file not opened'; Pattern = '^Unable to (?:read|access) (?<path>\\\\\?\\.+?)\. (?:Are you running as an administrator\? )?Error: (?<reason>.+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'a file not processed'; Pattern = '^Error processing file (?<path>\\\\\?\\.+?)(?:: | Please send it to .+?\. Error: )(?<reason>.+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'rest of an error'; Pattern = '^(System\.\S+: |File name: ''|   at )'; Grade = 'none'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'folder not read'; Pattern = '^Unable to read folder '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'RBCmd'; Shows = 'no CSV written'; Pattern = '^Unable to (create|open) .*CSV export canceled\. '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'nothing on a file'; Pattern = '^(LECmd version |Author: |https://|Command line: |Looking for lnk files in |Failed files$|Saving json output to |---------- Processed .+ in [0-9.,]+ seconds ----------$)'; Grade = 'none'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) files$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'processed'; Pattern = '^Processed (?<read>[0-9,]+) out of (?<of>[0-9,]+) files in '; Grade = 'none'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'a file not opened'; Pattern = '^Error opening (?<path>.+?)\. Message: (?<reason>.*)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'a file not read'; Pattern = '^  (?<path>.+?) ==> \((?<reason>.*)\)( \[[^\]]+ at offset [0-9,]+\])?$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'rest of an error'; Pattern = '^(( ---> )?([A-Za-z0-9]+\.)+[A-Za-z0-9]+Exception: |   at |   --- End of inner exception stack trace ---$)'; Grade = 'none'; Text = $null }
+    @{ Tool = 'LECmd'; Shows = 'problems in a file'; Pattern = '^(?<path>.+) was parsed with [0-9,]+ problem\(s\): (?<problems>.*)$'; Grade = 'none'; Text = $null }
+    foreach ($hiveLine in $ParserHiveLines) {
+        @{ Tool = 'SBECmd'; Shows = $hiveLine['Shows']; Pattern = $hiveLine['Pattern']; Grade = 'none'; Text = $null }
+    }
+    @{ Tool = 'SBECmd'; Shows = 'nothing on a hive'; Pattern = '^(SBECmd version |Author: |https://|Command line: |Console log: |Directory to process: |Deduplication: False$|-{69}$)'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'processing'; Pattern = '^Processing (?<path>(\\\\|[A-Za-z]:\\).+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'bags found'; Pattern = '^Total ShellBags found: (?<bags>[0-9,]+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'types follow'; Pattern = '^Totals by bag type$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'finished'; Pattern = '^Finished processing '; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'output written'; Pattern = '^Exported to: (?<path>.+)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'nothing on what was read'; Pattern = '^(Parse time: |Setting output path to .+ due to existing file )'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'no ShellBags key'; Pattern = '^\t''[^'']*\\BagMRU'' not found in '''; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'data after the length in the header'; Pattern = $HivePatternOf['data after the length in the header']; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'bytes read not the length'; Pattern = $HivePatternOf['bytes read not the length']; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'complete'; Pattern = '^Processing complete!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'processed'; Pattern = '^Processed (?<hives>[0-9,]+) files? in '; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'not processed'; Pattern = '^(?<hives>[0-9,]+) hive\(s\) could not be processed$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'cut hive'; Pattern = '^The hive is truncated: '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'values missing'; Pattern = '^The value list of .+ has room for '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'key missing'; Pattern = '^NK record at relative offset 0x[0-9A-F]+ missing! Skipping$'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'SBECmd'; Shows = 'an error'; Pattern = '^There was an error '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'nothing on a list'; Pattern = '^(JLECmd version |Author: |https://|Command line: |Console log: |Looking for jump list files in |Saving (Automatic|Custom) json output to )'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'not an administrator'; Pattern = '^Warning: Administrator privileges not found!$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'property stores held'; Pattern = '^\*\* JumpList has serialized property store\(s\)! '; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'a stream of no entry'; Pattern = '^  There are more items in the Directory \([0-9,]+\) than are contained in the DestList \([0-9,]+\)\. '; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'found'; Pattern = '^Found (?<found>[0-9,]+) files$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'a list processed'; Pattern = '^-{10} Processed (?<path>.+) in [0-9.,]+ seconds -{10}$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'an empty custom list'; Pattern = '^Error processing (?<path>.+)\. Message: Empty custom destinations jump list$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'a list not opened'; Pattern = '^Error opening (?<path>.+?)\. Message: '; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'processed'; Pattern = '^Processed (?<read>[0-9,]+) out of (?<of>[0-9,]+) files in '; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'failed files'; Pattern = '^Failed files$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'a list not read'; Pattern = '^  (?<path>.+) ==> \((?<reason>.*)\)$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'rest of an error'; Pattern = '^( ---> )?[A-Za-z]+(\.[A-Za-z]+)+Exception: |^   at |^   --- End of inner exception stack trace ---$'; Grade = 'none'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'a list not written'; Pattern = '^Error exporting json for '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'writing ended early'; Pattern = '^Error exporting (Automatic|Custom) Destinations data'; Grade = 'problem'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'a folder not read'; Pattern = '^Unable to read folder '; Grade = 'problem'; Text = $null }
+    @{ Tool = 'JLECmd'; Shows = 'no folder'; Pattern = '^Directory .* not found\. Exiting$'; Grade = 'problem'; Text = $null }
 )
 
 function New-ToolJudgement {
@@ -109,7 +189,8 @@ function New-ToolJudgement {
         Notes     = New-Object 'System.Collections.Generic.List[string]' # for the Warnings and run.log, never graded
         Logged    = New-Object 'System.Collections.Generic.List[string]' # for run.log alone, never graded
         Pass      = $null   # the words a PASS of this tool rests on; $null where it has none
-        NotRead   = $false  # whether the file holds nothing the tool could read, which is no fault: a Prefetch file of zeros alone
+        NotRead   = $false  # whether the file holds nothing the tool could read: a Prefetch file of zeros alone, which is no fault, or a
+                            # shortcut file of 0 bytes, a part read
     }
 }
 
@@ -175,6 +256,58 @@ function Get-ToolRunProblem {
     if ($ToolRun.Outcome -ne 'exited') { '{0} did not end by itself: {1}' -f $ToolRun.Tool, $ToolRun.Outcome }
     if ($null -ne $ToolRun.ExitCode -and $ToolRun.ExitCode -ne 0) { '{0} exited with code {1}' -f $ToolRun.Tool, $ToolRun.ExitCode }
     if ($ToolRun.ConsoleComplete -ne $true) { '{0}''s console was not copied whole' -f $ToolRun.Tool }
+}
+
+function Add-ToolName {
+    # A problem of a tool's process as the Warnings give it: with the tool's name
+    # before it, where it does not begin with that already. Pure.
+    param([string]$Tool, [string]$Problem)
+    if ($Problem.StartsWith($Tool, [StringComparison]::Ordinal)) { return $Problem }
+    return '{0}: {1}' -f $Tool, $Problem
+}
+
+function New-NotStartedJudgement {
+    # The judgement of each file a process that was not started was to read,
+    # @{ File; Judgement } each, with why. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes hashtables in memory; changes nothing outside them.')]
+    param([string]$Tool, [object[]]$Files, [string]$Problem)
+    foreach ($file in $Files) {
+        $judgement = New-ToolJudgement -Tool $Tool
+        $judgement.Problems.Add($Problem)
+        @{ File = $file; Judgement = $judgement }
+    }
+}
+
+function Group-ToolLine {
+    # The lines of one process's JSON by the file each names: @{ ByPath;
+    # Problems }, ByPath each of -Paths to its lines, Problems a text each for
+    # those that can be put to no file.
+    #   -Lines      - @{ Line; Values; Problem } each (Read-ToolJsonLine)
+    #   -PathKey    - the key that names the file, compared letter for letter
+    #   -PassedOver - the files the run did not choose, which the tool read all
+    #                 the same: their lines are left out
+    # Pure.
+    param([string]$Tool, [object[]]$Lines, [string]$PathKey, [string[]]$Paths, [string[]]$PassedOver = @())
+    $linesByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($path in $Paths) { $linesByPath[$path] = New-Object 'System.Collections.Generic.List[object]' }
+    $ofNoForm = New-Object 'System.Collections.Generic.List[object]'
+    $ofNoFile = New-Object 'System.Collections.Generic.List[object]'
+    foreach ($line in $Lines) {
+        if ($null -eq $line.Values) { $ofNoForm.Add($line) }
+        elseif ($linesByPath.ContainsKey($line.Values[$PathKey])) { $linesByPath[$line.Values[$PathKey]].Add($line) }
+        elseif ([Array]::IndexOf($PassedOver, [string]$line.Values[$PathKey]) -lt 0) { $ofNoFile.Add($line) }
+    }
+    $problems = @()
+    if ($ofNoForm.Count -gt 0) {
+        $problems += '{0}: lines of its output not of the form tested: {1}, the first: line {2}: {3}' -f
+            $Tool, (Format-Count $ofNoForm.Count), (Format-Count $ofNoForm[0].Line), $ofNoForm[0].Problem
+    }
+    if ($ofNoFile.Count -gt 0) {
+        $problems += '{0}: lines of its output that name no file it was given: {1}, the first: line {2}' -f
+            $Tool, (Format-Count $ofNoFile.Count), (Format-Count $ofNoFile[0].Line)
+    }
+    return @{ ByPath = $linesByPath; Problems = $problems }
 }
 
 function Get-ToolConsolePattern {
@@ -248,6 +381,48 @@ function Read-ToolConsole {
     $console = ConvertFrom-ToolConsole -Lines $lines.ToArray() -Patterns $Patterns
     $console.Problem = $problem
     return $console
+}
+
+function Resolve-ConsolePath {
+    # The path each text a console shows stands for (-Shown), of -Paths, in the
+    # order of -Shown; $null where none fits, or more than one. \\?\ in front
+    # makes no difference. A path with characters outside ASCII is found by
+    # Find-ConsolePath, and once found is left out for the other texts: with
+    # their characters lost, '0_<name>' fits the pattern of '<name>' too. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseLiteralInitializerForHashtable', '',
+        Justification = 'Paths are told apart by letter case: an ordinal comparer, which @{} has not.')]
+    param([string[]]$Shown = @(), [string[]]$Paths = @())
+    $pathByName = New-Object 'System.Collections.Generic.Dictionary[string,string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($path in $Paths) { $pathByName[(ConvertTo-ExtendedLengthPath $path)] = $path }
+    $names = @(foreach ($text in $Shown) { ConvertTo-ExtendedLengthPath $text })
+    $found = New-Object 'object[]' $names.Count
+    $unsure = New-Object hashtable -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($name in $pathByName.Keys) { if ($name -cmatch '[^\x00-\x7f]') { $unsure[$name] = Get-ConsolePathPattern -Path $name } }
+    for ($i = 0; $i -lt $names.Count; $i++) {
+        if ($pathByName.ContainsKey($names[$i])) { $found[$i] = $pathByName[$names[$i]]; $unsure.Remove($names[$i]) }
+    }
+    do {
+        $oneMore = $false
+        for ($i = 0; $i -lt $names.Count -and $unsure.Count -gt 0; $i++) {
+            if ($null -ne $found[$i]) { continue }
+            $name = Find-ConsolePath -Line $names[$i] -Patterns $unsure -Before '^' -After '$'
+            if ($null -ne $name) { $found[$i] = $pathByName[$name]; $unsure.Remove($name); $oneMore = $true }
+        }
+    } while ($oneMore)
+    return ,$found
+}
+
+function Get-ConsolePathMap {
+    # Each path the lines of a console name in the groups of -Shows, as the
+    # console shows it, to the path of -Paths it stands for (Resolve-ConsolePath);
+    # to itself where that is not told. Pure.
+    param([hashtable]$Console, [string[]]$Shows, [string[]]$Paths)
+    $shown = @(foreach ($group in $Shows) { foreach ($named in $Console.Groups[$group]) { $named['path'] } })
+    $shown = @($shown | Select-Object -Unique)
+    $found = Resolve-ConsolePath -Shown $shown -Paths $Paths
+    $pathOf = New-Object 'System.Collections.Generic.Dictionary[string,string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    for ($i = 0; $i -lt $shown.Count; $i++) { $pathOf[$shown[$i]] = $(if ($null -ne $found[$i]) { $found[$i] } else { $shown[$i] }) }
+    return $pathOf
 }
 
 function ConvertTo-QuotedConsoleLine {
