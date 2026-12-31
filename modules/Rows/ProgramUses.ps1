@@ -12,9 +12,15 @@
 # shows a run of the program goes with that run's row; any other is a row of its
 # own.
 
-# What SRUM names that is no program (the knowledge base, inferred):
-# Windows' own parts, and a virtual machine's memory, whose name begins so.
-$SrumNoPrograms = @{ Names = @('Memory Compression', 'Registry', 'System', 'System Interrupts'); Prefix = 'vmmem' }
+# What SRUM names that is no program, in either of its tables (the knowledge
+# base, inferred): Windows' own parts, and a virtual machine's memory, whose
+# name begins so and has no extension. SystemNames: MemCompression, the
+# application timeline's name for Memory Compression, read under SYSTEM's SID
+# alone.
+$SrumNoPrograms = @{
+    Names = @('Memory Compression', 'Registry', 'Secure System', 'System', 'System Interrupts'); Prefix = 'vmmem'
+    SystemNames = @('MemCompression'); SystemSid = 'S-1-5-18'
+}
 
 # Where a record of a process's start or exit gives the program's path and the
 # account it ran as, by kind of record. Sid: the first with an account's SID; a
@@ -59,13 +65,15 @@ function Get-TimelineFileName {
 }
 
 function Test-UsedProgram {
-    # Whether that text names a program or an app: not Windows' own parts, which
-    # are none ($SrumNoPrograms), nor nothing. Pure.
-    param([string]$Text)
+    # Whether that text, under that account's SID, names a program or an app: not
+    # Windows' own parts, which are none ($SrumNoPrograms), nor nothing. Pure.
+    param([string]$Text, [string]$Sid)
     if ($Text.Length -eq 0) { return $false }
     if ($Text.StartsWith('\', [StringComparison]::Ordinal)) { return $true }
-    if ($Text.StartsWith($SrumNoPrograms['Prefix'], [StringComparison]::OrdinalIgnoreCase)) { return $false }
-    foreach ($name in $SrumNoPrograms['Names']) { if ([string]::Equals($name, $Text, [StringComparison]::OrdinalIgnoreCase)) { return $false } }
+    if ($Text.StartsWith($SrumNoPrograms['Prefix'], [StringComparison]::OrdinalIgnoreCase) -and $Text.IndexOf('.') -lt 0) { return $false }
+    $names = $SrumNoPrograms['Names']
+    if ([string]::Equals($Sid, $SrumNoPrograms['SystemSid'], [StringComparison]::Ordinal)) { $names += $SrumNoPrograms['SystemNames'] }
+    foreach ($name in $names) { if ([string]::Equals($name, $Text, [StringComparison]::OrdinalIgnoreCase)) { return $false } }
     return $true
 }
 
@@ -174,7 +182,7 @@ function Read-SrumUse {
             $key = Get-UseKey -Text $text -Sid $values['Sid']
             if (-not $rowsOf.TryGetValue($key, [ref]$ofKey)) {
                 $ofKey = @{
-                    Key = $key; Text = $text; Sid = $values['Sid']; IsProgram = (Test-UsedProgram -Text $text)
+                    Key = $key; Text = $text; Sid = $values['Sid']; IsProgram = (Test-UsedProgram -Text $text -Sid $values['Sid'])
                     Ticks = [System.Collections.Generic.List[long]]::new(); Lines = [System.Collections.Generic.List[long]]::new()
                 }
                 $rowsOf[$key] = $ofKey
@@ -343,7 +351,8 @@ function Read-TimelineUse {
         $values = $record['Values']
         if ($values['Sid'].Length -eq 0 -or $null -eq $record['TimeUtc'] -or -not $nameOf.ContainsKey($values['ExeInfo'])) { continue }
         $name = $nameOf[$values['ExeInfo']]
-        if (-not $alone.Contains($name)) { continue }
+        # The whole text is asked, so that a package's file of such a name is a program.
+        if (-not $alone.Contains($name) -or -not (Test-UsedProgram -Text $values['ExeInfo'] -Sid $values['Sid'])) { continue }
         $key = $name + "`n" + $values['Sid'] + "`n" + $record['OutputFile']
         if (-not $rowsOf.ContainsKey($key)) {
             $rowsOf[$key] = @{

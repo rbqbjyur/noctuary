@@ -94,6 +94,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   of a run that left no file out.
 
 ### Fixed
+- What SRUM names that is no program makes no row where the application timeline
+  gives it either: `System`, `Registry`, `Secure System`, `MemCompression` under
+  SYSTEM's account and a virtual machine's `vmmem`. Only a whole name counts, and one
+  that begins `vmmem` and has an extension is a program's.
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
   ended with an error.
 - A terminal slow to answer whether it can show the display left its answer in the
