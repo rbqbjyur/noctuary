@@ -18,7 +18,9 @@ image, or loose files. It runs Eric Zimmerman's tools over the files
 they need: those on disk where they are, a zip's entries extracted into
 a working folder of its own (amended 2026-12-12), and an extracted
 collection's event logs copied there where some are left out (ADR 0004;
-amended 2026-12-24).
+amended 2026-12-24), and its Recycle Bin `$I` files always, since RBCmd
+would also list the deleted folder that lies beside one (amended
+2026-12-30).
 
 Two questions decide what intake costs and what an analyst can rely
 on afterwards:

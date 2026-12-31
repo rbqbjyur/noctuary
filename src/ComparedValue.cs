@@ -25,8 +25,9 @@ namespace Noctuary.Helpers {
         // hyphens alone, braces round them aside. "leading GUID": the GUID in
         // braces that the bytes begin with, which EvtxECmd writes as pairs joined
         // by hyphens. "address": an IP address, a port after it aside, however it is
-        // written. windowsFolder: ProgramPath's.
-        public static string Read(string value, string compare, string windowsFolder) {
+        // written. "next number": the right side's number as digits 0 to 9 write it,
+        // the left side's and 1. windowsFolder: ProgramPath's.
+        public static string Read(string value, string compare, string windowsFolder, bool isLeft = false) {
             string compared = "";
             switch (compare) {
                 case "equal": compared = value; break;
@@ -36,6 +37,12 @@ namespace Noctuary.Helpers {
                     if (program != null) { compared = program.Path.ToUpperInvariant(); }
                     break;
                 case "number": compared = ReadNumber(value); break;
+                case "next number":
+                    long number;
+                    if (long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out number)) {
+                        compared = ((ulong)number + (isLeft ? 1UL : 0UL)).ToString(CultureInfo.InvariantCulture);
+                    }
+                    break;
                 case "hex, any case":
                     string digits = value.TrimStart('{').TrimEnd('}');
                     if (hexDigits.IsMatch(digits)) { compared = digits.ToUpperInvariant(); }

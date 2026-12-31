@@ -222,7 +222,9 @@ repeat on most rows and give the analyst nothing to act on.
   caveat where a join rests on an identifier not known to be unique,
   where the knowledge base holds a join as not shown on the examined
   host's release, and where a record fits two actions equally well and
-  is left in a row of its own, so that the two rows may be one action.
+  is left in a row of its own, so that the two rows may be one action; not
+  where the other record is of an event that makes no row, since there is no
+  second one to look for (added 2026-12-31).
   Each says what is there, never that a record is missing.
 - **A record at one of two actions** (added 2026-12-24). A value of BAM's
   gives a program, the account it ran as and a time, which is that of the
@@ -522,7 +524,8 @@ repeat on most rows and give the analyst nothing to act on.
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
   a new or deleted account's place in the group None, the providers,
-  console and listener of a PowerShell engine as it starts. The
+  console and listener of a PowerShell engine as it starts, the client's error
+  of WinRM's failed request for its own listeners (added 2026-12-31). The
   knowledge base ties each to its act, but for the logoff of a logon of
   type 2, 7, 10 or 11, or of a network logon that opens no Remote Desktop
   connection, whose tie to its logon is noctuary's own choice, by
@@ -664,6 +667,10 @@ repeat on most rows and give the analyst nothing to act on.
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the
   overview says too.
+- **An action that several records show together** (added 2026-12-31). Where
+  no one record shows a narrower kind of action, but some of the row's records
+  do together, those taken in among them, the row is of that kind once every
+  record is on it. With one of them missing it stays of the broader kind.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from

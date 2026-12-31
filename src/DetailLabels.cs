@@ -8,8 +8,11 @@ namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Text.RegularExpressions;
 
     internal sealed class DetailLabels {
+        private static readonly Regex breaksAndTabs = new Regex(@"[\r\n\t]+");
+        private static readonly char[] breaks = { '\r', '\n' };
         private readonly DetailTables tables;
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
@@ -182,7 +185,25 @@ namespace Noctuary.Helpers {
                 }
                 kept.Add(detail);
             }
+            DropAsToolWrote(kept);
             return kept;
+        }
+
+        // One text that two records give under one label, in one of them as EvtxECmd
+        // writes it, each run of line breaks and tabs as one ', ': once, with its
+        // breaks. A text's last break may be lost before it comes here. What goes has
+        // no break inside it, so nothing goes for a text that goes itself.
+        private static void DropAsToolWrote(List<Detail> details) {
+            foreach (Detail one in details.ToArray()) {
+                string broken = one.Value.TrimEnd(breaks);
+                if (broken.IndexOfAny(breaks) < 0) { continue; }
+                string written = breaksAndTabs.Replace(broken, ", ");
+                details.RemoveAll(delegate(Detail held) {
+                    if (held == one || !PowerShellValue.IsSame(held.Label, one.Label)) { return false; }
+                    string text = held.Value.TrimEnd(breaks);
+                    return text == written || text == written + ", ";
+                });
+            }
         }
 
         // A label can be a field's name as the evidence gives it.

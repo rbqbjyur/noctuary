@@ -209,7 +209,8 @@ cannot be filled says so. The rule itself is unchanged.
     2026-12-24: 2.0.0 only counted them, among the other files in the input).
     The kinds are those of the tools the release does not run. ShellBags lie
     in user hives the release reads for other keys: their line counts those
-    hives, and does not say that one holds any. The other files not read are
+    hives, and does not say that one holds any (until 2.3.0, which reads them:
+    amended 2026-12-30). The other files not read are
     one count: an event log with none of the analyser's events, a hive it does
     not read (SAM among them, though in scope), and what none of these tools
     reads; those not read for a reason of their own are listed apart. An input that holds nothing of `Windows.old` has

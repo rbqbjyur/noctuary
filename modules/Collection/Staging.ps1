@@ -62,29 +62,22 @@ $LatroOutcomesOfMany = @('folder not listed', 'artefact failed', 'not collected'
 # run: the overview gives each kind found a line. A release that reads one
 # takes its row out. Of other files not read (an event log with no event read,
 # a hive not read, what none of these tools reads) there is only a count. The
-# first row that matches a file is its kind: a deleted shortcut's $I file is
-# the Recycle Bin's.
+# first row that matches a file is its kind.
 #   Kind        - its words in the overview
 #   Tool        - the tool that reads it
 #   NamePattern - the file's name as stored, a regular expression, letter case
 #                 aside; a loose file is of the kind by it alone
 #   HostPattern - in a collection, the file's host path below its drive, and
 #                 below Windows.old; '' where its name is enough
-#   InHivesRead - whether it lies in hives read for other keys: the line then
-#                 counts those hives, since whether one holds any is not known
 # Which tool reads which files, and their places: the knowledge base,
 # run, but documented for SQLECmd.
 $KindsNotRead = @(
-    @{ Kind = 'Recycle Bin $I files'; Tool = 'RBCmd'; NamePattern = '^\$I(?!30$)'; HostPattern = '^\$Recycle\.Bin\\([^\\]+\\)?[^\\]+$'; InHivesRead = $false }
-    @{ Kind = 'shortcut files (.lnk)'; Tool = 'LECmd'; NamePattern = '\.lnk$'; HostPattern = ''; InHivesRead = $false }
-    @{ Kind = 'Jump Lists'; Tool = 'JLECmd'; NamePattern = '\.(automatic|custom)Destinations-ms$'; HostPattern = ''; InHivesRead = $false }
-    @{ Kind = 'ShellBags, in user hives'; Tool = 'SBECmd'; NamePattern = '^(NTUSER|UsrClass)\.DAT$'; HostPattern = ''; InHivesRead = $true }
     @{ Kind = 'NTFS files ($MFT, $J, $LogFile, $Boot, $Secure:$SDS)'; Tool = 'MFTECmd'; NamePattern = '(^\$(MFT|LogFile|Boot)|\$J|\$SDS)$'
-        HostPattern = '^(\$MFT|\$LogFile|\$Boot|\$Extend\\\$UsnJrnl:\$J|\$Secure:\$SDS)$'; InHivesRead = $false }
+        HostPattern = '^(\$MFT|\$LogFile|\$Boot|\$Extend\\\$UsnJrnl:\$J|\$Secure:\$SDS)$' }
     @{ Kind = 'browser history databases'; Tool = 'SQLECmd'; NamePattern = '^(History|places\.sqlite)$'
-        HostPattern = '\\(User Data[^\\]*\\[^\\]+|Opera Software\\Opera Stable(\\[^\\]+)?)\\History$|\\Mozilla\\Firefox\\Profiles\\[^\\]+\\places\.sqlite$'; InHivesRead = $false }
-    @{ Kind = 'Windows Timeline databases'; Tool = 'WxTCmd'; NamePattern = '^ActivitiesCache\.db$'; HostPattern = '\\AppData\\Local\\ConnectedDevicesPlatform\\'; InHivesRead = $false }
-    @{ Kind = 'User Access Logging databases'; Tool = 'SumECmd'; NamePattern = '^(Current|SystemIdentity|\{[0-9a-f-]{36}\})\.mdb$'; HostPattern = '^Windows\\System32\\LogFiles\\Sum\\'; InHivesRead = $false }
+        HostPattern = '\\(User Data[^\\]*\\[^\\]+|Opera Software\\Opera Stable(\\[^\\]+)?)\\History$|\\Mozilla\\Firefox\\Profiles\\[^\\]+\\places\.sqlite$' }
+    @{ Kind = 'Windows Timeline databases'; Tool = 'WxTCmd'; NamePattern = '^ActivitiesCache\.db$'; HostPattern = '\\AppData\\Local\\ConnectedDevicesPlatform\\' }
+    @{ Kind = 'User Access Logging databases'; Tool = 'SumECmd'; NamePattern = '^(Current|SystemIdentity|\{[0-9a-f-]{36}\})\.mdb$'; HostPattern = '^Windows\\System32\\LogFiles\\Sum\\' }
 )
 
 function ConvertFrom-StoredName {
@@ -635,24 +628,38 @@ function Test-EventLogToRead {
 function Get-KindNotRead {
     # What the input holds of each of -Kinds ($KindsNotRead), a file counted
     # for the first that matches it and a kind with nothing left out:
-    # @{ Kind; Tool; InHivesRead; Count; IndexCount }.
+    # @{ Kind; Tool; Count; IndexCount }.
     # -Others: the files no rule chose, each @{ Name; HostPath; HasIndex },
-    # HostPath $null for a loose file. -HivesRead: the names of the hives
-    # chosen. IndexCount: the range indexes of the files counted. Pure.
-    param([object[]]$Kinds, $Others, [string[]]$HivesRead)
-    $counts = @(foreach ($kind in $Kinds) { @{ Kind = $kind['Kind']; Tool = $kind['Tool']; InHivesRead = $kind['InHivesRead']; Count = 0; IndexCount = 0 } })
+    # HostPath $null for a loose file. IndexCount: the range indexes of the
+    # files counted. Pure.
+    param([object[]]$Kinds, $Others)
+    $counts = @(foreach ($kind in $Kinds) { @{ Kind = $kind['Kind']; Tool = $kind['Tool']; Count = 0; IndexCount = 0 } })
     foreach ($file in $Others) {
         for ($i = 0; $i -lt $Kinds.Count; $i++) {
-            if ($Kinds[$i]['InHivesRead'] -or $file['Name'] -notmatch $Kinds[$i]['NamePattern']) { continue }
+            if ($file['Name'] -notmatch $Kinds[$i]['NamePattern']) { continue }
             if ($null -ne $file['HostPath'] -and ($file['HostPath'].Substring(3) -replace '^Windows\.old\\', '') -notmatch $Kinds[$i]['HostPattern']) { continue }
             $counts[$i]['Count']++
             if ($file['HasIndex']) { $counts[$i]['IndexCount']++ }
             break
         }
     }
-    for ($i = 0; $i -lt $Kinds.Count; $i++) {
-        if ($Kinds[$i]['InHivesRead']) { $counts[$i]['Count'] = @($HivesRead | Where-Object { $_ -match $Kinds[$i]['NamePattern'] }).Count }
-        if ($counts[$i]['Count'] -gt 0) { $counts[$i] }
+    foreach ($count in $counts) { if ($count['Count'] -gt 0) { $count } }
+}
+
+function Get-RecycleBinItem {
+    # The deleted items ($R...) a collection holds in its Recycle Bins, by their
+    # paths on the host, each once: of a deleted folder its own path, never its
+    # files'. Their content is not read. An item whose $I file is there and that
+    # is not itself among them can have been restored, or was not collected: with
+    # none at all, the collection says nothing of them. A deleted folder with
+    # no file in it is never among them: only files are listed.
+    # -StoredNames: the collection's that can be one. Pure.
+    param([string[]]$StoredNames, [string]$Layout)
+    $items = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($storedName in $StoredNames) {
+        $hostPath = Get-StoredHostPath -StoredName $storedName -Layout $Layout
+        if ($null -eq $hostPath -or $hostPath -notmatch '^(?<item>[a-z]:\\\$Recycle\.Bin\\(?:(?!\$R)[^\\]+\\)?\$R[^\\]+)(?:\\|$)') { continue }
+        if ($items.Add($Matches['item'])) { $Matches['item'] }
     }
 }
 
@@ -660,15 +667,17 @@ function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
     # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
-    # Log; KindsNotRead }: the main files' records by role, in the order of -Roles
+    # Log; Manifest; KapeLogs; ArtifactUploads; KindsNotRead; RecycleBinItems }:
+    # the main files' records by role, in the order of -Roles
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
     # file beside them, and for the files of a collection that a rule names and
     # no path on a drive is known of (Get-FilePassedOver), and for a virtual disk
     # outside a collection; the listing rows
     # of the collector's uploads.json and log.json, and, where the times of a file
-    # chosen are needed ($FileRoles, TimesKept), of its rows that hold them
-    # (TargetsUploads). -CollectionRoot: the folder of the input an extracted
+    # chosen are needed ($FileRoles, TimesKept), of each file of its results
+    # that holds them (ArtifactUploads). RecycleBinItems: Get-RecycleBinItem's,
+    # empty where no $I file is chosen. -CollectionRoot: the folder of the input an extracted
     # collection's root is, '' where it is the input itself; its stored names
     # are taken from there. -EventLogFiles: in a collection, the event logs
     # are those Test-EventLogToRead takes by it, and where it leaves one out,
@@ -687,12 +696,13 @@ function Select-FileToRead {
     if ($rootPrefix -ne '') { $rootPrefix += '/' }
     $indexes = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
     $collectorFiles = @{}
-    $targetsUploadsName = $VelociraptorCollectionRoot[0]['ResultsFolder'] + $VelociraptorCollectionRoot[0]['TargetsUploads']
-    $targetsUploads = $null
+    $artifactUploadsNames = @(foreach ($name in $VelociraptorCollectionRoot[0]['TargetsUploads'], $LatroArtifactUploads) { $VelociraptorCollectionRoot[0]['ResultsFolder'] + $name })
+    $artifactUploads = @()
+    $deletedNames = New-Object 'System.Collections.Generic.List[string]'   # stored names that can be a deleted item's, or lie below one
     $logLeftOut = $false
     $others = New-Object 'System.Collections.Generic.List[object]'   # files no rule chose, whose name is one of a kind not read
     $passedOver = New-Object 'System.Collections.Generic.List[object]'   # not-read.csv's rows of files no path on a drive is known of
-    $kindPatterns = @($Kinds | Where-Object { -not $_['InHivesRead'] } | ForEach-Object { '(?:' + $_['NamePattern'] + ')' }) -join '|'
+    $kindPatterns = @($Kinds | ForEach-Object { '(?:' + $_['NamePattern'] + ')' }) -join '|'
     foreach ($file in $Files) {
         $storedName = $file.Path.Replace('\', '/')
         $inCollection = $Recognised -and -not $file.ContainsKey('Beside') -and
@@ -704,7 +714,8 @@ function Select-FileToRead {
             continue
         }
         if ($inCollection -and -not $storedName.Contains('/')) { $collectorFiles[$storedName] = $file; continue }
-        if ($inCollection -and $storedName -eq $targetsUploadsName) { $targetsUploads = $file }
+        if ($inCollection -and $artifactUploadsNames -contains $storedName) { $artifactUploads += $file }
+        if ($inCollection -and $storedName.IndexOf('/$R', [StringComparison]::OrdinalIgnoreCase) -ge 0) { $deletedNames.Add($storedName) }
         $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
         if (-not $inCollection -and $name -match $VirtualDiskNamePattern) {
             $passedOver.Add((New-NotReadRow -Path $file.Path -SourcePath 'not determined (a loose file)' -Reason $VirtualDiskReason))
@@ -789,19 +800,20 @@ function Select-FileToRead {
             New-NotReadRow -Path $sideFile.InputPath -SourcePath (Get-SourcePathText $sideFile) -Artefact $role['Artefact'] -Reason $role['NoMain']
         }
     })
-    $hivesRead = @($chosen | Where-Object { $_.Role -ceq 'hive' } | ForEach-Object { $_.StoredName.Substring($_.StoredName.LastIndexOf('/') + 1) })
     $rolesWithTimes = @($Roles | Where-Object { $_['TimesKept'] } | ForEach-Object { $_['Role'] })
-    if ($Layout -cne 'Velociraptor' -or @($chosen | Where-Object { $rolesWithTimes -ccontains $_.Role }).Count -eq 0) { $targetsUploads = $null }
+    if ($Layout -cne 'Velociraptor' -or @($chosen | Where-Object { $rolesWithTimes -ccontains $_.Role }).Count -eq 0) { $artifactUploads = @() }
+    $recycleBinItems = @()
+    if ($byRole.ContainsKey('Recycle Bin $I file') -and $byRole['Recycle Bin $I file'].Count -gt 0) { $recycleBinItems = @(Get-RecycleBinItem -StoredNames $deletedNames -Layout $Layout) }
     $manifest = $null
     if ($Layout -ceq 'latro') { $manifest = $collectorFiles[$LatroManifestName] }
     $kapeLogs = @()
     if ($Layout -ceq 'KAPE') { $kapeLogs = @($collectorFiles.Keys | Where-Object { $_ -match $KapeLogNamePattern } | ForEach-Object { $collectorFiles[$_] }) }
     return @{
         Files = $chosen; NotRead = @($notRead) + $passedOver.ToArray(); Manifest = $manifest; KapeLogs = $kapeLogs
-        KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others -HivesRead $hivesRead)
+        KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
-        TargetsUploads = $targetsUploads
+        ArtifactUploads = $artifactUploads; RecycleBinItems = $recycleBinItems
     }
 }
 
@@ -822,7 +834,8 @@ function Invoke-FileChoice {
         -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] }) -Layout ([string]$Run.Intake['Layout'])
     $Run.FilesToRead = $chosen.Files
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest; KapeLogs = $chosen.KapeLogs; Kape = $kapeRecord
-        TargetsUploads = $chosen.TargetsUploads }
+        ArtifactUploads = $chosen.ArtifactUploads }
+    $Run.RecycleBinItems = $chosen.RecycleBinItems
     $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
     foreach ($row in $chosen.NotRead) { Add-NotReadRow -Path $Run.NotReadPath -Row $row }
@@ -843,7 +856,7 @@ function Invoke-FileChoice {
     }
     # Each line at most 61 columns: run.log and the console start it at 19.
     throw (("{0}`nholds no file this release reads:`ngive the path of a collection, or of its files (event logs,`n" +
-        "registry hives, Prefetch files, SRUM databases, Amcache.hve,`nRecentFileCache.bcf){1}{2}") -f $Run.Intake.InputPath, $notListed, $wherePassedOver)
+        "registry hives, Prefetch files, SRUM databases, Amcache.hve,`nshortcut files, Jump Lists, Recycle Bin `$I files,`nRecentFileCache.bcf){1}{2}") -f $Run.Intake.InputPath, $notListed, $wherePassedOver)
 }
 
 function New-Crc32Stream {
@@ -1034,14 +1047,15 @@ function Read-InputText {
     return [System.Text.Encoding]::UTF8.GetString($bytes.ToArray())
 }
 
-function ConvertFrom-TargetsUploadText {
-    # The rows of Velociraptor's artifact Windows.Triage.Targets, JSON Lines,
+function ConvertFrom-ArtifactUploadText {
+    # The Uploads rows of Velociraptor's artifact Windows.Triage.Targets or of
+    # latro's, JSON Lines (-Name: the file's, for a problem),
     # for the files' own times: Rows, a dictionary (letter case aside) from a
     # file's path on the host to an array of its rows, each @{ Created;
     # Modified }, as written; and Problems, one line for each line that could
     # not be read. A row of a file in a shadow copy, which has no path on a
     # drive, is passed over. Pure.
-    param([string]$Text)
+    param([string]$Text, [string]$Name)
     $rows = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
     $problems = @()
     $lineNumber = 0
@@ -1055,7 +1069,7 @@ function ConvertFrom-TargetsUploadText {
             $row = @{ Created = [string](Get-JsonField $record $CollectorTimes['Velociraptor']['Created']); Modified = [string](Get-JsonField $record $CollectorTimes['Velociraptor']['Modified']) }
             if ($rows.ContainsKey($hostPath)) { $rows[$hostPath] = @($rows[$hostPath]) + $row } else { $rows[$hostPath] = @($row) }
         } catch {
-            $problems += ('{0} line {1} could not be read: {2}' -f $VelociraptorCollectionRoot[0]['TargetsUploads'], $lineNumber, (Get-EvidenceErrorMessage $_.Exception))
+            $problems += ('{0} line {1} could not be read: {2}' -f $Name, $lineNumber, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
     return @{ Rows = $rows; Problems = $problems }
@@ -1145,13 +1159,17 @@ function Read-UploadRecord {
             $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords.Uploads.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
-    if ($null -ne $CollectorRecords['TargetsUploads']) {
+    foreach ($file in $CollectorRecords['ArtifactUploads']) {
+        if ($null -eq $file) { continue }
         try {
-            $targets = ConvertFrom-TargetsUploadText -Text (Read-InputText -Source $Source -File $CollectorRecords['TargetsUploads'])
-            $records.TimeRows = $targets.Rows
-            $records.Problems += $targets.Problems
+            $uploads = ConvertFrom-ArtifactUploadText -Text (Read-InputText -Source $Source -File $file) -Name $file.Path
+            foreach ($hostPath in $uploads.Rows.Keys) {
+                if ($records.TimeRows.ContainsKey($hostPath)) { $records.TimeRows[$hostPath] = @($records.TimeRows[$hostPath]) + $uploads.Rows[$hostPath] }
+                else { $records.TimeRows[$hostPath] = $uploads.Rows[$hostPath] }
+            }
+            $records.Problems += $uploads.Problems
         } catch {
-            $records.Problems += ('{0} could not be read: {1}' -f $CollectorRecords['TargetsUploads'].Path, (Get-EvidenceErrorMessage $_.Exception))
+            $records.Problems += ('{0} could not be read: {1}' -f $file.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
     if ($null -ne $CollectorRecords.Log) {

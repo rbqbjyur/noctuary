@@ -56,8 +56,9 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null; TargetsUploads = $null } # the listing rows of the collector's own records: Velociraptor's
+        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null; ArtifactUploads = @() } # the listing rows of the collector's own records: Velociraptor's
                                     # uploads.json and log.json, latro's collection.csv; for KAPE's output, Kape: Read-KapeRecord's
+        RecycleBinItems = @()       # the deleted items the collection holds, by their paths on the host (Get-RecycleBinItem)
         CollectorRecordProblems = @() # each line, or file, of those that could not be read
         UncollectedFiles = @()      # what latro's collection.csv, or KAPE's logs, say is not in the collection, of what this release reads (Get-UncollectedFile)
         FreeSpaceWarnings = @()     # lines for the Warnings section: little free space, or not determined
@@ -72,6 +73,8 @@ function New-RunState {
         # Change 1-tool-output
         ToolOutputs   = @()         # what was read of each file, one record a file and reading (New-ToolOutput)
         ToolRecords   = @{}         # the records kept of each tool but EvtxECmd and RECmd: the tool's name to an array (New-ToolRecord)
+        ShortcutCreatedTimes = $null # @{ Shortcuts; Given }: how many shortcut files LECmd wrote out, and how many of them with their target's
+                                    # created time (Invoke-ShortcutReading); $null where it read none
         # Change 1-recmd
         HiveReadings  = @()         # each reading of a hive, one RECmd process each (New-HiveReading); any with Problems fails Processing
         HiveRecords   = @()         # the registry values read (New-ToolRecord), a dirty hive's two readings made one
@@ -136,7 +139,7 @@ function New-RunState {
 
         # Stage 2: 2-joins/rows
         Rows          = @()         # the timeline's rows (New-Row); a List[object] once made
-        RowsOutside   = @()         # the rows the date window took out, a List[object], until the records are accounted for (Invoke-RowDateWindow)
+        RowsOutside   = @()         # the rows the date window took out, a List[object] (Invoke-RowDateWindow); once the records are accounted for, the appraiser's engines' starts alone
         RecordCounts  = $null       # each record counted once, @{ HandedOn; InRows; NotInRows; Dropped } (Get-RecordCount)
 
         # Stage 2: 2-taken-in

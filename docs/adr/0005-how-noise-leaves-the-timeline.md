@@ -167,6 +167,13 @@ reach.
   (added 2026-12-26). A 4781 whose old and new names are the same is told
   so too, and dropped only as SYSTEM: that condition is the analyser's
   own (added 2026-12-27).
+- A refresh of Server Manager is told so by the start of its WMI provider.
+  The starts of three more providers at most 7 seconds after it are part of
+  that row (ADR 0012) and go with it. That tie is by time alone: a start of
+  `cimwin32.dll` that another client asked for in those seconds goes too, as
+  the caveat says; any other start of it stays. The watch that the Security
+  Center service registers for changes to the security products is told so
+  too, by its query, its namespace and its account (added 2026-12-31).
 - What such a form cannot tell, the caveat on each row says. Of the
   accounts and groups: an intruder's code that runs as SYSTEM writes the
   same record; a 4735 or 4737 does not say what changed; an account an
@@ -178,7 +185,14 @@ reach.
   update. Of Defender's values and the WMI consumer: whoever can write
   one leaves the same record. A step of the clean-up of Defender's parts
   is left out of its form, since it can be a sign that Defender was shut
-  down (added 2026-12-26).
+  down (added 2026-12-26). Of the BITS service's watch for remote PowerShell
+  sessions, dropped only where that service started in the same process at
+  most 10 s before: other code in that process can register the same, and on
+  Windows Server 2022 it hosts other services too (added 2026-12-31). Of
+  that service's failed request for the host's own WinRM listeners, dropped
+  only where the request is on the row and the service started in the same
+  process, from 10 s before it to 1 s after: what a program that listens on
+  port 5985 in WinRM's place gets from it (added 2026-12-31).
 - Where the values of a report have no names, who asked is taken from its
   place in the text only when every value before it has its own form and
   what follows it is what a report has there; else the row stays (added
@@ -194,7 +208,9 @@ reach.
   another are one row of the timeline (ADR 0011), so that their number
   buries nothing (added 2026-12-22).
 - A context is one of these: a record of a stated kind beside it, within a
-  stated number of seconds and, where the rule asks it, of the same account;
+  stated number of seconds and, where the rule asks it, with the same value
+  in a stated field, such as the process ID (amended 2026-12-31: it was of
+  the same account);
   the value that more than half of the rule's records share since the same
   start of Windows, such as the process ID of `services.exe`; or the logon of
   the same logon session, dropped by a rule, without which its logoff and its
@@ -202,11 +218,13 @@ reach.
   stated number of seconds, is gone, and no rule asks for a record of the same
   account now: the credentials a logon was asked for with, and a new or
   deleted local account's place in the group None, stand on the row of the act
-  they are part of (ADR 0012; amended 2026-12-27). Three more are each of one
+  they are part of (ADR 0012; amended 2026-12-27). Four more are each of one
   sort of rule: the program's place in the host's own Windows folder; the
-  service's file in the SYSTEM hive, the one Windows sets for it; and a
+  service's file in the SYSTEM hive, the one Windows sets for it; a
   scheduled task and action of a clean install, with what the input shows of
-  the task before the run (added 2026-12-28). A context is looked for among
+  the task before the run (added 2026-12-28); and the start of the same
+  PowerShell engine, dropped by a rule, without which its stop stays (added
+  2026-12-31). A context is looked for among
   all records of the input, those outside the date window too, which give the
   row nothing and make no row there (added 2026-12-22).
 - Where a row holds several records of a kind the rule tests, each must

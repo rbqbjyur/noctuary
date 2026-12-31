@@ -5,7 +5,7 @@
 
 # Stage 3: 3-techniques
 # The ATT&CK techniques a row shows, and the tactic its cell starts with (ADR
-# 0008): those tied to a kind of record it holds, to an indicator it matches,
+# 0008): those tied to a kind of record it holds, to its kind of action, to an indicator it matches,
 # and those of a condition over several actions it met.
 
 function Get-TieWay {
@@ -95,7 +95,7 @@ function Find-SignTie {
 function Find-TechniqueTie {
     # The rows of $TechniqueTies that hold on a row, a List, each once: of its
     # own records, one that a record of the kind meets, for every role the
-    # host may be (-HostRoles); and of the indicators it matches (-IndicatorTies:
+    # host may be (-HostRoles); of its action (-ActionTies, by Subject too); and of the indicators it matches (-IndicatorTies:
     # those ties by Subject), each with no Clauses, or that a record the
     # indicator matches meets (-SignTies: New-SignTieSet's), but none on a launch
     # only asked for, which shows no start. With FromOtherHost, only where the
@@ -104,7 +104,7 @@ function Find-TechniqueTie {
     # it is for a pattern past its time, and no other tie of that technique and
     # kind holds, -NotTold, a HashSet of texts, gets its words. A further part
     # of a text in parts is not read: its first part has the whole text.
-    param([hashtable]$Row, $Store, $IndicatorTies, [string[]]$HostRoles, $NotTold = $null, $SignTies = $null)
+    param([hashtable]$Row, $Store, $IndicatorTies, [string[]]$HostRoles, $NotTold = $null, $SignTies = $null, $ActionTies = @{})
     $held = [System.Collections.Generic.List[object]]::new()
     $fromOtherHost = $Row['ExaminedSide'] -ceq 'destination' -and $Row['OtherSide'].Length -gt 0 -and -not [string]::Equals($Row['OtherSide'], '?', [StringComparison]::Ordinal)
     foreach ($record in $Row['Records']) {
@@ -124,6 +124,7 @@ function Find-TechniqueTie {
             }
         }
     }
+    foreach ($action in $Row['Actions']) { if ($ActionTies.ContainsKey($action)) { $held.AddRange([object[]]$ActionTies[$action]) } }
     $onlyAskedFor = $Row['Actions'].Count -eq 1 -and $Row['Actions'][0] -ceq 'program launch asked for'
     $ofSigns = $null
     foreach ($match in $Row['Matches']) {
@@ -153,7 +154,7 @@ function Get-RowTechnique {
     # their key (Group-TableRow).
     # Each technique once, by the best of its ties. The order: the strength's
     # rank; one whose tactic is stated before one whose is not; a record's,
-    # an indicator's, a condition's; the ID. The knowledge base gives none
+    # an indicator's or an action's, a condition's; the ID. The knowledge base gives none
     # within a rank: an arrangement, not a claim. Tactics starts with the
     # first technique's: those it serves there, 'not told' where the knowledge
     # base says the record does not tell ('none' in the tables), else its only
@@ -232,6 +233,7 @@ function Invoke-RowTechnique {
     $reading = New-RunFieldReading -HostFacts $Run.HostFacts
     $store = New-ClauseStore -Ways $ways -RecordKinds $kinds -Reading $reading
     $indicatorTies = Group-TableRow -Rows @(foreach ($tie in $TechniqueTies) { if ($tie['Of'] -ceq 'indicator') { $tie } }) -Field 'Subject'
+    $actionTies = Group-TableRow -Rows @(foreach ($tie in $TechniqueTies) { if ($tie['Of'] -ceq 'action') { $tie } }) -Field 'Subject'
     $signTies = New-SignTieSet -Ties $TechniqueTies -Tests (Group-TableRow -Rows $IndicatorTests -Field 'Indicator') -Reading $reading
     $byTechnique = Group-TableRow -Rows $Techniques -Field 'Technique'
     $byStrength = Group-TableRow -Rows $TieStrengths -Field 'Strength'
@@ -246,17 +248,18 @@ function Invoke-RowTechnique {
     foreach ($row in $Run.Rows) {
         # Most rows can show none; the calls below are what the step costs.
         $mayShow = $row['Matches'].Count -gt 0
+        foreach ($action in $row['Actions']) { if ($actionTies.ContainsKey($action)) { $mayShow = $true } }
         foreach ($record in $row['Records']) {
             if ($mayShow) { break }
             foreach ($kind in $record['Kinds']) { if ($kinds.Contains($kind)) { $mayShow = $true } }
         }
         if (-not $mayShow) { continue }
         $notTold.Clear()
-        $held = Find-TechniqueTie -Row $row -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold -SignTies $signTies
+        $held = Find-TechniqueTie -Row $row -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold -SignTies $signTies -ActionTies $actionTies
         # And those of a use that a task's run took, as on its own row (Invoke-IndicatorTest).
         foreach ($reference in $row['CrossReferences']) {
             if ($null -eq $reference['AsOwnRow']) { continue }
-            foreach ($tie in (Find-TechniqueTie -Row $reference['AsOwnRow'] -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold -SignTies $signTies)) {
+            foreach ($tie in (Find-TechniqueTie -Row $reference['AsOwnRow'] -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold -SignTies $signTies -ActionTies $actionTies)) {
                 if (-not $held.Contains($tie)) { $held.Add($tie) }
             }
         }

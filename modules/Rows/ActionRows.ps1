@@ -167,7 +167,7 @@ function Test-RecordAccount {
 function Invoke-RecordAccount {
     # The step 'accounting for the records', once no later step takes a row out
     # or folds one: counts every record once into $Run.RecordCounts, and lets
-    # go of the rows the date window took out.
+    # go of the rows the date window took out, bar those the noise rules ask for.
     param([hashtable]$Run)
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $Run.Rows -RowsOutside $Run.RowsOutside -JoinRules $JoinRules `
         -Traces (Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind') -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') `
@@ -175,7 +175,7 @@ function Invoke-RecordAccount {
         -RepeatedEventRecords $Run.RepeatedEventRecords -NoProgramRuns $Run.NoProgramRuns -NoProgramBamValues $Run.NoProgramBamValues -RepeatedBamValues $Run.RepeatedBamValues `
         -NoLaunches $Run.NoLaunches -RepeatedLaunches $Run.RepeatedLaunches -UseRowCounts $Run['UseRowCounts'] -UsesOfRun $Run['UsesOfRun'] `
         -RunBoxCounts $Run['RunBoxCounts']
-    $Run.RowsOutside = @()
+    $Run.RowsOutside = $CompiledHelperTypes['DroppedEngineStart']::StartsAmong($Run.RowsOutside)
     Write-RecordAccount -Run $Run
 }
 
@@ -211,6 +211,18 @@ function New-RowTimeReader {
         (Group-TableRow -Rows $TimeFields -Field 'RecordKind'), $utcFields, $hostClock, $SameActSeconds)
 }
 
+function Select-PairWithRow {
+    # The pairs left apart whose other record can have a row to look for: not one
+    # of an event whose every held trace is complementary.
+    param($Pairs, $JoinRules, $Traces)
+    $showing = @($Traces | Where-Object { $_['Part'] -ceq 'foundational' } | ForEach-Object { $_['RecordKind'] } | Select-Object -Unique)
+    foreach ($pair in $Pairs) {
+        $rule = @($JoinRules | Where-Object { $_['Name'] -ceq $pair['Rule'] })[0]
+        $others = @($rule['LeftKind'], $rule['RightKind'] | Where-Object { $pair['Record']['Kinds'] -cnotcontains $_ })
+        if ($others.Count -eq 0 -or @($showing | Where-Object { ($_ + ' ').StartsWith($others[0] + ' ', 'Ordinal') -or ($others[0] + ' ').StartsWith($_ + ' ', 'Ordinal') }).Count) { $pair }
+    }
+}
+
 function Invoke-ActionRow {
     # Makes $Run.Rows from the occurrences, each with its time. The rows are
     # src\RowMaker.cs's.
@@ -221,6 +233,6 @@ function Invoke-ActionRow {
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $broaderByNarrower = Group-TableRow -Rows $BroaderActions -Field 'Narrower'
     $rowMaker = $CompiledHelperTypes['RowMaker']::new((Group-TableRow -Rows $ActionKinds -Field 'Name'), $broaderByNarrower,
-        (Get-ActionGroup -BroaderActions $broaderByNarrower), $Run.PairsLeftApart)
+        (Get-ActionGroup -BroaderActions $broaderByNarrower), @(Select-PairWithRow -Pairs $Run.PairsLeftApart -JoinRules $JoinRules -Traces $Run.HeldTraces))
     $Run.Rows = $rowMaker.Make($Run.Occurrences, (Group-TableRow -Rows $Run.HeldTraces -Field 'Action'), $JoinRules, (New-RowTimeReader -Run $Run), $counts, $stop)
 }
