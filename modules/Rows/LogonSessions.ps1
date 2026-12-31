@@ -144,7 +144,7 @@ function Invoke-RowAccount {
         BroaderActions = (Group-TableRow -Rows $BroaderActions -Field 'Narrower'); FieldRoles = (Group-TableRow -Rows $FieldRoles -Field 'RecordKind')
         SpecialValues = (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'); IdentifierValues = (Group-TableRow -Rows $IdentifierValues -Field 'Identifier')
         CountedAccounts = (Group-TableRow -Rows (Get-CountedAccountField -FieldRoles $FieldRoles -GivenAccounts $GivenAccounts -ServiceAccountFields $ServiceAccountFields) -Field 'RecordKind')
-        WindowsOwnSids = $WindowsOwnSids; DefenderSettings = $DefenderSettings
+        CarriedOutActions = (Group-TableRow -Rows $CarriedOutActions -Field 'Action'); WindowsOwnSids = $WindowsOwnSids; DefenderSettings = $DefenderSettings
     }
     $rowAttribution = $CompiledHelperTypes['RowAttribution']::new($tables, $nameOfSid, $TaskChangeVia, $creatorShown, [string]$Run.HostFacts['Name'])
     $rowAttribution.AttributeAll($Run.Rows, $counts, $stop)

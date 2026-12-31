@@ -414,6 +414,8 @@ The aim is the account a responder would hold responsible, in this order:
   user's hive holds a launch of it in the period.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
+- An account's lockout is `not determined` where its record names SYSTEM, under the
+  computer's name, as it does where Windows locked the account after refused logons.
 - What Windows may have done by itself, such as an antimalware scan or a change of
   a Defender value that is no setting, is `not determined`.
 - Windows' own accounts (SYSTEM, the service accounts) are named only where a
@@ -602,7 +604,10 @@ the first tactic in the cell.
   of `Windows.old`, nor a row that names a short (8.3) path: the line gives the time
   of the first such run, use or launch on the timeline, else of the first in the noise
   file, else of the first outside the date window, or says that the short path can be
-  this file. Whether it is the same file is not known.
+  this file. A ShimCache entry `SIGN.MEDIA=<number> <file>` holds no drive letter: its
+  line gives each path on a drive other than Windows' that a row, Amcache, the
+  ShimCache or MUICache names and that can be this file. Whether it is the same file is
+  not known.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
   has no row and no line, unless a case indicator matches it. Nor has a packaged app
   that the ShimCache names by its folder (`...\<package>\Application`): the entry names

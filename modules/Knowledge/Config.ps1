@@ -583,12 +583,20 @@ $NotDeterminedActions = @(
     @{ Action = 'restart after unexpected shutdown'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'scheduled task not started'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'scheduled task updated'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
+    @{ Action = 'user account locked out'; Note = 'Windows locked the account after refused logons; who made those is not tied to it'; DecidedBy = 'ADR 0011' }
     @{ Action = 'service start type changed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'software installation finished'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'owner 2026-12-22' }
     @{ Action = 'software update installed'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'program used in a period'; Note = 'whether a person''s act was behind it is not known'; DecidedBy = 'ADR 0011' }
     @{ Action = 'file recorded in Amcache'; Note = 'Amcache does not show whose the file was'; DecidedBy = 'ADR 0012' }
 )
+
+# Kinds of action, with every narrower one, that Windows carries out on what
+# somebody else did: where the account their record names as acting is one of
+# Windows' own, it names nobody, and the note of $NotDeterminedActions stands.
+# A person's account there is still whom the row is put down to. A lockout's
+# record (4740) names SYSTEM, under the computer's name.
+$CarriedOutActions = @(, @{ Action = 'user account locked out'; DecidedBy = 'ADR 0011' })
 
 # The programs that a kind of row is not determined for, whatever account would
 # else be put forward (ADR 0011). A row is of one where Action is its action,

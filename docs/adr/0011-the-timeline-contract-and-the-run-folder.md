@@ -515,7 +515,12 @@ searching, not reading, so it takes no time on row heights or colour
   was given. A script can install under the account of a user who did
   not act. One of Windows' own accounts there, or none, leaves the row
   `not determined (...)` (added 2026-12-31, the owner's decision of
-  2026-12-29). Any other
+  2026-12-29). An account's lockout (4740) is Windows' own answer to refused
+  logons: where its record names one of Windows' own accounts as acting, as a
+  rule SYSTEM under the computer's name, the row is `not determined (...)`,
+  since the knowledge base does not hold a tie from the lockout to the
+  refusals before it; a person's account there is still the answer (added
+  2026-12-31). Any other
   installing, creating, changing or deleting of something is an act,
   put down to the accounts active then where no record names one:
   antimalware protection turned off is one such (added 2026-12-22). Two
@@ -1020,7 +1025,12 @@ searching, not reading, so it takes no time on row heights or colour
   and, in place of by when, that the file was on a removable, optical or mapped
   network drive, which of them not recorded; a second caveat says that the
   number is made of file sizes and is no serial number or ID of the medium (the
-  knowledge base, inferred; added 2026-12-28). "No run shown" is of the line's own
+  knowledge base, inferred; added 2026-12-28). Where a row of the same
+  installation, or an entry of the four sources, on the timeline, a line or neither,
+  names a path of a drive letter and that file, on any drive but that of the Windows
+  folder, a caveat for each such path gives it and says what names it (added
+  2026-12-31). It can be the entry's file, and that of entries with other numbers
+  too, so the line stays. "No run shown" is of the line's own
   path and installation. Two more caveats say what the rows have beside that
   (added 2026-12-31), each only where it holds: that a file at this path ran, was
   used or was launched in the other installation, with the time of the first row on

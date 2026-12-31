@@ -794,8 +794,9 @@ names, where that is a user's, bar some of Windows' own programs (ADR
 installer's record, where that is a user's; a process's exit whose start is not
 recorded is that of the account its record names, whatever that account's part
 there; any other action is that of the account in a field the knowledge base
-gives the acting role on that record, bar a scheduled task's run: it is that of
-the account that created or last changed the task, never of one that the run's
+gives the acting role on that record, bar an account's lockout whose record names
+one of Windows' own accounts, which is nobody's, and a scheduled task's run: it is
+that of the account that created or last changed the task, never of one that the run's
 own records name, such as the one that asked for it to be stopped; and a
 service's start: it is that of the account that installed the service, where a
 record of the installation is tied to the start. A program's start that a task
