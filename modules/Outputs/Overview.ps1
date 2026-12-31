@@ -678,11 +678,14 @@ function Get-WarningEntry {
     # (-FolderNotKnown: $Run's), whatever the fields; one for all the noise
     # rules, with the rows dropped by what is not settled, each row under one
     # caveat;
-    # the host's role where it is not determined; the patterns not tested to
-    # their end, and the techniques not told for one. A caveat that says a field was not tested has that field's
+    # the host's role where it is not determined; each installation with records
+    # of programs below its Windows folder on a volume that two could be
+    # (-UnknownVolumes: by its name, Get-UnknownVolumeCount's); the patterns not
+    # tested to their end, and the techniques not told for one. A caveat that
+    # says a field was not tested has that field's
     # entry alone, in the caveat's words. -FieldWords by Field; -CaveatMeanings:
     # the table; -Indicators by Indicator.
-    param($Counts, $UntestedFields, $FolderNotKnown, $NoiseCounts, $NoiseRules, $HostFacts, $PatternsTimedOut, $TechniquesNotTold, $FieldWords, $CaveatMeanings, $Indicators)
+    param($Counts, $UntestedFields, $FolderNotKnown, $NoiseCounts, $NoiseRules, $HostFacts, $PatternsTimedOut, $TechniquesNotTold, $FieldWords, $CaveatMeanings, $Indicators, $UnknownVolumes = @{})
     $entries = [System.Collections.Generic.List[object]]::new()
     $ofFields = [System.Collections.Generic.HashSet[string]]::new()
     $fieldEntries = @(foreach ($untested in $UntestedFields) {
@@ -727,6 +730,18 @@ function Get-WarningEntry {
     if ($null -ne $HostFacts -and $HostFacts['Roles'].Count -gt 1) {
         $entries.Add((ConvertTo-WarningEntry -Item 'host role not determined' -Count ([int]$Counts['ByCriticality']['6 not stated']) -RestsOn '' `
                     -Value ($HostFacts['RoleText'] + '; counted: the rows whose level is not stated, for this or another reason')))
+    }
+    foreach ($installation in 'current', 'previous') {
+        $unknown = $UnknownVolumes[$installation]
+        if ($null -eq $unknown -or $unknown.Count -eq 0) { continue }
+        $item = 'volume of the Windows folder not determined'
+        if ($installation -ceq 'previous') { $item += ', Windows.old' }
+        $records = 0
+        foreach ($number in $unknown.Values) { $records += $number }
+        $bySource = @(foreach ($source in $unknown.Keys) { '{0} {1}' -f $source, (Format-Count $unknown[$source]) }) -join ', '
+        $entries.Add((ConvertTo-WarningEntry -Item $item -Count $records -RestsOn 'the section Noise rules' `
+                    -Value ('records of programs below the Windows folder (' + $bySource + ') whose volume could be one of two: nothing recorded shows which was Windows'' own ' +
+                    'at their time, so no noise rule and no known normal case that goes by that folder holds for them')))
     }
     if ($PatternsTimedOut.Count -gt 0) {
         $values = 0
@@ -1561,8 +1576,12 @@ function Invoke-OverviewOutput {
     if ($null -ne $Run['IntakeGrade']) { $statuses['IntakeStatus'] = $Run['IntakeGrade']['Status'] }
     if ($null -ne $Run['ProcessingGrade']) { $statuses['ProcessingStatus'] = $Run['ProcessingGrade']['Status'] }
 
+    $places = Get-WindowsPlaceByInstallation -Run $Run
+    $unknownVolumes = @{}
+    foreach ($installation in $places.Keys) { $unknownVolumes[$installation] = Get-UnknownVolumeCount -RecordsByKind $Run.RecordsByKind -Installation $installation -Place $places[$installation] }
     $entries = Get-WarningEntry -Counts $counts -UntestedFields $Run.UntestedFields -FolderNotKnown $Run.FolderNotKnown -NoiseCounts $Run.NoiseCounts -NoiseRules $NoiseRules -HostFacts $Run.HostFacts `
-        -PatternsTimedOut $Run.PatternsTimedOut -TechniquesNotTold $Run.TechniquesNotTold -FieldWords $fieldWordsByField -CaveatMeanings $CaveatMeanings -Indicators $indicatorsByKey
+        -PatternsTimedOut $Run.PatternsTimedOut -TechniquesNotTold $Run.TechniquesNotTold -FieldWords $fieldWordsByField -CaveatMeanings $CaveatMeanings -Indicators $indicatorsByKey `
+        -UnknownVolumes $unknownVolumes
     $Run.Warnings = @($Run.Warnings) + $entries.ToArray()
     $heldKinds = Get-HeldKind -Held $DescriptorPieces
     $ownPieces = Group-TableRow -Rows @(foreach ($piece in $OwnDescriptorPieces) { if (-not $heldKinds.Contains($piece['Action'] + "`n" + $piece['RecordKind'])) { $piece } }) -Field 'Action'

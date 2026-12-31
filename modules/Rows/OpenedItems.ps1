@@ -82,11 +82,17 @@ function New-OpenedPlace {
 function Get-WindowsSerial {
     # The serial number of the volume Windows' own programs are on, by the
     # Prefetch files PECmd read, as the shortcuts have it: 8 hexadecimal digits.
-    # '' where none tells, or two differ. -Volumes: Get-WindowsVolume's. Pure.
-    param([object[]]$PrefetchLines, $Volumes)
+    # '' where none tells, or two differ. -Places: Get-WindowsPlaceByInstallation's.
+    # Pure.
+    param([object[]]$PrefetchLines, [hashtable]$Places)
     $serials = [System.Collections.Generic.HashSet[string]]::new()
     foreach ($line in $PrefetchLines) {
-        if ($null -eq $line -or -not $Volumes.Contains([string]$line['Values']['Volume0Name'])) { continue }
+        if ($null -eq $line) { continue }
+        $record = New-KeptRecord -Kinds 'Prefetch run' -Time $line['TimeUtc'] -File $line['File']
+        $place = $Places[$record['Installation']]
+        if ($null -eq $place) { continue }
+        $split = Split-ProgramPath -Value ([string]$line['Values']['Volume0Name'] + $place['Folder']) -WindowsFolder ''
+        if ($null -eq $split -or -not (Test-WindowsVolume -Record $record -Split $split -Place $place)) { continue }
         $serial = [string]$line['Values']['Volume0Serial']
         if ($serial -notin '', '0') { $null = $serials.Add($serial.PadLeft(8, '0').ToUpperInvariant()) }
     }
@@ -106,7 +112,7 @@ function New-OpenedContext {
     $windowsFolder = [string]$Run.HostFacts['SystemRoot']
     $context = @{
         Letter      = ''
-        Serial      = Get-WindowsSerial -PrefetchLines $Run.ToolRecords['PECmd'] -Volumes (Get-WindowsVolume -RecordsByKind $RecordsByKind -WindowsFolder $windowsFolder)
+        Serial      = Get-WindowsSerial -PrefetchLines $Run.ToolRecords['PECmd'] -Places (Get-WindowsPlaceByInstallation -Run $Run -RecordsByKind $RecordsByKind)
         Profiles    = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
         HostName    = [string]$Run.HostFacts['Name']
         Addresses   = [string[]]@($Run.HostFacts['Addresses'])

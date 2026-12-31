@@ -654,9 +654,9 @@ $WindowsOwnSids = @(
 )
 
 # The uses in SRUM that show which device Windows' volume is, beside those of
-# Prefetch and BAM (Get-WindowsVolume): one of Programs, paths below the Windows
-# folder, run as Sid. They are those of the noise rule on the same three. That
-# these show Windows' volume is inferred.
+# Prefetch and BAM, where no Ntfs 98 tells it (Get-WindowsVolume): one of
+# Programs, paths below the Windows folder, run as Sid. They are those of the
+# noise rule on the same three. That these show Windows' volume is inferred.
 $WindowsVolumeUse = @{
     RecordKind = 'SRUM use in a period'; Sid = 'S-1-5-18'
     Programs = @('\System32\csrss.exe', '\System32\lsass.exe', '\System32\services.exe')
@@ -689,6 +689,9 @@ $HandHeldTables = @{
         @{ Name = 'Security 4634 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
         # The 1033 is written for a failed installation too: 0 is success.
         @{ Name = 'MsiInstaller 1033 where Status is 0'; Provider = 'MsiInstaller'; EventId = 1033; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+        # Shows no action: which drive letter a volume's device number stands for
+        # (VolumeLetters.cs).
+        @{ Name = 'Ntfs 98'; Provider = 'Microsoft-Windows-Ntfs'; EventId = 98; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     )
     RecordKindTests = @(
         @{ RecordKind = 'Security 4624 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }

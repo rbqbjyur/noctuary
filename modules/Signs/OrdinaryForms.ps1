@@ -64,7 +64,7 @@ function Test-PathCase {
         if (-not (Test-ProvedPath -Record $record)) { return $false }
         $split = Split-ProgramPath -Value $program -WindowsFolder $Set['Paths']['WindowsFolder']
         $place = $Set['Places'][$record['Installation']]
-        if ($null -ne $split -and $null -ne $place -and $place['Volumes'].Contains($split['Volume'])) { $program = $place['Drive'] + $split['Path'] }
+        if ($null -ne $split -and $split['Form'] -cne 'drive' -and $null -ne $place -and (Test-WindowsVolume -Record $record -Split $split -Place $place)) { $program = $place['Drive'] + $split['Path'] }
         if ((Find-PathSign -Program $program -Set $Set['Paths'])['Matched'] -cnotcontains ($Case['Indicator'] + "`n" + $Case['Form'])) { return $false }
         $held = $true
     }

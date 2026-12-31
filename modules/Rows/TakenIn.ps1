@@ -186,7 +186,7 @@ function Get-TakenInPair {
     # -Given: @{ Shown; BroaderActions;
     # IdentifierValues; SpecialValues; FieldRoles; HostClock; RecordsByKind;
     # WindowsPlaces; HostName }, the first as Get-ShowingRecord has it, WindowsPlaces
-    # Get-WindowsPlace's by installation. Pure.
+    # Get-WindowsPlaceByInstallation's. Pure.
     param([hashtable]$Rule, [hashtable]$Given)
     if ($Rule['Between'].Count -gt 0) { return Get-SpanPair -Rule $Rule -Given $Given }
     $answer = @{ Pairs = [System.Collections.Generic.List[object]]::new(); NotSettled = [System.Collections.Generic.List[object]]::new() }
@@ -203,7 +203,7 @@ function Get-TakenInPair {
     $rights = [System.Collections.Generic.List[object]]::new()
     foreach ($record in $ofRight['Records']) {
         if ($programs.Count -gt 0 -and
-            -not (Test-WindowsProgram -Path ([string]$record['Fields'][$Rule['ProgramField']]) -Programs $programs -Place $Given['WindowsPlaces'][$record['Installation']])) { continue }
+            -not (Test-WindowsProgram -Record $record -Path ([string]$record['Fields'][$Rule['ProgramField']]) -Programs $programs -Place $Given['WindowsPlaces'][$record['Installation']])) { continue }
         # A value that names nobody is held of some fields alone, by $SpecialValues.
         $value = $record['Fields'][$Rule['RightField']]
         if ($value -is [string] -and (Get-HostValueMeaning -Kinds $record['Kinds'] -Field $Rule['RightField'] -Value $value -SpecialValues $Given['SpecialValues']) -ceq 'no value') { continue }
@@ -650,11 +650,7 @@ function Invoke-TakenInRow {
             Shown = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new(); RecordsByKind = $Run.RecordsByKind; HostClock = $Run.HostClock
             BroaderActions = Group-TableRow -Rows $BroaderActions -Field 'Narrower'; IdentifierValues = Group-TableRow -Rows $IdentifierValues -Field 'Identifier'
             SpecialValues = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'; FieldRoles = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'; HostName = $facts['Name']
-            WindowsPlaces = @{
-                current  = Get-WindowsPlace -RecordsByKind $Run.RecordsByKind -Installation 'current' -WindowsFolder $facts['SystemRoot']
-                previous = Get-WindowsPlace -RecordsByKind $Run.RecordsByKind -Installation 'previous' `
-                    -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
-            }
+            WindowsPlaces = Get-WindowsPlaceByInstallation -Run $Run
         }
         foreach ($rule in $TakenInRules) {
             foreach ($kind in @($rule['LeftKind'], $rule['RightKind']) + $rule['Between']) { if (-not $given['Shown'].ContainsKey($kind)) { $given['Shown'][$kind] = [System.Collections.Generic.List[object]]::new() } }

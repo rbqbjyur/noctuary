@@ -875,7 +875,7 @@ function Get-NotDeterminedProgram {
         $record = $Row['Records'][0]
         if (-not (Test-ProvedPath -Record $record)) { continue }
         $place = $Places[$record['Installation']]
-        if (Test-PathInPlace -Path (Get-RecordProgram -Record $record) -Pattern $entry['Path'] -Place $place) { return $entry }
+        if (Test-PathInPlace -Record $record -Path (Get-RecordProgram -Record $record) -Pattern $entry['Path'] -Place $place) { return $entry }
     }
     return $null
 }
