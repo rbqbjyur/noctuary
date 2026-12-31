@@ -1025,7 +1025,10 @@ searching, not reading, so it takes no time on row heights or colour
   the time that passed (added 2026-12-22). Two records of one resume,
   at most 10 s apart with no stop between, start one running period;
   further apart, the first period ends at the second resume, its end
-  not recorded (added 2026-12-22). An active window opens at a logon,
+  not recorded (added 2026-12-22). A resume whose time is of unknown
+  zone is placed by that time, not by when its record was written, where
+  the record was written at most 10 s after it: the host can have gone
+  back to sleep in between (added 2026-12-31). An active window opens at a logon,
   unlock, resume, reconnect or switch back, and closes at a lock, sleep
   or hibernate, disconnect, switch away, logoff, shutdown or crash; a
   reconnect starts a new active window in the same logon session. With

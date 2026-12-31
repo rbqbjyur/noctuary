@@ -149,7 +149,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     a user name that does not exist, which the overview says once;
   - a wake with target state 5 and wake source 3 is a resume from sleep, no longer from
     hibernation, on Windows 10 1709 to 22H2 and Windows 11 21H2 and 22H2. The running
-    period after it starts at the record's own wake time;
+    period after it starts at the record's own wake time. On any other release, or one
+    not known, it reads `The host resumed (wake source 3)`, unless another record of
+    the wake tells which of the two it was. Where the zone of a wake's time is not
+    known, the running period after it starts at that time too, not when the record
+    was written up to 10 s later: its `Duration` can differ by some seconds;
   - Task Scheduler's 110 (a run asked for) stands on the row of the run;
   - a clock change by the Windows Time service names the program, and a failed WinRM
     connection reads `WinRM's client got an error`;
