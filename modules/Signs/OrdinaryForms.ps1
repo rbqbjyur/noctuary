@@ -11,15 +11,15 @@
 
 function New-OrdinaryFormSet {
     # The rows of -Cases that clear, ready for Get-ClearedSign: @{ BySign;
-    # Paths; Drive; Volumes }. BySign: them by Indicator; Paths: those of the
-    # path of a process's start alone, as Find-PathSign puts them to a value,
-    # each under 'Indicator<line feed>Form'; Drive: the Windows folder's drive
-    # ('C:'), '' where not known; Volumes: Get-WindowsVolume's.
+    # Paths; Places }. BySign: them by Indicator; Paths: those of the path of a
+    # process's start alone, as Find-PathSign puts them to a value, each under
+    # 'Indicator<line feed>Form'; Places: -Places, the Windows folder of each
+    # installation (Get-WindowsPlaceByInstallation).
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes objects in memory; changes nothing outside them.')]
-    param([object[]]$Cases, $RecordsByKind, [hashtable]$Reading)
+    param([object[]]$Cases, [hashtable]$Places, [hashtable]$Reading)
     $clearing = [object[]]@(foreach ($case in $Cases) { if ($case['Clears']) { $case } })
-    $set = @{ BySign = Group-TableRow -Rows $clearing -Field 'Indicator'; Paths = $null; Drive = ''; Volumes = $null }
+    $set = @{ BySign = Group-TableRow -Rows $clearing -Field 'Indicator'; Paths = $null; Places = $Places }
     if ($clearing.Count -eq 0) { return $set }
     $ways = [System.Collections.Generic.List[object]]::new()
     foreach ($case in $clearing) {
@@ -28,9 +28,6 @@ function New-OrdinaryFormSet {
         if ($ofPath) { $ways.Add(@{ Owner = $case['Indicator'] + "`n" + $case['Form']; Kinds = $case['Kinds']; Clauses = $case['Clauses'] }) }
     }
     $set['Paths'] = New-PathSignSet -Ways $ways -Reading $Reading
-    $windowsFolder = [string]$Reading['SystemRoot']
-    if ($windowsFolder -cne '') { $set['Drive'] = $windowsFolder.Substring(0, 2) }
-    $set['Volumes'] = Get-WindowsVolume -RecordsByKind $RecordsByKind -WindowsFolder $windowsFolder
     return $set
 }
 
@@ -55,8 +52,9 @@ function Test-KnownCase {
 function Test-PathCase {
     # Whether every record of the row that names a program by Prefetch, BAM or
     # a launch holds the case on its path, and there is one. A volume that is
-    # the Windows folder's is read as its drive, any other has no letter. A
-    # path not proved (Test-ProvedPath) holds none. -Set: New-OrdinaryFormSet's.
+    # the Windows folder's, of the installation the record is of, is read as its
+    # drive, any other has no letter. A path not proved (Test-ProvedPath) holds
+    # none. -Set: New-OrdinaryFormSet's.
     param([hashtable]$Row, [hashtable]$Case, [hashtable]$Set)
     $held = $false
     foreach ($record in $Row['Records']) {
@@ -65,7 +63,8 @@ function Test-PathCase {
         if ($program -ceq '') { continue }
         if (-not (Test-ProvedPath -Record $record)) { return $false }
         $split = Split-ProgramPath -Value $program -WindowsFolder $Set['Paths']['WindowsFolder']
-        if ($null -ne $split -and $Set['Volumes'].Contains($split['Volume'])) { $program = $Set['Drive'] + $split['Path'] }
+        $place = $Set['Places'][$record['Installation']]
+        if ($null -ne $split -and $null -ne $place -and $place['Volumes'].Contains($split['Volume'])) { $program = $place['Drive'] + $split['Path'] }
         if ((Find-PathSign -Program $program -Set $Set['Paths'])['Matched'] -cnotcontains ($Case['Indicator'] + "`n" + $Case['Form'])) { return $false }
         $held = $true
     }

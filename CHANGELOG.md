@@ -242,6 +242,20 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   by anybody, which each such row says.
 
 ### Fixed
+- On a host with no BAM values the device name of Windows' volume was not known, so
+  no noise rule on SRUM's uses that goes by the Windows folder dropped anything.
+  It is now also read from SRUM's uses of `csrss.exe`, `lsass.exe` and
+  `services.exe` in `System32` run as SYSTEM, taken to show Windows' volume
+  (inferred). On such a host these uses of Windows' own leave the timeline, a
+  known ordinary form can take a sign off a use, and a use under a user of
+  Windows' own `taskhostw.exe` or `cleanmgr.exe` reads `not determined` as on
+  any other host. Where those uses name two devices, or another than BAM does,
+  the volume is unknown, and no noise rule that goes by the Windows folder drops
+  anything there.
+- A known ordinary form could take a sign off a row of `Windows.old` by the volume that
+  the current installation's records gave Windows, and the other way round. Each
+  installation's rows now go by its own records alone, `Windows.old`'s only where its
+  own `SOFTWARE` hive gives its Windows folder.
 - A line of the programs output said `no run shown` of a file whose run is on the
   timeline for the other installation, the current one or that of `Windows.old`. Its
   caveats now give the time of the first run, use or launch of a file at its path there

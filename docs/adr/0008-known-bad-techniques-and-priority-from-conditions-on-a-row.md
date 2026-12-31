@@ -264,8 +264,9 @@ name on every row would not help an analyst read it (added
   left; and the indicator keeps its level on every other row. A form that
   tests the path alone also holds on the path that Prefetch, BAM, UserAssist,
   RecentApps or a use from SRUM (the last added 2026-12-28) gives, where each such record of the row gives it. The volume
-  Prefetch or BAM names is taken as the Windows folder's drive only where
-  programs in that folder are on it and on no other; any other volume and a
+  such a record names is taken as the Windows folder's drive only where the
+  records of the same installation show that folder on it and on no other
+  (ADR 0005; by installation since 2026-12-31); any other volume and a
   name with no folder hold no form. A path the Prefetch file's hash does not
   prove holds none either, and shows no volume. The run log and the overview count the rows by indicator and form;
   the rows themselves say nothing (added 2.1.0). An act told by its record's
