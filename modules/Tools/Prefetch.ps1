@@ -16,33 +16,6 @@ function Get-PrefetchArgument {
     @('-d', $Folder, '--json', $OutputFolder, '--co', 'false')
 }
 
-function Split-PrefetchFileByFolder {
-    # The files as one process each reads them: @{ Folder; Prefix; Files }, by
-    # the folder of their ReadPath. A folder below another of them gets no
-    # process of its own: PECmd reads its files with the upper one's. Pure.
-    param([object[]]$Files)
-    $filesByFolder = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
-    foreach ($file in $Files) {
-        $folder = $file.ReadPath.Substring(0, $file.ReadPath.LastIndexOf('\'))
-        if ($folder.EndsWith(':')) { $folder += '\' }
-        if (-not $filesByFolder.ContainsKey($folder)) { $filesByFolder[$folder] = New-Object 'System.Collections.Generic.List[object]' }
-        $filesByFolder[$folder].Add($file)
-    }
-    $batches = New-Object 'System.Collections.Generic.List[object]'
-    # The shortest first: a folder comes before the folders inside it.
-    foreach ($folder in @($filesByFolder.Keys | Sort-Object -Property { $_.Length }, { $_ })) {
-        $prefix = $folder.TrimEnd('\') + '\'
-        $batch = $null
-        foreach ($upper in $batches) { if ($prefix.StartsWith($upper.Prefix, [StringComparison]::Ordinal)) { $batch = $upper; break } }
-        if ($null -eq $batch) {
-            $batch = @{ Folder = $folder; Prefix = $prefix; Files = New-Object 'System.Collections.Generic.List[object]' }
-            $batches.Add($batch)
-        }
-        $batch.Files.AddRange($filesByFolder[$folder])
-    }
-    return $batches.ToArray()
-}
-
 function Test-ZeroFile {
     # Whether a file holds at least one byte and every byte is 0. Reads to the
     # first that is not, a piece of $CopyPieceBytes at a time.
@@ -144,36 +117,15 @@ function Get-PrefetchJudgement {
     $judgements = New-Object 'System.Collections.Generic.List[object]'
     $runProblems = New-Object 'System.Collections.Generic.List[string]'
     foreach ($problem in @(Get-ToolRunProblem -ToolRun $ToolRun) + $Console.Problem) {
-        if ($null -eq $problem) { continue }
-        if (-not $problem.StartsWith('PECmd', [StringComparison]::Ordinal)) { $problem = 'PECmd: ' + $problem }
-        $runProblems.Add($problem)
+        if ($null -ne $problem) { $runProblems.Add((Add-ToolName -Tool 'PECmd' -Problem $problem)) }
     }
     if ($ToolRun.Outcome -eq 'not started') {
-        foreach ($file in $Files) {
-            $judgement = New-ToolJudgement -Tool 'PECmd'
-            $judgement.Problems.Add($runProblems[0])
-            $judgements.Add(@{ File = $file; Judgement = $judgement })
-        }
-        return @{ Judgements = $judgements.ToArray(); RunProblems = @() }
+        return @{ Judgements = @(New-NotStartedJudgement -Tool 'PECmd' -Files $Files -Problem $runProblems[0]); RunProblems = @() }
     }
 
-    $linesByPath = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
-    foreach ($file in $Files) { $linesByPath[$file.ReadPath] = New-Object 'System.Collections.Generic.List[object]' }
-    $ofNoForm = New-Object 'System.Collections.Generic.List[object]'
-    $ofNoFile = New-Object 'System.Collections.Generic.List[object]'
-    foreach ($line in $Lines) {
-        if ($null -eq $line.Values) { $ofNoForm.Add($line) }
-        elseif ($linesByPath.ContainsKey($line.Values['SourceFilename'])) { $linesByPath[$line.Values['SourceFilename']].Add($line) }
-        elseif ([Array]::IndexOf($NotChosen, [string]$line.Values['SourceFilename']) -lt 0) { $ofNoFile.Add($line) }
-    }
-    if ($ofNoForm.Count -gt 0) {
-        $runProblems.Add(('PECmd: lines of its output not of the form tested: {0}, the first: line {1}: {2}' -f
-            (Format-Count $ofNoForm.Count), (Format-Count $ofNoForm[0].Line), $ofNoForm[0].Problem))
-    }
-    if ($ofNoFile.Count -gt 0) {
-        $runProblems.Add(('PECmd: lines of its output that name no file it was given: {0}, the first: line {1}' -f
-            (Format-Count $ofNoFile.Count), (Format-Count $ofNoFile[0].Line)))
-    }
+    $grouped = Group-ToolLine -Tool 'PECmd' -Lines $Lines -PathKey 'SourceFilename' -Paths @($Files | ForEach-Object { $_.ReadPath }) -PassedOver $NotChosen
+    $linesByPath = $grouped.ByPath
+    foreach ($problem in $grouped.Problems) { $runProblems.Add($problem) }
     $reasonByPath = New-Object 'System.Collections.Generic.Dictionary[string,string]' -ArgumentList ([System.StringComparer]::Ordinal)
     foreach ($named in $Console.Groups['a file not read']) { $reasonByPath[$named['path']] = $named['reason'] }
     $zeroPaths = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::Ordinal)
@@ -203,44 +155,6 @@ function Get-PrefetchJudgement {
         }
     }
     return @{ Judgements = $judgements.ToArray(); RunProblems = $runProblems.ToArray() }
-}
-
-function Read-PrefetchOutput {
-    # Each line of one JSON file of PECmd's as @{ Line; Values; Problem }
-    # (ConvertFrom-ToolOutputLine). Where the file cannot be read to its end,
-    # a last line without Values says so, so that no file of the process
-    # passes on what was read before.
-    param([string]$Path, [hashtable]$LineReader)
-    $number = 0
-    try {
-        $reader = New-Object System.IO.StreamReader -ArgumentList $Path, ([System.Text.Encoding]::UTF8)
-        try {
-            while ($null -ne ($text = $reader.ReadLine())) {
-                $number++
-                $read = ConvertFrom-ToolOutputLine -Line $text -LineReader $LineReader
-                @{ Line = $number; Values = $read.Values; Problem = $read.Problem }
-            }
-        } finally {
-            $reader.Dispose()
-        }
-    } catch {
-        @{ Line = $number + 1; Values = $null; Problem = ('not read: {0}' -f (Get-ErrorMessage $_.Exception)) }
-    }
-}
-
-function Get-NotChosenPath {
-    # The files of the input on disk that the run did not choose to read:
-    # where a tool given their folder finds each (Get-InputFilePath), to its
-    # path in the input. Pure.
-    param([hashtable]$Intake, [object[]]$FilesToRead)
-    $chosen = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::Ordinal)
-    foreach ($file in $FilesToRead) { $null = $chosen.Add($file.InputPath) }
-    $notChosen = New-Object 'System.Collections.Generic.Dictionary[string,string]' -ArgumentList ([System.StringComparer]::Ordinal)
-    foreach ($file in $Intake.Files) {
-        if ($chosen.Contains($file.Path) -or (Test-InZip -Intake $Intake -Beside $file.ContainsKey('Beside'))) { continue }
-        $notChosen[(Get-InputFilePath -Intake $Intake -InputPath $file.Path)] = $file.Path
-    }
-    return $notChosen
 }
 
 function Format-PrefetchOutput {
@@ -276,7 +190,7 @@ function Invoke-PrefetchReading {
         $Run.WorkingFolder = New-WorkingFolder -TempFolder ([System.IO.Path]::GetTempPath()) -StartUtc $Run.StartUtc -InputPath $Run.Intake.InputPath
         Write-RunLogField 'Working folder' $Run.WorkingFolder
     }
-    $batches = @(Split-PrefetchFileByFolder -Files $files)
+    $batches = @(Split-FileByFolder -Files $files)
     Write-RunLogField 'Prefetch files' ('files: {0}, PECmd processes: {1}' -f (Format-Count $files.Count), (Format-Count $batches.Count))
     $lineReader = New-ToolLineReader -Tool 'PECmd' -Keys $ToolOutputKeys
     $patterns = @(Get-ToolConsolePattern -Tool 'PECmd')
@@ -310,7 +224,7 @@ function Invoke-PrefetchReading {
                 -OutputFile (Get-PathInRunFolder -RunFolder $Run.Folder -Path ([System.IO.Path]::Combine($outputFolder, [System.IO.Path]::GetFileName($path))))
             $Run.ToolOutputs += $output
             $outputFiles += $output.OutputFile
-            foreach ($line in (Read-PrefetchOutput -Path $path -LineReader $lineReader)) {
+            foreach ($line in (Read-ToolJsonLine -Path $path -LineReader $lineReader)) {
                 $lines.Add($line)
                 $output.Lines++
                 if ($null -eq $line.Values) { $output.Problems += '{0}: {1}' -f $line.Line, $line.Problem; continue }

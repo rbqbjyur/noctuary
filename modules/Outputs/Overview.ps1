@@ -1062,12 +1062,13 @@ function Get-SearchedLine {
     }
 
     # A file is read where it was judged so: PASS, or WARN for a part of it.
-    # A Prefetch file of zeros alone was not, one cut too (a WARN) among them.
+    # A Prefetch file of zeros alone was not, one cut too (a WARN) among them, nor a
+    # shortcut file of 0 bytes (a WARN).
     $filesRead = [System.Collections.Generic.HashSet[object]]::new()
-    $filesOfZeros = [System.Collections.Generic.HashSet[object]]::new()
+    $filesOfNothing = [System.Collections.Generic.HashSet[object]]::new()
     foreach ($outcome in $FileOutcomes) {
         if ($outcome['Status'] -cnotin @('PASS', 'WARN', 'not read')) { continue }
-        if (Test-FileOfNothing -Outcome $outcome) { $null = $filesOfZeros.Add($outcome['File']) } else { $null = $filesRead.Add($outcome['File']) }
+        if (Test-FileOfNothing -Outcome $outcome) { $null = $filesOfNothing.Add($outcome['File']) } else { $null = $filesRead.Add($outcome['File']) }
     }
     $logs = 0; $logsFailed = 0; $records = [long]0; $leftOut = [long]0; $otherEvents = [long]0
     foreach ($output in $EventLogOutputs) {
@@ -1091,22 +1092,39 @@ function Get-SearchedLine {
     $value = ''
     if ($hivesFailed -gt 0) { $value = 'failed: ' + (Format-Count $hivesFailed) + ', see Warnings' }
     & $add 'registry hives read' $value $hives ''
+    # SBECmd reads the users' hives too: by its own judgement of each. A hive's log has its
+    # hive's tools, and is no hive.
+    $userHives = @($FilesToRead | Where-Object { $_['Tools'] -ccontains 'SBECmd' -and $null -eq (Get-FileRole -Name $_['Role'])['Main'] })
+    if ($userHives.Count -gt 0) {
+        $shellBagsRead = [System.Collections.Generic.HashSet[object]]::new()
+        foreach ($outcome in $FileOutcomes) {
+            foreach ($judgement in $outcome['Judgements']) { if ($judgement['Tool'] -ceq 'SBECmd' -and $judgement['Problems'].Count -eq 0) { $null = $shellBagsRead.Add($outcome['File']) } }
+        }
+        $goneWithout = @($userHives | Where-Object { $_['ToolsGoneWithout'] -ccontains 'SBECmd' }).Count
+        $failed = $userHives.Count - $shellBagsRead.Count - $goneWithout
+        $values = @()
+        if ($failed -gt 0) { $values += 'failed: ' + (Format-Count $failed) + ', see Warnings' }
+        if ($goneWithout -gt 0) { $values += 'its tool gone without, not read: ' + (Format-Count $goneWithout) }
+        & $add 'user hives read for ShellBags' ($values -join '; ') $shellBagsRead.Count ''
+    }
     # The other kinds, a line for each the input holds: one with none is told
     # below, by its places.
     foreach ($role in $FileRoles) {
         if ($null -ne $role['Main'] -or $role['Role'] -cin @('event log', 'hive')) { continue }
         $ofRole = @($FilesToRead | Where-Object { $_['Role'] -ceq $role['Role'] })
         if ($ofRole.Count -eq 0) { continue }
-        $readOfRole = 0; $failed = 0; $zerosAlone = 0; $goneWithout = 0
+        $readOfRole = 0; $failed = 0; $nothingToRead = 0; $goneWithout = 0
         foreach ($file in $ofRole) {
             if ($file['How'] -ceq 'not needed') { $goneWithout++ }
             elseif ($filesRead.Contains($file)) { $readOfRole++ }
-            elseif ($filesOfZeros.Contains($file)) { $zerosAlone++ }
+            elseif ($filesOfNothing.Contains($file)) { $nothingToRead++ }
             else { $failed++ }
         }
         $values = @()
         if ($failed -gt 0) { $values += 'failed: ' + (Format-Count $failed) + ', see Warnings' }
-        if ($zerosAlone -gt 0) { $values += 'zeros alone, not read: ' + (Format-Count $zerosAlone) }
+        $holds = 'zeros alone'
+        if ($role['Role'] -ceq 'shortcut file') { $holds = '0 bytes long' }
+        if ($nothingToRead -gt 0) { $values += $holds + ', not read: ' + (Format-Count $nothingToRead) }
         if ($goneWithout -gt 0) { $values += 'its tool gone without, not read: ' + (Format-Count $goneWithout) }
         $tool = @($ToolTable | Where-Object { $_['Name'] -ceq $ofRole[0]['Tools'][0] })[0]
         & $add ($tool['Reads'] + ' read') ($values -join '; ') $readOfRole ''

@@ -73,6 +73,8 @@ function New-RunState {
         # Change 1-tool-output
         ToolOutputs   = @()         # what was read of each file, one record a file and reading (New-ToolOutput)
         ToolRecords   = @{}         # the records kept of each tool but EvtxECmd and RECmd: the tool's name to an array (New-ToolRecord)
+        ShortcutCreatedTimes = $null # @{ Shortcuts; Given }: how many shortcut files LECmd wrote out, and how many of them with their target's
+                                    # created time (Invoke-ShortcutReading); $null where it read none
         # Change 1-recmd
         HiveReadings  = @()         # each reading of a hive, one RECmd process each (New-HiveReading); any with Problems fails Processing
         HiveRecords   = @()         # the registry values read (New-ToolRecord), a dirty hive's two readings made one

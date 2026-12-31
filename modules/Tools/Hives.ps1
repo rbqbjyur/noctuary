@@ -345,10 +345,7 @@ function Read-HiveOutput {
                 $output.Problems += '{0}: {1}' -f $output.Lines, $problem
                 continue
             }
-            if ($null -ne $Run.DateWindow) {
-                if ($null -eq $record.TimeUtc) { $record.WindowPlacement = 'NoTime' }
-                else { $record.WindowPlacement = Get-DateWindowPlacement -Time $record.TimeUtc -TimeKnownUtc $true -DateWindow $Run.DateWindow }
-            }
+            Set-RecordWindowPlacement -Record $record -DateWindow $Run.DateWindow
             $output.Kept++
             $record
         })

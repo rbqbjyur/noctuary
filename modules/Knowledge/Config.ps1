@@ -31,6 +31,9 @@
 # decides. The entry's key time is no key of JoinBy: it moves when Windows
 # writes the entries again. A database is read once. LinkDate, a program file's
 # own word, is kept as text.
+# RBCmd's, 2026.11.0 (the knowledge base: the header and the form of the time run,
+# what the columns hold inferred): year 1 is a deletion time that is no valid one,
+# 1601 one of 0. Removed is of the older INFO2 files alone, and is not kept.
 $ToolCsvForms = @(
     @{ Tool = 'AppCompatCacheParser'; Table = 'cache entries'; NamePattern = '_AppCompatCache\.csv$'
         Header = @('ControlSet', 'CacheEntryPosition', 'Path', 'LastModifiedTimeUTC', 'Executed', 'Duplicate', 'SourceFile', 'FromSlack')
@@ -109,6 +112,10 @@ $ToolCsvForms = @(
             'Description', 'OriginalFileName', 'Publisher', 'KeyName')
         Times = @{ FileKeyLastWriteTimestamp = 'csv' }; NoTime = @('0001-01-01T00:00:00.0000000')
         JoinBy = @() }
+    @{ Tool = 'RBCmd'; Table = 'deleted items'; NamePattern = '^RBCmd_Output\.csv$'
+        Header = @('SourceName', 'FileType', 'FileName', 'FileSize', 'DeletedOn', 'Removed')
+        Keep = @('SourceName', 'FileType', 'FileName', 'FileSize', 'DeletedOn'); Times = @{ DeletedOn = 'csv' }
+        NoTime = @('0001-01-01T00:00:00.0000000', '1601-01-01T00:00:00.0000000'); JoinBy = @() }
 )
 
 # What noctuary does with what a tool wrote, so that no filter of its own
@@ -139,6 +146,7 @@ $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'program folders'; Columns = @(); UsedFor = 'the path of a known folder, and the indicators that name one' }
     @{ Tool = 'RECmd'; Table = 'shortcut folders'; Columns = @(); UsedFor = 'the path of a known folder' }
     @{ Tool = 'RECmd'; Table = 'profiles'; Columns = @(); UsedFor = 'whose profile a hive is' }
+    @{ Tool = 'RBCmd'; Table = 'deleted items'; Columns = @('SourceName', 'FileType', 'FileName', 'FileSize', 'DeletedOn'); UsedFor = 'what a $I file says was deleted, and the judgement of that file' }
 )
 
 # Change 1-recmd.

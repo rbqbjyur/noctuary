@@ -6,6 +6,8 @@
 # Change 1-tool-output: one line of a tool's JSON read against the form
 # tested ($ToolOutputKeys), and the two records the readers hand on: what was
 # read of each file (New-ToolOutput), and each record kept (New-ToolRecord).
+# With them, what the readers of files by folder share: the files as one
+# process each reads them, a JSON file line by line, and the files not chosen.
 
 function Get-ToolOutputForm {
     # The keys tested of one tool's lines, by name, letter case included. Pure.
@@ -168,4 +170,81 @@ function New-ToolRecord {
     $record['TimeText'] = $timeText
     $record['TimeUtc'] = $timeUtc
     return $record
+}
+
+function Set-RecordWindowPlacement {
+    # Says where a tool's record falls against the date window, by its own time,
+    # which is UTC; a run with no window leaves it unsaid.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Changes an object in memory, and nothing outside it.')]
+    param($Record, [hashtable]$DateWindow)
+    if ($null -eq $DateWindow) { return }
+    if ($null -eq $Record.TimeUtc) { $Record.WindowPlacement = 'NoTime' }
+    else { $Record.WindowPlacement = Get-DateWindowPlacement -Time $Record.TimeUtc -TimeKnownUtc $true -DateWindow $DateWindow }
+}
+
+function Split-FileByFolder {
+    # The files as one process each reads them: @{ Folder; Prefix; Files }, by
+    # the folder of their ReadPath, for a tool that reads a folder and those
+    # below it. A folder below another of them gets no process of its own: the
+    # tool reads its files with the upper one's. Pure.
+    param([object[]]$Files)
+    $filesByFolder = New-Object 'System.Collections.Generic.Dictionary[string,object]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in $Files) {
+        $folder = $file.ReadPath.Substring(0, $file.ReadPath.LastIndexOf('\'))
+        if ($folder.EndsWith(':')) { $folder += '\' }
+        if (-not $filesByFolder.ContainsKey($folder)) { $filesByFolder[$folder] = New-Object 'System.Collections.Generic.List[object]' }
+        $filesByFolder[$folder].Add($file)
+    }
+    $batches = New-Object 'System.Collections.Generic.List[object]'
+    # The shortest first: a folder comes before the folders inside it.
+    foreach ($folder in @($filesByFolder.Keys | Sort-Object -Property { $_.Length }, { $_ })) {
+        $prefix = $folder.TrimEnd('\') + '\'
+        $batch = $null
+        foreach ($upper in $batches) { if ($prefix.StartsWith($upper.Prefix, [StringComparison]::Ordinal)) { $batch = $upper; break } }
+        if ($null -eq $batch) {
+            $batch = @{ Folder = $folder; Prefix = $prefix; Files = New-Object 'System.Collections.Generic.List[object]' }
+            $batches.Add($batch)
+        }
+        $batch.Files.AddRange($filesByFolder[$folder])
+    }
+    return $batches.ToArray()
+}
+
+function Read-ToolJsonLine {
+    # Each line of a JSON file a tool wrote as @{ Line; Values; Problem }
+    # (ConvertFrom-ToolOutputLine). Where the file cannot be read to its end,
+    # a last line without Values says so, so that no file of the process
+    # passes on what was read before.
+    param([string]$Path, [hashtable]$LineReader)
+    $number = 0
+    try {
+        $reader = New-Object System.IO.StreamReader -ArgumentList $Path, ([System.Text.Encoding]::UTF8)
+        try {
+            while ($null -ne ($text = $reader.ReadLine())) {
+                $number++
+                $read = ConvertFrom-ToolOutputLine -Line $text -LineReader $LineReader
+                @{ Line = $number; Values = $read.Values; Problem = $read.Problem }
+            }
+        } finally {
+            $reader.Dispose()
+        }
+    } catch {
+        @{ Line = $number + 1; Values = $null; Problem = ('not read: {0}' -f (Get-ErrorMessage $_.Exception)) }
+    }
+}
+
+function Get-NotChosenPath {
+    # The files of the input on disk that the run did not choose to read:
+    # where a tool given their folder finds each (Get-InputFilePath), to its
+    # path in the input. Pure.
+    param([hashtable]$Intake, [object[]]$FilesToRead)
+    $chosen = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in $FilesToRead) { $null = $chosen.Add($file.InputPath) }
+    $notChosen = New-Object 'System.Collections.Generic.Dictionary[string,string]' -ArgumentList ([System.StringComparer]::Ordinal)
+    foreach ($file in $Intake.Files) {
+        if ($chosen.Contains($file.Path) -or (Test-InZip -Intake $Intake -Beside $file.ContainsKey('Beside'))) { continue }
+        $notChosen[(Get-InputFilePath -Intake $Intake -InputPath $file.Path)] = $file.Path
+    }
+    return $notChosen
 }
