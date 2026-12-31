@@ -557,7 +557,12 @@ the first tactic in the cell.
   lines have no time. A program that only a row outside the window names is in neither
   the timeline nor this output, unless a case indicator matches it by a value that no
   row left has: then it is a line, whose caveat says so. A row that names a program by
-  its file name alone does not take its line away; the line says so.
+  its file name alone does not take its line away; the line says so. Neither does a
+  run of a file at the same path in the other installation, the current one or that
+  of `Windows.old`, nor a row that names a short (8.3) path: the line gives the time
+  of the first such run, use or launch on the timeline, else of the first in the noise
+  file, else of the first outside the date window, or says that the short path can be
+  this file. Whether it is the same file is not known.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
   has no row and no line, unless a case indicator matches it.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its

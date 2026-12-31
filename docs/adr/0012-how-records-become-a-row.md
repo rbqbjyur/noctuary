@@ -418,7 +418,12 @@ repeat on most rows and give the analyst nothing to act on.
     line, on a volume that does not contradict it, of the same installation. So
     a program that another one's command line only mentions is not here either.
     A path with an environment variable other than the Windows folder's, or in
-    its 8.3 form, is not recognised as the same. A name with no folder (SRUM's
+    its 8.3 form, is not recognised as the same. The line stays, and says what the
+    rows do have (added 2026-12-31): a run, a use or a launch of a file at its path
+    in the other installation, or a short path of its own installation that can be
+    its file: as many folders, and each short name's letters before the `~` the
+    start of the long one, blanks and dots left out. Other files can have that short
+    path too, so it ties nothing. A name with no folder (SRUM's
     application timeline, a Prefetch file whose path is not known) could be
     another file's: it takes no program away, and is a caveat.
   - .dll and .sys files are left out. A case indicator is still tested on them,
