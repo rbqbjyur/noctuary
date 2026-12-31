@@ -881,6 +881,46 @@ $HandHeldTables = @{
            Words = 'a text that begins svc. and ends _1234567890abc, which SRUM gives a host of services, on a row with no run of it known'
            Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: that such a text is a host of services is inferred too, and it names no service: an intruder''s looks the same'
            Grade = 'inferred'; RestsOn = 'knowledge base' }
+        # The two are ordinary on some releases alone, as their starts by Prefetch are.
+        @{ Name = 'mscorsvw.exe used as SYSTEM, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @()
+           Releases = @(
+                'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709'
+                'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'
+                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2'
+                'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(, @{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\Microsoft.NET\Framework64\v4.0.30319\mscorsvw.exe', '\Microsoft.NET\Framework\v4.0.30319\mscorsvw.exe') }),
+            @(, @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-18') }))
+           Words = 'mscorsvw.exe of .NET Framework 4 by its path in the Windows folder, as SYSTEM, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a use by an intruder, a file put in the place of the program and an intruder''s code in it look the same; that native images of .NET code were made, as an installer or an intruder can ask for with ngen.exe, is dropped with it'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Name = 'TiWorker.exe used as SYSTEM, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @()
+           Releases = @(
+                'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1709'
+                'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'
+                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2'
+                'Windows Server 2012', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(, @{ Field = 'ExeInfo'; Test = 'contains'; Values = @('\WinSxS\amd64_microsoft-windows-servicingstack_') }),
+            @(, @{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\TiWorker.exe') }),
+            @(, @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-18') }))
+           Words = 'TiWorker.exe below a servicing stack''s folder of WinSxS, by its path in the Windows folder, as SYSTEM, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a use by an intruder, a file put in the place of the program and an intruder''s code in it look the same; that Windows was serviced, an update or a feature that a person or an intruder can have asked for, is dropped with it'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        # The first two clauses together hold each of the four to its own account.
+        @{ Name = 'spoolsv.exe, SearchIndexer.exe, wininit.exe or msdtc.exe used with no network use, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @(); Releases = @()
+           Actions = @('program used in a period')
+           Clauses = @(
+            @(@{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\System32\spoolsv.exe', '\System32\SearchIndexer.exe', '\System32\wininit.exe') },
+              @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-20') }),
+            @(@{ Field = 'ExeInfo'; Test = 'ends-with'; Values = @('\System32\msdtc.exe') }, @{ Field = 'Sid'; Test = 'equals'; Values = @('S-1-5-18') }),
+            @(, @{ Field = 'BytesSent'; Test = 'not-exists'; Values = @() }),
+            @(, @{ Field = 'BytesReceived'; Test = 'not-exists'; Values = @() }))
+           Words = 'one of the first three as SYSTEM or msdtc.exe as NETWORK SERVICE, by its path in the Windows folder, with no byte sent or received, on a row with no run of it known'
+           Caveat = 'that these records are routine is inferred by the knowledge base; SRUM names no parent or command line: a second copy started under that account, a file put in its place and an intruder''s code or DLL in it look the same; that printing, the index or the transaction coordinator worked, or Windows ran, is dropped with it'
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
     )
     NoiseContext = @(
         @{ Rule = 'listed program of Windows used, by SRUM'
@@ -894,6 +934,21 @@ $HandHeldTables = @{
            SecondsBefore = 0; SecondsAfter = 0
            Grade = 'inferred'; RestsOn = 'knowledge base' }
         @{ Rule = 'svchost.exe used, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'mscorsvw.exe used as SYSTEM, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'TiWorker.exe used as SYSTEM, by SRUM'
+           Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
+           Clauses = @()
+           SecondsBefore = 0; SecondsAfter = 0
+           Grade = 'inferred'; RestsOn = 'knowledge base' }
+        @{ Rule = 'spoolsv.exe, SearchIndexer.exe, wininit.exe or msdtc.exe used with no network use, by SRUM'
            Needs = 'its place in the Windows folder'; Field = 'ExeInfo'; RecordKind = ''; RecordField = ''
            Clauses = @()
            SecondsBefore = 0; SecondsAfter = 0

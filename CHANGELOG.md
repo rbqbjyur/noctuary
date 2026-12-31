@@ -214,7 +214,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
   that Prefetch alone shows goes to the noise file, on the releases of Windows where the
   knowledge base holds it to be ordinary. On another release, on one that is not known,
-  and from `Windows.old`, it stays.
+  and from `Windows.old`, it stays. The same holds of a use of either as SYSTEM that SRUM
+  alone shows.
+- A use that SRUM alone shows of Windows' own `spoolsv.exe`, `SearchIndexer.exe` or
+  `wininit.exe` as SYSTEM, or `msdtc.exe` as NETWORK SERVICE, goes to the noise file. One
+  with bytes sent or received stays.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the
