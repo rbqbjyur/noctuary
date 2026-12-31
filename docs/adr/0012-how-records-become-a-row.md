@@ -368,9 +368,10 @@ repeat on most rows and give the analyst nothing to act on.
   - A scheduled task's run is such a record too, from the start of its action
     (its end, where the log no longer holds the start) to the run's last
     record, where no start, exit or Prefetch run takes the use, and more
-    narrowly: the use is of one writing and of a user's account, the run names
-    that account, and that user's hive holds no launch of the path in the
-    period (added 2026-12-31).
+    narrowly: the use is of one writing, the run names its account, and that
+    account's hive holds no launch of the path in the period (added
+    2026-12-31; amended 2026-12-31: only a user's use was taken, so one under
+    Windows' own accounts stood as a row beside the run it is shown with).
   - Network use adds its bytes to the use of the same program or app and account
     that has a row in its minute, else in the one before or after (amended
     2026-12-27: an app package's was tied to none). A path is compared with

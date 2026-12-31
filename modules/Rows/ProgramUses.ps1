@@ -533,19 +533,6 @@ function Test-RunOutside {
     return (Get-DateWindowPlacement -Time $time['Time'] -TimeKnownUtc $time['KnownUtc'] -DateWindow $DateWindow) -ceq 'Outside'
 }
 
-function Test-UseOfPerson {
-    # Whether a use is under a person's account: its SID begins as
-    # $AttributionFields has it for that kind of record. Pure.
-    param([hashtable]$Record)
-    foreach ($field in $AttributionFields) {
-        if ($field['Action'] -cne $SrumPeriodUse['Action'] -or $Record['Kinds'] -cnotcontains $field['RecordKind']) { continue }
-        foreach ($beginning in $field['SidBegins']) {
-            if (([string]$Record['Fields'][$field['Field']]).StartsWith($beginning, [StringComparison]::OrdinalIgnoreCase)) { return $true }
-        }
-    }
-    return $false
-}
-
 function Get-HiveLaunch {
     # The launches of a program by its path that the users' hives hold, by that
     # path as compared: a Dictionary to a List of records. Pure.
@@ -585,8 +572,8 @@ function Invoke-UseJoin {
     # several runs in the period the first takes it. A BAM value tied to no
     # start or exit does not settle it. Nor does a use or a run with no place on
     # the host's clock. A scheduled task's run of the program takes a use that
-    # none of those takes, and only one of one writing, under a person's account
-    # that the run names, with no launch of the program in that user's hive in
+    # none of those takes, and only one of one writing, under the account that
+    # the run names, with no launch of the program in that account's hive in
     # the span; $Run.UsesOfTaskRuns gets the Ids of the uses it took, and
     # $Run.LaunchedUses those of the uses with such a launch. A
     # start or an exit that a row of its own would leave the date window with
@@ -619,7 +606,7 @@ function Invoke-UseJoin {
         foreach ($start in $spanStarts) { if ($start -gt $use['First'] -and $start -le $record['OrderTicks']) { $use['First'] = $start } }
         $isLaunched = $launches.ContainsKey($path) -and (Test-LaunchedInUse -Use $use -Launches $launches[$path] -WindowsFolder $windowsFolder)
         if ($isLaunched) { $null = $Run.LaunchedUses.Add($record['Id']) }
-        $use['TaskRunMayTake'] = -not $isLaunched -and $period['Times'] -eq 1 -and (Test-UseOfPerson -Record $record)
+        $use['TaskRunMayTake'] = -not $isLaunched -and $period['Times'] -eq 1
         if (-not $usesOfPath.ContainsKey($path)) { $usesOfPath[$path] = [System.Collections.Generic.List[object]]::new() }
         $usesOfPath[$path].Add($use)
     }

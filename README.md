@@ -555,11 +555,11 @@ the first tactic in the cell.
   many of its writings. With a date window, a use is kept whole where any part of it is
   inside. Where another record shows that program running in the period, by its path
   and, where it gives one, its account, the use is on that run's row instead. A
-  scheduled task's run of that path takes a use too, one recorded once and under a user
-  that the run names, where no start, exit or Prefetch run takes it and the user's hive
-  holds no launch of it in the period. A program
-  that SRUM's application timeline alone names is known by its file name, with no
-  folder.
+  scheduled task's run of that path takes a use too, one recorded once and under the
+  account that the run names, Windows' own among them, where no start, exit or
+  Prefetch run takes it and that account's hive holds no launch of it in the period. A
+  program that SRUM's application timeline alone names is known by its file name, with
+  no folder.
 - **A file recorded in Amcache** is a row where no other row names the program. It
   shows that the file was there at some time up to the row's time, not that it ran
   and not when it came. Windows writes many entries at once: a row whose entry was

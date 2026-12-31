@@ -147,10 +147,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   where no user is named.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
   of a run that left no file out.
-- A use that SRUM records once, under a user, of a program that is the action of a
-  scheduled task that ran as that user in its period, is on that run's row, unless a
-  start, exit or Prefetch run takes it or the user's hive holds a launch of it then. It
-  was a row of its own, put down to the user. What the use is a sign of, the case
+- A use that SRUM records once of a program that is the action of a scheduled task
+  that ran in its period as the use's account, a user's or one of Windows' own, is on
+  that run's row, unless a start, exit or Prefetch run takes it or that account's hive
+  holds a launch of it then. It was a row of its own, put down to the user, or `not
+  determined` under Windows' own accounts. What the use is a sign of, the case
   indicators it meets and what Amcache, the ShimCache and MUICache hold of its file
   count on the run's row as on its own.
 - A use under a user of Windows' own `taskhostw.exe` is `not determined`, and one of its

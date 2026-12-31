@@ -302,7 +302,8 @@ searching, not reading, so it takes no time on row heights or colour
   then: nothing in it shows a person's act. A program that a scheduled task or
   a service ran as a user stands under that user too, since SRUM does not say
   who set it up (added 2026-12-27); a use that a task's run is shown with (ADR
-  0012) has no row of its own and is not put down to the user (added 2026-12-31).
+  0012), of a user's account or one of Windows' own, has no row of its own and
+  does not change whom the run's row is put down to (added 2026-12-31).
   A use under a user of Windows' own `taskhostw.exe` or `cleanmgr.exe`, in
   System32 of the host's Windows folder, is `not determined (...)`, with the
   reason: Windows runs scheduled tasks in the first, and nothing in such a use
