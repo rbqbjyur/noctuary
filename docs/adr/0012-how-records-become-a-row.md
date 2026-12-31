@@ -486,6 +486,14 @@ repeat on most rows and give the analyst nothing to act on.
     and one that matches is a line. So is one on an entry with no path, and on a
     value that Amcache holds of a program a row names where no row has the value:
     the one case of a program that is both on a line and in a row.
+  - A ShimCache entry that names a packaged app is left out the same way: a text
+    with tabs, or (added 2026-12-31) the app's folder with `\Application` after
+    it, where the folder's name ends in an underscore and the 13 characters of
+    the publisher's ID, or is `ImmersiveControlPanel` in the Windows folder. It
+    names no file, and its modified time is the folder's (the knowledge base,
+    inferred). A case indicator meets the second form by the folder's name too,
+    and the line gives the folder's time in a caveat, never as `File modified`.
+    A path that ends so in any other folder is a file's and has its line.
   - Whether a row names a program is asked of the rows of all times, before the
     date window is applied (ADR 0004). The window then takes out Amcache's rows as
     any other. The other sources give no time of the program, so it does not limit
