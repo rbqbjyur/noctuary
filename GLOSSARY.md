@@ -793,7 +793,9 @@ gives the acting role on that record, bar a scheduled task's run: it is that of
 the account that created or last changed the task, never of one that the run's
 own records name, such as the one that asked for it to be stopped; and a
 service's start: it is that of the account that installed the service, where a
-record of the installation is tied to the start. A role held
+record of the installation is tied to the start. A program's start that a task
+or the service manager made is attributed as that run or start is, and so is
+what it starts itself in the same logon session. A role held
 only under a condition counts where the records show the condition met.
 The account a failed logon tried is not its attribution. It names the
 account the records name, not the person at the keyboard.
@@ -804,6 +806,7 @@ examined host, so the row names every account with an active window
 containing its time.
 It says who could have acted, not who did; the row says which accounts only a
 network logon shows active then. For a scheduled task's run
+or a program's start by a task,
 the time taken is that of the task's creation or last change. A
 service's start or stop, a driver's load, and the other kinds of action
 ADR 0011 lists as not determined where no record names who acted are

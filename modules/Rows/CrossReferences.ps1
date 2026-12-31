@@ -125,8 +125,10 @@ function Find-CreatorStart {
     # of the role of a 4688's Subject, never as a tie (inferred: two lab runs on
     # Windows 11 25H2). A record with no time is neither a start to look for nor
     # a creator. A List[object], an entry for each of -Starts in their order.
-    # -NotSettled as Find-LatestBefore has it. Else pure.
-    param($Starts, [hashtable]$HostClock, $NotSettled = $null)
+    # -NotSettled as Find-LatestBefore has it. -OtherCase, a Dictionary, takes by
+    # the start's Id the record that would be its creator's but for the letter
+    # case of the two paths. Else pure.
+    param($Starts, [hashtable]$HostClock, $NotSettled = $null, $OtherCase = $null)
 
     # Each record with its places, and under its span and process ID the
     # records of a process that can be some start's creator.
@@ -156,6 +158,7 @@ function Find-CreatorStart {
             if ($null -ne $nearest) {
                 $image = $nearest['Record']['Fields']['NewProcessName']
                 if ($image -is [string] -and [string]::Equals($image, $creatorImage, [StringComparison]::Ordinal)) { $creator = $nearest['Record'] }
+                elseif ($null -ne $OtherCase -and $image -is [string] -and [string]::Equals($image, $creatorImage, [StringComparison]::OrdinalIgnoreCase)) { $OtherCase[$record['Id']] = $nearest['Record'] }
             }
         }
         $creators.Add($creator)
@@ -566,27 +569,17 @@ function Find-ServiceInstallOfName {
     return @{ Names = [string[]]@($names); Order = $order; IsUndated = $isUndated }
 }
 
-function Find-ServiceInstall {
-    # For each row of a service's start, or of a start that timed out, the entry
-    # that says who installed the service (ADR 0011). The records have no
-    # identifier in common, so the tie is by names: Add-ServiceKeyName gives an
-    # installation its key name, and every later 7036 'running' of that key name
-    # is a start of it, until the next installation of its ServiceName. A 7009
-    # names the service by its display name alone, and is of the latest
-    # installation of that ServiceName before it. An installation given two
-    # different key names has none that is known, and ties nothing. A 7040 of
-    # the service in between leaves the start untied: the record does not say
-    # whether a person made the change. A 7040 that gives a key name (param4) is
-    # of that key alone, else it goes by param1; a 7009 gives no key name, so
-    # there either of a 7040's names counts. The entry is a cross-reference to
-    # the record that says who installed (Get-ServiceInstall), else @{ NotTied = why;
-    # OrderNotTold = whether that is why }; $null for a row of another action,
-    # and for one whose record does not give its names. -Occurrences and
-    # -RecordsByKind: over all records. A List[object], an entry a row. Pure.
-    param($Rows, $Occurrences, $RecordsByKind, [object[]]$BroaderActions, [hashtable]$HostClock)
+function Get-ServiceInstallIndex {
+    # What Find-ServiceInstall and Find-StartOrigin look a service's installation
+    # up in, over all records: All, the installations (Get-ServiceInstall); ByName
+    # and ByKey, those with a known time by ServiceName and by key name
+    # (Add-ServiceKeyName); Undated, the names with one of no known time; Changes,
+    # the 7040s, as New-PlacedRecord gives them, by the names each gives. Pure.
+    param($Occurrences, $RecordsByKind, [object[]]$BroaderActions, [hashtable]$HostClock)
+    $all = Get-ServiceInstall -Occurrences $Occurrences -BroaderActions $BroaderActions -HostClock $HostClock
     $byName = New-NameDictionary # to its installations
-    $undated = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase) # the names with one of no known time
-    foreach ($serviceInstall in (Get-ServiceInstall -Occurrences $Occurrences -BroaderActions $BroaderActions -HostClock $HostClock)) {
+    $undated = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($serviceInstall in $all) {
         if ($serviceInstall['First'] -lt 0) { $null = $undated.Add($serviceInstall['Record']['Installation'] + "`n" + $serviceInstall['Name']) }
         else { Add-ToNameList -Lists $byName -Record $serviceInstall['Record'] -Name $serviceInstall['Name'] -Item $serviceInstall }
     }
@@ -596,7 +589,7 @@ function Find-ServiceInstall {
         Add-ServiceKeyName -States $RecordsByKind['System 7036'] -ByName $byName -ByKey $byKey -KeyOfBinary $keyOfBinary -HostClock $HostClock
     }
 
-    $changes = New-NameDictionary # to the 7040s that name it, placed
+    $changes = New-NameDictionary
     if ($byName.Count -gt 0 -and $RecordsByKind.ContainsKey('System 7040')) {
         foreach ($change in $RecordsByKind['System 7040']) {
             $placed = New-PlacedRecord -Record $change -HostClock $HostClock
@@ -605,6 +598,76 @@ function Find-ServiceInstall {
             }
         }
     }
+    return @{ All = $all; ByName = $byName; ByKey = $byKey; Undated = $undated; Changes = $changes }
+}
+
+function Get-ServiceInstallEntry {
+    # Who installed the service that started, of its installations -Near: the
+    # latest before the start, -Began (New-PlacedRecord's). An installation given
+    # two different key names has none that is known, and ties nothing, nor does
+    # one whose key name is not -Key, where the start gives one. A 7040 of the
+    # service in between leaves the start untied: the record does not say whether
+    # a person made the change. A 7040 that gives a key name (param4) is of that
+    # key alone, else it goes by param1; a start that gives no key name goes by
+    # either of a 7040's names. -Names: those the service is known by; -Of: the
+    # installation of Windows, with its separator; -Changes:
+    # Get-ServiceInstallIndex's. A cross-reference to the record that says who
+    # installed (Get-ServiceInstall), else @{ NotTied = why; OrderNotTold =
+    # whether that is why }. Pure.
+    param($Near, [hashtable]$Began, [string]$Of, [string]$Key, [string[]]$Names, $Changes, [hashtable]$HostClock)
+    $notTold = @{ NotTied = $ServiceNotTied['OrderNotTold']; OrderNotTold = $true }
+    $notInstalled = @{ NotTied = $ServiceNotTied['NotInstalled']; OrderNotTold = $false }
+    $serviceInstall = Find-LatestBefore -Candidates $Near -Placed $Began
+    if ($null -eq $serviceInstall) {
+        foreach ($candidate in $Near) { if (-not (Test-RecordEarlier -One $Began -Other $candidate)) { return $notTold } }
+        return $notInstalled
+    }
+    if ($serviceInstall['Keys'].Count -gt 1 -or ($Key.Length -gt 0 -and -not $serviceInstall['Keys'].Contains($Key))) { return $notInstalled }
+
+    $everyName = [System.Collections.Generic.HashSet[string]]::new($Names, [StringComparer]::OrdinalIgnoreCase)
+    $null = $everyName.Add($serviceInstall['Name'])
+    $everyName.UnionWith([string[]]@($serviceInstall['Keys']))
+    $itsChanges = [System.Collections.Generic.HashSet[object]]::new() # once each, though two names find it
+    $isChangeNotTold = $false
+    foreach ($one in $everyName) {
+        if (-not $Changes.ContainsKey($Of + $one)) { continue }
+        foreach ($change in $Changes[$Of + $one]) {
+            $itsKey = $change['Record']['Fields']['param4']
+            if ($Key.Length -gt 0 -and $itsKey -is [string] -and $itsKey.Length -gt 0 -and -not [string]::Equals($itsKey, $Key, [StringComparison]::OrdinalIgnoreCase)) { continue }
+            if ($change['First'] -lt 0) { $isChangeNotTold = $true }
+            elseif (-not (Test-RecordEarlier -One $change -Other $serviceInstall)) { $null = $itsChanges.Add($change) }
+        }
+    }
+    # The last change before the start of those not surely before the
+    # installation. Where which it is, or whether it is after the
+    # installation, cannot be told, no time is given.
+    $unsure = [System.Collections.Generic.List[object]]::new()
+    $lastChange = Find-LatestBefore -Candidates $itsChanges -Placed $Began -NotSettled $unsure
+    if ($unsure.Count -gt 0 -or ($null -ne $lastChange -and -not (Test-RecordEarlier -One $serviceInstall -Other $lastChange))) { $isChangeNotTold = $true }
+    if ($isChangeNotTold) { return $notTold }
+    if ($null -ne $lastChange) {
+        $time = Get-RecordTime -Record $lastChange['Record'] -RecordKind 'System 7040' -Field 'TimeCreated' -UtcFields $HostClock['UtcFields']
+        $changedAt = ConvertTo-TimeText -Time $time['Time'] -KnownUtc $time['KnownUtc']
+        return @{ NotTied = $ServiceNotTied['StartTypeChanged'].Replace('{}', $changedAt); OrderNotTold = $false }
+    }
+    $naming = $serviceInstall['Naming']
+    return @{ Record = $naming; RecordKind = $naming['Kinds'][0]; Via = $ServiceInstallVia; Brings = $serviceInstall['Brings'] }
+}
+
+function Find-ServiceInstall {
+    # For each row of a service's start, or of a start that timed out, the entry
+    # that says who installed the service (ADR 0011; Get-ServiceInstallEntry). The
+    # records have no identifier in common, so the tie is by names:
+    # Add-ServiceKeyName gives an installation its key name, and every later 7036
+    # 'running' of that key name is a start of it, until the next installation of
+    # its ServiceName. A 7009 names the service by its display name alone, and is
+    # of the latest installation of that ServiceName before it. $null for a row of
+    # another action, and for one whose record does not give its names.
+    # -Occurrences and -RecordsByKind: over all records. -Index:
+    # Get-ServiceInstallIndex's, made here where not given. A List[object], an
+    # entry a row. Pure.
+    param($Rows, $Occurrences, $RecordsByKind, [object[]]$BroaderActions, [hashtable]$HostClock, [hashtable]$Index = $null)
+    if ($null -eq $Index) { $Index = Get-ServiceInstallIndex -Occurrences $Occurrences -RecordsByKind $RecordsByKind -BroaderActions $BroaderActions -HostClock $HostClock }
 
     # What a start's names find, once for each installation of Windows, name and
     # key name (Find-ServiceInstallOfName).
@@ -631,53 +694,17 @@ function Find-ServiceInstall {
         $of = $start['Installation'] + "`n"
         $asked = $of + $name + "`n" + $key
         if (-not $found.ContainsKey($asked)) {
-            $found[$asked] = Find-ServiceInstallOfName -Of $of -Name $name -Key $key -ByName $byName -ByKey $byKey -Undated $undated
+            $found[$asked] = Find-ServiceInstallOfName -Of $of -Name $name -Key $key -ByName $Index['ByName'] -ByKey $Index['ByKey'] -Undated $Index['Undated']
         }
         $ofName = $found[$asked]
-        $entries[$entries.Count - 1] = @{ NotTied = $ServiceNotTied['NotInstalled']; OrderNotTold = $false }
-        $notTold = @{ NotTied = $ServiceNotTied['OrderNotTold']; OrderNotTold = $true }
-        if ($null -eq $ofName['Order'] -and -not $ofName['IsUndated']) { continue }
-        if ($ofName['IsUndated'] -or $start['OrderTicks'] -lt 0) { $entries[$entries.Count - 1] = $notTold; continue }
-        $began = New-PlacedRecord -Record $start -HostClock $HostClock
-        $near = Select-PlacedNear -Order $ofName['Order'] -Placed $began
-        $serviceInstall = Find-LatestBefore -Candidates $near -Placed $began
-        if ($null -eq $serviceInstall) {
-            foreach ($candidate in $near) {
-                if (-not (Test-RecordEarlier -One $began -Other $candidate)) { $entries[$entries.Count - 1] = $notTold; break }
-            }
-            continue
-        }
-        if ($serviceInstall['Keys'].Count -gt 1 -or ($key.Length -gt 0 -and -not $serviceInstall['Keys'].Contains($key))) { continue }
-
-        $names = [System.Collections.Generic.HashSet[string]]::new($ofName['Names'], [StringComparer]::OrdinalIgnoreCase)
-        $null = $names.Add($serviceInstall['Name'])
-        $names.UnionWith([string[]]@($serviceInstall['Keys']))
-        $itsChanges = [System.Collections.Generic.HashSet[object]]::new() # once each, though two names find it
-        $isChangeNotTold = $false
-        foreach ($one in $names) {
-            if (-not $changes.ContainsKey($of + $one)) { continue }
-            foreach ($change in $changes[$of + $one]) {
-                $itsKey = $change['Record']['Fields']['param4']
-                if ($key.Length -gt 0 -and $itsKey -is [string] -and $itsKey.Length -gt 0 -and -not [string]::Equals($itsKey, $key, [StringComparison]::OrdinalIgnoreCase)) { continue }
-                if ($change['First'] -lt 0) { $isChangeNotTold = $true }
-                elseif (-not (Test-RecordEarlier -One $change -Other $serviceInstall)) { $null = $itsChanges.Add($change) }
-            }
-        }
-        # The last change before the start of those not surely before the
-        # installation. Where which it is, or whether it is after the
-        # installation, cannot be told, no time is given.
-        $unsure = [System.Collections.Generic.List[object]]::new()
-        $lastChange = Find-LatestBefore -Candidates $itsChanges -Placed $began -NotSettled $unsure
-        if ($unsure.Count -gt 0 -or ($null -ne $lastChange -and -not (Test-RecordEarlier -One $serviceInstall -Other $lastChange))) { $isChangeNotTold = $true }
-        if ($isChangeNotTold) {
-            $entries[$entries.Count - 1] = $notTold
-        } elseif ($null -ne $lastChange) {
-            $time = Get-RecordTime -Record $lastChange['Record'] -RecordKind 'System 7040' -Field 'TimeCreated' -UtcFields $HostClock['UtcFields']
-            $changedAt = ConvertTo-TimeText -Time $time['Time'] -KnownUtc $time['KnownUtc']
-            $entries[$entries.Count - 1] = @{ NotTied = $ServiceNotTied['StartTypeChanged'].Replace('{}', $changedAt); OrderNotTold = $false }
+        if ($null -eq $ofName['Order'] -and -not $ofName['IsUndated']) {
+            $entries[$entries.Count - 1] = @{ NotTied = $ServiceNotTied['NotInstalled']; OrderNotTold = $false }
+        } elseif ($ofName['IsUndated'] -or $start['OrderTicks'] -lt 0) {
+            $entries[$entries.Count - 1] = @{ NotTied = $ServiceNotTied['OrderNotTold']; OrderNotTold = $true }
         } else {
-            $naming = $serviceInstall['Naming']
-            $entries[$entries.Count - 1] = @{ Record = $naming; RecordKind = $naming['Kinds'][0]; Via = $ServiceInstallVia; Brings = $serviceInstall['Brings'] }
+            $began = New-PlacedRecord -Record $start -HostClock $HostClock
+            $entries[$entries.Count - 1] = Get-ServiceInstallEntry -Near (Select-PlacedNear -Order $ofName['Order'] -Placed $began) -Began $began -Of $of -Key $key `
+                -Names $ofName['Names'] -Changes $Index['Changes'] -HostClock $HostClock
         }
     }
     return ,$entries
@@ -721,8 +748,9 @@ function Invoke-CrossReference {
     # start, then the task's creation or last change, on the row of a service's
     # start, or of one that timed out, its installation, for each 4688 a row
     # holds the creator's own start record, which brings no value: it is there
-    # to be tested and cited, and on the row of a program's run its uses in a
-    # period (Invoke-UseJoin). What it could not settle is counted in
+    # to be tested and cited, on the row of a program's start that a task or a
+    # service made what that is put down by (Find-StartOrigin), and on the row of a
+    # program's run its uses in a period (Invoke-UseJoin). What it could not settle is counted in
     # $Run.NotSettled.
     param([hashtable]$Run)
     $rows = $Run['Rows']
@@ -764,9 +792,11 @@ function Invoke-CrossReference {
     $rowCount = 0
     $notToldCount = 0
     $notTied = [System.Collections.Generic.Dictionary[int, string]]::new() # by the Id of a start's record
+    $installIndex = $null
     if ($null -ne $Run['SpanOccurrences']) {
+        $installIndex = Get-ServiceInstallIndex -Occurrences $Run['SpanOccurrences'] -RecordsByKind $Run['RecordsByKind'] -BroaderActions $BroaderActions -HostClock $Run['HostClock']
         $entries = Find-ServiceInstall -Rows $rows -Occurrences $Run['SpanOccurrences'] -RecordsByKind $Run['RecordsByKind'] `
-            -BroaderActions $BroaderActions -HostClock $Run['HostClock']
+            -BroaderActions $BroaderActions -HostClock $Run['HostClock'] -Index $installIndex
         for ($i = 0; $i -lt $rows.Count; $i++) {
             if ($null -eq $entries[$i]) { continue }
             if ($entries[$i]['NotTied']) {
@@ -785,11 +815,15 @@ function Invoke-CrossReference {
     $starts = [System.Collections.Generic.List[object]]::new()
     if ($Run['RecordsByKind'].ContainsKey('Security 4688')) { $starts = $Run['RecordsByKind']['Security 4688'] }
     $notSettled = [System.Collections.Generic.List[object]]::new()
-    $creators = Find-CreatorStart -Starts $starts -HostClock $Run['HostClock'] -NotSettled $notSettled
+    $parentById = [System.Collections.Generic.Dictionary[int, object]]::new() # what is put down by its parent takes a path in another letter case too
+    $creators = Find-CreatorStart -Starts $starts -HostClock $Run['HostClock'] -NotSettled $notSettled -OtherCase $parentById
     $Run.NotSettled['a process''s creator'] = $notSettled.Count
     $creatorById = [System.Collections.Generic.Dictionary[int, object]]::new()
     for ($i = 0; $i -lt $starts.Count; $i++) {
-        if ($null -ne $creators[$i]) { $creatorById[$starts[$i]['Id']] = $creators[$i] }
+        if ($null -ne $creators[$i]) {
+            $creatorById[$starts[$i]['Id']] = $creators[$i]
+            $parentById[$starts[$i]['Id']] = $creators[$i]
+        }
     }
     $rowCount = 0
     foreach ($row in $rows) {
@@ -804,6 +838,24 @@ function Invoke-CrossReference {
         if ($cited) { $rowCount++ }
     }
     $logLines.Add((Get-CrossReferenceLogLine -Name 'creator''s start record' -RowCount $rowCount -NotSettledCount $notSettled.Count))
+
+    $counts = @{ Rows = 0; NotTold = 0 }
+    if ($null -ne $installIndex) {
+        $windowsFolders = @{
+            current = [string]$Run['HostFacts']['SystemRoot']
+            previous = [string](Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+        }
+        # Not known: Windows' default, as for a program's path (src\ProgramPath.cs).
+        foreach ($installation in 'current', 'previous') {
+            $windowsFolders[$installation] = $windowsFolders[$installation].TrimEnd('\')
+            if ($windowsFolders[$installation].Length -eq 0) { $windowsFolders[$installation] = 'C:\Windows' }
+        }
+        $originById = Find-StartOrigin -Occurrences $Run['SpanOccurrences'] -Index $installIndex -ParentById $parentById -BesideSeconds $besideSeconds `
+            -WindowsFolders $windowsFolders -HostClock $Run['HostClock']
+        $counts = Add-StartOrigin -Rows $rows -OriginById $originById -NotTied $notTied
+    }
+    $Run.NotSettled['what started a program'] = $counts['NotTold']
+    $logLines.Add((Get-CrossReferenceLogLine -Name 'start by a task or a service' -RowCount $counts['Rows'] -NotSettledCount $counts['NotTold']))
 
     $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $Run['HostClock']['UtcFields'] -OfTaskRuns $Run['UsesOfTaskRuns'])))
     Write-RunLogField 'Cross-refs' ($logLines -join "`n")

@@ -219,6 +219,19 @@ $ServiceNotTied = @{
     OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
 }
 
+# What tells that a task or the service manager started a program
+# (Find-StartOrigin). The names here are ours: the ties rest on our own finding,
+# measured on staged hosts and sent to the knowledge base, not reviewed there yet.
+# ActionSeconds: the longest from a program's start to the TaskScheduler 200 of
+# the action it is. ServiceManager: below the Windows folder. HostPrograms: those
+# that hold many services, or anything a caller names, so that their path alone
+# never tells which service it is.
+$StartOrigin = @{
+    ActionSeconds = 5
+    ServiceManager = '\System32\services.exe'
+    HostPrograms = @('svchost.exe', 'dllhost.exe')
+}
+
 # The caveat of a row by active window that names accounts whose active windows
 # are all of a network logon (Get-OpenWindowAttribution): ' for ' and the first of
 # them follow, with how many more, which the overview's count leaves out.

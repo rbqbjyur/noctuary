@@ -376,8 +376,10 @@ The aim is the account a responder would hold responsible, in this order:
   by the service's names. It is `not determined` where no record of the installation
   is tied to it, where the start type was changed in between, or where the order
   cannot be told.
-- A process that a task or a service starts has the account its own record names,
-  often the computer's.
+- A program that a task or the service manager starts (Security 4688, Sysmon 1) is put
+  down as the task's run or the service's start is, never to the account it ran as,
+  and so is what it starts itself in the same logon session. The task is tied by the
+  process ID in TaskScheduler 200, the service by the command line in System 7045.
 - The row of a process's exit whose start is not recorded is put down to the account
   its own record names (Security 4689, Sysmon 5): as a rule the one the process ran
   as, not shown to be who ended it.

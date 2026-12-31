@@ -125,14 +125,14 @@ namespace Noctuary.Helpers {
         // Every kind of action but a refused logon.
         private Attribution OfAction(Row row) {
             // The account the owner's decision names for the kind of action.
-            bool isTaskRun = false;
+            string putDownBy = row.PutDownBy; // the Via of the cross-references that alone name who acted; "" where any record can
             bool isLeftOpen = false; // by one kind of action at least
             string note = "";        // the first of those of the others
             foreach (string action in row.Actions) {
                 ActionFacts facts = FactsOf(action);
                 List<NamedAccount> decided = DecidedAccounts(row, facts);
                 if (decided.Count > 0) { return Definitive(decided, row); }
-                if (facts.IsTaskRun) { isTaskRun = true; }
+                if (facts.IsTaskRun) { putDownBy = taskChangeVia; }
                 if (facts.Note == "") { isLeftOpen = true; } else if (note == "") { note = facts.Note; }
             }
 
@@ -141,16 +141,18 @@ namespace Noctuary.Helpers {
             // a record that only adds to it (a lock beside the host's sleep, tied by
             // time alone). An account whose part in the action is not held names
             // nobody. A scheduled task's run is whose its creation or last change was
-            // (Find-TaskChange), never an account of the run's own records. Where a
+            // (Find-TaskChange), never an account of the run's own records; a program's
+            // start by a task or by the service manager is put down as the task's run or
+            // the service's start is (Find-StartOrigin). Where a
             // record of the row is a launch that nobody need have asked for, only an
             // event's record names who acted.
             bool isUnasked = Array.Exists(row.Records, delegate(object record) { return RowTimes.ReadRecord(record).Unasked; });
-            Attribution acting = ByActingAccounts(row, isTaskRun, isUnasked);
+            Attribution acting = ByActingAccounts(row, putDownBy, isUnasked);
             if (acting != null) { return acting; }
 
             // None, and a record that is no event's names who acted, the user in whose
             // shell a program's launch was asked for.
-            if (!isTaskRun && !isUnasked) {
+            if (putDownBy == "" && !isUnasked) {
                 List<NamedAccount> asking = new List<NamedAccount>();
                 foreach (object item in row.Records) {
                     KeptRecord record = RowTimes.ReadRecord(item);
@@ -163,6 +165,11 @@ namespace Noctuary.Helpers {
             // None, and a record's data could not be read.
             if (HasUnreadData(row)) { return NotDetermined("the record's data could not be read"); }
             if (isUnasked) { return NotDetermined(ActNotKnown); }
+
+            // None, and the service manager started it, or what did: the note of a
+            // service's start, for which Set-ServiceStartNotDetermined has the reason.
+            bool isTaskRun = putDownBy == taskChangeVia;
+            if (putDownBy != "" && !isTaskRun) { return NotDetermined(FactsOf("service started").Note); }
 
             // None, and every kind of action of the row is in $NotDeterminedActions.
             if (!isLeftOpen) { return NotDetermined(note); }
@@ -293,11 +300,11 @@ namespace Noctuary.Helpers {
         }
 
         // Null where none is named.
-        private Attribution ByActingAccounts(Row row, bool isTaskRun, bool isUnasked) {
+        private Attribution ByActingAccounts(Row row, string putDownBy, bool isUnasked) {
             List<NamedAccount> accounts = new List<NamedAccount>();
             List<string> caveats = new List<string>();
             KeptRecord creator;
-            foreach (ActingSource source in ActingSources(row, isTaskRun, out creator)) {
+            foreach (ActingSource source in ActingSources(row, putDownBy, out creator)) {
                 KeptRecord record = source.Record;
                 if (isUnasked && record.EventId < 0) { continue; }
                 // The one who asked for a logon acted in asking for it, never in what
@@ -324,20 +331,20 @@ namespace Noctuary.Helpers {
         }
 
         // The records that show the action, with all their fields, then those of the
-        // cross-references, with what each brings; of a task's run, its change's alone.
+        // cross-references, with what each brings; those of putDownBy alone, where given.
         // creator: the record of the process that started this one, which brings
         // nothing; null for none.
-        private List<ActingSource> ActingSources(Row row, bool isTaskRun, out KeptRecord creator) {
+        private List<ActingSource> ActingSources(Row row, string putDownBy, out KeptRecord creator) {
             creator = null;
             List<ActingSource> sources = new List<ActingSource>();
             for (int i = 0; i < row.Records.Length; i++) {
-                if (!isTaskRun && IsFoundational(row, i)) { sources.Add(new ActingSource { Record = RowTimes.ReadRecord(row.Records[i]), Via = "" }); }
+                if (putDownBy == "" && IsFoundational(row, i)) { sources.Add(new ActingSource { Record = RowTimes.ReadRecord(row.Records[i]), Via = "" }); }
             }
             foreach (object item in row.CrossReferences) {
-                if (isTaskRun && !IsTaskChange(item)) { continue; }
                 IDictionary reference = PowerShellValue.ReadTable(item);
                 KeptRecord record = RowTimes.ReadRecord(reference["Record"]);
                 string via = PowerShellValue.ReadText(reference["Via"]);
+                if (putDownBy != "" && via != putDownBy) { continue; }
                 if (via == "creator") { creator = record; }
                 sources.Add(new ActingSource { Record = record, OnlyFields = PowerShellValue.ReadTexts(reference["Brings"]), Via = via });
             }

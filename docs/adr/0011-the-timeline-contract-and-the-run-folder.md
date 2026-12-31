@@ -447,6 +447,22 @@ searching, not reading, so it takes no time on row heights or colour
   names, since that record does not say whether a person made the change,
   or where the order cannot be told. A 7040 that gives a key name is of
   that key alone; for a 7009 either of its names counts (added
+  2026-12-31). A program's start (4688, Sysmon 1) that a task or the
+  service manager made is put down as that run or that start is, never to
+  the account the program ran as, which is mostly the computer's. A task
+  made it where a TaskScheduler 200 of the same boot names its process ID
+  in EnginePID, at most 5 s after the start, and the action's file name is
+  the program's. The service manager made it where the parent is
+  services.exe in System32: the service is the one whose last 7045 before
+  the start has the start's whole command line as its ImagePath, letter case
+  aside and Windows' own folder written out; with no command line
+  recorded, the one whose ImagePath begins with the program's path, but
+  not for svchost.exe or dllhost.exe, whose path many services share. Where
+  services of two names fit, none is taken. What such a program starts
+  itself is put down as it is, `not determined` included, while the two run
+  under one logon ID; in another logon session a person can have acted. Any
+  other start is as before. These ties are our own finding, measured on
+  staged hosts and not reviewed by the knowledge base yet (added
   2026-12-31). A driver's load has no such tie built yet. A
   service's stop or unexpected end is `not determined
   (...)` too: its records do not show who or what ended it (added

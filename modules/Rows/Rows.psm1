@@ -21,7 +21,7 @@ $InformationPreference = 'SilentlyContinue'
 foreach ($used in 'Common', 'Knowledge', 'Tools', 'Host') {
     Import-Module -Name ([WildcardPattern]::Escape((Join-Path (Split-Path -Parent $PSScriptRoot) "$used/$used.psm1"))) -DisableNameChecking
 }
-foreach ($part in 'ActionRows', 'ActiveWindows', 'Bam', 'Config', 'CrossReferences', 'FileValues', 'Joins', 'Launches', 'LogonSessions', 'ProgramUses', 'Programs', 'RecordedFiles', 'RefusedLogons', 'RowDateWindow', 'Rows', 'RunBox', 'TakenIn') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'ActionRows', 'ActiveWindows', 'Bam', 'Config', 'CrossReferences', 'FileValues', 'Joins', 'Launches', 'LogonSessions', 'ProgramUses', 'Programs', 'RecordedFiles', 'RefusedLogons', 'RowDateWindow', 'Rows', 'RunBox', 'StartOrigins', 'TakenIn') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 Export-ModuleMember -Function @(
     'Add-MeetingAttempt', 'Add-RowCaveat', 'ConvertTo-IpAddress', 'ConvertTo-TimeText', 'Get-ActionAndBroader', 'Get-FileNameCount'
