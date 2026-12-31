@@ -657,6 +657,25 @@ function Test-AccountDiffers {
     return $different.Count -gt 1
 }
 
+function Get-NotDeterminedProgram {
+    # The row of $NotDeterminedPrograms that -Row is of, or $null. Every record
+    # of the row must be of that entry's kind, so that no other record names an
+    # account for it, and its path proved (Test-ProvedPath). -Places:
+    # Get-WindowsPlaceByInstallation's. Pure.
+    param([hashtable]$Row, [hashtable]$Places)
+    foreach ($entry in $NotDeterminedPrograms) {
+        if ($Row['Actions'] -cnotcontains $entry['Action']) { continue }
+        $otherKinds = $false
+        foreach ($record in $Row['Records']) { if ($record['Kinds'] -cnotcontains $entry['RecordKind']) { $otherKinds = $true } }
+        if ($otherKinds) { continue }
+        $record = $Row['Records'][0]
+        if (-not (Test-ProvedPath -Record $record)) { continue }
+        $place = $Places[$record['Installation']]
+        if (Test-PathInPlace -Path (Get-RecordProgram -Record $record) -Pattern $entry['Path'] -Place $place) { return $entry }
+    }
+    return $null
+}
+
 function Get-WindowAttribution {
     # Attribution by active window (ADR 0011), for a row whose records name no
     # account: every account with an active window containing the row's place
@@ -695,8 +714,11 @@ function Get-WindowAttribution {
     # A row with a value of BAM's goes to the account of its SID, where that was
     # active then, else to nobody: it says whom the program ran as, never who
     # started it, which a task can have done.
+    # A row of a program of $NotDeterminedPrograms (Get-NotDeterminedProgram,
+    # -WindowsPlaces) takes no account of an active window: it goes to nobody,
+    # with that table's note.
     param($Rows, $ActiveWindows, [bool]$WrittenKnownUtc, [System.Collections.Generic.HashSet[string]]$HostEdges, [hashtable]$LockSeconds = @{},
-        [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock))
+        [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock), [hashtable]$WindowsPlaces = @{})
     $noPlace = @{
         Accounts = $NoStrings; Basis = 'not determined'; Note = 'the row''s time has no place on the host''s clock'
         ActiveWindows = $NoStrings; Caveats = $NoStrings
@@ -875,6 +897,13 @@ function Get-WindowAttribution {
                 if ($null -ne $HostClock['Previous'] -and $places[$k] -gt $HostClock['Previous']['LogEnd']) { $rowAnswer = $noBootInUpgrade }
             }
         }
+        if ($rowAnswer['Accounts'].Count -gt 0) {
+            $entry = Get-NotDeterminedProgram -Row $Rows[$positions[$k]] -Places $WindowsPlaces
+            if ($null -ne $entry) {
+                $rowAnswer = $noPlace.Clone()
+                $rowAnswer['Note'] = $entry['Note']
+            }
+        }
         if ($placedByRecordTime.Contains($positions[$k]) -and $rowAnswer['Accounts'].Count -gt 0) {
             $rowAnswer = $rowAnswer.Clone()
             $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + 'time: active windows taken by when the record was written')
@@ -930,7 +959,7 @@ function Invoke-WindowAttribution {
         }
     }
     $answers = Get-WindowAttribution -Rows $Run['Rows'] -ActiveWindows $Run['ActiveWindows'] -WrittenKnownUtc $writtenKnownUtc `
-        -HostEdges $hostEdges -LockSeconds $lockSeconds -LogonRecordsFrom $logonRecordsFrom -HostClock $hostClock
+        -HostEdges $hostEdges -LockSeconds $lockSeconds -LogonRecordsFrom $logonRecordsFrom -HostClock $hostClock -WindowsPlaces (Get-WindowsPlaceByInstallation -Run $Run)
     $byActiveWindow = 0
     $notDetermined = 0
     for ($i = 0; $i -lt $answers.Count; $i++) {

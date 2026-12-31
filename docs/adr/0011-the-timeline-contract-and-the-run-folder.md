@@ -358,7 +358,19 @@ searching, not reading, so it takes no time on row heights or colour
   alone, with its own active windows; where that account was not active
   then, the row is `not determined (...)`. It is never
   definitive, since a scheduled task can have run the program (added
-  2026-12-28). The accounts
+  2026-12-28). A start of LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe
+  that Prefetch alone shows, so that no record names an account for it,
+  is `not determined (...)` in place of the accounts active then, with
+  the reason: Windows runs these under its own accounts as a rule, and
+  who set the start off is not recorded. A person can start one under
+  their own account, which such a start does not show.
+  Each is Windows' own file only, told by its path: LogonUI.exe in the
+  host's Windows folder, in System32; WmiPrvSE.exe there, in System32 or
+  SysWOW64, in wbem; MpCmdRun.exe in Defender's folders, `Windows
+  Defender` in either Program Files folder and the platform's under
+  ProgramData. A program of the same name elsewhere, or one whose path
+  the Prefetch file's hash does not prove, keeps the accounts active
+  then (added 2026-12-31). The accounts
   of Windows itself (SYSTEM, the service accounts, anonymous logon, the
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names

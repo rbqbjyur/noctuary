@@ -10,6 +10,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Changed
+- A start of Windows' own LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe that Prefetch
+  alone shows is `not determined`, in place of the accounts active then: Windows
+  runs these under its own accounts as a rule, and who set the start off is not
+  recorded. A program of the same name in another folder is as before.
 - noctuary's functions are PowerShell modules, `modules\`, which PowerShell loads by
   their paths. Each file is still checked against the file list first.
 - A run stops, with exit code 3, where one of those files is marked as from the
