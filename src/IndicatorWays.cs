@@ -64,6 +64,19 @@ namespace Noctuary.Helpers {
             return ready;
         }
 
+        internal string NameIn(string otherKind, string recordKind, string field) { return evaluator.NameIn(otherKind, recordKind, field); }
+
+        // Whether one of an indicator's ways of being met by a kind of record
+        // reads that field.
+        internal bool Reads(string recordKind, string indicator, string field) {
+            foreach (ReadyWay way in WaysFor(recordKind, indicator)) {
+                foreach (ReadyTest[] clause in way.Clauses) {
+                    if (Array.Exists(clause, delegate(ReadyTest test) { return test.Field == field || test.OtherField == field; })) { return true; }
+                }
+            }
+            return false;
+        }
+
         // Whether one of an indicator's tests of a kind of record may not be told
         // though the record holds its field: a value of the table that cannot be
         // read, or a pattern that names a folder of the host that is not known.

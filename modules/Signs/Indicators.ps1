@@ -53,9 +53,10 @@ function Get-OtherHostTest {
 function Get-UntestedCaveat {
     # The caveat of a row on which -Count indicators were not tested for one
     # field. -Why: an UndecidedReason's (src\IndicatorWays.cs). -FieldWords:
-    # $FieldWords by Field. Pure.
-    param([string]$Field, [int]$Count, $FieldWords, [string]$Why = 'left out')
-    return $CompiledHelperTypes['IndicatorCaveats']::new($FieldWords).OfUntested($Field, $Count, $Why)
+    # $FieldWords by Field. -LackingKind: the kind of the record that lacks a
+    # field another record of the row holds, else ''. Pure.
+    param([string]$Field, [int]$Count, $FieldWords, [string]$Why = 'left out', [string]$LackingKind = '')
+    return $CompiledHelperTypes['IndicatorCaveats']::new($FieldWords).OfUntested($Field, $Count, $Why, $LackingKind)
 }
 
 function Add-MeetingOfRow {
@@ -114,8 +115,11 @@ function Measure-IndicatorResult {
         foreach ($entry in $result.Undecided) {
             $untested.UnionWith([string[]]$entry.Indicators)
             if ($entry.Why -ceq 'left out' -or $entry.Why -ceq 'written empty') { $forField = $true }
-            $of = $entry.RecordKind, $entry.Field, $entry.Why -join "`n"
-            if (-not $fields.Contains($of)) { $fields[$of] = @{ RecordKind = $entry.RecordKind; Field = $entry.Field; Why = $entry.Why; Rows = 0; Of = 0; Indicators = [System.Collections.Generic.HashSet[string]]::new() } }
+            $of = $entry.RecordKind, $entry.Field, $entry.Why, $entry.HeldByAnother -join "`n"
+            if (-not $fields.Contains($of)) {
+                $fields[$of] = @{ RecordKind = $entry.RecordKind; Field = $entry.Field; Why = $entry.Why; HeldByAnother = $entry.HeldByAnother; Rows = 0; Of = 0
+                    Indicators = [System.Collections.Generic.HashSet[string]]::new() }
+            }
             $fields[$of]['Rows'] += $rows
             $fields[$of]['Indicators'].UnionWith([string[]]$entry.Indicators)
         }
@@ -205,7 +209,9 @@ function Get-IndicatorLogText {
     foreach ($field in $Counts['Fields']) {
         $number = '1 indicator'
         if ($field['Indicators'] -ne 1) { $number = (Format-Count $field['Indicators']) + ' indicators' }
-        $lines.Add(('not tested, {0} {1} {2}: {3}, on {4} of {5} rows with such a record' -f $field['RecordKind'], $field['Field'], $field['Why'], $number,
+        $why = $field['Why']
+        if ($field['HeldByAnother']) { $why += ' but held by another record of the row' }
+        $lines.Add(('not tested, {0} {1} {2}: {3}, on {4} of {5} rows with such a record' -f $field['RecordKind'], $field['Field'], $why, $number,
                 (Format-Count $field['Rows']), (Format-Count $field['Of'])))
     }
     return $lines -join "`n"

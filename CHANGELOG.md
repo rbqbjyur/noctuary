@@ -63,6 +63,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   record names (Security 4689, Sysmon 5), `definitive`, Windows' own accounts included,
   as a start by 4688 is. It went by active window, or was `not determined`. Only one
   whose record names nobody still goes by active window.
+- A scheduled task's update that Windows writes with its creation (a TaskScheduler 140
+  at the creation or at most 10 seconds after it) stands on the row of the creation, in
+  place of a row of its own that read `not determined`. Details give the account the
+  140 names as `User given (via task update)`: it is not shown to be who updated the
+  task, and nothing is put down to it.
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.
@@ -103,6 +108,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   wrote for it on its row (1025, 1027 to 1029, 1102, 1103, 1401, 1402), matched by
   process ID: a row with a 1025 is one whose destination gave it a session. The row of
   its end (1026) names the destination.
+- The files Windows recorded in Amcache in one pass, with 20 or more others within a
+  second, are one row for each folder in Program Files, Program Files (x86) or the
+  Windows folder, with their number and their paths. A file elsewhere, one in the
+  Windows folder's `Temp`, one recorded alone and one with an indicator match keep a
+  row of their own. The overview counts the entries beside the rows.
 - A run that stops while it still checks its own files holds its window open only
   where it was started from Explorer.
 - An indicator can name the examined host's system drive and its two Program Files
@@ -183,9 +193,23 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   with them, which the row says. Any other start of `cimwin32.dll` keeps its row.
 
 ### Fixed
+- A line of the programs output said `no run shown` of a file whose run is on the
+  timeline for the other installation, the current one or that of `Windows.old`. Its
+  caveats now give the time of the first run, use or launch of a file at its path there
+  that is on the timeline, else in the noise file, else outside the date window, and
+  say which. A line whose file a row can name by a short (8.3) path says so. Which
+  programs have a line is as before.
 - `Host` no longer names a loopback address as another host, in any kind of record
   and however it is written (127.0.0.0/8, `::1`, `::ffff:127.0.0.1`): a share access
   from `::1` read `(::1) > <host>`. The address stays in Details.
+- What SRUM names that is no program makes no row where the application timeline
+  gives it either: `System`, `Registry`, `Secure System`, `MemCompression` under
+  SYSTEM's account and a virtual machine's `vmmem`. Only a whole name counts, and one
+  that begins `vmmem` and has an extension is a program's.
+- A start seen by Sysmon and by a Security 4688 with no command line no longer says
+  `command line not recorded` beside showing it. The caveat and the Warnings count
+  only the indicators that no record of the row could test, and what is left names
+  the record: `no command line in Security 4688: indicators not tested`.
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
   ended with an error.
 - A terminal slow to answer whether it can show the display left its answer in the
@@ -208,6 +232,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   was active, the accounts output has those windows, and records of one boot are
   joined there as in the current logs. No boot, logon session or window reaches over
   the upgrade. `run.log` and the overview's `clock` say what that log gave.
+- A Prefetch run of a program its file lists in `WinSxS`, as `dllhost.exe` and
+  `RuntimeBroker.exe` on Windows 11 25H2, stands on the row of its start (4688,
+  Sysmon 1), which names the program in `System32`. It was a second row of that start,
+  put down to whoever was active. Details still give the path the file lists, `by file
+  name only`. A program that runs from `WinSxS`, such as `TiWorker.exe`, keeps its path.
 
 ## 2.2.0 - 2026-12-29
 

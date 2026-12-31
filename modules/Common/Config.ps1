@@ -83,7 +83,8 @@ $DisplayRows = @(
     @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
             'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
-            'attributing by active window' = 'rows'; 'finding the rows from before the clock was set back' = ''; 'counting the rows' = 'rows' } }
+            'attributing by active window' = 'rows'; 'finding the rows from before the clock was set back' = ''
+            'folding the files recorded in Amcache' = ''; 'counting the rows' = 'rows' } }
     @{ Name = 'Outputs'; Tool = $null; Tells = $false; Steps = @{
             'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'writing the programs output' = ''; 'checking the value files' = 'files'
             'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
