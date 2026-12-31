@@ -212,6 +212,23 @@ repeat on most rows and give the analyst nothing to act on.
   is not put forward as the one that acted. It does choose among the
   accounts active then, and where it is one of Windows' own the row names
   nobody (ADR 0011; amended 2026-12-28).
+- **A program that Prefetch lists in WinSxS** (added 2026-12-30). On Windows 11
+  25H2 a Prefetch file can list `dllhost.exe` or `RuntimeBroker.exe` under a
+  folder of `WinSxS`, alone or beside `System32`, where the events of its
+  starts name `System32`. A join by path missed those runs, and one start was
+  two rows, the second put down to whoever was active. So a path in an
+  `AMD64_` folder of `WinSxS`, as those two have, is compared as that of the
+  file of the same name in `System32`, on the same volume and in the same
+  Windows folder; one in a folder of another form, such as `WOW64_`, is
+  compared as it stands. The join's rule and its time limit stay the knowledge
+  base's. Not where the file's hash proves the path, as it does for
+  `TiWorker.exe`, which runs from there, nor where the file also lists the
+  name in any other folder, nor where it lists `WinSxS` alone and a 4688 or a
+  Sysmon 1 names a start from that very path: a run is then tied to that start
+  or to none. It is compared so in joins alone: the row, its signs, the noise
+  rules and the output of programs keep the paths the file lists, and Details
+  says that they rest on the file name. That the two paths name one program is
+  a finding of the project's own, not in the knowledge this version holds.
 - **A launch asked for in the shell** (added 2026-12-24). A value of
   UserAssist or an entry of RecentApps says that a user asked for a
   program and when, never that it started: a launch refused at the

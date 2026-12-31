@@ -109,6 +109,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   before it lost their caveat. The log's record numbers now say on which side it is.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
+- A Prefetch run of a program its file lists in `WinSxS`, as `dllhost.exe` and
+  `RuntimeBroker.exe` on Windows 11 25H2, stands on the row of its start (4688,
+  Sysmon 1), which names the program in `System32`. It was a second row of that start,
+  put down to whoever was active. Details still give the path the file lists, `by file
+  name only`. A program that runs from `WinSxS`, such as `TiWorker.exe`, keeps its path.
 
 ## 2.2.0 - 2026-12-29
 
