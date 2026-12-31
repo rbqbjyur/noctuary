@@ -373,11 +373,18 @@ The aim is the account a responder would hold responsible, in this order:
   started the program. The account a program ran as is given in Details (`Runs as`).
   Where BAM gives it, only that account's active windows count, and the row is
   `not determined` where it had none at that time.
+- The exception is a start that Prefetch alone shows of Windows' own LogonUI.exe,
+  MpCmdRun.exe or WmiPrvSE.exe: it is `not determined`, since Windows runs them
+  under its own accounts as a rule. They are told by path: the host's Windows
+  folder, and for MpCmdRun.exe Defender's folders.
 - A row whose records name none but Windows' own accounts, such as a start that ran
   as SYSTEM, is `not determined`, not put down to whoever was logged on.
 - A use that SRUM counts is put down to the user SRUM names, also where a task or a
-  service ran the program as that user. One by Windows' own accounts, or where SRUM
-  names none, is `not determined`.
+  service ran the program as that user and nothing ties the use to that run. One by
+  Windows' own accounts, or where SRUM names none, is `not determined`. So is one of
+  Windows' own `taskhostw.exe`, which scheduled tasks run in, and one of its
+  `cleanmgr.exe`, which the person or a clean-up task can have started, unless the
+  user's hive holds a launch of it in the period.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
 - What Windows may have done by itself, such as an antimalware scan or a change of
@@ -533,7 +540,10 @@ the first tactic in the cell.
   when on the program can have been in use, when SRUM last wrote the use, and in how
   many of its writings. With a date window, a use is kept whole where any part of it is
   inside. Where another record shows that program running in the period, by its path
-  and, where it gives one, its account, the use is on that run's row instead. A program
+  and, where it gives one, its account, the use is on that run's row instead. A
+  scheduled task's run of that path takes a use too, one recorded once and under a user
+  that the run names, where no start, exit or Prefetch run takes it and the user's hive
+  holds no launch of it in the period. A program
   that SRUM's application timeline alone names is known by its file name, with no
   folder.
 - **A file recorded in Amcache** is a row where no other row names the program. It

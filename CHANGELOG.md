@@ -10,6 +10,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 ## Unreleased
 
 ### Changed
+- A start of Windows' own LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe that Prefetch
+  alone shows is `not determined`, in place of the accounts active then: Windows
+  runs these under its own accounts as a rule, and who set the start off is not
+  recorded. A program of the same name in another folder is as before.
 - noctuary's functions are PowerShell modules, `modules\`, which PowerShell loads by
   their paths. Each file is still checked against the file list first.
 - A run stops, with exit code 3, where one of those files is marked as from the
@@ -116,6 +120,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   where no user is named.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
   of a run that left no file out.
+- A use that SRUM records once, under a user, of a program that is the action of a
+  scheduled task that ran as that user in its period, is on that run's row, unless a
+  start, exit or Prefetch run takes it or the user's hive holds a launch of it then. It
+  was a row of its own, put down to the user.
+- A use under a user of Windows' own `taskhostw.exe` is `not determined`, and one of its
+  own `cleanmgr.exe` that no task's run takes and no launch in the user's hive accounts
+  for, each with the reason. They were put down to the user.
 
 ### Fixed
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
