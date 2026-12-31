@@ -301,7 +301,9 @@ searching, not reading, so it takes no time on row heights or colour
   SRUM names one of Windows' own accounts or none, never the accounts active
   then: nothing in it shows a person's act. A program that a scheduled task or
   a service ran as a user stands under that user too, since SRUM does not say
-  who set it up (added 2026-12-27). A row timed only by
+  who set it up (added 2026-12-27); a use that a task's run is shown with (ADR
+  0012) has no row of its own and is not put down to the user (added 2026-12-31).
+  A row timed only by
   a tool's column with no established meaning is the exception: it is `not
   determined (...)`, never definitive (ADR 0001). A failed logon is the
   requesting account's where that is a person's, neither the host's own
