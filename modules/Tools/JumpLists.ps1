@@ -20,6 +20,8 @@
 #   Problems     - what is not of the form tested, each with its place
 #   Errors       - what JLECmd names as wrong in it, each with its place
 #   Miscounts    - where JLECmd counts other entries than it wrote out
+#   NotWhole     - what shows that an automatic list was not read whole though
+#                  JLECmd names nothing wrong in it
 #   DataAfterEnd - how many of its shortcuts have data after their end
 
 # The texts that stand for no time: a time field of 0 (inferred), and the time
@@ -153,11 +155,12 @@ function Add-JumpListShortcut {
 function Add-JumpListError {
     # Adds what JLECmd names as wrong in a part of a list (-Found, a
     # ParseErrors) to the list's errors. Data after a shortcut's end is counted
-    # alone: the shortcut before it is whole (20 of the 536 in the outputs of
-    # runs have some, each with its end marked).
+    # alone in an automatic list: 21 of 417 shortcuts of lists not known to be
+    # damaged have some, 1 of them zeros alone. None of 154 in custom lists has
+    # any, so there it is an error (inferred).
     param([hashtable]$List, [string]$Place, $Found)
     foreach ($text in $Found) {
-        if ($text -cmatch '^[0-9,]+ bytes of data follow the ExtraData terminal block \(offset [0-9,]+\)$') { $List.DataAfterEnd++; continue }
+        if ($List.Form -ceq 'automatic' -and $text -cmatch '^[0-9,]+ bytes of data follow the ExtraData terminal block \(offset [0-9,]+\)$') { $List.DataAfterEnd++; continue }
         $List.Errors.Add(('{0}: {1}' -f $Place, (ConvertTo-QuotedConsoleLine -Line $text)))
     }
 }
@@ -174,6 +177,30 @@ function Add-JumpListEntry {
     $List.Shortcuts.Add($Values)
 }
 
+function Add-JumpListDirectory {
+    # Judges the Directory of an automatic list, an item for each stream of its
+    # file, and adds what it shows to the list. Each entry has a numbered
+    # stream, its name in hexadecimal digits; the others are 'Root Entry',
+    # 'DestList' and 'DestListPropertyStore'. In damaged lists JLECmd can lose
+    # entries with no word of it, and then the two numbers can differ; in each
+    # of 130 lists not known to be damaged they are the same (inferred).
+    param([hashtable]$List, $Directory, [int]$EntryCount)
+    $numbered = 0
+    $index = -1
+    foreach ($item in $Directory) {
+        $index++
+        $place = 'Directory[{0}]' -f $index
+        if (-not (Test-JumpListValue -Value $item -Type 'object') -or -not (Test-JumpListValue -Value $item['DirectoryName'] -Type 'text') -or
+            -not (Test-JumpListValue -Value $item['ParseErrors'] -Type 'list-of-text')) {
+            $List.Problems.Add(('{0}: its DirectoryName or its ParseErrors is missing or of another type' -f $place))
+            continue
+        }
+        Add-JumpListError -List $List -Place $place -Found $item['ParseErrors']
+        if ($item['DirectoryName'] -cmatch '^[0-9A-Fa-f]+$') { $numbered++ }
+    }
+    if ($numbered -ne $EntryCount) { $List.NotWhole.Add(('numbered streams: {0}, entries: {1}' -f (Format-Count $numbered), (Format-Count $EntryCount))) }
+}
+
 function ConvertFrom-JumpListText {
     # The text of one JSON file JLECmd wrote as a list as read (this file's
     # head). An entry not of the form tested gives no values, and the others
@@ -185,6 +212,7 @@ function ConvertFrom-JumpListText {
         Problems   = New-Object 'System.Collections.Generic.List[string]'
         Errors     = New-Object 'System.Collections.Generic.List[string]'
         Miscounts  = New-Object 'System.Collections.Generic.List[string]'
+        NotWhole   = New-Object 'System.Collections.Generic.List[string]'
     }
     # JLECmd names the kind of an item or a block in __type. The parser takes a
     # member of that name for an order to make a .NET type, and throws (run), so
@@ -210,6 +238,10 @@ function ConvertFrom-JumpListText {
             $place = 'DestListEntries[{0}]' -f $index
             $problem = Get-JumpListFormProblem -Value $entry -ObjectName 'DestListEntry' -Reader $Reader
             if ($null -ne $problem) { $list.Problems.Add(('{0}: {1}' -f $place, $problem)); continue }
+            # Zeros written over a part of the list leave NULs in a path (run);
+            # none of 413 entries of ten collections has one.
+            if ($entry['Path'].Length -eq 0) { $list.NotWhole.Add(('{0} has no path' -f $place)) }
+            elseif ($entry['Path'].IndexOf([char]0) -ge 0) { $list.NotWhole.Add(('{0} has zeros in its path' -f $place)) }
             $values = $ofList.Clone()
             Add-JumpListValue -Values $values -From $entry -ObjectName 'DestListEntry' -Reader $Reader `
                 -Keys 'Path', 'LastModified', 'CreatedOn', 'InteractionCount', 'EntryNumber', 'MRUPosition', 'Pinned', 'Hostname', 'MacAddress',
@@ -218,6 +250,7 @@ function ConvertFrom-JumpListText {
         }
         $written = $index + 1
         if ($parsed['DestListCount'] -ne $written) { $list.Miscounts.Add(('entries it counts: {0}, written out: {1}' -f (Format-Count $parsed['DestListCount']), (Format-Count $written))) }
+        Add-JumpListDirectory -List $list -Directory $parsed['Directory'] -EntryCount $written
         return $list
     }
     # NumberOfCategories is not compared with the categories written out: in 9
@@ -298,13 +331,20 @@ function Get-JumpListRunProblem {
 }
 
 function Get-JumpListProblem {
-    # What is wrong with one list by its JSON (ConvertFrom-JumpListText), a
-    # line for each kind of thing. Pure.
-    param([hashtable]$List)
+    # What is wrong with one list by its JSON (ConvertFrom-JumpListText) and,
+    # for an automatic one, its file's size, a line for each kind of thing. An
+    # automatic list is a compound file, whose size is a multiple of 512 in each
+    # of 130 not known to be damaged (inferred). What shows a list not read
+    # whole tells no reason: it can be damaged, or of a form not met. Pure.
+    param([hashtable]$List, [long]$Length)
+    $notWhole = @()
+    if ($List.Form -ceq 'automatic' -and $Length % 512 -ne 0) { $notWhole += 'its size, {0} bytes, is no multiple of 512' -f (Format-Count $Length) }
+    $notWhole += $List.NotWhole
     foreach ($kind in @(
         @{ Found = $List.Problems; Text = 'its output is not of the form tested: {0}' }
         @{ Found = $List.Errors; Text = 'JLECmd reports: {0}' }
         @{ Found = $List.Miscounts; Text = 'JLECmd did not write out what it counts: {0}' }
+        @{ Found = $notWhole; Text = 'JLECmd reports no error in it, but it is not shown to be read whole: {0}' }
     )) {
         if ($kind.Found.Count -eq 0) { continue }
         $problem = $kind.Text -f $kind.Found[0]
@@ -357,7 +397,7 @@ function Get-JumpListJudgement {
         if ($ofFile.Count -gt 1) {
             $judgement.Problems.Add(('JLECmd wrote {0} files for it' -f (Format-Count $ofFile.Count)))
         } elseif ($ofFile.Count -eq 1) {
-            foreach ($problem in (Get-JumpListProblem -List $ofFile[0])) { $judgement.Problems.Add($problem) }
+            foreach ($problem in (Get-JumpListProblem -List $ofFile[0] -Length $file.Length)) { $judgement.Problems.Add($problem) }
             if ($ofFile[0].DataAfterEnd -gt 0) { $judgement.Logged.Add(('shortcuts in it with data after their end, not read: {0}' -f (Format-Count $ofFile[0].DataAfterEnd))) }
         } elseif (-not $emptyPaths.Contains($path)) {
             $problem = 'JLECmd wrote nothing for it'

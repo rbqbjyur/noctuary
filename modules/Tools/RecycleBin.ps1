@@ -95,18 +95,35 @@ function Get-RecycleBinRowProblem {
     if ($ofNothing.Count -gt 0) { 'RBCmd wrote more than one row for it, and not of a deleted folder''s files: {0}' -f (Format-Count $Rows.Count) }
 }
 
+function Get-RecycleBinSilentProblem {
+    # What shows that a file RBCmd reports nothing on was not read whole, by its
+    # own row's FileName and its size: RBCmd passes zeros in it in silence
+    # (run). A file of Windows 10 and later has 28 bytes, then its path in two
+    # bytes a character with a NUL after it, and ends there: so in each of 24,
+    # none known to be damaged (inferred). One of an earlier Windows has 544
+    # bytes whatever its path (inferred), so there only a path that is missing
+    # shows. Pure.
+    param([string]$FileName, [long]$Length)
+    if ($FileName.Length -eq 0) { return 'it is not shown to be read whole: it has no path' }
+    $wholeLength = 28 + 2 * ($FileName.Length + 1)
+    if ($Length -ne 544 -and $Length -ne $wholeLength) {
+        'it is not shown to be read whole: it has {0} bytes, and a path of {1} characters makes {2}' -f (Format-Count $Length), (Format-Count $FileName.Length), (Format-Count $wholeLength)
+    }
+}
+
 function Get-RecycleBinJudgement {
     # Each file's judgement from what one RBCmd process wrote: @{ Judgements;
     # RunProblems }, Judgements @{ File; Judgement } in the order of -Files,
     # RunProblems what is wrong and can be put to no one file: with any, no file
     # of the process has a Pass, and one with nothing else against it says so.
-    #   -Files   - records with a ReadPath; a row is a file's where its
+    #   -Files   - records with a ReadPath and a Length; a row is a file's where its
     #              SourceName is that very path (RBCmd keeps \\?\: run)
     #   -Csv     - what Read-RecycleBinCsv gives
     #   -Console - what Read-ToolConsole gives
     # A PASS rests on RBCmd listing the file as no failed one and on its row. It
     # exits 0 with a file cut short, whose row it writes out with the path cut,
-    # and with one it does not know (both run). Pure.
+    # and with one it does not know (both run), and passes one with zeros in it in
+    # silence. Pure.
     param([object[]]$Files, [hashtable]$Csv, [hashtable]$Console, [hashtable]$ToolRun)
     $judgements = New-Object 'System.Collections.Generic.List[object]'
     $runProblems = New-Object 'System.Collections.Generic.List[string]'
@@ -154,6 +171,9 @@ function Get-RecycleBinJudgement {
             if (-not $isRefused) { $judgement.Problems.Add('RBCmd wrote no row for it') }
         } else {
             foreach ($problem in @(Get-RecycleBinRowProblem -Rows $rows.ToArray())) { $judgement.Problems.Add($problem) }
+            if ($judgement.Problems.Count -eq 0) {
+                foreach ($problem in @(Get-RecycleBinSilentProblem -FileName $rows[0].Values['FileName'] -Length $file.Length)) { $judgement.Problems.Add('RBCmd reports no error in it, but ' + $problem) }
+            }
             if ($rows.Count -gt 1 -and $judgement.Problems.Count -eq 0) {
                 $judgement.Logged.Add(('files RBCmd lists below the deleted folder beside it: {0}' -f (Format-Count ($rows.Count - 1))))
             }
