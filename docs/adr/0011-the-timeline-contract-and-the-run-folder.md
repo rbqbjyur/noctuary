@@ -839,7 +839,9 @@ searching, not reading, so it takes no time on row heights or colour
     logon that got in after refused ones has `Refused before` for those of its
     own account, with `count`, `first` and `last`, and `Refused before for
     other accounts`, with `accounts` too, how many; either is left out
-    where there are none (amended 2026-12-30).
+    where there are none (amended 2026-12-30). A PowerShell engine that logged
+    errors has `Errors in the engine`, with `count`, `blocked`, how many of them
+    are scripts that an antivirus blocked, `first` and `last` (added 2026-12-31).
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline,
     Accounts and Programs (added 2026-12-27); `<host>_noise.ods`, sheets
     Noise and Accounts noise.
@@ -1078,8 +1080,8 @@ searching, not reading, so it takes no time on row heights or colour
   indicator match is never dropped.
 - **The contract**: the column names and their order, every format
   above, the JSON Lines keys, those inside Details, `Records`,
-  `Indicators not tested`, `Attempts` and `Refused before` and the
-  overview's own among them (added 2026-12-22), the file names and the
+  `Indicators not tested`, `Attempts`, `Refused before` and `Errors in the
+  engine` and the overview's own among them (added 2026-12-22), the file names and the
   noise files' rule column. A new column is a minor release and goes
   before Source; a column removed or renamed, or a format changed, is a
   major one. Which

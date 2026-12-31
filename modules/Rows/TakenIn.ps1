@@ -8,8 +8,9 @@
 # logon before a Remote Desktop logon. A row all of whose records are such is
 # folded into the row of that act ($TakenInRules): its records stand among
 # that row's CrossReferences, marked TakenIn, and it has no row of its own. So
-# are those of a process's exit, on the row of its start, and a task's update
-# written with its creation, on the creation's.
+# are those of a process's exit, on the row of its start, a task's update
+# written with its creation, on the creation's, and the errors logged in a
+# PowerShell engine, on the row of its start.
 function Get-ShowingRecord {
     # The records of one kind that show a kind of action or a narrower one in
     # a row of theirs: @{ Records; RowOf }, a List of records and a record's Id
@@ -400,6 +401,80 @@ function Add-TaskUpdatePair {
     }
 }
 
+function Get-EngineErrorRow {
+    # The rows of errors logged in one PowerShell engine by that engine: a List
+    # of @{ Engine; Errors }, Engine the place of the row of its start, -1 where
+    # no 400 is tied to it, which are then those of one runspace; Errors the
+    # places of its errors' rows, in their order. Left out is an error whose
+    # time cannot be read, and with no engine tied, one that names no runspace.
+    # -Reference: the row of $CrossReferences that ties the two. Pure.
+    param($Rows, [hashtable]$Reference, $IdentifierValues, [hashtable]$HostClock)
+    $rowOfEngine = [System.Collections.Generic.Dictionary[int, int]]::new() # a 400's Id to its row's place
+    $engines = [System.Collections.Generic.List[object]]::new()
+    $errors = [System.Collections.Generic.List[object]]::new()
+    $rowOfError = [System.Collections.Generic.List[int]]::new()
+    for ($i = 0; $i -lt $Rows.Count; $i++) {
+        $record = $Rows[$i]['Records'][0]
+        if ($Rows[$i]['Actions'] -ccontains $EngineError['EngineAction']) { $rowOfEngine[$record['Id']] = $i; $engines.Add($record) }
+        elseif ($Rows[$i]['Actions'] -ccontains $EngineError['Action'] -and $null -ne $Rows[$i]['Time']) { $errors.Add($record); $rowOfError.Add($i) }
+    }
+    $groups = [System.Collections.Generic.List[object]]::new()
+    if ($errors.Count -eq 0) { return ,$groups }
+    $tied = Find-PairedRecord -Seeds $errors -Candidates $engines -Rule $Reference -SeedSide 'left' -IdentifierValues $IdentifierValues -HostClock $HostClock
+    $groupOf = [System.Collections.Generic.Dictionary[string, object]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($place in (0..($errors.Count - 1) | Sort-Object -Property { $Rows[$rowOfError[$_]]['OrderTicks'] }, { $errors[$_]['RecordNumber'] })) {
+        $engine = -1
+        $key = [string]$errors[$place]['Fields'][$Reference['LeftField']]
+        if ($null -ne $tied['Partners'][$place]) { $engine = $rowOfEngine[$tied['Partners'][$place][0]['Id']]; $key = "row $engine" }
+        if ($key -ceq '') { continue }
+        if (-not $groupOf.ContainsKey($key)) {
+            $groupOf[$key] = @{ Engine = $engine; Errors = [System.Collections.Generic.List[int]]::new() }
+            $groups.Add($groupOf[$key])
+        }
+        $groupOf[$key]['Errors'].Add($rowOfError[$place])
+    }
+    return ,$groups
+}
+
+function Add-EngineErrorPair {
+    # Adds to -PairOf (Select-TakenInPair's) the record of each error of -Groups
+    # (Get-EngineErrorRow's), taken in by the row of its engine's start, or with
+    # none by that of the engine's first error; a script that an antivirus
+    # blocked is an act of its own and stays. The row that takes them has them
+    # all counted in EngineErrors (src\Row.cs), those blocked among them, and
+    # cites each of these; blocked ones alone, with no engine tied, have no count.
+    param($Rows, $PairOf, $Groups)
+    foreach ($group in $Groups) {
+        $blocked = [System.Collections.Generic.HashSet[int]]::new()
+        foreach ($place in $group['Errors']) {
+            $errorId = $Rows[$place]['Records'][0]['Fields'][$EngineError['ErrorField']]
+            if ($errorId -is [string] -and $errorId.StartsWith($EngineError['Blocked'], [StringComparison]::Ordinal)) { $null = $blocked.Add($place) }
+        }
+        $first = $Rows[$group['Errors'][0]]
+        $last = $Rows[$group['Errors'][$group['Errors'].Count - 1]]
+        $taker = $group['Engine']
+        if ($taker -lt 0) {
+            if ($blocked.Count -eq $group['Errors'].Count) { continue }
+            $taker = @($group['Errors'] | Where-Object { -not $blocked.Contains($_) })[0]
+        }
+        $Rows[$taker]['EngineErrors'] = @{
+            RecordKind = $EngineError['RecordKind']; Count = $group['Errors'].Count; Blocked = $blocked.Count
+            First = @{ Time = $first['Time']; KnownUtc = $first['TimeKnownUtc'] }; Last = @{ Time = $last['Time']; KnownUtc = $last['TimeKnownUtc'] }
+            FirstRecord = $(if ($group['Engine'] -ge 0) { $first['Records'][0] } else { $null })
+        }
+        $rule = @{ Name = $EngineError['Name']; Via = $EngineError['Via']; RightKind = $EngineError['RecordKind']; Brings = $NoStrings }
+        foreach ($place in $group['Errors']) {
+            if ($place -eq $taker) { continue }
+            $record = $Rows[$place]['Records'][0]
+            if ($blocked.Contains($place)) {
+                Add-RowCrossReference -Row $Rows[$taker] -Entry @{ Record = $record; RecordKind = $EngineError['RecordKind']; Via = $EngineError['Via']; Brings = $NoStrings }
+                continue
+            }
+            $PairOf[$record['Id']] = @{ Rule = $rule; Row = $place; Record = $record; Taker = $taker; Left = $Rows[$taker]['Records'][0] }
+        }
+    }
+}
+
 function Get-LastTaker {
     # The place of the row that a row's records end up on: its own where it
     # stays, which is where one of its records that show its action is no part
@@ -438,8 +513,8 @@ function Join-TakenInRow {
     # ($NetworkLogonEndedVia), with AtMostTicks, the longest it can have lasted,
     # where the host's clock tells both places. Of a process's exit one entry has
     # them, the Security log's before Sysmon's. -PairOf: Select-TakenInPair's,
-    # with Add-ProcessExitPair's and Add-TaskUpdatePair's. Changes the rows it
-    # is given alone.
+    # with Add-ProcessExitPair's, Add-TaskUpdatePair's and Add-EngineErrorPair's.
+    # Changes the rows it is given alone.
     param($Rows, $PairOf, [string[]]$RuleNames, $UtcFields, [hashtable]$HostClock)
     $counts = [ordered]@{}
     foreach ($name in $RuleNames) { $counts[$name] = 0 }
@@ -546,9 +621,10 @@ function Invoke-TakenInRow {
     # The step 'taking in records': the rows of $Run.Rows that $TakenInRules fold
     # into another, those rules that hold on the host's release and role alone,
     # those of a process's exit, those of a task's update written with its
-    # creation and those of a timer's wake, which it keeps in $Run.TimerWakes;
-    # then the actions that several records of a row show together.
-    # $Run.TakenIn: each rule's name, and those three, to the rows folded, 0 too.
+    # creation, those of a timer's wake, which it keeps in $Run.TimerWakes, and
+    # those of an error in a PowerShell engine; then the actions that several
+    # records of a row show together.
+    # $Run.TakenIn: each rule's name, and those four, to the rows folded, 0 too.
     param([hashtable]$Run)
     $rows = $Run['Rows']
     $facts = $Run.HostFacts
@@ -610,10 +686,12 @@ function Invoke-TakenInRow {
             $changes = Get-TaskChangeList -Occurrences $Run['SpanOccurrences'] -HostClock $Run.HostClock
             Add-TaskUpdatePair -Rows $rows -PairOf $pairOf -Changes $changes -BesideSeconds (Get-TaskBesideSeconds -JoinRules $JoinRules)
         }
+        $reference = @($CrossReferences | Where-Object { $_['LeftKind'] -ceq $EngineError['RecordKind'] })[0]
+        Add-EngineErrorPair -Rows $rows -PairOf $pairOf -Groups (Get-EngineErrorRow -Rows $rows -Reference $reference -IdentifierValues $given['IdentifierValues'] -HostClock $Run.HostClock)
     }
     $utcFields = $null
     if ($null -ne $Run.HostClock) { $utcFields = $Run.HostClock['UtcFields'] }
-    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $TaskUpdate['Name']; $TimerWake['Name']; $ProcessExit['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
+    $folded = Join-TakenInRow -Rows $rows -PairOf $pairOf -RuleNames @(foreach ($rule in $TakenInRules) { $rule['Name'] }; $TaskUpdate['Name']; $TimerWake['Name']; $ProcessExit['Name']; $EngineError['Name']) -UtcFields $utcFields -HostClock $Run.HostClock
     $Run.Rows = $folded['Rows']
     if ($null -ne $Run.RecordsByKind) { Set-ActionOfSeveralRecords -Rows $Run.Rows -RecordsByKind $Run.RecordsByKind }
     $Run.TakenIn = $folded['Counts']

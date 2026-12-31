@@ -666,6 +666,19 @@ repeat on most rows and give the analyst nothing to act on.
   shown to be who updated the task, and Details give it as `User given (via
   task update)`. An update further off or after a deletion keeps its row, and
   so does one whose row holds a 4702, which names who updated.
+  The errors that PowerShell logged in an engine (PowerShell 4100) go into the
+  row of the engine's start, a Windows PowerShell 400 (added 2026-12-31; the
+  record was not read). The tie is the knowledge base's: the same runspace ID,
+  the 400 the nearest before the error. An engine can log thousands, so Details
+  give their number, the times of the first and the last, and the first one's
+  text and command; each record is in `Records`. The row stays the engine's:
+  its account, its level and its techniques are not the errors'. An error whose
+  engine's start is not in the input is a row of its own, `PowerShell logged an
+  error`, and the first of a runspace takes the others in the same way. A script
+  that an antivirus blocked, by the error ID the record names and not by its
+  message, keeps its row, since that is an act to be read by itself; the
+  engine's row counts it too and cites it. Nothing says of an engine without
+  such a record that it ran without error: PowerShell does not log every one.
   The row does not show when any other record it took in was written. For
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the

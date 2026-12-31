@@ -89,6 +89,7 @@ $FieldLabels = @(
     @{ Label = 'Program path (one of these, by file name only)'; Field = 'CandidatePath'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Command invocations'; Field = 'CommandInvocations'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Command line'; Field = 'CommandLine'; RecordKinds = @('Security 4688', 'Sysmon 1', 'System Restore 8194') }
+    @{ Label = 'Command'; Field = 'CommandName'; RecordKinds = @('PowerShell 4100') }
     @{ Label = 'Pipeline command'; Field = 'CommandLine'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Compatible IDs'; Field = 'CompatibleIds'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
     @{ Label = 'Configuration file'; Field = 'Configuration'; RecordKinds = @('Sysmon 16') }
@@ -379,6 +380,7 @@ $FieldLabels = @(
     ) }
     @{ Label = 'Threat location'; Field = 'Path Found'; RecordKinds = @('Defender 1006', 'Defender 1008', 'Defender 1015') }
     @{ Label = 'Command invocations'; Field = 'Payload'; RecordKinds = @('PowerShell 4103') }
+    @{ Label = 'Error'; Field = 'Payload'; RecordKinds = @('PowerShell 4100') }
     @{ Label = 'Radio type'; Field = 'PHYType'; RecordKinds = @('WLAN-AutoConfig 8001') }
     @{ Label = 'Pipeline ID'; Field = 'PipelineId'; RecordKinds = @(
         'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'

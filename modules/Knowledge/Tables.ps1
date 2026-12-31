@@ -702,7 +702,8 @@ $TableShapes = @{
 # own form: EvtxECmd leaves an empty value out, so a count alone would not tell
 # its place. Of the lines of a PowerShell 4103 the severity and the shell's ID
 # say nothing of the pipeline and have no name; where its lines are not these,
-# those alone are taken that a rule compares.
+# those alone are taken that a rule compares. Of a PowerShell 4100's, those that
+# a rule compares, a sign tests or a phrase names.
 $DataParts = @(
     @{ RecordKind = 'Windows PowerShell 400'; Field = 'Data'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
@@ -753,6 +754,10 @@ $DataParts = @(
            '\A(?!.*(?:, |\r?\n) {8}(?!(?:Host Name|Host Version|Host ID|Host Application|Engine Version|Runspace ID|Pipeline ID|Command Name|Command Type|Script Name|Command Path|Sequence Number|User|Connected User|Shell ID) = )[A-Z][A-Za-z ]* = ) +Severity = [^,\r\n]*(?:, |\r?\n) +Host Name = (?<HostName>.*?)(?:, |\r?\n) +Host Version = (?<HostVersion>.*?)(?:, |\r?\n) +Host ID = (?<HostId>.*?)(?:, |\r?\n) +Host Application = (?<HostApplication>.*?)(?:, |\r?\n) +Engine Version = (?<EngineVersion>.*?)(?:, |\r?\n) +Runspace ID = (?<RunspaceId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, |\r?\n) +Pipeline ID = (?<PipelineId>[0-9]+)(?:, |\r?\n) +Command Name = (?<CommandName>.*?)(?:, |\r?\n) +Command Type = (?<CommandType>.*?)(?:, |\r?\n) +Script Name = (?<ScriptName>.*?)(?:, |\r?\n) +Command Path = (?<CommandPath>.*?)(?:, |\r?\n) +Sequence Number = (?<SequenceNumber>[0-9]+)(?:, |\r?\n) +User = (?<UserId>.*?)(?:, |\r?\n) +Connected User = (?<ConnectedUser>.*?)(?:, |\r?\n) +Shell ID = [^,\r\n]*[,\s]*\z'
            '\A(?<Rest>).*(?:, |\r?\n) +Engine Version = [^,\r\n]*(?:, |\r?\n) +Runspace ID = (?<RunspaceId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, |\r?\n) +Pipeline ID = (?<PipelineId>[0-9]+)(?:, |\r?\n) +Command Name = .*(?:, |\r?\n) +Sequence Number = (?<SequenceNumber>[0-9]+)(?:, |\r?\n) +User = .*\z'
        ) }
+    @{ RecordKind = 'PowerShell 4100'; Field = 'ContextInfo'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(, '\A(?<Rest>).*(?:, |\r?\n) +Engine Version = [^,\r\n]*(?:, |\r?\n) +Runspace ID = (?<RunspaceId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, |\r?\n) +Pipeline ID = [0-9]+(?:, |\r?\n) +Command Name = (?<CommandName>(?:[^,\r\n]|,(?! ))*)(?:, |\r?\n) +Command Type = .*\z') }
+    @{ RecordKind = 'PowerShell 4100'; Field = 'Payload'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(, '\A(?<Rest>).*(?:, |\r?\n)Fully Qualified Error ID = (?<FullyQualifiedErrorId>.+?)(?:(?:, |\r?\n)Recommended Action = .*)?(?:, |\r?\n)\z') }
 )
 
 # The host's clock before and after a change, by the record's fields: the row
@@ -1320,7 +1325,7 @@ function Test-TableReference {
         @('WrittenAt', 'Action', 'RecordKind'), @('EitherActionRecords', 'RecordKind'), @('RecordParts', 'RecordKind'), @('CrossReferences', 'Name'), @('TakenInRules', 'Name'), @('TimeFields', 'RecordKind', 'Field', 'Verdict'),
         @('IdentifierValues', 'Identifier', 'Value'), @('SpecialValues', 'RecordKind', 'Field', 'Value'),
         @('DescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('GroupConditions', 'Name'),
-        @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind'),
+        @('OwnDescriptorPieces', 'Action', 'Piece', 'FieldPlace'), @('OwnDetailOrder', 'Action', 'RecordKind'), @('DataParts', 'RecordKind', 'Field'),
         @('ClockFields', 'RecordKind'), @('ValueMeanings', 'RecordKind', 'Field', 'Value'), @('MessageReferences', 'RecordKind', 'Field'), @('MessageTexts', 'Number')
     )
     foreach ($unique in $uniqueFields) {

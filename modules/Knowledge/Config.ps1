@@ -283,6 +283,7 @@ $EventsToRead = @(
     @{ EventId = 2106; WindowOnTimeCreated = $false }
     @{ EventId = 3002; WindowOnTimeCreated = $false }
     @{ EventId = 4004; WindowOnTimeCreated = $false }
+    @{ EventId = 4100; WindowOnTimeCreated = $false }
     @{ EventId = 4103; WindowOnTimeCreated = $false }
     @{ EventId = 4104; WindowOnTimeCreated = $false }
     @{ EventId = 4105; WindowOnTimeCreated = $false }
@@ -763,6 +764,8 @@ $HandHeldTables = @{
         @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'SRUM use by file name'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'RunMRU key'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        # As of a 4103: the account the PowerShell process ran as. The knowledge base says it of the 4100 in words alone.
+        @{ RecordKind = 'PowerShell 4100'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         # The header of an installer's record, so that $AttributionFields can read
         # it as a SID. Not side acting: that would name SYSTEM as who installed.
         @{ RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
@@ -1444,7 +1447,7 @@ $GapStatements = @(
        Statement = 'No row says who ended a process: an exit whose start is not recorded is put down to the account its 4689 or Sysmon 5 names, which may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, that this is the account that asked was read for PsExec and sc.exe on Windows Server 2022 alone.' }
-    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
+    @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4100', 'PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
        Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it. A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down to the user its record''s header names, who need not have acted: a script can install under a user''s account.' }
