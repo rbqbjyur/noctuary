@@ -463,7 +463,20 @@ searching, not reading, so it takes no time on row heights or colour
   act (added 2026-12-28). A
   process keeps the account its record names, and a service or batch
   logon the account that logged on, until a tie shows who set up the
-  task or service behind it (added 2026-12-22). A row whose time is of
+  task or service behind it (added 2026-12-22). So the row of a
+  process's exit whose start is not recorded is put down to the account
+  its own record names, a 4689's or a Sysmon 5's User, definitive, as a
+  start is to the account a 4688 names as acting, Windows' own and
+  computers' accounts included; one whose record names nobody goes by
+  active window (added 2026-12-31: a 4689's account went by active
+  window, as one a process runs as). The row says that the program
+  exited, not who ended it. A 4689's account is taken as the one the
+  process ran as; what it names where another session ended the process,
+  and whom a Sysmon 5's User names, are not known, so for such a row
+  that User is no longer one whose part names nobody. The overview says
+  once that the account may only be the one the process ran as. Where a
+  row holds both records the 4689's account alone is taken, since the
+  two can name one account of Windows' own differently. A row whose time is of
   unknown zone is placed among the active windows by its record-written
   time, where that is UTC, with a caveat where an account is put forward
   (amended 2026-12-23); a row that cannot be placed among them is

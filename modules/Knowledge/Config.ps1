@@ -503,6 +503,13 @@ $AttributionFields = @(
     # Any other names nobody ($NotDeterminedActions), one that failed too.
     @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
     @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
+    # An exit whose start is not recorded is put down to the account its own
+    # record names, as a start is, though that says whom the process ran as, not
+    # who ended it (ADR 0011). Sysmon 5's row stands at the broader kind, so that
+    # a 4689 on the same row is taken first: the two can name one account of
+    # Windows' own differently.
+    @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'program running'; RecordKind = 'Sysmon 5'; Field = 'User'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-29' }
 )
 
 # Kinds of action, with every narrower one, that are never put down to who was
@@ -1303,7 +1310,7 @@ $GapStatements = @(
     @{ Items = @('process-start-identifier-fields', 'ses-role-terminal-session'); Met = @('Security 4688', 'Sysmon 1')
        Statement = 'No row says which other row is its parent''s start: follow the parent''s process ID or Sysmon''s ParentProcessGuid in the tool outputs in the run folder. A start that shows no exit may still have ended: its exit may not have been recorded, or may stand on a row of its own, as a 4689 does where the host''s boot is not known (no System log, or a record from before it begins).' }
     @{ Items = @('sec-4689-subject-role', 'ses-role-sysmon5-user'); Met = @('Security 4689', 'Sysmon 5')
-       Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
+       Statement = 'No row says who ended a process: an exit whose start is not recorded is put down to the account its 4689 or Sysmon 5 names, which may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, that this is the account that asked was read for PsExec and sc.exe on Windows Server 2022 alone.' }
     @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')

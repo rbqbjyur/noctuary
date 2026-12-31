@@ -369,6 +369,9 @@ The aim is the account a responder would hold responsible, in this order:
   `not determined`. A service's start is `not determined` in this release: its records
   do not say who set the service up. A process that a task or a service starts has the
   account its own record names, often the computer's.
+- The row of a process's exit whose start is not recorded is put down to the account
+  its own record names (Security 4689, Sysmon 5): as a rule the one the process ran
+  as, not shown to be who ended it.
 - A command opened from the Run box is put down to the user whose hive holds it, and
   is `not determined` where the input does not show whose that is.
 - A launch asked for in the shell is put down to the user whose hive holds it.

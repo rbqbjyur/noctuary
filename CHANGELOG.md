@@ -59,6 +59,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   of a row of its own. Details give its time (`Exited`) and now its exit code. An exit
   whose start is not in the input keeps its row.
 - A date window keeps a process that started before it and exited in it or after it.
+- The row of an exit whose start is not in the input is put down to the account its own
+  record names (Security 4689, Sysmon 5), `definitive`, Windows' own accounts included,
+  as a start by 4688 is. It went by active window, or was `not determined`. Only one
+  whose record names nobody still goes by active window.
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.
