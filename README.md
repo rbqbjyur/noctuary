@@ -426,7 +426,9 @@ unlocked. It does not show that the account's owner acted. Its start or end may
 not be recorded, and it can run through a lock where locks were not audited: the
 row's caveats and the overview say so. A network logon opens one too, such as a
 share held open for hours: a caveat says for which accounts nothing else shows one
-then (`only a network logon shown active for CORP\anna and 2 more`).
+then (`only a network logon shown active for CORP\anna and 2 more`). So does a logon
+that `runas`, another account's program or an elevation prompt made, with which
+nobody signed in (`only credentials given for a program shown active for CORP\bob`).
 
 Refused logons that follow one another are one row, with their number, first and
 last, as long as the address, account, logon type and reason stay the same.
