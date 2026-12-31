@@ -183,6 +183,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - The PowerShell engines that Windows' compatibility appraiser starts as SYSTEM, told
   by five command lines, each whole, are noise, and so are their stops. One whose
   account no record gives keeps its row, and that of its stop.
+- The watch for changes to the security products that the Security Center service
+  registers (WMI-Activity 5860) is noise, told by its query, its namespace and LOCAL
+  SERVICE.
+- A refresh of Server Manager is noise: the start of its WMI provider
+  (WMI-Activity 5857), with the first start of `NetTCPIP.dll`, `NetAdapterCim.dll` and
+  `cimwin32.dll` at most 7 seconds after it, in one row of the noise file. The tie is
+  by time alone, so a start that another client asked for in those seconds is hidden
+  with them, which the row says. Any other start of `cimwin32.dll` keeps its row.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the
