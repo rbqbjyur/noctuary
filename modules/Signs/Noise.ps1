@@ -175,7 +175,8 @@ function Invoke-NoiseRule {
         if ($null -ne $previousRules) { $previousRule = $previousRuleOf[$rule['Name']] }
         $rules.Add($CompiledHelperTypes['NoiseRule']::new($rule, $previousRule, $holdsForRole, $needs))
     }
-    $narrowerKinds = $CompiledHelperTypes['NarrowerKinds']::new($ActionTraces, $kindTests, $previousKindTests)
+    $traces = [object[]]($ActionTraces + @(foreach ($told in $ActionsOfSeveralRecords) { foreach ($kind in $told['RecordKinds']) { @{ Action = $told['Action']; RecordKind = $kind } } }))
+    $narrowerKinds = $CompiledHelperTypes['NarrowerKinds']::new($traces, $kindTests, $previousKindTests)
     $dropper = $CompiledHelperTypes['NoiseDropper']::new($rules, $store, $previousStore, $narrowerKinds, $reading['Evaluator'])
     $dropper.DropAll($Run['Rows'], $Run['LogonSessions'], $progressCounts, $stop)
     foreach ($rule in $rules) {

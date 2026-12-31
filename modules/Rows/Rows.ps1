@@ -364,6 +364,7 @@ function Test-FieldCondition {
                     { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
                     { $_ -in 'ends-with', 'not-ends-with' } { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
+                    'matches' { [regex]::IsMatch($text, $value, [System.Text.RegularExpressions.RegexOptions]$(if ($AnyCase) { 'CultureInvariant, IgnoreCase' } else { 'CultureInvariant' })) }
                     # equals, equals-field, not-equals-field, in, not-in. Not -eq, which passes over some characters.
                     default { [string]::Equals($text, $value, $comparison) }
                 })
@@ -379,7 +380,7 @@ function Test-FieldCondition {
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
             { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with', 'not-ends-with' } { -not $found }
-            default { $found } # equals, equals-field, in, starts-with, ends-with, contains
+            default { $found } # equals, equals-field, in, starts-with, ends-with, contains, matches
         }
         if (-not $met) { return $false }
     }
