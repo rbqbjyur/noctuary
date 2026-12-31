@@ -12,6 +12,7 @@ namespace Noctuary.Helpers {
 
     internal sealed class DetailLabels {
         private static readonly Regex lineBreaks = new Regex(@"(?:, |\r?\n)+");
+        private static readonly Regex outerBreaks = new Regex(@"\A(?:, |\s)+|(?:, |\s)+\z");
         private readonly DetailTables tables;
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
@@ -194,15 +195,25 @@ namespace Noctuary.Helpers {
             for (int i = details.Count - 1; i >= 0; i--) {
                 Detail one = details[i];
                 if (one.Value.IndexOf('\n') < 0) { continue; }
-                string text = lineBreaks.Replace(one.Value, "\n").Trim();
                 int other = details.FindIndex(delegate(Detail held) {
-                    return held != one && PowerShellValue.IsSame(held.Label, one.Label) && lineBreaks.Replace(held.Value, "\n").Trim() == text;
+                    return held != one && PowerShellValue.IsSame(held.Label, one.Label) && IsWithoutBreaks(held.Value, one.Value);
                 });
-                if (other >= 0) { details.RemoveAt(CountLines(one) > CountLines(details[other]) ? other : i); }
+                if (other >= 0) { details.RemoveAt(other); }
             }
         }
 
-        private static int CountLines(Detail detail) { return OutputText.CountLines(OutputText.WithoutLastBreaks(detail.Value)); }
+        // Whether a text is the other with none or some of its line breaks written as
+        // ', ', those at either end aside. A break where the other has none: it is not.
+        private static bool IsWithoutBreaks(string text, string broken) {
+            text = outerBreaks.Replace(text, "");
+            broken = outerBreaks.Replace(broken, "");
+            if (lineBreaks.Replace(text, "\n") != lineBreaks.Replace(broken, "\n")) { return false; }
+            MatchCollection ofText = lineBreaks.Matches(text), ofBroken = lineBreaks.Matches(broken);
+            for (int i = 0; i < ofText.Count; i++) {
+                if (ofText[i].Value != ofBroken[i].Value && (ofText[i].Value.IndexOf('\n') >= 0 || ofBroken[i].Value.IndexOf('\n') < 0)) { return false; }
+            }
+            return true;
+        }
 
         // A label can be a field's name as the evidence gives it.
         private static void ReplaceValue(List<Detail> details, string label, string value, string instead) {
