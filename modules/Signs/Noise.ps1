@@ -124,11 +124,7 @@ function Invoke-NoiseRule {
     $kindTests = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $facts['SystemRoot']) -Field 'RecordKind'
     $previousKindTests = $null
     if ($null -ne $previousFolder) { $previousKindTests = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $previousFolder) -Field 'RecordKind' }
-    $windowsPlaces = @{
-        current  = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' -WindowsFolder $facts['SystemRoot']
-        previous = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
-            -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
-    }
+    $windowsPlaces = Get-WindowsPlaceByInstallation -Run $Run
     # By installation, what a row says where a rule went by a program's place on
     # another drive than C:.
     $driveCaveats = @{}

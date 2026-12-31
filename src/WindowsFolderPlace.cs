@@ -40,7 +40,7 @@ namespace Noctuary.Helpers {
         protected override bool IsMet(KeptRecord record, string value, Row row) {
             if (isForReleases && record.Installation != "current") { return false; }
             if (!Array.TrueForAll(row.Records, delegate(object other) { return rowKinds.Contains(RowTimes.ReadRecord(other).Kinds[0]); })) { return false; }
-            string below = WindowsPlace.ReadBelow(value, PowerShellValue.ReadTable(places[record.Installation]));
+            string below = WindowsPlace.ReadBelow(record, value, PowerShellValue.ReadTable(places[record.Installation]));
             return below != null && (beginnings.Count == 0 ? programs.Contains(below)
                 : beginnings.Exists(delegate(string beginning) { return below.StartsWith(beginning, StringComparison.OrdinalIgnoreCase); }));
         }

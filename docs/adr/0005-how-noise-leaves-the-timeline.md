@@ -125,15 +125,14 @@ reach.
   matter of course, is dropped by the program's path: a listed program
   below the Windows folder of the installation the record is of, on that
   folder's volume. The folder is read from the registry, never taken to
-  be on C:, and its volume from the paths in Prefetch and BAM that are
-  proved and, for its device name, from the uses in SRUM named below;
-  where either is not known, or two volumes could be it, the row
-  stays. These records name no parent, command line or service, and
-  Prefetch no account, so a start by an intruder, an intruder's code or
-  service in the program, or a file put in its place cannot be told from
-  an ordinary one, and is dropped with the rest; the rule's caveat says
-  so on each row. A row that also holds an event, or a launch asked for
-  in the shell, stays, since it says more. A path that a Prefetch file's
+  be on C:, and its volume is told as below; where either is not known, or
+  two volumes could be it, the row stays. These records name no parent,
+  command line or service, and Prefetch no account, so a start by an
+  intruder, an intruder's code or service in the program, or a file put
+  in its place cannot be told from an ordinary one, and is dropped with
+  the rest; the rule's caveat says so on each row. A row that also holds
+  an event, or a launch asked for in the shell, stays, since it says
+  more. A path that a Prefetch file's
   hash does not prove counts too, and its row says so in Details. The
   knowledge base has seen these records with Windows on C: alone; on
   another drive the row's caveat says it (added 2026-12-25). Two programs
@@ -149,14 +148,33 @@ reach.
   `mscorsvw.exe` and `TiWorker.exe` on the releases of their rules by
   Prefetch, and, where SRUM ties no byte sent or received to the use,
   `spoolsv.exe`, `SearchIndexer.exe` and `wininit.exe` as SYSTEM and
-  `msdtc.exe` as NETWORK SERVICE (added 2026-12-31). The device name of
-  Windows' volume is also read from SRUM's uses of
-  `csrss.exe`, `lsass.exe` and `services.exe` below `System32` of the
-  Windows folder, run as SYSTEM, each installation from its own records;
-  a file of such a name elsewhere, or under another account, shows
-  nothing, and two devices, in SRUM or between SRUM and BAM, leave the
-  volume unknown. That these three show Windows' volume is inferred
-  (added 2026-12-31).
+  `msdtc.exe` as NETWORK SERVICE (added 2026-12-31).
+- Windows' volume is the one with the drive letter of the Windows folder.
+  BAM, SRUM and older Prefetch files name a volume by a device number,
+  `\Device\HarddiskVolume<n>`, which stands for it for one mount alone.
+  Its letter at a record's time is that of the last event 98 of Ntfs in
+  the installation's own System log that names the number, from the last
+  start of Windows (event 12 of Kernel-General) up to that time. A use in
+  a period is asked at both its ends: one that is another volume's leaves
+  it out, and one that is Windows' is enough where the other is not told.
+  Prefetch files of Windows 10 and 11 name a volume by an ID that it keeps
+  until it is formatted. The hash in such a file's name is made of the
+  program's path with the device number, so it ties the ID to a number
+  and, by the 98s, to a letter at the time of a run. The IDs so tied to
+  the Windows folder's letter are Windows', and then no other is.
+- Where neither tells (an older Windows, a record from before the log's
+  first start, a volume that a 98 names by its GUID), the volume is the
+  one that proved paths below the Windows folder name, in Prefetch, in BAM
+  and in SRUM's uses of `csrss.exe`, `lsass.exe` and `services.exe` of
+  `System32` as SYSTEM; records on a volume that a 98 or a hash shows to
+  be another's are left out. Two such volumes leave it unknown, and a
+  device number does not hold where any 98 gives it another letter, or
+  the letter another number. It is never the volume with more records.
+  Records left so are dropped by no rule here, and Warnings say it once
+  for each installation. That a 98, the hash and those three uses show the
+  volume is inferred. All this replaced a device name held as one for the
+  whole collection, and two volumes with a Windows folder left every
+  record unknown (amended 2026-12-31).
 - The run of a scheduled task is dropped where the task's path and its
   action are together one of the pairs the knowledge base found on clean
   installs of Windows, never where each is only listed, whether the run

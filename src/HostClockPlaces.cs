@@ -185,6 +185,13 @@ namespace Noctuary.Helpers {
         // Every place of a time of a record, on the clock it was read off.
         public long[] PlacesOf(KeptRecord record, long ticks) { return StretchesOf(record, ticks).PlacesOf(ticks); }
 
+        // The first of them, which is most often the only one.
+        public long FirstPlaceOf(KeptRecord record, long ticks) {
+            Stretches stretches = StretchesOf(record, ticks);
+            int stretch = stretches.OnlyStretchOf(ticks);
+            return stretch >= 0 ? ticks - stretches.Shifts[stretch] : stretches.PlacesOf(ticks)[0];
+        }
+
         // Whether a record's own time has a place on the clock, as
         // Test-PlacedByOwnTime says it of one record, and why. TimeField is a name
         // of noctuary's own tables, so it is compared as it is.

@@ -288,9 +288,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   (inferred). On such a host these uses of Windows' own leave the timeline, a
   known ordinary form can take a sign off a use, and a use under a user of
   Windows' own `taskhostw.exe` or `cleanmgr.exe` reads `not determined` as on
-  any other host. Where those uses name two devices, or another than BAM does,
-  the volume is unknown, and no noise rule that goes by the Windows folder drops
-  anything there.
+  any other host.
+- One program run from the Windows folder of a second volume left Windows' own volume
+  unknown, and no noise rule that goes by the Windows folder dropped anything; and
+  a device number (`\Device\HarddiskVolume3`) was held to stand for one volume
+  throughout, though Windows can give it to another at the next start. Each record
+  is now judged by the drive letter its device number had at its own time, by the
+  System log's events 98 (Ntfs) since the last start of Windows, and an ID in a
+  Prefetch file of Windows 10 or 11 by the hash in that file's name (both inferred).
+  The noise rules, the known ordinary forms, the uses that read `not determined`
+  and the serial number of Windows' volume go by it. Where nothing tells, the volume
+  is the one Windows' own programs are on, as before, unless a 98 gives its number
+  another letter or the letter another number. Where two could be it, nothing is
+  dropped, and Warnings say so once with the number of records.
 - A known ordinary form could take a sign off a row of `Windows.old` by the volume that
   the current installation's records gave Windows, and the other way round. Each
   installation's rows now go by its own records alone, `Windows.old`'s only where its

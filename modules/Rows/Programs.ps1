@@ -687,58 +687,134 @@ function Get-ProgramCount {
     return $counts
 }
 
+function New-VolumeLetterTable {
+    # What tells the drive letter of a device number at the time of a record
+    # (src\VolumeLetters.cs), of one installation: from the starts of Windows and
+    # the records Ntfs 98 of its own System log, the one New-HostClock takes, those
+    # recovered left out, since starts between them can be gone. $null where that
+    # log holds not both, or a System log is on more than one drive. Before the
+    # host's clock is read ($Run.HostClock $null) by the times as written.
+    # -RecordsByKind: $Run's. Pure.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Makes an object in memory; changes nothing outside it.')]
+    param($Run, $RecordsByKind, [string]$Installation)
+    # By the files read, since one of two logs can hold neither kind.
+    $logDrives = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($file in $Run['FilesToRead']) {
+        $drive = Get-SystemLogDrive -File $file -Installation $Installation
+        if ($drive.Length -gt 0) { $null = $logDrives.Add($drive) }
+    }
+    if ($logDrives.Count -gt 1) { return $null }
+    $ofKind = @{}
+    foreach ($kind in 'Kernel-General 12', 'Ntfs 98') {
+        if (-not $RecordsByKind.ContainsKey($kind)) { return $null }
+        $ofKind[$kind] = @($RecordsByKind[$kind] | Where-Object { $_['Installation'] -ceq $Installation -and $_['Recovered'] -ceq '' })
+    }
+    $logs = Get-SystemLogFile -RecordsByKind $ofKind -LogReach $Run['LogReach'] -Installation $Installation
+    $log = $null
+    if ($logs.Count -eq 1) { $log = $logs[0] } elseif ($Installation -ceq 'current') { $log = $Run['LooseSystemLog'] }
+    foreach ($kind in @($ofKind.Keys)) {
+        $ofKind[$kind] = @($ofKind[$kind] | Where-Object { [object]::ReferenceEquals($_['File'], $log) })
+        if ($ofKind[$kind].Count -eq 0) { return $null }
+    }
+    $clockPlaces = $null
+    if ($null -ne $Run['HostClock']) { $clockPlaces = $CompiledHelperTypes['HostClockPlaces']::new($Run['HostClock']) }
+    return $CompiledHelperTypes['VolumeLetters']::new($ofKind['Kernel-General 12'], $ofKind['Ntfs 98'], $clockPlaces)
+}
+
 function Get-WindowsPlace {
     # Where the Windows folder of one installation is, as its records of
-    # Prefetch, BAM and SRUM name it: @{ Drive; Folder; Volumes }: 'C:'; the path
-    # after it, '\Windows'; Get-WindowsVolume's. $null where -WindowsFolder is
-    # no folder on a drive. -RecordsByKind: $Run's; those of -Installation
-    # alone tell. Pure.
-    param($RecordsByKind, [string]$Installation, [string]$WindowsFolder)
+    # Prefetch, BAM and SRUM name it, for Test-WindowsVolume: @{ Drive; Folder;
+    # Letters; Volumes; OtherIds; UnknownForms }: 'C:'; the path after it,
+    # '\Windows'; -Letters, New-VolumeLetterTable's, or $null; Get-WindowsVolume's,
+    # and the two it fills. $null where -WindowsFolder is no folder on a drive.
+    # -RecordsByKind: $Run's; those of -Installation alone tell. Pure.
+    param($RecordsByKind, [string]$Installation, [string]$WindowsFolder, $Letters = $null)
     $split = Split-ProgramPath -Value $WindowsFolder.TrimEnd('\') -WindowsFolder ''
     if ($null -eq $split -or $split['Form'] -cne 'drive') { return $null }
     $ofOne = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($kind in 'Prefetch run', 'BAM value', 'SRUM use in a period') {
         if ($RecordsByKind.ContainsKey($kind)) { $ofOne[$kind] = @($RecordsByKind[$kind] | Where-Object { $_['Installation'] -ceq $Installation }) }
     }
-    return @{ Drive = $split['Volume']; Folder = $split['Path']; Volumes = (Get-WindowsVolume -RecordsByKind $ofOne -WindowsFolder $WindowsFolder) }
+    $place = @{
+        Drive = $split['Volume']; Folder = $split['Path']; Letters = $Letters; Volumes = $null
+        OtherIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase); UnknownForms = [System.Collections.Generic.List[string]]::new()
+    }
+    $place['Volumes'] = Get-WindowsVolume -RecordsByKind $ofOne -WindowsFolder $WindowsFolder -Letters $Letters -OtherIds $place['OtherIds'] -UnknownForms $place['UnknownForms']
+    return $place
+}
+
+function Test-WindowsVolume {
+    # Whether the volume in front of a record's path is Windows' own: $true,
+    # $false, or $null where two volumes could be it (src\WindowsPlace.cs, the one
+    # test of it). -Split: Split-ProgramPath's of the path; -Place: Get-WindowsPlace's
+    # of the record's installation. Pure.
+    param([hashtable]$Record, [hashtable]$Split, [hashtable]$Place)
+    return $CompiledHelperTypes['WindowsPlace']::HasVolume($Record, $Split['Form'], $Split['Volume'], $Place)
 }
 
 function Test-WindowsProgram {
-    # Whether a path as Prefetch or BAM gives it is one of -Programs (paths
-    # below the Windows folder) in the folder -Place gives (Get-WindowsPlace),
-    # on its volume. No where the place, or its volume, is not known
+    # Whether a path that -Record gives is one of -Programs (paths below the
+    # Windows folder) in the folder -Place gives (Get-WindowsPlace), on its
+    # volume. No where the place, or its volume, is not known
     # (src\WindowsPlace.cs). Pure.
-    param([string]$Path, $Programs, [hashtable]$Place)
-    return $CompiledHelperTypes['WindowsPlace']::Holds($Path, $Programs, $Place)
+    param([hashtable]$Record, [string]$Path, $Programs, [hashtable]$Place)
+    return $CompiledHelperTypes['WindowsPlace']::Holds($Record, $Path, $Programs, $Place)
 }
 
 function Test-PathInPlace {
-    # Whether a program's path as a record gives it matches -Pattern, of the path
+    # Whether a program's path as -Record gives it matches -Pattern, of the path
     # below the drive, {Windows} the Windows folder, letter case aside, and is on
     # that folder's volume. -Place: Get-WindowsPlace's; no where it is $null or
     # the volume is not known. Pure.
-    param([string]$Path, [string]$Pattern, [hashtable]$Place)
+    param([hashtable]$Record, [string]$Path, [string]$Pattern, [hashtable]$Place)
     if ($null -eq $Place) { return $false }
     $split = Split-ProgramPath -Value $Path -WindowsFolder ($Place['Drive'] + $Place['Folder'])
-    if ($null -eq $split) { return $false }
-    if ($split['Form'] -ceq 'drive') {
-        if (-not [string]::Equals($split['Volume'], $Place['Drive'], [StringComparison]::OrdinalIgnoreCase)) { return $false }
-    } elseif (-not $Place['Volumes'].Contains($split['Volume'])) { return $false }
+    if ($null -eq $split -or -not (Test-WindowsVolume -Record $Record -Split $split -Place $Place)) { return $false }
     $resolved = $Pattern.Replace('{Windows}', [regex]::Escape($Place['Folder']))
     return [regex]::IsMatch($split['Path'], $resolved, 'IgnoreCase, CultureInvariant')
 }
 
 function Get-WindowsPlaceByInstallation {
     # Get-WindowsPlace's of each installation, by its name; none where -Run
-    # holds no records by kind or no host facts. Pure.
-    param($Run)
+    # holds no host facts, or there are no records by kind. -RecordsByKind: $Run's,
+    # given where $Run does not hold them yet. Pure.
+    param($Run, $RecordsByKind = $Run['RecordsByKind'])
     $places = @{}
-    if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['HostFacts']) { return $places }
-    $places['current'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' `
-        -WindowsFolder $Run['HostFacts']['SystemRoot']
-    $places['previous'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
-        -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+    if ($null -eq $RecordsByKind -or $null -eq $Run['HostFacts']) { return $places }
+    $folderOf = @{
+        current  = [string]$Run['HostFacts']['SystemRoot']
+        previous = [string](Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+    }
+    foreach ($installation in $folderOf.Keys) {
+        $places[$installation] = $null
+        if ($folderOf[$installation] -ceq '') { continue }
+        $letters = New-VolumeLetterTable -Run $Run -RecordsByKind $RecordsByKind -Installation $installation
+        $places[$installation] = Get-WindowsPlace -RecordsByKind $RecordsByKind -Installation $installation -WindowsFolder $folderOf[$installation] -Letters $letters
+    }
     return $places
+}
+
+function Get-UnknownVolumeCount {
+    # How many records of each source name a program below the Windows folder of
+    # -Installation on a volume that two could be (Test-WindowsVolume): an ordered
+    # dictionary of 'Prefetch', 'BAM' and 'SRUM', without those of none.
+    # -RecordsByKind: $Run's; -Place: Get-WindowsPlace's, or $null. Pure.
+    param($RecordsByKind, [string]$Installation, [hashtable]$Place)
+    $counts = [ordered]@{}
+    if ($null -eq $Place -or $Place['UnknownForms'].Count -eq 0) { return $counts }
+    foreach ($kind in 'Prefetch run', 'BAM value', 'SRUM use in a period') {
+        if (-not $RecordsByKind.ContainsKey($kind)) { continue }
+        $count = 0
+        foreach ($record in $RecordsByKind[$kind]) {
+            if ($record['Installation'] -cne $Installation) { continue }
+            $split = Split-ProgramPath -Value (Get-RecordProgram -Record $record) -WindowsFolder ($Place['Drive'] + $Place['Folder'])
+            if ($null -eq $split -or -not $split['Path'].StartsWith($Place['Folder'] + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
+            if ($null -eq (Test-WindowsVolume -Record $record -Split $split -Place $Place)) { $count++ }
+        }
+        if ($count -gt 0) { $counts[$kind.Substring(0, $kind.IndexOf(' '))] = $count }
+    }
+    return $counts
 }
 
 function Test-ProvedPath {
@@ -750,38 +826,66 @@ function Test-ProvedPath {
 }
 
 function Get-WindowsVolume {
-    # What the records of Prefetch, BAM and SRUM call the volume of the Windows
-    # folder: a HashSet[string] of at most one name of each form, a device's
-    # and an ID, that a program in that folder is on. Of SRUM, which names a
-    # volume by its device alone, only the uses of $WindowsVolumeUse tell. None
-    # at all where, by either form, programs that tell are on two volumes, or
-    # with no Windows folder known. A path not proved (Test-ProvedPath) shows no
-    # volume.
-    # -RecordsByKind: $Run's.
-    param($RecordsByKind, [string]$WindowsFolder)
+    # What the records of one installation call the volume of its Windows folder,
+    # for a record whose own time does not tell (Test-WindowsVolume): a
+    # HashSet[string] of a device's name and of IDs.
+    # An ID is a volume's until it is formatted: Windows' are those that a file of
+    # Prefetch ties to the folder's letter, by its hash and the time of a run
+    # (VolumeLetters.cs), and then no other. With none so tied, and of a device's
+    # name always, it is the one that programs in that folder are on, those left
+    # out that -Letters shows on another letter. Of SRUM, which names a volume by
+    # its device alone, only the uses of $WindowsVolumeUse tell. Where, by either
+    # form, such programs are on two volumes, none of the two forms is known, bar
+    # the IDs so tied; nor is the device where -Letters ever gives its number
+    # another letter, or its letter another number. Never by which has more.
+    # A path not proved (Test-ProvedPath) shows no volume, and nothing does with no
+    # Windows folder known.
+    # -RecordsByKind: by kind, as $Run's. -Letters: New-VolumeLetterTable's, or
+    # $null. -OtherIds: takes the IDs shown to be another letter's; -UnknownForms:
+    # 'device' and 'id', each that two volumes leave unknown.
+    param($RecordsByKind, [string]$WindowsFolder, $Letters = $null,
+        [System.Collections.Generic.HashSet[string]]$OtherIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase),
+        [System.Collections.Generic.List[string]]$UnknownForms = [System.Collections.Generic.List[string]]::new())
     $volumes = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     if ($WindowsFolder -ceq '') { return ,$volumes }
-    $folder = $WindowsFolder.Substring(2).TrimEnd('\') + '\' # after the drive letter
+    $letter = $WindowsFolder.Substring(0, 2)
+    $folder = $WindowsFolder.Substring(2).TrimEnd('\') + '\'
     $programsOfUses = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     foreach ($program in $WindowsVolumeUse['Programs']) { $null = $programsOfUses.Add($folder.TrimEnd('\') + $program) }
-    foreach ($form in 'device', 'id') {
-        $found = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-        foreach ($kind in 'Prefetch run', 'BAM value', 'SRUM use in a period') {
-            if (-not $RecordsByKind.ContainsKey($kind)) { continue }
-            $isUse = $kind -ceq $WindowsVolumeUse['RecordKind']
-            foreach ($record in $RecordsByKind[$kind]) {
-                if ($isUse -and -not [string]::Equals($record['Fields']['Sid'], $WindowsVolumeUse['Sid'], [StringComparison]::Ordinal)) { continue }
-                if (-not (Test-ProvedPath -Record $record)) { continue }
-                $split = Split-ProgramPath -Value (Get-RecordProgram -Record $record) -WindowsFolder $WindowsFolder
-                if ($null -eq $split -or $split['Form'] -cne $form) { continue }
-                if ($isUse) { $tells = $programsOfUses.Contains($split['Path']) }
-                else { $tells = $split['Path'].StartsWith($folder, [StringComparison]::OrdinalIgnoreCase) }
-                if ($tells) { $null = $found.Add($split['Volume']) }
-            }
-        }
-        if ($found.Count -gt 1) { $volumes.Clear(); break }
-        $volumes.UnionWith($found)
+    $tiedIds = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    $found = @{
+        device = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+        id     = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
     }
+    foreach ($kind in 'Prefetch run', 'BAM value', 'SRUM use in a period') {
+        if (-not $RecordsByKind.ContainsKey($kind)) { continue }
+        $isUse = $kind -ceq $WindowsVolumeUse['RecordKind']
+        foreach ($record in $RecordsByKind[$kind]) {
+            if ($isUse -and -not [string]::Equals($record['Fields']['Sid'], $WindowsVolumeUse['Sid'], [StringComparison]::Ordinal)) { continue }
+            if (-not (Test-ProvedPath -Record $record)) { continue }
+            $split = Split-ProgramPath -Value (Get-RecordProgram -Record $record) -WindowsFolder $WindowsFolder
+            if ($null -eq $split -or -not $found.ContainsKey($split['Form'])) { continue }
+            if ($null -ne $Letters -and $split['Form'] -ceq 'id' -and -not $tiedIds.Contains($split['Volume'])) {
+                $told = $Letters.HadLetterByHash($record, $split['Path'], $letter)
+                if ($told) { $null = $tiedIds.Add($split['Volume']) } elseif ($null -ne $told) { $null = $OtherIds.Add($split['Volume']) }
+            }
+            if ($isUse) { $tells = $programsOfUses.Contains($split['Path']) }
+            else { $tells = $split['Path'].StartsWith($folder, [StringComparison]::OrdinalIgnoreCase) }
+            if (-not $tells) { continue }
+            if ($null -ne $Letters -and $split['Form'] -ceq 'device' -and $Letters.HadLetter($record, $split['Volume'], $letter) -eq $false) { continue }
+            $null = $found[$split['Form']].Add($split['Volume'])
+        }
+    }
+    $OtherIds.ExceptWith($tiedIds)
+    $ids = $found['id']
+    $ids.ExceptWith($OtherIds)
+    if ($tiedIds.Count -gt 0) { $ids = $tiedIds }
+    $devices = $found['device']
+    $onTwo = $devices.Count -gt 1 -or ($tiedIds.Count -eq 0 -and $ids.Count -gt 1)
+    $isDeviceKnown = -not $onTwo
+    if ($null -ne $Letters) { foreach ($device in $devices) { if ($Letters.IsPairedOtherwise($device, $letter)) { $isDeviceKnown = $false } } }
+    if ($isDeviceKnown) { $volumes.UnionWith($devices) } else { $UnknownForms.Add('device') }
+    if ($tiedIds.Count -gt 0 -or -not $onTwo) { $volumes.UnionWith($ids) } else { $UnknownForms.Add('id') }
     return ,$volumes
 }
 
