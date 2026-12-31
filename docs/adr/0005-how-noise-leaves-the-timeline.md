@@ -269,6 +269,8 @@ reach.
   gap (amended 2026-12-22: a rule rested on the knowledge base's answer
   alone).
 - There is no parameter to turn dropping off or to add a rule.
+- **Shortcuts created, the Game Bar's addresses, own folders browsed** (added
+  2026-12-31). One rule each, which a match with an indicator overrules.
 
 ### Consequences
 

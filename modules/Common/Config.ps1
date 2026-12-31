@@ -75,18 +75,20 @@ $DisplayRows = @(
     @{ Name = 'Joining'; Tool = $null; Tells = $false; Steps = @{
             'giving the records their kinds' = 'records'; 'reading the host''s clock' = 'records'; 'joining the records' = 'records'
             'setting the uses beside the runs' = 'records'
-            'making the rows' = 'rows'; 'taking in records' = 'rows'; 'finding the programs no row names' = ''; 'applying the date window' = 'rows' } }
+            'making the rows' = 'rows'; 'taking in records' = 'rows'; 'tying the openings to the starts' = 'rows'
+            'finding the programs no row names' = ''; 'finding the files no row names' = ''; 'applying the date window' = 'rows' } }
     @{ Name = 'Attribution'; Tool = $null; Tells = $true; Steps = @{
             'taking values from other actions' = 'rows'; 'taking accounts from SRUM' = 'rows'; 'taking values of the programs'' files' = 'rows'
             'naming the hosts' = 'rows'; 'finding the logon sessions' = 'rows'; 'attributing to the accounts the records name' = 'rows'
             'counting the days with a logon' = ''; 'finding the active windows' = ''; 'folding the refused logons' = 'rows'; 'accounting for the records' = 'records' } }
     @{ Name = 'Indicators and noise'; Tool = $null; Tells = $true; Steps = @{
-            'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
+            'testing the indicators' = 'rows'; 'testing the case indicators on the programs' = ''; 'testing the case indicators on the files' = ''
+            'testing conditions over several actions' = ''; 'putting the matches in order' = 'rows'
             'giving the rows their techniques' = 'rows'; 'rating the rows' = 'rows'; 'dropping the noise' = 'rows'
             'attributing by active window' = 'rows'; 'finding the rows from before the clock was set back' = ''
             'folding the files recorded in Amcache' = ''; 'counting the rows' = 'rows' } }
     @{ Name = 'Outputs'; Tool = $null; Tells = $false; Steps = @{
-            'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'writing the programs output' = ''; 'checking the value files' = 'files'
+            'writing the timeline and the noise file' = 'rows'; 'writing the accounts output' = ''; 'writing the programs output' = ''; 'writing the files output' = ''; 'checking the value files' = 'files'
             'grading the checks' = ''; 'writing the overview' = ''; 'writing the workbooks' = 'rows'; 'ending the run' = '' } }
 )
 

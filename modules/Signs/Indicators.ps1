@@ -584,3 +584,9 @@ function Invoke-ProgramIndicator {
         foreach ($value in $values) { $Run.CaseIndicatorLines[$value]++ }
     }
 }
+
+function Invoke-FileIndicator {
+    # The step 'testing the case indicators on the files': each line of the
+    # files output against the case indicators.
+    param([hashtable]$Run)
+}

@@ -637,6 +637,11 @@ $WindowsOwnSids = @(
     @{ Test = 'begins with'; Sid = 'S-1-5-111-3847866527-469524349-687026318-516638107-1125189541-'; Name = ''; Caveat = 'the kind of SID of the OpenSSH server''s own accounts is inferred by the knowledge base'; Grade = 'inferred'; RestsOn = 'knowledge base' } # the OpenSSH server's, one a connection
 )
 
+# The kinds of record that a reader puts together itself by what a record says
+# and when, in a field Act (Group-ActRecord): $JoinRules of their own tie those
+# of one act (JoinRulesOfActs.ps1). Each HandHeld part file adds its own kinds.
+$ActRecordKinds = @()
+
 # The rows of the knowledge tables that no table script makes, written by hand
 # in those tables' forms, by table: those of SRUM, the Run box (RunMRU) and
 # Amcache; a join rule, which says why itself; and the tie of a logoff to its

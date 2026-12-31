@@ -711,7 +711,9 @@ function Invoke-RecordKind {
     # src\EventRecordKinds.cs's. After them come the runs of the Prefetch files
     # (Add-PrefetchRecord), then BAM's values (Add-BamRecord), then the launches
     # asked for in the shell (Add-LaunchRecord), then the commands opened from
-    # the Run box (Add-RunBoxRecord), then the uses in a period (Add-UseRecord).
+    # the Run box (Add-RunBoxRecord), then the uses in a period (Add-UseRecord),
+    # then what says that files and folders were opened, browsed or deleted
+    # (Read-OpenedItem and the parts after it, each for its records).
     param([hashtable]$Run)
     $release = $Run.HostFacts['Release']
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
@@ -781,6 +783,15 @@ function Invoke-RecordKind {
     Add-LaunchRecord @given
     Add-RunBoxRecord @given
     Add-UseRecord @given
+    Read-OpenedItem -Run $Run -RecordsByKind $recordsByKind
+    Add-RecentDocsValue @given
+    Add-OpenedFileRecord @given
+    Add-OpenedAddressRecord @given
+    Add-BrowseRecord @given
+    Add-RecycledItemRecord @given
+    Add-CreatedShortcutRecord @given
+    Add-RegistryListRecord @given
+    Add-OfficeListRecord @given
     $Run.Records = $records
     $Run.RecordsByKind = $recordsByKind
     $Run.NoKindRecords = $eventRecords.NoKindRecords
