@@ -92,8 +92,7 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   credentials stands on that logon's row: it is no unlock.
 - The two records of one PowerShell pipeline, Windows PowerShell's 800 and PowerShell's
   4103, are one row where they name the same runspace and pipeline and follow each other
-  by number within 5 seconds. They were a row each. The row is worded by the 800, and
-  Details give what ran once.
+  by number within 5 seconds. They were a row each. The row is worded by the 800.
 - Details give the values in a PowerShell 4103's context each under a label of its own,
   no longer the context as one text.
 - The write to a Microsoft account that Windows makes at its sign-in with cached

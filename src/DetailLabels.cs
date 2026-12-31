@@ -8,13 +8,8 @@ namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Globalization;
-    using System.Text;
-    using System.Text.RegularExpressions;
 
     internal sealed class DetailLabels {
-        private static readonly Regex lineBreaks = new Regex(@"(?:, |\r?\n)+");
-        private static readonly Regex lineRuns = new Regex(@"(?:\r?\n)+");
-        private static readonly Regex outerBreaks = new Regex(@"\A(?:, |\s)+|(?:, |\s)+\z");
         private readonly DetailTables tables;
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
@@ -187,37 +182,7 @@ namespace Noctuary.Helpers {
                 }
                 kept.Add(detail);
             }
-            DropWithoutBreaks(kept);
             return kept;
-        }
-
-        // One text that two records give under one label, whose line breaks EvtxECmd
-        // wrote as ', ' in one of them: once, with its breaks.
-        private static void DropWithoutBreaks(List<Detail> details) {
-            for (int i = details.Count - 1; i >= 0; i--) {
-                Detail one = details[i];
-                if (one.Value.IndexOf('\n') < 0) { continue; }
-                int other = details.FindIndex(delegate(Detail held) {
-                    return held != one && PowerShellValue.IsSame(held.Label, one.Label) && IsWithoutBreaks(held.Value, one.Value);
-                });
-                if (other >= 0) { details.RemoveAt(other); }
-            }
-        }
-
-        // Whether a text is the other with none or some of its line breaks written as
-        // ', ' (a run of them as that many or fewer), those at either end aside.
-        private static bool IsWithoutBreaks(string text, string broken) {
-            text = outerBreaks.Replace(text, "");
-            broken = outerBreaks.Replace(broken, "");
-            if (lineBreaks.Replace(text, "\n") != lineBreaks.Replace(broken, "\n")) { return false; }
-            StringBuilder form = new StringBuilder(@"\A");
-            int from = 0;
-            foreach (Match run in lineRuns.Matches(broken)) {
-                form.Append(Regex.Escape(broken.Substring(from, run.Index - from)));
-                form.Append(@"(?:, |\r?\n){1,").Append(OutputText.CountLines(run.Value) - 1).Append('}');
-                from = run.Index + run.Length;
-            }
-            return Regex.IsMatch(text, form.Append(Regex.Escape(broken.Substring(from))).Append(@"\z").ToString());
         }
 
         // A label can be a field's name as the evidence gives it.
