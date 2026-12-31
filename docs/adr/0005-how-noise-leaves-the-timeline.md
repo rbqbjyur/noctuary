@@ -144,7 +144,11 @@ reach.
   its path in the Windows folder, three of them as SYSTEM alone, and
   `svchost.exe` with no group of services or a listed one; and a host of
   services whose name SRUM makes up, by the form of that name. A use on the
-  row of a run stays with that row (added 2026-12-28).
+  row of a run stays with that row (added 2026-12-28). So are, as SYSTEM,
+  `mscorsvw.exe` and `TiWorker.exe` on the releases of their rules by
+  Prefetch, and, where SRUM ties no byte sent or received to the use,
+  `spoolsv.exe`, `SearchIndexer.exe` and `wininit.exe` as SYSTEM and
+  `msdtc.exe` as NETWORK SERVICE (added 2026-12-31).
 - The run of a scheduled task is dropped where the task's path and its
   action are together one of the pairs the knowledge base found on clean
   installs of Windows, never where each is only listed, whether the run
