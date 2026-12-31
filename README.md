@@ -595,7 +595,10 @@ the first tactic in the cell.
   of `Windows.old`, nor a row that names a short (8.3) path: the line gives the time
   of the first such run, use or launch on the timeline, else of the first in the noise
   file, else of the first outside the date window, or says that the short path can be
-  this file. Whether it is the same file is not known.
+  this file. A ShimCache entry `SIGN.MEDIA=<number> <file>` holds no drive letter: its
+  line gives each path on a drive other than Windows' that a row, Amcache, the
+  ShimCache or MUICache names and that can be this file. Whether it is the same file is
+  not known.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
   has no row and no line, unless a case indicator matches it. Nor has a packaged app
   that the ShimCache names by its folder (`...\<package>\Application`): the entry names
