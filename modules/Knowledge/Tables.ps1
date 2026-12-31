@@ -244,7 +244,8 @@ $TableShapes = @{
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every, last by record number'
             BeforeLeftField = 'string'; NotAcross = 'string'
             WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'; AlsoEqual = 'string-list'
-            SoleCandidate = 'boolean'; LeftLogReachesBack = 'boolean'; BothWays = 'boolean'; Candidate = 'boolean'
+            SoleCandidate = 'boolean'; LeftLogReachesBack = 'boolean'; MeasuredAsWritten = 'boolean'
+            BothWays = 'boolean'; Candidate = 'boolean'
             ShownOn = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
     }
@@ -1536,6 +1537,9 @@ function Test-TableReference {
                 }
             }
             if ($tableName -cne 'JoinRules') { continue }
+            if ($row['MeasuredAsWritten'] -and ($row['Order'] -cne 'any' -or $row['BeforeLeftField'] -cne '' -or $row['NotAcross'] -cne '')) {
+                $problems.Add(('{0} field MeasuredAsWritten: goes with no order, BeforeLeftField or NotAcross' -f $where))
+            }
             $sameAccount = $row['SameAccount']
             if ($sameAccount.Count -ne 0 -and $sameAccount.Count -ne 4) {
                 $problems.Add(('{0} field SameAccount: a kind of record and a field expected for each side' -f $where))
