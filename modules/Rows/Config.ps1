@@ -200,6 +200,16 @@ $ProgramPathFields = @{
 # task's creation or last change is marked by.
 $TaskChangeVia = 'task creation or change'
 
+# What the row of a service's start takes from the service's installation is
+# marked by, and why such a start is not determined (Find-ServiceInstall); {}:
+# the time of the change of the start type.
+$ServiceInstallVia = 'service installation'
+$ServiceNotTied = @{
+    NotInstalled = 'no record of the service''s installation is tied to its start'
+    StartTypeChanged = 'whether a person''s act was behind the last change of the service''s start type ({}) is not known'
+    OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
+}
+
 # The caveat of a row by active window that names accounts whose active windows
 # are all of a network logon (Get-OpenWindowAttribution): ' for ' and the first of
 # them follow, with how many more, which the overview's count leaves out.

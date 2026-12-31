@@ -427,9 +427,26 @@ searching, not reading, so it takes no time on row heights or colour
   written with the task's creation counts as the creation (added
   2026-12-22). A service's start, a start that timed out and a driver's
   load are likewise put down to whoever installed or last changed the
-  service or driver, never to the accounts active then; no tie to that
-  act is built yet, so each is `not determined (...)` (added
-  2026-12-22). A service's stop or unexpected end is `not determined
+  service or driver, never to the accounts active then (added
+  2026-12-22). A service's start takes the account of its installation,
+  a 7045: the 4697 joined with it names who installed it, else the 7045's
+  header, also where that is SYSTEM. A 4697 with no 7045 ties nothing,
+  since the two are not known to write ServiceName alike. The records
+  have no identifier in common, so the tie is by names: a 7036 after the
+  7045 whose param1 or key name (in Binary) is its ServiceName gives the
+  key name, and every later start of that key name is of it, until the
+  next installation of that ServiceName. An installation given two
+  different key names ties nothing. A start that timed out (7009) has the
+  display name alone, and is of the latest installation of that
+  ServiceName before it. An installation below `Windows.old` never
+  answers for the current one, nor the other way. The row is `not
+  determined (...)` where no record of the installation is tied to it,
+  where the service's start type was changed in between, whoever the 7040
+  names, since that record does not say whether a person made the change,
+  or where the order cannot be told. A 7040 that gives a key name is of
+  that key alone; for a 7009 either of its names counts (added
+  2026-12-31). A driver's load has no such tie built yet. A
+  service's stop or unexpected end is `not determined
   (...)` too: its records do not show who or what ended it (added
   2026-12-22). A scheduled task that did not start is likewise `not
   determined (...)`, unless the record of its creation or last change

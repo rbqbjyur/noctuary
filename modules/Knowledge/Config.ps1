@@ -514,8 +514,10 @@ $AttributionFields = @(
 
 # Kinds of action, with every narrower one, that are never put down to who was
 # active then (ADR 0011). A service's start and a driver's load are put down to
-# whoever set that up, and no tie to it is built yet; the end of a service, to
-# nobody its records do not name. The others the system may have done by
+# whoever set that up: a start by its installation (Find-ServiceInstall), where
+# the note here stands for a start it looks for none of, such as the Event Log
+# service's own record; a driver's load has no tie built yet; the end of a
+# service, to nobody its records do not name. The others the system may have done by
 # itself, a task's update, a service's start type and an installation among
 # them; any other act that installs, creates, changes or deletes something is
 # not. Note: why, for Attribution.

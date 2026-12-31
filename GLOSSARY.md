@@ -790,7 +790,9 @@ recorded is that of the account its record names, whatever that account's part
 there; any other action is that of the account in a field the knowledge base
 gives the acting role on that record, bar a scheduled task's run: it is that of
 the account that created or last changed the task, never of one that the run's
-own records name, such as the one that asked for it to be stopped. A role held
+own records name, such as the one that asked for it to be stopped; and a
+service's start: it is that of the account that installed the service, where a
+record of the installation is tied to the start. A role held
 only under a condition counts where the records show the condition met.
 The account a failed logon tried is not its attribution. It names the
 account the records name, not the person at the keyboard.

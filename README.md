@@ -366,9 +366,14 @@ The aim is the account a responder would hold responsible, in this order:
   the logs hold that change. It is never put down to the account it ran as, nor to one
   that asked for the run to be stopped. A task that did not start is put down to whoever
   created or last changed it where a record of that change names them, else it is
-  `not determined`. A service's start is `not determined` in this release: its records
-  do not say who set the service up. A process that a task or a service starts has the
-  account its own record names, often the computer's.
+  `not determined`.
+- A service's start, or a start that timed out, is put down to whoever installed the
+  service, where the logs hold the System 7045 of that installation; the two are tied
+  by the service's names. It is `not determined` where no record of the installation
+  is tied to it, where the start type was changed in between, or where the order
+  cannot be told.
+- A process that a task or a service starts has the account its own record names,
+  often the computer's.
 - The row of a process's exit whose start is not recorded is put down to the account
   its own record names (Security 4689, Sysmon 5): as a rule the one the process ran
   as, not shown to be who ended it.

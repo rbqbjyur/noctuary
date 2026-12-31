@@ -136,6 +136,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     rules too, go by the host's own;
   - a start of `svchost.exe` that goes to noise says that the account of a BAM value on
     its row goes with it.
+- A service's start, and a start that timed out, is put down to the account that
+  installed the service, where a record of that installation is tied to the start: it
+  was `not determined`. The two are tied by the service's names, and an installation
+  by SYSTEM reads `SYSTEM`. It stays `not determined` where no record of the
+  installation is tied to it, where the service's start type was changed in between, or where the order cannot
+  be told, each with its reason. `run.log`'s `Cross-refs` counts the rows.
 - Of the enrolments in a management service, Windows' own three are told by their GUID
   and their name. One of these names under another GUID counts as an enrolment, also
   where no user is named.
