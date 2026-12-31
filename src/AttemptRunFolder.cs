@@ -3,9 +3,9 @@
 //
 // The rows of refused attempts, folded (Invoke-RefusedLogonRun): of the rows of
 // one kind of attempt ($AttemptRuns), every run of several is one row, in the
-// place of its first. A row that is not one attempt by one record that holds
-// the account and the reason, whatever that attempt took in, or that has no
-// place on the clock, is left as it is. A logon that got in after refused
+// place of its first, and so is every password spray. A row that is not one
+// attempt by one record that holds the account and the reason, whatever that
+// attempt took in, or that has no place on the clock, is left as it is. A logon that got in after refused
 // ones gets their number. With a date window the attempts outside it are
 // among the rows, so that a run is whole; Invoke-RefusedLogonRun takes out after
 // it what has no part in the window.
@@ -42,8 +42,9 @@ namespace Noctuary.Helpers {
         // attemptRun: a row of $AttemptRuns. fieldRoles, specialValues, broaderActions:
         // $FieldRoles and $SpecialValues by RecordKind and $BroaderActions by
         // Narrower (Group-TableRow). hostFacts: $Run.HostFacts. gap: $RefusedLogonGap.
+        // sprayPause, sprayLeastAccounts: $SprayPause, $SprayLeastAccounts.
         public AttemptRunFolder(IDictionary attemptRun, IDictionary fieldRoles, IDictionary specialValues, IDictionary broaderActions,
-                IDictionary hostFacts, TimeSpan gap) {
+                IDictionary hostFacts, TimeSpan gap, TimeSpan sprayPause, int sprayLeastAccounts) {
             action = PowerShellValue.ReadText(attemptRun["Action"]);
             refusedKind = PowerShellValue.ReadText(attemptRun["RecordKind"]);
             acceptedKind = PowerShellValue.ReadText(attemptRun["EndedBy"]);
@@ -55,7 +56,8 @@ namespace Noctuary.Helpers {
             hostNaming = new HostNaming(fieldRoles, specialValues, hostFacts);
             places = new AttemptPlaces(roles, hostNaming, new HostValues(specialValues, null));
             attemptFields = new AttemptFields(roles, DetailTables.ReadNoValues(specialValues));
-            finder = new AttemptRunFinder(accountField, sameFields, gap.Ticks, places, attemptFields);
+            SprayFinder sprayFinder = new SprayFinder(accountField, PowerShellValue.ReadTexts(attemptRun["SpraySameFields"]), sprayPause.Ticks, sprayLeastAccounts);
+            finder = new AttemptRunFinder(accountField, sameFields, gap.Ticks, places, attemptFields, sprayFinder);
             List<string> held = new List<string>();
             foreach (string text in PowerShellValue.ReadTexts(hostFacts["Addresses"])) {
                 IPAddress address = FieldTest.ReadAddress(text);
@@ -79,13 +81,20 @@ namespace Noctuary.Helpers {
 
             Dictionary<Row, Row> inPlaceOf = new Dictionary<Row, Row>(); // a row, by reference, to the one in its place; null for none
             foreach (List<RefusedAttempt> run in StopChecks.Each(runs, stop)) {
-                if (run.Count == 1) { continue; }
-                Several++;
-                foreach (RefusedAttempt attempt in StopChecks.Each(run, stop)) { inPlaceOf[attempt.Row] = null; }
-                inPlaceOf[run[0].Row] = AttemptRunRow.Make(run, attemptFields, hostNaming, stop);
+                if (run.Count > 1) { PutOneRow(run, inPlaceOf, stop); }
             }
+            foreach (PasswordSpray spray in finder.Sprays) { spray.WriteTo(PutOneRow(spray.Attempts, inPlaceOf, stop)); }
             Folded = inPlaceOf.Count;
             return Several == 0 ? null : PutInPlace(rows, inPlaceOf, stop);
+        }
+
+        // Makes the one row of these attempts, in the place of the first's.
+        private Row PutOneRow(List<RefusedAttempt> attempts, Dictionary<Row, Row> inPlaceOf, CancellationToken stop) {
+            Several++;
+            foreach (RefusedAttempt attempt in StopChecks.Each(attempts, stop)) { inPlaceOf[attempt.Row] = null; }
+            Row row = AttemptRunRow.Make(attempts, attemptFields, hostNaming, stop);
+            inPlaceOf[attempts[0].Row] = row;
+            return row;
         }
 
         private static List<object> RecordsOf(Dictionary<string, List<object>> recordsByKind, string kind) {

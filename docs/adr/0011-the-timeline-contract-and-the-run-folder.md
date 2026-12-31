@@ -442,9 +442,8 @@ searching, not reading, so it takes no time on row heights or colour
   is whole whatever the date window (ADR 0004): its number, first and
   last are those of all its attempts, and the Descriptor and Details say
   how many are in the window where not all are (`4,623 of them in the
-  date window`; amended 2026-12-27). Attempts
-  that try several accounts in turn from one place (a password spray)
-  are therefore a row for each account, not one row. Those with no place
+  date window`; amended 2026-12-27). A password spray is the exception,
+  below. Those with no place
   are put together by the account, the logon type and the reason, those
   made on the examined host itself apart from those from a host the record
   does not name, and also end where a logon of that account on the
@@ -459,6 +458,29 @@ searching, not reading, so it takes no time on row heights or colour
   it matched on another. By active window it is put down to the accounts
   active at any of the attempts, with a caveat where they were not
   active at every one.
+- **A password spray** (added 2026-12-30; it stood as a row for each
+  account). Refused logons that try many accounts from one place, few
+  times each, are one row: the action is the spray, and a row for each
+  account hides how many there were. It is the attempts from one address
+  (or client's name), of one logon type, each no more than 5 minutes
+  after the one before, for at least 5 accounts, whatever the reason.
+  An account with as many attempts as there are accounts, or more, is a
+  brute force on it or its user's own mistakes: it is taken out, the most
+  tried first, and keeps the row it has by the rule above; what is left is
+  looked at anew. Both numbers are the analyser's own choice, from one
+  staged spray. An attempt whose record names no account is in none. A
+  start or stop of the host and a clock set back end a spray; a logon that
+  gets in does not. The Descriptor gives the accounts tried and how many
+  got in (`19 accounts tried from 203.0.113.50, 1 got in, until ...`), and
+  says nothing of who got in where no logon shows it. An account got in
+  where its first logon from that place in the input, of the same logon
+  type, is within the spray or up to 5 minutes after its last refused
+  attempt. One the spray tried that was let in meanwhile, and from there
+  before it too, is named in Details alone: the records do not tell its
+  user from the spray. The logon keeps its own row. Details gives the logon
+  type, which the Descriptor of any other refused logon says, and names the
+  accounts refused and those let in, each with its time; JSON Lines has
+  them under `Accounts tried`.
 - **A logon after refused ones** (added 2026-12-22). A logon that got in
   after refused ones from its place says so on its own row,
   which on the timeline would else read as any other logon's: the

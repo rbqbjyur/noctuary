@@ -15,14 +15,17 @@ namespace Noctuary.Helpers {
         public DetailLabels(DetailTables tables) { this.tables = tables; }
 
         // details: RowDetails' entries, changed in place. actions, rowTicks: the
-        // row's, and its OrderTicks.
-        public List<Detail> Apply(List<Detail> details, string[] actions, KeptRecord[] records, long rowTicks) {
+        // row's, and its OrderTicks. saysAction: whether its Descriptor says the
+        // first action's label, as all but a password spray's do.
+        public List<Detail> Apply(List<Detail> details, string[] actions, bool saysAction, KeptRecord[] records, long rowTicks) {
+            string said;
+            if (!saysAction || !tables.LabelOfAction.TryGetValue(actions[0], out said)) { said = ""; }
             string logonsType = null; // of a 4634, its logon's type where that is another
             foreach (KeptRecord record in records) { if (tables.LogonTypeOfLogoff.TryGetValue(record.Id, out logonsType)) { break; } }
             foreach (Detail detail in details) {
                 // A payload time's field is the field's own name from here on, not its time label.
                 if (detail.Field.StartsWith(RowDetails.PayloadLabel, StringComparison.Ordinal)) { detail.Field = detail.Field.Substring(RowDetails.PayloadLabel.Length); }
-                AddMeaning(detail, actions[0], logonsType, rowTicks);
+                AddMeaning(detail, said, logonsType, rowTicks);
             }
             Dictionary<string, string> openLabelOf = FindOpenLabels(records);
             string endLabel;
@@ -38,13 +41,13 @@ namespace Noctuary.Helpers {
         }
 
         // A code whose meaning is held has it before it, "<meaning> (<code>)"; the
-        // code of a logon type stands alone where the action's own label says both.
+        // code of a logon type stands alone where said, the action's own label, says both.
         // A return code that is not 0 is followed by the same in hexadecimal, a bug
         // check code that is not 0 has that before it, a reference to a message has
         // that message's text before it, or is followed by the words that the record
         // does not hold it. An account given by its SID alone has its name at the
         // row's time before it.
-        private void AddMeaning(Detail detail, string firstAction, string logonsType, long rowTicks) {
+        private void AddMeaning(Detail detail, string said, string logonsType, long rowTicks) {
             string key = detail.RecordKind + "\n" + detail.Field;
             bool isLogonType = PowerShellValue.IsSame(detail.Field, "LogonType");
             string typeInLogon = "";
@@ -56,9 +59,7 @@ namespace Noctuary.Helpers {
                 }
             }
             if (tables.ValueMeanings.TryGetValue(key + "\n" + detail.Value, out words)) {
-                string actionLabel;
-                if (isLogonType && tables.LabelOfAction.TryGetValue(firstAction, out actionLabel) &&
-                        actionLabel.Contains("(logon type " + detail.Value + ")")) { return; }
+                if (isLogonType && said.Contains("(logon type " + detail.Value + ")")) { return; }
                 detail.Value = words + " (" + detail.Value + ")";
             } else if (Array.IndexOf(tables.ReturnCodeKinds, detail.RecordKind) >= 0 && PowerShellValue.IsSame(detail.Field, tables.ReturnCodeField)) {
                 string hexadecimal = ToHexadecimal(detail.Value);

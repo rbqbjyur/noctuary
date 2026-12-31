@@ -394,7 +394,11 @@ Refused logons that follow one another are one row, with their number, first and
 last, as long as the address, account, logon type and reason stay the same.
 Attempts for other accounts in between do not end it. A pause of an hour, a
 successful logon from that address, or a stop or start of the host begins a new
-row. A password spray is therefore a row for each account. A logon that
+row. A password spray is one row: at least 5 accounts tried from one address
+with one logon type, no more than 5 minutes from one attempt to the next, and
+none of them as often as there are accounts. It gives the accounts tried and how
+many got in; one that was let in from there before the spray is not counted as
+got in. A slower spray keeps a row for each account. A logon that
 succeeds after refused ones from its address says so on its own row: how many
 were for its account, by name alone, since that account last logged on from there,
 and how many for other accounts.
