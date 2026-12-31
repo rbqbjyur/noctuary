@@ -12,7 +12,8 @@
 // host started or stopped, where its next attempt is the gap or more after its
 // last, and where the clock was set back over its last attempt, so that its
 // last is never before its first. An installation of Windows has runs and
-// refusals of its own, which a success in the other leaves.
+// refusals of its own, which a success in the other leaves. The attempts of a
+// password spray (SprayFinder.cs) are in no such run, and end none.
 namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
@@ -69,26 +70,33 @@ namespace Noctuary.Helpers {
         private readonly AttemptFields attemptFields;
         private readonly Dictionary<string, Installation> installations = new Dictionary<string, Installation>();
         private readonly List<List<RefusedAttempt>> runs = new List<List<RefusedAttempt>>();
+        private readonly SprayFinder sprayFinder;
+        private readonly HashSet<RefusedAttempt> sprayed = new HashSet<RefusedAttempt>(); // the attempts of Sprays
         private HashSet<string> namedFields; // the first attempt's fields for a name or a domain
-        private HashSet<string> noAccount;   // the texts that name none in the first attempt's record
+        private HashSet<string> noAccountRefused;  // the texts that name none in the first attempt's record
+        private HashSet<string> noAccountAccepted; // and in the first success's
+
+        internal List<PasswordSpray> Sprays; // once found (Find)
 
         // accountField, sameFields: a row's of $AttemptRuns. gapTicks: $RefusedLogonGap.
-        internal AttemptRunFinder(string accountField, string[] sameFields, long gapTicks, AttemptPlaces places, AttemptFields attemptFields) {
+        internal AttemptRunFinder(string accountField, string[] sameFields, long gapTicks, AttemptPlaces places, AttemptFields attemptFields, SprayFinder sprayFinder) {
             this.accountField = accountField;
             this.sameFields = sameFields;
             this.gapTicks = gapTicks;
             this.places = places;
             this.attemptFields = attemptFields;
+            this.sprayFinder = sprayFinder;
         }
 
-        // The runs of attempts, each in the clock's order. countedOnly: attempts
-        // that make no run, and count for a success alone. hostChanges: the places
+        // The runs of attempts, each in the clock's order, and Sprays. countedOnly:
+        // attempts that make no run, and count for a success alone. hostChanges: the places
         // the host started or stopped at. Gives each of accepted its RefusedBefore.
         // An attempt made on the examined host itself, or from a host its record
         // does not name, counts for none.
         public List<List<RefusedAttempt>> Find(List<RefusedAttempt> attempts, List<RefusedAttempt> countedOnly, List<AcceptedAttempt> accepted,
                 List<long> hostChanges, CancellationToken stop) {
             Mark[] marks = PutInOrder(attempts, countedOnly, accepted, hostChanges, stop);
+            FindSprays(marks, stop);
             for (int i = 0; i < marks.Length; i++) {
                 if (i % MarksBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
                 Mark mark = marks[i];
@@ -101,6 +109,29 @@ namespace Noctuary.Helpers {
                 }
             }
             return runs;
+        }
+
+        private void FindSprays(Mark[] marks, CancellationToken stop) {
+            for (int i = 0; i < marks.Length; i++) {
+                if (i % MarksBetweenChecks == 0) { stop.ThrowIfCancellationRequested(); }
+                Mark mark = marks[i];
+                if (mark.Accepted != null) {
+                    string account = NameOf(mark.Accepted.Record, ref noAccountAccepted);
+                    if (!mark.Accepted.OnHost && !mark.Accepted.IsAnonymous && account != null) { sprayFinder.AddAccepted(mark.Accepted, account, i); }
+                } else if (mark.Refused != null) {
+                    string place = places.Of(mark.Refused.Record, mark.Refused.OtherSide);
+                    string account = NameOf(mark.Refused.Record, ref noAccountRefused);
+                    if (mark.MakesRun && NamesAnotherHost(mark.Refused, place) && account != null) { sprayFinder.AddRefused(mark.Refused, account, place, i); }
+                } else {
+                    sprayFinder.AddHostChange();
+                }
+            }
+            Sprays = sprayFinder.Find(stop);
+            foreach (PasswordSpray spray in Sprays) { sprayed.UnionWith(spray.Attempts); }
+        }
+
+        private static bool NamesAnotherHost(RefusedAttempt attempt, string place) {
+            return place.Length > 0 && place != AttemptPlaces.NotNamed && attempt.OtherSide.Length > 0;
         }
 
         private static Mark[] PutInOrder(List<RefusedAttempt> attempts, List<RefusedAttempt> countedOnly, List<AcceptedAttempt> accepted,
@@ -162,11 +193,12 @@ namespace Noctuary.Helpers {
         private void AddRefused(RefusedAttempt attempt, int mark, bool makesRun, Installation installation) {
             string place = places.Of(attempt.Record, attempt.OtherSide);
             bool isNamed = place.Length > 0 && place != AttemptPlaces.NotNamed;
-            if (isNamed && attempt.OtherSide.Length > 0) { KeepForSuccess(attempt, mark, place, installation); }
+            if (NamesAnotherHost(attempt, place)) { KeepForSuccess(attempt, mark, place, installation); }
             if (!makesRun) {
                 if (isNamed) { EndRunOfItsAccount(attempt.Record, place, installation); }
                 return;
             }
+            if (sprayed.Contains(attempt)) { return; }
             string account = ReadField(attempt.Record, accountField);
             string identity = IdentityOf(attempt, account, place);
             string openPlace = isNamed ? place : PlaceOfAccount(account);
@@ -192,11 +224,17 @@ namespace Noctuary.Helpers {
                 refusals = new List<Refusal>();
                 installation.Refused.Add(place, refusals);
             }
-            if (noAccount == null) { noAccount = attemptFields.NoValuesOf(attempt.Record.Kinds, accountField); }
+            refusals.Add(new Refusal { Attempt = attempt, Account = NameOf(attempt.Record, ref noAccountRefused), Mark = mark });
+        }
+
+        // The account a record names, by its name alone, in capitals; null where it
+        // names none. noAccount: the texts that do, null until they are asked for.
+        private string NameOf(KeptRecord record, ref HashSet<string> noAccount) {
+            if (noAccount == null) { noAccount = attemptFields.NoValuesOf(record.Kinds, accountField); }
             object held;
-            attempt.Record.Fields.TryGetValue(accountField, out held);
+            record.Fields.TryGetValue(accountField, out held);
             string account = PowerShellValue.ReadText(held);
-            refusals.Add(new Refusal { Attempt = attempt, Account = noAccount.Contains(account) ? null : account.ToUpperInvariant(), Mark = mark });
+            return noAccount.Contains(account) ? null : account.ToUpperInvariant();
         }
 
         // An attempt that makes no run ends its account's from its place where it

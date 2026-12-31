@@ -55,6 +55,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   number for every account, which any account's logon ended. In JSON Lines `Refused
   before` holds the account's own alone, and the new key `Refused before for other
   accounts` the rest, with `accounts`; either is left out where there are none.
+- A password spray is one row in place of one for each account: refused logons for at
+  least 5 accounts from one address, no more than 5 minutes apart. The Descriptor reads
+  `19 accounts tried from 203.0.113.50, 1 got in, until ...`; Details names the
+  accounts refused and those let in. JSON Lines has them under the new key `Accounts
+  tried`. An account tried as often as there are accounts keeps a row of its own.
 - A row by active window says which accounts only a network logon (logon type 3 or 8)
   shows active then: `account: only a network logon shown active for CORP\anna and 2
   more`. Every name stays. The overview's Warnings count such rows.
@@ -128,6 +133,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   for, each with the reason. They were put down to the user.
 
 ### Fixed
+- `Host` no longer names a loopback address as another host, in any kind of record
+  and however it is written (127.0.0.0/8, `::1`, `::ffff:127.0.0.1`): a share access
+  from `::1` read `(::1) > <host>`. The address stays in Details.
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
   ended with an error.
 - A terminal slow to answer whether it can show the display left its answer in the

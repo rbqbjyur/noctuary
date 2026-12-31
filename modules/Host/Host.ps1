@@ -7,20 +7,21 @@
 # An action that crosses hosts (ADR 0011). The rule is src\HostNaming.cs's, and
 # what a value says of a host src\HostValues.cs's. The first three functions ask
 # it of one value for the steps in PowerShell; -SpecialValues is $SpecialValues
-# by RecordKind (Group-TableRow).
+# and -FieldRoles $FieldRoles by RecordKind (Group-TableRow). Without
+# -FieldRoles no field is taken to hold an address.
 
 function Get-HostValueMeaning {
     # What a value of a field says of the host it names: 'no value',
     # 'examined host', or '' for a host under that value. Pure.
-    param([string[]]$Kinds, [string]$Field, [string]$Value, $SpecialValues)
-    return $CompiledHelperTypes['HostValues']::new($SpecialValues, $null).MeaningOf($Kinds, $Field, $Value)
+    param([string[]]$Kinds, [string]$Field, [string]$Value, $SpecialValues, $FieldRoles = $null)
+    return $CompiledHelperTypes['HostValues']::new($SpecialValues, $FieldRoles, $null).MeaningOf($Kinds, $Field, $Value)
 }
 
 function Test-FieldNamesOtherHost {
     # Whether a record's field names a host other than the examined one,
     # -HostName the host facts' Name. Pure.
-    param([hashtable]$Record, [string]$Field, $SpecialValues, $HostName)
-    return $CompiledHelperTypes['HostValues']::new($SpecialValues, $HostName).NamesOtherHost($Record, $Field)
+    param([hashtable]$Record, [string]$Field, $SpecialValues, $HostName, $FieldRoles = $null)
+    return $CompiledHelperTypes['HostValues']::new($SpecialValues, $FieldRoles, $HostName).NamesOtherHost($Record, $Field)
 }
 
 function Test-ClientRelease {

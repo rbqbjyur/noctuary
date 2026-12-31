@@ -391,6 +391,7 @@ $TableShapes = @{
         Form   = 'rows'
         Fields = @{
             Action = 'string'; RecordKind = 'string'; AccountField = 'string'; SameFields = 'string-list'; EndedBy = 'string'; Anonymous = 'string'
+            SpraySameFields = 'string-list'
         }
     }
     AttemptLabels = @{ Form = 'rows'; Fields = @{ Action = 'string'; Label = 'string' } }

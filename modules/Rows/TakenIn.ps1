@@ -182,8 +182,8 @@ function Get-TakenInPair {
     # goes to its nearest taker; where the table has Choice 'nearest', one record
     # of an act takes the nearest alone. A rule with Between is Get-SpanPair's.
     # -Given: @{ Shown; BroaderActions;
-    # IdentifierValues; SpecialValues; HostClock; RecordsByKind; WindowsPlaces;
-    # HostName }, the first as Get-ShowingRecord has it, WindowsPlaces
+    # IdentifierValues; SpecialValues; FieldRoles; HostClock; RecordsByKind;
+    # WindowsPlaces; HostName }, the first as Get-ShowingRecord has it, WindowsPlaces
     # Get-WindowsPlace's by installation. Pure.
     param([hashtable]$Rule, [hashtable]$Given)
     if ($Rule['Between'].Count -gt 0) { return Get-SpanPair -Rule $Rule -Given $Given }
@@ -194,7 +194,7 @@ function Get-TakenInPair {
     $lefts = [System.Collections.Generic.List[object]]::new()
     foreach ($record in $ofLeft['Records']) {
         if ($Rule['OtherHostIn'] -cne '' -and
-            -not (Test-FieldNamesOtherHost -Record $record -Field $Rule['OtherHostIn'] -SpecialValues $Given['SpecialValues'] -HostName $Given['HostName'])) { continue }
+            -not (Test-FieldNamesOtherHost -Record $record -Field $Rule['OtherHostIn'] -SpecialValues $Given['SpecialValues'] -FieldRoles $Given['FieldRoles'] -HostName $Given['HostName'])) { continue }
         $lefts.Add($record)
     }
     $programs = [System.Collections.Generic.HashSet[string]]::new([string[]]$Rule['WindowsPrograms'], [System.StringComparer]::OrdinalIgnoreCase)
@@ -476,7 +476,7 @@ function Invoke-TakenInRow {
         $given = @{
             Shown = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new(); RecordsByKind = $Run.RecordsByKind; HostClock = $Run.HostClock
             BroaderActions = Group-TableRow -Rows $BroaderActions -Field 'Narrower'; IdentifierValues = Group-TableRow -Rows $IdentifierValues -Field 'Identifier'
-            SpecialValues = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'; HostName = $facts['Name']
+            SpecialValues = Group-TableRow -Rows $SpecialValues -Field 'RecordKind'; FieldRoles = Group-TableRow -Rows $FieldRoles -Field 'RecordKind'; HostName = $facts['Name']
             WindowsPlaces = @{
                 current  = Get-WindowsPlace -RecordsByKind $Run.RecordsByKind -Installation 'current' -WindowsFolder $facts['SystemRoot']
                 previous = Get-WindowsPlace -RecordsByKind $Run.RecordsByKind -Installation 'previous' `
