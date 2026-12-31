@@ -52,8 +52,12 @@ function Get-EdgeMark {
     # An occurrence with no place marks nothing. Its first record is the one
     # that shows the action; the first record of LogonIdKind names the logon
     # session. OwnTime is Get-DatedOccurrence's; an occurrence without one is
-    # dated by when its first record was written. Record: the one the mark's
-    # time is of, and Outside is said of it. Pure.
+    # dated by when its first record was written. A resume whose own time has no
+    # place, its zone not known, is as long before its record's place as that time
+    # is before the record was written, where that is at most $SameResumeSeconds:
+    # so near, the two are in one zone, and the host can have gone back to sleep
+    # before the record was written. Record: the one the mark's time is of, and
+    # Outside is said of it. Pure.
     param([object[]]$Edges, $Occurrences)
     $marks = [System.Collections.Generic.List[object]]::new()
     foreach ($edge in $Edges) {
@@ -66,7 +70,12 @@ function Get-EdgeMark {
             if ($null -ne $ownTime) {
                 if ($null -ne $ownTime['DatedBy']) { $dated = $ownTime['DatedBy'] }
                 $time = @{ Time = $ownTime['Time']; KnownUtc = $ownTime['KnownUtc']; Label = $ownTime['Label']; AsWritten = $ownTime['AsWritten'] }
-                if ($ownTime['OrderTicks'] -ge 0) { $place = $ownTime['OrderTicks'] }
+                if ($ownTime['OrderTicks'] -ge 0) {
+                    $place = $ownTime['OrderTicks']
+                } elseif ($edge['Because'] -ceq 'resume' -and $null -ne $dated['Time'] -and $null -ne $time['Time'] -and $dated['OrderTicks'] -ge 0) {
+                    $sinceResume = $dated['Time'].Ticks - $time['Time'].Ticks
+                    if ($sinceResume -ge 0 -and $sinceResume -le $SameResumeSeconds * [TimeSpan]::TicksPerSecond) { $place = $dated['OrderTicks'] - $sinceResume }
+                }
             } else {
                 $time = Get-WrittenTime -Record $dated
             }

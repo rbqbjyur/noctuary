@@ -79,7 +79,7 @@ $ProcessExit = @{ Name = 'process''s exit'; Via = 'exit'; Label = 'Exited'; Kind
 # gives the wake's own time as the sleep's. Note, TaskNote (its {0} the task)
 # and AgainNote: why a row is not determined.
 $TimerWake = @{
-    Actions = [string[]]@('host resumed from sleep', 'host resumed from hibernation')
+    Actions = [string[]]@('host resumed from sleep', 'host resumed from hibernation', 'host resumed')
     ClockKind = 'Kernel-General 1 where Reason is 2'; ClockField = 'NewTime'
     ProgrammedKind = 'Kernel-Power 107'; ProgrammedFields = [string[]]@('ProgrammedWakeTimeAc', 'ProgrammedWakeTimeDc'); TimerSeconds = 2
     ReportKind = 'Power-Troubleshooter 1'; TextField = 'WakeSourceText'; TextTask = "'NT TASK(\\[^']+)'"; ReportWithinSeconds = 60

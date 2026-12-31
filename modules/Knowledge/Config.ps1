@@ -649,13 +649,15 @@ $WindowsOwnSids = @(
 # Amcache; a join rule, which says why itself; the tie of a logoff to its
 # logon of types 2, 7, 10 and 11, which is noctuary's own choice (the owner,
 # 2026-12-28); and the field that names the other host of a failed access,
-# which the knowledge base gives no one form. The first three by hand, because for them the table scripts read the answers on events, Prefetch, BAM and the
-# shell's launches alone, and because the knowledge base ties no action to
-# AppTimelineProvider's or Amcache's entries and gives a Run box command no
-# time of its own. What they hold is the knowledge base's at
-# $KnowledgePointInTime, read against it again at each move. They are put after
-# the knowledge file's own as it is read, once, so that every step and every
-# check of the tables has them as it has the others.
+# which the knowledge base gives no one form; and a resume of which it is not
+# known whether it was from sleep or from hibernation, in noctuary's own words.
+# The first three by hand, because for them the table scripts read the answers
+# on events, Prefetch, BAM and the shell's launches alone, and because the
+# knowledge base ties no action to AppTimelineProvider's or Amcache's entries
+# and gives a Run box command no time of its own. What they hold is the
+# knowledge base's at $KnowledgePointInTime, read against it again at each move.
+# They are put after the knowledge file's own as it is read, once, so that every
+# step and every check of the tables has them as it has the others.
 $HandHeldTables = @{
     # Interactive, unlock, remote interactive and cached interactive logons. The
     # logoff of a cached interactive one (11) can give 2.
@@ -710,12 +712,25 @@ $HandHeldTables = @{
         @{ Name = 'command opened from the Run box'; Label = 'A command was opened from the Run box'; Place = 1002; Grade = 'none'; RestsOn = 'the name of the action' }
         # No action: that a file was there. Its own kind, so that no rule for one takes it.
         @{ Name = 'file recorded in Amcache'; Label = 'A program''s file was recorded in Amcache'; Place = 1003; Grade = 'none'; RestsOn = 'the name of the action' }
+        # A resume from sleep or from hibernation, which of the two not known.
+        @{ Name = 'host resumed'; Label = 'The host resumed'; Place = 1004; Grade = 'none'; RestsOn = 'the name of the action' }
     )
     ActionTraces = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Part = 'foundational'; Side = 'local'; TimeField = 'Timestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Part = 'foundational'; Side = 'local'; TimeField = 'EndTime'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'command opened from the Run box'; RecordKind = 'RunMRU key'; Part = 'foundational'; Side = 'local'; TimeField = 'LastWriteTimestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Part = 'foundational'; Side = 'local'; TimeField = 'KeyLastWriteTimestamp'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+        # On every release: on those that the knowledge base names, it shows the
+        # narrower resume from sleep too.
+        @{ Action = 'host resumed'; RecordKind = 'Power-Troubleshooter 1 where TargetState is 5 and WakeSourceType is 3'; Part = 'foundational'; Side = 'local'; TimeField = 'WakeTime'; SeedPlace = 1; OwnTimePlace = 1; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' }
+    )
+    BroaderActions = @(
+        @{ Narrower = 'host resumed'; Broader = 'host started running'; Grade = 'inferred'; RestsOn = 'the broader action' }
+        @{ Narrower = 'host resumed from hibernation'; Broader = 'host resumed'; Grade = 'inferred'; RestsOn = 'the broader action' }
+        @{ Narrower = 'host resumed from sleep'; Broader = 'host resumed'; Grade = 'inferred'; RestsOn = 'the broader action' }
+    )
+    WindowEdges = @(
+        @{ Action = 'host resumed'; Edge = 'opens'; Because = 'resume'; Reaches = 'host'; LogonIdKind = ''; LogonIdField = ''; Grade = 'inferred'; RestsOn = 'the record that shows the action' }
     )
     # A tie the knowledge base gives in words alone: the 1149 goes with the last
     # 261 before it in its log, by the log's own order (Choice). Nothing in the
@@ -754,6 +769,7 @@ $HandHeldTables = @{
         # Of several files on one row (New-RecordedFileRow), which has no FullPath.
         @{ Action = 'file recorded in Amcache'; Piece = 2; InsteadOfLabel = $true; Text = '{} files'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Files'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'file recorded in Amcache'; Piece = 3; InsteadOfLabel = $false; Text = ' in {} were recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Folder'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'host resumed'; Piece = 1; InsteadOfLabel = $false; Text = ' (wake source {})'; FieldPlace = 1; RecordKind = 'Power-Troubleshooter 1'; Field = 'WakeSourceType'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
     )
     DetailFields = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
@@ -782,6 +798,9 @@ $HandHeldTables = @{
         @{ Action = 'command opened from the Run box'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
         # None is held.
         @{ Action = 'file recorded in Amcache'; Roles = @(); Criticality = '6 not stated'; Grade = 'none'; RestsOn = 'knowledge base' }
+        # As the resume from sleep and the one from hibernation.
+        @{ Action = 'host resumed'; Roles = @('workstation'); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
+        @{ Action = 'host resumed'; Roles = @('domain controller', 'member server', 'standalone server'); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' }
     )
     ProgramFields = @(
         @{ RecordKind = 'SRUM use in a period'; Field = 'Program'; Holds = 'path'; Shows = 'match'
