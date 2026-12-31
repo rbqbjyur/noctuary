@@ -225,10 +225,11 @@ function Invoke-FileValue {
     $wanted = [System.Collections.Generic.HashSet[string]]::new()
     $programs = [System.Collections.Generic.List[object]]::new() # each @{ Row; Path; Installation }
     $rowCount = 0
+    $startActions = Get-ActionAndNarrower -Action 'process created' -BroaderActions $BroaderActions
     foreach ($row in $Run['Rows']) {
         # The row whose records give the path: this one, or the use's that a task's run took.
         $ofPath = $row
-        if ($row['Actions'] -cnotcontains 'process created' -and $row['Actions'] -cnotcontains 'program running' -and
+        if (-not $startActions.Overlaps([string[]]$row['Actions']) -and $row['Actions'] -cnotcontains 'program running' -and
             $row['Actions'] -cnotcontains $SrumPeriodUse['Action'] -and $row['Actions'] -cnotcontains 'program launch asked for') {
             $ofPath = $null
             foreach ($reference in $row['CrossReferences']) { if ($null -ne $reference['AsOwnRow']) { $ofPath = $reference['AsOwnRow'] } }

@@ -135,12 +135,20 @@ reach.
   in the shell, stays, since it says more. A path that a Prefetch file's
   hash does not prove counts too, and its row says so in Details. The
   knowledge base has seen these records with Windows on C: alone; on
-  another drive the row's caveat says it (added 2026-12-25).
+  another drive the row's caveat says it (added 2026-12-25). Two programs
+  are listed on some releases alone, `mscorsvw.exe` and `TiWorker.exe`, the
+  second by the beginning and the end of its path. Each has a rule of its
+  own for those releases, which takes no record of `Windows.old`, whose
+  release is not read (added 2026-12-31).
 - A use that SRUM alone shows is dropped the same way: a listed program by
   its path in the Windows folder, three of them as SYSTEM alone, and
   `svchost.exe` with no group of services or a listed one; and a host of
   services whose name SRUM makes up, by the form of that name. A use on the
-  row of a run stays with that row (added 2026-12-28).
+  row of a run stays with that row (added 2026-12-28). So are, as SYSTEM,
+  `mscorsvw.exe` and `TiWorker.exe` on the releases of their rules by
+  Prefetch, and, where SRUM ties no byte sent or received to the use,
+  `spoolsv.exe`, `SearchIndexer.exe` and `wininit.exe` as SYSTEM and
+  `msdtc.exe` as NETWORK SERVICE (added 2026-12-31).
 - The run of a scheduled task is dropped where the task's path and its
   action are together one of the pairs the knowledge base found on clean
   installs of Windows, never where each is only listed, whether the run
@@ -166,7 +174,14 @@ reach.
   A row that shows none of a rule's actions is in none of its counts
   (added 2026-12-26). A 4781 whose old and new names are the same is told
   so too, and dropped only as SYSTEM: that condition is the analyser's
-  own (added 2026-12-27).
+  own (added 2026-12-27). So are the programs Windows itself starts as
+  SYSTEM at its start and for a new Windows session, by a 4688: ten pairs
+  of a program and its parent, the parent told by its name, or in two of
+  them, where that is empty, by its process ID, 0x4. The caveat says what
+  it cannot tell: a parent that was set, a file in the program's place,
+  code in it, and who opened such a session. A row that an indicator match
+  keeps reads as any other start: its text does not call the program
+  Windows' own (added 2026-12-31).
 - A refresh of Server Manager is told so by the start of its WMI provider.
   The starts of three more providers at most 7 seconds after it are part of
   that row (ADR 0012) and go with it. That tie is by time alone: a start of
@@ -174,6 +189,10 @@ reach.
   the caveat says; any other start of it stays. The watch that the Security
   Center service registers for changes to the security products is told so
   too, by its query, its namespace and its account (added 2026-12-31).
+- The per-user audit policy table, which Windows makes at each start, is
+  noise where it holds no user (4902, `PuaCount` 0). A record with another
+  count stays: such a policy can keep a user's acts out of the Security log
+  (added 2026-12-31).
 - What such a form cannot tell, the caveat on each row says. Of the
   accounts and groups: an intruder's code that runs as SYSTEM writes the
   same record; a 4735 or 4737 does not say what changed; an account an
@@ -204,6 +223,14 @@ reach.
   `0x3e7`, which its service logons share) are noise even beside a logon
   of SYSTEM that stays: an analyst learns nothing more from them than
   from the logon (added 2026-12-22).
+- A restore point that Windows made by itself is dropped where its
+  description and the program that asked are together one of the pairs the
+  knowledge base holds: a scheduled one, one of Windows Update, one of the
+  Windows Modules Installer. The program is told by its whole path in the
+  Windows folder, a scheduled one by its whole command line. Any process
+  can give either, which the rule's caveat says. One that an installer or
+  a person asked for stays, and so does one whose text cannot be split
+  into the two (added 2026-12-31).
 - Refused logons are not noise, however many: those that follow one
   another are one row of the timeline (ADR 0011), so that their number
   buries nothing (added 2026-12-22).

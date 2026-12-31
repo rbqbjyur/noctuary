@@ -11,7 +11,7 @@ namespace Noctuary.Helpers {
     internal sealed class FieldFacts {
         public string[] NoValues;    // the values that say nothing
         public bool HoldsTime;       // it holds a time ($TimeFields)
-        public bool IsNotOfAction;   // Details gives it on no row where nothing says what to give
+        public bool IsNotOfAction;   // Details gives it on no row where nothing says what to give, nor as a host's
         public bool IsUnnamedData;   // the one text of a record's values, those without names
 
         // Whether a value of the field says anything.
@@ -54,8 +54,9 @@ namespace Noctuary.Helpers {
             facts = new FieldFacts {
                 NoValues = noValues.ToArray(),
                 // A clock step is one of two of the record's fields; Header/Computer
-                // is the host that wrote the record, no value of the action's.
-                IsNotOfAction = PowerShellValue.IsSame(name, "ClockStep") || PowerShellValue.IsSame(name, "Header/Computer"),
+                // is the host that wrote the record, no value of the action's; OtherServer
+                // is taken from another of its fields (Set-SmbServer).
+                IsNotOfAction = PowerShellValue.IsSame(name, "ClockStep") || PowerShellValue.IsSame(name, "Header/Computer") || PowerShellValue.IsSame(name, "OtherServer"),
                 IsUnnamedData = PowerShellValue.IsSame(name, "Data") || PowerShellValue.IsSame(name, "ContextInfo")
             };
             List<string> times;

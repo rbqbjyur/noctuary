@@ -38,6 +38,7 @@ $FieldLabels = @(
     @{ Label = 'Device instance ID'; Field = 'AddServiceID/DeviceInstanceID'; RecordKinds = @('UserPnp 20003') }
     @{ Label = 'Driver file name'; Field = 'AddServiceID/DriverFileName'; RecordKinds = @('UserPnp 20003') }
     @{ Label = 'Service name'; Field = 'AddServiceID/ServiceName'; RecordKinds = @('UserPnp 20003') }
+    @{ Label = 'Destination address'; Field = 'Address'; RecordKinds = @('SMBClient 30803') }
     @{ Label = 'Allowed to delegate to'; Field = 'AllowedToDelegateTo'; RecordKinds = @('Security 4738', 'Security 4742') }
     @{ Label = 'Program name'; Field = 'AppName'; RecordKinds = @('Application Error 1000', 'Application Hang 1002') }
     @{ Label = 'Program path'; Field = 'AppPath'; RecordKinds = @('Application Error 1000') }
@@ -87,7 +88,7 @@ $FieldLabels = @(
     @{ Label = 'Hardware clock at change'; Field = 'CmosTime'; RecordKinds = @('Kernel-General 1') }
     @{ Label = 'Program path (one of these, by file name only)'; Field = 'CandidatePath'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Command invocations'; Field = 'CommandInvocations'; RecordKinds = @('Windows PowerShell 800') }
-    @{ Label = 'Command line'; Field = 'CommandLine'; RecordKinds = @('Security 4688', 'Sysmon 1') }
+    @{ Label = 'Command line'; Field = 'CommandLine'; RecordKinds = @('Security 4688', 'Sysmon 1', 'System Restore 8194') }
     @{ Label = 'Pipeline command'; Field = 'CommandLine'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Compatible IDs'; Field = 'CompatibleIds'; RecordKinds = @('Security 6416', 'Security 6422', 'Security 6423') }
     @{ Label = 'Configuration file'; Field = 'Configuration'; RecordKinds = @('Sysmon 16') }
@@ -96,6 +97,7 @@ $FieldLabels = @(
     @{ Label = 'Destination connection string'; Field = 'connection'; RecordKinds = @('WinRM 6') }
     @{ Label = 'Connection mode'; Field = 'ConnectionMode'; RecordKinds = @('WLAN-AutoConfig 8001', 'WLAN-AutoConfig 8002', 'WLAN-AutoConfig 8003') }
     @{ Label = 'Connection name'; Field = 'ConnectionName'; RecordKinds = @('RdpCoreTS 65', 'RdpCoreTS 66') }
+    @{ Label = 'Transport protocol'; Field = 'ConnectionType'; RecordKinds = @('SMBClient 30803') }
     @{ Label = 'Transport protocol'; Field = 'ConnType'; RecordKinds = @('RdpCoreTS 131') }
     @{ Label = 'Command name'; Field = 'CommandName'; RecordKinds = @('PowerShell 4103') }
     @{ Label = 'Command path'; Field = 'CommandPath'; RecordKinds = @('PowerShell 4103') }
@@ -111,6 +113,7 @@ $FieldLabels = @(
     @{ Label = 'New security intelligence version'; Field = 'Current security intelligence Version'; RecordKinds = @('Defender 2001') }
     @{ Label = 'New security intelligence version'; Field = 'Current Signature Version'; RecordKinds = @('Defender 2001') }
     @{ Label = 'Data description'; Field = 'DataDescription'; RecordKinds = @('Security 4694', 'Security 4695') }
+    @{ Label = 'Restore point description'; Field = 'Description'; RecordKinds = @('System Restore 8194') }
     @{ Label = 'Destination address'; Field = 'DestAddress'; RecordKinds = @('Security 5152', 'Security 5156', 'Security 5157') }
     @{ Label = 'Destination replication agent'; Field = 'DestinationDRA'; RecordKinds = @('Security 4929') }
     @{ Label = 'Destination host'; Field = 'DestinationHostname'; RecordKinds = @('Sysmon 3') }
@@ -350,15 +353,19 @@ $FieldLabels = @(
     @{ Label = 'Runspace instance ID'; Field = 'param1'; RecordKinds = @('PowerShell 8193') }
     @{ Label = 'Service'; Field = 'param1'; RecordKinds = @('System 7034', 'System 7036', 'System 7040') }
     @{ Label = 'Time-out (ms)'; Field = 'param1'; RecordKinds = @('System 7009') }
+    @{ Label = 'Destination host'; Field = 'param1'; RecordKinds = @('DistributedCOM 10028') }
     @{ Label = 'Listener AppDomain'; Field = 'param2'; RecordKinds = @('PowerShell 53504') }
     @{ Label = 'New service state'; Field = 'param2'; RecordKinds = @('System 7036') }
     @{ Label = 'Old start type'; Field = 'param2'; RecordKinds = @('System 7040') }
     @{ Label = 'Service'; Field = 'param2'; RecordKinds = @('System 7009') }
     @{ Label = 'Shutdown host'; Field = 'param2'; RecordKinds = @('User32 1074') }
     @{ Label = 'Unexpected termination count'; Field = 'param2'; RecordKinds = @('System 7034') }
+    @{ Label = 'Process ID (hexadecimal)'; Field = 'param2'; RecordKinds = @('DistributedCOM 10028') }
     @{ Label = 'New start type'; Field = 'param3'; RecordKinds = @('System 7040') }
     @{ Label = 'Shutdown reason'; Field = 'param3'; RecordKinds = @('User32 1074') }
+    @{ Label = 'Process path'; Field = 'param3'; RecordKinds = @('DistributedCOM 10028') }
     @{ Label = 'Shutdown reason code'; Field = 'param4'; RecordKinds = @('User32 1074') }
+    @{ Label = 'COM class'; Field = 'param4'; RecordKinds = @('DistributedCOM 10028') }
     @{ Label = 'Shutdown type'; Field = 'param5'; RecordKinds = @('User32 1074') }
     @{ Label = 'Shutdown comment'; Field = 'param6'; RecordKinds = @('User32 1074') }
     @{ Label = 'Acting account'; Field = 'param7'; RecordKinds = @('User32 1074') }
@@ -433,12 +440,14 @@ $FieldLabels = @(
     @{ Label = 'Disconnect reason'; Field = 'Reason'; RecordKinds = @('WLAN-AutoConfig 8003') }
     @{ Label = 'Reason given'; Field = 'Reason'; RecordKinds = @('Defender 3002') }
     @{ Label = 'Sleep reason'; Field = 'Reason'; RecordKinds = @('Kernel-Power 42') }
+    @{ Label = 'Failure reason'; Field = 'Reason'; RecordKinds = @('SMBClient 30803', 'SMBClient 31010') }
     @{ Label = 'Failure reason code'; Field = 'ReasonCode'; RecordKinds = @('WLAN-AutoConfig 8002') }
     @{ Label = 'Recovery key ID'; Field = 'RecoveryKeyId'; RecordKinds = @('Security 4692', 'Security 4693') }
     @{ Label = 'Recovery reason given'; Field = 'RecoveryReason'; RecordKinds = @('Security 4693') }
     @{ Label = 'Key backup server'; Field = 'RecoveryServer'; RecordKinds = @('Security 4692') }
     @{ Label = 'Recovery server given'; Field = 'RecoveryServer'; RecordKinds = @('Security 4693') }
     @{ Label = 'Path within share'; Field = 'RelativeTargetName'; RecordKinds = @('Security 5145') }
+    @{ Label = 'Destination address'; Field = 'RemoteAddress'; RecordKinds = @('SMBClient 30803') }
     @{ Label = 'User given for remediation'; Field = 'Remediation User'; RecordKinds = @('Defender 1117') }
     @{ Label = 'Error report ID'; Field = 'ReportId'; RecordKinds = @('Application Hang 1002') }
     @{ Label = 'Request ticket hash'; Field = 'RequestTicketHash'; RecordKinds = @('Security 4770') }
@@ -476,7 +485,7 @@ $FieldLabels = @(
     @{ Label = 'Sequence number'; Field = 'SequenceNumber'; RecordKinds = @(
         'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
-    @{ Label = 'Server name'; Field = 'ServerName'; RecordKinds = @('SMBClient 31001') }
+    @{ Label = 'Server name'; Field = 'ServerName'; RecordKinds = @('SMBClient 30803', 'SMBClient 31001') }
     @{ Label = 'Privileged service'; Field = 'Service'; RecordKinds = @('Security 4673') }
     @{ Label = 'Runs as'; Field = 'ServiceAccount'; RecordKinds = @('Security 4697') }
     @{ Label = 'Service binary path'; Field = 'ServiceFileName'; RecordKinds = @('Security 4697') }
@@ -499,7 +508,7 @@ $FieldLabels = @(
         'Security 5140', 'Security 5142', 'Security 5143', 'Security 5144', 'Security 5145'
     ) }
     @{ Label = 'Share name'; Field = 'ShareName'; RecordKinds = @(
-        'Security 5140', 'Security 5142', 'Security 5143', 'Security 5144', 'Security 5145'
+        'Security 5140', 'Security 5142', 'Security 5143', 'Security 5144', 'Security 5145', 'SMBClient 31010'
     ) }
     @{ Label = 'WinRM shell ID'; Field = 'shellId'; RecordKinds = @('WinRM 91') }
     @{ Label = 'Launch asked for by'; Field = 'SID'; RecordKinds = @('UserAssist value', 'RecentApps entry', 'UserAssist shortcut') }
@@ -568,6 +577,7 @@ $FieldLabels = @(
     @{ Label = 'Exit code'; Field = 'Status'; RecordKinds = @('Security 4689') }
     @{ Label = 'Failure status code'; Field = 'Status'; RecordKinds = @('Security 4625') }
     @{ Label = 'Installation status'; Field = 'Status'; RecordKinds = @('MsiInstaller 1033') }
+    @{ Label = 'Status code'; Field = 'Status'; RecordKinds = @('SMBClient 30803', 'SMBClient 31010') }
     @{ Label = 'Result code'; Field = 'Status'; RecordKinds = @('Security 4768', 'Security 4769', 'Security 4771', 'Security 4776') }
     @{ Label = 'Status code'; Field = 'StatusCode'; RecordKinds = @('Security 4929') }
     @{ Label = 'OS shutdown time'; Field = 'StopTime'; RecordKinds = @('Kernel-General 13') }

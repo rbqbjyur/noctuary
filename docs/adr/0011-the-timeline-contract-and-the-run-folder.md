@@ -480,7 +480,7 @@ searching, not reading, so it takes no time on row heights or colour
   system with the restart after it, a scheduled task's update, a
   service's start type changed, and an installation or a software
   update finished, failed or not (added 2026-12-22), bar the finished
-  installation below. A finished installation, its 11707 or a 1033
+  installation below, and a restore point created (added 2026-12-31). A finished installation, its 11707 or a 1033
   whose status is 0, is put down to the account in that record's header
   where it is a user's, told by the beginning of its SID: the record
   names who attempted the installation, and in staged installations the
