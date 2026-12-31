@@ -12258,6 +12258,32 @@ $NoiseRules = @(
        Words = 'one of 44 programs, by its path in the Windows folder, on a row with no event and no launch asked for'
        Caveat = 'that these records are routine is inferred by the knowledge base; Prefetch names no parent, command line or account: a start by an intruder, a file put in the place of the program and an intruder''s code in it look the same'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'start of mscorsvw.exe, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @('Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607',
+           'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903',
+           'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2',
+           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2', 'Windows Server 2012',
+           'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022',
+           'Windows Server 2025')
+       Actions = @('process created')
+       Clauses = @(
+           , @(@{ Field = 'FullPath'; Test = 'ends-with'; Values = @(
+               '\Microsoft.NET\Framework64\v4.0.30319\mscorsvw.exe',
+               '\Microsoft.NET\Framework\v4.0.30319\mscorsvw.exe') }))
+       Words = 'mscorsvw.exe of .NET Framework 4, by its path in the Windows folder, on a row with no event and no launch asked for'
+       Caveat = 'that these records are routine is inferred by the knowledge base; Prefetch names no parent, command line or account: a start by an intruder, a file put in the place of the program and an intruder''s code in it look the same; that native images of .NET code were made, as an installer or an intruder can ask for with ngen.exe, is dropped with it'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'start of TiWorker.exe, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @('Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703',
+           'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909',
+           'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
+           'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2', 'Windows Server 2012', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
+       Actions = @('process created')
+       Clauses = @(
+           @(@{ Field = 'FullPath'; Test = 'contains'; Values = @('\WinSxS\amd64_microsoft-windows-servicingstack_') }),
+           @(@{ Field = 'FullPath'; Test = 'ends-with'; Values = @('\TiWorker.exe') }))
+       Words = 'TiWorker.exe below a servicing stack''s folder of WinSxS, by its path in the Windows folder, on a row with no event and no launch asked for'
+       Caveat = 'that these records are routine is inferred by the knowledge base; Prefetch names no parent, command line or account: a start by an intruder, a file put in the place of the program and an intruder''s code in it look the same; that Windows was serviced, an update or a feature that a person or an intruder can have asked for, is dropped with it'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'start of svchost.exe, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @()
        Actions = @('process created')
        Clauses = @(
@@ -12394,6 +12420,16 @@ $NoiseContext = @(
        SecondsBefore = 10; SecondsAfter = 1
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'start of a listed program of Windows, by Prefetch'
+       Needs = 'its place in the Windows folder'; Field = 'FullPath'; RecordKind = 'BAM value'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'start of mscorsvw.exe, by Prefetch'
+       Needs = 'its place in the Windows folder'; Field = 'FullPath'; RecordKind = 'BAM value'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'start of TiWorker.exe, by Prefetch'
        Needs = 'its place in the Windows folder'; Field = 'FullPath'; RecordKind = 'BAM value'; RecordField = ''
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0

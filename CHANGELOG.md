@@ -211,6 +211,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   it started one of its own programs as SYSTEM, ten pairs of program and parent (some come
   again with a new Windows session), and a 4902 of a per-user audit policy table with no
   user in it. Any other program or parent, and a table with a user in it, stays.
+- A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
+  that Prefetch alone shows goes to the noise file, on the releases of Windows where the
+  knowledge base holds it to be ordinary. On another release, on one that is not known,
+  and from `Windows.old`, it stays.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the
