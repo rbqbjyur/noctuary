@@ -16,11 +16,13 @@
 # Windows' own parts, and a virtual machine's memory, whose name begins so.
 $SrumNoPrograms = @{ Names = @('Memory Compression', 'Registry', 'System', 'System Interrupts'); Prefix = 'vmmem' }
 
-# Where a record of a process's start or exit gives the program's path and the
-# account it ran as, by kind of record. Sid: the first with an account's SID; a
-# 4688's Target is set only where the new process has another token than its
-# creator. Name: the field of a record that gives a name alone. Proved: whether
-# the path counts only where the file proves it (Get-PrefetchRun).
+# Where a record of a process's start or exit, or of a scheduled task's run,
+# gives the program's path and the account it ran as, by kind of record. Path: ''
+# for a record that gives the account alone. Sid: the first with an account's
+# SID; a 4688's Target is set only where the new process has another token than
+# its creator. Name: the field of a record that gives a name alone; Task
+# Scheduler writes (NONE) there for no account. Proved: whether the path counts
+# only where the file proves it (Get-PrefetchRun).
 $ProgramRunFields = @(
     @{ RecordKind = 'Security 4688'; Path = 'NewProcessName'; Sid = @('TargetUserSid', 'SubjectUserSid'); Name = ''; Proved = $false }
     @{ RecordKind = 'Sysmon 1'; Path = 'Image'; Sid = @(); Name = 'User'; Proved = $false }
@@ -28,6 +30,11 @@ $ProgramRunFields = @(
     @{ RecordKind = 'BAM value'; Path = 'ValueName'; Sid = @('SID'); Name = ''; Proved = $false }
     @{ RecordKind = 'Security 4689'; Path = 'ProcessName'; Sid = @('SubjectUserSid'); Name = ''; Proved = $false }
     @{ RecordKind = 'Sysmon 5'; Path = 'Image'; Sid = @(); Name = 'User'; Proved = $false }
+    @{ RecordKind = 'TaskScheduler 100'; Path = ''; Sid = @(); Name = 'UserContext'; Proved = $false }
+    @{ RecordKind = 'TaskScheduler 200'; Path = 'ActionName'; Sid = @(); Name = ''; Proved = $false }
+    # Of a run whose start the log no longer holds: its end alone.
+    @{ RecordKind = 'TaskScheduler 201'; Path = 'ActionName'; Sid = @(); Name = ''; Proved = $false }
+    @{ RecordKind = 'TaskScheduler 102'; Path = ''; Sid = @(); Name = 'UserContext'; Proved = $false }
 )
 
 function Get-UsedProgramPath {
@@ -440,14 +447,16 @@ function Add-UseRecord {
 }
 
 function Get-RunOfProgram {
-    # What an occurrence of a process's start or exit shows of its program's
-    # run: @{ Path; First; Last; Sid; Name; RecordId; Record }, $null where no
-    # record of it gives the program's path and a place on the host's clock.
-    # First and Last: the places the program is known to have run at, from its
-    # start to its exit where -StartOf or -ExitOf (each a record's Id to the
-    # other's record) has it. Sid, Name: the account it ran as, '' where not
-    # given: the one of its token, a 4688's Target where that is set, else its
-    # Subject, as a program runs as whoever starts it. Pure.
+    # What an occurrence of a process's start or exit, or of a scheduled task's
+    # run, shows of its program's run: @{ Path; First; Last; Sid; Name;
+    # RecordId; OfTask }, $null where no record of it gives the program's path
+    # and a place on the host's clock, or a task's run names no account. First
+    # and Last: the places the program is known to have run at, from its start
+    # to its exit where -StartOf or -ExitOf (each a record's Id to the other's
+    # record) has it, or to the last record of the task's run. Sid, Name: the
+    # account it ran as, '' where not given: the one of its token, a 4688's
+    # Target where that is set, else its Subject, as a program runs as whoever
+    # starts it. Pure.
     param([hashtable]$Occurrence, $StartOf, $ExitOf, [hashtable]$HostClock)
     $run = $null
     $account = @{ Sid = ''; Name = '' }
@@ -459,7 +468,8 @@ function Get-RunOfProgram {
                 $value = $fields[$field]
                 if ($account['Sid'].Length -eq 0 -and $value -is [string] -and $value.StartsWith('S-1-', [StringComparison]::Ordinal) -and -not [string]::Equals($value, 'S-1-0-0', [StringComparison]::Ordinal)) { $account['Sid'] = $value }
             }
-            if ($account['Name'].Length -eq 0 -and $fieldSet['Name'] -cne '' -and $fields[$fieldSet['Name']] -is [string]) { $account['Name'] = $fields[$fieldSet['Name']] }
+            if ($account['Name'].Length -eq 0 -and $fieldSet['Name'] -cne '' -and $fields[$fieldSet['Name']] -is [string] -and
+                -not [string]::Equals($fields[$fieldSet['Name']], '(NONE)', [StringComparison]::Ordinal)) { $account['Name'] = $fields[$fieldSet['Name']] }
             if ($null -ne $run -or $record['OrderTicks'] -lt 0 -or -not (Test-PlacedByOwnTime -Record $record -HostClock $HostClock)) { continue }
             $path = $fields[$fieldSet['Path']]
             if ($path -isnot [string] -or $path.Length -eq 0) { continue }
@@ -472,6 +482,11 @@ function Get-RunOfProgram {
     if ($null -eq $run) { return $null }
     $run['Sid'] = $account['Sid']
     $run['Name'] = $account['Name']
+    $run['OfTask'] = $Occurrence['Action'] -ceq 'scheduled task ran'
+    if ($run['OfTask']) {
+        if ($run['Name'].Length -eq 0) { return $null }
+        foreach ($record in $Occurrence['Records']) { $run['Last'] = [Math]::Max($run['Last'], $record['OrderTicks']) }
+    }
     return $run
 }
 
@@ -518,6 +533,48 @@ function Test-RunOutside {
     return (Get-DateWindowPlacement -Time $time['Time'] -TimeKnownUtc $time['KnownUtc'] -DateWindow $DateWindow) -ceq 'Outside'
 }
 
+function Test-UseOfPerson {
+    # Whether a use is under a person's account: its SID begins as
+    # $AttributionFields has it for that kind of record. Pure.
+    param([hashtable]$Record)
+    foreach ($field in $AttributionFields) {
+        if ($field['Action'] -cne $SrumPeriodUse['Action'] -or $Record['Kinds'] -cnotcontains $field['RecordKind']) { continue }
+        foreach ($beginning in $field['SidBegins']) {
+            if (([string]$Record['Fields'][$field['Field']]).StartsWith($beginning, [StringComparison]::OrdinalIgnoreCase)) { return $true }
+        }
+    }
+    return $false
+}
+
+function Get-HiveLaunch {
+    # The launches of a program by its path that the users' hives hold, by that
+    # path as compared: a Dictionary to a List of records. Pure.
+    param($RecordsByKind, [string]$WindowsFolder)
+    $launches = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    foreach ($kind in 'UserAssist value', 'RecentApps entry') {
+        if (-not $RecordsByKind.ContainsKey($kind)) { continue }
+        foreach ($record in $RecordsByKind[$kind]) {
+            $path = ConvertTo-ComparedValue -Value (Get-RecordProgram -Record $record) -Compare 'program path' -WindowsFolder $WindowsFolder
+            if ($null -eq $path) { continue }
+            if (-not $launches.ContainsKey($path)) { $launches[$path] = [System.Collections.Generic.List[object]]::new() }
+            $launches[$path].Add($record)
+        }
+    }
+    return ,$launches
+}
+
+function Test-LaunchedInUse {
+    # Whether the hive of a use's user holds one of -Launches (Get-HiveLaunch's
+    # at the use's path) in the use's span. -Use: Invoke-UseJoin's. Pure.
+    param([hashtable]$Use, $Launches, [string]$WindowsFolder)
+    foreach ($launch in $Launches) {
+        if (-not [string]::Equals([string]$launch['Fields']['SID'], [string]$Use['Record']['Fields']['Sid'], [StringComparison]::OrdinalIgnoreCase)) { continue }
+        if ($launch['OrderTicks'] -lt $Use['First'] -or $launch['OrderTicks'] -gt $Use['Last']) { continue }
+        if (Test-VolumeAgree -One (Get-RecordProgram -Record $launch) -Other $Use['Record']['Fields']['Program'] -WindowsFolder $WindowsFolder) { return $true }
+    }
+    return $false
+}
+
 function Invoke-UseJoin {
     # The step 'setting the uses beside the runs': a period of use in which
     # another record shows the same program, and the same account where it gives
@@ -527,7 +584,10 @@ function Invoke-UseJoin {
     # $Run.UsesOfRun, the Id of that run's record to the uses its row cites; of
     # several runs in the period the first takes it. A BAM value tied to no
     # start or exit does not settle it. Nor does a use or a run with no place on
-    # the host's clock. A start or an exit that a row of its own would leave the
+    # the host's clock. A scheduled task's run of the program takes a use that
+    # none of those takes, and only one of one writing, under a person's account
+    # that the run names, with no launch of the program in that user's hive in
+    # the span. A start or an exit that a row of its own would leave the
     # date window with does not take a use that is in the window, which could
     # leave with it: whether the two will be one row is not known yet. What was
     # set beside what is in the run log.
@@ -539,6 +599,7 @@ function Invoke-UseJoin {
     $spanStarts = $clock['SpanStarts']
     if ($null -ne $clock['Previous']) { $spanStarts = $clock['Previous']['SpanStarts'] + $spanStarts }
     $usesOfPath = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    $launches = Get-HiveLaunch -RecordsByKind $Run.RecordsByKind -WindowsFolder $windowsFolder
     foreach ($occurrence in $Run.Occurrences) {
         $record = $occurrence['Records'][0]
         if ($occurrence['Action'] -cne $SrumPeriodUse['Action'] -or -not $Run.UsePeriods.ContainsKey($record['Id'])) { continue }
@@ -552,6 +613,8 @@ function Invoke-UseJoin {
         # Windows; where neither is known, no earlier than the row's own minute.
         if ($period['Began'] -ge 0) { $use['First'] = (Get-RecordTicksPlace -Record $record -Ticks $period['Began'] -HostClock $clock)[0] }
         foreach ($start in $spanStarts) { if ($start -gt $use['First'] -and $start -le $record['OrderTicks']) { $use['First'] = $start } }
+        $isLaunched = $launches.ContainsKey($path) -and (Test-LaunchedInUse -Use $use -Launches $launches[$path] -WindowsFolder $windowsFolder)
+        $use['TaskRunMayTake'] = -not $isLaunched -and $period['Times'] -eq 1 -and (Test-UseOfPerson -Record $record)
         if (-not $usesOfPath.ContainsKey($path)) { $usesOfPath[$path] = [System.Collections.Generic.List[object]]::new() }
         $usesOfPath[$path].Add($use)
     }
@@ -579,7 +642,11 @@ function Invoke-UseJoin {
             $isRunOutside = $null # looked up for the first use it bears on
             foreach ($use in $uses) {
                 if ($programRun['First'] -gt $use['Last'] -or $programRun['Last'] -lt $use['First']) { continue }
-                if ($null -ne $use['Run'] -and $use['Run']['First'] -le $programRun['First']) { continue }
+                if ($programRun['OfTask'] -and -not $use['TaskRunMayTake']) { continue }
+                # A process's run takes a use before a task's run does; of one sort, the first.
+                $holder = $use['Run']
+                if ($null -ne $holder -and $programRun['OfTask'] -and -not $holder['OfTask']) { continue }
+                if ($null -ne $holder -and $programRun['OfTask'] -eq $holder['OfTask'] -and $holder['First'] -le $programRun['First']) { continue }
                 if ($null -ne $rowTimes -and $use['Record']['Placement'] -cne 'Outside') {
                     if ($null -eq $isRunOutside) { $isRunOutside = Test-RunOutside -Occurrence $occurrence -RowTimes $rowTimes -DateWindow $Run.DateWindow }
                     if ($isRunOutside) { continue }

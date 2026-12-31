@@ -105,6 +105,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   where no user is named.
 - The statement on a missing KAPE skip log is made only of a folder: a zip with none is
   of a run that left no file out.
+- A use that SRUM records once, under a user, of a program that is the action of a
+  scheduled task that ran as that user in its period, is on that run's row, unless a
+  start, exit or Prefetch run takes it or the user's hive holds a launch of it then. It
+  was a row of its own, put down to the user.
 
 ### Fixed
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
