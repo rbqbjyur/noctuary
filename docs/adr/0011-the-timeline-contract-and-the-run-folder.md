@@ -303,6 +303,12 @@ searching, not reading, so it takes no time on row heights or colour
   a service ran as a user stands under that user too, since SRUM does not say
   who set it up (added 2026-12-27); a use that a task's run is shown with (ADR
   0012) has no row of its own and is not put down to the user (added 2026-12-31).
+  A use under a user of Windows' own `taskhostw.exe` or `cleanmgr.exe`, in
+  System32 of the host's Windows folder, is `not determined (...)`, with the
+  reason: Windows runs scheduled tasks in the first, and nothing in such a use
+  shows an act of the person; the second can have been started by the person or
+  the disk clean-up task SilentCleanup. One of `cleanmgr.exe` stays the user's
+  where that user's hive holds a launch of it in its span (added 2026-12-31).
   A row timed only by
   a tool's column with no established meaning is the exception: it is `not
   determined (...)`, never definitive (ADR 0001). A failed logon is the

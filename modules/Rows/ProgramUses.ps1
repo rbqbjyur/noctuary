@@ -587,12 +587,14 @@ function Invoke-UseJoin {
     # the host's clock. A scheduled task's run of the program takes a use that
     # none of those takes, and only one of one writing, under a person's account
     # that the run names, with no launch of the program in that user's hive in
-    # the span. A start or an exit that a row of its own would leave the
-    # date window with does not take a use that is in the window, which could
-    # leave with it: whether the two will be one row is not known yet. What was
-    # set beside what is in the run log.
+    # the span; $Run.LaunchedUses gets the Ids of the uses with such a launch. A
+    # start or an exit that a row of its own would leave the date window with
+    # does not take a use that is in the window, which could leave with it:
+    # whether the two will be one row is not known yet. What was set beside what
+    # is in the run log.
     param([hashtable]$Run)
     $Run.UsesOfRun = [System.Collections.Generic.Dictionary[int, System.Collections.Generic.List[object]]]::new()
+    $Run.LaunchedUses = [System.Collections.Generic.HashSet[int]]::new()
     if ($null -eq $Run.RecordsByKind -or $null -eq $Run.HostClock -or $null -eq $Run.UsePeriods -or $Run.UsePeriods.Count -eq 0) { return }
     $windowsFolder = [string]$Run.HostFacts['SystemRoot']
     $clock = $Run.HostClock
@@ -614,6 +616,7 @@ function Invoke-UseJoin {
         if ($period['Began'] -ge 0) { $use['First'] = (Get-RecordTicksPlace -Record $record -Ticks $period['Began'] -HostClock $clock)[0] }
         foreach ($start in $spanStarts) { if ($start -gt $use['First'] -and $start -le $record['OrderTicks']) { $use['First'] = $start } }
         $isLaunched = $launches.ContainsKey($path) -and (Test-LaunchedInUse -Use $use -Launches $launches[$path] -WindowsFolder $windowsFolder)
+        if ($isLaunched) { $null = $Run.LaunchedUses.Add($record['Id']) }
         $use['TaskRunMayTake'] = -not $isLaunched -and $period['Times'] -eq 1 -and (Test-UseOfPerson -Record $record)
         if (-not $usesOfPath.ContainsKey($path)) { $usesOfPath[$path] = [System.Collections.Generic.List[object]]::new() }
         $usesOfPath[$path].Add($use)
@@ -703,4 +706,23 @@ function Add-UseCrossReference {
         if ($cited) { $rowCount++ }
     }
     return $rowCount
+}
+
+function Set-UseNotDetermined {
+    # After the attribution by the accounts the records name (Invoke-RowAccount):
+    # a use under a person of a program of $NotDeterminedPrograms is not
+    # determined, with that table's note, unless the entry leaves a launched use
+    # the user's ($Run.LaunchedUses, Invoke-UseJoin).
+    param([hashtable]$Run)
+    $places = Get-WindowsPlaceByInstallation -Run $Run
+    if ($places.Count -eq 0) { return }
+    foreach ($row in $Run['Rows']) {
+        # A use under no person's account names nobody already.
+        if ($row['Actions'][0] -cne $SrumPeriodUse['Action'] -or $row['AttributionBasis'] -cne 'definitive') { continue }
+        $entry = Get-NotDeterminedProgram -Row $row -Places $places
+        if ($null -eq $entry -or ($entry['UnlessLaunched'] -and $Run['LaunchedUses'].Contains($row['Records'][0]['Id']))) { continue }
+        $row['Accounts'] = [string[]]@()
+        $row['AttributionBasis'] = 'not determined'
+        $row['AttributionNote'] = $entry['Note']
+    }
 }

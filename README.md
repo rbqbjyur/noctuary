@@ -381,7 +381,10 @@ The aim is the account a responder would hold responsible, in this order:
   as SYSTEM, is `not determined`, not put down to whoever was logged on.
 - A use that SRUM counts is put down to the user SRUM names, also where a task or a
   service ran the program as that user and nothing ties the use to that run. One by
-  Windows' own accounts, or where SRUM names none, is `not determined`.
+  Windows' own accounts, or where SRUM names none, is `not determined`. So is one of
+  Windows' own `taskhostw.exe`, which scheduled tasks run in, and one of its
+  `cleanmgr.exe`, which the person or a clean-up task can have started, unless the
+  user's hive holds a launch of it in the period.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
 - What Windows may have done by itself, such as an antimalware scan or a change of

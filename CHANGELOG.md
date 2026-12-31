@@ -109,6 +109,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   scheduled task that ran as that user in its period, is on that run's row, unless a
   start, exit or Prefetch run takes it or the user's hive holds a launch of it then. It
   was a row of its own, put down to the user.
+- A use under a user of Windows' own `taskhostw.exe` is `not determined`, and one of its
+  own `cleanmgr.exe` that no task's run takes and no launch in the user's hive accounts
+  for, each with the reason. They were put down to the user.
 
 ### Fixed
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,

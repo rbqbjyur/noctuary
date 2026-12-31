@@ -558,26 +558,36 @@ $NotDeterminedActions = @(
     @{ Action = 'file recorded in Amcache'; Note = 'Amcache does not show whose the file was'; DecidedBy = 'ADR 0012' }
 )
 
-# The programs that a kind of row is not determined for, whoever was active
-# then (ADR 0011). A row is of one where Action is its action, its records are
-# of RecordKind alone and the program's path is Path's (Test-PathInPlace); Note
-# says why.
+# The programs that a kind of row is not determined for, whatever account would
+# else be put forward (ADR 0011). A row is of one where Action is its action,
+# its records are of RecordKind alone and the program's path is Path's
+# (Test-PathInPlace); Note says why. UnlessLaunched: of a use, whether a launch
+# of the program in the user's hive, in the use's span, leaves the use the
+# user's.
 $NotDeterminedPrograms = @(
     # Windows' own, which it runs under its own accounts: a Prefetch run names
     # none. That one start ran so is what the knowledge base expects, not shows.
-    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
         Path = '\A{Windows}\\System32\\LogonUI\.exe\z'
         Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
-    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
         Path = '\A{Windows}\\(System32|SysWOW64)\\wbem\\WmiPrvSE\.exe\z'
         Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
     # Defender's folders: its own, and that of each version of its platform.
-    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
         Path = '\A\\Program Files( \(x86\))?\\Windows Defender\\MpCmdRun\.exe\z'
         Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
-    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
         Path = '\A\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[^\\]+(\\X86)?\\MpCmdRun\.exe\z'
         Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
+    # Windows' own, whose use under a person's account need not be that person's
+    # act (the knowledge base, inferred).
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
+        Path = '\A{Windows}\\System32\\taskhostw\.exe\z'
+        Note = 'Windows runs scheduled tasks in this program; which one ran as this account is not told' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; DecidedBy = 'ADR 0011'; UnlessLaunched = $true
+        Path = '\A{Windows}\\System32\\cleanmgr\.exe\z'
+        Note = 'the person or the disk clean-up task SilentCleanup can have started it' }
 )
 
 # Stage 2: 2-active-windows/windows

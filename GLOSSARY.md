@@ -783,7 +783,8 @@ tool's column with no established meaning. A logon, and a
 logon session reconnected, disconnected, switched away from or back to,
 or ended, is the session's own account's, never that of the account
 that requested it; a use that SRUM counts is that of the account it
-names, where that is a user's; any other action is that of the account in a
+names, where that is a user's, bar some of Windows' own programs (ADR
+0011); any other action is that of the account in a
 field the knowledge base gives the acting role on that record, bar a scheduled
 task's run: it is that of the account that created or last changed the task,
 never of one that the run's own records name, such as the one that asked for
