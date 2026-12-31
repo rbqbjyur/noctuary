@@ -498,6 +498,11 @@ $AttributionFields = @(
     # is a user's; any other names nobody ($NotDeterminedActions).
     @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
     @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
+    # An installation that finished is put down to the account in its record's
+    # header, where that is a user's: its 11707, or a 1033 whose status is 0.
+    # Any other names nobody ($NotDeterminedActions), one that failed too.
+    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
 )
 
 # Kinds of action, with every narrower one, that are never put down to who was
@@ -630,10 +635,13 @@ $HandHeldTables = @{
     RecordKinds = @(
         @{ Name = 'Security 4624 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
         @{ Name = 'Security 4634 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+        # The 1033 is written for a failed installation too: 0 is success.
+        @{ Name = 'MsiInstaller 1033 where Status is 0'; Provider = 'MsiInstaller'; EventId = 1033; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     )
     RecordKindTests = @(
         @{ RecordKind = 'Security 4624 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
         @{ RecordKind = 'Security 4634 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
+        @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Status'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'what the code means' }
     )
     TakenInRules = @(
         @{ Name = 'logoff (Security 4634), part of interactive, unlock, remote interactive or cached interactive logon'; Action = 'logon'; RightAction = 'logoff'
@@ -699,6 +707,10 @@ $HandHeldTables = @{
         @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'SRUM use by file name'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'RunMRU key'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        # The header of an installer's record, so that $AttributionFields can read
+        # it as a SID. Not side acting: that would name SYSTEM as who installed.
+        @{ RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
+        @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
     )
     DescriptorPieces = @(
         @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
@@ -1293,7 +1305,7 @@ $GapStatements = @(
     @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
        Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
-       Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
+       Statement = 'Who changed a service''s start type (7040) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it. A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down to the user its record''s header names, who need not have acted: a script can install under a user''s account.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
        Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one.' }
     @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')

@@ -353,7 +353,7 @@ searching, not reading, so it takes no time on row heights or colour
   never by a `$` alone. The account an installed service is to run as and
   the service a Kerberos ticket is for do not count, nor does the SID in a
   record's header where its part is not known, bar that of a change of the
-  clock. A task's run and an action from another host keep their own rules.
+  clock or of a finished installation. A task's run and an action from another host keep their own rules.
   Any other row whose records name no account as having acted is attributed
   by active window: every account with an active window containing the
   row's time. A caveat says once which of them only a network logon
@@ -427,7 +427,16 @@ searching, not reading, so it takes no time on row heights or colour
   wireless network's connection, an unclean stop of the operating
   system with the restart after it, a scheduled task's update, a
   service's start type changed, and an installation or a software
-  update finished, failed or not (added 2026-12-22). Any other
+  update finished, failed or not (added 2026-12-22), bar the finished
+  installation below. A finished installation, its 11707 or a 1033
+  whose status is 0, is put down to the account in that record's header
+  where it is a user's, told by the beginning of its SID: the record
+  names who attempted the installation, and in staged installations the
+  header named who started each, also where another account's password
+  was given. A script can install under the account of a user who did
+  not act. One of Windows' own accounts there, or none, leaves the row
+  `not determined (...)` (added 2026-12-31, the owner's decision of
+  2026-12-29). Any other
   installing, creating, changing or deleting of something is an act,
   put down to the accounts active then where no record names one:
   antimalware protection turned off is one such (added 2026-12-22). Two

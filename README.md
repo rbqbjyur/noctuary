@@ -356,6 +356,9 @@ The aim is the account a responder would hold responsible, in this order:
    the accounts output.
 3. Otherwise `not determined`, with the reason.
 
+- A finished installation is put down to the user in the header of the installer's
+  record. Where the header holds one of Windows' own accounts, or none, it is
+  `not determined`, as a failed installation and a software update are.
 - A scheduled task's run is put down to whoever created or last changed the task, where
   the logs hold that change. It is never put down to the account it ran as, nor to one
   that asked for the run to be stopped. A task that did not start is put down to whoever
