@@ -406,6 +406,8 @@ $EventsToRead = @(
     @{ EventId = 6416; WindowOnTimeCreated = $false }
     @{ EventId = 6422; WindowOnTimeCreated = $false }
     @{ EventId = 6423; WindowOnTimeCreated = $false }
+    @{ EventId = 7001; WindowOnTimeCreated = $false }
+    @{ EventId = 7002; WindowOnTimeCreated = $false }
     @{ EventId = 7009; WindowOnTimeCreated = $false }
     @{ EventId = 7034; WindowOnTimeCreated = $false }
     @{ EventId = 7035; WindowOnTimeCreated = $false }
@@ -653,7 +655,7 @@ $HandHeldTables = @{
     # two ties them: EvtxECmd does not write out the header's ActivityID.
     JoinRules = @(
         # Usually, never always.
-        @{ Name = 'remote desktop connection accepted, RemoteConnectionManager 261 and RemoteConnectionManager 1149 by record number'; Action = 'remote desktop connection accepted'
+        @{ Name = 'remote desktop service reached, RemoteConnectionManager 261 and RemoteConnectionManager 1149 by record number'; Action = 'remote desktop service reached'
            LeftKind = 'RemoteConnectionManager 261'; LeftField = ''; LeftTime = 'TimeCreated'
            RightKind = 'RemoteConnectionManager 1149'; RightField = ''; RightTime = 'TimeCreated'
            Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'last by record number'
@@ -1038,6 +1040,7 @@ $MessageTexts = @(
 # on in the knowledge base's own piece, where none of its fields has a value
 # (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
 $OwnDescriptorPieces = @(
+    @{ Action = 'remote desktop service reached'; Piece = 90; InsteadOfLabel = $false; Text = ', refused: wrong user name or password'; FieldPlace = 1; RecordKind = 'RdpCoreTS 140'; Field = 'IPString'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 90; InsteadOfLabel = $false; Text = ' from script {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'ScriptName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 91; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'CommandLine'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -1227,6 +1230,8 @@ $GapStatements = @(
        Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own but for the end of a Remote Desktop connection, of a logon session or of a process, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these and close to it in time can be among them.' }
     @{ Items = @(); Met = @('a network logon from a public address')
        Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 2 minutes before it and the input shows the host''s boot (a System log that covers it); where the log ends or was cleared within those 2 minutes, that none follows is not shown.' }
+    @{ Items = @(); Met = @('remote desktop service reached')
+       Statement = 'A connection that reached the remote desktop service is no logon: its row does not show that credentials were given or taken. Windows records only some refusals of a user name or password with the connection, by one source those of a user name that does not exist: a row without ''refused'' was not shown to be let in.' }
     @{ Items = @(); Met = @('a connection with its end')
        Statement = 'The time a connection had ended by, on a Remote Desktop logon or reconnect, is not the end of its session: the session can go on without it and be reconnected.' }
     @{ Items = @(); Met = @('a logon session with its end')
@@ -1329,7 +1334,7 @@ $GapStatements = @(
     @{ Items = @('rv-zone-unknown', 'zones-of-joined-times', 'rv-zone-defender-detection-time'); Met = @('a time of unknown zone')
        Statement = 'A time without a Z is of unknown zone and can be hours off, and so can its row''s place in the timeline: Defender''s Detection Time on Windows before 10 1709 and on Windows Server before 2022 is one.' }
     @{ Items = @('multi-trace-activities-without-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'PowerShell 4103', 'Windows PowerShell 800', 'Defender 1118', 'Defender 1119',
-        'remote desktop connection started', 'remote desktop connection accepted',
+        'remote desktop connection started', 'remote desktop service reached',
         'remote desktop session reconnected', 'remote desktop session disconnected')
        Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either, bar any records taken in, which Joins counts.' }
     @{ Items = @('record-shows-several-actions'); Met = @('a record on several rows')

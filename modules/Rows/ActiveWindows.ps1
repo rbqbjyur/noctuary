@@ -24,6 +24,9 @@
 # by time allow between Kernel-General 1 and Power-Troubleshooter 1.
 $SameResumeSeconds = 10
 
+# The logon types of a network logon: 8 is one whose password was passed on unhashed.
+$NetworkLogonTypes = [string[]]@('3', '8')
+
 function Get-WrittenTime {
     # When a record was written, as a time. Its zone is not said here: that
     # rests on the host's release, which Invoke-ActiveWindow adds. Pure.
@@ -251,9 +254,15 @@ function Get-ActiveWindow {
     # -SecurityFrom, the input's first Security record's place. A
     # session whose boot is not established has none: nothing shows where
     # that boot ends. Nor has one whose SID is one of -WindowsOwnSids, or of
-    # -ComputerSids, a computer's account (Get-ComputerAccountSid). Pure.
+    # -ComputerSids, a computer's account (Get-ComputerAccountSid). -Previous:
+    # the clock's Previous. No window reaches over an upgrade: one of the
+    # installation in Windows.old ends at the latest with its System log's last
+    # record, its end not recorded, and one with no known logon begins no
+    # earlier than its own installation's System log, the current one's at
+    # -CurrentFrom. Nor does an event of one installation, dated in the other's
+    # time, open or end any there. Pure.
     param([object[]]$Sessions, [object[]]$Edges, $Occurrences, [long]$FirstTicks, [long]$LastTicks, [object[]]$WindowsOwnSids = @(), [long]$SecurityFrom = -1,
-        [System.Collections.Generic.HashSet[string]]$ComputerSids = [System.Collections.Generic.HashSet[string]]::new())
+        [System.Collections.Generic.HashSet[string]]$ComputerSids = [System.Collections.Generic.HashSet[string]]::new(), [hashtable]$Previous = $null, [long]$CurrentFrom = -1)
     $windows = [System.Collections.Generic.List[object]]::new()
 
     # Each logon session as the walk follows it. State: 'not begun',
@@ -295,6 +304,18 @@ function Get-ActiveWindow {
                 Outside = ($session['End']['Placement'] -ceq 'Outside'); Record = $session['End']
             })
         }
+    }
+    if ($null -ne $Previous) {
+        $ownMarks = [System.Collections.Generic.List[object]]::new()
+        foreach ($mark in $marks) {
+            if ($mark['Reaches'] -ceq 'host' -and (Test-InOtherInstallation -Record $mark['Record'] -Place $mark['Place'] -Previous $Previous)) { continue }
+            $ownMarks.Add($mark)
+        }
+        $marks = $ownMarks
+        $marks.Add(@{
+            Place = $Previous['LogEnd']; Time = $null; Edge = 'bounds'; Because = ''; Reaches = 'host'; LogonKey = ''; Reached = $NoObjects
+            Outside = $false; Record = $null
+        })
     }
     # A change of state and a 4647 reach both sessions of a linked pair,
     # since their record names only one of the two (inferred).
@@ -358,7 +379,11 @@ function Get-ActiveWindow {
                 $followed['State'] = 'inactive'
                 if ($mark['Edge'] -cne 'opens') {
                     $notBefore = [long]-1
-                    if ($null -eq $followed['Session']['Logon'] -and [string]::Equals($followed['Session']['LogonType'], '3', [StringComparison]::Ordinal)) { $notBefore = $SecurityFrom }
+                    if ($null -ne $Previous) {
+                        $notBefore = $CurrentFrom
+                        if ($followed['Session']['BootSpan'] -ge $Previous['FirstSpan']) { $notBefore = $Previous['LogStart'] }
+                    }
+                    if ($null -eq $followed['Session']['Logon'] -and [string]::Equals($followed['Session']['LogonType'], '3', [StringComparison]::Ordinal)) { $notBefore = [Math]::Max($notBefore, $SecurityFrom) }
                     foreach ($stretch in $unseen) {
                         if ($null -ne $stretch['To'] -and $stretch['To']['Place'] -lt $notBefore) { continue }
                         $from = $stretch['From']
@@ -440,7 +465,7 @@ function Get-RowPlace {
         $places = Get-RecordPlace -Record $record -RecordKind $record['Kinds'][0] -Field $field -HostClock $HostClock
         if ($places -contains $Row['OrderTicks']) { return ,$places }
     }
-    return ,(Get-OrderTicks -ClockMap $HostClock['Map'] -Ticks $Row['Time'].Ticks)
+    return ,(Get-RecordTicksPlace -Record $Row['Records'][0] -Ticks $Row['Time'].Ticks -HostClock $HostClock)
 }
 
 function Get-InputBound {
@@ -517,8 +542,11 @@ function Invoke-ActiveWindow {
         }
     }
     $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $recordsByKind
+    $currentFrom = $hostClock['LogStart']
+    if ($currentFrom -ge 0 -and $hostClock['SpanStarts'].Count -gt 0) { $currentFrom = [Math]::Min($currentFrom, $hostClock['SpanStarts'][0]) }
     $Run.ActiveWindows = Get-ActiveWindow -Sessions $Run.LogonSessions -Edges $WindowEdges -Occurrences $dated `
-        -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids -SecurityFrom $securityFrom -ComputerSids $Run.ComputerAccountSids
+        -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids -SecurityFrom $securityFrom -ComputerSids $Run.ComputerAccountSids `
+        -Previous $hostClock['Previous'] -CurrentFrom $currentFrom
 
     # A logon and a logoff are dated without their zone, which is every
     # written time's on this host (Get-WrittenTime).
@@ -543,6 +571,11 @@ function Get-OpenWindowAttribution {
     # row shows the host still ran.
     # -RanAs: the SID of the account a program ran as, '' for none held: those of
     # its active windows alone, and where -Open has none, nobody.
+    # A caveat, once, on the accounts whose active windows in -Open are all of a
+    # network logon: another logon shows them active at none of the row's times.
+    # Two accounts of one name, which the row shows once, count as one. Shown, since a
+    # session reconnected or locked, or begun before the records, can be missing
+    # here.
     # An answer in Get-WindowAttribution's form. Pure.
     param($Windows, [System.Collections.Generic.SortedSet[int]]$Open, [int[]]$LockedWith = @(), [int]$Seconds = 0, [string]$RanAs = '')
     if ($Open.Count -eq 0) {
@@ -553,7 +586,8 @@ function Get-OpenWindowAttribution {
     }
     $accounts = [System.Collections.Generic.List[string]]::new()
     $accountsSeen = [System.Collections.Generic.HashSet[string]]::new()
-    $sidsSeen = [System.Collections.Generic.HashSet[string]]::new()
+    $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new()
+    $byOtherLogon = [System.Collections.Generic.HashSet[string]]::new() # those of $accounts with an active window of another logon, or of one of no known type
     $names = [System.Collections.Generic.List[string]]::new()
     $caveats = [System.Collections.Generic.List[string]]::new()
     foreach ($position in $Open) {
@@ -565,8 +599,11 @@ function Get-OpenWindowAttribution {
         # Once each, in the order of the first active window that names it.
         if ($window['Account'].Length -eq 0) {
             $caveats.Add('active window ({}): its account is not recorded'.Replace('{}', $window['Name']))
-        } elseif (($sid.Length -eq 0 -or $sidsSeen.Add($sid)) -and $accountsSeen.Add($window['Account'])) {
-            $accounts.Add($window['Account'])
+        } else {
+            $account = $window['Account']
+            if ($sid.Length -gt 0) { if ($nameOfSid.ContainsKey($sid)) { $account = $nameOfSid[$sid] } else { $nameOfSid[$sid] = $account } }
+            if ($accountsSeen.Add($account)) { $accounts.Add($account) }
+            if ($null -eq $window['Session'] -or [Array]::IndexOf($NetworkLogonTypes, $window['Session']['LogonType']) -lt 0) { $null = $byOtherLogon.Add($account) }
         }
         if ($LockedWith -contains $position) {
             $caveats.Add('active window ({}): ended by a lock at most {seconds} s before'.Replace('{}', $window['Name']).Replace('{seconds}', [string]$Seconds))
@@ -577,6 +614,12 @@ function Get-OpenWindowAttribution {
         if ($window['StartOutside'] -or $window['EndOutside']) {
             $caveats.Add('record: outside the date window, used for active window ({})'.Replace('{}', $window['Name']))
         }
+    }
+    $byNetworkAlone = @(foreach ($account in $accounts) { if (-not $byOtherLogon.Contains($account)) { $account } })
+    if ($byNetworkAlone.Count -gt 0) {
+        $caveat = $NetworkLogonAloneCaveat + ' for ' + $byNetworkAlone[0]
+        if ($byNetworkAlone.Count -gt 1) { $caveat += ' and {} more'.Replace('{}', [string]($byNetworkAlone.Count - 1)) }
+        $caveats.Add($caveat)
     }
     $basis = 'active window'
     $note = ''
@@ -664,10 +707,23 @@ function Get-WindowAttribution {
     $noBoot = $noPlace.Clone()
     $noBoot['Note'] = 'its boot is not established: it lies before the first record of the host''s System log'
     if ($HostClock['LogStart'] -lt 0) { $noBoot['Note'] = 'its boot is not established: no dated record of the host''s own System log was found' }
+    # With the System log in Windows.old, the times that neither log reaches are
+    # those before it and those of the upgrade.
+    # An event dated in the other installation's time has no boot either.
+    $noBootInUpgrade = $noBoot
+    $noBootOfCurrent = $noBoot.Clone()
+    $noBootAfterPrevious = $noBoot.Clone()
+    $noBootAfterPrevious['Note'] = 'its boot is not established: it lies after the last record of the System log in Windows.old'
+    if ($null -ne $HostClock['Previous']) {
+        $noBootInUpgrade = $noBoot.Clone()
+        $noBootInUpgrade['Note'] = 'its boot is not established: it lies between the last record of the System log in Windows.old and the first of the host''s'
+        if ($HostClock['LogStart'] -lt 0) { $noBootInUpgrade['Note'] = 'its boot is not established: it lies after the last record of the System log in Windows.old, and no dated record of the host''s own was found' }
+        $noBoot['Note'] = 'its boot is not established: it lies before the first record of the System log in Windows.old'
+    }
     $placedByRecordTime = [System.Collections.Generic.HashSet[int]]::new()
     $placedByTaskChange = [System.Collections.Generic.Dictionary[int, object]]::new() # a row's position to the change's record
     $severalPlaces = [System.Collections.Generic.Dictionary[int, long[]]]::new() # a row's position to its places
-    $clockStepped = $HostClock['Map'].Count -gt 1
+    $clockStepped = Test-ClockSet -HostClock $HostClock
     $answers = [System.Collections.Generic.List[object]]::new()
     $rowPlaces = [System.Collections.Generic.List[long]]::new()
     $rowPositions = [System.Collections.Generic.List[int]]::new()
@@ -707,6 +763,20 @@ function Get-WindowAttribution {
         if ($place -eq -1) {
             $answers[$i] = $noPlace
             continue
+        }
+        if ($null -ne $HostClock['Previous']) {
+            $placedBy = $row['Records'][0]
+            if ($placedByTaskChange.ContainsKey($i)) { $placedBy = $placedByTaskChange[$i] }
+            $inOwnTime = [long[]]@(foreach ($one in $(if ($null -ne $every) { $every } else { $place })) {
+                    if (-not (Test-InOtherInstallation -Record $placedBy -Place $one -Previous $HostClock['Previous'])) { $one }
+                })
+            if ($inOwnTime.Length -eq 0) {
+                $answers[$i] = $noBootOfCurrent
+                if ($placedBy['Installation'] -ceq 'previous') { $answers[$i] = $noBootAfterPrevious }
+                continue
+            }
+            if ($null -ne $every) { $every = $inOwnTime }
+            if ($inOwnTime -notcontains $place) { $place = $inOwnTime[0] }
         }
         if ($null -ne $every -and $every.Length -gt 1 -and $every -contains $place -and -not $HostEdges.Overlaps([string[]]$row['Actions'])) { $severalPlaces[$i] = $every }
         $rowPlaces.Add($place)
@@ -800,7 +870,10 @@ function Get-WindowAttribution {
         }
         if ($rowAnswer['ActiveWindows'].Count -eq 0) {
             if ($LogonRecordsFrom -lt 0 -or $places[$k] -lt $LogonRecordsFrom) { $rowAnswer = $noLogonRecord }
-            elseif ((Get-BootSpan -HostClock $HostClock -OrderTicks $places[$k]) -lt 0) { $rowAnswer = $noBoot }
+            elseif ((Get-BootSpan -HostClock $HostClock -OrderTicks $places[$k]) -lt 0) {
+                $rowAnswer = $noBoot
+                if ($null -ne $HostClock['Previous'] -and $places[$k] -gt $HostClock['Previous']['LogEnd']) { $rowAnswer = $noBootInUpgrade }
+            }
         }
         if ($placedByRecordTime.Contains($positions[$k]) -and $rowAnswer['Accounts'].Count -gt 0) {
             $rowAnswer = $rowAnswer.Clone()

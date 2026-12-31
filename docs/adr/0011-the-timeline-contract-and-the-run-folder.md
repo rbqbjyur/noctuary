@@ -348,9 +348,15 @@ searching, not reading, so it takes no time on row heights or colour
   clock. A task's run and an action from another host keep their own rules.
   Any other row whose records name no account as having acted is attributed
   by active window: every account with an active window containing the
-  row's time. Of a row that holds a value of BAM's it is the account of
-  that value's SID alone, with its own active windows; where that account
-  was not active then, the row is `not determined (...)`. It is never
+  row's time. A caveat says once which of them only a network logon
+  (logon type 3 or 8) shows active, another at none of the times the row
+  stands for, the first by name and how many more: one can stay open for hours
+  after a share was last used. It says shown, since a session that was
+  locked, or one reconnected with no Security 4778 written, has no
+  active window (added 2026-12-31). Of a
+  row that holds a value of BAM's it is the account of that value's SID
+  alone, with its own active windows; where that account was not active
+  then, the row is `not determined (...)`. It is never
   definitive, since a scheduled task can have run the program (added
   2026-12-28). The accounts
   of Windows itself (SYSTEM, the service accounts, anonymous logon, the
@@ -934,6 +940,14 @@ searching, not reading, so it takes no time on row heights or colour
   established opens none; the overview counts such logons, Windows' own
   accounts' aside, and a row of that time that no active window
   contains says that its boot is not established (added 2026-12-22).
+  The logon sessions of the installation in `Windows.old` open theirs
+  too, by the boots of its own System log. None reaches over the upgrade:
+  at the latest one ends with that log's last record, its end not
+  recorded, and one with no known logon begins no earlier than its own
+  installation's System log. An event of one installation dated in the
+  other's time takes none of its windows, and its row says that its boot
+  is not established. A row that no active window contains says whether
+  its time lies before that log or between the two (added 2026-12-30).
   The logon records written beside a reconnect, a switch back or an
   unlock begin no logon session, and nor does a logon whose logon ID
   recurs from one session to the next, so that no end can be tied to

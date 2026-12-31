@@ -360,7 +360,7 @@ function Test-FieldCondition {
             foreach ($value in $comparedWith) {
                 $found = $found -or $(switch ($Test) {
                     { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
-                    'ends-with' { $text.EndsWith($value, $comparison) }
+                    { $_ -in 'ends-with', 'not-ends-with' } { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
                     # equals, equals-field, not-equals-field, in, not-in. Not -eq, which passes over some characters.
                     default { [string]::Equals($text, $value, $comparison) }
@@ -376,7 +376,7 @@ function Test-FieldCondition {
                 $null -ne $address -and -not ($address.IsIPv6Multicast -or ($address.AddressFamily -eq 'InterNetwork' -and
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
-            { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with' } { -not $found }
+            { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with', 'not-ends-with' } { -not $found }
             default { $found } # equals, equals-field, in, starts-with, ends-with, contains
         }
         if (-not $met) { return $false }
@@ -877,18 +877,23 @@ function Invoke-SetBackCaveat {
     # record of that log is from after the step with an earlier time, as where
     # the clock was set on again at once, the log's order shows nothing. None
     # where the row's caveat says that the clock was set back over a time of
-    # it, a task's change among them: the two would contradict each other. The
-    # rows stay where they are.
+    # it, a task's change among them: the two would contradict each other. A
+    # row of the installation in Windows.old goes by the steps of its own clock
+    # (Test-OfPreviousClock). The rows stay where they are.
     param([hashtable]$Run)
     if ($null -eq $Run.HostClock) { return }
-    $map = $Run.HostClock['Map']
-    $last = [long]0 # the latest time the clock had shown by each step
-    $steps = @(for ($i = 0; $i -lt $map.Count - 1; $i++) {
-        $last = [Math]::Max($last, $map[$i]['To'])
-        $back = [TimeSpan]::FromTicks($map[$i]['To'] - $map[$i + 1]['From'])
-        if ($back.TotalSeconds -lt $LeastSetBackSeconds) { continue }
-        $place = $map[$i]['To'] - $map[$i]['Shift']
-        @{ New = $map[$i + 1]['From']; Last = $last; Place = $place; Back = $back; By = $(if ($map[$i + 1]['OverStop']) { ' by at least ' } else { ' by ' }); Earliest = $CompiledHelperTypes['HostClockPlaces']::EarliestTimesAfter($Run.Records, $place) }
+    $maps = @(, @{ Map = $Run.HostClock['Map']; OfPrevious = $false })
+    if ($null -ne $Run.HostClock['Previous']) { $maps += @{ Map = $Run.HostClock['Previous']['Map']; OfPrevious = $true } }
+    $steps = @(foreach ($one in $maps) {
+        $map = $one['Map']
+        $last = [long]0 # the latest time the clock had shown by each step
+        for ($i = 0; $i -lt $map.Count - 1; $i++) {
+            $last = [Math]::Max($last, $map[$i]['To'])
+            $back = [TimeSpan]::FromTicks($map[$i]['To'] - $map[$i + 1]['From'])
+            if ($back.TotalSeconds -lt $LeastSetBackSeconds) { continue }
+            $place = $map[$i]['To'] - $map[$i]['Shift']
+            @{ OfPrevious = $one['OfPrevious']; New = $map[$i + 1]['From']; Last = $last; Place = $place; Back = $back; By = $(if ($map[$i + 1]['OverStop']) { ' by at least ' } else { ' by ' }); Earliest = $CompiledHelperTypes['HostClockPlaces']::EarliestTimesAfter($Run.Records, $place) }
+        }
     })
     if ($steps.Count -eq 0) { return }
     $timePlaces = $CompiledHelperTypes['TimePlaces']::new($Run.HostClock, $SameActSeconds)
@@ -903,7 +908,9 @@ function Invoke-SetBackCaveat {
             $time = (Get-RecordTime -Record $record -RecordKind $record['Kinds'][0] -Field $field -UtcFields $Run.HostClock['UtcFields'])['Time']
             if ($null -eq $time -or $time.Ticks -ne $ticks) { continue }
             $places = $timePlaces.Of($record, $field)
+            $ofPrevious = Test-OfPreviousClock -Record $record -Ticks $ticks -HostClock $Run.HostClock
             foreach ($step in $over) {
+                if ($step['OfPrevious'] -ne $ofPrevious) { continue }
                 if ($places.Length -eq 0 -or $places[-1] -gt $step['Place']) { continue }
                 if (-not $step['Earliest'].ContainsKey($record['File']) -or $step['Earliest'][$record['File']] -ge $ticks) { continue }
                 Add-RowCaveat -Row $row -Caveat ('{0}{1}{2:00}:{3:00}:{4:00}' -f $SetBackCaveat, $step['By'], [Math]::Floor($step['Back'].TotalHours), $step['Back'].Minutes, $step['Back'].Seconds)

@@ -536,6 +536,8 @@ function Invoke-UseJoin {
     if ($null -eq $Run.RecordsByKind -or $null -eq $Run.HostClock -or $null -eq $Run.UsePeriods -or $Run.UsePeriods.Count -eq 0) { return }
     $windowsFolder = [string]$Run.HostFacts['SystemRoot']
     $clock = $Run.HostClock
+    $spanStarts = $clock['SpanStarts']
+    if ($null -ne $clock['Previous']) { $spanStarts = $clock['Previous']['SpanStarts'] + $spanStarts }
     $usesOfPath = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
     foreach ($occurrence in $Run.Occurrences) {
         $record = $occurrence['Records'][0]
@@ -545,11 +547,11 @@ function Invoke-UseJoin {
         if ($null -eq $path) { continue }
         $period = $Run.UsePeriods[$record['Id']]
         # A row's time is its minute, rounded down.
-        $use = @{ Record = $record; First = $record['OrderTicks']; Last = (Get-OrderTicks -ClockMap $clock['Map'] -Ticks $period['Last'])[-1] + [TimeSpan]::TicksPerMinute; Run = $null }
+        $use = @{ Record = $record; First = $record['OrderTicks']; Last = (Get-RecordTicksPlace -Record $record -Ticks $period['Last'] -HostClock $clock)[-1] + [TimeSpan]::TicksPerMinute; Run = $null }
         # The period begins at the writing before, or at a later start of
         # Windows; where neither is known, no earlier than the row's own minute.
-        if ($period['Began'] -ge 0) { $use['First'] = (Get-OrderTicks -ClockMap $clock['Map'] -Ticks $period['Began'])[0] }
-        foreach ($start in $clock['SpanStarts']) { if ($start -gt $use['First'] -and $start -le $record['OrderTicks']) { $use['First'] = $start } }
+        if ($period['Began'] -ge 0) { $use['First'] = (Get-RecordTicksPlace -Record $record -Ticks $period['Began'] -HostClock $clock)[0] }
+        foreach ($start in $spanStarts) { if ($start -gt $use['First'] -and $start -le $record['OrderTicks']) { $use['First'] = $start } }
         if (-not $usesOfPath.ContainsKey($path)) { $usesOfPath[$path] = [System.Collections.Generic.List[object]]::new() }
         $usesOfPath[$path].Add($use)
     }
