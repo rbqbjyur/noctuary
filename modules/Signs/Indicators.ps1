@@ -336,13 +336,18 @@ function Invoke-IndicatorTest {
         }
         foreach ($name in $asked.Result.Matched) {
             if (-not $casesByKey.ContainsKey($name)) { continue }
-            foreach ($case in $casesByKey[$name]) { if (Test-KnownCase -Row $row -Case $case -Reading $reading) { Add-RowCaveat -Row $row -Caveat $case['Caveat'] } }
+            foreach ($case in $casesByKey[$name]) {
+                if (-not (Test-KnownCase -Row $row -Case $case -Reading $reading)) { continue }
+                Add-RowCaveat -Row $row -Caveat $case['Caveat']
+                $row['NormalCases'] = [string[]]($row['NormalCases'] + ($case['Indicator'] + "`n" + $case['Form']))
+            }
         }
         if ($ordinaryForms['BySign'].Count -gt 0 -and $row['Matches'].Count -gt 0) {
             $cleared = Get-ClearedSign -Row $row -Set $ordinaryForms -Reading $reading -OfPath ($null -ne $ofPath)
             if ($cleared.Count -gt 0) {
                 $names = @(foreach ($case in $cleared) { $case['Indicator'] })
                 $row['Matches'] = [object[]]@(foreach ($match in $row['Matches']) { if ($names -cnotcontains $match['Indicator']) { $match } })
+                $row['NormalCases'] = [string[]]($row['NormalCases'] + @(foreach ($case in $cleared) { $case['Indicator'] + "`n" + $case['Form'] }))
                 Add-ClearedSign -ClearedSigns $clearedSigns -Cases @(foreach ($case in $cleared) {
                         if ($null -eq $counted -or $counted.Add($case['Indicator'] + "`n" + $case['Form'])) { $case }
                     })
