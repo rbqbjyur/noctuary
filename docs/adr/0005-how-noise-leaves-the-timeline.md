@@ -185,7 +185,14 @@ reach.
   update. Of Defender's values and the WMI consumer: whoever can write
   one leaves the same record. A step of the clean-up of Defender's parts
   is left out of its form, since it can be a sign that Defender was shut
-  down (added 2026-12-26).
+  down (added 2026-12-26). Of the BITS service's watch for remote PowerShell
+  sessions, dropped only where that service started in the same process at
+  most 10 s before: other code in that process can register the same, and on
+  Windows Server 2022 it hosts other services too (added 2026-12-31). Of
+  that service's failed request for the host's own WinRM listeners, dropped
+  only where the request is on the row and the service started in the same
+  process, from 10 s before it to 1 s after: what a program that listens on
+  port 5985 in WinRM's place gets from it (added 2026-12-31).
 - Where the values of a report have no names, who asked is taken from its
   place in the text only when every value before it has its own form and
   what follows it is what a report has there; else the row stays (added
@@ -201,7 +208,9 @@ reach.
   another are one row of the timeline (ADR 0011), so that their number
   buries nothing (added 2026-12-22).
 - A context is one of these: a record of a stated kind beside it, within a
-  stated number of seconds and, where the rule asks it, of the same account;
+  stated number of seconds and, where the rule asks it, with the same value
+  in a stated field, such as the process ID (amended 2026-12-31: it was of
+  the same account);
   the value that more than half of the rule's records share since the same
   start of Windows, such as the process ID of `services.exe`; or the logon of
   the same logon session, dropped by a rule, without which its logoff and its

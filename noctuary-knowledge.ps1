@@ -1310,6 +1310,8 @@ $RecordKinds = @(
     @{ Name = 'AppLocker 8004'; Provider = 'Microsoft-Windows-AppLocker'; EventId = 8004; FieldsHeld = $false; Logs = @('Microsoft-Windows-AppLocker/EXE and DLL'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Application Error 1000'; Provider = 'Application Error'; EventId = 1000; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Application Hang 1002'; Provider = 'Application Hang'; EventId = 1002; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'Bits-Client 306'; Provider = 'Microsoft-Windows-Bits-Client'; EventId = 306; FieldsHeld = $false; Logs = @('Microsoft-Windows-Bits-Client/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 1000'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1000; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 1001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1001; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 1002'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 1002; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1805,6 +1807,9 @@ $RecordKinds = @(
     @{ Name = 'WinRM 6'; Provider = 'Microsoft-Windows-WinRM'; EventId = 6; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WinRM 91'; Provider = 'Microsoft-Windows-WinRM'; EventId = 91; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WinRM 142'; Provider = 'Microsoft-Windows-WinRM'; EventId = 142; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration'; Provider = 'Microsoft-Windows-WinRM'; EventId = 142; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
+    @{ Name = 'WinRM 145'; Provider = 'Microsoft-Windows-WinRM'; EventId = 145; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WinRM 161'; Provider = 'Microsoft-Windows-WinRM'; EventId = 161; FieldsHeld = $true; Logs = @('Microsoft-Windows-WinRM/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows Error Reporting 1001'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Windows Error Reporting 1001 where EventName is CbsPackageServicingFailure2 and P10 is FodHelper(LanguageFeaturesOnDemand) or WindowsUpdateAgent'; Provider = 'Windows Error Reporting'; EventId = 1001; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
@@ -2333,6 +2338,9 @@ $RecordKindTests = @(
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER is NTEventLogEventConsumer="SCM Event Log Consumer" and Operation_ESStoConsumerBinding/ESS is SCM Event Log Filter and Operation_ESStoConsumerBinding/Namespace is //./root/subscription and Operation_ESStoConsumerBinding/PossibleCause is a text of 526 characters'; Field = 'Operation_ESStoConsumerBinding/PossibleCause'; Test = 'equals'; Values = @('Binding EventFilter: , instance of __EventFilter, {, CreatorSID = {1, 2, 0, 0, 0, 0, 0, 5, 32, 0, 0, 0, 32, 2, 0, 0};, EventNamespace = "root\\cimv2";, Name = "SCM Event Log Filter";, Query = "select * from MSFT_SCMEventLogEvent";, QueryLanguage = "WQL";, };, Perm. Consumer: , instance of NTEventLogEventConsumer, {, Category = 0;, CreatorSID = {1, 2, 0, 0, 0, 0, 0, 5, 32, 0, 0, 0, 32, 2, 0, 0};, EventType = 1;, Name = "SCM Event Log Consumer";, NameOfUserSIDProperty = "sid";, SourceName = "Service Control Manager";, };, '); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with ActiveScriptEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('ActiveScriptEventConsumer'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5861 where Operation_ESStoConsumerBinding/CONSUMER starts with CommandLineEventConsumer'; Field = 'Operation_ESStoConsumerBinding/CONSUMER'; Test = 'starts-with'; Values = @('CommandLineEventConsumer'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration'; Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-18'); AnyCase = $false; Grade = 'catalogued'; RestsOn = 'the record that shows the action' } # catalogued
+    @{ RecordKind = 'WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration'; Field = 'errorCode'; Test = 'equals'; Values = @('2150858770'); AnyCase = $false; Grade = 'catalogued'; RestsOn = 'the record that shows the action' } # catalogued
+    @{ RecordKind = 'WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration'; Field = 'operationName'; Test = 'equals'; Values = @('Enumeration'); AnyCase = $false; Grade = 'catalogued'; RestsOn = 'the record that shows the action' } # catalogued
     @{ RecordKind = 'Windows Error Reporting 1001 where EventName is CbsPackageServicingFailure2 and P10 is FodHelper(LanguageFeaturesOnDemand) or WindowsUpdateAgent'; Field = 'EventName'; Test = 'equals'; Values = @('CbsPackageServicingFailure2'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Windows Error Reporting 1001 where EventName is CbsPackageServicingFailure2 and P10 is FodHelper(LanguageFeaturesOnDemand) or WindowsUpdateAgent'; Field = 'P10'; Test = 'in'; Values = @('FodHelper(LanguageFeaturesOnDemand)', 'WindowsUpdateAgent'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Windows Error Reporting 1001 where EventName is WindowsUpdateFailure3 and P8 is AutomaticUpdates or UpdateOrchestrator'; Field = 'EventName'; Test = 'equals'; Values = @('WindowsUpdateFailure3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2362,6 +2370,7 @@ $EventLogs = @(
     @{ Log = 'Application'; File = 'Application.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-AppID/Operational'; File = 'Microsoft-Windows-AppID%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-AppLocker/EXE and DLL'; File = 'Microsoft-Windows-AppLocker%4EXE and DLL.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
+    @{ Log = 'Microsoft-Windows-Bits-Client/Operational'; File = 'Microsoft-Windows-Bits-Client%4Operational.evtx'; Grade = 'run'; RestsOn = 'the file the log is kept in' }
     @{ Log = 'Microsoft-Windows-DriverFrameworks-UserMode/Operational'; File = 'Microsoft-Windows-DriverFrameworks-UserMode%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-PowerShell/Operational'; File = 'Microsoft-Windows-PowerShell%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
     @{ Log = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS/Operational'; File = 'Microsoft-Windows-RemoteDesktopServices-RdpCoreTS%4Operational.evtx'; Grade = 'inferred'; RestsOn = 'the file the log is kept in' } # inferred
@@ -3486,7 +3495,10 @@ $ActionTraces = @(
     @{ Action = 'Windows update or servicing failure reported'; RecordKind = 'Windows Error Reporting 1001 where EventName is WindowsUpdateFailure3 and P8 is AutomaticUpdates or UpdateOrchestrator'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'Windows update or servicing failure reported'; RecordKind = 'Windows Error Reporting 1001 where EventName is WindowsUpdateFailure3 and P8 starts with Update;'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'WinRM connection failed'; RecordKind = 'WinRM 161'; Part = 'foundational'; Side = 'source'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
-    @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'catalogued'; RestsOn = 'the record that shows the action' } # catalogued
+    @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'catalogued'; RestsOn = 'the record that shows the action' } # catalogued
+    @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 142'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'catalogued'; RestsOn = 'the record that shows the action' } # catalogued
+    # Needs: The Microsoft-Windows-WinRM/Operational log is enabled.
+    @{ Action = 'WinRM operation failed'; RecordKind = 'WinRM 145'; Part = 'complementary'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'WinRM session started'; RecordKind = 'WinRM 6'; Part = 'foundational'; Side = 'source'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: the WinRM client is on another host.
     @{ Action = 'WinRM session started'; RecordKind = 'WinRM 91'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
@@ -4698,6 +4710,15 @@ $JoinRules = @(
        AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'WinRM operation failed, WinRM 145 and WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration by Header/ProcessId'; Action = 'WinRM operation failed'
+       LeftKind = 'WinRM 145'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
+       SoleCandidate = $true; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
 )
 
 # $WrittenAt: a record of an action written only at a later one: the nearest
@@ -5546,6 +5567,18 @@ $TakenInRules = @(
        WindowsPrograms = @(); ProgramField = ''
        Roles = @('workstation', 'member server', 'standalone server'); Releases = @(); First = ''; FirstOf = @()
        Via = 'security group member removed'; Brings = @(); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
+    # Usually, never always.
+    # Needs: no ActivityID is read: the output read leaves it out, or the record holds none; the 142 has
+    # operationName Enumeration, errorCode 2150858770 and S-1-5-18 in its header.
+    @{ Name = 'WinRM connection failed (WinRM 161), part of WinRM operation failed'; Action = 'WinRM operation failed'; RightAction = 'WinRM connection failed'
+       LeftKind = 'WinRM 142 where Header/UserId is S-1-5-18 and errorCode is 2150858770 and operationName is Enumeration'; LeftField = 'Header/ProcessId'; LeftTime = 'TimeCreated'
+       RightKind = 'WinRM 161'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
+       WindowSeconds = 1; SameBoot = $true; Between = @()
+       AlsoEqual = @(); NotDiffering = @(); OtherHostIn = ''
+       WindowsPrograms = @(); ProgramField = ''
+       Roles = @(); Releases = @(); First = ''; FirstOf = @()
+       Via = 'WinRM connection failed'; Brings = @('authFailureMessage'); Grade = 'inferred'; RestsOn = 'the tie to the record that is part of the action' } # inferred
     # Usually, never always.
     @{ Name = 'logoff (Security 4634), part of network logon'; Action = 'network logon'; RightAction = 'logoff'
        LeftKind = 'Security 4624 type 3'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
@@ -12069,6 +12102,24 @@ $NoiseRules = @(
        Words = 'the namespace, filter, consumer and definition of Windows'' own SCM Event Log Consumer, each whole'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record comes again and again and dates no registration; one registered again after it was removed looks the same'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'the BITS service''s watch for remote PowerShell sessions'; Kinds = @('WMI-Activity 5860'); Roles = @(); Releases = @()
+       Actions = @('WMI temporary consumer registered')
+       Clauses = @(
+           @(@{ Field = 'Operation_TemporaryEssStarted/Query'; Test = 'equals'; Values = @(
+               'SELECT * FROM Win32_ProcessStartTrace WHERE ProcessName = ''wsmprovhost.exe''') }),
+           @(@{ Field = 'Operation_TemporaryEssStarted/NamespaceName'; Test = 'equals'; Values = @('ROOT\CIMV2') }))
+       Words = 'the query for starts of wsmprovhost.exe, whole, by the process in which the BITS service started at most 10 s before'
+       Caveat = 'that these records are routine is inferred by the knowledge base; other code in that process can register the same; on Windows Server 2022 it hosts other services too'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'the BITS service''s failed request for the host''s own WinRM listeners'; Kinds = @('WinRM 145'); Roles = @(); Releases = @()
+       Actions = @('WinRM operation failed')
+       Clauses = @(
+           @(@{ Field = 'resourceUri'; Test = 'equals'; Values = @(
+               'http://schemas.microsoft.com/wbem/wsman/1/config/listener') }),
+           @(@{ Field = 'Header/UserId'; Test = 'equals'; Values = @('S-1-5-18') }))
+       Words = 'the request for config/listener as SYSTEM, by the process in which the BITS service started at most 10 s before it or 1 s after'
+       Caveat = 'that these records are routine is inferred by the knowledge base; what a program that listens on port 5985 in WinRM''s place gets from this request is hidden with it'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'clock set by less than a minute, in the form of the Windows Time service'; Kinds = @('Kernel-General 1', 'Security 4616'); Roles = @(); Releases = @()
        Actions = @('system time changed by Windows time')
        Clauses = @(
@@ -12238,6 +12289,16 @@ $NoiseContext = @(
        Needs = 'a dropped start of its engine'; Field = 'RunspaceId'; RecordKind = 'Windows PowerShell 400'; RecordField = 'RunspaceId'
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'the BITS service''s watch for remote PowerShell sessions'
+       Needs = 'a record beside'; Field = 'Operation_TemporaryEssStarted/Processid'; RecordKind = 'Bits-Client 306'; RecordField = 'Header/ProcessId'
+       Clauses = @()
+       SecondsBefore = 10; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'the BITS service''s failed request for the host''s own WinRM listeners'
+       Needs = 'a record beside'; Field = 'Header/ProcessId'; RecordKind = 'Bits-Client 306'; RecordField = 'Header/ProcessId'
+       Clauses = @()
+       SecondsBefore = 10; SecondsAfter = 1
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'start of a listed program of Windows, by Prefetch'
        Needs = 'its place in the Windows folder'; Field = 'FullPath'; RecordKind = 'BAM value'; RecordField = ''
