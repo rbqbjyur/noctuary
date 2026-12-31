@@ -63,6 +63,7 @@ $CaveatMeanings = @(
     @{ Holds = $SetBackCaveat; Means = 'the row stands later on the timeline than rows of acts that came after it' }
     @{ Holds = 'account: active when the task was created or last changed'; Means = 'the accounts put forward are those who can have set the task up, not those active when it ran' }
     @{ Holds = 'account: not every one put forward was active at every attempt'; Means = 'the row stands for several attempts: an account put forward was active at one of them at least' }
+    @{ Holds = $NetworkLogonAloneCaveat; Means = 'an account put forward may have held no more than a connection from another host, such as to a share' }
     @{ Holds = 'account: named as the process''s creator'; Means = 'whom a process start with a Target account names as its creator is known from other releases of Windows alone' }
     @{ Holds = 'active window: its account is not recorded'; Means = 'an account active then has no name in the records, so it is not among those put forward' }
     @{ Holds = 'active window: its start is not recorded'; Means = 'an account put forward may not have been active yet' }

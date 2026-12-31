@@ -5,12 +5,17 @@
 namespace Noctuary.Helpers {
     using System;
     using System.Globalization;
+    using System.Net;
     using System.Text;
     using System.Text.RegularExpressions;
 
     public static class ComparedValue {
         private static readonly Regex hexDigits = new Regex(@"\A[0-9A-Fa-f-]+\z", RegexOptions.IgnoreCase);
         private static readonly Regex hexBytes = new Regex(@"\A[0-9A-F]{2}(-[0-9A-F]{2})*\z", RegexOptions.IgnoreCase);
+        // An IP address, with or without a port after it: 203.0.113.7:64481,
+        // [2001:db8::7]:64481.
+        private static readonly Regex addressV4 = new Regex(@"\A([0-9]{1,3}(?:\.[0-9]{1,3}){3})(?::[0-9]+)?\z");
+        private static readonly Regex addressV6 = new Regex(@"\A(?:\[([0-9A-Fa-f:.%]*:[0-9A-Fa-f:.%]*)\](?::[0-9]+)?|([0-9A-Fa-f:.%]*:[0-9A-Fa-f:.%]*))\z");
         private const int GuidLength = 38; // characters, braces included, a byte each
 
         // Two values tie where these are the same, case and all. Null: it ties
@@ -19,7 +24,8 @@ namespace Noctuary.Helpers {
         // each pair (ProgramPath.cs). "hex, any case": hexadecimal digits and
         // hyphens alone, braces round them aside. "leading GUID": the GUID in
         // braces that the bytes begin with, which EvtxECmd writes as pairs joined
-        // by hyphens. windowsFolder: ProgramPath's.
+        // by hyphens. "address": an IP address, a port after it aside, however it is
+        // written. windowsFolder: ProgramPath's.
         public static string Read(string value, string compare, string windowsFolder) {
             string compared = "";
             switch (compare) {
@@ -35,6 +41,7 @@ namespace Noctuary.Helpers {
                     if (hexDigits.IsMatch(digits)) { compared = digits.ToUpperInvariant(); }
                     break;
                 case "leading GUID": compared = ReadLeadingGuid(value); break;
+                case "address": compared = ReadAddress(value); break;
             }
             return compared.Length == 0 ? null : compared;
         }
@@ -45,6 +52,14 @@ namespace Noctuary.Helpers {
             ulong number;
             return ulong.TryParse(isHexadecimal ? value.Substring(2) : value, isHexadecimal ? NumberStyles.AllowHexSpecifier : NumberStyles.None,
                 CultureInfo.InvariantCulture, out number) ? number.ToString(CultureInfo.InvariantCulture) : "";
+        }
+
+        private static string ReadAddress(string value) {
+            Match match = addressV4.Match(value);
+            if (!match.Success) { match = addressV6.Match(value); }
+            if (!match.Success) { return ""; }
+            IPAddress address;
+            return IPAddress.TryParse(match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value, out address) ? address.ToString() : "";
         }
 
         private static string ReadLeadingGuid(string value) {

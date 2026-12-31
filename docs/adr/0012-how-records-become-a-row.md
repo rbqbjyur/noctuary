@@ -156,9 +156,13 @@ repeat on most rows and give the analyst nothing to act on.
   record that names a Remote Desktop connection's user and address
   (RemoteConnectionManager 1149) goes with the last 261 before it in the
   same log, at most 60 seconds before, never with the nearest by time; a
-  recovered record, or one with no number, is joined to nothing by it. The
-  row still says that a connection was accepted, never that anyone logged
-  on (added 2026-12-28). A
+  recovered record, or one with no number, is joined to nothing by it. What
+  the Remote Desktop client of the examined host writes of a connection it
+  tries goes so with the last 1024 before it of the same process ID, in the
+  same boot and at most an hour before (added 2026-12-31); two connections
+  open at once in one process are not told apart. The row of the 1149
+  still says that a connection reached the service, never that anyone
+  logged on (added 2026-12-28, reworded 2026-12-30). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's
@@ -361,6 +365,12 @@ repeat on most rows and give the analyst nothing to act on.
     less than a use hidden on another account's row. A BAM value tied to no
     start or exit does not settle it. What the use counts is of every run in
     the period, and its label says so.
+  - A scheduled task's run is such a record too, from the start of its action
+    (its end, where the log no longer holds the start) to the run's last
+    record, where no start, exit or Prefetch run takes the use, and more
+    narrowly: the use is of one writing and of a user's account, the run names
+    that account, and that user's hive holds no launch of the path in the
+    period (added 2026-12-31).
   - Network use adds its bytes to the use of the same program or app and account
     that has a row in its minute, else in the one before or after (amended
     2026-12-27: an app package's was tied to none). A path is compared with
@@ -448,7 +458,11 @@ repeat on most rows and give the analyst nothing to act on.
   as part of another act: the network logon and the credential check
   before a Remote Desktop logon, the logoff of a network logon, the
   logoff of an interactive, unlock, Remote Desktop or cached interactive
-  logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one, the tickets a domain
+  logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one
+  of these, or for a batch or service logon (amended 2026-12-31: it was for a
+  Remote Desktop logon alone), what lsass.exe writes beside an unlock or a
+  cached interactive logon, a write to a Microsoft account beside its cached
+  interactive logon (both added 2026-12-31, below), the tickets a domain
   controller asks of itself for one, the credentials check before a
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
@@ -485,6 +499,22 @@ repeat on most rows and give the analyst nothing to act on.
   those rows apart, the engine's `not determined` beside the console's
   account, or to put a caveat on each such row; the overview says once
   that these are tied by their times alone.
+  At an unlock and a cached interactive logon lsass.exe writes a logon of
+  type 7 of its own, with its own explicit credentials and its own logoff
+  (added 2026-12-31). It is no unlock: it goes into the logon beside it, and
+  its credentials with it. Its logoff ends a session that is over in
+  milliseconds, so it gives that row no `Logon session ended`. The unlock
+  itself is the type 7 that names `User32`, a kind of action of its own, since
+  a logon at the console and one that returns to a session are not one act.
+  The knowledge base has it on the examined host alone. noctuary goes by the
+  address in the record, as for any logon: another host's there says that the
+  session was in use over Remote Desktop, and a row without that host and its
+  technique would hide it. Explicit credentials that consent.exe asked for are
+  an elevation, and those of an account other than SYSTEM an act of whoever
+  gave them, such as a `runas`: both keep their row, beside a logon too.
+  A sign-in with a Microsoft account's cached credentials writes the account
+  with nothing shown as changed (4738); it goes into that logon only where the
+  host is known to be no domain controller.
   The row that takes them in keeps its own time, techniques and phrase,
   and the account its own records name. Where they name none, and the
   record taken in names who acted, the row is put down to that account:

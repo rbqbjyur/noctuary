@@ -24,6 +24,9 @@
 # by time allow between Kernel-General 1 and Power-Troubleshooter 1.
 $SameResumeSeconds = 10
 
+# The logon types of a network logon: 8 is one whose password was passed on unhashed.
+$NetworkLogonTypes = [string[]]@('3', '8')
+
 function Get-WrittenTime {
     # When a record was written, as a time. Its zone is not said here: that
     # rests on the host's release, which Invoke-ActiveWindow adds. Pure.
@@ -568,6 +571,11 @@ function Get-OpenWindowAttribution {
     # row shows the host still ran.
     # -RanAs: the SID of the account a program ran as, '' for none held: those of
     # its active windows alone, and where -Open has none, nobody.
+    # A caveat, once, on the accounts whose active windows in -Open are all of a
+    # network logon: another logon shows them active at none of the row's times.
+    # Two accounts of one name, which the row shows once, count as one. Shown, since a
+    # session reconnected or locked, or begun before the records, can be missing
+    # here.
     # An answer in Get-WindowAttribution's form. Pure.
     param($Windows, [System.Collections.Generic.SortedSet[int]]$Open, [int[]]$LockedWith = @(), [int]$Seconds = 0, [string]$RanAs = '')
     if ($Open.Count -eq 0) {
@@ -578,7 +586,8 @@ function Get-OpenWindowAttribution {
     }
     $accounts = [System.Collections.Generic.List[string]]::new()
     $accountsSeen = [System.Collections.Generic.HashSet[string]]::new()
-    $sidsSeen = [System.Collections.Generic.HashSet[string]]::new()
+    $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new()
+    $byOtherLogon = [System.Collections.Generic.HashSet[string]]::new() # those of $accounts with an active window of another logon, or of one of no known type
     $names = [System.Collections.Generic.List[string]]::new()
     $caveats = [System.Collections.Generic.List[string]]::new()
     foreach ($position in $Open) {
@@ -590,8 +599,11 @@ function Get-OpenWindowAttribution {
         # Once each, in the order of the first active window that names it.
         if ($window['Account'].Length -eq 0) {
             $caveats.Add('active window ({}): its account is not recorded'.Replace('{}', $window['Name']))
-        } elseif (($sid.Length -eq 0 -or $sidsSeen.Add($sid)) -and $accountsSeen.Add($window['Account'])) {
-            $accounts.Add($window['Account'])
+        } else {
+            $account = $window['Account']
+            if ($sid.Length -gt 0) { if ($nameOfSid.ContainsKey($sid)) { $account = $nameOfSid[$sid] } else { $nameOfSid[$sid] = $account } }
+            if ($accountsSeen.Add($account)) { $accounts.Add($account) }
+            if ($null -eq $window['Session'] -or [Array]::IndexOf($NetworkLogonTypes, $window['Session']['LogonType']) -lt 0) { $null = $byOtherLogon.Add($account) }
         }
         if ($LockedWith -contains $position) {
             $caveats.Add('active window ({}): ended by a lock at most {seconds} s before'.Replace('{}', $window['Name']).Replace('{seconds}', [string]$Seconds))
@@ -602,6 +614,12 @@ function Get-OpenWindowAttribution {
         if ($window['StartOutside'] -or $window['EndOutside']) {
             $caveats.Add('record: outside the date window, used for active window ({})'.Replace('{}', $window['Name']))
         }
+    }
+    $byNetworkAlone = @(foreach ($account in $accounts) { if (-not $byOtherLogon.Contains($account)) { $account } })
+    if ($byNetworkAlone.Count -gt 0) {
+        $caveat = $NetworkLogonAloneCaveat + ' for ' + $byNetworkAlone[0]
+        if ($byNetworkAlone.Count -gt 1) { $caveat += ' and {} more'.Replace('{}', [string]($byNetworkAlone.Count - 1)) }
+        $caveats.Add($caveat)
     }
     $basis = 'active window'
     $note = ''
@@ -637,6 +655,25 @@ function Test-AccountDiffers {
         $null = $different.Add($accounts -join "`n")
     }
     return $different.Count -gt 1
+}
+
+function Get-NotDeterminedProgram {
+    # The row of $NotDeterminedPrograms that -Row is of, or $null. Every record
+    # of the row must be of that entry's kind, so that no other record names an
+    # account for it, and its path proved (Test-ProvedPath). -Places:
+    # Get-WindowsPlaceByInstallation's. Pure.
+    param([hashtable]$Row, [hashtable]$Places)
+    foreach ($entry in $NotDeterminedPrograms) {
+        if ($Row['Actions'] -cnotcontains $entry['Action']) { continue }
+        $otherKinds = $false
+        foreach ($record in $Row['Records']) { if ($record['Kinds'] -cnotcontains $entry['RecordKind']) { $otherKinds = $true } }
+        if ($otherKinds) { continue }
+        $record = $Row['Records'][0]
+        if (-not (Test-ProvedPath -Record $record)) { continue }
+        $place = $Places[$record['Installation']]
+        if (Test-PathInPlace -Path (Get-RecordProgram -Record $record) -Pattern $entry['Path'] -Place $place) { return $entry }
+    }
+    return $null
 }
 
 function Get-WindowAttribution {
@@ -677,8 +714,11 @@ function Get-WindowAttribution {
     # A row with a value of BAM's goes to the account of its SID, where that was
     # active then, else to nobody: it says whom the program ran as, never who
     # started it, which a task can have done.
+    # A row of a program of $NotDeterminedPrograms (Get-NotDeterminedProgram,
+    # -WindowsPlaces) takes no account of an active window: it goes to nobody,
+    # with that table's note.
     param($Rows, $ActiveWindows, [bool]$WrittenKnownUtc, [System.Collections.Generic.HashSet[string]]$HostEdges, [hashtable]$LockSeconds = @{},
-        [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock))
+        [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock), [hashtable]$WindowsPlaces = @{})
     $noPlace = @{
         Accounts = $NoStrings; Basis = 'not determined'; Note = 'the row''s time has no place on the host''s clock'
         ActiveWindows = $NoStrings; Caveats = $NoStrings
@@ -857,6 +897,13 @@ function Get-WindowAttribution {
                 if ($null -ne $HostClock['Previous'] -and $places[$k] -gt $HostClock['Previous']['LogEnd']) { $rowAnswer = $noBootInUpgrade }
             }
         }
+        if ($rowAnswer['Accounts'].Count -gt 0) {
+            $entry = Get-NotDeterminedProgram -Row $Rows[$positions[$k]] -Places $WindowsPlaces
+            if ($null -ne $entry) {
+                $rowAnswer = $noPlace.Clone()
+                $rowAnswer['Note'] = $entry['Note']
+            }
+        }
         if ($placedByRecordTime.Contains($positions[$k]) -and $rowAnswer['Accounts'].Count -gt 0) {
             $rowAnswer = $rowAnswer.Clone()
             $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + 'time: active windows taken by when the record was written')
@@ -912,7 +959,7 @@ function Invoke-WindowAttribution {
         }
     }
     $answers = Get-WindowAttribution -Rows $Run['Rows'] -ActiveWindows $Run['ActiveWindows'] -WrittenKnownUtc $writtenKnownUtc `
-        -HostEdges $hostEdges -LockSeconds $lockSeconds -LogonRecordsFrom $logonRecordsFrom -HostClock $hostClock
+        -HostEdges $hostEdges -LockSeconds $lockSeconds -LogonRecordsFrom $logonRecordsFrom -HostClock $hostClock -WindowsPlaces (Get-WindowsPlaceByInstallation -Run $Run)
     $byActiveWindow = 0
     $notDetermined = 0
     for ($i = 0; $i -lt $answers.Count; $i++) {

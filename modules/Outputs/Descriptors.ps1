@@ -168,6 +168,7 @@ function Get-RowDescriptor {
             if ($piece['Replaces']) { $phrase = $piece['Text'] } else { $phrase += $piece['Text'] }
         }
     }
+    if ($null -ne $attempts -and $null -ne $attempts['Spray']) { $phrase = Get-SprayPhrase -Row $Row }
     if ($null -ne $attempts) {
         # To the second: Details have the time as the record gives it.
         $phrase += ', until ' + ((ConvertTo-TimeText -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc']) -creplace '\.[0-9]{7}', '')
@@ -195,6 +196,18 @@ function Get-RowDescriptor {
         }
     }
     foreach ($match in $Row['Matches']) { $phrase += $match['Addition'] }
+    return $phrase
+}
+
+function Get-SprayPhrase {
+    # What a password spray's row says first: '20 accounts tried from
+    # 203.0.113.50, 1 got in', the accounts being those its records name. With
+    # no address the client's name; nothing of who got in where no logon shows
+    # one. Pure.
+    param([hashtable]$Row)
+    $spray = $Row['Attempts']['Spray']
+    $phrase = (Format-Count $spray['Tried']) + ' accounts tried from ' + (Get-DescriptorValue -Value ($Row['OtherSide'] -creplace '\A.*\(([^()]*)\)\z', '$1'))
+    if ($spray['GotIn'].Count -gt 0) { $phrase += ', ' + (Format-Count $spray['GotIn'].Count) + ' got in' }
     return $phrase
 }
 

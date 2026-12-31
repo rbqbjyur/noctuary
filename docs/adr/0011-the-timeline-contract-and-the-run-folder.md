@@ -301,7 +301,15 @@ searching, not reading, so it takes no time on row heights or colour
   SRUM names one of Windows' own accounts or none, never the accounts active
   then: nothing in it shows a person's act. A program that a scheduled task or
   a service ran as a user stands under that user too, since SRUM does not say
-  who set it up (added 2026-12-27). A row timed only by
+  who set it up (added 2026-12-27); a use that a task's run is shown with (ADR
+  0012) has no row of its own and is not put down to the user (added 2026-12-31).
+  A use under a user of Windows' own `taskhostw.exe` or `cleanmgr.exe`, in
+  System32 of the host's Windows folder, is `not determined (...)`, with the
+  reason: Windows runs scheduled tasks in the first, and nothing in such a use
+  shows an act of the person; the second can have been started by the person or
+  the disk clean-up task SilentCleanup. One of `cleanmgr.exe` stays the user's
+  where that user's hive holds a launch of it in its span (added 2026-12-31).
+  A row timed only by
   a tool's column with no established meaning is the exception: it is `not
   determined (...)`, never definitive (ADR 0001). A failed logon is the
   requesting account's where that is a person's, neither the host's own
@@ -348,11 +356,29 @@ searching, not reading, so it takes no time on row heights or colour
   clock. A task's run and an action from another host keep their own rules.
   Any other row whose records name no account as having acted is attributed
   by active window: every account with an active window containing the
-  row's time. Of a row that holds a value of BAM's it is the account of
-  that value's SID alone, with its own active windows; where that account
-  was not active then, the row is `not determined (...)`. It is never
+  row's time. A caveat says once which of them only a network logon
+  (logon type 3 or 8) shows active, another at none of the times the row
+  stands for, the first by name and how many more: one can stay open for hours
+  after a share was last used. It says shown, since a session that was
+  locked, or one reconnected with no Security 4778 written, has no
+  active window (added 2026-12-31). Of a
+  row that holds a value of BAM's it is the account of that value's SID
+  alone, with its own active windows; where that account was not active
+  then, the row is `not determined (...)`. It is never
   definitive, since a scheduled task can have run the program (added
-  2026-12-28). The accounts
+  2026-12-28). A start of LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe
+  that Prefetch alone shows, so that no record names an account for it,
+  is `not determined (...)` in place of the accounts active then, with
+  the reason: Windows runs these under its own accounts as a rule, and
+  who set the start off is not recorded. A person can start one under
+  their own account, which such a start does not show.
+  Each is Windows' own file only, told by its path: LogonUI.exe in the
+  host's Windows folder, in System32; WmiPrvSE.exe there, in System32 or
+  SysWOW64, in wbem; MpCmdRun.exe in Defender's folders, `Windows
+  Defender` in either Program Files folder and the platform's under
+  ProgramData. A program of the same name elsewhere, or one whose path
+  the Prefetch file's hash does not prove, keeps the accounts active
+  then (added 2026-12-31). The accounts
   of Windows itself (SYSTEM, the service accounts, anonymous logon, the
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names
@@ -442,9 +468,8 @@ searching, not reading, so it takes no time on row heights or colour
   is whole whatever the date window (ADR 0004): its number, first and
   last are those of all its attempts, and the Descriptor and Details say
   how many are in the window where not all are (`4,623 of them in the
-  date window`; amended 2026-12-27). Attempts
-  that try several accounts in turn from one place (a password spray)
-  are therefore a row for each account, not one row. Those with no place
+  date window`; amended 2026-12-27). A password spray is the exception,
+  below. Those with no place
   are put together by the account, the logon type and the reason, those
   made on the examined host itself apart from those from a host the record
   does not name, and also end where a logon of that account on the
@@ -459,6 +484,29 @@ searching, not reading, so it takes no time on row heights or colour
   it matched on another. By active window it is put down to the accounts
   active at any of the attempts, with a caveat where they were not
   active at every one.
+- **A password spray** (added 2026-12-30; it stood as a row for each
+  account). Refused logons that try many accounts from one place, few
+  times each, are one row: the action is the spray, and a row for each
+  account hides how many there were. It is the attempts from one address
+  (or client's name), of one logon type, each no more than 5 minutes
+  after the one before, for at least 5 accounts, whatever the reason.
+  An account with as many attempts as there are accounts, or more, is a
+  brute force on it or its user's own mistakes: it is taken out, the most
+  tried first, and keeps the row it has by the rule above; what is left is
+  looked at anew. Both numbers are the analyser's own choice, from one
+  staged spray. An attempt whose record names no account is in none. A
+  start or stop of the host and a clock set back end a spray; a logon that
+  gets in does not. The Descriptor gives the accounts tried and how many
+  got in (`19 accounts tried from 203.0.113.50, 1 got in, until ...`), and
+  says nothing of who got in where no logon shows it. An account got in
+  where its first logon from that place in the input, of the same logon
+  type, is within the spray or up to 5 minutes after its last refused
+  attempt. One the spray tried that was let in meanwhile, and from there
+  before it too, is named in Details alone: the records do not tell its
+  user from the spray. The logon keeps its own row. Details gives the logon
+  type, which the Descriptor of any other refused logon says, and names the
+  accounts refused and those let in, each with its time; JSON Lines has
+  them under `Accounts tried`.
 - **A logon after refused ones** (added 2026-12-22). A logon that got in
   after refused ones from its place says so on its own row,
   which on the timeline would else read as any other logon's: the
@@ -508,8 +556,14 @@ searching, not reading, so it takes no time on row heights or colour
   gives for the other side is one the knowledge base says names the
   examined host itself (such as a loopback address), the action does
   not cross hosts: `Host` names the examined host alone, and the value
-  goes in Details. The same is done, with a caveat, where the examined
-  host's own name, or that name with a `$` after it, its computer
+  goes in Details. A loopback address (127.0.0.0/8, ::1 in any
+  spelling, ::ffff:127.x) in a field that holds an address is such a
+  value in every kind of record, an IPv4 one with its port too; a field
+  that holds a name is not read as an address (amended 2026-12-30: a
+  share access from ::1 showed it as another host, only the kinds the
+  knowledge base lists a loopback address for being read so). The same
+  is done, with a caveat, where the examined host's own name, or that
+  name with a `$` after it, its computer
   account's, is all that names the other side: the host at that
   side writes the name itself, and could write any; with an address
   beside it the sides stay as given (added 2026-12-21). Where the other

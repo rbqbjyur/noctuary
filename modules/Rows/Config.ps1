@@ -21,7 +21,8 @@ $SrumUse = @{
 
 # The uses of programs that SRUM counts, as an action (modules\Rows\ProgramUses.ps1).
 #   Action     - the kind of action of a use that no run is known of
-#   RunActions - the kinds of action whose row a use goes with
+#   RunActions - the kinds of action whose row a use goes with; a scheduled
+#                task's run takes fewer (Invoke-UseJoin)
 #   Kinds      - a row a table: Table, as in $ToolCsvForms; the Name of its
 #                record; TimeField, the column that dates it; GivesStart,
 #                whether its rows say when a use began, not only when it was
@@ -32,7 +33,7 @@ $SrumUse = @{
 #   Via, TimeLabel, Brings - how a run's row cites such a use, and the fields
 #                it takes: what they count is of every run in the period
 $SrumPeriodUse = @{
-    Action = 'program used in a period'; RunActions = @('process created', 'process exited')
+    Action = 'program used in a period'; RunActions = @('process created', 'process exited', 'scheduled task ran')
     RepeatedText = '{0} was in use from {1} to {2} (recorded {3} times)'
     Kinds = @(
         @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'; GivesStart = $false
@@ -168,6 +169,11 @@ $ProgramPathFields = @{
 # What the row of a task's run, or of a task that did not start, takes from the
 # task's creation or last change is marked by.
 $TaskChangeVia = 'task creation or change'
+
+# The caveat of a row by active window that names accounts whose active windows
+# are all of a network logon (Get-OpenWindowAttribution): ' for ' and the first of
+# them follow, with how many more, which the overview's count leaves out.
+$NetworkLogonAloneCaveat = 'account: only a network logon shown active'
 
 # The caveat of a row that stands later than rows written after it, since the
 # clock was then set back (Invoke-SetBackCaveat): ' by ' or ' by at least ' and

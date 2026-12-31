@@ -360,7 +360,7 @@ function Test-FieldCondition {
             foreach ($value in $comparedWith) {
                 $found = $found -or $(switch ($Test) {
                     { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
-                    'ends-with' { $text.EndsWith($value, $comparison) }
+                    { $_ -in 'ends-with', 'not-ends-with' } { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
                     # equals, equals-field, not-equals-field, in, not-in. Not -eq, which passes over some characters.
                     default { [string]::Equals($text, $value, $comparison) }
@@ -376,7 +376,7 @@ function Test-FieldCondition {
                 $null -ne $address -and -not ($address.IsIPv6Multicast -or ($address.AddressFamily -eq 'InterNetwork' -and
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
-            { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with' } { -not $found }
+            { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with', 'not-ends-with' } { -not $found }
             default { $found } # equals, equals-field, in, starts-with, ends-with, contains
         }
         if (-not $met) { return $false }
