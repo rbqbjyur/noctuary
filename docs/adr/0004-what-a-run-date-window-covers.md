@@ -88,7 +88,9 @@ action what would show when it began or that it was under way (added
   of its stop, a Remote Desktop logon or reconnect, to the time its
   connection had ended by, a network logon, to the time it had ended by
   (added 2026-12-30), a process, from its start to its exit (added
-  2026-12-30: each was a moment, in a row of its own), a use of a program
+  2026-12-30: each was a moment, in a row of its own), a PowerShell engine
+  that logged errors, from its start, or from its first error where the start
+  is not in the input, to the last of them (added 2026-12-31), a use of a program
   that SRUM counts (ADR 0012), and
   refused logons told as one row, from the first to the last (ADR 0011).
   A caveat says which bound such a row reaches past; for a network logon,

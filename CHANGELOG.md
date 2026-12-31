@@ -107,6 +107,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   Details give what ran once.
 - Details give the values in a PowerShell 4103's context each under a label of its own,
   no longer the context as one text.
+- The errors that PowerShell logged (PowerShell 4100) are read. They stand on the row
+  of their engine's start, matched by runspace ID: Details give their number, the times
+  of the first and the last (`Errors in the engine`), and the first one's text and
+  command. JSON Lines has the new key `Errors in the engine`. A script that an antivirus
+  blocked has a row of its own, `high`. Errors whose engine's start is not in the input
+  have one row for each engine.
+- A date window keeps a PowerShell engine that started before it and logged an error in
+  it or after it.
 - The write to a Microsoft account that Windows makes at its sign-in with cached
   credentials (Security 4738, no change shown) stands on the row of that logon, except
   where the host is a domain controller or its role is not known.

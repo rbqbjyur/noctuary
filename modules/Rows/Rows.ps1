@@ -797,7 +797,7 @@ function Invoke-RecordKind {
         # The values made of others come first: a kind can be told by one.
         $record = $eventRecords.InHand
         $ownKind = $eventRecords.OwnKind
-        if ($dataParts.ContainsKey($ownKind)) { Add-DataPart -Fields $record['Fields'] -Parts $dataParts[$ownKind][0] }
+        if ($dataParts.ContainsKey($ownKind)) { foreach ($parts in $dataParts[$ownKind]) { Add-DataPart -Fields $record['Fields'] -Parts $parts } }
         if ($ownKind -ceq 'Application Hang 1002') { Add-HangKind -Fields $record['Fields'] }
         if ($ownKind -ceq 'TaskScheduler 202') { Set-FailedActionName -Fields $record['Fields'] }
         if ($ownKind -cin 'SMBClient 30803', 'SMBClient 31010') { Set-SmbServer -Fields $record['Fields'] }

@@ -68,10 +68,11 @@ namespace Noctuary.Helpers {
         // the date window, the first and the last, what all share, then the fields
         // that are not the same in every one. Of a password spray, after the times,
         // the accounts tried and let in. Of a logon that got in after refused ones:
-        // those, at the end.
+        // those, at the end; so too the errors of a PowerShell engine.
         public List<Detail> Of(Row row, Row shown) {
             List<Detail> details = OfRecords(shown);
             if (row.RefusedBefore != null) { AddRefused(details, row.RefusedBefore); }
+            if (row.EngineErrors != null) { AddEngineErrors(details, row.EngineErrors); }
             if (row.Attempts == null) { return details; }
             List<Detail> all = new List<Detail>();
             string kind = ((KeptRecord)PowerShellValue.Unwrap(row.Attempts["Shared"])).Kinds[0];
@@ -119,6 +120,26 @@ namespace Noctuary.Helpers {
             long accounts = PowerShellValue.ReadNumber(others["Accounts"]);
             string forAccounts = " for " + OutputText.OfCount(accounts) + (accounts == 1 ? " account" : " accounts");
             details.Add(new Detail { Label = "Refused logons before it for other accounts", Value = DescribeSpan(others, forAccounts), RecordKind = kind });
+        }
+
+        // errors: a row's EngineErrors. How many and when, those blocked among them;
+        // then of the first its text and the command it came from.
+        private static void AddEngineErrors(List<Detail> details, IDictionary errors) {
+            string kind = PowerShellValue.ReadText(errors["RecordKind"]);
+            long blocked = PowerShellValue.ReadNumber(errors["Blocked"]);
+            string ofThem = blocked == 0 ? "" : " (an antivirus blocked " + OutputText.OfCount(blocked) + (blocked == 1 ? " script)" : " scripts)");
+            details.Add(new Detail { Label = "Errors in the engine", Value = DescribeSpan(errors, ofThem), RecordKind = kind });
+            KeptRecord first = (KeptRecord)PowerShellValue.Unwrap(errors["FirstRecord"]);
+            if (first == null) { return; }
+            AddOfRecord(details, "First error", first, "Payload", kind);
+            AddOfRecord(details, "Command of the first error", first, "CommandName", kind);
+        }
+
+        private static void AddOfRecord(List<Detail> details, string label, KeptRecord record, string field, string kind) {
+            object held;
+            if (!record.Fields.TryGetValue(field, out held)) { return; }
+            string value = PowerShellValue.ReadText(held);
+            if (value.Length > 0) { details.Add(new Detail { Label = label, Value = value, Field = field, RecordKind = kind }); }
         }
 
         private static string DescribeSpan(IDictionary span, string afterCount) {

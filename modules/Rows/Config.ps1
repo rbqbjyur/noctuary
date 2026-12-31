@@ -104,6 +104,17 @@ $TimerWake = @{
 $TaskUpdate = @{ Name = 'scheduled task updated (TaskScheduler 140), part of scheduled task created'; Via = 'task update'
                  RecordKind = 'TaskScheduler 140'; Brings = [string[]]@('UserName') }
 
+# How the errors PowerShell logged in an engine (RecordKind) stand on the row of
+# the engine's start (EngineAction), by the tie that $CrossReferences has, and on
+# that of the engine's first error where no start is tied (Add-EngineErrorPair):
+# their name among the rows taken in and their Via; they bring nothing, the row
+# has them counted (EngineErrors). A script that an antivirus blocked, by the
+# start of its ErrorField, keeps its own row and is counted there too: the
+# test of the indicator for it.
+$EngineError = @{ Name = 'PowerShell error logged (PowerShell 4100), of the row''s engine'; Via = 'error in the engine'
+                  Action = 'PowerShell error logged'; EngineAction = 'PowerShell engine started'; RecordKind = 'PowerShell 4100'
+                  ErrorField = 'FullyQualifiedErrorId'; Blocked = 'ScriptContainedMaliciousContent' }
+
 # The kinds of action that go on for a time and whose end a record of the row,
 # or one taken into it, gives, for the date window (Get-RowPeriod): such a row
 # is kept where any part of that time is in it. A use of a program in SRUM is

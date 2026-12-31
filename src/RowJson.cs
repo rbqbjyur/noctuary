@@ -41,6 +41,7 @@ namespace Noctuary.Helpers {
                 AppendRefused(to, "Refused before", PowerShellValue.ReadTable(row.RefusedBefore["Own"]));
                 AppendRefused(to, "Refused before for other accounts", PowerShellValue.ReadTable(row.RefusedBefore["Others"]));
             }
+            if (row.EngineErrors != null) { AppendSpan(to, "Errors in the engine", row.EngineErrors, RowDetails.ReadTimeText(PowerShellValue.ReadTable(row.EngineErrors["First"]))); }
             AppendRecords(to, row);
             to.Append('}');
         }
@@ -113,11 +114,12 @@ namespace Noctuary.Helpers {
             if (span != null) { AppendSpan(to, name, span, RowDetails.ReadTimeText(PowerShellValue.ReadTable(span["First"]))); }
         }
 
-        // span: a row's Attempts, or Own or Others of its RefusedBefore.
+        // span: a row's Attempts or EngineErrors, or Own or Others of its RefusedBefore.
         private static void AppendSpan(StringBuilder to, string name, IDictionary span, string first) {
             AppendName(to, ',', name);
             AppendNumber(to, '{', "count", PowerShellValue.ReadNumber(span["Count"]));
             if (span["InWindow"] != null) { AppendNumber(to, ',', "in date window", PowerShellValue.ReadNumber(span["InWindow"])); }
+            if (span["Blocked"] != null) { AppendNumber(to, ',', "blocked", PowerShellValue.ReadNumber(span["Blocked"])); }
             if (span["Accounts"] != null) { AppendNumber(to, ',', "accounts", PowerShellValue.ReadNumber(span["Accounts"])); }
             AppendText(to, ',', "first", first);
             AppendText(to, ',', "last", RowDetails.ReadTimeText(PowerShellValue.ReadTable(span["Last"])));

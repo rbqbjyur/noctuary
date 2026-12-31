@@ -17,11 +17,20 @@ function Get-RowPeriod {
     # last of several refused logons; 'ended by' where End is only a time by which
     # a network logon or a connection had ended; of a program's use in SRUM 'from'
     # where the record gives its start, 'after' where Start is only a time it came
-    # after; of any other record that gives a period, ''. -EndKindsOf: Get-EndKind's. Pure.
+    # after; 'from' too of a PowerShell engine with errors, which ran until the
+    # last of them at least, and from the first where its start is not known: a
+    # script blocked before the error whose row it is; of any other record that
+    # gives a period, ''. -EndKindsOf: Get-EndKind's. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
         return @{ Start = $Row['Time']; End = $attempts['Last']['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $attempts['Last']['KnownUtc']); Use = '' }
+    }
+    $errors = $Row['EngineErrors']
+    if ($null -ne $errors) {
+        $start = @{ Time = $Row['Time']; KnownUtc = $Row['TimeKnownUtc'] }
+        if ($null -eq $errors['FirstRecord']) { $start = $errors['First'] }
+        return @{ Start = $start['Time']; End = $errors['Last']['Time']; KnownUtc = ($start['KnownUtc'] -and $errors['Last']['KnownUtc']); Use = 'from' }
     }
     $first = $Row['Records'][0]
     if ($null -ne $first['PeriodEnd']) {
@@ -123,7 +132,7 @@ function Select-RowInWindow {
         $placement = $bound['Kept']
         if (($null -ne $bound['From'] -and $time -lt $bound['From']) -or ($null -ne $bound['To'] -and $time -gt $bound['To'])) { $placement = 'Outside' }
 
-        $hasPeriod = $null -ne $row['Attempts'] -or $null -ne $row['Records'][0]['PeriodEnd']
+        $hasPeriod = $null -ne $row['Attempts'] -or $null -ne $row['EngineErrors'] -or $null -ne $row['Records'][0]['PeriodEnd']
         foreach ($action in $row['Actions']) { if ($EndKindsOf.ContainsKey($action)) { $hasPeriod = $true } }
         $period = $null
         if ($hasPeriod) { $period = Get-RowPeriod -Row $row -EndKindsOf $EndKindsOf -UtcFields $UtcFields }
