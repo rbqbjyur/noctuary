@@ -509,8 +509,8 @@ searching, not reading, so it takes no time on row heights or colour
   examined host itself (such as a loopback address), the action does
   not cross hosts: `Host` names the examined host alone, and the value
   goes in Details. A loopback address (127.0.0.0/8, ::1 in any
-  spelling, ::ffff:127.x) in a field that holds an address, with or
-  without its port, is such a value in every kind of record; a field
+  spelling, ::ffff:127.x) in a field that holds an address is such a
+  value in every kind of record, an IPv4 one with its port too; a field
   that holds a name is not read as an address (amended 2026-12-30: a
   share access from ::1 showed it as another host, only the kinds the
   knowledge base lists a loopback address for being read so). The same
