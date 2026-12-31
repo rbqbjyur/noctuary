@@ -230,18 +230,34 @@ $ServiceNotTied = @{
     OrderNotTold = 'the order of the start and the service''s installation or changes cannot be told'
 }
 
-# What tells that a task or the service manager started a program
-# (Find-StartOrigin). The names here are ours: the ties rest on our own finding,
+# What tells what started a program, or on whose account (Find-StartOrigin). The names here are ours: the ties rest on our own finding,
 # measured on staged hosts and sent to the knowledge base, not reviewed there yet.
 # ActionSeconds: the longest from a program's start to the TaskScheduler 200 of
 # the action it is. ServiceManager: below the Windows folder. HostPrograms: those
 # that hold many services, or anything a caller names, so that their path alone
-# never tells which service it is.
+# never tells which service it is. CredentialSeconds: the longest from a logon
+# session's 4624 to its first program, for the one who asked for the logon to be
+# the one who gave the credentials and had the program started;
+# CredentialLogonTypes: the logons that are so asked for, as by runas.
+# NetworkLogonTypes: those whose session holds only what the account that logged
+# on had started from another host. LogonVia and StartVia: what the record that
+# names the account is cited as, the session's 4624 or another program's 4688.
 $StartOrigin = @{
-    ActionSeconds = 5
+    ActionSeconds = 1
     ServiceManager = '\System32\services.exe'
     HostPrograms = @('svchost.exe', 'dllhost.exe')
+    CredentialSeconds = 1
+    CredentialLogonTypes = @('2', '9')
+    NetworkLogonTypes = @('3', '8')
+    LogonVia = 'logon of the session'
+    StartVia = 'start it is put down by'
 }
+
+# The caveats of a start's row by what it is put down by: a service tied to it by
+# its program's path alone; and an account whose program had it, or what started
+# it, run as another.
+$ServicePathAloneCaveat = 'service: tied by the program''s path alone, its command line is not recorded'
+$PasswordGiverCaveat = 'account: not the one it ran as; who gave that one''s password is not recorded'
 
 # The caveat of a row by active window that names accounts whose active windows
 # are all of a network logon (Get-OpenWindowAttribution): ' for ' and the first of

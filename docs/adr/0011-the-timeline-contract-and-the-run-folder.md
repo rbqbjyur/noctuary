@@ -451,19 +451,38 @@ searching, not reading, so it takes no time on row heights or colour
   service manager made is put down as that run or that start is, never to
   the account the program ran as, which is mostly the computer's. A task
   made it where a TaskScheduler 200 of the same boot names its process ID
-  in EnginePID, at most 5 s after the start, and the action's file name is
+  in EnginePID, at most 1 s after the start, and the action's file name is
   the program's. The service manager made it where the parent is
   services.exe in System32: the service is the one whose last 7045 before
   the start has the start's whole command line as its ImagePath, letter case
   aside and Windows' own folder written out; with no command line
   recorded, the one whose ImagePath begins with the program's path, but
-  not for svchost.exe or dllhost.exe, whose path many services share. Where
+  not for svchost.exe or dllhost.exe, whose path many services share, and a
+  caveat says that the path alone tied it. Where
   services of two names fit, none is taken. What such a program starts
   itself is put down as it is, `not determined` included, while the two run
-  under one logon ID; in another logon session a person can have acted. Any
-  other start is as before. These ties are our own finding, measured on
-  staged hosts and not reviewed by the knowledge base yet (added
-  2026-12-31). A driver's load has no such tie built yet. A
+  under one logon ID; in another logon session a person can have acted.
+  A 4688 can name two accounts, its Subject and, as its Target, the one the
+  program ran as, and is then put down, `definitive`, by the first of these
+  that holds. (1) The Subject, where a person's: this comes before the
+  parent, since a program can name another process as its parent. (2) For
+  the first program of a logon session at most 1 s after its 4624 of type 2
+  or 9, the Subject of that 4624, a person's: whoever gave the credentials,
+  as with runas. (3) What the parent in the same logon session is put down
+  by. (4) The account the parent ran as, in any logon session, a person's;
+  where the start ran as another, a caveat says that who gave that
+  account's password is not recorded. (5) In the session of a network logon
+  (4624 of type 3 or 8), the account that logged on, a person's. A start
+  that Sysmon 1 alone recorded goes by (3), then (5), then its ParentUser,
+  or its User where that is empty, Windows' own accounts included, as the
+  row of a Sysmon 5 alone does; what is so found is not handed on by (3),
+  since the next start's own record names its parent's account. A person's
+  is an account whose SID begins S-1-5-21- or S-1-12-1- and that nothing
+  shows to be a computer's. The row cites the record that names the
+  account. Any other start is as before: one by a program of Windows' own
+  in a person's desktop session, above all, goes by active window. All
+  these ties are our own finding, measured on staged hosts and not reviewed
+  by the knowledge base yet (added 2026-12-31). A driver's load has no such tie built yet. A
   service's stop or unexpected end is `not determined
   (...)` too: its records do not show who or what ended it (added
   2026-12-22). A scheduled task that did not start is likewise `not

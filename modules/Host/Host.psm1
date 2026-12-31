@@ -29,5 +29,5 @@ Export-ModuleMember -Function @(
     'Invoke-HostClock', 'Invoke-LogonDay', 'Invoke-RowHost', 'New-EmptyHostClock', 'Select-FurthestLog', 'Test-ClientRelease', 'Test-ClockSet'
     'Test-FieldNamesOtherHost', 'Test-InOtherInstallation', 'Test-OfPreviousClock', 'Test-PlacedByOwnTime', 'Test-RoleApplies', 'Test-SystemLogTwice', 'Write-HostFactRecord'
 ) -Variable @(
-    'SameActSeconds'
+    'OwnLogonSidBeginnings', 'SameActSeconds'
 )

@@ -748,8 +748,8 @@ function Invoke-CrossReference {
     # start, then the task's creation or last change, on the row of a service's
     # start, or of one that timed out, its installation, for each 4688 a row
     # holds the creator's own start record, which brings no value: it is there
-    # to be tested and cited, on the row of a program's start that a task or a
-    # service made what that is put down by (Find-StartOrigin), and on the row of a
+    # to be tested and cited, on the row of a program's start what that is put
+    # down by, a task, a service or an account (Find-StartOrigin), and on the row of a
     # program's run its uses in a period (Invoke-UseJoin). What it could not settle is counted in
     # $Run.NotSettled.
     param([hashtable]$Run)
@@ -839,7 +839,7 @@ function Invoke-CrossReference {
     }
     $logLines.Add((Get-CrossReferenceLogLine -Name 'creator''s start record' -RowCount $rowCount -NotSettledCount $notSettled.Count))
 
-    $counts = @{ Rows = 0; NotTold = 0 }
+    $counts = @{ Rows = 0; NotTold = 0; NamedRows = 0 }
     if ($null -ne $installIndex) {
         $windowsFolders = @{
             current = [string]$Run['HostFacts']['SystemRoot']
@@ -850,12 +850,16 @@ function Invoke-CrossReference {
             $windowsFolders[$installation] = $windowsFolders[$installation].TrimEnd('\')
             if ($windowsFolders[$installation].Length -eq 0) { $windowsFolders[$installation] = 'C:\Windows' }
         }
+        $logons = [System.Collections.Generic.List[object]]::new()
+        if ($Run['RecordsByKind'].ContainsKey('Security 4624')) { $logons = $Run['RecordsByKind']['Security 4624'] }
+        $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $Run['RecordsByKind']
         $originById = Find-StartOrigin -Occurrences $Run['SpanOccurrences'] -Index $installIndex -ParentById $parentById -BesideSeconds $besideSeconds `
-            -WindowsFolders $windowsFolders -HostClock $Run['HostClock']
-        $counts = Add-StartOrigin -Rows $rows -OriginById $originById -NotTied $notTied
+            -WindowsFolders $windowsFolders -HostClock $Run['HostClock'] -Logons $logons -ComputerSids $Run.ComputerAccountSids
+        $counts = Add-StartOrigin -Rows $rows -OriginById $originById -NotTied $notTied -StartActions (Get-ActionAndNarrower -Action 'process created' -BroaderActions $BroaderActions)
     }
     $Run.NotSettled['what started a program'] = $counts['NotTold']
     $logLines.Add((Get-CrossReferenceLogLine -Name 'start by a task or a service' -RowCount $counts['Rows'] -NotSettledCount $counts['NotTold']))
+    $logLines.Add((Get-CrossReferenceLogLine -Name 'start by an account a record names' -RowCount $counts['NamedRows'] -NotSettledCount 0))
 
     $logLines.Add(('use in a period, rows: {0}' -f (Add-UseCrossReference -Rows $rows -UsesOfRun $Run['UsesOfRun'] -UtcFields $Run['HostClock']['UtcFields'] -OfTaskRuns $Run['UsesOfTaskRuns'])))
     Write-RunLogField 'Cross-refs' ($logLines -join "`n")

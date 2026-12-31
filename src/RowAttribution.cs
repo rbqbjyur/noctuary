@@ -45,6 +45,7 @@ namespace Noctuary.Helpers {
 
         private const int RowsBetweenChecks = 1000; // for a stop, and for the count
         private const string ActNotKnown = "whether a person's act was behind it is not known";
+        private const string CreatorNotShown = "account: named as the process's creator, a reading not shown on this release";
 
         private readonly Dictionary<string, List<Decision>> decisions; // by kind of action, as the next three
         private readonly Dictionary<string, List<string>> notDeterminedNotes;
@@ -136,6 +137,12 @@ namespace Noctuary.Helpers {
                 if (facts.Note == "") { isLeftOpen = true; } else if (note == "") { note = facts.Note; }
             }
 
+            // The account that one record names for a program's start (Find-StartOrigin).
+            if (row.NamedBy != null) {
+                Attribution named = ByNamingRecord(row);
+                if (named != null) { return named; }
+            }
+
             // Each account with the acting role in a record that shows the action, or
             // in a value that a cross-reference or a record taken in brings, never in
             // a record that only adds to it (a lock beside the host's sleep, tied by
@@ -143,9 +150,9 @@ namespace Noctuary.Helpers {
             // nobody. A scheduled task's run is whose its creation or last change was
             // (Find-TaskChange), never an account of the run's own records; a program's
             // start by a task or by the service manager is put down as the task's run or
-            // the service's start is (Find-StartOrigin). Where a
-            // record of the row is a launch that nobody need have asked for, only an
-            // event's record names who acted.
+            // the service's start is (Find-StartOrigin). Where a record of the row is a
+            // launch that nobody need have asked for, only an event's record names who
+            // acted.
             bool isUnasked = Array.Exists(row.Records, delegate(object record) { return RowTimes.ReadRecord(record).Unasked; });
             Attribution acting = ByActingAccounts(row, putDownBy, isUnasked);
             if (acting != null) { return acting; }
@@ -299,6 +306,20 @@ namespace Noctuary.Helpers {
                 Array.Exists(decision.SidBegins, delegate(string beginning) { return account.Sid.StartsWith(beginning, StringComparison.OrdinalIgnoreCase); });
         }
 
+        // Null where its NamedBy holds no account.
+        private Attribution ByNamingRecord(Row row) {
+            KeptRecord record = RowTimes.ReadRecord(row.NamedBy["Record"]);
+            string field = PowerShellValue.ReadText(row.NamedBy["Field"]);
+            NamedAccount account = recordAccounts.InField(record, field);
+            if (account == null) { return null; }
+            Attribution found = Definitive(new List<NamedAccount> { account }, row);
+            // The Subject of a 4688 whose Target is set.
+            if (field == "SubjectUserName" && Array.IndexOf(record.Kinds, "Security 4688") >= 0 && LogonIdOf(record, "TargetLogonId") != "0" && !creatorShown) {
+                found.Caveats = new string[] { CreatorNotShown };
+            }
+            return found;
+        }
+
         // Null where none is named.
         private Attribution ByActingAccounts(Row row, string putDownBy, bool isUnasked) {
             List<NamedAccount> accounts = new List<NamedAccount>();
@@ -322,7 +343,7 @@ namespace Noctuary.Helpers {
                 if (account == null) { continue; }
                 accounts.Add(account);
                 if (usedFrom != "" && usedRecord.Placement == "Outside") { caveats.Add("record: outside the date window, used for " + usedFrom); }
-                if (usedFrom == "creator" && !creatorShown) { caveats.Add("account: named as the process's creator, a reading not shown on this release"); }
+                if (usedFrom == "creator" && !creatorShown) { caveats.Add(CreatorNotShown); }
             }
             if (accounts.Count == 0) { return null; }
             Attribution found = Definitive(accounts, row);

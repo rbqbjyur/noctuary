@@ -711,7 +711,7 @@ function Invoke-ActiveWindow {
             break
         }
     }
-    $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $recordsByKind
+    if ($null -eq $Run.ComputerAccountSids) { $Run.ComputerAccountSids = Get-ComputerAccountSid -RecordsByKind $recordsByKind }
     $currentFrom = $hostClock['LogStart']
     if ($currentFrom -ge 0 -and $hostClock['SpanStarts'].Count -gt 0) { $currentFrom = [Math]::Min($currentFrom, $hostClock['SpanStarts'][0]) }
     Remove-WakeSleptAgain -Occurrences $dated -Wakes $Run.TimerWakes
