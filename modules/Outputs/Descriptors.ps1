@@ -105,7 +105,8 @@ function Get-RowDescriptor {
     # return code is in hexadecimal, a bug check code other than 0 in
     # hexadecimal with its decimal number after it. A use in SRUM recorded more
     # than once says from when to when it was in use and how often
-    # ($SrumPeriodUse), in place of its program's piece.
+    # ($SrumPeriodUse), in place of its program's piece. A PowerShell pipeline
+    # with an 800 is told by that record alone ($PipelinePhrase).
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # Pure.
     param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null)
@@ -162,9 +163,14 @@ function Get-RowDescriptor {
                 $text = $SrumPeriodUse['RepeatedText'] -f '{}', (ConvertTo-TimeText -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc']),
                     $use['LastRecorded'], (Format-Count ([long]$use['TimesRecorded']))
             }
-            $filled[$number] = @{ Place = $field['FieldPlace']; Replaces = $field['InsteadOfLabel']; Text = $text.Replace('{}', $value) }
+            $filled[$number] = @{ Place = $field['FieldPlace']; RecordKind = $field['RecordKind']; Replaces = $field['InsteadOfLabel']; Text = $text.Replace('{}', $value) }
         }
-        foreach ($piece in $filled.Values) {
+        $said = $filled.Values
+        if ($action -ceq $PipelinePhrase['Action']) {
+            $alone = @($said | Where-Object { $_['RecordKind'] -ceq $PipelinePhrase['RecordKind'] })
+            if ($alone.Count -gt 0) { $said = $alone }
+        }
+        foreach ($piece in $said) {
             if ($piece['Replaces']) { $phrase = $piece['Text'] } else { $phrase += $piece['Text'] }
         }
     }

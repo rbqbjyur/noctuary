@@ -164,15 +164,15 @@ function Add-RowCaveat {
 # Stage 2: 2-row-values/reading
 
 function Add-DataPart {
-    # The values a record's one unnamed text holds, each put with its fields
+    # The values that one text of a record holds, each put with its fields
     # under a name of its own; the text stays, and where no value of it is left
     # without a name the record has the field DataAllNamed too, with no value:
     # Details leaves that text out. -Parts: a row of $DataParts. Nothing is
     # added where the text does not parse whole, where it does so in two ways,
     # or where the record has a field of such a name.
     param($Fields, [hashtable]$Parts)
-    if (-not $Fields.ContainsKey('Data') -or $Fields['Data'] -isnot [string]) { return }
-    $text = $Fields['Data']
+    if (-not $Fields.ContainsKey($Parts['Field']) -or $Fields[$Parts['Field']] -isnot [string]) { return }
+    $text = $Fields[$Parts['Field']]
     $found = [System.Collections.Generic.List[object]]::new() # @(name, value)
     $isAllNamed = $true
     if ($Parts['Names'].Count -gt 0) {

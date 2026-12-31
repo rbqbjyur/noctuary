@@ -3498,6 +3498,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 40'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3506,6 +3507,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 39'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3514,6 +3516,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 24'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3522,6 +3525,7 @@ $JoinRules = @(
        RightKind = 'Security 4800'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3530,6 +3534,7 @@ $JoinRules = @(
        RightKind = 'Security 4624 type 2'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3538,6 +3543,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 25'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3546,6 +3552,7 @@ $JoinRules = @(
        RightKind = 'Security 4624 type 2'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3554,6 +3561,7 @@ $JoinRules = @(
        RightKind = 'System 7045 where ServiceType is kernel mode driver'; RightField = 'ImagePath'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3562,6 +3570,7 @@ $JoinRules = @(
        RightKind = 'Security 1100'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3570,6 +3579,7 @@ $JoinRules = @(
        RightKind = 'Security 4800'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3578,6 +3588,7 @@ $JoinRules = @(
        RightKind = 'Security 4800'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3586,6 +3597,7 @@ $JoinRules = @(
        RightKind = 'Power-Troubleshooter 1 where TargetState is 5 and WakeSourceType is not 3'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3594,6 +3606,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3602,6 +3615,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3610,6 +3624,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3618,6 +3633,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3626,6 +3642,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3634,6 +3651,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3642,6 +3660,7 @@ $JoinRules = @(
        RightKind = 'Power-Troubleshooter 1 where TargetState is 5 and WakeSourceType is 3'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3650,6 +3669,7 @@ $JoinRules = @(
        RightKind = 'Power-Troubleshooter 1 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3658,6 +3678,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3666,6 +3687,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3674,6 +3696,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3682,6 +3705,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3690,6 +3714,7 @@ $JoinRules = @(
        RightKind = 'Power-Troubleshooter 1 where TargetState is 6'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3698,6 +3723,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3706,6 +3732,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3714,6 +3741,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3722,6 +3750,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 1'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3730,6 +3759,7 @@ $JoinRules = @(
        RightKind = 'Power-Troubleshooter 1'; RightField = ''; RightTime = 'WakeTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3738,6 +3768,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where TargetState is 2, 3 or 4'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3746,6 +3777,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3754,6 +3786,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3762,6 +3795,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 5'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = 'WakeTime'; NotAcross = ''; WindowSeconds = 360; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3770,6 +3804,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Boot 27 where BootType is 2'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3778,6 +3813,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 107 where EffectiveState is 5 and TargetState is 6'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3786,6 +3822,7 @@ $JoinRules = @(
        RightKind = 'Kernel-General 13'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'host started running'; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3794,6 +3831,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 41'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3802,6 +3840,7 @@ $JoinRules = @(
        RightKind = 'Security 4634'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3810,6 +3849,7 @@ $JoinRules = @(
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3818,6 +3858,7 @@ $JoinRules = @(
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3826,6 +3867,7 @@ $JoinRules = @(
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3834,6 +3876,7 @@ $JoinRules = @(
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'reported'; RestsOn = 'the tie between two records of one action' } # reported
     # Usually, never always.
@@ -3842,6 +3885,7 @@ $JoinRules = @(
        RightKind = 'Security 4624 type 10'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3850,6 +3894,7 @@ $JoinRules = @(
        RightKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 46; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3858,6 +3903,7 @@ $JoinRules = @(
        RightKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 46; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3866,6 +3912,7 @@ $JoinRules = @(
        RightKind = 'RdpCoreTS 66'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3874,6 +3921,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 41'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3882,6 +3930,7 @@ $JoinRules = @(
        RightKind = 'Kernel-General 13'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3890,6 +3939,7 @@ $JoinRules = @(
        RightKind = 'Security 4608'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'operating system stopped'; WindowSeconds = 300; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3898,6 +3948,7 @@ $JoinRules = @(
        RightKind = 'EventLog 6005'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'operating system stopped'; WindowSeconds = 300; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3906,6 +3957,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 41'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3914,6 +3966,7 @@ $JoinRules = @(
        RightKind = 'Kernel-General 13'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 60; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3922,6 +3975,7 @@ $JoinRules = @(
        RightKind = 'Kernel-Power 41'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = 'operating system started'; WindowSeconds = 300; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3930,6 +3984,16 @@ $JoinRules = @(
        RightKind = 'PowerShell 40962'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
+    @{ Name = 'PowerShell pipeline executed, Windows PowerShell 800 and PowerShell 4103 by SequenceNumber'; Action = 'PowerShell pipeline executed'
+       LeftKind = 'Windows PowerShell 800'; LeftField = 'SequenceNumber'; LeftTime = 'TimeCreated'
+       RightKind = 'PowerShell 4103'; RightField = 'SequenceNumber'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'next number'; Order = 'left first'; Choice = 'every'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @('RunspaceId=RunspaceId=hex, any case', 'PipelineId=PipelineId=equal')
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3938,6 +4002,7 @@ $JoinRules = @(
        RightKind = 'PowerShell 4106'; RightField = 'ScriptBlockId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 86400; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @('Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3946,6 +4011,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3954,6 +4020,7 @@ $JoinRules = @(
        RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3962,6 +4029,7 @@ $JoinRules = @(
        RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @('Security 4688 where TargetLogonId is not 0x0 or empty', 'TargetUserSid', 'BAM value', 'SID')
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3970,6 +4038,7 @@ $JoinRules = @(
        RightKind = 'UserAssist value'; RightField = 'Program'; RightTime = 'LastRunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3978,6 +4047,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3986,6 +4056,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -3994,6 +4065,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4002,6 +4074,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'AppPath'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4010,6 +4083,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4018,6 +4092,7 @@ $JoinRules = @(
        RightKind = 'Sysmon 1'; RightField = 'ProcessId'; RightTime = 'UtcTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4026,6 +4101,7 @@ $JoinRules = @(
        RightKind = 'UserAssist value'; RightField = 'Program'; RightTime = 'LastRunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4034,6 +4110,7 @@ $JoinRules = @(
        RightKind = 'Prefetch run'; RightField = 'FullPath'; RightTime = 'RunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4042,6 +4119,7 @@ $JoinRules = @(
        RightKind = 'UserAssist value'; RightField = 'Program'; RightTime = 'LastRunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4050,6 +4128,7 @@ $JoinRules = @(
        RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4058,6 +4137,7 @@ $JoinRules = @(
        RightKind = 'Prefetch run'; RightField = 'FullPath'; RightTime = 'RunTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4066,6 +4146,7 @@ $JoinRules = @(
        RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4074,6 +4155,7 @@ $JoinRules = @(
        RightKind = 'BAM value'; RightField = 'ValueName'; RightTime = 'ValueData'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @('Security 4689', 'SubjectUserSid', 'BAM value', 'SID')
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4082,6 +4164,7 @@ $JoinRules = @(
        RightKind = 'Sysmon 5'; RightField = 'ProcessId'; RightTime = 'UtcTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'number'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4090,6 +4173,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'Launched'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @('UserAssist value', 'UserFolder', 'RecentApps entry', 'UserFolder')
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4098,6 +4182,7 @@ $JoinRules = @(
        RightKind = 'UserAssist shortcut'; RightField = ''; RightTime = 'LastRunTime'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @('UserAssist value', 'UserFolder', 'UserAssist shortcut', 'UserFolder')
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4106,6 +4191,7 @@ $JoinRules = @(
        RightKind = 'RecentApps entry'; RightField = 'Program'; RightTime = 'LastAccessedTime'
        Basis = 'shared values'; Identifier = ''; Compare = 'program path'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 5; SameBoot = $false; SameAccount = @('UserAssist value', 'UserFolder', 'RecentApps entry', 'UserFolder')
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4114,6 +4200,7 @@ $JoinRules = @(
        RightKind = 'RdpCoreTS 226 where StateTransition is RDP_TCP'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4122,6 +4209,7 @@ $JoinRules = @(
        RightKind = 'RdpCoreTS 103'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4130,6 +4218,7 @@ $JoinRules = @(
        RightKind = 'RdpCoreTS 65'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $true; LeftLogReachesBack = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4138,6 +4227,7 @@ $JoinRules = @(
        RightKind = 'RdpCoreTS 140'; RightField = 'IPString'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'address'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 30; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4146,6 +4236,7 @@ $JoinRules = @(
        RightKind = 'RemoteConnectionManager 261'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $true; LeftLogReachesBack = $true
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4154,6 +4245,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 226'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4162,6 +4254,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1105'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4170,6 +4263,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 226'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4178,6 +4272,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1028'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4186,6 +4281,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1402'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4194,6 +4290,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1027'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4202,6 +4299,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1401'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4210,6 +4308,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1102'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4218,6 +4317,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1103'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4226,6 +4326,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1025'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4234,6 +4335,7 @@ $JoinRules = @(
        RightKind = 'RDPClient 1029'; RightField = 'Header/ProcessId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'last by record number'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 3600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4242,6 +4344,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 40'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4250,6 +4353,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 24'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4258,6 +4362,7 @@ $JoinRules = @(
        RightKind = 'Security 4688 where NewProcessName ends with \rdpclip.exe'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4266,6 +4371,7 @@ $JoinRules = @(
        RightKind = 'RdpCoreTS 66'; RightField = 'ConnectionName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4274,6 +4380,7 @@ $JoinRules = @(
        RightKind = 'Security 4634 type 7'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4282,6 +4389,7 @@ $JoinRules = @(
        RightKind = 'Security 4624 type 7'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4290,6 +4398,7 @@ $JoinRules = @(
        RightKind = 'LocalSessionManager 25'; RightField = 'EventXML/User'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'account name'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4298,6 +4407,7 @@ $JoinRules = @(
        RightKind = 'Security 4624 type 7'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4306,6 +4416,7 @@ $JoinRules = @(
        RightKind = 'RemoteConnectionManager 1149'; RightField = 'EventXML/Param1'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4314,6 +4425,7 @@ $JoinRules = @(
        RightKind = 'EventLog 6008'; RightField = ''; RightTime = 'TimeCreated'
        Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4322,6 +4434,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 106'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4330,6 +4443,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 141'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4338,6 +4452,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 101'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4346,6 +4461,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4354,6 +4470,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4362,6 +4479,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4370,6 +4488,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4378,6 +4497,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4386,6 +4506,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4394,6 +4515,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 200'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4402,6 +4524,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4410,6 +4533,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 202'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4418,6 +4542,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4426,6 +4551,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4434,6 +4560,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4442,6 +4569,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4450,6 +4578,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 102'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4458,6 +4587,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 201'; RightField = 'TaskInstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4466,6 +4596,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4474,6 +4605,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 140'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4482,6 +4614,7 @@ $JoinRules = @(
        RightKind = 'Security 4800'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = 'logon ID'; Compare = 'number'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4490,6 +4623,7 @@ $JoinRules = @(
        RightKind = 'System 7045'; RightField = 'ImagePath'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4498,6 +4632,7 @@ $JoinRules = @(
        RightKind = 'Security 4624 type 2'; RightField = 'TargetUserName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 2; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4506,6 +4641,7 @@ $JoinRules = @(
        RightKind = 'Security 4624 type 2'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $true; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4514,6 +4650,7 @@ $JoinRules = @(
        RightKind = 'Kernel-General 1'; RightField = 'OldTime'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4522,6 +4659,7 @@ $JoinRules = @(
        RightKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded'; RightField = 'OldTime'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Always.
@@ -4530,6 +4668,7 @@ $JoinRules = @(
        RightKind = 'Windows Error Reporting 1001'; RightField = 'ReportId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'every'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false; SameAccount = @()
+       AlsoEqual = @()
        SoleCandidate = $false; LeftLogReachesBack = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
 )

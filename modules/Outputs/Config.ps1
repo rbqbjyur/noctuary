@@ -27,6 +27,11 @@ $DescriptorValueLength = 300
 # own exit status can be the same number. By the records' kinds and field.
 $ReturnCode = @{ RecordKinds = @('TaskScheduler 101', 'TaskScheduler 103', 'TaskScheduler 201', 'TaskScheduler 202', 'TaskScheduler 203'); Field = 'ResultCode' }
 
+# Of the two records of a PowerShell pipeline the one whose pieces the Descriptor
+# has alone where both have some: what the other holds, cut off, says less than
+# its script and command.
+$PipelinePhrase = @{ Action = 'PowerShell pipeline executed'; RecordKind = 'Windows PowerShell 800' }
+
 # A bug check code, a decimal number in its record: Details and the Descriptor
 # give it in hexadecimal, as Windows' own lists of codes do, with the number as
 # recorded after it. 0 reads the same either way and stays.

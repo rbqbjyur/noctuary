@@ -240,10 +240,10 @@ $TableShapes = @{
             LeftKind = 'string'; LeftField = 'string'; LeftTime = 'string'
             RightKind = 'string'; RightField = 'string'; RightTime = 'string'
             Basis = 'one of: identifier, time, shared values'; Identifier = 'string'
-            Compare = 'one of: equal, none, number, account name, program path, address'
+            Compare = 'one of: equal, none, number, next number, account name, program path, address'
             Order = 'one of: left first, right first, any'; Choice = 'one of: nearest, every, last by record number'
             BeforeLeftField = 'string'; NotAcross = 'string'
-            WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'
+            WindowSeconds = 'integer'; SameBoot = 'boolean'; SameAccount = 'string-list'; AlsoEqual = 'string-list'
             SoleCandidate = 'boolean'; LeftLogReachesBack = 'boolean'; BothWays = 'boolean'; Candidate = 'boolean'
             ShownOn = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string'
         }
@@ -432,7 +432,7 @@ $TableShapes = @{
     }
     DataParts = @{
         Form   = 'rows'
-        Fields = @{ RecordKind = 'string'; Names = 'string-list'; After = 'string'; Patterns = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
+        Fields = @{ RecordKind = 'string'; Field = 'string'; Names = 'string-list'; After = 'string'; Patterns = 'string-list'; Grade = $KnowledgeGradeWords; RestsOn = 'string' }
     }
     ClockFields = @{
         Form   = 'rows'
@@ -663,9 +663,9 @@ $TableShapes = @{
     }
 }
 
-# The values that one unnamed text of a record (Data) holds, by our own choice:
-# the knowledge base does not settle how EvtxECmd separates them, so a text is
-# split only where it parses whole and in one way, and is kept either way
+# The values that one text of a record (Field: Data, an unnamed one) holds, by our
+# own choice: the knowledge base does not settle how EvtxECmd separates them, so a
+# text is split only where it parses whole and in one way, and is kept either way
 # (Add-DataPart). Names: the pairs <name>=<value> the text holds, in their
 # order, the values of the first two standing before them all. After: the name
 # of what follows the pairs; there the last pair's value alone stands before
@@ -691,49 +691,56 @@ $TableShapes = @{
 # parameter that names who asked is taken (P1, P8 or P10, by the event), where
 # it is one that the kinds of record ask for and every value before it has its
 # own form: EvtxECmd leaves an empty value out, so a count alone would not tell
-# its place.
+# its place. Of the lines of a PowerShell 4103 the severity and the shell's ID
+# say nothing of the pipeline and have no name; where its lines are not these,
+# those alone are taken that a rule compares.
 $DataParts = @(
-    @{ RecordKind = 'Windows PowerShell 400'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 400'; Field = 'Data'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 403'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 403'; Field = 'Data'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'NewEngineState', 'PreviousEngineState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 600'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 600'; Field = 'Data'; After = ''; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'ProviderName', 'NewProviderState', 'SequenceNumber', 'HostName', 'HostVersion', 'HostId', 'HostApplication', 'EngineVersion',
            'RunspaceId', 'PipelineId', 'CommandName', 'CommandType', 'ScriptName', 'CommandPath', 'CommandLine'
        ) }
-    @{ RecordKind = 'Windows PowerShell 800'; After = 'CommandInvocations'; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'Windows PowerShell 800'; Field = 'Data'; After = 'CommandInvocations'; Patterns = @(); Grade = 'none'; RestsOn = 'our own choice'
        Names = @(
            'DetailSequence', 'DetailTotal', 'SequenceNumber', 'UserId', 'HostName', 'HostVersion', 'HostId', 'HostApplication',
            'EngineVersion', 'RunspaceId', 'PipelineId', 'ScriptName', 'CommandLine'
        ) }
-    @{ RecordKind = 'MsiInstaller 1022'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'MsiInstaller 1022'; Field = 'Data'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Patterns = @(, '\A(?<Product>(?:[^,]|,(?! ))+), (?<Update>(?:[^,]|,(?! ))+)(?:, \(NULL\))+\z') }
-    @{ RecordKind = 'MsiInstaller 1033'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'MsiInstaller 1033'; Field = 'Data'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Patterns = @(, '\A(?<Product>.+?), (?<Version>\d[\d.]*), (?<Language>\d+), (?<Status>\d+), (?<Manufacturer>(?!,|\(NULL\)).+?)(?:, \(NULL\))*\z') }
-    @{ RecordKind = 'MsiInstaller 11707'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
+    @{ RecordKind = 'MsiInstaller 11707'; Field = 'Data'; Names = @(); After = ''; Grade = 'none'; RestsOn = 'our own choice'
        Patterns = @(, '\A[^:]{1,40}: (?<Product>.+?) -- (?<Message>.+?)(?:, \(NULL\))*\z') }
-    @{ RecordKind = 'Application Error 1000'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+    @{ RecordKind = 'Application Error 1000'; Field = 'Data'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
            '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<AppTimeStamp>[0-9A-Fa-f]{8}), (?<ModuleName>.+?), (?<ModuleVersion>\d+(?:\.\d+){3}), (?<ModuleTimeStamp>[0-9A-Fa-f]{8}), (?<ExceptionCode>[0-9A-Fa-f]{8}), (?<FaultingOffset>[0-9A-Fa-f]{8}(?:[0-9A-Fa-f]{8})?), (?<ProcessId>[0-9A-Fa-f]+), (?<ProcessCreationTime>[0-9A-Fa-f]{16}), (?<AppPath>.+?), (?<ModulePath>.+?), (?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:(?<Rest>(?!(?:, (?:[^,]|,(?! ))+){2}\z), .*)|, (?<PackageFullName>(?:[^,]|,(?! ))+), (?<PackageRelativeAppId>(?:[^,]|,(?! ))+))?\z'
            '\A(?<Rest>)(?:.*, )?(?<IntegratorReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
        ) }
-    @{ RecordKind = 'Application Hang 1002'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+    @{ RecordKind = 'Application Hang 1002'; Field = 'Data'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
            '\A(?<AppName>.+?), (?<AppVersion>\d+(?:\.\d+){3}), (?<ProcessId>[0-9A-Fa-f]+), (?<StartTime>[0-9A-Fa-f]{16}), (?<TerminationTime>\d+), (?<ExeFileName>.+?), (?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:(?<Rest>(?!(?:(?:, (?:[^,]|,(?! ))+){2})?, (?:[^,]|,(?! ))+\z), .*)|(?:, (?<PackageFullName>(?:[^,]|,(?! ))+), (?<PackageRelativeAppId>(?:[^,]|,(?! ))+))?, (?<HangType>(?:[^,]|,(?! ))+))?\z'
            '\A(?<Rest>)(?:.*, )?(?<ReportId>(?![0-]{36})[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, .*)?\z'
        ) }
-    @{ RecordKind = 'Windows Error Reporting 1001'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+    @{ RecordKind = 'Windows Error Reporting 1001'; Field = 'Data'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
        Patterns = @(
            '\A(?<Rest>)(?:\d+, ){1,2}(?:(?<EventName>StoreAgent(?:ScanForUpdatesFailure0|DownloadFailure1|InstallFailure1)), Not available, \d+, (?<P1>Update;(?:[^,]|,(?! ))*), [0-9A-Fa-f]{8}|(?<EventName>WindowsUpdateFailure3), Not available, \d+, \d+(?:\.\d+){3}, [0-9A-Fa-f]{8}, [0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}, \w+, \d+, \d+, [0-9A-Fa-f]+, (?<P8>AutomaticUpdates|UpdateOrchestrator|Update;(?:[^,]|,(?! ))*), \{[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}\}|(?<EventName>CbsPackageServicingFailure2), Not available, \d+, \d+(?:\.\d+){3}, [^,]+, \d+(?:\.\d+){3}, [^,]+, [^,]+, [0-9A-Fa-f]{8}, [^,]+, [^,]+, [^,]+, (?<P10>WindowsUpdateAgent|FodHelper\(LanguageFeaturesOnDemand\))(?=, \s*(?:\\\\\?\\)?[A-Za-z]:\\)), (?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
            '\A(?<Rest>)(?:.*?, )?(?<EventName>(?i:APPCRASH|BEX|BEX64|CLR20r3|AppHangB1|RADAR_PRE_LEAK_64|RADAR_PRE_LEAK_WOW64|crashpad_log|SkyDriveClientError|FaultTolerantHeap|MSHTMLLAYOUTHARDASSERT)), Not available, \d+, (?<P1>.+?), (?=\d+(?:\.\d+){3}(?:,? |\z))(?:.*, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*)\z'
            '\A(?<Rest>)(?:(?:.*?, )?(?<EventName>[^,]+), Not available, (?:.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?|.*?)|.*?, \d+, (?<ReportId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}), \d+(?:, (?:[0-9A-Fa-f]{32}|\d+)(?:, (?:\d+|[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}))?)?)\z'
+       ) }
+    @{ RecordKind = 'PowerShell 4103'; Field = 'ContextInfo'; Names = @(); After = ''; Grade = 'inferred'; RestsOn = 'where the text holds each value'
+       Patterns = @(
+           '\A(?!.*(?:, |\r?\n) {8}(?!(?:Host Name|Host Version|Host ID|Host Application|Engine Version|Runspace ID|Pipeline ID|Command Name|Command Type|Script Name|Command Path|Sequence Number|User|Connected User|Shell ID) = )[A-Z][A-Za-z ]* = ) +Severity = [^,\r\n]*(?:, |\r?\n) +Host Name = (?<HostName>.*?)(?:, |\r?\n) +Host Version = (?<HostVersion>.*?)(?:, |\r?\n) +Host ID = (?<HostId>.*?)(?:, |\r?\n) +Host Application = (?<HostApplication>.*?)(?:, |\r?\n) +Engine Version = (?<EngineVersion>.*?)(?:, |\r?\n) +Runspace ID = (?<RunspaceId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, |\r?\n) +Pipeline ID = (?<PipelineId>[0-9]+)(?:, |\r?\n) +Command Name = (?<CommandName>.*?)(?:, |\r?\n) +Command Type = (?<CommandType>.*?)(?:, |\r?\n) +Script Name = (?<ScriptName>.*?)(?:, |\r?\n) +Command Path = (?<CommandPath>.*?)(?:, |\r?\n) +Sequence Number = (?<SequenceNumber>[0-9]+)(?:, |\r?\n) +User = (?<UserId>.*?)(?:, |\r?\n) +Connected User = (?<ConnectedUser>.*?)(?:, |\r?\n) +Shell ID = [^,\r\n]*[,\s]*\z'
+           '\A(?<Rest>).*(?:, |\r?\n) +Engine Version = [^,\r\n]*(?:, |\r?\n) +Runspace ID = (?<RunspaceId>[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12})(?:, |\r?\n) +Pipeline ID = (?<PipelineId>[0-9]+)(?:, |\r?\n) +Command Name = .*(?:, |\r?\n) +Sequence Number = (?<SequenceNumber>[0-9]+)(?:, |\r?\n) +User = .*\z'
        ) }
 )
 
@@ -1500,6 +1507,13 @@ function Test-TableReference {
             if ($comparesNone -ne ($row['Basis'] -ceq 'time') -or $noFields -ne $(if ($comparesNone) { 2 } else { 0 })) {
                 $problems.Add(('{0}: Basis ''{1}'', Compare ''{2}'' and its two fields do not go together' -f $where, $row['Basis'], $row['Compare']))
             }
+            if ($tableName -cne 'CrossReferences') {
+                foreach ($pair in $row['AlsoEqual']) {
+                    if ($pair -cnotmatch '\A[^=]+=[^=]+=(equal|number|account name|program path|hex, any case)\z') {
+                        $problems.Add(('{0} field AlsoEqual: ''{1}'' is not two fields and how they compare' -f $where, $pair))
+                    }
+                }
+            }
             if ($tableName -ceq 'TakenInRules') {
                 if (@('equal', 'none', 'number', 'account name', 'hex, any case', 'leading GUID') -cnotcontains $row['Compare']) {
                     $problems.Add(('{0} field Compare: ''{1}'' is no way to compare' -f $where, $row['Compare']))
@@ -1509,11 +1523,6 @@ function Test-TableReference {
                 }
                 if (($row['First'] -ceq '') -ne ($row['FirstOf'].Count -eq 0)) { $problems.Add(('{0}: First and FirstOf go together' -f $where)) }
                 if (($row['ProgramField'] -ceq '') -ne ($row['WindowsPrograms'].Count -eq 0)) { $problems.Add(('{0}: WindowsPrograms and ProgramField go together' -f $where)) }
-                foreach ($pair in $row['AlsoEqual']) {
-                    if ($pair -cnotmatch '\A[^=]+=[^=]+=(equal|number|account name|program path)\z') {
-                        $problems.Add(('{0} field AlsoEqual: ''{1}'' is not two fields and how they compare' -f $where, $pair))
-                    }
-                }
                 foreach ($pair in $row['NotDiffering']) {
                     if ($pair -cnotmatch '\A[^=]+=[^=]+\z') { $problems.Add(('{0} field NotDiffering: ''{1}'' is not two fields' -f $where, $pair)) }
                 }

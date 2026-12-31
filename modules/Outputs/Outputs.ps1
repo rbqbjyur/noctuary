@@ -97,6 +97,10 @@ $FieldLabels = @(
     @{ Label = 'Connection mode'; Field = 'ConnectionMode'; RecordKinds = @('WLAN-AutoConfig 8001', 'WLAN-AutoConfig 8002', 'WLAN-AutoConfig 8003') }
     @{ Label = 'Connection name'; Field = 'ConnectionName'; RecordKinds = @('RdpCoreTS 65', 'RdpCoreTS 66') }
     @{ Label = 'Transport protocol'; Field = 'ConnType'; RecordKinds = @('RdpCoreTS 131') }
+    @{ Label = 'Command name'; Field = 'CommandName'; RecordKinds = @('PowerShell 4103') }
+    @{ Label = 'Command path'; Field = 'CommandPath'; RecordKinds = @('PowerShell 4103') }
+    @{ Label = 'Command type'; Field = 'CommandType'; RecordKinds = @('PowerShell 4103') }
+    @{ Label = 'Connected user'; Field = 'ConnectedUser'; RecordKinds = @('PowerShell 4103') }
     @{ Label = 'Contents'; Field = 'Contents'; RecordKinds = @('Sysmon 15') }
     @{ Label = 'Execution context'; Field = 'ContextInfo'; RecordKinds = @('PowerShell 4103') }
     @{ Label = 'Creation time given'; Field = 'CreationUtcTime'; RecordKinds = @('Sysmon 15') }
@@ -132,7 +136,7 @@ $FieldLabels = @(
     @{ Label = 'Domain connected to'; Field = 'DomainName'; RecordKinds = @('RDPClient 1027') }
     @{ Label = 'Active Directory domain'; Field = 'DSName'; RecordKinds = @('Security 5141') }
     @{ Label = 'PowerShell engine version'; Field = 'EngineVersion'; RecordKinds = @(
-        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'Error code'; Field = 'Error Code'; RecordKinds = @(
         'Defender 1005', 'Defender 1008', 'Defender 1010', 'Defender 1118', 'Defender 1119', 'Defender 2001', 'Defender 2003', 'Defender 2004'
@@ -187,16 +191,16 @@ $FieldLabels = @(
     @{ Label = 'Record header user SID'; Field = 'Header/UserId'; RecordKinds = @('') }
     @{ Label = 'Helper class name'; Field = 'HelperClassName'; RecordKinds = @('Diagnostics-Networking 6100') }
     @{ Label = 'Host application'; Field = 'HostApplication'; RecordKinds = @(
-        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'PowerShell host ID'; Field = 'HostId'; RecordKinds = @(
-        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'PowerShell host'; Field = 'HostName'; RecordKinds = @(
-        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'PowerShell host version'; Field = 'HostVersion'; RecordKinds = @(
-        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'New process path'; Field = 'Image'; RecordKinds = @('Sysmon 1') }
     @{ Label = 'Process'; Field = 'Image'; RecordKinds = @('Sysmon 3', 'Sysmon 9') }
@@ -370,7 +374,7 @@ $FieldLabels = @(
     @{ Label = 'Command invocations'; Field = 'Payload'; RecordKinds = @('PowerShell 4103') }
     @{ Label = 'Radio type'; Field = 'PHYType'; RecordKinds = @('WLAN-AutoConfig 8001') }
     @{ Label = 'Pipeline ID'; Field = 'PipelineId'; RecordKinds = @(
-        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'Pipe name'; Field = 'PipeName'; RecordKinds = @('Sysmon 17', 'Sysmon 18') }
     @{ Label = 'Power button timestamp'; Field = 'PowerButtonTimestamp'; RecordKinds = @('Kernel-Power 41') }
@@ -446,7 +450,7 @@ $FieldLabels = @(
     @{ Label = 'Error'; Field = 'ResultCode'; RecordKinds = @('TaskScheduler 101', 'TaskScheduler 103', 'TaskScheduler 202', 'TaskScheduler 203') }
     @{ Label = 'Signal strength'; Field = 'RSSI'; RecordKinds = @('WLAN-AutoConfig 8002') }
     @{ Label = 'Runspace ID'; Field = 'RunspaceId'; RecordKinds = @(
-        'PowerShell 4105', 'PowerShell 4106', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'PowerShell 4105', 'PowerShell 4106', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'Run count in the Prefetch file'; Field = 'RunCount'; RecordKinds = @('Prefetch run') }
     @{ Label = 'Run time'; Field = 'RunTime'; RecordKinds = @('Prefetch run') }
@@ -467,10 +471,10 @@ $FieldLabels = @(
     @{ Label = 'Configuration schema version'; Field = 'SchemaVersion'; RecordKinds = @('Sysmon 4') }
     @{ Label = 'Script block ID'; Field = 'ScriptBlockId'; RecordKinds = @('PowerShell 4104', 'PowerShell 4105', 'PowerShell 4106') }
     @{ Label = 'Script block text'; Field = 'ScriptBlockText'; RecordKinds = @('PowerShell 4104') }
-    @{ Label = 'Script'; Field = 'ScriptName'; RecordKinds = @('Windows PowerShell 800') }
+    @{ Label = 'Script'; Field = 'ScriptName'; RecordKinds = @('PowerShell 4103', 'Windows PowerShell 800') }
     @{ Label = 'Security intelligence attempted'; Field = 'Security intelligence Attempted'; RecordKinds = @('Defender 2004') }
     @{ Label = 'Sequence number'; Field = 'SequenceNumber'; RecordKinds = @(
-        'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
+        'PowerShell 4103', 'Windows PowerShell 400', 'Windows PowerShell 403', 'Windows PowerShell 600', 'Windows PowerShell 800'
     ) }
     @{ Label = 'Server name'; Field = 'ServerName'; RecordKinds = @('SMBClient 31001') }
     @{ Label = 'Privileged service'; Field = 'Service'; RecordKinds = @('Security 4673') }
@@ -763,6 +767,7 @@ $FieldLabels = @(
     @{ Label = 'Stop requested by'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 330') }
     # The record does not tell whose account it is: the one the task runs as, or another.
     @{ Label = 'User given'; Field = 'UserContext'; RecordKinds = @('TaskScheduler 106') }
+    @{ Label = 'User'; Field = 'UserId'; RecordKinds = @('PowerShell 4103') }
     @{ Label = 'Acting account'; Field = 'UserId'; RecordKinds = @('Windows PowerShell 800') }
     @{ Label = 'Acting account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 141') }
     @{ Label = 'Logged-on account'; Field = 'UserName'; RecordKinds = @('TaskScheduler 119') }
