@@ -8,10 +8,12 @@ namespace Noctuary.Helpers {
     using System;
     using System.Collections.Generic;
     using System.Globalization;
+    using System.Text;
     using System.Text.RegularExpressions;
 
     internal sealed class DetailLabels {
         private static readonly Regex lineBreaks = new Regex(@"(?:, |\r?\n)+");
+        private static readonly Regex lineRuns = new Regex(@"(?:\r?\n)+");
         private static readonly Regex outerBreaks = new Regex(@"\A(?:, |\s)+|(?:, |\s)+\z");
         private readonly DetailTables tables;
 
@@ -203,16 +205,19 @@ namespace Noctuary.Helpers {
         }
 
         // Whether a text is the other with none or some of its line breaks written as
-        // ', ', those at either end aside. A break where the other has none: it is not.
+        // ', ' (a run of them as that many or fewer), those at either end aside.
         private static bool IsWithoutBreaks(string text, string broken) {
             text = outerBreaks.Replace(text, "");
             broken = outerBreaks.Replace(broken, "");
             if (lineBreaks.Replace(text, "\n") != lineBreaks.Replace(broken, "\n")) { return false; }
-            MatchCollection ofText = lineBreaks.Matches(text), ofBroken = lineBreaks.Matches(broken);
-            for (int i = 0; i < ofText.Count; i++) {
-                if (ofText[i].Value != ofBroken[i].Value && (ofText[i].Value.IndexOf('\n') >= 0 || ofBroken[i].Value.IndexOf('\n') < 0)) { return false; }
+            StringBuilder form = new StringBuilder(@"\A");
+            int from = 0;
+            foreach (Match run in lineRuns.Matches(broken)) {
+                form.Append(Regex.Escape(broken.Substring(from, run.Index - from)));
+                form.Append(@"(?:, |\r?\n){1,").Append(OutputText.CountLines(run.Value) - 1).Append('}');
+                from = run.Index + run.Length;
             }
-            return true;
+            return Regex.IsMatch(text, form.Append(Regex.Escape(broken.Substring(from))).Append(@"\z").ToString());
         }
 
         // A label can be a field's name as the evidence gives it.
