@@ -215,6 +215,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `cimwin32.dll` at most 7 seconds after it, in one row of the noise file. The tie is
   by time alone, so a start that another client asked for in those seconds is hidden
   with them, which the row says. Any other start of `cimwin32.dll` keeps its row.
+- Accesses to another host that failed are rows, at the level low and `not determined`,
+  since no record says who asked: a share that could not be opened (SMBClient 31010), a
+  try to connect to a server for SMB (SMBClient 30803, a log not read before) and a
+  computer that DCOM could not communicate with (DistributedCOM 10028), its row with the
+  program that asked.
+  None of the three says that a logon was refused.
 
 ### Fixed
 - A line of the programs output said `no run shown` of a file whose run is on the
