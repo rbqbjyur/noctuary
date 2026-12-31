@@ -53,13 +53,14 @@ function Get-ProgramFileName {
 function New-ProgramEntry {
     # One thing a source names: @{ Source; Text; Identity; Installation;
     # Record; Time; TimeLabel; Fields; Hash; WholeHash; Size; Original; Modified;
-    # By; User; Crowded; NamedAlone; Why }.
+    # By; User; Crowded; Pass; Row; NamedAlone; Why }.
     # Source: a Name of $ProgramSources; Record: its place, as New-KeptRecord's;
     # Time: an Amcache entry's key's last write, else $null; Fields: of an
     # Amcache entry, those of its row; Hash: Amcache's SHA-1; By: the time by
     # which the file was there, $null where not known; User: a MUICache value's
-    # (Get-HiveUser); NamedAlone: another record gives its file's name with no
-    # folder; Why: what came of it, a Fate of $ProgramEntryFates, '' until that
+    # (Get-HiveUser); Pass: of a crowded entry the number of its pass, else 0
+    # (Set-CrowdedEntry); Row: its row, $null without one; NamedAlone: another
+    # record gives its file's name with no folder; Why: what came of it, a Fate of $ProgramEntryFates, '' until that
     # is settled.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
@@ -68,7 +69,7 @@ function New-ProgramEntry {
     return @{
         Source = $Source['Name']; Text = $Text; Identity = (Get-ProgramIdentity -Text $Text -WindowsFolder $WindowsFolder); Installation = $record['Installation']; Record = $record
         Time = $null; TimeLabel = ''; Fields = $null; Hash = ''; WholeHash = $true; Size = ''; Original = ''; Modified = $null; By = $null; User = $null
-        Crowded = $false; NamedAlone = $false; Why = ''
+        Crowded = $false; Pass = 0; Row = $null; NamedAlone = $false; Why = ''
     }
 }
 
@@ -105,7 +106,8 @@ function Set-CrowdedEntry {
     # Marks each of -Entries, of Amcache with a time, that was written with
     # $AmcacheWrittenTogether or more others of its hive within 1 s, whatever
     # their paths: such a time is tied to no run (the knowledge base,
-    # inferred).
+    # inferred). Those that follow one another within 1 s are one pass, numbered
+    # from 1 over all hives.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Changes hashtables in memory; changes nothing outside them.')]
     param($Entries)
@@ -117,15 +119,20 @@ function Set-CrowdedEntry {
         if (-not $ofHive.ContainsKey($hive)) { $ofHive[$hive] = [System.Collections.Generic.List[object]]::new() }
         $ofHive[$hive].Add($entry)
     }
+    $pass = 0
     foreach ($entriesOfHive in $ofHive.Values) {
         $ordered = $entriesOfHive.ToArray()
         $ticks = [long[]]@(foreach ($entry in $ordered) { $entry['Time'].Ticks })
         [Array]::Sort([Array]$ticks, [Array]$ordered)
-        $first = 0; $after = 0
+        $first = 0; $after = 0; $lastCrowded = -1
         for ($i = 0; $i -lt $ticks.Length; $i++) {
             while ($ticks[$i] - $ticks[$first] -gt [TimeSpan]::TicksPerSecond) { $first++ }
             while ($after -lt $ticks.Length -and $ticks[$after] - $ticks[$i] -le [TimeSpan]::TicksPerSecond) { $after++ }
             $ordered[$i]['Crowded'] = $after - $first - 1 -ge $AmcacheWrittenTogether
+            if (-not $ordered[$i]['Crowded']) { continue }
+            if ($lastCrowded -lt 0 -or $ticks[$i] - $ticks[$lastCrowded] -gt [TimeSpan]::TicksPerSecond) { $pass++ }
+            $ordered[$i]['Pass'] = $pass
+            $lastCrowded = $i
         }
     }
 }
@@ -310,11 +317,14 @@ function Add-AmcacheRow {
         -TimeText (ConvertTo-TimeText -Time $Entry['Time'] -KnownUtc $Given['KnownUtc']) -TimeField $source['TimeField'] -TimeLabel $Entry['TimeLabel'] `
         -File $Entry['Record']['File'] -OutputFile $Entry['Record']['OutputFile'] -Line $Entry['Record']['Line'] -Caveat $source['Caveat']
     if ($null -ne $Run.HostClock) {
-        $at = Get-OrderTicks -ClockMap $Run.HostClock['Map'] -Ticks $Entry['Time'].Ticks
+        $at = Get-RecordTicksPlace -Record $record -Ticks $Entry['Time'].Ticks -HostClock $Run.HostClock
         if ($at.Length -gt 0 -and (Test-PlacedByOwnTime -Record $record -HostClock $Run.HostClock)) {
             $record['OrderTicks'] = $at[0]
             $spans = @($at | ForEach-Object { Get-BootSpan -HostClock $Run.HostClock -OrderTicks $_ } | Select-Object -Unique)
-            if ($spans.Count -eq 1 -and $record['Installation'] -ceq 'current') { $record['BootSpan'] = $spans[0] }
+            # One of Windows.old is in its own installation's boots alone.
+            $isOwn = $record['Installation'] -ceq 'current'
+            if ($record['Installation'] -ceq 'previous') { $isOwn = $null -ne $Run.HostClock['Previous'] -and $spans[0] -ge $Run.HostClock['Previous']['FirstSpan'] }
+            if ($spans.Count -eq 1 -and $isOwn) { $record['BootSpan'] = $spans[0] }
         }
     }
     Add-OtherRecord -Record $record -Run $Run -Records $Run.Records -RecordsByKind $Run.RecordsByKind -TimesNotRead $Run.TimesNotRead -TracesByKind $Given['TracesByKind']
@@ -330,6 +340,7 @@ function Add-AmcacheRow {
     if (-not $time['KnownUtc']) { Add-RowCaveat -Row $row -Caveat ('time: of unknown zone (' + $time['Label'] + ')') }
     if ($Entry['NamedAlone']) { Add-RowCaveat -Row $row -Caveat $NamedAloneCaveat }
     $Run.Rows.Add($row)
+    $Entry['Row'] = $row
 }
 
 function Invoke-UnnamedProgram {
@@ -338,8 +349,10 @@ function Invoke-UnnamedProgram {
     # the four sources into $Run.ProgramEntries, each with what came of it (Why,
     # $ProgramEntryFates), makes a row of each Amcache entry of a program that no
     # other row names, at its time, and puts the programs left in
-    # $Run.ProgramLines, each @{ Entries; Matches; Note }. A row of any time names
-    # its programs: one that the date window then takes out does too.
+    # $Run.ProgramLines, each @{ Entries; Matches; Note }, with what the rows have
+    # of a file that can be its own (Set-RunElsewhere, Set-ShortPathNamed). A row
+    # of any time names its programs: one that the date window then takes out does
+    # too.
     param([hashtable]$Run)
     $Run.ProgramLines = [System.Collections.Generic.List[object]]::new()
     $Run.ProgramEntries = [System.Collections.Generic.List[object]]::new()
@@ -412,6 +425,8 @@ function Invoke-UnnamedProgram {
         foreach ($entry in $rest) { $entry['Why'] = $why }
         if ($why -ceq 'line') { $Run.ProgramLines.Add(@{ Entries = $rest; Matches = $NoObjects; Note = ''; DroppedBy = '' }) }
     }
+    Set-RunElsewhere -Lines $Run.ProgramLines -Rows $Run.Rows -Bound $bound -WindowsFolder $windowsFolder
+    Set-ShortPathNamed -Lines $Run.ProgramLines -Texts $texts -WindowsFolder $windowsFolder
 }
 
 function Test-SameVolume {
@@ -422,12 +437,136 @@ function Test-SameVolume {
     return Test-VolumeAgree -One $One['Text'] -Other $Other['Text'] -WindowsFolder $WindowsFolder
 }
 
+function Set-RunElsewhere {
+    # Puts on a line (-Lines: $Run.ProgramLines) RunsElsewhere, a List of @{ Row;
+    # Installation }: each row that shows a run, a use or a launch of a file at the
+    # line's path in another installation than its own, and that one, '' where it
+    # is not known which ran. All of them, since where each is left is not known
+    # yet (Get-RunElsewhereText). A row with no time is passed over. With nothing
+    # of Windows.old in the input there is no other installation. -Bound:
+    # Get-InstallationBound's.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Changes hashtables in memory; changes nothing outside them.')]
+    param($Lines, $Rows, [hashtable]$Bound, [string]$WindowsFolder)
+    if (-not $Bound['HasPrevious']) { return }
+    $linesOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new()
+    foreach ($line in $Lines) {
+        $key = $line['Entries'][0]['Identity']['Key']
+        if (-not $linesOf.ContainsKey($key)) { $linesOf[$key] = [System.Collections.Generic.List[object]]::new() }
+        $linesOf[$key].Add($line)
+    }
+    $programOf = [System.Collections.Generic.Dictionary[string, object]]::new() # many rows are of one program
+    foreach ($row in $Rows) {
+        $path = Get-RowProgramPath -Row $row
+        if ($path.Length -eq 0 -or $null -eq $row['Time']) { continue }
+        if (-not $programOf.ContainsKey($path)) { $programOf[$path] = @{ Text = $path; Identity = (Get-ProgramIdentity -Text $path -WindowsFolder $WindowsFolder) } }
+        $program = $programOf[$path]
+        if ($null -eq $program['Identity'] -or -not $linesOf.ContainsKey($program['Identity']['Key'])) { continue }
+        $installation = Get-RunningInstallation -Row $row -Bound $Bound
+        foreach ($line in $linesOf[$program['Identity']['Key']]) {
+            $entry = $line['Entries'][0]
+            if ($installation -ceq $entry['Installation'] -or -not (Test-SameVolume -One $program -Other $entry -WindowsFolder $WindowsFolder)) { continue }
+            if ($null -eq $line['RunsElsewhere']) { $line['RunsElsewhere'] = [System.Collections.Generic.List[object]]::new() }
+            $line['RunsElsewhere'].Add(@{ Row = $row; Installation = $installation })
+        }
+    }
+}
+
+function Get-RunElsewhereText {
+    # The caveat of a line with such rows (-Runs: Set-RunElsewhere's), once each is
+    # on the timeline, in the noise file or outside the date window: it tells the
+    # first by its time on the timeline, else in the noise file, else outside the
+    # window. A launch that was asked for and a use that SRUM counts are no run
+    # (ADR 0012). Pure.
+    param($Runs)
+    $wordsOfPlace = 'the timeline has {0} ({1})', 'the noise file has {0} ({1})', '{0} lies outside the date window ({1})'
+    $told = $null
+    $toldPlace = $wordsOfPlace.Length
+    foreach ($found in $Runs) {
+        $place = 0
+        if ($found['Row']['Placement'] -ceq 'Outside') { $place = 2 } elseif ($found['Row']['DroppedBy'] -cne '') { $place = 1 }
+        if ($place -gt $toldPlace -or ($place -eq $toldPlace -and $found['Row']['Time'] -ge $told['Row']['Time'])) { continue }
+        $told = $found
+        $toldPlace = $place
+    }
+    $action = $told['Row']['Actions'][0]
+    $shown = 'a run'
+    if ($action -ceq 'program launch asked for') { $shown = 'a launch' } elseif ($action -ceq $SrumPeriodUse['Action']) { $shown = 'a use' }
+    $shown += ' of a file at this path'
+    if ($told['Installation'] -ceq 'previous') { $shown += ' in the installation in Windows.old' } elseif ($told['Installation'] -ceq 'current') { $shown += ' in the current installation' }
+    return $wordsOfPlace[$toldPlace] -f $shown, (ConvertTo-TimeText -Time $told['Row']['Time'] -KnownUtc $told['Row']['TimeKnownUtc'])
+}
+
+function Test-ShortPathOf {
+    # Whether -Short, a path with a short (8.3) name in it, can be the file of
+    # -Long: as many folders, and each name the same or, of a short one, what
+    # stands before its ~ the start of the long one, blanks and dots left out. It
+    # can be another file's too, so it ties nothing. Pure.
+    param([string]$Short, [string]$Long)
+    $shortNames = $Short.Split('\')
+    $longNames = $Long.Split('\')
+    if ($shortNames.Length -ne $longNames.Length) { return $false }
+    for ($i = 0; $i -lt $shortNames.Length; $i++) {
+        if ([string]::Equals($shortNames[$i], $longNames[$i], [StringComparison]::OrdinalIgnoreCase)) { continue }
+        if ($shortNames[$i] -notmatch '\A(?<start>.+)~[0-9]+(?:\.[^.]*)?\z') { return $false }
+        if (-not $longNames[$i].Replace(' ', '').Replace('.', '').StartsWith($Matches['start'], [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    }
+    return $true
+}
+
+function Find-ShortPath {
+    # The paths with a short (8.3) name in them that -Texts name, whole or with
+    # other words around, each once: a List of @{ Text; Identity }. One is taken to
+    # each character that can follow a path (Find-NamedProgram). One that names no
+    # file (Get-ProgramIdentity) is left out. Pure.
+    param($Texts, [string]$WindowsFolder)
+    $found = [System.Collections.Generic.List[object]]::new()
+    $met = [System.Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($text in $Texts) {
+        if ($null -eq $text -or $text.IndexOf('~') -lt 0) { continue }
+        foreach ($match in $NamedPathForm.Matches($text)) {
+            $end = $match.Value.IndexOf('~')
+            while ($end -ge 0) {
+                $end = $match.Value.IndexOfAny($NamedPathEnds, $end + 1)
+                $path = $match.Value
+                if ($end -ge 0) { $path = $path.Substring(0, $end) }
+                if ($path -notmatch '~[0-9]' -or -not $met.Add($path)) { continue }
+                $identity = Get-ProgramIdentity -Text $path -WindowsFolder $WindowsFolder
+                if ($null -ne $identity) { $found.Add(@{ Text = $path; Identity = $identity }) }
+            }
+        }
+    }
+    return ,$found
+}
+
+function Set-ShortPathNamed {
+    # Puts ShortPathNamed on a line (-Lines: $Run.ProgramLines) with a long name
+    # where a row of its installation names a short path that can be its file.
+    # -Texts: Get-NamedText's.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Changes hashtables in memory; changes nothing outside them.')]
+    param($Lines, [hashtable]$Texts, [string]$WindowsFolder)
+    foreach ($installation in 'current', 'previous') {
+        $shortPaths = Find-ShortPath -Texts $Texts[$installation] -WindowsFolder $WindowsFolder
+        if ($shortPaths.Count -eq 0) { continue }
+        foreach ($line in $Lines) {
+            $entry = $line['Entries'][0]
+            if ($entry['Installation'] -cne $installation -or $entry['Text'] -match '~[0-9]') { continue }
+            foreach ($short in $shortPaths) {
+                if (-not (Test-ShortPathOf -Short $short['Identity']['Key'] -Long $entry['Identity']['Key'])) { continue }
+                if (Test-SameVolume -One $short -Other $entry -WindowsFolder $WindowsFolder) { $line['ShortPathNamed'] = $true; break }
+            }
+        }
+    }
+}
+
 function Get-ProgramCaveat {
     # What one line of the programs output leaves open: string[]. First, that it
     # shows no run, and by when the file was there: of each source that tells it
     # the earliest such time. Of a ShimCache entry SIGN.MEDIA=<number> <file>, the
     # drives it can be of and what the number is (the knowledge base's, inferred).
-    # -KnownUtc: whether Amcache's times are known to be UTC. Pure.
+    # Then what the rows have of a file that can be this one. -KnownUtc: whether
+    # Amcache's times are known to be UTC. Pure.
     param([hashtable]$Line, [bool]$KnownUtc)
     $caveats = [System.Collections.Generic.List[string]]::new()
     $entries = $Line['Entries']
@@ -452,6 +591,8 @@ function Get-ProgramCaveat {
     }
     if ($Line['Note'] -cne '') { $caveats.Add($Line['Note']) }
     if ($entries[0]['Installation'] -ceq 'previous') { $caveats.Add('of the installation in Windows.old') }
+    if ($null -ne $Line['RunsElsewhere']) { $caveats.Add((Get-RunElsewhereText -Runs $Line['RunsElsewhere'])) }
+    if ($Line['ShortPathNamed']) { $caveats.Add('a row names a short (8.3) path that can be this file') }
     foreach ($entry in $entries) {
         $more = @(
             if ($entry['NamedAlone']) { $NamedAloneCaveat }
@@ -500,6 +641,35 @@ function Test-WindowsProgram {
     # (src\WindowsPlace.cs). Pure.
     param([string]$Path, $Programs, [hashtable]$Place)
     return $CompiledHelperTypes['WindowsPlace']::Holds($Path, $Programs, $Place)
+}
+
+function Test-PathInPlace {
+    # Whether a program's path as a record gives it matches -Pattern, of the path
+    # below the drive, {Windows} the Windows folder, letter case aside, and is on
+    # that folder's volume. -Place: Get-WindowsPlace's; no where it is $null or
+    # the volume is not known. Pure.
+    param([string]$Path, [string]$Pattern, [hashtable]$Place)
+    if ($null -eq $Place) { return $false }
+    $split = Split-ProgramPath -Value $Path -WindowsFolder ($Place['Drive'] + $Place['Folder'])
+    if ($null -eq $split) { return $false }
+    if ($split['Form'] -ceq 'drive') {
+        if (-not [string]::Equals($split['Volume'], $Place['Drive'], [StringComparison]::OrdinalIgnoreCase)) { return $false }
+    } elseif (-not $Place['Volumes'].Contains($split['Volume'])) { return $false }
+    $resolved = $Pattern.Replace('{Windows}', [regex]::Escape($Place['Folder']))
+    return [regex]::IsMatch($split['Path'], $resolved, 'IgnoreCase, CultureInvariant')
+}
+
+function Get-WindowsPlaceByInstallation {
+    # Get-WindowsPlace's of each installation, by its name; none where -Run
+    # holds no records by kind or no host facts. Pure.
+    param($Run)
+    $places = @{}
+    if ($null -eq $Run['RecordsByKind'] -or $null -eq $Run['HostFacts']) { return $places }
+    $places['current'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'current' `
+        -WindowsFolder $Run['HostFacts']['SystemRoot']
+    $places['previous'] = Get-WindowsPlace -RecordsByKind $Run['RecordsByKind'] -Installation 'previous' `
+        -WindowsFolder (Get-PreviousSystemRoot -Readings $Run['HiveReadings'] -Records $Run['HiveRecords'])
+    return $places
 }
 
 function Test-ProvedPath {

@@ -253,6 +253,13 @@ function Invoke-RowTechnique {
         if (-not $mayShow) { continue }
         $notTold.Clear()
         $held = Find-TechniqueTie -Row $row -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold -SignTies $signTies
+        # And those of a use that a task's run took, as on its own row (Invoke-IndicatorTest).
+        foreach ($reference in $row['CrossReferences']) {
+            if ($null -eq $reference['AsOwnRow']) { continue }
+            foreach ($tie in (Find-TechniqueTie -Row $reference['AsOwnRow'] -Store $store -IndicatorTies $indicatorTies -HostRoles $hostRoles -NotTold $notTold -SignTies $signTies)) {
+                if (-not $held.Contains($tie)) { $held.Add($tie) }
+            }
+        }
         foreach ($name in $notTold) { $rowsNotTold[$name] += 1 }
         $ofConditions = [string[]]@(foreach ($match in $row['Matches']) { $match['Techniques'] })
         if ($held.Count + $ofConditions.Count -eq 0) { continue }

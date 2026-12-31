@@ -152,6 +152,7 @@ $FieldLabels = @(
     @{ Label = 'Target account'; Field = 'EventXML/Param1'; RecordKinds = @('RemoteConnectionManager 1149') }
     @{ Label = 'Target account domain'; Field = 'EventXML/Param2'; RecordKinds = @('RemoteConnectionManager 1149') }
     @{ Label = 'Source address'; Field = 'EventXML/Param3'; RecordKinds = @('RemoteConnectionManager 1149') }
+    @{ Label = 'Source address'; Field = 'IPString'; RecordKinds = @('RdpCoreTS 140') }
     @{ Label = 'Disconnect reason code'; Field = 'EventXML/Reason'; RecordKinds = @('LocalSessionManager 40') }
     @{ Label = 'Session ID'; Field = 'EventXML/Session'; RecordKinds = @('LocalSessionManager 40') }
     @{ Label = 'Session ID'; Field = 'EventXML/SessionID'; RecordKinds = @(
@@ -408,8 +409,8 @@ $FieldLabels = @(
     @{ Label = 'Network profile'; Field = 'Profiles'; RecordKinds = @('Security 5031') }
     @{ Label = 'Program'; Field = 'Program'; RecordKinds = @('UserAssist value', 'RecentApps entry') }
     @{ Label = 'Program'; Field = 'AppPath'; RecordKinds = @('RecentApps entry') }
-    @{ Label = 'Programmed wake time AC'; Field = 'ProgrammedWakeTimeAc'; RecordKinds = @('Kernel-Power 107') }
-    @{ Label = 'Programmed wake time DC'; Field = 'ProgrammedWakeTimeDc'; RecordKinds = @('Kernel-Power 107') }
+    @{ Label = 'Programmed wake time AC'; Field = 'ProgrammedWakeTimeAc'; RecordKinds = @('Kernel-Power 107', '') }
+    @{ Label = 'Programmed wake time DC'; Field = 'ProgrammedWakeTimeDc'; RecordKinds = @('Kernel-Power 107', '') }
     @{ Label = 'Properties'; Field = 'Properties'; RecordKinds = @('Security 4662') }
     @{ Label = 'Protected data flags'; Field = 'ProtectedDataFlags'; RecordKinds = @('Security 4694', 'Security 4695') }
     @{ Label = 'Protocol'; Field = 'Protocol'; RecordKinds = @('Sysmon 3') }
@@ -521,6 +522,9 @@ $FieldLabels = @(
     @{ Label = 'Product'; Field = 'ProductName'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'Publisher'; Field = 'Publisher'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'File version'; Field = 'Version'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'Folder'; Field = 'Folder'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'Files'; Field = 'Files'; RecordKinds = @('Amcache file entry') }
+    @{ Label = 'File paths'; Field = 'FilePaths'; RecordKinds = @('Amcache file entry') }
     @{ Label = 'File last modified'; Field = 'LastModifiedTimeUTC'; RecordKinds = @('ShimCache entry') }
     @{ Label = 'Friendly name'; Field = 'FriendlyAppName'; RecordKinds = @('MUICache value') }
     @{ Label = 'Company'; Field = 'ApplicationCompany'; RecordKinds = @('MUICache value') }
@@ -536,7 +540,7 @@ $FieldLabels = @(
     @{ Label = 'Driver signed'; Field = 'Signed'; RecordKinds = @('Sysmon 6') }
     @{ Label = 'Module signed'; Field = 'Signed'; RecordKinds = @('Sysmon 7') }
     @{ Label = 'Sleep duration'; Field = 'SleepDuration'; RecordKinds = @('Power-Troubleshooter 1') }
-    @{ Label = 'Sleep start time'; Field = 'SleepTime'; RecordKinds = @('Power-Troubleshooter 1') }
+    @{ Label = 'Sleep start time'; Field = 'SleepTime'; RecordKinds = @('Power-Troubleshooter 1', '') }
     @{ Label = 'Update server or share'; Field = 'Source Path'; RecordKinds = @('Defender 2001') }
     @{ Label = 'Requesting server DNS record'; Field = 'SourceAddr'; RecordKinds = @('Security 4929') }
     @{ Label = 'Local address'; Field = 'SourceAddress'; RecordKinds = @('Security 5154', 'Security 5155', 'Security 5158', 'Security 5159') }
@@ -783,7 +787,7 @@ $FieldLabels = @(
     @{ Label = 'Virtual disk file'; Field = 'VhdFileName'; RecordKinds = @('VHDMP 1', 'VHDMP 2') }
     @{ Label = 'Wake source detail'; Field = 'WakeSourceText'; RecordKinds = @('Power-Troubleshooter 1') }
     @{ Label = 'Wake source type'; Field = 'WakeSourceType'; RecordKinds = @('Power-Troubleshooter 1') }
-    @{ Label = 'Wake time'; Field = 'WakeTime'; RecordKinds = @('Power-Troubleshooter 1') }
+    @{ Label = 'Wake time'; Field = 'WakeTime'; RecordKinds = @('Power-Troubleshooter 1', '') }
     @{ Label = 'Source host'; Field = 'Workstation'; RecordKinds = @('Security 4776') }
     @{ Label = 'Workstation in the record'; Field = 'WorkstationName'; RecordKinds = @('Security 4624', 'Security 4625', 'Security 4649') }
 )
@@ -957,8 +961,8 @@ function Get-RowCount {
     # but Dropped is of the rows not dropped, bar MarginRecords, which counts
     # the records of -Records kept on the date window's margin, in a row or
     # not. ByCaveat: the rows that carry each caveat, its text taken without
-    # what stands in brackets, or what follows $RunBoxSignCaveat or
-    # $SetBackCaveat.
+    # what stands in brackets, or what follows $RunBoxSignCaveat,
+    # $SetBackCaveat or $NetworkLogonAloneCaveat.
     # UnknownZoneByFile: under the file its first
     # record was read from, by its path on the host where it has one. Accounts: of the rows attributed by active window. The
     # dictionaries are in the order first met. Pure.
@@ -977,6 +981,7 @@ function Get-RowCount {
             foreach ($caveat in $row['Caveats']) {
                 if ($caveat.StartsWith($RunBoxSignCaveat, [StringComparison]::Ordinal)) { $caveat = $RunBoxSignCaveat }
                 if ($caveat.StartsWith($SetBackCaveat, [StringComparison]::Ordinal)) { $caveat = $SetBackCaveat }
+                if ($caveat.StartsWith($NetworkLogonAloneCaveat, [StringComparison]::Ordinal)) { $caveat = $NetworkLogonAloneCaveat }
                 # Brackets within brackets go from the inside out.
                 do { $before = $caveat; $caveat = $before -creplace ' \([^()]*\)', '' } while ($caveat -cne $before)
                 if ($texts.Add($caveat)) { $byCaveat[$caveat] = 1 + $byCaveat[$caveat] }

@@ -152,6 +152,14 @@ name on every row would not help an analyst read it (added
   which of the two an indicator is. Case indicators are tested on
   such a record as on the row's own, never on the name of the host that
   wrote it (added 2026-12-27).
+- A use that a scheduled task's run takes (ADR 0012) is tested as the row
+  it would have been: its program's indicators, the known ordinary forms
+  that take one away, its technique ties, its file values and the case
+  indicators read it as there, and what they give stands on the run's row,
+  since a task's events give none of it. A use that a process's start or
+  exit or a Prefetch run takes is not tested so: those rows test the same
+  path themselves. A count of rows counts the run's row once, however many
+  uses it takes (added 2026-12-31).
 - A converted rule that the knowledge base has not weighed itself raises
   a row's criticality as any other match does, for as long as the
   knowledge base is replacing such rules with statements of its own
@@ -179,7 +187,16 @@ name on every row would not help an analyst read it (added
   overview's JSON Lines form one for each set, with the titles; the run
   log gives, for each field, the number of indicators and of rows
   (amended 2026-12-22: the overview counted, for each indicator, the
-  rows it could not be tested on).
+  rows it could not be tested on). An indicator that one of the row's own
+  records tests on a field is not untested for another of them that lacks
+  the field, the two being of one act: a Security 4688 without a command
+  line beside a Sysmon 1 with one. Where indicators are still left and
+  another record holds the field, the caveat does not say it is not
+  recorded but names the record that lacks it (`no command line in
+  Security 4688: indicators not tested (26)`), and the Warnings section
+  gives those rows a line of their own. On a row of several attempts each
+  attempt counts by itself, and a record taken in tests nothing for the
+  row's own (added 2026-12-31).
 - An indicator on a process's start whose tests can all be met by the new
   process's path alone, exclusions included, is also put to the path that
   Prefetch, BAM, UserAssist, RecentApps or a use from SRUM (the last added

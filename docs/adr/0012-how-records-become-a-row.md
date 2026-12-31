@@ -165,9 +165,13 @@ repeat on most rows and give the analyst nothing to act on.
   record that names a Remote Desktop connection's user and address
   (RemoteConnectionManager 1149) goes with the last 261 before it in the
   same log, at most 60 seconds before, never with the nearest by time; a
-  recovered record, or one with no number, is joined to nothing by it. The
-  row still says that a connection was accepted, never that anyone logged
-  on (added 2026-12-28). A
+  recovered record, or one with no number, is joined to nothing by it. What
+  the Remote Desktop client of the examined host writes of a connection it
+  tries goes so with the last 1024 before it of the same process ID, in the
+  same boot and at most an hour before (added 2026-12-31); two connections
+  open at once in one process are not told apart. The row of the 1149
+  still says that a connection reached the service, never that anyone
+  logged on (added 2026-12-28, reworded 2026-12-30). A
   logon ID ties records only within one boot, and nothing is tied by
   one where the input does not show the boot, bar two joins that ask for
   the two records within 2 seconds of each other instead: a session's
@@ -178,7 +182,8 @@ repeat on most rows and give the analyst nothing to act on.
   2 seconds of each other; never where one's boot is known. So a logon has
   its special privileges, and the other logon of a split token, beside it
   too where the clock was set back over them, where they are older than the
-  System log, and below `Windows.old`.
+  System log, and below `Windows.old` where that installation's own System log
+  does not show the boot.
   The 2 seconds are the analyser's own choice, those of the two joins
   before; a look-up of a value in another action's record, and a logon
   session's end, still need the boot (added 2026-12-24).
@@ -191,19 +196,28 @@ repeat on most rows and give the analyst nothing to act on.
   record: otherwise the one it belongs to may be gone from the log, and
   the next would be taken for it. A log whose first time is not known
   joins nothing by such a rule.
-- **An upgraded host** (added 2026-12-24). Records are joined by what
-  they name and when, wherever their files lie, below `Windows.old` too:
-  only one installation of Windows ran at a time, so their times already
-  keep the records of the two apart. The same holds for a look-up of a
-  value in another action's record and for whatever else is concluded
-  from several records or rows together. An upgrade restarts the host,
-  though its starts can be in neither installation's logs. So a process
-  ID or a logon ID in a record from below `Windows.old` ties to none in
-  the current logs, and refused logons before the upgrade are neither
-  told as one row with those after it nor counted before a later logon.
-  A scheduled task's run is not put down to a change of a task on the
-  other side of the upgrade by the task's name alone: that a task was
-  carried over is shown by its ID.
+- **An upgraded host** (added 2026-12-24). Records are joined by what they
+  name and when, wherever their files lie, below `Windows.old` too: only one
+  installation of Windows ran at a time, so their times already keep the
+  records of the two apart. The same holds for a look-up of a value in
+  another action's record and for whatever else is concluded from several
+  records or rows together. An upgrade restarts the host, though its starts
+  can be in neither installation's logs. So a process ID or a logon ID in a
+  record from below `Windows.old` ties to none in the current logs. The boots
+  of that installation, and the changes to its clock, are read from its own
+  System log: its records are placed by them, and so is a record that is no
+  event's from before the end of that log, such as a use in SRUM, which an
+  upgrade carries over. That log's last time runs on into the current log's
+  first, so that both stand in one order; no boot of the one is a boot of the
+  other, and a time that neither log reaches has none. Where that log does
+  not end before the current one begins, or there is one on each of two
+  drives, it is not used, and the overview says so (added 2026-12-30: that
+  installation had no boots, and its rows from before a clock set back stood
+  hours late with no caveat). Refused logons before the upgrade are neither
+  told as one row with those after it nor counted before a later logon. A
+  scheduled task's run is not put down to a change of a task on the other
+  side of the upgrade by the task's name alone: that a task was carried over
+  is shown by its ID.
 - **A join that is not settled** (added 2026-12-21). A row carries a
   caveat where a join rests on an identifier not known to be unique,
   where the knowledge base holds a join as not shown on the examined
@@ -221,6 +235,23 @@ repeat on most rows and give the analyst nothing to act on.
   is not put forward as the one that acted. It does choose among the
   accounts active then, and where it is one of Windows' own the row names
   nobody (ADR 0011; amended 2026-12-28).
+- **A program that Prefetch lists in WinSxS** (added 2026-12-30). On Windows 11
+  25H2 a Prefetch file can list `dllhost.exe` or `RuntimeBroker.exe` under a
+  folder of `WinSxS`, alone or beside `System32`, where the events of its
+  starts name `System32`. A join by path missed those runs, and one start was
+  two rows, the second put down to whoever was active. So a path in an
+  `AMD64_` folder of `WinSxS`, as those two have, is compared as that of the
+  file of the same name in `System32`, on the same volume and in the same
+  Windows folder; one in a folder of another form, such as `WOW64_`, is
+  compared as it stands. The join's rule and its time limit stay the knowledge
+  base's. Not where the file's hash proves the path, as it does for
+  `TiWorker.exe`, which runs from there, nor where the file also lists the
+  name in any other folder, nor where it lists `WinSxS` alone and a 4688 or a
+  Sysmon 1 names a start from that very path: a run is then tied to that start
+  or to none. It is compared so in joins alone: the row, its signs, the noise
+  rules and the output of programs keep the paths the file lists, and Details
+  says that they rest on the file name. That the two paths name one program is
+  a finding of the project's own, not in the knowledge this version holds.
 - **A launch asked for in the shell** (added 2026-12-24). A value of
   UserAssist or an entry of RecentApps says that a user asked for a
   program and when, never that it started: a launch refused at the
@@ -352,7 +383,14 @@ repeat on most rows and give the analyst nothing to act on.
     has a row of its own.
   - The host of services is counted with the group of services it held, so each
     group is a use of its own. What SRUM names that is no program (System,
-    Registry, a virtual machine's memory) makes no row.
+    Registry, Secure System, Memory Compression, a virtual machine's memory)
+    makes no row, whichever of SRUM's two tables names it (amended
+    2026-12-31: the application timeline's went unasked). Only a whole name
+    counts, in any letter case and with no app package; a virtual machine's
+    memory is a name that begins `vmmem` and has no extension. The
+    application timeline writes Memory Compression as `MemCompression`, which
+    has been read under SYSTEM's SID alone, so under another account it keeps
+    its row. These are inferred.
   - Where another record shows the same path run in the period, the use tells
     nothing new, and is a cross-reference on that run's row, the first of
     several. Such a record is a start or an exit in it, a start before it with
@@ -362,6 +400,13 @@ repeat on most rows and give the analyst nothing to act on.
     less than a use hidden on another account's row. A BAM value tied to no
     start or exit does not settle it. What the use counts is of every run in
     the period, and its label says so.
+  - A scheduled task's run is such a record too, from the start of its action
+    (its end, where the log no longer holds the start) to the run's last
+    record, where no start, exit or Prefetch run takes the use, and more
+    narrowly: the use is of one writing, the run names its account, and that
+    account's hive holds no launch of the path in the period (added
+    2026-12-31; amended 2026-12-31: only a user's use was taken, so one under
+    Windows' own accounts stood as a row beside the run it is shown with).
   - Network use adds its bytes to the use of the same program or app and account
     that has a row in its minute, else in the one before or after (amended
     2026-12-27: an app package's was tied to none). A path is compared with
@@ -406,6 +451,20 @@ repeat on most rows and give the analyst nothing to act on.
     tied to no run, and says so. One written alone is no sign of a run, and
     has no words on it. No account is put forward: `not determined`. No level
     is held for it, so it is `6 not stated`.
+  - Such entries of one hive, none written more than a second after the one
+    before, are one pass (added 2026-12-31). Those of a pass whose files lie
+    in one folder next below the Windows folder or a Program Files folder are
+    one row, at the first entry's time: the folder, the number of files, and
+    their paths, as any long value in a file of their own (ADR 0011). A row
+    for each says no more, and hid the few files that lie elsewhere. JSON
+    Lines lists every entry under `Records`, a file's second too, which the
+    number leaves out. A file elsewhere or straight in one of those three
+    folders, one in the Windows folder's `Temp`, which is no installation
+    folder, an entry not of a pass, and one with an indicator match keep a
+    row of their own: the rows are made and tested one by one, and only then
+    folded. Where a Program Files folder or the Windows folder is not known
+    from the registry, its usual path on any drive is taken. The row is not a
+    run of an action, so it has no `Attempts`.
   - The others, and an Amcache entry without a time, have no place on a timeline.
     They are lines of the programs output (ADR 0011), one for each program.
   - A program is named by a row where a value of any of the row's records, the
@@ -413,7 +472,12 @@ repeat on most rows and give the analyst nothing to act on.
     line, on a volume that does not contradict it, of the same installation. So
     a program that another one's command line only mentions is not here either.
     A path with an environment variable other than the Windows folder's, or in
-    its 8.3 form, is not recognised as the same. A name with no folder (SRUM's
+    its 8.3 form, is not recognised as the same. The line stays, and says what the
+    rows do have (added 2026-12-31): a run, a use or a launch of a file at its path
+    in the other installation, or a short path of its own installation that can be
+    its file: as many folders, and each short name's letters before the `~` the
+    start of the long one, blanks and dots left out. Other files can have that short
+    path too, so it ties nothing. A name with no folder (SRUM's
     application timeline, a Prefetch file whose path is not known) could be
     another file's: it takes no program away, and is a caveat.
   - .dll and .sys files are left out. A case indicator is still tested on them,
@@ -449,7 +513,11 @@ repeat on most rows and give the analyst nothing to act on.
   as part of another act: the network logon and the credential check
   before a Remote Desktop logon, the logoff of a network logon, the
   logoff of an interactive, unlock, Remote Desktop or cached interactive
-  logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one, the tickets a domain
+  logon (added 2026-12-28), the explicit credentials that SYSTEM gives for one
+  of these, or for a batch or service logon (amended 2026-12-31: it was for a
+  Remote Desktop logon alone), what lsass.exe writes beside an unlock or a
+  cached interactive logon, a write to a Microsoft account beside its cached
+  interactive logon (both added 2026-12-31, below), the tickets a domain
   controller asks of itself for one, the credentials check before a
   logon or a refused one, the explicit credentials behind a logon of the
   window manager or the font driver host, an installer's closing record,
@@ -472,8 +540,8 @@ repeat on most rows and give the analyst nothing to act on.
   another act or to none, the row stays whole. So do a logoff, a network
   logon and a PowerShell console or listener where the host's boot is not known,
   since the knowledge base ties them to their act within one boot alone:
-  where the input does not show it, and below `Windows.old`, since
-  noctuary tells the boots of the current System log only.
+  where the input does not show it (amended 2026-12-30: below `Windows.old`
+  too, whose boots were not read).
   One such rule is no tie of the knowledge base's. A console and a
   listener are tied to their engine by process ID, which of the releases
   read only those of Windows 11 write into the engine's record. For the
@@ -486,6 +554,22 @@ repeat on most rows and give the analyst nothing to act on.
   those rows apart, the engine's `not determined` beside the console's
   account, or to put a caveat on each such row; the overview says once
   that these are tied by their times alone.
+  At an unlock and a cached interactive logon lsass.exe writes a logon of
+  type 7 of its own, with its own explicit credentials and its own logoff
+  (added 2026-12-31). It is no unlock: it goes into the logon beside it, and
+  its credentials with it. Its logoff ends a session that is over in
+  milliseconds, so it gives that row no `Logon session ended`. The unlock
+  itself is the type 7 that names `User32`, a kind of action of its own, since
+  a logon at the console and one that returns to a session are not one act.
+  The knowledge base has it on the examined host alone. noctuary goes by the
+  address in the record, as for any logon: another host's there says that the
+  session was in use over Remote Desktop, and a row without that host and its
+  technique would hide it. Explicit credentials that consent.exe asked for are
+  an elevation, and those of an account other than SYSTEM an act of whoever
+  gave them, such as a `runas`: both keep their row, beside a logon too.
+  A sign-in with a Microsoft account's cached credentials writes the account
+  with nothing shown as changed (4738); it goes into that logon only where the
+  host is known to be no domain controller.
   The row that takes them in keeps its own time, techniques and phrase,
   and the account its own records name. Where they name none, and the
   record taken in names who acted, the row is put down to that account:
@@ -499,6 +583,12 @@ repeat on most rows and give the analyst nothing to act on.
   reference for each kind of record, and those indicators that are a
   sign of a record (ADR 0008). A noise rule reads its own records alone,
   and what it took in is dropped or kept with it.
+  A timer's wake after which the host goes into hibernation within 10 s
+  stands on the row of that entry (added 2026-12-31): the host passes from sleep
+  into hibernation, one act. The tie is noctuary's own, by time within
+  one boot: the knowledge base holds no action for the two together. No
+  sleep time is brought where the wake's record gives its own time as the
+  sleep's (ADR 0011).
   Rows are folded once they are made. Joining these records as the act's
   own was the alternative: every step that reads a row's records would
   have had to tell them apart, and one that did not would have moved the
@@ -554,6 +644,22 @@ repeat on most rows and give the analyst nothing to act on.
   period, for the date window, goes to that exit (ADR 0004). An exit whose
   start is not in the input, or is tied to none, keeps its row, and nothing
   on it says that its start was not recorded.
+  A task's update written with its creation goes into the row of the creation
+  (added 2026-12-31; it was a row of its own, reading `not determined` beside
+  a creation that names an account). Windows can write a TaskScheduler 106
+  and a 140 for one registration, and one registration is one act. The tie is
+  noctuary's own: the same TaskName as written, both records from below
+  `Windows.old` or neither, the 140 at or after the creation and no further
+  from it than the creation's own records are tied, with no deletion of the
+  task between, and none for a task one of whose creations, updates or
+  deletions has no time that can be read. It is the test by which a task's
+  run is put down (ADR 0011). Where the clock was set back over the update,
+  or over a creation or deletion of the task, how far apart they are or
+  their order is open, and the update keeps its row. The 140 gives the row
+  no time, and puts it down to nobody: the account it names is not
+  shown to be who updated the task, and Details give it as `User given (via
+  task update)`. An update further off or after a deletion keeps its row, and
+  so does one whose row holds a 4702, which names who updated.
   The row does not show when any other record it took in was written. For
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the

@@ -202,7 +202,8 @@ function Get-FileValueEntry {
 
 function Invoke-FileValue {
     # The step 'taking values of the programs'' files': on each row of a
-    # process's start, a program that was running or used or a launch asked for, what
+    # process's start, a program that was running or used or a launch asked for,
+    # and of a task's run that took a use (Add-UseCrossReference), what
     # Amcache, the ShimCache and MUICache hold of the file at the program's
     # path, as cross-references. They hold it of an installation, with no time
     # of it, so a row takes the values of the one that ran at its time, and none
@@ -225,10 +226,16 @@ function Invoke-FileValue {
     $programs = [System.Collections.Generic.List[object]]::new() # each @{ Row; Path; Installation }
     $rowCount = 0
     foreach ($row in $Run['Rows']) {
+        # The row whose records give the path: this one, or the use's that a task's run took.
+        $ofPath = $row
         if ($row['Actions'] -cnotcontains 'process created' -and $row['Actions'] -cnotcontains 'program running' -and
-            $row['Actions'] -cnotcontains $SrumPeriodUse['Action'] -and $row['Actions'] -cnotcontains 'program launch asked for') { continue }
+            $row['Actions'] -cnotcontains $SrumPeriodUse['Action'] -and $row['Actions'] -cnotcontains 'program launch asked for') {
+            $ofPath = $null
+            foreach ($reference in $row['CrossReferences']) { if ($null -ne $reference['AsOwnRow']) { $ofPath = $reference['AsOwnRow'] } }
+            if ($null -eq $ofPath) { continue }
+        }
         $rowCount++
-        $path = Get-RowProgramPath -Row $row
+        $path = Get-RowProgramPath -Row $ofPath
         if (-not $comparedOf.ContainsKey($path)) { $comparedOf[$path] = [string](ConvertTo-ComparedValue -Value $path -Compare 'program path' -WindowsFolder $windowsFolder) }
         if ($comparedOf[$path].Length -eq 0) { $counts['given none, its program''s path not known']++; continue }
         $installation = Get-RunningInstallation -Row $row -Bound $bound

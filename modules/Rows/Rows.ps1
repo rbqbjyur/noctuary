@@ -131,7 +131,8 @@ function Get-RowValue {
     # List[object] of @{ Value; Record; Via }, the row's own records first
     # (Via ''), then those of the cross-references that bring the field.
     # Empty where none holds it; a field written empty gives ''. Values that
-    # differ in case are two. Pure. ::new(), since New-Object is over a
+    # differ in case are two. Of the field '@Via', which no record has: the Via
+    # of each record of that kind the row took in. Pure. ::new(), since New-Object is over a
     # hundred times slower and this runs several times a row.
     param([hashtable]$Row, [string]$RecordKind, [string]$Field)
     $values = [System.Collections.Generic.List[object]]::new()
@@ -144,6 +145,7 @@ function Get-RowValue {
     }
     foreach ($reference in $Row['CrossReferences']) {
         $record = $reference['Record']
+        if ($Field -ceq '@Via' -and $reference['TakenIn'] -and $record['Kinds'] -ccontains $RecordKind) { $values.Add(@{ Value = $reference['Via']; Record = $record; Via = $reference['Via'] }) }
         if ($reference['Brings'] -cnotcontains $Field) { continue }
         if ($record['Kinds'] -cnotcontains $RecordKind -or -not $record['Fields'].ContainsKey($Field)) { continue }
         foreach ($value in $record['Fields'][$Field]) {
@@ -360,7 +362,7 @@ function Test-FieldCondition {
             foreach ($value in $comparedWith) {
                 $found = $found -or $(switch ($Test) {
                     { $_ -in 'starts-with', 'not-starts-with' } { $text.StartsWith($value, $comparison) }
-                    'ends-with' { $text.EndsWith($value, $comparison) }
+                    { $_ -in 'ends-with', 'not-ends-with' } { $text.EndsWith($value, $comparison) }
                     'contains' { $text.IndexOf($value, $comparison) -ge 0 }
                     # equals, equals-field, not-equals-field, in, not-in. Not -eq, which passes over some characters.
                     default { [string]::Equals($text, $value, $comparison) }
@@ -376,7 +378,7 @@ function Test-FieldCondition {
                 $null -ne $address -and -not ($address.IsIPv6Multicast -or ($address.AddressFamily -eq 'InterNetwork' -and
                         $address.GetAddressBytes()[0] -ge 224 -and $address.GetAddressBytes()[0] -le 239))
             }
-            { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with' } { -not $found }
+            { $_ -cin 'not-in', 'not-equals-field', 'not-starts-with', 'not-ends-with' } { -not $found }
             default { $found } # equals, equals-field, in, starts-with, ends-with, contains
         }
         if (-not $met) { return $false }
@@ -877,18 +879,23 @@ function Invoke-SetBackCaveat {
     # record of that log is from after the step with an earlier time, as where
     # the clock was set on again at once, the log's order shows nothing. None
     # where the row's caveat says that the clock was set back over a time of
-    # it, a task's change among them: the two would contradict each other. The
-    # rows stay where they are.
+    # it, a task's change among them: the two would contradict each other. A
+    # row of the installation in Windows.old goes by the steps of its own clock
+    # (Test-OfPreviousClock). The rows stay where they are.
     param([hashtable]$Run)
     if ($null -eq $Run.HostClock) { return }
-    $map = $Run.HostClock['Map']
-    $last = [long]0 # the latest time the clock had shown by each step
-    $steps = @(for ($i = 0; $i -lt $map.Count - 1; $i++) {
-        $last = [Math]::Max($last, $map[$i]['To'])
-        $back = [TimeSpan]::FromTicks($map[$i]['To'] - $map[$i + 1]['From'])
-        if ($back.TotalSeconds -lt $LeastSetBackSeconds) { continue }
-        $place = $map[$i]['To'] - $map[$i]['Shift']
-        @{ New = $map[$i + 1]['From']; Last = $last; Place = $place; Back = $back; By = $(if ($map[$i + 1]['OverStop']) { ' by at least ' } else { ' by ' }); Earliest = $CompiledHelperTypes['HostClockPlaces']::EarliestTimesAfter($Run.Records, $place) }
+    $maps = @(, @{ Map = $Run.HostClock['Map']; OfPrevious = $false })
+    if ($null -ne $Run.HostClock['Previous']) { $maps += @{ Map = $Run.HostClock['Previous']['Map']; OfPrevious = $true } }
+    $steps = @(foreach ($one in $maps) {
+        $map = $one['Map']
+        $last = [long]0 # the latest time the clock had shown by each step
+        for ($i = 0; $i -lt $map.Count - 1; $i++) {
+            $last = [Math]::Max($last, $map[$i]['To'])
+            $back = [TimeSpan]::FromTicks($map[$i]['To'] - $map[$i + 1]['From'])
+            if ($back.TotalSeconds -lt $LeastSetBackSeconds) { continue }
+            $place = $map[$i]['To'] - $map[$i]['Shift']
+            @{ OfPrevious = $one['OfPrevious']; New = $map[$i + 1]['From']; Last = $last; Place = $place; Back = $back; By = $(if ($map[$i + 1]['OverStop']) { ' by at least ' } else { ' by ' }); Earliest = $CompiledHelperTypes['HostClockPlaces']::EarliestTimesAfter($Run.Records, $place) }
+        }
     })
     if ($steps.Count -eq 0) { return }
     $timePlaces = $CompiledHelperTypes['TimePlaces']::new($Run.HostClock, $SameActSeconds)
@@ -903,7 +910,9 @@ function Invoke-SetBackCaveat {
             $time = (Get-RecordTime -Record $record -RecordKind $record['Kinds'][0] -Field $field -UtcFields $Run.HostClock['UtcFields'])['Time']
             if ($null -eq $time -or $time.Ticks -ne $ticks) { continue }
             $places = $timePlaces.Of($record, $field)
+            $ofPrevious = Test-OfPreviousClock -Record $record -Ticks $ticks -HostClock $Run.HostClock
             foreach ($step in $over) {
+                if ($step['OfPrevious'] -ne $ofPrevious) { continue }
                 if ($places.Length -eq 0 -or $places[-1] -gt $step['Place']) { continue }
                 if (-not $step['Earliest'].ContainsKey($record['File']) -or $step['Earliest'][$record['File']] -ge $ticks) { continue }
                 Add-RowCaveat -Row $row -Caveat ('{0}{1}{2:00}:{3:00}:{4:00}' -f $SetBackCaveat, $step['By'], [Math]::Floor($step['Back'].TotalHours), $step['Back'].Minutes, $step['Back'].Seconds)
@@ -914,9 +923,68 @@ function Invoke-SetBackCaveat {
     }
 }
 
+function Get-PathInWinSxS {
+    # A path from its WinSxS folder on, in capitals: the same for a drive's letter
+    # and a volume's name. Nothing for a path elsewhere. Pure.
+    param([string]$Path)
+    $match = [regex]::Match($Path, '\\WINSXS\\.+\z', 'IgnoreCase, CultureInvariant, Singleline')
+    if ($match.Success) { return $match.Value.ToUpperInvariant() }
+}
+
+function Get-WinSxSStart {
+    # The paths in WinSxS that the starts read (4688, Sysmon 1) name, as
+    # Get-PathInWinSxS gives them: a set.
+    param($RecordsByKind)
+    $started = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($kind in @('Security 4688', 'Sysmon 1')) {
+        if (-not $RecordsByKind.ContainsKey($kind)) { continue }
+        $field = $ProgramPathFields[$kind][0]
+        foreach ($record in $RecordsByKind[$kind]) {
+            $path = Get-PathInWinSxS ([string]$record['Fields'][$field])
+            if ($path) { $null = $started.Add($path) }
+        }
+    }
+    return ,$started
+}
+
+function Get-PrefetchTiePath {
+    # The path in System32 that the runs of a Prefetch file are tied by, where
+    # the file lists the program in WinSxS; $null where they are tied by the path
+    # it gives. Windows 11 25H2 lists dllhost.exe and RuntimeBroker.exe there,
+    # alone or beside System32, while the events of their starts name System32: a
+    # finding of our own, not in the knowledge this version holds. So the path
+    # of a file in an AMD64_ folder of WinSxS, as those two have, counts as that
+    # of the file of its name in System32 of the same Windows folder. Not where
+    # the file's hash proves a path, as it does TiWorker.exe's in WinSxS, nor
+    # where the paths then still name two files, nor where the file lists WinSxS
+    # alone and a program was started from that path. -Paths: those the file does
+    # not prove. -StartedInWinSxS: Get-WinSxSStart's. Pure.
+    param([string[]]$Paths, [System.Collections.Generic.HashSet[string]]$StartedInWinSxS)
+    $tiePath = $null
+    $inWinSxS = $false
+    $below = @(foreach ($path in $Paths) { Get-PathInWinSxS $path })
+    if ($null -ne $StartedInWinSxS -and $below.Count -eq @($Paths).Count) {
+        foreach ($path in $below) { if ($StartedInWinSxS.Contains($path)) { return $null } }
+    }
+    foreach ($path in $Paths) {
+        $named = $path
+        $match = [regex]::Match($path, '\A(.+)\\WINSXS\\AMD64_[^\\]+(\\[^\\]+)\z', 'IgnoreCase, CultureInvariant, Singleline')
+        if ($match.Success) {
+            $inWinSxS = $true
+            $named = $match.Groups[1].Value + '\SYSTEM32' + $match.Groups[2].Value
+        }
+        if ($null -ne $tiePath -and -not [string]::Equals($tiePath, $named, [StringComparison]::OrdinalIgnoreCase)) { return $null }
+        $tiePath = $named
+    }
+    if ($inWinSxS) { return $tiePath }
+    return $null
+}
+
 function Get-PrefetchRun {
     # The runs in one line of PECmd's, a file: @{ Fields; Time; TimeText;
-    # TimeLabel; Caveat } each, in PECmd's order; none where it gives no time.
+    # TimeLabel; TiePath; Caveat } each, in PECmd's order; none where it gives no
+    # time. TiePath: Get-PrefetchTiePath's, never a field: signs, noise rules and
+    # the output of programs read those, and nothing proves it.
     # A time it holds more than once is one run with a caveat: one start or
     # several is not known. One that cannot be read is a run with no time.
     # Fields, a Dictionary a run:
@@ -925,12 +993,13 @@ function Get-PrefetchRun {
     #   NameAtLimit     'True' on a name of that length, which may be cut
     #   FullPath        the program's path, where PECmd gives one alone
     #   PathValidated   'False' where the file's hash does not prove it, else 'True'
+    #   PathInWinSxS    'True' where FullPath is in WinSxS and TiePath is not
     #   CandidatePath   string[]: the paths, where PECmd gives several; no
     #                   join reads them
     #   RunCount        on the latest run alone, whose number it is, and only
     #                   where it was read: 0 with a parsing error is no count
-    # -Values: the line's. Pure.
-    param([hashtable]$Values)
+    # -Values: the line's. -StartedInWinSxS: Get-WinSxSStart's. Pure.
+    param([hashtable]$Values, [System.Collections.Generic.HashSet[string]]$StartedInWinSxS)
     $runs = [System.Collections.Generic.List[object]]::new()
     $runOfText = [System.Collections.Generic.Dictionary[string, object]]::new()
     foreach ($column in 'LastRun', 'PreviousRun0', 'PreviousRun1', 'PreviousRun2', 'PreviousRun3', 'PreviousRun4', 'PreviousRun5', 'PreviousRun6') {
@@ -949,6 +1018,8 @@ function Get-PrefetchRun {
     $countRead = $count -cne '' -and -not ($count -ceq '0' -and $Values['ParsingError'])
     $paths = [string[]]@()
     if ($proved) { $paths = [string[]]@([string]$Values['FullPath']) } else { $paths = Split-CandidatePath -FullPath ([string]$Values['FullPath']) }
+    $tiePath = $null
+    if (-not $proved) { $tiePath = Get-PrefetchTiePath -Paths $paths -StartedInWinSxS $StartedInWinSxS }
     # Not always PECmd's first: the file's order is not always the times'.
     $latest = $null
     foreach ($run in $runs) {
@@ -961,11 +1032,13 @@ function Get-PrefetchRun {
         if ($paths.Length -eq 1) {
             $fields['FullPath'] = $paths[0]
             $fields['PathValidated'] = [string]$proved
+            if ($null -ne $tiePath) { $fields['PathInWinSxS'] = 'True' }
         } elseif ($paths.Length -gt 1) {
             $fields['CandidatePath'] = $paths
         }
         if ([object]::ReferenceEquals($run, $latest) -and $countRead) { $fields['RunCount'] = $count }
         $run['Fields'] = $fields
+        $run['TiePath'] = $tiePath
         if ($run['Held'] -gt 1) {
             $run['Caveat'] = 'record: its Prefetch file holds this run time {0} times; one start or several is not known' -f $run['Held']
         }
@@ -989,8 +1062,9 @@ function Add-PrefetchRecord {
     $kept = 0
     $heldAgain = 0
     $noTime = 0
+    $startedInWinSxS = Get-WinSxSStart -RecordsByKind $RecordsByKind
     foreach ($line in $lines) {
-        $runs = Get-PrefetchRun -Values $line['Values']
+        $runs = Get-PrefetchRun -Values $line['Values'] -StartedInWinSxS $startedInWinSxS
         if ($runs.Count -eq 0) { $noTime++; continue }
         $ofProgram = $true
         foreach ($test in $tests) {
@@ -1000,6 +1074,7 @@ function Add-PrefetchRecord {
         foreach ($start in $runs) {
             $record = New-KeptRecord -Id $Records.Count -Kinds $kind -Fields $start['Fields'] -Time $start['Time'] -TimeText $start['TimeText'] `
                 -TimeField 'RunTime' -TimeLabel $start['TimeLabel'] -File $line['File'] -OutputFile $line['OutputFile'] -Line $line['Line'] -Caveat $start['Caveat']
+            $record['TiePath'] = $start['TiePath']
             Add-OtherRecord -Record $record -Run $Run -Records $Records -RecordsByKind $RecordsByKind -TimesNotRead $TimesNotRead -TracesByKind $TracesByKind
             $kept++
             if ($start['Held'] -gt 1) { $heldAgain++ }

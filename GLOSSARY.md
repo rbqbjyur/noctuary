@@ -177,8 +177,9 @@ one record shows it or several, from one artefact or more. What Windows
 writes as part of the action stands on its row (**Record taken in**). Refused
 logons that follow one another, alike in what ADR 0011 names, are one
 action there: so many attempts over a period. One kind of row stands for
-no action: a file recorded in Amcache, which shows that a program's file
-was there and not that it ran (ADR 0012).
+no action: a file recorded in Amcache, or the files of one folder that
+Windows recorded there at once, which shows that a program's file was
+there and not that it ran (ADR 0012).
 
 **Source** (the column):
 The timeline's last column: a quick reference to the artefacts an
@@ -783,11 +784,16 @@ tool's column with no established meaning. A logon, and a
 logon session reconnected, disconnected, switched away from or back to,
 or ended, is the session's own account's, never that of the account
 that requested it; a use that SRUM counts is that of the account it
-names, where that is a user's; any other action is that of the account in a
-field the knowledge base gives the acting role on that record, bar a scheduled
-task's run: it is that of the account that created or last changed the task,
-never of one that the run's own records name, such as the one that asked for
-it to be stopped. A role held
+names, where that is a user's, bar some of Windows' own programs (ADR
+0011); a finished installation is that of the account in the header of the
+installer's record, where that is a user's; a process's exit whose start is not
+recorded is that of the account its record names, whatever that account's part
+there; any other action is that of the account in a field the knowledge base
+gives the acting role on that record, bar a scheduled task's run: it is that of
+the account that created or last changed the task, never of one that the run's
+own records name, such as the one that asked for it to be stopped; and a
+service's start: it is that of the account that installed the service, where a
+record of the installation is tied to the start. A role held
 only under a condition counts where the records show the condition met.
 The account a failed logon tried is not its attribution. It names the
 account the records name, not the person at the keyboard.
@@ -796,14 +802,16 @@ account the records name, not the person at the keyboard.
 Attribution where no record names the account of an action made on the
 examined host, so the row names every account with an active window
 containing its time.
-It says who could have acted, not who did. For a scheduled task's run
+It says who could have acted, not who did; the row says which accounts only a
+network logon shows active then. For a scheduled task's run
 the time taken is that of the task's creation or last change. A
 service's start or stop, a driver's load, and the other kinds of action
 ADR 0011 lists as not determined where no record names who acted are
 never attributed this way, nor is a row, bar a scheduled task's run, whose
 records name Windows' own
-accounts alone. A value of BAM's on the row leaves only the active windows
-of the account it names.
+accounts alone. Nor is a start by Prefetch alone of LogonUI.exe,
+MpCmdRun.exe or WmiPrvSE.exe, Windows' own files by their paths. A value
+of BAM's on the row leaves only the active windows of the account it names.
 
 **Attribution basis**:
 What a row's attribution rests on: definitive, by active window, or

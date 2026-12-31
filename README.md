@@ -265,7 +265,8 @@ From these it reads:
 - `Amcache.hve`, the ShimCache and MUICache, for what they add to the rows of
   program starts, runs, uses and launches;
 - these three and `RecentFileCache.bcf`, for the programs that no other row names:
-  a row for each file Amcache recorded, and the rest in the programs output;
+  a row for each file Amcache recorded, or for those of one folder recorded at once,
+  and the rest in the programs output;
 - the SYSTEM, SOFTWARE and SECURITY hives, with their transaction logs, for the
   host's name, domain, release, role, time zone and last recorded addresses.
 
@@ -352,17 +353,31 @@ The aim is the account a responder would hold responsible, in this order:
    reads `definitive`.
 2. Otherwise, every account with an active window at that time. A window opens
    at a logon, unlock, reconnect or resume, and closes at a lock, disconnect,
-   sleep, logoff or shutdown. Attribution names the windows, which are rows in
-   the accounts output.
+   sleep, logoff or shutdown; a resume by a timer after which the host slept again
+   opens none. Attribution names the windows, which are rows in the accounts output.
 3. Otherwise `not determined`, with the reason.
 
+- A finished installation is put down to the user in the header of the installer's
+  record. Where the header holds one of Windows' own accounts, or none, it is
+  `not determined`, as a failed installation and a software update are.
+- A resume by a timer is `not determined`, and so is one that a task of Windows' own
+  asked for. Where the host went into hibernation within 10 s of a timer's wake, the
+  two are one row.
 - A scheduled task's run is put down to whoever created or last changed the task, where
   the logs hold that change. It is never put down to the account it ran as, nor to one
   that asked for the run to be stopped. A task that did not start is put down to whoever
   created or last changed it where a record of that change names them, else it is
-  `not determined`. A service's start is `not determined` in this release: its records
-  do not say who set the service up. A process that a task or a service starts has the
-  account its own record names, often the computer's.
+  `not determined`.
+- A service's start, or a start that timed out, is put down to whoever installed the
+  service, where the logs hold the System 7045 of that installation; the two are tied
+  by the service's names. It is `not determined` where no record of the installation
+  is tied to it, where the start type was changed in between, or where the order
+  cannot be told.
+- A process that a task or a service starts has the account its own record names,
+  often the computer's.
+- The row of a process's exit whose start is not recorded is put down to the account
+  its own record names (Security 4689, Sysmon 5): as a rule the one the process ran
+  as, not shown to be who ended it.
 - A command opened from the Run box is put down to the user whose hive holds it, and
   is `not determined` where the input does not show whose that is.
 - A launch asked for in the shell is put down to the user whose hive holds it.
@@ -373,11 +388,18 @@ The aim is the account a responder would hold responsible, in this order:
   started the program. The account a program ran as is given in Details (`Runs as`).
   Where BAM gives it, only that account's active windows count, and the row is
   `not determined` where it had none at that time.
+- The exception is a start that Prefetch alone shows of Windows' own LogonUI.exe,
+  MpCmdRun.exe or WmiPrvSE.exe: it is `not determined`, since Windows runs them
+  under its own accounts as a rule. They are told by path: the host's Windows
+  folder, and for MpCmdRun.exe Defender's folders.
 - A row whose records name none but Windows' own accounts, such as a start that ran
   as SYSTEM, is `not determined`, not put down to whoever was logged on.
 - A use that SRUM counts is put down to the user SRUM names, also where a task or a
-  service ran the program as that user. One by Windows' own accounts, or where SRUM
-  names none, is `not determined`.
+  service ran the program as that user and nothing ties the use to that run. One by
+  Windows' own accounts, or where SRUM names none, is `not determined`. So is one of
+  Windows' own `taskhostw.exe`, which scheduled tasks run in, and one of its
+  `cleanmgr.exe`, which the person or a clean-up task can have started, unless the
+  user's hive holds a launch of it in the period.
 - An action from another host whose records name no account is `not determined`,
   not put down to whoever was logged on locally.
 - What Windows may have done by itself, such as an antimalware scan or a change of
@@ -388,13 +410,19 @@ The aim is the account a responder would hold responsible, in this order:
 An active window is what the logs show of an account being logged on and
 unlocked. It does not show that the account's owner acted. Its start or end may
 not be recorded, and it can run through a lock where locks were not audited: the
-row's caveats and the overview say so.
+row's caveats and the overview say so. A network logon opens one too, such as a
+share held open for hours: a caveat says for which accounts nothing else shows one
+then (`only a network logon shown active for CORP\anna and 2 more`).
 
 Refused logons that follow one another are one row, with their number, first and
 last, as long as the address, account, logon type and reason stay the same.
 Attempts for other accounts in between do not end it. A pause of an hour, a
 successful logon from that address, or a stop or start of the host begins a new
-row. A password spray is therefore a row for each account. A logon that
+row. A password spray is one row: at least 5 accounts tried from one address
+with one logon type, no more than 5 minutes from one attempt to the next, and
+none of them as often as there are accounts. It gives the accounts tried and how
+many got in; one that was let in from there before the spray is not counted as
+got in. A slower spray keeps a row for each account. A logon that
 succeeds after refused ones from its address says so on its own row: how many
 were for its account, by name alone, since that account last logged on from there,
 and how many for other accounts.
@@ -527,13 +555,21 @@ the first tactic in the cell.
   when on the program can have been in use, when SRUM last wrote the use, and in how
   many of its writings. With a date window, a use is kept whole where any part of it is
   inside. Where another record shows that program running in the period, by its path
-  and, where it gives one, its account, the use is on that run's row instead. A program
-  that SRUM's application timeline alone names is known by its file name, with no
-  folder.
+  and, where it gives one, its account, the use is on that run's row instead. A
+  scheduled task's run of that path takes a use too, one recorded once and under the
+  account that the run names, Windows' own among them, where no start, exit or
+  Prefetch run takes it and that account's hive holds no launch of it in the period. A
+  program that SRUM's application timeline alone names is known by its file name, with
+  no folder.
 - **A file recorded in Amcache** is a row where no other row names the program. It
   shows that the file was there at some time up to the row's time, not that it ran
   and not when it came. Windows writes many entries at once: a row whose entry was
-  written with 20 or more others within a second says so.
+  written with 20 or more others within a second says so. Of such entries, the files of
+  one folder in Program Files, Program Files (x86) or the Windows folder are one row,
+  `93 files in c:\program files (x86)\contoso were recorded in Amcache`, with their
+  paths in Details. A file elsewhere, in the Windows folder's `Temp`, or with an
+  indicator match, has its own. The SHA-1s of the files on such a row are in
+  AmcacheParser's CSV in `native\`, by the places JSON Lines gives under `Records`.
 - **A line of the programs output** shows as little: that a file of that path was there,
   by the time given where one is known. A program that Amcache, the ShimCache, MUICache
   or `RecentFileCache.bcf` names and a row names too, wherever in the row's records, is
@@ -541,7 +577,12 @@ the first tactic in the cell.
   lines have no time. A program that only a row outside the window names is in neither
   the timeline nor this output, unless a case indicator matches it by a value that no
   row left has: then it is a line, whose caveat says so. A row that names a program by
-  its file name alone does not take its line away; the line says so.
+  its file name alone does not take its line away; the line says so. Neither does a
+  run of a file at the same path in the other installation, the current one or that
+  of `Windows.old`, nor a row that names a short (8.3) path: the line gives the time
+  of the first such run, use or launch on the timeline, else of the first in the noise
+  file, else of the first outside the date window, or says that the short path can be
+  this file. Whether it is the same file is not known.
 - **A .dll or .sys file** in Amcache, the ShimCache, MUICache or `RecentFileCache.bcf`
   has no row and no line, unless a case indicator matches it.
 - **A SHA-1 from Amcache** is on a row only where Amcache holds one for its

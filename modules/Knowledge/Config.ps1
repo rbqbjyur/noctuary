@@ -406,6 +406,8 @@ $EventsToRead = @(
     @{ EventId = 6416; WindowOnTimeCreated = $false }
     @{ EventId = 6422; WindowOnTimeCreated = $false }
     @{ EventId = 6423; WindowOnTimeCreated = $false }
+    @{ EventId = 7001; WindowOnTimeCreated = $false }
+    @{ EventId = 7002; WindowOnTimeCreated = $false }
     @{ EventId = 7009; WindowOnTimeCreated = $false }
     @{ EventId = 7034; WindowOnTimeCreated = $false }
     @{ EventId = 7035; WindowOnTimeCreated = $false }
@@ -496,12 +498,26 @@ $AttributionFields = @(
     # is a user's; any other names nobody ($NotDeterminedActions).
     @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
     @{ Action = 'program used in a period'; RecordKind = 'SRUM use by file name'; Field = 'Sid'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'ADR 0011' }
+    # An installation that finished is put down to the account in its record's
+    # header, where that is a user's: its 11707, or a 1033 whose status is 0.
+    # Any other names nobody ($NotDeterminedActions), one that failed too.
+    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'software installation finished'; RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; RequesterField = ''; SidBegins = @('S-1-5-21-', 'S-1-12-1-'); DecidedBy = 'owner 2026-12-29' }
+    # An exit whose start is not recorded is put down to the account its own
+    # record names, as a start is, though that says whom the process ran as, not
+    # who ended it (ADR 0011). Sysmon 5's row stands at the broader kind, so that
+    # a 4689 on the same row is taken first: the two can name one account of
+    # Windows' own differently.
+    @{ Action = 'process exited'; RecordKind = 'Security 4689'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-29' }
+    @{ Action = 'program running'; RecordKind = 'Sysmon 5'; Field = 'User'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-29' }
 )
 
 # Kinds of action, with every narrower one, that are never put down to who was
 # active then (ADR 0011). A service's start and a driver's load are put down to
-# whoever set that up, and no tie to it is built yet; the end of a service, to
-# nobody its records do not name. The others the system may have done by
+# whoever set that up: a start by its installation (Find-ServiceInstall), where
+# the note here stands for a start it looks for none of, such as the Event Log
+# service's own record; a driver's load has no tie built yet; the end of a
+# service, to nobody its records do not name. The others the system may have done by
 # itself, a task's update, a service's start type and an installation among
 # them; any other act that installs, creates, changes or deletes something is
 # not. Note: why, for Attribution.
@@ -556,6 +572,38 @@ $NotDeterminedActions = @(
     @{ Action = 'file recorded in Amcache'; Note = 'Amcache does not show whose the file was'; DecidedBy = 'ADR 0012' }
 )
 
+# The programs that a kind of row is not determined for, whatever account would
+# else be put forward (ADR 0011). A row is of one where Action is its action,
+# its records are of RecordKind alone and the program's path is Path's
+# (Test-PathInPlace); Note says why. UnlessLaunched: of a use, whether a launch
+# of the program in the user's hive, in the use's span, leaves the use the
+# user's.
+$NotDeterminedPrograms = @(
+    # Windows' own, which it runs under its own accounts: a Prefetch run names
+    # none. That one start ran so is what the knowledge base expects, not shows.
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
+        Path = '\A{Windows}\\System32\\LogonUI\.exe\z'
+        Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
+        Path = '\A{Windows}\\(System32|SysWOW64)\\wbem\\WmiPrvSE\.exe\z'
+        Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
+    # Defender's folders: its own, and that of each version of its platform.
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
+        Path = '\A\\Program Files( \(x86\))?\\Windows Defender\\MpCmdRun\.exe\z'
+        Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
+    @{ Action = 'process created'; RecordKind = 'Prefetch run'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
+        Path = '\A\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[^\\]+(\\X86)?\\MpCmdRun\.exe\z'
+        Note = 'Windows runs this program under its own accounts as a rule; who set it off is not recorded' }
+    # Windows' own, whose use under a person's account need not be that person's
+    # act (the knowledge base, inferred).
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; DecidedBy = 'ADR 0011'; UnlessLaunched = $false
+        Path = '\A{Windows}\\System32\\taskhostw\.exe\z'
+        Note = 'Windows runs scheduled tasks in this program; which one ran as this account is not told' }
+    @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; DecidedBy = 'ADR 0011'; UnlessLaunched = $true
+        Path = '\A{Windows}\\System32\\cleanmgr\.exe\z'
+        Note = 'the person or the disk clean-up task SilentCleanup can have started it' }
+)
+
 # Stage 2: 2-active-windows/windows
 # Windows' own accounts, by SID: a logon session of one opens no active window
 # (the owner, 2026-12-22), so none is put forward for what another record shows.
@@ -596,10 +644,13 @@ $HandHeldTables = @{
     RecordKinds = @(
         @{ Name = 'Security 4624 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4624; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
         @{ Name = 'Security 4634 type 2, 7, 10 or 11'; Provider = 'Microsoft-Windows-Security-Auditing'; EventId = 4634; FieldsHeld = $true; Logs = @('Security'); Grade = 'none'; RestsOn = 'the event' }
+        # The 1033 is written for a failed installation too: 0 is success.
+        @{ Name = 'MsiInstaller 1033 where Status is 0'; Provider = 'MsiInstaller'; EventId = 1033; FieldsHeld = $true; Logs = @('Application'); Grade = 'none'; RestsOn = 'the event' }
     )
     RecordKindTests = @(
         @{ RecordKind = 'Security 4624 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
         @{ RecordKind = 'Security 4634 type 2, 7, 10 or 11'; Field = 'LogonType'; Test = 'in'; Values = @('2', '7', '10', '11'); AnyCase = $false; Grade = 'documented'; RestsOn = 'what the code means' }
+        @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Status'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'what the code means' }
     )
     TakenInRules = @(
         @{ Name = 'logoff (Security 4634), part of interactive, unlock, remote interactive or cached interactive logon'; Action = 'logon'; RightAction = 'logoff'
@@ -653,7 +704,7 @@ $HandHeldTables = @{
     # two ties them: EvtxECmd does not write out the header's ActivityID.
     JoinRules = @(
         # Usually, never always.
-        @{ Name = 'remote desktop connection accepted, RemoteConnectionManager 261 and RemoteConnectionManager 1149 by record number'; Action = 'remote desktop connection accepted'
+        @{ Name = 'remote desktop service reached, RemoteConnectionManager 261 and RemoteConnectionManager 1149 by record number'; Action = 'remote desktop service reached'
            LeftKind = 'RemoteConnectionManager 261'; LeftField = ''; LeftTime = 'TimeCreated'
            RightKind = 'RemoteConnectionManager 1149'; RightField = ''; RightTime = 'TimeCreated'
            Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'last by record number'
@@ -665,6 +716,10 @@ $HandHeldTables = @{
         @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'SRUM use by file name'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'RunMRU key'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
+        # The header of an installer's record, so that $AttributionFields can read
+        # it as a SID. Not side acting: that would name SYSTEM as who installed.
+        @{ RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
+        @{ RecordKind = 'MsiInstaller 1033 where Status is 0'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
     )
     DescriptorPieces = @(
         @{ Action = 'program used in a period'; Piece = 1; InsteadOfLabel = $true; Text = '{} was used in the period to this time'; FieldPlace = 1; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
@@ -673,6 +728,9 @@ $HandHeldTables = @{
         @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'command opened from the Run box'; Piece = 1; InsteadOfLabel = $true; Text = '{} was opened from the Run box'; FieldPlace = 1; RecordKind = 'RunMRU key'; Field = 'Command'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'file recorded in Amcache'; Piece = 1; InsteadOfLabel = $true; Text = '{} was recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'FullPath'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        # Of several files on one row (New-RecordedFileRow), which has no FullPath.
+        @{ Action = 'file recorded in Amcache'; Piece = 2; InsteadOfLabel = $true; Text = '{} files'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Files'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'file recorded in Amcache'; Piece = 3; InsteadOfLabel = $false; Text = ' in {} were recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Folder'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
     )
     DetailFields = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
@@ -692,6 +750,9 @@ $HandHeldTables = @{
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'ProductName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Publisher'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Version'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Folder'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Files'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'FilePaths'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     )
     ActionLevels = @(
         @{ Action = 'program used in a period'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
@@ -840,11 +901,13 @@ $GroupConditions = @()
 # ends every account's run from there. No number of attempts and no time between
 # two is set. Anonymous: the kind of EndedBy's record that accepted no account:
 # it ends the runs too, but is no logon that got in after refused ones, nor one
-# that stands between.
+# that stands between. SpraySameFields: what the attempts of a password spray
+# share beside the address, whatever the account and the reason
+# (src\SprayFinder.cs).
 $AttemptRuns = @(
     @{ Action = 'logon refused'; RecordKind = 'Security 4625'; AccountField = 'TargetUserName'
        SameFields = @('TargetDomainName', 'LogonType', 'Status', 'SubStatus'); EndedBy = 'Security 4624'
-       Anonymous = 'Security 4624 type 3 where TargetUserSid is S-1-5-7' }
+       Anonymous = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; SpraySameFields = @('LogonType') }
 )
 
 # What a row of several attempts reads in place of its kind of action's Label
@@ -1036,6 +1099,7 @@ $MessageTexts = @(
 # on in the knowledge base's own piece, where none of its fields has a value
 # (Join-OwnTableRow): a Prefetch run with no one path gives its program's name.
 $OwnDescriptorPieces = @(
+    @{ Action = 'remote desktop service reached'; Piece = 90; InsteadOfLabel = $false; Text = ', refused: wrong user name or password'; FieldPlace = 1; RecordKind = 'RdpCoreTS 140'; Field = 'IPString'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'process created'; Piece = 1; InsteadOfLabel = $true; Text = 'Process {} was created'; FieldPlace = 90; RecordKind = 'Prefetch run'; Field = 'ExecutableName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 90; InsteadOfLabel = $false; Text = ' from script {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'ScriptName'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'PowerShell pipeline executed'; Piece = 91; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Windows PowerShell 800'; Field = 'CommandLine'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -1056,6 +1120,10 @@ $OwnDescriptorPieces = @(
     @{ Action = 'software installation finished'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Product'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 2; InsteadOfLabel = $false; Text = ' {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Version'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'software installation finished'; Piece = 3; InsteadOfLabel = $false; Text = ', status {}'; FieldPlace = 1; RecordKind = 'MsiInstaller 1033'; Field = 'Status'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
+    # The host back into hibernation straight after a timer's wake, which the row
+    # of the entry has taken in (Add-TimerWakePair): no other hibernation's row
+    # takes in a Kernel-Power 107, and every such wake has one.
+    @{ Action = 'host entered hibernation'; Piece = 90; InsteadOfLabel = $true; Text = 'The host passed from sleep into hibernation'; FieldPlace = 1; RecordKind = 'Kernel-Power 107'; Field = '@Via'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 2; RecordKind = 'Security 4616'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
     @{ Action = 'system time changed by application'; Piece = 90; InsteadOfLabel = $false; Text = ', {}'; FieldPlace = 1; RecordKind = 'Kernel-General 1'; Field = 'ClockStep'; NoValue = @(); Grade = 'none'; RestsOn = 'our own choice' }
@@ -1137,9 +1205,11 @@ $OwnDetailOrder = @(
 # What Details calls a value that its record leaves open, in place of its
 # label in $FieldLabels: Label for Field of RecordKind, a kind that is no event's, where
 # the record's WhereField is WhereValue; not where a record of one of NotBeside
-# is on the row, which gives the value itself.
+# is on the row, which gives the value itself: not the one of a Prefetch run in
+# WinSxS, whose start names the program in System32 (Get-PrefetchTiePath).
 $OpenValueLabels = @(
     @{ Label = 'Program path (by file name only)'; Field = 'FullPath'; RecordKind = 'Prefetch run'; WhereField = 'PathValidated'; WhereValue = 'False'; NotBeside = @('Security 4688', 'Sysmon 1') }
+    @{ Label = 'Program path (by file name only)'; Field = 'FullPath'; RecordKind = 'Prefetch run'; WhereField = 'PathInWinSxS'; WhereValue = 'True'; NotBeside = @() }
     @{ Label = 'Program name (first 29 characters)'; Field = 'ExecutableName'; RecordKind = 'Prefetch run'; WhereField = 'NameAtLimit'; WhereValue = 'True'; NotBeside = @() }
 )
 
@@ -1225,6 +1295,8 @@ $GapStatements = @(
        Statement = 'Records that Windows writes as part of another act stand in that act''s row, without times of their own but for the end of a Remote Desktop connection, of a logon session or of a process, even a provider that a PowerShell engine loaded hours later. That they belong to it is inferred from the values they share, such as an account, an address, a product code, a process ID or the ID of a PowerShell engine, and from their times, or, for the console of a PowerShell engine whose record holds no process ID, from their times alone: another act alike in these and close to it in time can be among them.' }
     @{ Items = @(); Met = @('a network logon from a public address')
        Statement = 'A network logon from a public address that has a row of its own may still be the first step of a Remote Desktop connection: look for a Remote Desktop logon or reconnect of the same account from the same address after it. It stands in that one''s row only where it came at most 2 minutes before it and the input shows the host''s boot (a System log that covers it); where the log ends or was cleared within those 2 minutes, that none follows is not shown.' }
+    @{ Items = @(); Met = @('remote desktop service reached')
+       Statement = 'A connection that reached the remote desktop service is no logon: its row does not show that credentials were given or taken. Windows records only some refusals of a user name or password with the connection, by one source those of a user name that does not exist: a row without ''refused'' was not shown to be let in.' }
     @{ Items = @(); Met = @('a connection with its end')
        Statement = 'The time a connection had ended by, on a Remote Desktop logon or reconnect, is not the end of its session: the session can go on without it and be reconnected.' }
     @{ Items = @(); Met = @('a logon session with its end')
@@ -1248,13 +1320,13 @@ $GapStatements = @(
     @{ Items = @('process-start-identifier-fields', 'ses-role-terminal-session'); Met = @('Security 4688', 'Sysmon 1')
        Statement = 'No row says which other row is its parent''s start: follow the parent''s process ID or Sysmon''s ParentProcessGuid in the tool outputs in the run folder. A start that shows no exit may still have ended: its exit may not have been recorded, or may stand on a row of its own, as a 4689 does where the host''s boot is not known (no System log, or a record from before it begins).' }
     @{ Items = @('sec-4689-subject-role', 'ses-role-sysmon5-user'); Met = @('Security 4689', 'Sysmon 5')
-       Statement = 'No row says who ended a process: the account a 4689 or a Sysmon 5 names may only be the one the process ran as.' }
+       Statement = 'No row says who ended a process: an exit whose start is not recorded is put down to the account its 4689 or Sysmon 5 names, which may only be the one the process ran as.' }
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, that this is the account that asked was read for PsExec and sc.exe on Windows Server 2022 alone.' }
     @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
        Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
-       Statement = 'Who changed a service''s start type (7040) or installed software (MsiInstaller 1033 and 11707) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it.' }
+       Statement = 'Who changed a service''s start type (7040) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it. A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down to the user its record''s header names, who need not have acted: a script can install under a user''s account.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
        Statement = 'The account a task''s 106 or 140 names can be the one the task runs as or another, and the record does not tell which: who registered or updated the task is the account of a 4698 or 4702 of the same act, where there is one.' }
     @{ Items = @('ses-xref-account-not-held', 'xref-other-activities'); Met = @('attribution by active window', 'an account not determined')
@@ -1327,9 +1399,9 @@ $GapStatements = @(
     @{ Items = @('rv-zone-unknown', 'zones-of-joined-times', 'rv-zone-defender-detection-time'); Met = @('a time of unknown zone')
        Statement = 'A time without a Z is of unknown zone and can be hours off, and so can its row''s place in the timeline: Defender''s Detection Time on Windows before 10 1709 and on Windows Server before 2022 is one.' }
     @{ Items = @('multi-trace-activities-without-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'PowerShell 4103', 'Windows PowerShell 800', 'Defender 1118', 'Defender 1119',
-        'remote desktop connection started', 'remote desktop connection accepted',
+        'remote desktop service reached',
         'remote desktop session reconnected', 'remote desktop session disconnected')
-       Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection are not tied to each other either, bar any records taken in, which Joins counts.' }
+       Statement = 'One action can stand as two rows where nothing ties its records: a file deleted (Sysmon 23 and 26), a PowerShell pipeline (800 and 4103), a failed Defender action (1118 and 1119). The steps of one Remote Desktop connection to this host are not tied to each other either, bar any records taken in, which Joins counts.' }
     @{ Items = @('record-shows-several-actions'); Met = @('a record on several rows')
        Statement = 'One record can stand behind several rows, where it shows several actions: rows are not a count of records.' }
     @{ Items = @('powershell-joins', 'identifier-bounds-others'); Met = @('a join caveat')

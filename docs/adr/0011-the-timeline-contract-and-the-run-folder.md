@@ -301,7 +301,16 @@ searching, not reading, so it takes no time on row heights or colour
   SRUM names one of Windows' own accounts or none, never the accounts active
   then: nothing in it shows a person's act. A program that a scheduled task or
   a service ran as a user stands under that user too, since SRUM does not say
-  who set it up (added 2026-12-27). A row timed only by
+  who set it up (added 2026-12-27); a use that a task's run is shown with (ADR
+  0012), of a user's account or one of Windows' own, has no row of its own and
+  does not change whom the run's row is put down to (added 2026-12-31).
+  A use under a user of Windows' own `taskhostw.exe` or `cleanmgr.exe`, in
+  System32 of the host's Windows folder, is `not determined (...)`, with the
+  reason: Windows runs scheduled tasks in the first, and nothing in such a use
+  shows an act of the person; the second can have been started by the person or
+  the disk clean-up task SilentCleanup. One of `cleanmgr.exe` stays the user's
+  where that user's hive holds a launch of it in its span (added 2026-12-31).
+  A row timed only by
   a tool's column with no established meaning is the exception: it is `not
   determined (...)`, never definitive (ADR 0001). A failed logon is the
   requesting account's where that is a person's, neither the host's own
@@ -345,14 +354,32 @@ searching, not reading, so it takes no time on row heights or colour
   never by a `$` alone. The account an installed service is to run as and
   the service a Kerberos ticket is for do not count, nor does the SID in a
   record's header where its part is not known, bar that of a change of the
-  clock. A task's run and an action from another host keep their own rules.
+  clock or of a finished installation. A task's run and an action from another host keep their own rules.
   Any other row whose records name no account as having acted is attributed
   by active window: every account with an active window containing the
-  row's time. Of a row that holds a value of BAM's it is the account of
-  that value's SID alone, with its own active windows; where that account
-  was not active then, the row is `not determined (...)`. It is never
+  row's time. A caveat says once which of them only a network logon
+  (logon type 3 or 8) shows active, another at none of the times the row
+  stands for, the first by name and how many more: one can stay open for hours
+  after a share was last used. It says shown, since a session that was
+  locked, or one reconnected with no Security 4778 written, has no
+  active window (added 2026-12-31). Of a
+  row that holds a value of BAM's it is the account of that value's SID
+  alone, with its own active windows; where that account was not active
+  then, the row is `not determined (...)`. It is never
   definitive, since a scheduled task can have run the program (added
-  2026-12-28). The accounts
+  2026-12-28). A start of LogonUI.exe, MpCmdRun.exe or WmiPrvSE.exe
+  that Prefetch alone shows, so that no record names an account for it,
+  is `not determined (...)` in place of the accounts active then, with
+  the reason: Windows runs these under its own accounts as a rule, and
+  who set the start off is not recorded. A person can start one under
+  their own account, which such a start does not show.
+  Each is Windows' own file only, told by its path: LogonUI.exe in the
+  host's Windows folder, in System32; WmiPrvSE.exe there, in System32 or
+  SysWOW64, in wbem; MpCmdRun.exe in Defender's folders, `Windows
+  Defender` in either Program Files folder and the platform's under
+  ProgramData. A program of the same name elsewhere, or one whose path
+  the Prefetch file's hash does not prove, keeps the accounts active
+  then (added 2026-12-31). The accounts
   of Windows itself (SYSTEM, the service accounts, anonymous logon, the
   desktop's own) are never put forward that way, since no analyst would
   put an action down to one for being logged on; where a record names
@@ -372,7 +399,24 @@ searching, not reading, so it takes no time on row heights or colour
   The host's sleep and hibernation are attributed by active window too,
   those that a lock written with them ended counted as open: the lock
   shows whose session it was, not who sent the host to sleep (added
-  2026-12-22). A scheduled task's run is put down to whoever created
+  2026-12-22). A resume by a timer is `not determined` (added 2026-12-31): it
+  shows no act of a person, though it does not show that nobody was
+  there. One is told where a time that the resume's Kernel-Power 107 says
+  the wake was programmed for is at most 2 s from the time the clock was
+  then set to, both in UTC. So is a resume whose record names a task of
+  Windows' own, one a clean install holds, as having asked for it, and
+  the reason names the task, unless that record was written more than
+  60 s after its wake: its text can then be another wake's. The active
+  windows such a resume reopens stay, since a person may come back. Two
+  cases open none, where within 10 s of a timer's wake the host asks for
+  sleep again. Into hibernation (Kernel-Power 42 of reason 6), the wake
+  and the entry are one row, `The host passed from sleep into
+  hibernation`, at the entry's time, `not determined`. Back to sleep
+  (reason 7, the system idle), both rows are `not determined`. The sleep
+  before the wake keeps its own row, by active window: a person can have
+  asked for it. Where the wake's record gives its own time as the
+  sleep's, no row shows `Sleep start time` or `Sleep duration`. A
+  scheduled task's run is put down to whoever created
   the task or last changed it, in the version that ran: the account the
   record of that change names, else the accounts active at that change;
   never the account it ran as, nor those active at the run, nor one that asked
@@ -382,11 +426,29 @@ searching, not reading, so it takes no time on row heights or colour
   one whose order with the run cannot be told (added 2026-12-23), and so it is where that change is an update that names
   nobody, with its time: the system updates tasks by itself. An update
   written with the task's creation counts as the creation (added
-  2026-12-22). A service's start, a start that timed out and a driver's
+  2026-12-22), and its 140 stands on the creation's row (ADR 0012, added
+  2026-12-31). A service's start, a start that timed out and a driver's
   load are likewise put down to whoever installed or last changed the
-  service or driver, never to the accounts active then; no tie to that
-  act is built yet, so each is `not determined (...)` (added
-  2026-12-22). A service's stop or unexpected end is `not determined
+  service or driver, never to the accounts active then (added
+  2026-12-22). A service's start takes the account of its installation,
+  a 7045: the 4697 joined with it names who installed it, else the 7045's
+  header, also where that is SYSTEM. A 4697 with no 7045 ties nothing,
+  since the two are not known to write ServiceName alike. The records
+  have no identifier in common, so the tie is by names: a 7036 after the
+  7045 whose param1 or key name (in Binary) is its ServiceName gives the
+  key name, and every later start of that key name is of it, until the
+  next installation of that ServiceName. An installation given two
+  different key names ties nothing. A start that timed out (7009) has the
+  display name alone, and is of the latest installation of that
+  ServiceName before it. An installation below `Windows.old` never
+  answers for the current one, nor the other way. The row is `not
+  determined (...)` where no record of the installation is tied to it,
+  where the service's start type was changed in between, whoever the 7040
+  names, since that record does not say whether a person made the change,
+  or where the order cannot be told. A 7040 that gives a key name is of
+  that key alone; for a 7009 either of its names counts (added
+  2026-12-31). A driver's load has no such tie built yet. A
+  service's stop or unexpected end is `not determined
   (...)` too: its records do not show who or what ended it (added
   2026-12-22). A scheduled task that did not start is likewise `not
   determined (...)`, unless the record of its creation or last change
@@ -401,7 +463,16 @@ searching, not reading, so it takes no time on row heights or colour
   wireless network's connection, an unclean stop of the operating
   system with the restart after it, a scheduled task's update, a
   service's start type changed, and an installation or a software
-  update finished, failed or not (added 2026-12-22). Any other
+  update finished, failed or not (added 2026-12-22), bar the finished
+  installation below. A finished installation, its 11707 or a 1033
+  whose status is 0, is put down to the account in that record's header
+  where it is a user's, told by the beginning of its SID: the record
+  names who attempted the installation, and in staged installations the
+  header named who started each, also where another account's password
+  was given. A script can install under the account of a user who did
+  not act. One of Windows' own accounts there, or none, leaves the row
+  `not determined (...)` (added 2026-12-31, the owner's decision of
+  2026-12-29). Any other
   installing, creating, changing or deleting of something is an act,
   put down to the accounts active then where no record names one:
   antimalware protection turned off is one such (added 2026-12-22). Two
@@ -411,7 +482,20 @@ searching, not reading, so it takes no time on row heights or colour
   act (added 2026-12-28). A
   process keeps the account its record names, and a service or batch
   logon the account that logged on, until a tie shows who set up the
-  task or service behind it (added 2026-12-22). A row whose time is of
+  task or service behind it (added 2026-12-22). So the row of a
+  process's exit whose start is not recorded is put down to the account
+  its own record names, a 4689's or a Sysmon 5's User, definitive, as a
+  start is to the account a 4688 names as acting, Windows' own and
+  computers' accounts included; one whose record names nobody goes by
+  active window (added 2026-12-31: a 4689's account went by active
+  window, as one a process runs as). The row says that the program
+  exited, not who ended it. A 4689's account is taken as the one the
+  process ran as; what it names where another session ended the process,
+  and whom a Sysmon 5's User names, are not known, so for such a row
+  that User is no longer one whose part names nobody. The overview says
+  once that the account may only be the one the process ran as. Where a
+  row holds both records the 4689's account alone is taken, since the
+  two can name one account of Windows' own differently. A row whose time is of
   unknown zone is placed among the active windows by its record-written
   time, where that is UTC, with a caveat where an account is put forward
   (amended 2026-12-23); a row that cannot be placed among them is
@@ -442,9 +526,8 @@ searching, not reading, so it takes no time on row heights or colour
   is whole whatever the date window (ADR 0004): its number, first and
   last are those of all its attempts, and the Descriptor and Details say
   how many are in the window where not all are (`4,623 of them in the
-  date window`; amended 2026-12-27). Attempts
-  that try several accounts in turn from one place (a password spray)
-  are therefore a row for each account, not one row. Those with no place
+  date window`; amended 2026-12-27). A password spray is the exception,
+  below. Those with no place
   are put together by the account, the logon type and the reason, those
   made on the examined host itself apart from those from a host the record
   does not name, and also end where a logon of that account on the
@@ -459,6 +542,29 @@ searching, not reading, so it takes no time on row heights or colour
   it matched on another. By active window it is put down to the accounts
   active at any of the attempts, with a caveat where they were not
   active at every one.
+- **A password spray** (added 2026-12-30; it stood as a row for each
+  account). Refused logons that try many accounts from one place, few
+  times each, are one row: the action is the spray, and a row for each
+  account hides how many there were. It is the attempts from one address
+  (or client's name), of one logon type, each no more than 5 minutes
+  after the one before, for at least 5 accounts, whatever the reason.
+  An account with as many attempts as there are accounts, or more, is a
+  brute force on it or its user's own mistakes: it is taken out, the most
+  tried first, and keeps the row it has by the rule above; what is left is
+  looked at anew. Both numbers are the analyser's own choice, from one
+  staged spray. An attempt whose record names no account is in none. A
+  start or stop of the host and a clock set back end a spray; a logon that
+  gets in does not. The Descriptor gives the accounts tried and how many
+  got in (`19 accounts tried from 203.0.113.50, 1 got in, until ...`), and
+  says nothing of who got in where no logon shows it. An account got in
+  where its first logon from that place in the input, of the same logon
+  type, is within the spray or up to 5 minutes after its last refused
+  attempt. One the spray tried that was let in meanwhile, and from there
+  before it too, is named in Details alone: the records do not tell its
+  user from the spray. The logon keeps its own row. Details gives the logon
+  type, which the Descriptor of any other refused logon says, and names the
+  accounts refused and those let in, each with its time; JSON Lines has
+  them under `Accounts tried`.
 - **A logon after refused ones** (added 2026-12-22). A logon that got in
   after refused ones from its place says so on its own row,
   which on the timeline would else read as any other logon's: the
@@ -508,8 +614,14 @@ searching, not reading, so it takes no time on row heights or colour
   gives for the other side is one the knowledge base says names the
   examined host itself (such as a loopback address), the action does
   not cross hosts: `Host` names the examined host alone, and the value
-  goes in Details. The same is done, with a caveat, where the examined
-  host's own name, or that name with a `$` after it, its computer
+  goes in Details. A loopback address (127.0.0.0/8, ::1 in any
+  spelling, ::ffff:127.x) in a field that holds an address is such a
+  value in every kind of record, an IPv4 one with its port too; a field
+  that holds a name is not read as an address (amended 2026-12-30: a
+  share access from ::1 showed it as another host, only the kinds the
+  knowledge base lists a loopback address for being read so). The same
+  is done, with a caveat, where the examined host's own name, or that
+  name with a `$` after it, its computer
   account's, is all that names the other side: the host at that
   side writes the name itself, and could write any; with an address
   beside it the sides stay as given (added 2026-12-21). Where the other
@@ -852,8 +964,14 @@ searching, not reading, so it takes no time on row heights or colour
   and, in place of by when, that the file was on a removable, optical or mapped
   network drive, which of them not recorded; a second caveat says that the
   number is made of file sizes and is no serial number or ID of the medium (the
-  knowledge base, inferred; added 2026-12-28). Which programs are in it: ADR
-  0012.
+  knowledge base, inferred; added 2026-12-28). "No run shown" is of the line's own
+  path and installation. Two more caveats say what the rows have beside that
+  (added 2026-12-31), each only where it holds: that a file at this path ran, was
+  used or was launched in the other installation, with the time of the first row on
+  the timeline that shows it, where none is there of the first in the noise file,
+  and where neither has one of the first outside the date window, and which of the
+  three it is; and that a row names a short (8.3) path that can be this file. Which
+  programs are in it: ADR 0012.
 - **The accounts output** has one row per active window and one per
   host running period, a `Kind` column telling them apart (`active
   window`, `running period`), sorted by start on the host's clock, a
@@ -898,7 +1016,9 @@ searching, not reading, so it takes no time on row heights or colour
   or sleep the input shows; with none, its end is not determined and it
   runs to the input's last record for attribution, saying so; likewise
   with no opening record. A resume reopens the active windows the sleep
-  closed, not one locked or disconnected before it. At a boot, with no
+  closed, not one locked or disconnected before it; a resume by a timer
+  after which the host asked for sleep again within 10 s reopens none
+  (added 2026-12-31). At a boot, with no
   stop shown before it, a caveat says that the active window's own end
   is not recorded. A crash is recorded at the next start, and its row's
   caveat on its time says that it came before then. Every logon session
@@ -912,6 +1032,14 @@ searching, not reading, so it takes no time on row heights or colour
   established opens none; the overview counts such logons, Windows' own
   accounts' aside, and a row of that time that no active window
   contains says that its boot is not established (added 2026-12-22).
+  The logon sessions of the installation in `Windows.old` open theirs
+  too, by the boots of its own System log. None reaches over the upgrade:
+  at the latest one ends with that log's last record, its end not
+  recorded, and one with no known logon begins no earlier than its own
+  installation's System log. An event of one installation dated in the
+  other's time takes none of its windows, and its row says that its boot
+  is not established. A row that no active window contains says whether
+  its time lies before that log or between the two (added 2026-12-30).
   The logon records written beside a reconnect, a switch back or an
   unlock begin no logon session, and nor does a logon whose logon ID
   recurs from one session to the next, so that no end can be tied to

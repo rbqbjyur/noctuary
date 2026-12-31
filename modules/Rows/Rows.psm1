@@ -21,17 +21,17 @@ $InformationPreference = 'SilentlyContinue'
 foreach ($used in 'Common', 'Knowledge', 'Tools', 'Host') {
     Import-Module -Name ([WildcardPattern]::Escape((Join-Path (Split-Path -Parent $PSScriptRoot) "$used/$used.psm1"))) -DisableNameChecking
 }
-foreach ($part in 'ActionRows', 'ActiveWindows', 'Bam', 'Config', 'CrossReferences', 'FileValues', 'Joins', 'Launches', 'LogonSessions', 'ProgramUses', 'Programs', 'RefusedLogons', 'RowDateWindow', 'Rows', 'RunBox', 'TakenIn') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'ActionRows', 'ActiveWindows', 'Bam', 'Config', 'CrossReferences', 'FileValues', 'Joins', 'Launches', 'LogonSessions', 'ProgramUses', 'Programs', 'RecordedFiles', 'RefusedLogons', 'RowDateWindow', 'Rows', 'RunBox', 'TakenIn') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 Export-ModuleMember -Function @(
     'Add-MeetingAttempt', 'Add-RowCaveat', 'ConvertTo-IpAddress', 'ConvertTo-TimeText', 'Get-ActionAndBroader', 'Get-FileNameCount'
     'Get-HostKindTest', 'Get-LogonTypeOfLogoff', 'Get-ProgramCaveat', 'Get-ProgramCount', 'Get-ProgramFileName', 'Get-RecordProgram'
     'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
     'Get-WindowsPlace', 'Get-WindowsVolume', 'Invoke-ActionRow', 'Invoke-ActiveWindow', 'Invoke-CrossReference', 'Invoke-FileValue'
-    'Invoke-LogonSession', 'Invoke-RecordAccount', 'Invoke-RecordJoin', 'Invoke-RecordKind', 'Invoke-RefusedLogonRun', 'Invoke-RowAccount'
+    'Invoke-LogonSession', 'Invoke-RecordAccount', 'Invoke-RecordedFileFold', 'Invoke-RecordJoin', 'Invoke-RecordKind', 'Invoke-RefusedLogonRun', 'Invoke-RowAccount'
     'Invoke-RowDateWindow', 'Invoke-SetBackCaveat', 'Invoke-SrumAccount', 'Invoke-TakenInRow', 'Invoke-UnnamedProgram', 'Invoke-UseJoin'
     'Invoke-WindowAttribution', 'New-Match', 'New-Row', 'Test-HeldOnRelease', 'Test-ProvedPath', 'Test-SameVolume'
 ) -Variable @(
-    'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NoObjects', 'PeriodCaveats', 'ProgramEntryFates', 'ProgramSources'
+    'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'PeriodCaveats', 'ProgramEntryFates', 'ProgramSources'
     'SetBackCaveat', 'SrumPeriodUse', 'SrumUse', 'TaskChangeVia'
 )

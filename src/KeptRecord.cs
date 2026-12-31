@@ -45,6 +45,7 @@ namespace Noctuary.Helpers {
         public string Recovered;    // the tool's word for how it was recovered, "" for any other record
         public string Caveat;       // what the record by itself leaves unsettled, for its row; "" for nothing
         public bool Unasked;        // a launch that nobody need have asked for (Test-UnaskedLaunch): whose it was is not determined
+        public string TiePath;      // of a Prefetch run, the path a join compares in place of its field's (Get-PrefetchRun); null for any other record
         public string Placement;    // "" with no date window, else Inside, KeptOnMargin, Outside or NoTime,
                                     // by the time of a row made from it alone (Get-RecordPlacement)
         public DateTime? PeriodStart, PeriodEnd; // of a use in a period (New-UseRecord), its whole period; null for any other record

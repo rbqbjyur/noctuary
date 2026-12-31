@@ -63,6 +63,7 @@ $CaveatMeanings = @(
     @{ Holds = $SetBackCaveat; Means = 'the row stands later on the timeline than rows of acts that came after it' }
     @{ Holds = 'account: active when the task was created or last changed'; Means = 'the accounts put forward are those who can have set the task up, not those active when it ran' }
     @{ Holds = 'account: not every one put forward was active at every attempt'; Means = 'the row stands for several attempts: an account put forward was active at one of them at least' }
+    @{ Holds = $NetworkLogonAloneCaveat; Means = 'an account put forward may have held no more than a connection from another host, such as to a share' }
     @{ Holds = 'account: named as the process''s creator'; Means = 'whom a process start with a Target account names as its creator is known from other releases of Windows alone' }
     @{ Holds = 'active window: its account is not recorded'; Means = 'an account active then has no name in the records, so it is not among those put forward' }
     @{ Holds = 'active window: its start is not recorded'; Means = 'an account put forward may not have been active yet' }
@@ -684,7 +685,9 @@ function Get-WarningEntry {
     $fieldEntries = @(foreach ($untested in $UntestedFields) {
             if ($untested['Why'] -ceq $FolderNotKnownReason) { continue }
             # Without its number, as Get-RowCount counts the caveat.
-            $item = (Get-UntestedCaveat -Field $untested['Field'] -Count 0 -FieldWords $FieldWords -Why $untested['Why']) -creplace ' \([^()]*\)', ''
+            $lackingKind = ''
+            if ($untested['HeldByAnother']) { $lackingKind = $untested['RecordKind'] }
+            $item = (Get-UntestedCaveat -Field $untested['Field'] -Count 0 -FieldWords $FieldWords -Why $untested['Why'] -LackingKind $lackingKind) -creplace ' \([^()]*\)', ''
             $null = $ofFields.Add($item)
             # Not each of them on every such row.
             $number = '1 indicator, named with -JsonLines'
@@ -1684,18 +1687,21 @@ function Get-LogonDayLine {
 
 function Get-ProgramsLine {
     # The overview's section Programs: the lines of the programs output and
-    # those with a match, and the rows of a file recorded in Amcache.
+    # those with a match, and the rows of files recorded in Amcache, with the
+    # number of their entries where a row has several.
     # -HasDateWindow: whether the run has one, which limits the rows alone. Pure.
     param($Lines, $Rows, [bool]$HasDateWindow = $false)
     $found = [System.Collections.Generic.List[object]]::new()
     $action = @($ProgramSources | Where-Object { $_['Name'] -ceq 'Amcache' })[0]['Action']
-    $made = 0
-    foreach ($row in $Rows) { if ($row['Actions'] -ccontains $action -and $row['DroppedBy'] -ceq '') { $made++ } }
+    $made = 0; $entries = 0
+    foreach ($row in $Rows) { if ($row['Actions'] -ccontains $action -and $row['DroppedBy'] -ceq '') { $made++; $entries += $row['Records'].Count } }
+    $told = 'on the timeline: no other row names the program'
+    if ($entries -gt $made) { $told += '; entries: ' + (Format-Count $entries) }
     $shown = 'in the programs output: a file was there, no run of it is shown'
     if ($HasDateWindow) { $shown += '; not limited by the date window' }
     $found.Add((New-OverviewLine -Section 'Programs' -Item 'programs that no row names' -Value $shown -Count @($Lines).Count))
     $matched = @($Lines | Where-Object { $_['Matches'].Count -gt 0 }).Count
     if ($matched -gt 0) { $found.Add((New-OverviewLine -Section 'Programs' -Item 'of them with a case indicator' -Value '1 critical' -Count $matched -RestsOn 'case-indicators.txt')) }
-    $found.Add((New-OverviewLine -Section 'Programs' -Item 'rows of a program''s file recorded in Amcache' -Value 'on the timeline: no other row names the program' -Count $made))
+    $found.Add((New-OverviewLine -Section 'Programs' -Item 'rows of a program''s file recorded in Amcache' -Value $told -Count $made))
     return ,$found
 }
