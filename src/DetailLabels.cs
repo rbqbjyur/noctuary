@@ -12,6 +12,7 @@ namespace Noctuary.Helpers {
 
     internal sealed class DetailLabels {
         private static readonly Regex breaksAndTabs = new Regex(@"[\r\n\t]+");
+        private static readonly char[] breaks = { '\r', '\n' };
         private readonly DetailTables tables;
 
         public DetailLabels(DetailTables tables) { this.tables = tables; }
@@ -193,11 +194,11 @@ namespace Noctuary.Helpers {
         // breaks. A text's last break may be lost before it comes here.
         private static void DropAsToolWrote(List<Detail> details) {
             foreach (Detail one in details.ToArray()) {
-                if (one.Value.IndexOf('\n') < 0) { continue; }
-                string written = breaksAndTabs.Replace(OutputText.WithoutLastBreaks(one.Value), ", ");
+                if (one.Value.IndexOfAny(breaks) < 0) { continue; }
+                string written = breaksAndTabs.Replace(one.Value.TrimEnd(breaks), ", ");
                 details.RemoveAll(delegate(Detail held) {
                     if (held == one || !PowerShellValue.IsSame(held.Label, one.Label)) { return false; }
-                    string text = OutputText.WithoutLastBreaks(held.Value);
+                    string text = held.Value.TrimEnd(breaks);
                     return text == written || text == written + ", ";
                 });
             }
