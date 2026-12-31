@@ -260,10 +260,28 @@ $StartOrigin = @{
 $ServicePathAloneCaveat = 'service: tied by the program''s path alone, its command line is not recorded'
 $PasswordGiverCaveat = 'account: not the one it ran as; who gave that one''s password is not recorded'
 
-# The caveat of a row by active window that names accounts whose active windows
-# are all of a network logon (Get-OpenWindowAttribution): ' for ' and the first of
-# them follow, with how many more, which the overview's count leaves out.
+# The caveats of a row by active window that names accounts whose active windows
+# are all of a network logon, or all of credentials given for a program
+# (Get-OpenWindowAttribution): ' for ' and the first of them follow, with how many
+# more, which the overview's count leaves out. ShownBy: Get-WindowShownBy's.
 $NetworkLogonAloneCaveat = 'account: only a network logon shown active'
+$ProgramCredentialsAloneCaveat = 'account: only credentials given for a program shown active'
+$LogonAloneCaveats = @(
+    @{ ShownBy = 'network logon'; Caveat = $NetworkLogonAloneCaveat }
+    @{ ShownBy = 'credentials for a program'; Caveat = $ProgramCredentialsAloneCaveat }
+)
+
+# The logons that credentials given for a program make, by their 4624: nobody
+# signed in with them. LogonProcess: its LogonProcessName, whole, its closing
+# spaces included. Program: the file name of its ProcessName; '' for any, where
+# instead a person's account other than the one that logged on must have asked for
+# the logon (SubjectUserSid). So the logons of Windows' setup (OOBE), which are a
+# person's first session, are none, nor is a check of one's own password.
+$ProgramCredentialLogons = @(
+    @{ LogonTypes = @('2'); LogonProcess = 'seclogo'; Program = '' }                 # runas, and what starts a program as it does
+    @{ LogonTypes = @('2'); LogonProcess = 'Advapi  '; Program = '' }                # a program that logs an account on itself
+    @{ LogonTypes = @('2', '11'); LogonProcess = 'CredPro '; Program = 'consent.exe' } # an elevation prompt
+)
 
 # The caveat of a row that stands later than rows written after it, since the
 # clock was then set back (Invoke-SetBackCaveat): ' by ' or ' by at least ' and

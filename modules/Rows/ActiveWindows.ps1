@@ -733,6 +733,33 @@ function Invoke-ActiveWindow {
 }
 
 # Stage 2: 2-active-windows/attribution
+function Get-WindowShownBy {
+    # What kind of logon opened an active window, as far as it bears on whether
+    # the account can have acted: 'network logon'; 'credentials for a program',
+    # a logon that $ProgramCredentialLogons describes, which signed nobody in;
+    # else 'another logon', one of no known type or with no 4624 among them. Pure.
+    param([hashtable]$Window)
+    $session = $Window['Session']
+    if ($null -eq $session) { return 'another logon' }
+    if ([Array]::IndexOf($NetworkLogonTypes, $session['LogonType']) -ge 0) { return 'network logon' }
+    foreach ($entry in $ProgramCredentialLogons) {
+        if ([Array]::IndexOf($entry['LogonTypes'], $session['LogonType']) -lt 0) { continue }
+        if ((Get-OneFieldText -Record $session['Logon'] -Field 'LogonProcessName') -cne $entry['LogonProcess']) { continue }
+        if ($entry['Program'].Length -gt 0) {
+            if (-not (Get-OneFieldText -Record $session['Logon'] -Field 'ProcessName').EndsWith('\' + $entry['Program'], [StringComparison]::OrdinalIgnoreCase)) { continue }
+            return 'credentials for a program'
+        }
+        $askedBy = Get-OneFieldText -Record $session['Logon'] -Field 'SubjectUserSid'
+        $loggedOn = Get-OneFieldText -Record $session['Logon'] -Field 'TargetUserSid'
+        # '': not known, so not shown to be another's.
+        if ($loggedOn.Length -eq 0 -or [string]::Equals($askedBy, $loggedOn, [StringComparison]::OrdinalIgnoreCase)) { continue }
+        foreach ($beginning in $OwnLogonSidBeginnings) {
+            if ($askedBy.StartsWith($beginning, [StringComparison]::OrdinalIgnoreCase)) { return 'credentials for a program' }
+        }
+    }
+    return 'another logon'
+}
+
 function Get-OpenWindowAttribution {
     # What a row takes from the active windows open at its place: -Open, their
     # positions in -Windows, which is in their names' order. One whose account
@@ -744,7 +771,9 @@ function Get-OpenWindowAttribution {
     # -RanAs: the SID of the account a program ran as, '' for none held: those of
     # its active windows alone, and where -Open has none, nobody.
     # A caveat, once, on the accounts whose active windows in -Open are all of a
-    # network logon: another logon shows them active at none of the row's times.
+    # network logon, and one on those whose are all of credentials given for a
+    # program (Get-WindowShownBy): another logon shows them active at none of the
+    # row's times. One with some of each has neither, which would not be true of it.
     # Two accounts of one name, which the row shows once, count as one. Shown, since a
     # session reconnected or locked, or begun before the records, can be missing
     # here.
@@ -759,7 +788,7 @@ function Get-OpenWindowAttribution {
     $accounts = [System.Collections.Generic.List[string]]::new()
     $accountsSeen = [System.Collections.Generic.HashSet[string]]::new()
     $nameOfSid = [System.Collections.Generic.Dictionary[string, string]]::new()
-    $byOtherLogon = [System.Collections.Generic.HashSet[string]]::new() # those of $accounts with an active window of another logon, or of one of no known type
+    $shownBy = [System.Collections.Generic.Dictionary[string, string]]::new() # an account's Get-WindowShownBy, 'another logon' where its active windows differ in it
     $names = [System.Collections.Generic.List[string]]::new()
     $caveats = [System.Collections.Generic.List[string]]::new()
     foreach ($position in $Open) {
@@ -775,7 +804,9 @@ function Get-OpenWindowAttribution {
             $account = $window['Account']
             if ($sid.Length -gt 0) { if ($nameOfSid.ContainsKey($sid)) { $account = $nameOfSid[$sid] } else { $nameOfSid[$sid] = $account } }
             if ($accountsSeen.Add($account)) { $accounts.Add($account) }
-            if ($null -eq $window['Session'] -or [Array]::IndexOf($NetworkLogonTypes, $window['Session']['LogonType']) -lt 0) { $null = $byOtherLogon.Add($account) }
+            $by = Get-WindowShownBy -Window $window
+            if ($shownBy.ContainsKey($account) -and $shownBy[$account] -cne $by) { $by = 'another logon' }
+            $shownBy[$account] = $by
         }
         if ($LockedWith -contains $position) {
             $caveats.Add('active window ({}): ended by a lock at most {seconds} s before'.Replace('{}', $window['Name']).Replace('{seconds}', [string]$Seconds))
@@ -787,10 +818,11 @@ function Get-OpenWindowAttribution {
             $caveats.Add('record: outside the date window, used for active window ({})'.Replace('{}', $window['Name']))
         }
     }
-    $byNetworkAlone = @(foreach ($account in $accounts) { if (-not $byOtherLogon.Contains($account)) { $account } })
-    if ($byNetworkAlone.Count -gt 0) {
-        $caveat = $NetworkLogonAloneCaveat + ' for ' + $byNetworkAlone[0]
-        if ($byNetworkAlone.Count -gt 1) { $caveat += ' and {} more'.Replace('{}', [string]($byNetworkAlone.Count - 1)) }
+    foreach ($kind in $LogonAloneCaveats) {
+        $byItAlone = @(foreach ($account in $accounts) { if ($shownBy[$account] -ceq $kind['ShownBy']) { $account } })
+        if ($byItAlone.Count -eq 0) { continue }
+        $caveat = $kind['Caveat'] + ' for ' + $byItAlone[0]
+        if ($byItAlone.Count -gt 1) { $caveat += ' and {} more'.Replace('{}', [string]($byItAlone.Count - 1)) }
         $caveats.Add($caveat)
     }
     $basis = 'active window'

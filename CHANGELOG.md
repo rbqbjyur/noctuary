@@ -102,6 +102,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A row by active window says which accounts only a network logon (logon type 3 or 8)
   shows active then: `account: only a network logon shown active for CORP\anna and 2
   more`. Every name stays. The overview's Warnings count such rows.
+- It also says which accounts only credentials given for a program show active then:
+  `account: only credentials given for a program shown active for CORP\bob`. That is a
+  logon by `runas`, by a program of another account's, or at an elevation prompt:
+  nobody signed in with it, and it can have no recorded end. Every name stays.
 - The explicit credentials (Security 4648) that Windows writes for a sign-in or an
   unlock at the host itself, or for a batch or service logon, stand on the row of that
   logon, in place of a row that read like a `runas`. Those a person gave, those for
