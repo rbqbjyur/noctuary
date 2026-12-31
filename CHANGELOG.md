@@ -63,6 +63,11 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   record names (Security 4689, Sysmon 5), `definitive`, Windows' own accounts included,
   as a start by 4688 is. It went by active window, or was `not determined`. Only one
   whose record names nobody still goes by active window.
+- A scheduled task's update that Windows writes with its creation (a TaskScheduler 140
+  at the creation or at most 10 seconds after it) stands on the row of the creation, in
+  place of a row of its own that read `not determined`. Details give the account the
+  140 names as `User given (via task update)`: it is not shown to be who updated the
+  task, and nothing is put down to it.
 - Refused logons from one address have a row for each account: an attempt for another
   account in between no longer ends the row, so an unbroken run stands as one. Rows
   from one address can now overlap in time.

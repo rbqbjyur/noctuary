@@ -426,7 +426,8 @@ searching, not reading, so it takes no time on row heights or colour
   one whose order with the run cannot be told (added 2026-12-23), and so it is where that change is an update that names
   nobody, with its time: the system updates tasks by itself. An update
   written with the task's creation counts as the creation (added
-  2026-12-22). A service's start, a start that timed out and a driver's
+  2026-12-22), and its 140 stands on the creation's row (ADR 0012, added
+  2026-12-31). A service's start, a start that timed out and a driver's
   load are likewise put down to whoever installed or last changed the
   service or driver, never to the accounts active then (added
   2026-12-22). A service's start takes the account of its installation,
