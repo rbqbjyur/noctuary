@@ -355,7 +355,14 @@ repeat on most rows and give the analyst nothing to act on.
     has a row of its own.
   - The host of services is counted with the group of services it held, so each
     group is a use of its own. What SRUM names that is no program (System,
-    Registry, a virtual machine's memory) makes no row.
+    Registry, Secure System, Memory Compression, a virtual machine's memory)
+    makes no row, whichever of SRUM's two tables names it (amended
+    2026-12-31: the application timeline's went unasked). Only a whole name
+    counts, in any letter case and with no app package; a virtual machine's
+    memory is a name that begins `vmmem` and has no extension. The
+    application timeline writes Memory Compression as `MemCompression`, which
+    has been read under SYSTEM's SID alone, so under another account it keeps
+    its row. These are inferred.
   - Where another record shows the same path run in the period, the use tells
     nothing new, and is a cross-reference on that run's row, the first of
     several. Such a record is a start or an exit in it, a start before it with
