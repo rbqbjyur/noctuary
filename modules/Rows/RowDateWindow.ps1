@@ -17,7 +17,7 @@ function Get-RowPeriod {
     # last of several refused logons; 'ended by' where End is only a time by which
     # a network logon or a connection had ended; of a program's use in SRUM 'from'
     # where the record gives its start, 'after' where Start is only a time it came
-    # after. -EndKindsOf: Get-EndKind's. Pure.
+    # after; of any other record that gives a period, ''. -EndKindsOf: Get-EndKind's. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
@@ -25,8 +25,12 @@ function Get-RowPeriod {
     }
     $first = $Row['Records'][0]
     if ($null -ne $first['PeriodEnd']) {
-        $use = 'after'
-        foreach ($kind in $SrumPeriodUse['Kinds']) { if ($kind['GivesStart'] -and $first['Kinds'] -ccontains $kind['Name']) { $use = 'from' } }
+        $use = ''
+        foreach ($kind in $SrumPeriodUse['Kinds']) {
+            if ($first['Kinds'] -cnotcontains $kind['Name']) { continue }
+            $use = 'after'
+            if ($kind['GivesStart']) { $use = 'from' }
+        }
         return @{ Start = $first['PeriodStart']; End = $first['PeriodEnd']; KnownUtc = $first['PeriodKnownUtc']; Use = $use }
     }
     if ($null -eq $Row['Time']) { return $null }

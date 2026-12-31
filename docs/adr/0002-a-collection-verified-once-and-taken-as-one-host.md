@@ -411,6 +411,9 @@ inside it, as the analyst's own retrieval.
   of the records of an event the analyser reads, the others not being
   written out (ADR 0004; amended 2026-12-24: of every record). Of two that
   reach the same, the one that holds more records of any event is taken.
+- **A shortcut's own times** (added 2026-12-31). The collector's record of
+  the file's times, never those of our copy; a shortcut with no such record
+  has no time.
 
 ### Consequences
 

@@ -805,6 +805,13 @@ $FieldLabels = @(
     @{ Label = 'Wake time'; Field = 'WakeTime'; RecordKinds = @('Power-Troubleshooter 1', '') }
     @{ Label = 'Source host'; Field = 'Workstation'; RecordKinds = @('Security 4776') }
     @{ Label = 'Workstation in the record'; Field = 'WorkstationName'; RecordKinds = @('Security 4624', 'Security 4625', 'Security 4649') }
+    # Files and folders opened, new files.
+    # Settings, Control Panel, web and app addresses opened.
+    # Folders browsed.
+    # Items sent to the Recycle Bin.
+    # Shortcuts created outside the Recent folders.
+    # Dialogs, entered paths, searches, RecentDocs.
+    # Documents opened or saved in Office.
 )
 
 # Stage 3: 5-csv/one-walk

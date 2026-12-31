@@ -113,6 +113,9 @@ learned from, while what is copied from a work keeps that work's.
   2026-12-22). ATT&CK's technique and
   tactic IDs and names on the timeline's rows are such copied
   identifiers and ship under ATT&CK's terms.
+- **Files and folders** (added 2026-12-31). The tables on opening, browsing
+  and deleting are written by hand, a file for each part, until a table
+  script makes them.
 
 ### Consequences
 

@@ -164,6 +164,9 @@ see.
 - **Console logs.** A tool's own console-log file is not part of its
   tool output: ADR 0009 turns it off where the tool allows, and it is
   never read.
+- **Shortcuts, Jump Lists, ShellBags, the Recycle Bin** (added 2026-12-31).
+  One reading of the four tools' records tells for all of them whose a record
+  is, what it names and where that lies.
 
 ### Consequences
 

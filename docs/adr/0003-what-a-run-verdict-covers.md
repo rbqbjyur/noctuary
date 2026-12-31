@@ -315,6 +315,10 @@ cannot be filled says so. The rule itself is unchanged.
     frame it only leaves, and the exit code stays the run's own.
   - No parameter ends the wait: line mode ends without one from a shell and
     prints the result, and a run nobody watches is in line mode anyway.
+- **Files and folders opened, browsed and deleted** (added 2026-12-31). Each
+  record of LECmd, JLECmd, SBECmd and RBCmd is in a row, or counted once with
+  the reason; what no reader takes is counted as not made into rows by this
+  build.
 
 ### Consequences
 

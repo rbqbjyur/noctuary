@@ -399,6 +399,10 @@ the knowledge base, with its input, output and process, on which the
 knowledge base has not yet decided.
 _Avoid_: finding
 
+**Browse** *(provisional)*:
+The folders that one user opened or left at one place, a volume, a host or a
+site, with no longer pause between them, as ShellBags has them: one row.
+
 ### Inputs
 
 **Input**:
@@ -978,6 +982,10 @@ The analyser's output of the programs that no row names, a line each,
 from Amcache, the ShimCache, MUICache and RecentFileCache. They have no
 place on the timeline: what names them gives no time of their own.
 _Avoid_: program inventory, execution evidence
+
+**Files output**:
+The output, off the timeline, of the files, folders and addresses that a
+record names as opened, saved or chosen with no time of its own.
 
 **Overview**:
 The analyser's output that sums up one run for the analyst: the host

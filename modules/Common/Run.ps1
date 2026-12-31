@@ -111,6 +111,14 @@ function New-RunState {
         RepeatedLaunches = 0        # how many repeat a launch that is in Records: the same user, program and time
         RunBoxCounts  = $null       # the values of RunMRU that are no record of their own, by why, @{ Further; Repeated; NoCommand } (Add-RunBoxRecord)
         OpenedCounts  = @{}         # what was read of files and folders opened and is in no row, by why, each reason as the overview words it, to its number
+        OpenedItems   = $null       # what LECmd, JLECmd, SBECmd and RBCmd read, a List[object] of Read-OpenedItem's; $null until the records have their kinds
+        OpenedTaken   = [System.Collections.Generic.HashSet[object]]::new() # the tools' records (New-ToolRecord) of those that a reader made a
+                                    # record of or counted (Add-OpenedCount): any other is counted once the rows are made (Add-UntakenCount)
+        LastAct       = 0           # the number of the last act of Group-ActRecord's
+        FileLines     = [System.Collections.Generic.List[object]]::new() # what a record names with no time of its own, for the files output:
+                                    # @{ Text; Kind; User; ListedBy; Said; Latest; Record }: Text the path, address or name; Kind file, folder or
+                                    # address; User Get-HiveUser's; ListedBy the kind of record in words; Said what it says of the item;
+                                    # Latest the time it had happened by, or $null; Record the tool's
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
         UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
         UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)

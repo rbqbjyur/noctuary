@@ -917,8 +917,12 @@ try {
     # Stage 2: 2-taken-in
     Invoke-RunStep 'taking in records' { Invoke-TakenInRow -Run $Run }
 
+    # The starts that the openings of files belong to
+    Invoke-RunStep 'tying the openings to the starts' { Invoke-OpeningStart -Run $Run }
+
     # Last of the rows: every other one, of any time, has to be known.
     Invoke-RunStep 'finding the programs no row names' { Invoke-UnnamedProgram -Run $Run }
+    Invoke-RunStep 'finding the files no row names' { Invoke-UntimedFile -Run $Run }
 
     # The date window, once every row is whole
     Invoke-RunStep 'applying the date window' { Invoke-RowDateWindow -Run $Run }
@@ -953,6 +957,7 @@ try {
     # Stage 3: 3-indicators/match
     Invoke-RunStep 'testing the indicators' { Invoke-IndicatorTest -Run $Run }
     Invoke-RunStep 'testing the case indicators on the programs' { Invoke-ProgramIndicator -Run $Run }
+    Invoke-RunStep 'testing the case indicators on the files' { Invoke-FileIndicator -Run $Run }
 
     # Stage 2: 2-correlator
     Invoke-RunStep 'testing conditions over several actions' { Invoke-ConditionGroup -Run $Run }
@@ -991,6 +996,7 @@ try {
     # Stage 3: 4-accounts
     Invoke-RunStep 'writing the accounts output' { Invoke-AccountsOutput -Run $Run }
     Invoke-RunStep 'writing the programs output' { Invoke-ProgramsOutput -Run $Run }
+    Invoke-RunStep 'writing the files output' { Invoke-FilesOutput -Run $Run }
 
     # The files of long values, as late as the grades allow
     Invoke-RunStep 'checking the value files' { Invoke-ValueFileCheck -Run $Run }

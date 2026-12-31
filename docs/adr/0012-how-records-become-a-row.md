@@ -778,6 +778,26 @@ repeat on most rows and give the analyst nothing to act on.
   row, a pattern beside the rows it is made of, is not one action
   (amended 2026-12-22: "standing for many records", which a row of
   several refused logons does too).
+- **Records of one act on a file or folder** (added 2026-12-31). The reader
+  compares user, path and time, and gives the records of one act one value,
+  by which the join rules tie them: a path has several forms and the bounds
+  are below a second, which no join rule compares. Never by the time alone.
+- **A file or folder opened** (added 2026-12-31). From the Recent shortcuts
+  and the automatic Jump Lists.
+- **An address or a Control Panel item opened** (added 2026-12-31). From the
+  same records, told by its form.
+- **Folders browsed** (added 2026-12-31). From ShellBags: the acts of one
+  user at one place, with no longer pause, are one row.
+- **An item sent to the Recycle Bin** (added 2026-12-31). From its $I file;
+  items sent in one go are one row.
+- **A shortcut created** (added 2026-12-31). From a shortcut outside the
+  Recent folders.
+- **A file chosen in a dialog, a path entered, a term searched for** (added
+  2026-12-31). From the lists in the user's hive.
+- **A document opened in Office** (added 2026-12-31). From Office's own
+  lists.
+- **An opening and the start of its program** (added 2026-12-31). One row
+  only where the records tie them.
 
 ### Consequences
 

@@ -1131,6 +1131,8 @@ searching, not reading, so it takes no time on row heights or colour
   - The CSV, the JSON Lines form, the run log and the overview carry no
     colour. The README gives the legend: each colour, its word and its
     RGB value. The colours themselves are not contract.
+- **The files output** (added 2026-12-31). Off the timeline: the files,
+  folders and addresses that a record names with no time of its own.
 
 ### Consequences
 

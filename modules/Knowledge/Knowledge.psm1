@@ -32,7 +32,7 @@ foreach ($table in 'KnowledgePointInTime', 'KnowledgeGaps', 'VelociraptorCollect
         'ServiceFiles', 'CleanInstallTasks', 'LogonTypes') {
     Set-Variable -Name $table -Value $null
 }
-foreach ($part in 'Config', 'Evaluator', 'Tables') { . (Join-Path $PSScriptRoot "$part.ps1") }
+foreach ($part in 'Config', 'Evaluator', 'HandHeldBrowses', 'HandHeldCreatedShortcuts', 'HandHeldOfficeLists', 'HandHeldOpenedAddresses', 'HandHeldOpenedFiles', 'HandHeldRecycledItems', 'HandHeldRegistryLists', 'JoinRulesOfActs', 'Tables') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 Export-ModuleMember -Function @(
     'Assert-TableReference', 'Assert-TableShape', 'ConvertTo-HostTest', 'Find-ClauseMatch', 'Get-ClauseResult', 'Get-KnowledgeTableName'

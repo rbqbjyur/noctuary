@@ -175,6 +175,7 @@ function Invoke-RecordAccount {
     # or folds one: counts every record once into $Run.RecordCounts, and lets
     # go of the rows the date window took out, bar those the noise rules ask for.
     param([hashtable]$Run)
+    Add-UntakenCount -Run $Run
     $Run.RecordCounts = Get-RecordCount -Records $Run.Records -Rows $Run.Rows -RowsOutside $Run.RowsOutside -JoinRules $JoinRules `
         -Traces (Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind') -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') `
         -PairsLeftApart $Run.PairsLeftApart -NoKindRecords $Run.NoKindRecords `
