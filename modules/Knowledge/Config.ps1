@@ -222,6 +222,7 @@ $EventsToRead = @(
     @{ EventId = 140; WindowOnTimeCreated = $false }
     @{ EventId = 141; WindowOnTimeCreated = $false }
     @{ EventId = 142; WindowOnTimeCreated = $false }
+    @{ EventId = 145; WindowOnTimeCreated = $false }
     @{ EventId = 161; WindowOnTimeCreated = $false }
     @{ EventId = 200; WindowOnTimeCreated = $false }
     @{ EventId = 201; WindowOnTimeCreated = $false }
@@ -231,6 +232,7 @@ $EventsToRead = @(
     @{ EventId = 258; WindowOnTimeCreated = $false }
     @{ EventId = 261; WindowOnTimeCreated = $false }
     @{ EventId = 300; WindowOnTimeCreated = $false }
+    @{ EventId = 306; WindowOnTimeCreated = $false }
     @{ EventId = 328; WindowOnTimeCreated = $false }
     @{ EventId = 329; WindowOnTimeCreated = $false }
     @{ EventId = 330; WindowOnTimeCreated = $false }

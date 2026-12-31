@@ -152,6 +152,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   by SYSTEM reads `SYSTEM`. It stays `not determined` where no record of the
   installation is tied to it, where the service's start type was changed in between, or where the order cannot
   be told, each with its reason. `run.log`'s `Cross-refs` counts the rows.
+- WinRM's failed request for its own listeners, which Windows makes as SYSTEM (WinRM 142,
+  `Enumeration`, error 2150858770), is one row with the request (145) and its client's
+  error (161), matched by process ID. The error was a row of its own, on a host `?`.
+  The row goes to noise where the request is shown and the BITS service started in the
+  same process, from 10 s before the request to 1 s after it (Bits-Client 306).
+- The BITS service's watch for remote PowerShell sessions (WMI-Activity 5860) goes to
+  noise where the service started in the same process at most 10 s before (Bits-Client
+  306).
+- `join: may be the same action as another row` is no longer in the Caveats of a row
+  where the other record is of an event that makes no row.
 - Of the enrolments in a management service, Windows' own three are told by their GUID
   and their name. One of these names under another GUID counts as an enrolment, also
   where no user is named.
