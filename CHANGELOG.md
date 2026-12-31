@@ -94,6 +94,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   of a run that left no file out.
 
 ### Fixed
+- A start seen by Sysmon and by a Security 4688 with no command line no longer says
+  `command line not recorded` beside showing it. The caveat and the Warnings count
+  only the indicators that no record of the row could test, and what is left names
+  the record: `no command line in Security 4688: indicators not tested`.
 - `build\Write-FileList.ps1`, started with `powershell.exe -File` and no parameter,
   ended with an error.
 - A terminal slow to answer whether it can show the display left its answer in the
