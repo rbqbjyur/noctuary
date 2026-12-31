@@ -226,6 +226,23 @@ repeat on most rows and give the analyst nothing to act on.
   is not put forward as the one that acted. It does choose among the
   accounts active then, and where it is one of Windows' own the row names
   nobody (ADR 0011; amended 2026-12-28).
+- **A program that Prefetch lists in WinSxS** (added 2026-12-30). On Windows 11
+  25H2 a Prefetch file can list `dllhost.exe` or `RuntimeBroker.exe` under a
+  folder of `WinSxS`, alone or beside `System32`, where the events of its
+  starts name `System32`. A join by path missed those runs, and one start was
+  two rows, the second put down to whoever was active. So a path in an
+  `AMD64_` folder of `WinSxS`, as those two have, is compared as that of the
+  file of the same name in `System32`, on the same volume and in the same
+  Windows folder; one in a folder of another form, such as `WOW64_`, is
+  compared as it stands. The join's rule and its time limit stay the knowledge
+  base's. Not where the file's hash proves the path, as it does for
+  `TiWorker.exe`, which runs from there, nor where the file also lists the
+  name in any other folder, nor where it lists `WinSxS` alone and a 4688 or a
+  Sysmon 1 names a start from that very path: a run is then tied to that start
+  or to none. It is compared so in joins alone: the row, its signs, the noise
+  rules and the output of programs keep the paths the file lists, and Details
+  says that they rest on the file name. That the two paths name one program is
+  a finding of the project's own, not in the knowledge this version holds.
 - **A launch asked for in the shell** (added 2026-12-24). A value of
   UserAssist or an entry of RecentApps says that a user asked for a
   program and when, never that it started: a launch refused at the
@@ -355,7 +372,14 @@ repeat on most rows and give the analyst nothing to act on.
     has a row of its own.
   - The host of services is counted with the group of services it held, so each
     group is a use of its own. What SRUM names that is no program (System,
-    Registry, a virtual machine's memory) makes no row.
+    Registry, Secure System, Memory Compression, a virtual machine's memory)
+    makes no row, whichever of SRUM's two tables names it (amended
+    2026-12-31: the application timeline's went unasked). Only a whole name
+    counts, in any letter case and with no app package; a virtual machine's
+    memory is a name that begins `vmmem` and has no extension. The
+    application timeline writes Memory Compression as `MemCompression`, which
+    has been read under SYSTEM's SID alone, so under another account it keeps
+    its row. These are inferred.
   - Where another record shows the same path run in the period, the use tells
     nothing new, and is a cross-reference on that run's row, the first of
     several. Such a record is a start or an exit in it, a start before it with
@@ -416,6 +440,20 @@ repeat on most rows and give the analyst nothing to act on.
     tied to no run, and says so. One written alone is no sign of a run, and
     has no words on it. No account is put forward: `not determined`. No level
     is held for it, so it is `6 not stated`.
+  - Such entries of one hive, none written more than a second after the one
+    before, are one pass (added 2026-12-31). Those of a pass whose files lie
+    in one folder next below the Windows folder or a Program Files folder are
+    one row, at the first entry's time: the folder, the number of files, and
+    their paths, as any long value in a file of their own (ADR 0011). A row
+    for each says no more, and hid the few files that lie elsewhere. JSON
+    Lines lists every entry under `Records`, a file's second too, which the
+    number leaves out. A file elsewhere or straight in one of those three
+    folders, one in the Windows folder's `Temp`, which is no installation
+    folder, an entry not of a pass, and one with an indicator match keep a
+    row of their own: the rows are made and tested one by one, and only then
+    folded. Where a Program Files folder or the Windows folder is not known
+    from the registry, its usual path on any drive is taken. The row is not a
+    run of an action, so it has no `Attempts`.
   - The others, and an Amcache entry without a time, have no place on a timeline.
     They are lines of the programs output (ADR 0011), one for each program.
   - A program is named by a row where a value of any of the row's records, the
@@ -423,7 +461,12 @@ repeat on most rows and give the analyst nothing to act on.
     line, on a volume that does not contradict it, of the same installation. So
     a program that another one's command line only mentions is not here either.
     A path with an environment variable other than the Windows folder's, or in
-    its 8.3 form, is not recognised as the same. A name with no folder (SRUM's
+    its 8.3 form, is not recognised as the same. The line stays, and says what the
+    rows do have (added 2026-12-31): a run, a use or a launch of a file at its path
+    in the other installation, or a short path of its own installation that can be
+    its file: as many folders, and each short name's letters before the `~` the
+    start of the long one, blanks and dots left out. Other files can have that short
+    path too, so it ties nothing. A name with no folder (SRUM's
     application timeline, a Prefetch file whose path is not known) could be
     another file's: it takes no program away, and is a caveat.
   - .dll and .sys files are left out. A case indicator is still tested on them,
@@ -590,6 +633,22 @@ repeat on most rows and give the analyst nothing to act on.
   period, for the date window, goes to that exit (ADR 0004). An exit whose
   start is not in the input, or is tied to none, keeps its row, and nothing
   on it says that its start was not recorded.
+  A task's update written with its creation goes into the row of the creation
+  (added 2026-12-31; it was a row of its own, reading `not determined` beside
+  a creation that names an account). Windows can write a TaskScheduler 106
+  and a 140 for one registration, and one registration is one act. The tie is
+  noctuary's own: the same TaskName as written, both records from below
+  `Windows.old` or neither, the 140 at or after the creation and no further
+  from it than the creation's own records are tied, with no deletion of the
+  task between, and none for a task one of whose creations, updates or
+  deletions has no time that can be read. It is the test by which a task's
+  run is put down (ADR 0011). Where the clock was set back over the update,
+  or over a creation or deletion of the task, how far apart they are or
+  their order is open, and the update keeps its row. The 140 gives the row
+  no time, and puts it down to nobody: the account it names is not
+  shown to be who updated the task, and Details give it as `User given (via
+  task update)`. An update further off or after a deletion keeps its row, and
+  so does one whose row holds a 4702, which names who updated.
   The row does not show when any other record it took in was written. For
   a provider that a PowerShell engine loaded long after its start, tied by
   the engine's ID with no bound of time, that can be hours, which the

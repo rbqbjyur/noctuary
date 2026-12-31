@@ -736,6 +736,9 @@ $HandHeldTables = @{
         @{ Action = 'program used in a period'; Piece = 2; InsteadOfLabel = $false; Text = ' as {}'; FieldPlace = 2; RecordKind = 'SRUM use by file name'; Field = 'Sid'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'command opened from the Run box'; Piece = 1; InsteadOfLabel = $true; Text = '{} was opened from the Run box'; FieldPlace = 1; RecordKind = 'RunMRU key'; Field = 'Command'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
         @{ Action = 'file recorded in Amcache'; Piece = 1; InsteadOfLabel = $true; Text = '{} was recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'FullPath'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        # Of several files on one row (New-RecordedFileRow), which has no FullPath.
+        @{ Action = 'file recorded in Amcache'; Piece = 2; InsteadOfLabel = $true; Text = '{} files'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Files'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
+        @{ Action = 'file recorded in Amcache'; Piece = 3; InsteadOfLabel = $false; Text = ' in {} were recorded in Amcache'; FieldPlace = 1; RecordKind = 'Amcache file entry'; Field = 'Folder'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' }
     )
     DetailFields = @(
         @{ Action = 'program used in a period'; RecordKind = 'SRUM use in a period'; Field = 'ExeInfo'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
@@ -755,6 +758,9 @@ $HandHeldTables = @{
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'ProductName'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Publisher'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
         @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Version'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Folder'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'Files'; Rank = 10; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
+        @{ Action = 'file recorded in Amcache'; RecordKind = 'Amcache file entry'; Field = 'FilePaths'; Rank = 11; Grade = 'opinion'; RestsOn = 'the order of the values that matter' }
     )
     ActionLevels = @(
         @{ Action = 'program used in a period'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' }
@@ -1207,9 +1213,11 @@ $OwnDetailOrder = @(
 # What Details calls a value that its record leaves open, in place of its
 # label in $FieldLabels: Label for Field of RecordKind, a kind that is no event's, where
 # the record's WhereField is WhereValue; not where a record of one of NotBeside
-# is on the row, which gives the value itself.
+# is on the row, which gives the value itself: not the one of a Prefetch run in
+# WinSxS, whose start names the program in System32 (Get-PrefetchTiePath).
 $OpenValueLabels = @(
     @{ Label = 'Program path (by file name only)'; Field = 'FullPath'; RecordKind = 'Prefetch run'; WhereField = 'PathValidated'; WhereValue = 'False'; NotBeside = @('Security 4688', 'Sysmon 1') }
+    @{ Label = 'Program path (by file name only)'; Field = 'FullPath'; RecordKind = 'Prefetch run'; WhereField = 'PathInWinSxS'; WhereValue = 'True'; NotBeside = @() }
     @{ Label = 'Program name (first 29 characters)'; Field = 'ExecutableName'; RecordKind = 'Prefetch run'; WhereField = 'NameAtLimit'; WhereValue = 'True'; NotBeside = @() }
 )
 

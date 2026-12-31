@@ -55,5 +55,7 @@ namespace Noctuary.Helpers {
         // By 2-refused-logons, on two kinds of row, never both on one:
         public Hashtable Attempts;     // of one of several attempts (AttemptRunRow.cs), else null
         public Hashtable RefusedBefore; // of a logon that got in after refused ones (RefusedBeforeRows.cs), else null
+        // By the step 'folding the files recorded in Amcache' (New-RecordedFileRow):
+        public object FilesTogether;   // of the one row of several files a KeptRecord that tells of them all, else null
     }
 }
