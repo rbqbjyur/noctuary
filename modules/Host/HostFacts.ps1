@@ -912,12 +912,13 @@ function Get-HostSystemRoot {
 function Get-ProgramFolder {
     # A Program Files folder of the examined host, by the value of its registry
     # that gives it, or $null where none was read, two do not agree or it is no
-    # path with a drive.
+    # path with a drive. -Previous: that of the installation before an upgrade
+    # (Windows.old), by its own registry.
     # -Records: $Run's of the hives. Pure.
-    param([object[]]$Records, [string]$ValueName)
+    param([object[]]$Records, [string]$ValueName, [switch]$Previous)
     $folders = @(foreach ($record in $Records) {
         $values = $record.Values
-        if ($values['Category'] -cne 'program folders' -or $values['ValueName'] -cne $ValueName -or $values['Deleted'] -or $record.File.Installation -ceq 'previous') { continue }
+        if ($values['Category'] -cne 'program folders' -or $values['ValueName'] -cne $ValueName -or $values['Deleted'] -or ($record.File.Installation -ceq 'previous') -ne $Previous.IsPresent) { continue }
         ([string]$values['ValueData']).TrimEnd('\')
     })
     if (@($folders | Sort-Object -Unique).Count -ne 1 -or $folders[0] -notmatch '\A[A-Za-z]:(\\|\z)') { return $null }

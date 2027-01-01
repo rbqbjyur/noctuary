@@ -343,9 +343,10 @@ function New-KindIndex {
 
 function Get-HostKindTest {
     # The rows of $RecordKindTests (-Tests) for a host whose Windows folder is
-    # -WindowsFolder, '' where not known (ConvertTo-HostTest). Pure.
-    param([object[]]$Tests, [string]$WindowsFolder)
-    return , [object[]]@(foreach ($test in $Tests) { ConvertTo-HostTest -Test $test -WindowsFolder $WindowsFolder })
+    # -WindowsFolder and whose two Program Files folders are -ProgramFiles and
+    # -ProgramFilesX86, '' where not known (ConvertTo-HostTest). Pure.
+    param([object[]]$Tests, [string]$WindowsFolder, [string]$ProgramFiles = '', [string]$ProgramFilesX86 = '')
+    return , [object[]]@(foreach ($test in $Tests) { ConvertTo-HostTest -Test $test -WindowsFolder $WindowsFolder -ProgramFiles $ProgramFiles -ProgramFilesX86 $ProgramFilesX86 -UnknownMatchesNothing })
 }
 
 function ConvertTo-IpAddress {
@@ -744,12 +745,15 @@ function Invoke-RecordKind {
     $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
     $Run.HeldTraces = Get-HeldTrace -Traces $ActionTraces -Release $release -ReadableReleases $ReadableReleases -HostRoles $Run.HostFacts['Roles']
     $tracesByKind = Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind'
-    $kindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $Run.HostFacts['SystemRoot'])
-    # A record of Windows.old is given its kinds by its own installation's folder.
+    $kindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $Run.HostFacts['SystemRoot'] `
+            -ProgramFiles $Run.HostFacts['ProgramFiles'] -ProgramFilesX86 $Run.HostFacts['ProgramFilesX86'])
+    # A record of Windows.old is given its kinds by its own installation's folders.
     $previousFolder = Get-PreviousWindowsFolder -Run $Run
     $previousKindIndex = $null
     if ($null -ne $previousFolder) {
-        $previousKindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $previousFolder)
+        $previousKindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $previousFolder `
+                -ProgramFiles (Get-ProgramFolder -Records $Run['HiveRecords'] -ValueName 'ProgramFilesDir' -Previous) `
+                -ProgramFilesX86 (Get-ProgramFolder -Records $Run['HiveRecords'] -ValueName 'ProgramFilesDir (x86)' -Previous))
     }
     # Each kind's payload fields that hold a time, each once: a field can have
     # several rows of $TimeFields, one a verdict.
