@@ -43,6 +43,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   alone goes to noise, unless an indicator matches. The times that an upgrade of Windows
   wrote are left out, for which RECmd is asked for two more values. The overview counts
   the entries that make no row, by why.
+- Items sent to the Recycle Bin, by its `$I` files (RBCmd), are on the timeline: a row
+  for each at the time its record holds, `<name> was sent to the Recycle Bin`. Items of
+  one user and one folder, each at most a second after the one before, are one row,
+  `<n> items from <folder> were sent to the Recycle Bin`. Details give each one's
+  original path and size. The row is put down to the account whose Recycle Bin holds
+  the record, and is informational unless a case indicator matches.
 
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down

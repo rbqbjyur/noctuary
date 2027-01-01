@@ -890,7 +890,21 @@ repeat on most rows and give the analyst nothing to act on.
   - It is put down to the user whose profile holds the hive, or to nobody where
     the input does not show whose that is.
 - **An item sent to the Recycle Bin** (added 2026-12-31). From its $I file;
-  items sent in one go are one row.
+  items sent in one go are one row. "Sent" and never "deleted": the record
+  says neither that the item was destroyed nor that it is still there. One go
+  is one user's items from one folder, each at most a second after the one
+  before. That bound is our own: in one go, times at most 0.1 s apart were
+  seen, and none between that and a second. The row stands at the first one's
+  time, by which alone a date window takes it, and names the folder; Details
+  give each item's original path, its size and its time where that is another.
+  A folder sent is one record, which does not say that it is a folder, so its
+  row reads as a file's. Its size is that of all files below it (the knowledge
+  base, inferred).
+  The row is put down to the account whose SID names the $I file's folder, or
+  to nobody where the input does not show that folder, never to the accounts
+  active then; such a file is put together with no other. A script run by the
+  account leaves the same record, which the overview says once. No opening of
+  the same path is joined to it: that is another act.
 - **A shortcut created** (added 2026-12-31). From a shortcut outside the
   Recent folders.
 - **A file chosen in a dialog, a path entered, a term searched for** (added
