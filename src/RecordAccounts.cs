@@ -8,16 +8,23 @@ namespace Noctuary.Helpers {
     using System.Collections.Generic;
 
     public sealed class NamedAccount {
-        public string Name; // "CORP\anna"; "anna" where the record gives no domain; "" where it gives the SID alone
+        public string Name; // "CORP\anna", in the one form of a domain account; "anna" where the record gives no domain; "" where it gives the SID alone
         public string Sid;  // "" where it gives none
     }
 
     public sealed class RecordAccounts {
         private readonly Dictionary<string, List<DetailTables.FieldRole>> fieldRoles; // by kind of record, as the next
         private readonly Dictionary<string, List<DetailTables.NoValue>> noValues;
+        // A user principal name: its part before the @ can be another than the
+        // account's name, so it is never split.
+        public const string PrincipalNameField = "UserPrincipalName";
 
-        // $FieldRoles and $SpecialValues by RecordKind (Group-TableRow).
-        public RecordAccounts(object fieldRoles, object specialValues) {
+        private readonly AccountDomains domains; // null where names stay as the records write them
+
+        // $FieldRoles and $SpecialValues by RecordKind (Group-TableRow). domains:
+        // $Run.AccountDomains, or null.
+        public RecordAccounts(object fieldRoles, object specialValues, AccountDomains domains) {
+            this.domains = domains;
             this.fieldRoles = DetailTables.ReadFieldRoles(fieldRoles);
             noValues = DetailTables.ReadNoValues(specialValues);
         }
@@ -53,6 +60,7 @@ namespace Noctuary.Helpers {
         private NamedAccount Read(KeptRecord record, string side, string nameField, string[] onlyFields) {
             string name = nameField == null ? "" : ValueOf(record, nameField);
             string qualifiedName = "";
+            bool isPrincipalName = false;
             string domain = "";
             string sid = "";
             foreach (string kind in record.Kinds) {
@@ -63,14 +71,18 @@ namespace Noctuary.Helpers {
                     if (onlyFields != null && Array.IndexOf(onlyFields, role.Field) < 0) { continue; }
                     switch (role.Form) {
                         case "name": if (nameField == null && name.Length == 0) { name = ValueOf(record, role.Field); } break;
-                        case "qualified name": if (nameField == null && qualifiedName.Length == 0) { qualifiedName = ValueOf(record, role.Field); } break;
+                        case "qualified name": if (nameField == null && qualifiedName.Length == 0) { qualifiedName = ValueOf(record, role.Field); isPrincipalName = role.Field == PrincipalNameField; } break;
                         case "domain": if (domain.Length == 0) { domain = ValueOf(record, role.Field); } break;
                         case "SID": if (sid.Length == 0) { sid = ValueOf(record, role.Field); } break;
                     }
                 }
             }
+            // The name with its own domain goes before a user principal name.
+            string oneForm = domains == null ? null : domains.NameOf(record, name, domain, sid);
+            if (oneForm == null && name.Length == 0 && !isPrincipalName && domains != null) { oneForm = domains.NameOf(qualifiedName, sid); }
             if (name.Length > 0 && domain.Length > 0) { name = domain + "\\" + name; }
             if (qualifiedName.Length > 0) { name = qualifiedName; }
+            if (oneForm != null) { name = oneForm; }
             return name.Length == 0 && sid.Length == 0 ? null : new NamedAccount { Name = name, Sid = sid };
         }
 

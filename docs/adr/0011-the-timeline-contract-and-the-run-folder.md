@@ -343,7 +343,28 @@ searching, not reading, so it takes no time on row heights or colour
   the same name at the logon ended with, else the logon's. The logon's
   own row keeps the name its record gives, and the overview lists each
   name of a SID with the first and the last start or end of a session
-  that gives it (added 2026-12-27). Where no account is named as having
+  that gives it (added 2026-12-27).
+  An account of an Active Directory domain has one form of its name,
+  `CORP\anna`, the short name in capitals, whichever of the domain's two
+  names a record writes: Windows writes `CORP.EXAMPLE\anna` at a Kerberos
+  logon, `anna@CORP.EXAMPLE` in a 4769 or 4770 and `corp\anna` at the
+  logoff, and one person's rows stood under three accounts. The two names
+  are tied by the domain's part of the SID (S-1-5-21-a-b-c, inferred): for
+  the host's own domain by its SECURITY hive; for any other, and with no
+  such hive, by the names that records give beside such a SID, where one
+  with a dot and one without are left once the host's own name and
+  `MicrosoftAccount` are taken out. With a third name there is no tie, and
+  the first label of the DNS name and a refused logon make none. A
+  record that gives no SID, or SYSTEM's, goes by the domain's name
+  alone. A short name that stands beside two domains' SIDs is given to
+  neither's accounts, since two of them would stand under one name.
+  Without a tie the name stays as the record has it; so does that of a
+  refused logon, whose account need not be there. A user principal name
+  is never read so: what stands before its @ can be another than the
+  account's name. Details keep the record's name, as `Account in the
+  record` where they do not give it otherwise and it differs by more
+  than letter case; a case indicator in either form is met; `run.log`
+  lists the names tied (added 2026-12-31). Where no account is named as having
   acted, and every account the row's records and cross-references do
   name, in whatever part, is one of Windows' own, the row is `not
   determined (...)`, never put down to the accounts active then, with the

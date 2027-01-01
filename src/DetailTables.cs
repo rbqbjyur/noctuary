@@ -38,6 +38,7 @@ namespace Noctuary.Helpers {
         internal readonly HashSet<string> MessageReferences;        // of "<kind of record>\n<field>"
         internal readonly HashSet<string> LoneSidFields;            // the same
         internal readonly Dictionary<string, string> MessageTexts;  // by %% and the message's number
+        internal readonly AccountDomains AccountDomains;           // null where the run has none
         internal readonly AccountNames NameOfSid;                   // that of no session where the run has made none
         internal readonly Dictionary<int, string> LogonTypeOfLogoff; // by the record's Id
         internal readonly string[] ReturnCodeKinds;
@@ -86,6 +87,7 @@ namespace Noctuary.Helpers {
             MessageReferences = (HashSet<string>)PowerShellValue.Unwrap(tables["MessageReferences"]);
             MessageTexts = (Dictionary<string, string>)PowerShellValue.Unwrap(tables["MessageTexts"]);
             LoneSidFields = (HashSet<string>)PowerShellValue.Unwrap(tables["LoneSidFields"]);
+            AccountDomains = (AccountDomains)PowerShellValue.Unwrap(tables["AccountDomains"]);
             NameOfSid = (AccountNames)PowerShellValue.Unwrap(tables["NameOfSid"]) ?? new AccountNames(Empty.Objects);
             LogonTypeOfLogoff = (Dictionary<int, string>)PowerShellValue.Unwrap(tables["LogonTypeOfLogoff"]);
             IDictionary returnCode = PowerShellValue.ReadTable(tables["ReturnCode"]);

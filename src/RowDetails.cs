@@ -20,6 +20,8 @@ namespace Noctuary.Helpers {
             // Whether it is new; from here on that name has given that value.
             public bool Say(string name, string value) { return said.Add(name + "\n" + value); }
 
+            public bool HasSaid(string name, string value) { return said.Contains(name + "\n" + value); }
+
             // An entry, unless that name has given that value already.
             public void Add(string name, string value, string recordKind) { Add(name, value, recordKind, ""); }
 
@@ -33,11 +35,15 @@ namespace Noctuary.Helpers {
 
         // The account that one record's fields of one side give.
         private sealed class Party {
+            public bool IsQualified; // its name has its domain with it
+            public string DomainField; // the field that names its domain: that of its name where that is qualified; null for none
             public bool IsRepeated; // a field of it is written more than once: it names no one account
             public readonly List<string> Names = new List<string>();
             public readonly List<string> Domains = new List<string>();
             public readonly List<string> Sids = new List<string>();
         }
+
+        private const string OtherFormLabel = "Account in the record";
 
         private readonly DetailTables tables;
         private readonly ExaminedHost examinedHost;
@@ -332,6 +338,9 @@ namespace Noctuary.Helpers {
                 if (!parties.TryGetValue(role.Side, out party)) { party = new Party(); parties.Add(role.Side, party); }
                 if (role.Form == "logon ID") { continue; }
                 if (!(PowerShellValue.Unwrap(held) is string)) { party.IsRepeated = true; }
+                bool isQualified = role.Form == "qualified name" && role.Field != RecordAccounts.PrincipalNameField;
+                if (isQualified) { party.IsQualified = true; }
+                if (isQualified || (role.Form == "domain" && !party.IsQualified)) { party.DomainField = role.Field; }
                 (role.Form == "domain" ? party.Domains : role.Form == "SID" ? party.Sids : party.Names).AddRange(values);
             }
             if (roles.Count == 0) { return; }
@@ -344,7 +353,9 @@ namespace Noctuary.Helpers {
                 if (name != null) { acting.Names.Add(name); }
             }
             HashSet<string> saidSides = new HashSet<string>();
-            foreach (KeyValuePair<string, Party> side in parties) { if (IsAccountSaid(row.Accounts, side.Value)) { saidSides.Add(side.Key); } }
+            foreach (KeyValuePair<string, Party> side in parties) {
+                if (IsAccountSaid(row.Accounts, side.Value) || AddOtherForm(details, record, row.Accounts, side.Value)) { saidSides.Add(side.Key); }
+            }
 
             // Never Fields.Keys: a dictionary keeps the object that makes.
             foreach (KeyValuePair<string, object> field in record.Fields) {
@@ -352,6 +363,21 @@ namespace Noctuary.Helpers {
                 if (!roles.TryGetValue(field.Key, out role) || facts.Of(field.Key).IsNotOfAction || (role.Party == "account" && saidSides.Contains(role.Side))) { continue; }
                 foreach (string value in telling[field.Key]) { details.Add(field.Key, value, record.Kinds[0]); }
             }
+        }
+
+        // Whether Account gives a party in the one form of a domain account's name
+        // alone; the name as the record writes it is then an entry, where the
+        // Details do not have its domain yet.
+        private bool AddOtherForm(DetailList details, KeptRecord record, string[] accounts, Party party) {
+            if (tables.AccountDomains == null || party.IsRepeated || party.Names.Count != 1 || party.Domains.Count > 1 || party.Sids.Count > 1) { return false; }
+            string name = party.Names[0];
+            string domain = party.Domains.Count == 0 ? "" : party.Domains[0];
+            string sid = party.Sids.Count == 0 ? "" : party.Sids[0];
+            string oneForm = party.IsQualified ? tables.AccountDomains.NameOf(name, sid) : tables.AccountDomains.NameOf(record, name, domain, sid);
+            if (oneForm == null || !Array.Exists(accounts, delegate(string account) { return PowerShellValue.IsSameInAnyCase(account, oneForm); })) { return false; }
+            string written = party.IsQualified ? name : domain + "\\" + name;
+            if (!details.HasSaid(party.DomainField, party.IsQualified ? name : domain) && details.Say(OtherFormLabel, written)) { details.Entries.Add(new Detail { Label = OtherFormLabel, Value = written, RecordKind = record.Kinds[0] }); }
+            return true;
         }
 
         // Whether a party is among a row's accounts: its name, or with no name its

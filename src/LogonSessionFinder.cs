@@ -47,11 +47,14 @@ namespace Noctuary.Helpers {
         private readonly Dictionary<string, string> linkedKeys = new Dictionary<string, string>(); // a logon's key to that of the one its 4624 links to
         private readonly List<LogonSession> logonSessions = new List<LogonSession>(); // each of Logons', in their order
         private readonly List<LogonSession> withNoStart = new List<LogonSession>();
+        private readonly AccountDomains domains; // null where names stay as the records write them
 
         // identifierValues: $IdentifierValues by Identifier (Group-TableRow), of
         // which a logon ID's name no one logon session: none (0x0), or one that
-        // comes back at each boot (0x3e4, 0x3e5, 0x3e7; inferred).
-        public LogonSessionFinder(IDictionary identifierValues) {
+        // comes back at each boot (0x3e4, 0x3e5, 0x3e7; inferred). domains:
+        // $Run.AccountDomains, or null.
+        public LogonSessionFinder(IDictionary identifierValues, AccountDomains domains) {
+            this.domains = domains;
             foreach (object row in PowerShellValue.ReadList(identifierValues["logon ID"])) {
                 noSessionIds.Add(LogonIdNumber.Of(PowerShellValue.ReadText(((IDictionary)row)["Value"])));
             }
@@ -228,15 +231,18 @@ namespace Noctuary.Helpers {
             return sid == ReadOneText(session.Logon, "TargetUserSid");
         }
 
-        // The account a record names, "" for none. "-" is taken for no name and no
+        // The account a record names, in the one form of a domain account's name, ""
+        // for none. "-" is taken for no name and no
         // domain in every one of these fields, though what it means is held for
         // some of them only; the value itself stays in Details. A name or a domain
         // the event repeats names no account.
-        private static string ReadAccount(KeptRecord record, Naming naming) {
+        private string ReadAccount(KeptRecord record, Naming naming) {
             string name = ReadOneText(record, naming.Name);
             string domain = record.Fields.ContainsKey(naming.Domain) ? ReadOneText(record, naming.Domain) : "";
             if (string.IsNullOrEmpty(name) || name == "-" || domain == null) { return ""; }
-            return domain.Length == 0 || domain == "-" ? name : domain + "\\" + name;
+            if (domain.Length == 0 || domain == "-") { return name; }
+            string sid = naming.Sid == null ? "" : ReadOneText(record, naming.Sid) ?? "";
+            return (domains == null ? null : domains.NameOf(record, name, domain, sid)) ?? domain + "\\" + name;
         }
 
         // A field's text; null where the record left it out or repeats it.
@@ -266,8 +272,8 @@ namespace Noctuary.Helpers {
 
         // Gives each logon's session the name its account has on this host. A 4624
         // can write another one, by how the account logged on: a Microsoft account's
-        // address, a domain by its DNS name. The record of the session's end writes
-        // the one that the host's other records have, so that is taken; for a session
+        // address, a domain by its DNS name where nothing ties that to the short one.
+        // The record of the session's end writes the one that the host's other records have, so that is taken; for a session
         // with no such record, the one that the last session before it with the same
         // SID and the same name in its 4624 ended with, else the first after it.
         private void GiveNamesOnHost(CancellationToken stop) {

@@ -384,6 +384,7 @@ function Invoke-IndicatorTest {
             $null = $loneSidFields.Add($SrumUse['RecordKind'] + "`n" + $SrumUse['SidField'])
             $caseTester.TestNamesOfSids($Run.NameOfSid, $loneSidFields)
         }
+        $caseTester.TestDnsNames($Run.AccountDomains)
         $meetings.Clear()
         $caseTester.GiveToAll($Run.Rows, $meetings, $stop)
         Add-MeetingOfRow -Meetings $meetings
