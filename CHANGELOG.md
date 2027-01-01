@@ -26,6 +26,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     the Recycle Bin before.
   - The Warnings name each setting in a user's registry, or for every user, that keeps
     such records from being made.
+- Pages of Settings, Control Panel items, web addresses and other apps' addresses that
+  a user opened are rows, from the shortcuts in Recent and the automatic Jump Lists. A
+  shortcut and a list's entry of one opening are one row. A shortcut with a first and a
+  last opening gives a row at each, both times in Details. A row says that Windows was
+  asked to open the address, not that a page was reached or a setting changed. It is
+  put down to the user whose profile holds the record. Edge's first page in a new
+  profile is `not determined`, and so is a snip handed back to its app with no snip
+  before it. A Bing search most likely typed in Start has its words in Details. A new
+  noise rule takes two addresses the Xbox Game Bar opens in ordinary use.
 
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down

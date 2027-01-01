@@ -843,7 +843,21 @@ repeat on most rows and give the analyst nothing to act on.
     user, only where its value is in the hive. Without one a missing record stays
     unexplained.
 - **An address or a Control Panel item opened** (added 2026-12-31). From the
-  same records, told by its form.
+  same records, told by its form. A page of Settings, a web address and
+  any other app's address are told by how the address begins, an item of the
+  Control Panel by its place in Windows' shell, never by the file attributes.
+  The shortcut and the list's entry of one user are one row where they name
+  the same and lie at most 1 s apart. A shortcut made more than 1 s before it
+  was last modified gives a row at each time. It goes by its name, so a caveat
+  on the first says that this opening can have been of another item. The
+  address by which Windows hands a snip back is part of the snip's row where
+  it follows it by at most 15 s: it is the end of that act. The row says that
+  Windows was asked to open the item, never that something was changed there,
+  nor that a web page was reached. It is put down to the user whose profile
+  holds the record. Two are `not determined`, since most likely nobody asked:
+  Edge's first page in a new profile, and a snip handed back whose snip is not
+  among the records. A category of the Control Panel makes no row: it comes
+  with what was opened in it.
 - **Folders browsed** (added 2026-12-31). From ShellBags: the acts of one
   user at one place, with no longer pause, are one row.
 - **An item sent to the Recycle Bin** (added 2026-12-31). From its $I file;

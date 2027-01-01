@@ -322,8 +322,13 @@ reach.
   gap (amended 2026-12-22: a rule rested on the knowledge base's answer
   alone).
 - There is no parameter to turn dropping off or to add a rule.
-- **Shortcuts created, the Game Bar's addresses, own folders browsed** (added
-  2026-12-31). One rule each, which a match with an indicator overrules.
+- **The Game Bar's addresses** (added 2026-12-31). A rule that a match with an
+  indicator overrules.
+  - The Game Bar's addresses: two alone, its check of its list of games and its
+    tips at a game's start, on an entry of its own Jump List or a Recent
+    shortcut. The rule rests on these being the overlay's housekeeping in
+    ordinary use, not on nobody having asked for them. Its other addresses
+    stay: one can be an opening of the overlay itself.
 
 ### Consequences
 
