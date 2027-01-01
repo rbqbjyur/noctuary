@@ -59,12 +59,13 @@ function Get-HiveArgument {
 
 function ConvertFrom-HiveConsole {
     # What RECmd's console lines show of the one hive it was given: how many
-    # lines show each thing ($HiveConsoleLines), the counts, the log names and
-    # the sequence number after a replay they hold, where it stopped and the
+    # lines show each thing ($HiveConsoleLines), the counts, the log names, the
+    # number of the first entry applied (First) and the sequence number after a
+    # replay they hold, where it stopped and the
     # bytes it read, what is wrong with those (Get-HiveLengthProblem, which
     # -BinsEnd is for), its plugins' errors, and the lines not known. Pure.
     param($Lines, [object[]]$Patterns, $BinsEnd = $null)
-    $console = @{ Shown = @{}; Rows = $null; Hives = $null; LogsApplied = $null; Sequence = $null; StopsAt = $null; BytesRead = $null; LengthProblem = $null; PluginErrors = @(); NotKnown = @() }
+    $console = @{ Shown = @{}; Rows = $null; Hives = $null; LogsApplied = $null; First = $null; Sequence = $null; StopsAt = $null; BytesRead = $null; LengthProblem = $null; PluginErrors = @(); NotKnown = @() }
     foreach ($pattern in $Patterns) { $console.Shown[$pattern['Shows']] = 0 }
     $console.NotKnown = @(foreach ($line in $Lines) {
         $known = $line -eq ''
@@ -75,6 +76,10 @@ function ConvertFrom-HiveConsole {
                 if ($Matches.ContainsKey('rows')) {
                     $console.Rows = [long]($Matches['rows'].Replace(',', ''))
                     $console.Hives = [long]($Matches['hives'].Replace(',', ''))
+                }
+                if ($Matches.ContainsKey('first')) {
+                    $first = [long]($Matches['first'].Replace(',', ''))
+                    if ($null -eq $console.First -or $first -lt $console.First) { $console.First = $first }
                 }
                 if ($Matches.ContainsKey('logs')) { $console.LogsApplied = $Matches['logs'] }
                 if ($Matches.ContainsKey('sequence') -and $null -eq $console.Sequence) { $console.Sequence = [Convert]::ToInt64($Matches['sequence'], 16) }
@@ -176,26 +181,45 @@ function Get-HiveLogLastEntry {
     return $last
 }
 
+function Read-HiveOwnNumber {
+    # A hive file's own sequence number, its secondary one (4 bytes at offset 8
+    # of its header; the knowledge base), a long: a replay needs the log entries
+    # from that number on. Throws where the file cannot be read or is shorter.
+    param([string]$HivePath)
+    $stream = [System.IO.File]::Open($HivePath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
+    try {
+        $header = (New-Object System.IO.BinaryReader -ArgumentList $stream).ReadBytes(12)
+    } finally {
+        $stream.Dispose()
+    }
+    if ($header.Length -lt 12) { throw 'the hive is shorter than its header' }
+    return [long][BitConverter]::ToUInt32($header, 8)
+}
+
 function Get-HiveLogPart {
     # What a dirty hive's logs show that was not applied, or cannot be known
     # to have been, a part read each; nothing where the hive was not dirty,
     # nor where no log holds a byte, which its state's own caveat says.
     # -Reading: its state; -Shown: what RECmd's lines show; -Sequence: the
     # hive's sequence number after the replay, $null where no line gives it;
-    # -Logs: @{ Name; Length; LastEntry } for each of its logs in the input.
+    # -First: that of the first entry applied, $null likewise; -Logs:
+    # Read-HiveLog's.
     # A log that is not there is no sign of a loss where the hive is not dirty: 11
     # of 28 hives of packaged programs were collected with no .LOG2, each clean and
     # its .LOG2 of 0 bytes in the $MFT (the knowledge base, inferred). Of a dirty
-    # one it can have been as empty, but neither the $MFT, which noctuary does not
-    # read, nor as a rule the log that is there (there, research) shows that here.
+    # one the same holds, in the input or not, only where the collector lists the
+    # log with 0 bytes, so that it held no later entry as its size was read, and
+    # the other log was applied from the hive's own number on, so that no earlier
+    # one is missing (there, inferred). Neither alone shows it.
     # That no log holds an entry above that number does not show the logs
     # whole, and nothing here says so. Pure.
-    param([string]$Reading, [hashtable]$Shown, $Sequence, [object[]]$Logs)
+    param([string]$Reading, [hashtable]$Shown, $Sequence, $First, [object[]]$Logs)
     if (@('replayed', 'unreplayed') -cnotcontains $Reading) { return }
     if (@($Logs | Where-Object { $_.Length -gt 0 }).Count -eq 0) { return }
     foreach ($ending in @('.LOG1', '.LOG2')) {
         $ofEnding = @($Logs | Where-Object { $_.Name.EndsWith($ending, [StringComparison]::OrdinalIgnoreCase) })
-        if ($ofEnding.Count -eq 0) { 'its {0} is not in the input' -f $ending }
+        if ($null -ne $First -and @($ofEnding | Where-Object { $_['OtherBeginsAt'] -eq $First }).Count -gt 0) { continue }
+        if ($ofEnding.Count -eq 0 -or $ofEnding[0]['InInput'] -eq $false) { 'its {0} is not in the input' -f $ending }
         elseif ($ofEnding[0].Length -eq 0) { 'its {0} is empty' -f $ending }
     }
     if ($Reading -cne 'replayed') { return }
@@ -206,11 +230,24 @@ function Get-HiveLogPart {
 
 function Read-HiveLog {
     # A hive's transaction logs as staged, as Get-HiveLogPart takes them, from
-    # their records (-Files). One that was not staged has no length: staging
-    # has said why. Throws where one cannot be read.
-    param([object[]]$Files)
+    # their records (-Files) and the hive's (-Hive): @{ Name; Length; LastEntry;
+    # InInput; OtherBeginsAt }. One that was not staged has no length: staging
+    # has said why. One that the collector lists with 0 bytes has
+    # OtherBeginsAt, the number the other log's entries must begin at for
+    # nothing to be missing, and is given where it is not in the input too
+    # (InInput $false). Throws where a log, or a hive looked at for that
+    # number, cannot be read.
+    param([object[]]$Files, [hashtable]$Hive)
+    $listedEmpty = @($Hive['LogsListedEmpty'] | Where-Object { $null -ne $_ })
+    $ownNumber = $null
+    if ($listedEmpty.Count -gt 0) { $ownNumber = Read-HiveOwnNumber -HivePath $Hive.ReadPath }
+    $notInInput = $listedEmpty
     foreach ($file in $Files) {
-        $log = @{ Name = $file.InputPath.Substring($file.InputPath.LastIndexOfAny('/\'.ToCharArray()) + 1); Length = $null; LastEntry = $null }
+        $log = @{ Name = $file.InputPath.Substring($file.InputPath.LastIndexOfAny('/\'.ToCharArray()) + 1); Length = $null; LastEntry = $null
+            InInput = $true; OtherBeginsAt = $null }
+        $ending = [System.IO.Path]::GetExtension($log.Name)
+        if ($listedEmpty -contains $ending) { $log.OtherBeginsAt = $ownNumber }
+        $notInInput = @($notInInput | Where-Object { $_ -ne $ending })
         if ($null -ne $file.ReadPath) {
             $stream = [System.IO.File]::Open($file.ReadPath, [System.IO.FileMode]::Open, [System.IO.FileAccess]::Read, [System.IO.FileShare]::Read)
             try {
@@ -222,6 +259,8 @@ function Read-HiveLog {
         }
         $log
     }
+    $hiveName = $Hive.InputPath.Substring($Hive.InputPath.LastIndexOfAny('/\'.ToCharArray()) + 1)
+    foreach ($ending in $notInInput) { @{ Name = $hiveName + $ending; Length = $null; LastEntry = $null; InInput = $false; OtherBeginsAt = $ownNumber } }
 }
 
 function Get-HiveState {
@@ -497,8 +536,8 @@ function Complete-HiveReading {
     # not dirty are nothing it lacks.
     if ($Reading.Alone -or $state.Reading -ceq 'clean' -or @($HiveKinds | Where-Object { $_['HiveType'] -ceq $kind -and $_['HoldsRuns'] }).Count -eq 0) { return }
     try {
-        $logs = @(Read-HiveLog -Files @($Run.FilesToRead | Where-Object { [object]::ReferenceEquals($_.Main, $Reading.File) }))
-        $Reading.LogParts += @(Get-HiveLogPart -Reading $state.Reading -Shown $console.Shown -Sequence $console.Sequence -Logs $logs)
+        $logs = @(Read-HiveLog -Files @($Run.FilesToRead | Where-Object { [object]::ReferenceEquals($_.Main, $Reading.File) }) -Hive $Reading.File)
+        $Reading.LogParts += @(Get-HiveLogPart -Reading $state.Reading -Shown $console.Shown -Sequence $console.Sequence -First $console.First -Logs $logs)
     } catch {
         $Reading.Problems += 'its transaction logs could not be read: {0}' -f (Get-ErrorMessage $_.Exception)
     }

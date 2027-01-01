@@ -100,7 +100,11 @@ function Get-ParserLogPart {
     $sequence = $null   # after the first replay: a console can show more than one
     $applied = @($Reading.Console.Groups['logs applied'])
     if ($applied.Count -gt 0) { $sequence = [Convert]::ToInt64($applied[0]['sequence'], 16) }
-    Get-HiveLogPart -Reading $Reading.Reading -Shown $Reading.Console.Shown -Sequence $sequence -Logs $Logs
+    $first = $null   # the lowest: each log applied has a line of its own
+    foreach ($log in $Reading.Console.Groups['one log']) {
+        if ($log.ContainsKey('first') -and ($null -eq $first -or [long]$log['first'] -lt $first)) { $first = [long]$log['first'] }
+    }
+    Get-HiveLogPart -Reading $Reading.Reading -Shown $Reading.Console.Shown -Sequence $sequence -First $first -Logs $Logs
 }
 
 function Initialize-ParserFolder {
@@ -304,7 +308,7 @@ function Invoke-ParserStep {
         $logs = @()
         if ($hasLog -and $readings[0].Reading -cin @('replayed', 'unreplayed')) {
             try {
-                $logs = @(Read-HiveLog -Files $logFiles)
+                $logs = @(Read-HiveLog -Files $logFiles -Hive $hive)
             } catch {
                 $logProblem = 'its transaction logs could not be read: {0}' -f (Get-ErrorMessage $_.Exception)
             }

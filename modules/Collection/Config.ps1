@@ -106,6 +106,11 @@ $CollectorTimes = @{
 # with the same columns as Windows.Triage.Targets' (above).
 $LatroArtifactUploads = 'Windows.Triage.Latro%2FUploads.json'
 
+# The rows of every file the two artifacts found, in the collection's results,
+# with its size on the host: an empty one, which is not copied, has a row here
+# alone (the knowledge base).
+$ArtifactMatchesNames = @('Windows.Triage.Targets%2FAll_Matches_Metadata.json', 'Windows.Triage.Latro%2FAll_Matches_Metadata.json')
+
 # A file is copied in pieces of this many bytes (1 MiB): never held whole in
 # memory, and a stop of the run is acted on between two pieces.
 $CopyPieceBytes = 1048576
