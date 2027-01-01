@@ -217,6 +217,15 @@ function Format-RowCount {
     return (Format-Count $Count) + ' rows'
 }
 
+function Format-ActionCount {
+    # A number of actions and that of the rows they are on: '1 action in 2 rows',
+    # '2,275 actions in 2,300 rows'. Pure.
+    param([long]$Actions, [long]$Rows)
+    $noun = ' actions in '
+    if ($Actions -eq 1) { $noun = ' action in ' }
+    return (Format-Count $Actions) + $noun + (Format-RowCount $Rows)
+}
+
 function Format-DateWindow {
     # The date window as the run log states it: to the tick, in UTC (ADR
     # 0004), then the bounds as given, a line each, since the two pass the

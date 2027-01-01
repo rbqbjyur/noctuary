@@ -699,6 +699,28 @@ repeat on most rows and give the analyst nothing to act on.
   no one record shows a narrower kind of action, but some of the row's records
   do together, those taken in among them, the row is of that kind once every
   record is on it. With one of them missing it stays of the broader kind.
+- **An action with two rows** (added 2027-01-01). An action that goes on over a
+  time and whose end is recorded has a row at its start and one at its end, so
+  that a reader who comes to the end on the timeline meets it there and need
+  not know of a row hours or days above. Which kinds do is fixed by the kind
+  and never by how long an action went on, so that a kind reads the same way
+  throughout: a scheduled task's run. A PowerShell script block's run, a
+  network logon and a process have one row: most are over within seconds, and
+  a second row for each would tell little. It stays one action: both rows have its
+  account, criticality, indicator matches, caveats, records and Details, the
+  noise rules take or leave both, and every count takes it once. Only their
+  times and Descriptors differ: each Descriptor says which end the row stands
+  at, gives the time of the other, and how long the action went on, by the
+  host's clock with its changes taken out, left out where that cannot be told.
+  An action whose records show its end alone has one row, at that time, whose
+  Descriptor says that the start is not recorded: a second row, and a length,
+  would give it a start that nothing shows.
+  Where the end is not recorded there is the first row alone; the overview
+  counts these, and nothing says that the action is still going on. An end that
+  reads earlier than the start, since the clock was set back in between, stands
+  where its time puts it. The alternatives were the end in Details alone, as
+  before, which shows nothing at the place where the action ended, and two rows
+  that each stand for themselves, which would count, rate and match an action twice.
 - **Row values** are taken once from a row's records, each value kept
   by the field and kind of record it came from; nothing is chosen
   between records. Records that differ in what tells one action from

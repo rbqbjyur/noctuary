@@ -15,6 +15,25 @@ $LongValueLength = 1000
 # The most characters of a cell that Calc shows; it holds them all.
 $OdsShownCharacters = 32767
 
+# The words of the two rows of an action with two ends (Get-RowDescriptor): for
+# each part, first and last, and end, that of the one row of an action of which
+# the records show the end alone:
+#   Texts  - the texts of its phrase that read otherwise there, the label or a
+#            piece's, each to its text on that row, '' where it is left out
+#   End    - what stands at the phrase's end, before the words on a match
+#   Length - how the time from the one to the other is given, {} the length
+#            (Format-ActionLength); nothing where the host's clock does not tell it
+# <time> is the other row's time, <length> that length.
+$TwoRowPhrases = @(
+    @{ Action = 'scheduled task ran'
+       first = @{ Length = ' ({})'; End = ', ended <time><length>'
+                  Texts = @{ 'A scheduled task ran' = 'A scheduled task started'; 'Scheduled task {} ran' = 'Scheduled task {} started' } }
+       last  = @{ Length = ' ({})'; End = ', started <time><length>'
+                  Texts = @{ 'A scheduled task ran' = 'A scheduled task ended'; 'Scheduled task {} ran' = 'Scheduled task {} ended'
+                             ' as {}' = ''; ': {}' = ''; ', ended by Task Scheduler' = ' by Task Scheduler' } }
+       end   = @{ Length = ''; End = ', start not recorded'; Texts = @{} } }
+)
+
 # Stage 2: 2-descriptors
 # The most characters of one value a Descriptor takes; Details has it whole.
 # Of one over $LongValueLength it takes none, only its length.

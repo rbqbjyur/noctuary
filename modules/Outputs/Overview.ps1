@@ -776,8 +776,8 @@ function Get-WarningLine {
 }
 
 function Get-ResultLine {
-    # Results: the rows counted ($Run.RowCounts), each of -Levels
-    # ($CriticalityLevels) with none too, and each condition over several
+    # Results: the actions counted ($Run.RowCounts), with the number of rows
+    # they are on, each of -Levels ($CriticalityLevels) with none too, and each condition over several
     # actions ($Run.ConditionCounts) with its groups. -Folded, for the CSV:
     # the levels, the margin and the place on the clock with no row are one
     # last line that names them.
@@ -789,25 +789,29 @@ function Get-ResultLine {
         param([string]$Item, [string]$Value, $Count, $Keys)
         $lines.Add((New-OverviewLine -Section 'Results' -Item $Item -Value $Value -Count $Count -Keys $Keys))
     }
-    $value = ''
+    $value = 'in ' + (Format-RowCount $Counts['TimelineRows']) + '; every other count of rows, but those of the files under Run, takes an action once'
     if ($Counts['Rows'] -eq 0) {
         $value = 'no row was made'
         if ($Counts['Dropped'] -gt 0) { $value = 'every row is in the noise file' }
     }
-    & $add 'rows on the timeline' $value $Counts['Rows']
-    & $add 'rows with an indicator match' '' $Counts['WithMatch']
+    & $add 'actions on the timeline' $value $Counts['Rows']
+    & $add 'actions with an indicator match' '' $Counts['WithMatch']
     foreach ($level in $Levels) {
         $number = [int]$Counts['ByCriticality'][$level]
         if ($Folded -and $number -eq 0) { $noLevel.Add($level.Substring(2)); continue }
-        & $add ('rows at level ' + $level.Substring(2)) $level $number ([ordered]@{ Level = $level })
+        & $add ('actions at level ' + $level.Substring(2)) $level $number ([ordered]@{ Level = $level })
     }
-    & $add 'rows in the noise file' '' $Counts['Dropped']
+    $value = ''
+    if ($Counts['Dropped'] -gt 0) { $value = 'in ' + (Format-RowCount $Counts['NoiseRows']) }
+    & $add 'actions in the noise file' $value $Counts['Dropped']
+    if ($Folded -and $Counts['NoEnd'] -eq 0) { $noRow.Add('whose end is not recorded') }
+    else { & $add 'actions whose end is not recorded' 'of a kind that has a row at its start and one at its end; each has the first alone' $Counts['NoEnd'] }
     $value = ''
     if ($Counts['MarginRecords'] -gt 0) { $value = 'records kept on it, in a row or not: ' + (Format-Count $Counts['MarginRecords']) }
     if ($Folded -and $Counts['MarginRows'] + $Counts['MarginRecords'] -eq 0) { $noRow.Add('on the date window''s margin') }
-    else { & $add 'rows on the date window''s margin' $value $Counts['MarginRows'] }
+    else { & $add 'actions on the date window''s margin' $value $Counts['MarginRows'] }
     if ($Folded -and $Counts['NoPlace'] -eq 0) { $noRow.Add('with no place on the clock') }
-    else { & $add 'rows with no place on the clock' '' $Counts['NoPlace'] }
+    else { & $add 'actions with no place on the clock' '' $Counts['NoPlace'] }
     foreach ($name in $ConditionCounts.Keys) {
         $condition = $ConditionCounts[$name]
         $value = 'groups of rows that meet it'
@@ -818,7 +822,7 @@ function Get-ResultLine {
     $more = $noLevel.Count + $noRow.Count
     if ($noLevel.Count -gt 0) { $noRow.Insert(0, 'at level ' + ($noLevel -join ', ' -creplace ', ([^,]*)\z', ' or $1')) }
     if ($noRow.Count -gt 1) { $noRow[$noRow.Count - 1] = 'or ' + $noRow[$noRow.Count - 1] }
-    if ($more -gt 0) { & $add ([string]$more + ' more') ('no row ' + ($noRow -join ', ')) 0 }
+    if ($more -gt 0) { & $add ([string]$more + ' more') ('no action ' + ($noRow -join ', ')) 0 }
     return ,$lines
 }
 

@@ -104,7 +104,10 @@ action what would show when it began or that it was under way (added
   the overview says so. Every other action is a moment. A row of refused
   logons says how many of them are in the date window, where not all are; it
   is shown too where the window lies between two of them and holds none
-  (added 2026-12-27).
+  (added 2026-12-27). Of an action with two rows (ADR 0012) each row is
+  compared by its own time: one outside the date window is left out, the other
+  still gives its time. Where the date window lies between the two and holds
+  neither, the first row is shown (added 2027-01-01).
 - A tool's filter is used only where the tool runs in .NET's invariant
   globalisation mode (ADR 0009) and the filter is known to compare that
   same time as the tool writes it, against the bounds as given and with

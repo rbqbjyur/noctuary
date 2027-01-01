@@ -407,10 +407,13 @@ name on every row would not help an analyst read it (added
   shows there and not only in a column of
   its own. It is not repeated in the Warnings section: a match is a lead
   in the evidence, not a doubt about the run's results.
-- The overview gives the number of rows on the timeline, the number of
-  rows with an indicator match (added 2026-12-12: the console's counts
-  are taken from these, ADR 0003), the number of rows at each
-  criticality level, "not stated" among them, each case indicator
+- The overview gives the number of actions on the timeline and of the rows
+  they are on, the number of
+  actions with an indicator match (added 2026-12-12: the console's counts
+  are taken from these, ADR 0003), the number of actions at each
+  criticality level (amended 2027-01-01: each was of rows; an action with
+  two rows, ADR 0012, counts once in every count), "not stated"
+  among them, each case indicator
   matched, with its count (ADR 0011; amended 2026-12-22: with its number
   of rows), and the number of those not matched (amended 2026-12-22: it
   read "each not matched"; a file can hold tens of thousands, and its

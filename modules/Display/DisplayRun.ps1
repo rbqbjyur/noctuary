@@ -326,13 +326,15 @@ function Get-DisplayContent {
 }
 
 function Get-DisplayCount {
-    # The run's counts, @{ Label; Value } each, the noise file's with the
+    # The run's counts, @{ Label; Value } each, the noise file's actions with the
     # timeline's; '' before the rows are counted. Pure.
     param([hashtable]$Counts)
     $rows = ''
     $levels = ''
     if ($null -ne $Counts) {
-        $rows = '{0}; noise file: {1}' -f (Get-TimelineCountText -Counts $Counts), (Format-RowCount $Counts['Dropped'])
+        # Shorter than the console's: it stands on one line of an 80-column window.
+        $rows = '{0}; with a match: {1}; noise file: {2}' -f (Format-ActionCount -Actions $Counts['Rows'] -Rows $Counts['TimelineRows']), (Format-Count $Counts['WithMatch']),
+            (Format-Count $Counts['Dropped'])
         $levels = @(Get-LevelCountText -Counts $Counts) -join ', '
     }
     @{ Label = 'Timeline'; Value = $rows }

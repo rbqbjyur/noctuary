@@ -57,8 +57,8 @@ namespace Noctuary.Helpers {
             this.calcCellLength = calcCellLength;
         }
 
-        // rows: $Run.Rows. shownRows and descriptors: Get-ShownRow's and
-        // Get-RowDescriptor's of each. files: Get-RowOutputFile's records, each given
+        // rows: Get-WrittenRow's. shownRows and descriptors: Get-ShownRow's of each's
+        // action and Get-RowDescriptor's of each. files: Get-RowOutputFile's records, each given
         // its Rows. All files are closed and whole, or all those made are removed and
         // marked so: a part of an output would read as a whole one (ADR 0011).
         // counts: the rows written and their number.
@@ -143,10 +143,13 @@ namespace Noctuary.Helpers {
             RowTexts texts = new RowTexts();
             texts.SourceEntries = rowSources.EntriesOf(row);
             texts.Source = string.Join("; ", texts.SourceEntries);
-            texts.Details = rowDetails.Of(row, (Row)PowerShellValue.Unwrap(shownRow));
+            texts.Details = rowDetails.Of(ActionOf(row), (Row)PowerShellValue.Unwrap(shownRow));
             texts.DetailsCell = RowCells.DetailsCell(texts.Details, null);
             return texts;
         }
+
+        // The row that an action's time is read off: of its last row the first.
+        internal static Row ActionOf(Row row) { return row.Part == "last" ? row.OtherRow : row; }
 
         // A file already there is never written over. UTF-8 without a byte order
         // mark; CSV with a header.

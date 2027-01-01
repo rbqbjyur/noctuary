@@ -66,5 +66,10 @@ namespace Noctuary.Helpers {
                                        // null where the row is the first error's own; else null
         // By the step 'folding the files recorded in Amcache' (New-RecordedFileRow):
         public object FilesTogether;   // of the one row of several files a KeptRecord that tells of them all, else null
+        // By the step 'pairing the first and last rows' (Invoke-RowPair):
+        public string Part = "";       // of an action with two ends "first" or "last", or "only" where its end is not recorded, "end" where that alone is; else ""
+        public Row OtherRow;           // of a first row the last one and the other way round, else null; $Run.Rows holds the first alone
+        public long LastedTicks = -1;  // on both, from the one to the other by the host's clock; -1 for not told
+        public bool OutsideWindow;     // of one of the two that the date window leaves out
     }
 }

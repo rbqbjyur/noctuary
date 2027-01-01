@@ -32,9 +32,13 @@ namespace Noctuary.Helpers {
                     default: JsonText.AppendString(to, cells[i]); break;
                 }
             }
+            if (row.OtherRow != null) {
+                AppendText(to, ',', "Row", row.Part);
+                AppendText(to, ',', "Other row", OutputText.OfTime(row.OtherRow.Time.Value, row.OtherRow.TimeKnownUtc));
+            }
             if (row.Untested.Length > 0) { AppendUntested(to, row.Untested); }
             if (row.Attempts != null) {
-                AppendSpan(to, "Attempts", row.Attempts, OutputText.OfTime(row.Time.Value, row.TimeKnownUtc));
+                AppendSpan(to, "Attempts", row.Attempts, OutputText.OfTime(TimelineWriter.ActionOf(row).Time.Value, TimelineWriter.ActionOf(row).TimeKnownUtc));
                 if (row.Attempts["Spray"] != null) { AppendSpray(to, PowerShellValue.ReadTable(row.Attempts["Spray"])); }
             }
             if (row.RefusedBefore != null) {

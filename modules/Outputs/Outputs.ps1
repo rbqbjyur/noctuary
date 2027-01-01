@@ -1086,8 +1086,10 @@ function ConvertTo-CellText {
 }
 
 function Get-RowCount {
-    # The rows, counted once, for the verdict and the overview: every count
-    # but Dropped is of the rows not dropped, bar MarginRecords, which counts
+    # The actions, one of -Rows each, counted once, for the verdict and the
+    # overview; TimelineRows and NoiseRows alone are of the rows written of them
+    # (Get-WrittenRow), NoEnd of those with a first row and no end to give a last
+    # one. Every count but Dropped and NoiseRows is of those not dropped, bar MarginRecords, which counts
     # the records of -Records kept on the date window's margin, in a row or
     # not. ByCaveat: the rows that carry each caveat, its text taken without
     # what stands in brackets, or what follows $RunBoxSignCaveat,
@@ -1101,10 +1103,15 @@ function Get-RowCount {
     $byCriticality = [System.Collections.Specialized.OrderedDictionary]::new([System.StringComparer]::Ordinal)
     $accounts = [System.Collections.Generic.List[int]]::new()
     $counted = 0; $dropped = 0; $marginRecords = 0; $marginRows = 0; $withMatch = 0; $noPlace = 0
+    $timelineRows = 0; $noiseRows = 0; $noEnd = 0
     foreach ($record in $Records) { if ($record['Placement'] -ceq 'KeptOnMargin') { $marginRecords++ } }
     foreach ($row in $Rows) {
-        if ($row['DroppedBy'] -cne '') { $dropped++; continue }
+        $written = 1
+        if ($null -ne $row['OtherRow'] -and -not $row['OutsideWindow'] -and -not $row['OtherRow']['OutsideWindow']) { $written = 2 }
+        if ($row['DroppedBy'] -cne '') { $dropped++; $noiseRows += $written; continue }
         $counted++
+        $timelineRows += $written
+        if ($row['Part'] -ceq 'only') { $noEnd++ }
         if ($row['Caveats'].Count -gt 0) {
             $texts = [System.Collections.Generic.HashSet[string]]::new()
             foreach ($caveat in $row['Caveats']) {
@@ -1140,7 +1147,7 @@ function Get-RowCount {
         $largest = $accounts[$accounts.Count - 1]
     }
     return @{
-        Rows = $counted; Dropped = $dropped; ByCaveat = $byCaveat; UnknownZoneByFile = $byFile
+        Rows = $counted; TimelineRows = $timelineRows; Dropped = $dropped; NoiseRows = $noiseRows; NoEnd = $noEnd; ByCaveat = $byCaveat; UnknownZoneByFile = $byFile
         MarginRecords = $marginRecords; MarginRows = $marginRows; WithMatch = $withMatch
         ByCriticality = $byCriticality; NoPlace = $noPlace; Accounts = @{ Median = $median; Largest = $largest }
     }
@@ -1173,8 +1180,8 @@ function Invoke-RowCount {
 }
 
 function Invoke-TimelineOutput {
-    # The step 'writing the timeline and the noise file': every row, sorted
-    # once, to <host>_timeline or, where a noise rule dropped it, to
+    # The step 'writing the timeline and the noise file': every row, the last of
+    # an action with two ends among them (Get-WrittenRow), sorted once, to <host>_timeline or, where a noise rule dropped it, to
     # <host>_noise, in the run folder, in each form asked for, every file named
     # with its rows in the run log. A long value goes to a file of its own
     # (src\ValueFiles.cs). What is written of a row but its Descriptor is made
@@ -1195,11 +1202,13 @@ function Invoke-TimelineOutput {
     $pathTables = @{ PathFields = Get-ProgramPathField -ProgramFields $ProgramFields -SharedFieldNames $SharedFieldNames -ProgramPathFields $ProgramPathFields -OtherPathFields $OtherPathFields }
     $pathTables.FolderTests = Get-FolderTest -Tests $IndicatorTests -Cases $KnownNormalCases -PathFields $pathTables.PathFields
 
-    $shownRows = [object[]]::new($Run.Rows.Count)
-    $descriptors = [string[]]::new($Run.Rows.Count)
+    $rows = Get-WrittenRow -Rows $Run.Rows
+    $shownRows = [object[]]::new($rows.Count)
+    $descriptors = [string[]]::new($rows.Count)
     for ($i = 0; $i -lt $shownRows.Length; $i++) {
-        $shownRows[$i] = Get-ShownRow -Row $Run.Rows[$i]
-        $descriptors[$i] = Get-RowDescriptor -Row $shownRows[$i] -Pieces $piecesByAction -ActionKinds $kindsByName @sidTables @pathTables
+        # Of the action, whichever of its rows this is.
+        if ($rows[$i]['Part'] -ceq 'last') { $shownRows[$i] = Get-ShownRow -Row $rows[$i]['OtherRow'] } else { $shownRows[$i] = Get-ShownRow -Row $rows[$i] }
+        $descriptors[$i] = Get-RowDescriptor -Row $shownRows[$i] -Part $rows[$i]['Part'] -Pieces $piecesByAction -ActionKinds $kindsByName @sidTables @pathTables
     }
 
     $detailTables = Get-DetailTable -PiecesByAction $piecesByAction -KindsByName $kindsByName -SidTables $sidTables -LogonSessions $Run.LogonSessions `
@@ -1209,18 +1218,21 @@ function Invoke-TimelineOutput {
     $valueFiles = $CompiledHelperTypes['ValueFiles']::new((ConvertTo-ExtendedLengthPath $valuesFolder), $LongValueLength, $ValueFileLabelLength)
     $writer = $CompiledHelperTypes['TimelineWriter']::new($detailTables, $CompiledHelperTypes['ExaminedHost']::new($Run.HostFacts), $rowSources, $valueFiles, $OdsShownCharacters)
     try {
-        $writer.Write($Run.Rows, $shownRows, $descriptors, $files, $counts, $stop)
+        $writer.Write($rows, $shownRows, $descriptors, $files, $counts, $stop)
     } finally {
         # Where the writing failed too, so that a run that stops removes them.
         if ($valueFiles.Files.Count -gt 0) { Add-ValueFileOutput -Run $Run -Folder $valuesFolder -Files $valueFiles.Files }
     }
     $Run.DetailsCalcCuts = $writer.DetailsCalcCuts.ToArray()
 
-    foreach ($kind in @{ Label = 'Timeline'; Noise = $false }, @{ Label = 'Noise file'; Noise = $true }) {
+    $dropped = 0
+    foreach ($row in $Run.Rows) { if ($row['DroppedBy'] -cne '') { $dropped++ } }
+    foreach ($kind in @{ Label = 'Timeline'; Noise = $false; Actions = $Run.Rows.Count - $dropped }, @{ Label = 'Noise file'; Noise = $true; Actions = $dropped }) {
         $lines = @()
-        $rows = 0
-        foreach ($file in $files) { if ($file['Noise'] -eq $kind.Noise) { $lines += $file['Name']; $rows = $file['Rows'] } }
-        $lines += 'rows: ' + (Format-Count $rows)
+        $written = 0
+        foreach ($file in $files) { if ($file['Noise'] -eq $kind.Noise) { $lines += $file['Name']; $written = $file['Rows'] } }
+        $lines += 'actions: ' + (Format-Count $kind.Actions)
+        $lines += 'rows: ' + (Format-Count $written)
         Add-RunLogField -Run $Run -Label $kind.Label -Value ($lines -join "`n")
     }
     if ($Run.DetailsCalcCuts.Count -gt 0) {
