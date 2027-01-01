@@ -58,6 +58,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   or what made the shortcut. All of them go to the noise file by one new noise rule,
   unless a case indicator matches or the shortcut is in a Startup folder. One in the
   Default profile makes no row and is counted.
+- The files output, `<host>_files`: the files, folders and addresses that a record
+  names with no time of its own and no row names, a line for each item of a user. It is
+  a CSV, JSON Lines with `-JsonLines`, and a sheet `Files` of the results workbook with
+  `-Ods`. Case indicators are tested on it, and a date window does not limit it.
+- Web pages in the custom Jump Lists of Chrome, Edge and Internet Explorer are lines of
+  it, each with its list's own heading. A page under `Recently closed` was open in that
+  browser profile and was closed by the latest time given; one under `Most visited`,
+  `Top sites` or `Frequent` shows no visit.
 
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down

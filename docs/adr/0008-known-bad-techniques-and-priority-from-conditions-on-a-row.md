@@ -380,8 +380,10 @@ name on every row would not help an analyst read it (added
   them: names that are a sign by the file's presence (amended 2026-12-31: it
   read "no other indicator is, since a line shows no action"). Such a match
   says that the file was there, never that it ran, and gives the line the
-  indicator's level. A row matching
-  one has an indicator match, is never
+  indicator's level. Case indicators are read on the lines of the files
+  output too, by the path or address and its last part (added 2026-12-31;
+  ADR 0011); no other indicator is, since such a line shows no action. A row
+  matching one has an indicator match, is never
   dropped by a noise rule, and is critical. A file that cannot be read,
   or a line holding a control character, is refused before the run
   starts.

@@ -836,8 +836,8 @@ searching, not reading, so it takes no time on row heights or colour
   product may block a script, and remove it later; how one that is gone
   or cannot be read is graded: ADR 0003.
 - **What a run writes.** The timeline, the noise file, the accounts
-  output, the accounts noise file, the programs output (added 2026-12-27)
-  and the overview, each in up to three
+  output, the accounts noise file, the programs output (added 2026-12-27),
+  the files output (added 2026-12-31) and the overview, each in up to three
   formats. The two noise files have one more column than the timeline
   and the accounts output, `Noise rule`, just before `Source` (added
   2026-12-21: it had no name and no place). A run with no rows writes
@@ -867,7 +867,10 @@ searching, not reading, so it takes no time on row heights or colour
     text; in the accounts output `Caveats` and `Source` are arrays, and
     `Records` gives the records at the two ends; in the programs output
     every column but `Program` and `Criticality` is an array, and `Records`
-    gives each entry's place (added 2026-12-27). An entry of Details has
+    gives each entry's place (added 2026-12-27); in the files output every
+    column but `File or address`, `Criticality` and `Latest time (UTC)` is an
+    array, and `Records` gives each record's place, a line of the tool output
+    that holds several of them once (added 2026-12-31). An entry of Details has
     `label`, `value`, `record` (the kind of record, empty for one of the
     row's other times) and `field` (empty for what the analyser counted
     itself, and for the time of a process's exit taken from
@@ -895,14 +898,16 @@ searching, not reading, so it takes no time on row heights or colour
     errors has `Errors in the engine`, with `count`, `blocked`, how many of them
     are scripts that an antivirus blocked, `first` and `last` (added 2026-12-31).
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline,
-    Accounts and Programs (added 2026-12-27); `<host>_noise.ods`, sheets
+    Accounts, Programs (added 2026-12-27) and Files (added 2026-12-31);
+    `<host>_noise.ods`, sheets
     Noise and Accounts noise.
     Each line of Details is its own paragraph, and a tab written as
     four spaces, and U+FFFE and U+FFFF, which no XML file can hold, are
     each U+FFFD (added 2026-12-23) (amended 2026-12-12 from here):
     - Cells: `Time (UTC)`, the accounts output's Start and End and, where
       it holds one time, the programs output's `File modified (UTC)`
-      (added 2026-12-28) are date-time cells, written cut to five fraction digits with no
+      (added 2026-12-28) and the files output's `Latest time (UTC)`
+      (added 2026-12-31) are date-time cells, written cut to five fraction digits with no
       zone, shown as `YYYY-MM-DD"T"HH:MM:SS.00000"Z"`; a "not
       determined" token or a time of unknown zone in those columns
       stays text. The overview's Count is a number. Every other cell
@@ -940,7 +945,7 @@ searching, not reading, so it takes no time on row heights or colour
 - **Names.** The run folder is `noctuary_<yyyyMMddTHHmmss>Z` in the
   output parent. The outputs are `<host>_timeline`, `<host>_noise`,
   `<host>_accounts`, `<host>_accounts-noise`, `<host>_programs` (added
-  2026-12-27) and `<host>_overview`, the
+  2026-12-27), `<host>_files` (added 2026-12-31) and `<host>_overview`, the
   host as the host facts give it, characters other than letters,
   decimal digits (of any script) and `-` written `_`; where the host
   was not determined, no host part and no `_` before the name
@@ -979,7 +984,7 @@ searching, not reading, so it takes no time on row heights or colour
   Rests on), Warnings first, then the results, the indicator matches,
   the actions rated high by their own level, the case indicators, the
   other hosts, the host, the accounts, the programs (added 2026-12-27),
-  what was searched, the indicators
+  the files (added 2026-12-31), what was searched, the indicators
   not tested, the noise rules, the joins, the records, the knowledge,
   the notices and the run (added 2026-12-22). The CSV counts what would
   bury the rest, and the JSON Lines form has every line: past 40 lines
@@ -1160,7 +1165,8 @@ searching, not reading, so it takes no time on row heights or colour
   The plugin has one class for each of the timeline, the noise file, the
   accounts output and the accounts noise file, matching
   its header as written, its captions the column names; the overview and
-  the programs output (added 2026-12-28) open as a generic CSV. It types `Time (UTC)` and the accounts
+  the programs output (added 2026-12-28), as the files output (added
+  2026-12-31), open as a generic CSV. It types `Time (UTC)` and the accounts
   output's `Start` and `End`, loads a "not determined" token as an empty
   cell and keeps `Time (host local)` as text, since a typed time with an
   offset is shown in the viewer's zone. Its default layout hides no
@@ -1188,7 +1194,7 @@ searching, not reading, so it takes no time on row heights or colour
     outputs have none. A CSV opened without the plugin has no colour,
     and the analyser ships no global rules.
   - In ODS the Timeline sheet and the Criticality cells of the Programs
-    sheet (added 2026-12-28) carry the same colours as
+    sheet (added 2026-12-28) and the Files sheet (added 2026-12-31) carry the same colours as
     standard ODF conditional styles, which Calc applies; the Overview and
     Accounts sheets and the noise workbook have none (amended
     2026-12-12; 2026-12-23: fixed cell fills were to stand in where Calc did
@@ -1197,7 +1203,43 @@ searching, not reading, so it takes no time on row heights or colour
     colour. The README gives the legend: each colour, its word and its
     RGB value. The colours themselves are not contract.
 - **The files output** (added 2026-12-31). Off the timeline: the files,
-  folders and addresses that a record names with no time of its own.
+  folders and addresses that a record names with no time of its own. One item
+  of one user is one line, whatever number of records name it; the same item of
+  another user is another line. A path is compared without regard to letter
+  case, an address by its own. Its columns: File or address (the path, the
+  address, or a name alone, which a caveat says), Criticality, Indicator match,
+  Host, Account (the user whose profile holds the record, `not determined` for a
+  loose file), Listed by (the kind of record with its list's ID or its key, and
+  what it says of the item), Latest time (UTC), Caveats and Source. `Latest
+  time (UTC)` is a time by which what Listed by says had happened, the latest
+  where several records give one, and empty where none does: never when the item
+  was opened. A caveat of what a record does not show stands only where no other
+  record of the item shows an act. Those with a match stand first, then by path or
+  address. There is no noise file of it, and no attribution.
+  - An item whose whole path or address a row has as a value, in a record that is
+    not out of another user's profile, has no line: one file would stand in two
+    places. This is asked of the rows of all times and of the noise file's, as for
+    the programs output (ADR 0012), and never of a name alone. The date window
+    does not limit the output.
+  - The criticality is `1 critical` where a case indicator is the whole path or
+    address or its last part, else `6 not stated`; no other indicator is tested,
+    and the program that lists the item never is. An item that a row names is a
+    line after all where a value it matches is on no row.
+  - From a custom Jump List come the pages of a browser's categories and the
+    files, folders and addresses of another program's, each with the category's
+    heading as the list has it. A page's meaning goes by the argument its entry
+    starts the browser with, not by the heading, which is in the user's language.
+    A closed page was open in that browser profile and was closed by the list's
+    last write, its latest time (the knowledge base, inferred from Chromium's
+    code; Edge's own was not read): who closed it and when it was visited are not
+    known. A page ranked high shows no visit, since the browser adds some of its
+    own; nor does one of the earlier Edge's top sites. A program's own tasks,
+    told by their category's type, and an entry that names no file, folder or
+    address in what is read of it have no line, and the overview counts them. The
+    property store of an entry is not read, so an address that stands only there
+    is not shown.
+  - The run log gives the records handed on, those on a line and those of an item
+    that a row names; where they do not add up, Processing fails.
 
 ### Consequences
 
