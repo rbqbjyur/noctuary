@@ -7,6 +7,26 @@
 # those outside it are then taken out. The window itself, and where a time
 # falls against it: modules\Common\DateWindow.ps1.
 
+function Get-RecordPeriod {
+    # The time in which what a record of a period shows can lie, for the date
+    # window: @{ Start; End; Recorded; KnownUtc; Use }, Recorded the last time the
+    # record itself gives and Use as Get-RowPeriod has it. A use in SRUM can lie up
+    # to a minute after its last writing, and one whose beginning nothing held
+    # bounds is taken to have begun as long before its first as a period lasts
+    # ($SrumPeriodUse). -Record: one with a PeriodEnd. Pure.
+    param($Record)
+    $period = @{ Start = $Record['PeriodStart']; End = $Record['PeriodEnd']; Recorded = $Record['PeriodEnd']; KnownUtc = $Record['PeriodKnownUtc']; Use = '' }
+    foreach ($kind in $SrumPeriodUse['Kinds']) {
+        if ($Record['Kinds'] -cnotcontains $kind['Name']) { continue }
+        $period['Use'] = 'after'
+        if ($kind['GivesStart']) { $period['Use'] = 'from' }
+        elseif (-not $Record['Fields'].ContainsKey('InUseAfter')) { $period['Start'] = $period['Start'].AddSeconds(-$kind['OldestPeriodSeconds']) }
+        # Up to the last tick before the next minute.
+        if ($kind['UseAfterSeconds'] -gt 0) { $period['End'] = $period['End'].AddSeconds($kind['UseAfterSeconds']).AddTicks(-1) }
+    }
+    return $period
+}
+
 function Get-RowPeriod {
     # The time a row's action went on for, @{ Start; End; KnownUtc; Use; Ended }, or
     # $null for an action that is a moment, one whose end no record of the row
@@ -22,12 +42,17 @@ function Get-RowPeriod {
     # script blocked before the error whose row it is; of any other record that
     # gives a period, ''. Ended: of a period that a record of the row, or one
     # taken in, ends, that time as the record gives it, which End is not where the
-    # clock was set back in between: @{ Time; KnownUtc; Label; Record }.
+    # clock was set back in between: @{ Time; KnownUtc; Label; Record }; of several
+    # refused logons the last one's, and of a use that SRUM recorded more than once
+    # its last writing, with IsPeriodEnd, since that time is not its record's own.
+    # Recorded, of a record that gives a period: Get-RecordPeriod's.
     # -EndKindsOf: Get-EndKind's. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
-        return @{ Start = $Row['Time']; End = $attempts['Last']['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $attempts['Last']['KnownUtc']); Use = '' }
+        $lastRow = $attempts['Rows'][$attempts['Rows'].Count - 1]
+        return @{ Start = $Row['Time']; End = $attempts['Last']['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $attempts['Last']['KnownUtc']); Use = ''
+            Ended = @{ Time = $attempts['Last']['Time']; KnownUtc = $attempts['Last']['KnownUtc']; Label = $lastRow['TimeLabel']; Record = $lastRow['Records'][0] } }
     }
     $errors = $Row['EngineErrors']
     if ($null -ne $errors) {
@@ -37,13 +62,11 @@ function Get-RowPeriod {
     }
     $first = $Row['Records'][0]
     if ($null -ne $first['PeriodEnd']) {
-        $use = ''
-        foreach ($kind in $SrumPeriodUse['Kinds']) {
-            if ($first['Kinds'] -cnotcontains $kind['Name']) { continue }
-            $use = 'after'
-            if ($kind['GivesStart']) { $use = 'from' }
+        $period = Get-RecordPeriod -Record $first
+        if ($period['Use'] -cne '' -and $first['Fields'].ContainsKey('TimesRecorded')) {
+            $period['Ended'] = @{ Time = $first['PeriodEnd']; KnownUtc = $first['PeriodKnownUtc']; Label = $Row['TimeLabel']; Record = $first; IsPeriodEnd = $true }
         }
-        return @{ Start = $first['PeriodStart']; End = $first['PeriodEnd']; KnownUtc = $first['PeriodKnownUtc']; Use = $use }
+        return $period
     }
     if ($null -eq $Row['Time']) { return $null }
     $ended = $null
@@ -92,10 +115,12 @@ function Get-PeriodCaveat {
         $caveats.Add($PeriodCaveats['began before'])
     }
     if (& $isAfter $Period['End']) {
+        # Of a use recorded to the end of the window alone, what lies past it is only possible.
+        $isRecordedIn = $null -ne $Period['Recorded'] -and -not (& $isAfter $Period['Recorded'])
         switch ($Period['Use']) {
             ''         { $caveats.Add($PeriodCaveats['ended after']) }
             'ended by' { $caveats.Add($PeriodCaveats['may have ended after']) }
-            default    { $caveats.Add($PeriodCaveats['last recorded after']) }
+            default    { if ($isRecordedIn) { $caveats.Add($PeriodCaveats['may have ended after']) } else { $caveats.Add($PeriodCaveats['last recorded after']) } }
         }
     }
     return ,$caveats.ToArray()

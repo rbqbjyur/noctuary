@@ -95,6 +95,25 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   task X ended, started <time> (2 min 29 s)`. The two differ in time and Descriptor alone.
   A date window shows the one inside it, and the first where it lies between them.
   In JSON Lines each has `Row`, `first` or `last`, and `Other row`, the other's time.
+- So have a Remote Desktop logon or reconnect whose end is recorded, refused logons told
+  as one action, and a use that SRUM recorded more than once:
+  - `Account X logged on remotely by Remote Desktop (logon type 10) from Y, ended by
+    <time> (at most 1 h 31 min)` and `Remote Desktop connection of X from Y had ended by
+    this time, connected since <time> (at most 1 h 31 min)`.
+  - `First of 82 refused network logons (logon type 3) for X, from Y, until <time>` and
+    `Last of 82 ..., since <time>`, in place of `82 logons from the network were refused
+    ..., until <time>`. A password spray reads `20 accounts tried from Y, 1 got in, first
+    of 96 refused logons, until <time>`, and `last of ..., since <time>`.
+  - `X was in use by this time, last recorded <time> (over 3 h)` and `X was last recorded
+    in use, first recorded <time> (over 3 h)`. The one row of before said `in use from`
+    its first record, which is not when the use began. How many times SRUM recorded it
+    is in Details, `Times recorded`.
+- These lengths count the time the host slept. None is given where the clock was set
+  forward by a minute or more in between for another reason, or was changed over a stop
+  of Windows, since the time that passed cannot be told then.
+- A date window keeps a use that SRUM last recorded in the minute before it, since SRUM
+  rounds its time down to the minute, and one first recorded up to 65 minutes after it
+  where nothing in the input tells what the use came after.
 - The console, the display and the overview count actions in place of rows, an action
   with two rows once, and say how many rows they are on: `640 actions in 655 rows`. The
   overview's items read `actions on the timeline`, `actions at level high` and so on, and

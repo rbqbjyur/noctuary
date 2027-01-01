@@ -47,13 +47,18 @@ $UncleanStopKinds = @('EventLog 6008', 'Kernel-Power 41')
 # order and at no distance. More than any join's time limit (a day at most).
 $OverStopDays = 30
 
+# The Reason of a Kernel-General 1 whose time was taken from the hardware clock,
+# as at a return from sleep (the knowledge base).
+$HardwareClockReason = '2'
+
 function New-ClockMap {
     # The stretches between the clock's steps, a List[object] of
-    # @{ From; To; Shift; OverStop }, all but the last in ticks: the first ends
+    # @{ From; To; Shift; OverStop; HardwareClock }, all but the last two in ticks: the first ends
     # at the first step's Old, each later one runs from a step's New to the next
     # one's Old, the last has no end. Shift: the sum of New less Old so far.
     # OverStop: whether the step it begins with was made over a stop of Windows
-    # (Get-StepOverStop); its shift is then $OverStopDays less. -Steps: @{ Old; New; OverStop }, the first two in
+    # (Get-StepOverStop); its shift is then $OverStopDays less. HardwareClock: whether that step took the
+    # time from the hardware clock. -Steps: @{ Old; New; OverStop; HardwareClock }, the first two in
     # ticks, in record-number order. -LastAsRead: the last stretch has no shift
     # and the ones before it have the difference, so that the map runs on into
     # another that begins after it. Pure.
@@ -64,14 +69,16 @@ function New-ClockMap {
     $from = [long]0
     $shift = [long]0
     $overStop = $false
+    $hardwareClock = $false
     foreach ($step in $Steps) {
-        $map.Add(@{ From = $from; To = [long]$step['Old']; Shift = $shift; OverStop = $overStop })
+        $map.Add(@{ From = $from; To = [long]$step['Old']; Shift = $shift; OverStop = $overStop; HardwareClock = $hardwareClock })
         $from = [long]$step['New']
         $shift += $step['New'] - $step['Old']
         $overStop = [bool]$step['OverStop']
+        $hardwareClock = [bool]$step['HardwareClock']
         if ($overStop) { $shift -= $OverStopDays * [TimeSpan]::TicksPerDay }
     }
-    $map.Add(@{ From = $from; To = [DateTime]::MaxValue.Ticks; Shift = $shift; OverStop = $overStop })
+    $map.Add(@{ From = $from; To = [DateTime]::MaxValue.Ticks; Shift = $shift; OverStop = $overStop; HardwareClock = $hardwareClock })
     if ($LastAsRead) { foreach ($stretch in $map) { $stretch['Shift'] -= $shift } }
     return ,$map
 }
@@ -121,7 +128,7 @@ function Get-StepOverStop {
         $new = $start['Time'].Ticks
         $startTime = Get-RecordTime -Record $start -RecordKind 'Kernel-General 12' -Field 'StartTime' -UtcFields $UtcFields
         if ($startTime['KnownUtc'] -and [Math]::Abs($startTime['Time'].Ticks - $new) -le $SameActSeconds * [TimeSpan]::TicksPerSecond) { $new = [Math]::Min($new, $startTime['Time'].Ticks) }
-        @{ Old = $old; New = $new; Number = $start['RecordNumber']; OverStop = $true }
+        @{ Old = $old; New = $new; Number = $start['RecordNumber']; OverStop = $true; HardwareClock = $false }
     }
 }
 
@@ -524,7 +531,7 @@ function Read-SystemLog {
 
 function Get-LogStep {
     # The steps of the clock that one System log shows: @{ Steps; OverStops;
-    # NotRead; InOrder; Stops }. Steps, a List[object] of @{ Old; New; Number; OverStop },
+    # NotRead; InOrder; Stops }. Steps, a List[object] of @{ Old; New; Number; OverStop; HardwareClock },
     # by number: a Kernel-General 1 states one, and one over a stop shows in the
     # records' order (Get-StepOverStop). OverStops: how many of those. NotRead:
     # how many of the stated lack a time and are passed over. InOrder: the log's
@@ -542,7 +549,8 @@ function Get-LogStep {
             $old = Get-RecordTime -Record $record -RecordKind 'Kernel-General 1' -Field 'OldTime' -UtcFields $UtcFields
             $new = Get-RecordTime -Record $record -RecordKind 'Kernel-General 1' -Field 'NewTime' -UtcFields $UtcFields
             if ($null -eq $old['Time'] -or $null -eq $new['Time']) { $notRead++; continue }
-            $steps.Add(@{ Old = $old['Time'].Ticks; New = $new['Time'].Ticks; Number = $record['RecordNumber']; OverStop = $false })
+            $steps.Add(@{ Old = $old['Time'].Ticks; New = $new['Time'].Ticks; Number = $record['RecordNumber']; OverStop = $false
+                    HardwareClock = [string]::Equals($record['Fields']['Reason'], $HardwareClockReason, [StringComparison]::Ordinal) })
         }
     }
     # Sorted by their positions: PowerShell hands Sort a copy of an object[].
@@ -845,9 +853,9 @@ function New-EmptyHostClock {
         Justification = 'Makes a hashtable in memory; changes nothing outside it.')]
     param()
     $map = New-Object 'System.Collections.Generic.List[object]'
-    $map.Add(@{ From = [long]0; To = [DateTime]::MaxValue.Ticks; Shift = [long]0; OverStop = $false })
+    $map.Add(@{ From = [long]0; To = [DateTime]::MaxValue.Ticks; Shift = [long]0; OverStop = $false; HardwareClock = $false })
     return @{
-        Map             = $map              # List[object] of @{ From; To; Shift; OverStop } (New-ClockMap): each stretch between two steps in record
+        Map             = $map              # List[object] of @{ From; To; Shift; OverStop; HardwareClock } (New-ClockMap): each stretch between two steps in record
                                             # order, both ends in, in the clock's own ticks; a time's place is its ticks less Shift
         SpanStarts      = [long[]]@()       # long[]: the places boot spans 1, 2, ... begin at, ascending
         LogStart        = [long]-1          # long: the smallest place the System log reaches (New-HostClock), -1 with no System log

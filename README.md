@@ -430,19 +430,19 @@ then (`only a network logon shown active for CORP\anna and 2 more`). So does a l
 that `runas`, another account's program or an elevation prompt made, with which
 nobody signed in (`only credentials given for a program shown active for CORP\bob`).
 
-Refused logons that follow one another are one row, with their number, first and
-last, as long as the address, account, logon type and reason stay the same.
-Attempts for other accounts in between do not end it. A pause of an hour, a
+Refused logons that follow one another are one action, with a row at the first and one
+at the last and their number on both, as long as the address, account, logon type and
+reason stay the same. Attempts for other accounts in between do not end it. A pause of an hour, a
 successful logon from that address, or a stop or start of the host begins a new
-row. A password spray is one row: at least 5 accounts tried from one address
+one. A password spray is one action too: at least 5 accounts tried from one address
 with one logon type, no more than 5 minutes from one attempt to the next, and
 none of them as often as there are accounts. It gives the accounts tried and how
 many got in; one that was let in from there before the spray is not counted as
-got in. A slower spray keeps a row for each account. A logon that
+got in. A slower spray keeps an action for each account. A logon that
 succeeds after refused ones from its address says so on its own row: how many
 were for its account, by name alone, since that account last logged on from there,
 and how many for other accounts.
-With a date window, a row any part of which is inside keeps all its refused
+With a date window, an action any part of which is inside keeps all its refused
 logons and says how many of them are in the window.
 
 ## Indicators, criticality and noise
@@ -574,10 +574,13 @@ the first tactic in the cell.
   hold the end. They are one action, counted once, with the same Details; each names the
   time of the other. Where no end is recorded there is the first row alone, which does not
   show that the task still ran.
+- **A Remote Desktop logon or reconnect** has the same two rows where a record tells by
+  when its connection had ended. It had ended by the last row's time, so the length on
+  them is the longest it can have been.
 - **A use from SRUM** shows that a program or an app was used in a period, not when it
   started or how many times. SRUM writes about once an hour and as Windows shuts down. A
-  use is one row, at the first of those times. It lasts until SRUM writes without the
-  program or Windows starts; a start of Windows from before the System log's first
+  use has a row at the first of those times and, where there were more, one at the last.
+  It lasts until SRUM writes without the program or Windows starts; a start of Windows from before the System log's first
   record is not known. The program can have been closed and opened again in between, and
   two uses of one program do not show that it was closed between them. The row says from
   when on the program can have been in use, when SRUM last wrote the use, and in how

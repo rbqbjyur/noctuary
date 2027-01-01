@@ -475,7 +475,8 @@ function Get-RecordPlacement {
     param([hashtable]$Record, $Traces, $UtcFields, [hashtable]$DateWindow)
     if ($null -eq $DateWindow) { return '' }
     if ($null -ne $Record['PeriodEnd']) {
-        return Get-PeriodPlacement -Start $Record['PeriodStart'] -End $Record['PeriodEnd'] -KnownUtc $Record['PeriodKnownUtc'] -DateWindow $DateWindow
+        $period = Get-RecordPeriod -Record $Record
+        return Get-PeriodPlacement -Start $period['Start'] -End $period['End'] -KnownUtc $period['KnownUtc'] -DateWindow $DateWindow
     }
     $field = $Record['TimeField']
     foreach ($kind in $Record['Kinds']) {

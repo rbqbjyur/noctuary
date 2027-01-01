@@ -98,7 +98,11 @@ action what would show when it began or that it was under way (added
   that it may have ended after it, since it had ended by then, not at it
   (a connection: amended 2026-12-30); for a use, it says
   what SRUM recorded beyond the bound, since a use has no recorded end,
-  and a start only where it is known by its file name. Without a record
+  and a start only where it is known by its file name. SRUM writes a whole
+  minute, rounded down, so a use reaches to the end of the minute of its last
+  record; where nothing held is before its first record, it is taken to have
+  begun up to 65 minutes before it, as long as SRUM's periods last while a
+  host is on (both the knowledge base's, inferred; added 2027-01-01). Without a record
   of its end that the analyser reads, such an action is a moment at its
   row's time: one that began before the date window is then not shown, and
   the overview says so. Every other action is a moment. A row of refused

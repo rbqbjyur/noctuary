@@ -23,15 +23,33 @@ $OdsShownCharacters = 32767
 #   End    - what stands at the phrase's end, before the words on a match
 #   Length - how the time from the one to the other is given, {} the length
 #            (Format-ActionLength); nothing where the host's clock does not tell it
-# <time> is the other row's time, <length> that length.
+#   AtMost - whether the last row's time is one by which the action had ended,
+#            so that the length is the longest it can have been
+# <time> is the other row's time, <length> that length. The words of several
+# refused logons are Get-RowDescriptor's.
 $TwoRowPhrases = @(
     @{ Action = 'scheduled task ran'
-       first = @{ Length = ' ({})'; End = ', ended <time><length>'
+       first = @{ Length = ' ({})'; AtMost = $false; End = ', ended <time><length>'
                   Texts = @{ 'A scheduled task ran' = 'A scheduled task started'; 'Scheduled task {} ran' = 'Scheduled task {} started' } }
-       last  = @{ Length = ' ({})'; End = ', started <time><length>'
+       last  = @{ Length = ' ({})'; AtMost = $false; End = ', started <time><length>'
                   Texts = @{ 'A scheduled task ran' = 'A scheduled task ended'; 'Scheduled task {} ran' = 'Scheduled task {} ended'
                              ' as {}' = ''; ': {}' = ''; ', ended by Task Scheduler' = ' by Task Scheduler' } }
-       end   = @{ Length = ''; End = ', start not recorded'; Texts = @{} } }
+       end   = @{ Length = ''; AtMost = $false; End = ', start not recorded'; Texts = @{} } }
+    @{ Action = 'remote interactive logon'
+       first = @{ Length = ' (at most {})'; AtMost = $true; End = ', ended by <time><length>'; Texts = @{} }
+       last  = @{ Length = ' (at most {})'; AtMost = $true; End = ' had ended by this time, connected since <time><length>'
+                  Texts = @{ 'An account logged on remotely by Remote Desktop (logon type 10)' = 'A Remote Desktop connection'
+                             'Account {} logged on remotely by Remote Desktop (logon type 10)' = 'Remote Desktop connection of {}' } } }
+    @{ Action = 'remote desktop session reconnected'
+       first = @{ Length = ' (at most {})'; AtMost = $true; End = ', ended by <time><length>'; Texts = @{} }
+       last  = @{ Length = ' (at most {})'; AtMost = $true; End = ' had ended by this time, connected since <time><length>'
+                  Texts = @{ 'A remote desktop session was reconnected' = 'A Remote Desktop connection'
+                             'The remote desktop session of {} was reconnected' = 'Remote Desktop connection of {}' } } }
+    @{ Action = 'program used in a period'
+       first = @{ Length = ' (over {})'; AtMost = $false; End = ''
+                  Texts = @{ '{} was used in the period to this time' = '{} was in use by this time, last recorded <time><length>' } }
+       last  = @{ Length = ' (over {})'; AtMost = $false; End = ''
+                  Texts = @{ '{} was used in the period to this time' = '{} was last recorded in use, first recorded <time><length>' } } }
 )
 
 # Stage 2: 2-descriptors

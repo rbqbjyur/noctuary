@@ -33,5 +33,5 @@ Export-ModuleMember -Function @(
     'Invoke-WindowAttribution', 'New-KeptRecord', 'New-Match', 'New-Row', 'Test-HeldOnRelease', 'Test-ProvedPath', 'Test-SameVolume', 'Test-WindowsVolume'
 ) -Variable @(
     'ActionPeriods', 'ConnectionEndedVia', 'FileValueSources', 'NetworkLogonAloneCaveat', 'NoObjects', 'PasswordGiverCaveat', 'PeriodCaveats'
-    'ProgramCredentialsAloneCaveat', 'ProgramEntryFates', 'ProgramPathFields', 'ProgramSources', 'ServicePathAloneCaveat', 'SetBackCaveat', 'SrumPeriodUse', 'SrumUse', 'TaskChangeVia'
+    'ProgramCredentialsAloneCaveat', 'ProgramEntryFates', 'ProgramPathFields', 'ProgramSources', 'ServicePathAloneCaveat', 'SetBackCaveat', 'SrumUse', 'TaskChangeVia'
 )

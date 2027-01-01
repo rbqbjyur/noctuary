@@ -27,21 +27,27 @@ $SrumUse = @{
 #                record; TimeField, the column that dates it; GivesStart,
 #                whether its rows say when a use began, not only when it was
 #                written; Caveat, its row's, and RepeatedCaveat, that of a use
-#                recorded more than once
-#   RepeatedText - the Descriptor's phrase of such a use: {0} the program, {1}
-#                and {2} the first and the last writing, {3} their number
+#                recorded more than once, which has two rows and is true of both;
+#                UseAfterSeconds, how long after that time the use can lie, which
+#                is a whole minute rounded down; OldestPeriodSeconds, how long
+#                before it the use can have begun where no earlier writing and no
+#                start of Windows is held: a period is about an hour while the
+#                host is on (3,138 of 3,293 on used hosts last 55 to 65 minutes).
+#                Both are the knowledge base's, inferred, and for the date window
+#                alone (Get-RecordPeriod)
 #   Via, TimeLabel, Brings - how a run's row cites such a use, and the fields
 #                it takes: what they count is of every run in the period
 $SrumPeriodUse = @{
     Action = 'program used in a period'; RunActions = @('process created', 'process exited', 'scheduled task ran')
-    RepeatedText = '{0} was in use from {1} to {2} (recorded {3} times)'
     Kinds = @(
         @{ Table = 'AppResourceUseInfo'; Name = 'SRUM use in a period'; TimeField = 'Timestamp'; GivesStart = $false
            Caveat = 'time: the end of a period in which it was used, not a start'
-           RepeatedCaveat = 'time: the first record of the use, which began earlier' }
+           RepeatedCaveat = 'time: the use began before its first record'
+           UseAfterSeconds = 60; OldestPeriodSeconds = 3900 }
         @{ Table = 'AppTimelineProvider'; Name = 'SRUM use by file name'; TimeField = 'EndTime'; GivesStart = $true
            Caveat = 'time: the end of a period in which a program of this file name was used, not a start; its folder is not recorded'
-           RepeatedCaveat = 'time: the first record of the use, which began earlier; its folder is not recorded' }
+           RepeatedCaveat = 'time: the use began before its first record; its folder is not recorded'
+           UseAfterSeconds = 0; OldestPeriodSeconds = 0 }
     )
     Via = 'SRUM, by path, of every run in a period'; TimeLabel = 'Use in a period recorded'
     Brings = @('Sid', 'InUseAfter', 'LastRecorded', 'TimesRecorded', 'BytesSent', 'BytesReceived')
@@ -135,8 +141,9 @@ $ActionPeriods = @(
     @{ Action = 'scheduled task ran'; EndLabel = 'Ended'; TwoRows = $true
        EndKinds = @('TaskScheduler 201', 'TaskScheduler 102', 'TaskScheduler 103', 'TaskScheduler 111', 'TaskScheduler 202', 'TaskScheduler 328', 'TaskScheduler 329', 'TaskScheduler 330') }
     @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = ''; TwoRows = $false }
-    @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
-    @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
+    @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = ''; TwoRows = $true }
+    @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = ''; TwoRows = $true }
+    @{ Action = 'program used in a period'; EndKinds = @(); EndLabel = ''; TwoRows = $true }
     @{ Action = 'network logon'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
     @{ Action = 'process created'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
 )

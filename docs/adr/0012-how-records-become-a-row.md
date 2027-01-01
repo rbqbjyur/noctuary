@@ -367,15 +367,17 @@ repeat on most rows and give the analyst nothing to act on.
     however long. No number of minutes would do: the longer a gap, the seldomer
     it lies in one run, with no step at any length. A row for each writing would
     give a program that is always on a row an hour.
-  - The row stands at the first writing's time, the one time by which the
-    program is known to have been used. Details give what the use is later than
-    (the writing before, or a later start of Windows), the last writing and how
-    many there were. Where there were two or more, the Descriptor says from the
-    first to the last and how many, and the row's caveat that its time is the
-    first record of a use that began earlier (amended 2026-12-28: every use's
-    caveat said the end of a period, and no Descriptor its span). It says used, never running throughout: a program closed
-    and opened again within the hour is in both writings. A sign-out ends no
-    period either: SRUM names the account, which can have several sessions. Nor
+  - The row stands at the first writing's time, the first by which the
+    program is known to have been used, and, where there were two or more, a
+    second row at the last's (added 2027-01-01). Details give what the use is
+    later than (the writing before, or a later start of Windows), the last
+    writing and how many there were. Where there were two or more, each Descriptor gives the
+    time of the other row, and the caveat says that the use began before its
+    first record (amended 2027-01-01: one Descriptor said `in use from` the
+    first record, which is no start). It says used, never running throughout:
+    a program closed and opened again within the hour is in both writings. Nor
+    do two uses of one program show that it was closed between them. A
+    sign-out ends no period either: SRUM names the account, which can have several sessions. Nor
     does a start of Windows from before the System log's first record, which is
     not known. After an upgrade in place the database can go back to before it,
     so the starts in Windows.old's System log count too. On a release whose
@@ -638,7 +640,7 @@ repeat on most rows and give the analyst nothing to act on.
   that the logon had ended by its time and how long it can have lasted at
   most: Details give `Logon session ended by`, the time and that length in
   whole seconds, rounded up (added 2026-12-30). The length is the time that
-  passed, with the changes to the host's clock taken out, and is left out
+  passed, as for an action with two rows (below), and is left out
   where the clock was set back over either time so that its place cannot
   be told. A network logon whose row has no such line has no end recorded;
   that is never said to be a session still open. Its period, for the date
@@ -711,14 +713,30 @@ repeat on most rows and give the analyst nothing to act on.
   that a reader who comes to the end on the timeline meets it there and need
   not know of a row hours or days above. Which kinds do is fixed by the kind
   and never by how long an action went on, so that a kind reads the same way
-  throughout: a scheduled task's run. A PowerShell script block's run, a
-  network logon and a process have one row: most are over within seconds, and
-  a second row for each would tell little. It stays one action: both rows have its
-  account, criticality, indicator matches, caveats, records and Details, the
+  throughout: a scheduled task's run, a Remote Desktop logon or reconnect,
+  whose end is the time its connection had ended by, several refused logons
+  told as one action (ADR 0011), and a use that SRUM recorded more than once,
+  whose two rows stand at its first and its last record. A PowerShell script
+  block's run, a network logon and a process have one row: most are over within
+  seconds, and a second row for each would tell little. A use that SRUM
+  recorded once has one row too, and is not counted as without an end. It stays
+  one action: both rows have its account, criticality, indicator matches, caveats, records and Details, the
   noise rules take or leave both, and every count takes it once. Only their
   times and Descriptors differ: each Descriptor says which end the row stands
-  at, gives the time of the other, and how long the action went on, by the
-  host's clock with its changes taken out, left out where that cannot be told.
+  at, gives the time of the other, and how long the action went on, left out
+  where that cannot be told. It is the time that passed: the changes to the
+  host's clock are taken out, all but one forward from the hardware clock, as at a
+  return from sleep, which is time the host slept through. Of any other change
+  forward by a minute or more the record does not tell whether the clock was slow
+  or had stood still, as while a virtual machine is suspended, and over a stop of
+  Windows at which the clock was changed the time is not known: with either in
+  between, no length is given. Nor is one where an end has a time that the clock
+  passed over at a return from sleep, as SRUM's whole minutes can have: it can lie
+  before the sleep or after it.
+  Where the last row's time is one by which the action had ended, the length is
+  the longest it can have been, `at most 8 h 5 min`, rounded up; of a use it is
+  the time between its first and its last record, `over 3 h`. Refused logons
+  give none: nothing went on between them.
   An action whose records show its end alone has one row, at that time, whose
   Descriptor says that the start is not recorded: a second row, and a length,
   would give it a start that nothing shows.

@@ -10,8 +10,9 @@
 
 function Invoke-RowPair {
     # The step 'pairing the first and last rows', once every row is whole: gives
-    # each row of an action with two ends (TwoRows in $ActionPeriods) its
-    # last row, a copy of it at the time of the end, and its Part. With a date
+    # each row of an action with two ends (TwoRows in $ActionPeriods), and of
+    # several refused logons, its last row, a copy of it at the time of the end,
+    # and its Part; a use that SRUM recorded once stays one row. With a date
     # window one of the two outside it is marked so; where both are, the
     # period spans it, and the first is to stand for the action. An action of
     # which the records show its end alone has one row, that of its Part 'end'.
@@ -28,21 +29,30 @@ function Invoke-RowPair {
         if ($counts[0] % 1000 -eq 0) { $stop.ThrowIfCancellationRequested() }
         $counts[0]++
         $action = $row['Actions'][0]
-        if (-not $withTwoRows.ContainsKey($action)) { continue }
-        $ends = @($row['Records'] | Where-Object { @($_['Kinds'] | Where-Object { $endKindsOf[$action] -ccontains $_ }).Count -gt 0 })
-        if ($ends.Count -eq $row['Records'].Count) { $row['Part'] = 'end'; continue }
+        $isRun = $null -ne $row['Attempts']
+        if (-not $isRun -and -not $withTwoRows.ContainsKey($action)) { continue }
+        $ends = @()
+        if (-not $isRun -and $endKindsOf[$action].Count -gt 0) {
+            $ends = @($row['Records'] | Where-Object { @($_['Kinds'] | Where-Object { $endKindsOf[$action] -ccontains $_ }).Count -gt 0 })
+            if ($ends.Count -eq $row['Records'].Count) { $row['Part'] = 'end'; continue }
+        }
         $period = Get-RowPeriod -Row $row -EndKindsOf $endKindsOf -UtcFields $Run['UtcFields']
         if ($null -eq $period) {
             # A row with no time has no period, whether its end is recorded or not.
             if ($null -ne $row['Time'] -or $ends.Count -eq 0) { $row['Part'] = 'only' }
             continue
         }
-        if ($null -eq $timePlaces) { $timePlaces = $CompiledHelperTypes['TimePlaces']::new($Run.HostClock, $SameActSeconds) }
         $ended = $period['Ended']
-        $from = Get-RowPlace -Row $row -HostClock $Run.HostClock
-        $to = $timePlaces.Of($ended['Record'], $ended['Record']['TimeField'])
-        # Told only where the changes to the clock are known and each end has one place on it.
-        if ($Run.HostClock['StepsRead'] -and $from.Length -eq 1 -and $to.Length -eq 1 -and $to[0] -ge $from[0]) { $row['LastedTicks'] = $to[0] - $from[0] }
+        if ($null -eq $ended) { continue }
+        # How long: told of no run of repeats, and only where the changes to the clock
+        # are known, each end has one place on it and those between tell it.
+        if (-not $isRun -and $Run.HostClock['StepsRead']) {
+            if ($null -eq $timePlaces) { $timePlaces = $CompiledHelperTypes['TimePlaces']::new($Run.HostClock, $SameActSeconds) }
+            $from = Get-RowPlace -Row $row -HostClock $Run.HostClock
+            if ($ended['IsPeriodEnd']) { $to = Get-RecordTicksPlace -Record $ended['Record'] -Ticks $ended['Time'].Ticks -HostClock $Run.HostClock }
+            else { $to = $timePlaces.Of($ended['Record'], $ended['Record']['TimeField']) }
+            if ($from.Length -eq 1 -and $to.Length -eq 1) { $row['LastedTicks'] = $timePlaces.TimePassed($from[0], $to[0]) }
+        }
         $row['Part'] = 'first'
         $last = $row.Clone()
         $last['Part'] = 'last'
