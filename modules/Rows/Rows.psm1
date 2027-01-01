@@ -25,7 +25,7 @@ foreach ($part in 'ActionRows', 'ActiveWindows', 'Bam', 'Browses', 'Config', 'Cr
 
 Export-ModuleMember -Function @(
     'Add-MeetingAttempt', 'Add-OpenedCount', 'Add-RowCaveat', 'ConvertTo-IpAddress', 'ConvertTo-TimeText', 'Get-ActionAndBroader', 'Get-FileNameCount'
-    'Get-HostKindTest', 'Get-LogonTypeOfLogoff', 'Get-LoneSidField', 'Get-ProgramCaveat', 'Get-ProgramCount', 'Get-ProgramFileName', 'Get-RecordProgram'
+    'Get-HostKindTest', 'Get-LogonTypeOfLogoff', 'Get-LoneSidField', 'Get-ProgramCaveat', 'Get-ProgramCount', 'Get-ProgramFileName', 'Get-QualifiedNameField', 'Get-RecordProgram'
     'Get-RecordWithTakenIn', 'Get-RowPlace', 'Get-RowSource', 'Get-RowValue', 'Get-RunBoxReading', 'Get-RunBoxSignLogText', 'Get-ShownRow'
     'Get-UnknownVolumeCount', 'Get-WindowsPlaceByInstallation', 'Invoke-ActionRow', 'Invoke-ActiveWindow', 'Invoke-CrossReference', 'Invoke-FileValue'
     'Invoke-LogonSession', 'Invoke-OpeningStart', 'Invoke-RecordAccount', 'Invoke-RecordedFileFold', 'Invoke-RecordJoin', 'Invoke-RecordKind', 'Invoke-RefusedLogonRun', 'Invoke-RowAccount'

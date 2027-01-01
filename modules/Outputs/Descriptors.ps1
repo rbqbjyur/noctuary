@@ -157,7 +157,9 @@ function Get-RowDescriptor {
     # cell gives. Each match's addition goes on the end. An account given by
     # its SID alone (-LoneSidFields, Get-LoneSidField's) is told by its name at
     # the row's time, where -NameOfSid (Get-NameOfSid's) holds one; Details have
-    # the SID with it (src\DetailLabels.cs). A
+    # the SID with it (src\DetailLabels.cs). An account given with its domain
+    # is told in the one form of its name that -AccountDomains
+    # ($Run.AccountDomains) gives; -AccountFields: Get-QualifiedNameField's. A
     # return code is in hexadecimal, a bug check code other than 0 in
     # hexadecimal with its decimal number after it. A program's path in a field
     # of -PathFields (Get-ProgramPathField's) is its file's name, unless its
@@ -168,7 +170,7 @@ function Get-RowDescriptor {
     # with an 800 is told by that record alone ($PipelinePhrase).
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # Pure.
-    param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null, $PathFields = $null, $FolderTests = $null)
+    param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null, $PathFields = $null, $FolderTests = $null, $AccountDomains = $null, $AccountFields = $null)
     $action = $Row['Actions'][0]
     $phrase = $ActionKinds[$action][0]['Label']
     $attempts = $Row['Attempts']
@@ -199,6 +201,10 @@ function Get-RowDescriptor {
             if ($null -eq $value) { continue }
             if ($null -ne $NameOfSid -and $LoneSidFields.Contains($field['RecordKind'] + "`n" + $field['Field'])) {
                 $name = $NameOfSid.Find($value, $Row['OrderTicks'])
+                if ($null -ne $name) { $value = $name }
+            }
+            if ($null -ne $AccountDomains -and $AccountFields.Contains($field['RecordKind'] + "`n" + $field['Field'])) {
+                $name = $AccountDomains.NameOf($value, '')
                 if ($null -ne $name) { $value = $name }
             }
             # A crash's program that is a service host, with what is read as the

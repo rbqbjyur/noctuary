@@ -123,6 +123,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   program starts itself, in the same logon session, is put down the same way. A caveat
   says where a service is tied by the program's path alone. `run.log` counts them
   (`start by a task or a service`).
+- An account of an Active Directory domain has one form of its name throughout,
+  `CORP\anna`. Windows writes the domain by its DNS name at a Kerberos logon and by its
+  short name elsewhere, so one person's rows stood under `CORP.EXAMPLE\anna`,
+  `corp\anna` and `anna@CORP.EXAMPLE`. The two names are tied by the domain's SID, from
+  the host's SECURITY hive or the records (inferred), and `run.log` lists them (`Domain
+  names`). Without a tie, and for a refused logon, the name is as the record has it.
+  Details keep the record's own (`Account in the record`), and a case indicator is met
+  in either form. To filter for such an account, use the short name.
 - A program's start whose Security 4688 names two accounts is put down to the person who
   had it run as the other: the 4688's Subject, the one who gave the credentials (runas),
   the account its parent ran as, or, in a network logon's session, the account that
