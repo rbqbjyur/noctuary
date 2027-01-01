@@ -410,6 +410,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   30 seconds after a logon that opened one (7001), and one of `cbdhsvc_` at most 180
   seconds after it. They are matched by time alone, which the row says. None of these
   rules takes a record of `Windows.old`, whose release is not read.
+- The starts and stops of the Smart Card Device Enumeration Service (`ScDeviceEnum`,
+  System 7036) stay on the timeline. They went to the noise file with those of the
+  services that Windows starts and stops by itself, but were read on one host alone,
+  an intruded one, beside Remote Desktop logons.
 - An anonymous network logon with no address that is a record of `Windows.old` stays on
   the timeline: its noise rule holds on some releases of Windows alone, and that
   installation's release is not read.
