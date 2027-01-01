@@ -4605,7 +4605,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 101'; RightField = 'TaskName'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $false; SameAccount = @()
-       AlsoEqual = @()
+       AlsoEqual = @('ResultCode=ResultCode=equal')
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4749,7 +4749,7 @@ $JoinRules = @(
        RightKind = 'TaskScheduler 200'; RightField = 'EnginePID'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $true; SameAccount = @()
-       AlsoEqual = @()
+       AlsoEqual = @('TaskName=TaskName=equal')
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
@@ -4821,7 +4821,7 @@ $JoinRules = @(
        RightKind = 'Kernel-General 1 where Header/UserId is S-1-5-19 and Reason is not recorded'; RightField = 'OldTime'; RightTime = 'TimeCreated'
        Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 10; SameBoot = $false; SameAccount = @()
-       AlsoEqual = @()
+       AlsoEqual = @('NewTime=NewTime=equal')
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Always.
