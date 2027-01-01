@@ -859,7 +859,36 @@ repeat on most rows and give the analyst nothing to act on.
   among the records. A category of the Control Panel makes no row: it comes
   with what was opened in it.
 - **Folders browsed** (added 2026-12-31). From ShellBags: the acts of one
-  user at one place, with no longer pause, are one row.
+  user at one place, a drive, a host, a site, a device or another user's
+  profile, with no pause over 5 minutes, are one row. The pause is the
+  analyser's own choice.
+  - An entry of `UsrClass.dat` gives the first opening of a place that lists
+    no other, and, where it is the first of its list, when the place, one below
+    it or the one it lies in was last opened or left (the knowledge base,
+    inferred). The row says which, and never "last opened". One act writes a
+    last time to every entry on the way to its place: of those at most 0.05 s
+    apart the deepest is the place, and none is where a first opening is as
+    near. The way is on that place's own drive, host or site or on the Windows
+    volume; an entry anywhere else is an act of its own. The last write of an entry that lists others is no time of its place.
+  - A place that `NTUSER.DAT` holds too is counted once, from `UsrClass.dat`.
+    One that `NTUSER.DAT` alone holds was opened at or before its time, which
+    the row says; where it lists others it has no time to give a row.
+  - An entry that changed between the two readings of a hive gives an act for
+    each time it had.
+  - An upgrade of Windows writes times of its own. None from the last write of
+    the newest key `Source OS` in SYSTEM to SOFTWARE's `InstallDate` is an act.
+    Where the hives do not tell either, nothing is left out and the overview
+    says so.
+  - A drive's letter names no disk: it can be a stick or a share. The row says
+    so, unless a shortcut or a Jump List's entry of the same user names the same
+    folder, made at the same time by at most 2 s: then it gives that one's
+    share, or volume. Such a record stays a row of its own. A folder's item with
+    an MFT entry number and no sequence number is of a file system other than NTFS,
+    which the row says (the knowledge base, inferred).
+  - Each act keeps its time in the row's Details. The records of a browse have
+    its start as their time, as those of a program's use do.
+  - It is put down to the user whose profile holds the hive, or to nobody where
+    the input does not show whose that is.
 - **An item sent to the Recycle Bin** (added 2026-12-31). From its $I file;
   items sent in one go are one row.
 - **A shortcut created** (added 2026-12-31). From a shortcut outside the

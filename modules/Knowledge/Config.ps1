@@ -146,6 +146,7 @@ $RecordUses = @(
     @{ Tool = 'RECmd'; Table = 'program folders'; Columns = @(); UsedFor = 'the path of a known folder, and the indicators that name one' }
     @{ Tool = 'RECmd'; Table = 'shortcut folders'; Columns = @(); UsedFor = 'the path of a known folder' }
     @{ Tool = 'RECmd'; Table = 'profiles'; Columns = @(); UsedFor = 'whose profile a hive is' }
+    @{ Tool = 'RECmd'; Table = 'upgrade'; Columns = @(); UsedFor = 'the times that an upgrade of Windows wrote to ShellBags' }
     @{ Tool = 'RBCmd'; Table = 'deleted items'; Columns = @('SourceName', 'FileType', 'FileName', 'FileSize', 'DeletedOn'); UsedFor = 'what a $I file says was deleted, and the judgement of that file' }
 )
 

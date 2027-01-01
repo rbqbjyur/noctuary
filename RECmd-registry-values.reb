@@ -57,6 +57,10 @@
 # MountPoints2, the last two not asked for here, and none of RecentDocs,
 # TypedPaths, WordWheelQuery, UserAssist, RunMRU, Office's keys or ShellBags; none
 # was of an Office.
+# An upgrade in place: SYSTEM then has a key Source OS, with a date in its name,
+# for the Windows it replaced, and InstallDate says when the new one was
+# installed (the knowledge base, inferred). The value CurrentBuild is read for
+# the key's last write alone. Neither entry has been run with RECmd.
 Description: 'The registry values noctuary reads'
 Author: 'outis'
 Version: '1'
@@ -216,6 +220,24 @@ Keys:
         Category: 'Windows folder'
         KeyPath: 'Microsoft\Windows NT\CurrentVersion'
         ValueName: 'SystemRoot'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'upgrade'
+        HiveType: 'Software'
+        Category: 'upgrade'
+        KeyPath: 'Microsoft\Windows NT\CurrentVersion'
+        ValueName: 'InstallDate'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
+        Description: 'upgrade'
+        HiveType: 'System'
+        Category: 'upgrade'
+        KeyPath: 'Setup\Source OS*'
+        ValueName: 'CurrentBuild'
         Recursive: false
         DisablePlugin: true
         IncludeBinary: true
