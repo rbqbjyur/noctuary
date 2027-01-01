@@ -125,7 +125,14 @@ repeat on most rows and give the analyst nothing to act on.
   overview says from when they were, or why they were not. A time the
   clock was set back over can be before or after the change; the order
   its log was written in settles which, where it can (added
-  2026-12-22). In the host's own System log a record's number beside
+  2026-12-22). One of the two can fall between a clean stop and the start
+  after it in the System log, where Windows was not running and no clock was
+  read: the time is then the other, in the boot that it names. That holds more
+  than ten seconds from either, and not where the boot after the stop has a
+  record of an unclean one, since a boot that the log has nothing of can lie
+  between. Before, such a record stood in no boot, hours early, and a person's
+  active window could run on past the disconnect that ended it (added
+  2027-01-01). In the host's own System log a record's number beside
   that of the record of the change says it whatever the times are, so
   that one stamped a hair past the time the clock went back from is
   still before the change; one of the last three before the change that

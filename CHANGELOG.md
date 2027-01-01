@@ -419,6 +419,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A record of the System log stamped a few hundredths of a second past the time the
   clock was set back from was placed after the change, hours off, and the records
   before it lost their caveat. The log's record numbers now say on which side it is.
+- Where Windows started with its clock ahead and the clock was then set back, a record
+  of the boot could be taken for one from before the stop, hours early and in no known
+  boot: its time was on the clock twice, once while Windows was not running. That time
+  is no longer considered. A Remote Desktop disconnect there now ends its user's active
+  window, where rows of the days after it named that user, and fewer rows have the
+  caveat that the clock was set back over their time.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
 - Where the clock was set back over a launch asked for in the shell, its records in
