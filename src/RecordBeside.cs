@@ -4,7 +4,7 @@
 // A noise rule's 'a record beside': a record that the row of $NoiseContext
 // describes is within its seconds of the rule's own and, where the row asks it,
 // holds in RecordField what that one holds in Field, in any case. A rule of some
-// releases of Windows, and of every role, takes no record of Windows.old.
+// releases of Windows takes no record of Windows.old.
 namespace Noctuary.Helpers {
     using System;
     using System.Collections;
@@ -17,11 +17,10 @@ namespace Noctuary.Helpers {
         private readonly long ticksBefore;
         private readonly long ticksAfter;
         // The rule holds on some releases alone, and that of Windows.old is not read.
-        // One of some roles too, the anonymous logon's, takes its records all the same.
         private readonly bool isForReleases;
 
         internal RecordBeside(IDictionary row, IDictionary rule, RecordsOfKinds records) : base(row) {
-            isForReleases = PowerShellValue.ReadTexts(rule["Releases"]).Length > 0 && PowerShellValue.ReadTexts(rule["Roles"]).Length == 0;
+            isForReleases = PowerShellValue.ReadTexts(rule["Releases"]).Length > 0;
             ticksBefore = PowerShellValue.ReadNumber(row["SecondsBefore"]) * TimeSpan.TicksPerSecond;
             ticksAfter = PowerShellValue.ReadNumber(row["SecondsAfter"]) * TimeSpan.TicksPerSecond;
             string field = PowerShellValue.ReadText(row["RecordField"]);

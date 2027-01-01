@@ -138,7 +138,8 @@ reach.
   time alone, and a person's or an intruder's start or stop in those seconds
   is dropped too, which the caveat on each row says. None of these rules
   takes a record of `Windows.old`, whose release is not read (added
-  2027-01-01).
+  2027-01-01). The rule on an anonymous network logon with no address, which
+  holds on some releases too, takes none either (added 2027-01-01).
 - A rule can rest on records that are no events. A start or a run that
   Prefetch and BAM alone show, of a program Windows itself starts as a
   matter of course, is dropped by the program's path: a listed program

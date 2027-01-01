@@ -348,6 +348,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   30 seconds after a logon that opened one (7001), and one of `cbdhsvc_` at most 180
   seconds after it. They are matched by time alone, which the row says. None of these
   rules takes a record of `Windows.old`, whose release is not read.
+- An anonymous network logon with no address that is a record of `Windows.old` stays on
+  the timeline: its noise rule holds on some releases of Windows alone, and that
+  installation's release is not read.
 - RECmd reads the start type of each service (`Start`). Nothing uses it yet.
 - A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
   that Prefetch alone shows goes to the noise file, on the releases of Windows where the

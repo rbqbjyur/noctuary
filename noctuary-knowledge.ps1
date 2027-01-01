@@ -11806,8 +11806,8 @@ $HostRoleTests = @(
 # never by an account's SID alone (the owner, 2026-12-22). Any other form
 # stays. Roles: the host's, @() for every one: a rule on some applies only
 # where the host can be no other. Releases: those of Windows it applies on, @()
-# for every one; not where the host's is not determined, nor, where the rule
-# asks for a record beside and is on every role, on a record of Windows.old.
+# for every one; not where the host's is not determined, nor on a record of
+# Windows.old, whose release is not read.
 # Actions: every kind of action the rule covers, the narrower ones written out:
 # a row that shows another stays. Words: what it drops, for the overview.
 # Grade: how settled the knowledge is that it rests on; Caveat: what each row it
