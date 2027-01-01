@@ -28,7 +28,7 @@ namespace Noctuary.Helpers {
                 string name = PowerShellValue.ReadText(row["Rule"]);
                 NoiseNeed need;
                 switch (PowerShellValue.ReadText(row["Needs"])) {
-                    case "a record beside": need = new RecordBeside(row, records); break;
+                    case "a record beside": need = new RecordBeside(row, ruleOf[name], records); break;
                     case "the usual value": need = new UsualValue(row, ruleOf[name], previousRuleOf[name], records); break;
                     case "a dropped logon": need = new DroppedLogon(row); break;
                     case "a dropped start of its engine": need = new DroppedEngineStart(row, records); break;

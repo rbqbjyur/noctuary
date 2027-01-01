@@ -24,7 +24,7 @@ foreach ($used in 'Common', 'Knowledge', 'Tools') {
 foreach ($part in 'Config', 'Host', 'HostClock', 'HostFacts', 'LogonDays') { . (Join-Path $PSScriptRoot "$part.ps1") }
 
 Export-ModuleMember -Function @(
-    'Get-BootSpan', 'Get-HostFactSet', 'Get-HostValueMeaning', 'Get-OrderTicks', 'Get-PreviousSystemRoot', 'Get-PreviousWindowsFolder'
+    'Get-BootSpan', 'Get-HostFactSet', 'Get-HostValueMeaning', 'Get-OrderTicks', 'Get-PreviousSystemRoot', 'Get-PreviousWindowsFolder', 'Get-ProgramFolder'
     'Get-ReadableReleaseName', 'Get-RecordPlace', 'Get-RecordTicksPlace', 'Get-RecordTime', 'Get-SystemLogDrive', 'Get-SystemLogFile', 'Get-WindowsStartTrace', 'Get-WrittenPlaceOf'
     'Invoke-HostClock', 'Invoke-LogonDay', 'Invoke-RowHost', 'New-EmptyHostClock', 'Select-FurthestLog', 'Test-ClientRelease', 'Test-ClockSet'
     'Test-FieldNamesOtherHost', 'Test-InOtherInstallation', 'Test-OfPreviousClock', 'Test-PlacedByOwnTime', 'Test-RoleApplies', 'Test-SystemLogTwice', 'Write-HostFactRecord'

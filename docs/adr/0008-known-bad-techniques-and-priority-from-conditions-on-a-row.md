@@ -133,7 +133,8 @@ name on every row would not help an analyst read it (added
   (amended 2.2.0). Thirteen more are shipped and not tested: they test only
   that Sysmon's configuration names the rule a record passed, which it does
   for ordinary records too. That is a finding of the project's own, which
-  the knowledge base has not reviewed (added 2026-12-30).
+  the knowledge base has not reviewed (added 2026-12-30). It has since set
+  them aside: none is shipped (amended 2027-01-01).
 - An indicator that another host is named in a record compares the field
   with the name of the host that wrote the record. That name is often the
   full one, so the match is also taken off the row where the field holds

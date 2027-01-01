@@ -105,8 +105,11 @@ function Test-HostFolderValue {
     # Whether a value of a table is a path in a folder of the examined host: one
     # that {SystemRoot} or {SystemDrive} begins, the host's Windows folder and
     # the drive it is on, or one below C:\Windows as the knowledge base has seen
-    # a record write it. Pure.
-    param([string]$Value)
+    # a record write it. -Test: the word of the value's test. Of 'matches' and
+    # 'not-matches' the value is an expression, and the answer is whether a mark
+    # is anywhere in it, {ProgramFiles} and {ProgramFilesX86} among them. Pure.
+    param([string]$Value, [string]$Test = '')
+    if ($Test -cin 'matches', 'not-matches') { return $Value -cmatch '\{(SystemRoot|SystemDrive|ProgramFiles|ProgramFilesX86)\}' }
     return $Value.StartsWith('{SystemRoot}\', [System.StringComparison]::Ordinal) -or $Value.StartsWith('{SystemDrive}\', [System.StringComparison]::Ordinal) -or
         $Value.StartsWith('C:\Windows\', [System.StringComparison]::OrdinalIgnoreCase)
 }
@@ -119,14 +122,37 @@ function ConvertTo-HostTest {
     # marks {SystemRoot} and {SystemDrive} stand, which no record holds: a test
     # is then not met, but one with not- would be, so this is sound for positive
     # tests alone. Only for the tables of Windows' own programs, never for the
-    # detection rules, whose patterns the evaluator reads. Pure.
-    param([hashtable]$Test, [string]$WindowsFolder)
-    if (@($Test['Values'] | Where-Object { Test-HostFolderValue -Value $_ }).Count -eq 0) { return $Test }
+    # detection rules, whose patterns the evaluator reads.
+    # In the expressions of a test 'matches' or 'not-matches' a mark is turned
+    # wherever it stands, to the folder's own characters, {ProgramFiles} and
+    # {ProgramFilesX86} too (-ProgramFiles, -ProgramFilesX86, '' where not known).
+    # Where its folder is not known a mark stands, and the evaluator of Clauses
+    # cannot tell a test on it, a not- test either; with -UnknownMatchesNothing,
+    # for a test 'matches' that is compiled as it is, it is an expression that
+    # nothing matches, a record that writes the mark itself neither. Pure.
+    param([hashtable]$Test, [string]$WindowsFolder, [string]$ProgramFiles = '', [string]$ProgramFilesX86 = '', [switch]$UnknownMatchesNothing)
+    if (@($Test['Values'] | Where-Object { Test-HostFolderValue -Value $_ -Test $Test['Test'] }).Count -eq 0) { return $Test }
     $root = $WindowsFolder.TrimEnd('\')
     $drive = '{SystemDrive}'
     if ($root -eq '') { $root = '{SystemRoot}' } else { $drive = $root.Substring(0, 2) }
     if ($root -eq 'C:\Windows') { $root = 'C:\Windows'; $drive = 'C:' } # as the tables write it, not C:\WINDOWS
     $hostTest = $Test.Clone()
+    if ($Test['Test'] -cin 'matches', 'not-matches') {
+        $folders = @{ '{SystemRoot}' = ''; '{SystemDrive}' = ''; '{ProgramFiles}' = $ProgramFiles.TrimEnd('\'); '{ProgramFilesX86}' = $ProgramFilesX86.TrimEnd('\') }
+        if ($WindowsFolder -ne '') { $folders['{SystemRoot}'] = $root; $folders['{SystemDrive}'] = $drive }
+        $hostTest['Values'] = @(foreach ($value in $Test['Values']) {
+                # The expression in parts, each mark one of its own: so each is turned
+                # once, and a folder's name that holds a mark is left as it is.
+                $parts = foreach ($part in [regex]::Split($value, '(\{(?:SystemRoot|SystemDrive|ProgramFiles|ProgramFilesX86)\})')) {
+                    if (-not $folders.ContainsKey($part)) { $part }
+                    elseif ($folders[$part] -ne '') { [regex]::Escape($folders[$part]) }
+                    elseif ($UnknownMatchesNothing) { '(?!)' }
+                    else { $part }
+                }
+                $parts -join ''
+            })
+        return $hostTest
+    }
     $hostTest['Values'] = @(foreach ($value in $Test['Values']) {
             if (-not (Test-HostFolderValue -Value $value)) { $value }
             elseif ($value.StartsWith('{SystemDrive}\', [System.StringComparison]::Ordinal)) { $drive + $value.Substring('{SystemDrive}'.Length) }

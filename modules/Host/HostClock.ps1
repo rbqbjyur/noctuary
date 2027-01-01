@@ -901,7 +901,9 @@ function Get-RecordTime {
             $text = '{0:d4}-{1:d2}-{3:d2} {4:d2}:{5:d2}:{6:d2}.{7:d3}' -f $parts
         }
         $parsed = [DateTime]::MinValue
-        if ($text -is [string] -and [DateTime]::TryParseExact($text, $forms, [System.Globalization.CultureInfo]::InvariantCulture,
+        # Where Windows' file times begin is no time: Defender writes it for a
+        # detection it gives no time of (the knowledge base, inferred).
+        if ($text -is [string] -and -not [string]::Equals($text, '1601-01-01T00:00:00.000Z', [StringComparison]::Ordinal) -and [DateTime]::TryParseExact($text, $forms, [System.Globalization.CultureInfo]::InvariantCulture,
                 [System.Globalization.DateTimeStyles]::None, [ref]$parsed)) { $time = $parsed }
     }
     $knownUtc = $null -ne $time -and $UtcFields.Contains($key)

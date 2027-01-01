@@ -219,6 +219,7 @@ $EventsToRead = @(
     @{ EventId = 110; WindowOnTimeCreated = $false }
     @{ EventId = 111; WindowOnTimeCreated = $false }
     @{ EventId = 119; WindowOnTimeCreated = $false }
+    @{ EventId = 129; WindowOnTimeCreated = $false }
     @{ EventId = 131; WindowOnTimeCreated = $false }
     @{ EventId = 140; WindowOnTimeCreated = $false }
     @{ EventId = 141; WindowOnTimeCreated = $false }
@@ -508,6 +509,10 @@ $AttributionFields = @(
     @{ Action = 'remote desktop session disconnected'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
     @{ Action = 'console session switched back to'; RecordKind = 'Security 4778'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
     @{ Action = 'console session switched away from'; RecordKind = 'Security 4779'; Field = 'AccountName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-21' }
+    # The record names the account of the session that was locked, which need not
+    # be who locked it (the knowledge base, inferred): the session's own, as of a
+    # logoff or a disconnect. A lock was put down so before its row stood here.
+    @{ Action = 'session locked'; RecordKind = 'Security 4800'; Field = 'TargetUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2027-01-01' }
     @{ Action = 'special privileges assigned to a System logon'; RecordKind = 'Security 4672 where SubjectUserSid is S-1-5-18'; Field = 'SubjectUserName'; RequesterField = ''; SidBegins = @(); DecidedBy = 'owner 2026-12-22' }
     # A use is put down to the account SRUM says the program ran as, where that
     # is a user's; any other names nobody ($NotDeterminedActions).
@@ -776,8 +781,6 @@ $HandHeldTables = @{
         @{ RecordKind = 'SRUM use in a period'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'SRUM use by file name'; Field = 'Sid'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         @{ RecordKind = 'RunMRU key'; Field = 'SID'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
-        # As of a 4103: the account the PowerShell process ran as. The knowledge base says it of the 4100 in words alone.
-        @{ RecordKind = 'PowerShell 4100'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' }
         # The header of an installer's record, so that $AttributionFields can read
         # it as a SID. Not side acting: that would name SYSTEM as who installed.
         @{ RecordKind = 'MsiInstaller 11707'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'runs-as'; OtherHostIn = ''; Grade = 'none'; RestsOn = 'our own choice' }
@@ -935,7 +938,7 @@ $HandHeldTables = @{
            Releases = @(
                 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709'
                 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'
-                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2'
+                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2'
                 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
            Actions = @('program used in a period')
            Clauses = @(
@@ -946,10 +949,10 @@ $HandHeldTables = @{
            Grade = 'inferred'; RestsOn = 'knowledge base' }
         @{ Name = 'TiWorker.exe used as SYSTEM, by SRUM'; Kinds = @('SRUM use in a period'); Roles = @()
            Releases = @(
-                'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703', 'Windows 10 1709'
+                'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709'
                 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'
-                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2'
-                'Windows Server 2012', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
+                'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2'
+                'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
            Actions = @('program used in a period')
            Clauses = @(
             @(, @{ Field = 'ExeInfo'; Test = 'contains'; Values = @('\WinSxS\amd64_microsoft-windows-servicingstack_') }),
@@ -1385,32 +1388,6 @@ $PatternTimeOutsAllowed = 5
 # The indicators not tested, and why: named in run.log, counted in the
 # overview, never a caveat on a row. Written by the indicators' table script.
 $IndicatorsLeftOut = @(
-    @{ Indicator = 'Sysmon_10_High_ProcessAccess_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_11_Med_FileCreated_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_13_RegKeyValueSet_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_15_ADS-Created_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_17_PipeCreated_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_18_PipeConn_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_1_High_ProcExec_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_22_Med_DNS-Query_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_23_Med_DeletedFileArchived_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_26_Med_FileDeleted_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_3_Med_NetConn_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_7_Low_ImgLoaded_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
-    @{ Indicator = 'Sysmon_8_High_ProcInj_RuleAlert'
-       Why = 'it only tests that Sysmon''s configuration names the rule a record passed, as it does for ordinary records too (our own finding, not reviewed)' }
     @{ Indicator = 'proc_creation_win_wmiprvse_spawning_process'
        Why = 'it tests LogonId not-equals an empty value, which a field compared as a number cannot be tested against' }
 )
@@ -1465,7 +1442,7 @@ $GapStatements = @(
     @{ Items = @('role-7045-header-user'); Met = @('System 7045')
        Statement = 'A service install that only a 7045 shows is put down to the SID in the record''s header. Where it was asked for from another host, that this is the account that asked was read for PsExec and sc.exe on Windows Server 2022 alone.' }
     @{ Items = @('role-header-user-clients'); Met = @('PowerShell 4100', 'PowerShell 4103', 'PowerShell 4104', 'PowerShell 40961', 'PowerShell 40962', 'PowerShell 53504', 'Windows PowerShell 400', 'Windows PowerShell 800')
-       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Whose account that is where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell is not known, and no field shows any of these.' }
+       Statement = 'A PowerShell row is put down to the account in its record''s header, or in the text of an 800, as a rule the one the process ran as; an engine''s start (Windows PowerShell 400) to that of the console or listener record on its row, and to none where no such record is tied, as where the input does not show the host''s boot (a System log that covers it) and for an engine below Windows.old, whose boots noctuary does not tell. Where a script impersonates, that is expected to be the account it acts as; whose it is in a JEA endpoint with a virtual or RunAs account, or where another program than powershell.exe runs PowerShell, is not known, and no field shows any of these.' }
     @{ Items = @('role-header-user-not-settled'); Met = @('System 7040', 'MsiInstaller 1033', 'MsiInstaller 11707')
        Statement = 'Who changed a service''s start type (7040) is not settled by the record: the SID in its header can be another''s, and the row is never put down to it. A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down to the user its record''s header names, who need not have acted: a script can install under a user''s account.' }
     @{ Items = @('role-task-106-140'); Met = @('TaskScheduler 106', 'TaskScheduler 140')
@@ -1538,7 +1515,7 @@ $GapStatements = @(
 
     # Times, and records that belong together
     @{ Items = @('rv-zone-unknown', 'zones-of-joined-times', 'rv-zone-defender-detection-time'); Met = @('a time of unknown zone')
-       Statement = 'A time without a Z is of unknown zone and can be hours off, and so can its row''s place in the timeline: Defender''s Detection Time on Windows before 10 1709 and on Windows Server before 2022 is one.' }
+       Statement = 'A time without a Z is of unknown zone and can be hours off, and so can its row''s place in the timeline: the detection time of an action of Defender that failed (1118 and 1119) is one, the time of a sleep or a wake in a server''s log another.' }
     @{ Items = @('multi-trace-activities-without-join', 'defender-action-joins', 'rdp-client-and-lsm-ties-open', 'rdp-session-pairing-forms'); Met = @('Sysmon 23', 'Sysmon 26', 'Defender 1118', 'Defender 1119',
         'remote desktop service reached',
         'remote desktop session reconnected', 'remote desktop session disconnected')
@@ -1663,7 +1640,7 @@ $GapStatements = @(
        Statement = 'An account is shown under the name its records give; only letter case is disregarded where names are compared.' }
     @{ Items = @('ind-licence-open', 'ovr-drl-match', 'ovr-drl-open', 'ovr-licence-texts'); Met = @()
        Statement = 'It concerns the licence of the detection rules, not what a match on one says.' }
-    @{ Items = @('jl-id-differ-open', 'jl-pair-one-process', 'jl-recmd-equal-rows'); Met = @()
+    @{ Items = @('jl-id-differ-open', 'jl-pair-one-process'); Met = @()
        Statement = 'A record is located by its line or row in the one tool output it was read from, never by a number or by its values.' }
     @{ Items = @('ovr-log-folder-old'); Met = @()
        Statement = 'It concerns the .evt logs of Windows before Vista, whose releases are not read.' }
