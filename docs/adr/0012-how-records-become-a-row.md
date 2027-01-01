@@ -803,8 +803,45 @@ repeat on most rows and give the analyst nothing to act on.
   compares user, path and time, and gives the records of one act one value,
   by which the join rules tie them: a path has several forms and the bounds
   are below a second, which no join rule compares. Never by the time alone.
+  A record as near to two records of its act is in no doubt: both are in one row.
 - **A file or folder opened** (added 2026-12-31). From the Recent shortcuts
-  and the automatic Jump Lists.
+  and the automatic Jump Lists. Neither tells an opening from a saving, a
+  closing, a creation or a restoring (the knowledge base, inferred), so the
+  row names them all, and never says "last opened".
+  - A shortcut is written once for each name and again whenever an item of that
+    name is noted, so its own two times, by the collector's record of its file,
+    are two acts: a row at each where they are more than a second apart, both
+    times on both. The first can have been another item of the name and says so.
+    Where the item it names now was created over a second later, the first row has
+    the name alone. Within that second it tells nothing: a program that saves a
+    new file can have it noted before it makes it.
+  - An entry has its last use in that list alone. Entries and shortcuts of one
+    user and one path at most a second apart are one act; further apart each is
+    a row, and nothing is said of the gap. How often is the highest count of the
+    act's entries, as "at least", and is not given for a folder.
+  - A folder's records at most a second from a file that lies directly in it go
+    into the file's row: Windows notes both. Beside another file, or a file
+    further down, the folder keeps its row.
+  - A file whose record holds no time at which it was created was saved as a new
+    one, most likely: a narrower action. An entry tells so only where it was used
+    once at most and outside Windows Explorer's lists.
+  - A path that was sent to the Recycle Bin earlier, by any user, puts a caveat
+    on the row with that time: it can be of the restoring, or of another item.
+  - It is put down to the user whose profile holds the record, or to nobody where
+    the input does not show whose that is, never to the accounts active then.
+  - An item whose record does not tell a file from a folder, as one inside a zip
+    file, is a row of a file opened that says so in a caveat.
+  - No row: an entry Windows makes in a new profile, a library or a place of the
+    shell, and an entry with no time. A shortcut whose own times no collector
+    recorded is a line of the files output: LECmd's times are those of the copy
+    it read.
+  - Which program's a Jump List is comes from the names in UserAssist and
+    RecentApps that give the list's ID, else from the IDs the knowledge base
+    holds, always as most likely; otherwise the ID stands, with JLECmd's name
+    for it beside it.
+  - A setting that keeps such records from being made is told in the Warnings, by
+    user, only where its value is in the hive. Without one a missing record stays
+    unexplained.
 - **An address or a Control Panel item opened** (added 2026-12-31). From the
   same records, told by its form.
 - **Folders browsed** (added 2026-12-31). From ShellBags: the acts of one

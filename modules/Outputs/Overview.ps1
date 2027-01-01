@@ -48,6 +48,10 @@ $CaveatMeanings = @(
     @{ Holds = 'no run shown'; Means = 'the row shows a program''s file in Amcache, not that the program ran, nor when the file came' }
     @{ Holds = 'or more other entries too, within 1 s'; Means = 'Windows wrote many of Amcache''s entries at once: the time is no sign of when the program ran' }
     @{ Holds = 'another record gives a program of this file name'; Means = 'another row can be of the same program' }
+    @{ Holds = 'record: a shortcut goes by the'; Means = 'the row stands at the first time of a shortcut''s name: it can be of another file or folder than its path says' }
+    @{ Holds = 'record: of another '; Means = 'the row is not of the file or folder that the shortcut names now: where this one lay is not known' }
+    @{ Holds = 'record: most likely of another file of that name'; Means = 'the row is most likely not of the file that the shortcut names now: where this one lay is not known' }
+    @{ Holds = 'of this path was sent to the Recycle Bin before this'; Means = 'the row can be of the restoring, or of another file or folder of that path' }
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
     @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
