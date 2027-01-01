@@ -115,7 +115,7 @@ namespace Noctuary.Helpers {
             Dictionary<int, SeedTie> ties = new Dictionary<int, SeedTie>();
             foreach (PairingRule rule in memberRules) {
                 if (rule.LeftKind != recordKind || rule.RightKind != recordKind) { continue; }
-                if (rule.LeftField == rule.RightField && !rule.TakesNearest && rule.Order == "any" && rule.WindowTicks < 0) {
+                if (rule.TiesAllOfOneValue) {
                     string[] keys = settings.Pairing.ReadKeys(records, true, rule, false, settings.Progress.Stop);
                     Dictionary<string, SeedTie> tieOfKey = new Dictionary<string, SeedTie>();
                     for (int i = 0; i < keys.Length; i++) {
@@ -204,9 +204,10 @@ namespace Noctuary.Helpers {
 
         // For each asker, on its side of the rule, the nearest of the candidates it
         // ties. One whose partner is in doubt has none, and is left apart: ambiguous
-        // where two records are equally near, else undetermined. Of a rule with
-        // SoleCandidate, a right record that several left ones could be tied to has
-        // none either.
+        // where two records are equally near, else undetermined. By a value that
+        // one act alone has, one whose partners are all of one occurrence is that
+        // one's, whichever of them is the nearest. Of a rule with SoleCandidate,
+        // a right record that several left ones could be tied to has none either.
         private NearestPartner[] FindNearestPartners(List<KeptRecord> askers, List<KeptRecord> candidates, PairingRule rule, bool askersLeft) {
             HashSet<int> without = rule.SoleCandidate ? FindWithoutSoleLeft(rule) : new HashSet<int>();
             List<KeptRecord> allowed = candidates;
@@ -214,15 +215,23 @@ namespace Noctuary.Helpers {
             PairedRecords paired = rule.BothWays ? PairBothWays(askers, allowed, rule) : Pair(askers, allowed, rule, askersLeft, true);
             NearestPartner[] partners = new NearestPartner[askers.Count];
             List<KeptRecord> inDoubt = new List<KeptRecord>();
+            List<int> placesInDoubt = new List<int>(); // beside each its place among the askers
             for (int i = 0; i < partners.Length; i++) {
                 if (!askersLeft && without.Contains(askers[i].Id)) { continue; }
-                if (paired.Undetermined[i]) { inDoubt.Add(askers[i]); }
+                if (paired.Undetermined[i]) { inDoubt.Add(askers[i]); placesInDoubt.Add(i); }
                 else if (paired.Partners[i] != null) { partners[i] = new NearestPartner { Record = paired.Partners[i][0], Distance = paired.Distances[i] }; }
             }
             if (inDoubt.Count > 0) {
                 // Asked for every partner, only what cannot be told is undetermined.
                 PairedRecords every = Pair(inDoubt, allowed, rule, askersLeft, false);
-                for (int i = 0; i < inDoubt.Count; i++) { builder.LeaveApart(inDoubt[i], rule, !every.Undetermined[i]); }
+                for (int i = 0; i < inDoubt.Count; i++) {
+                    if (!rule.IsByValueOfOneAct || every.Undetermined[i] || !builder.AreOfOneOccurrence(every.Partners[i])) {
+                        builder.LeaveApart(inDoubt[i], rule, !every.Undetermined[i]);
+                        continue;
+                    }
+                    PairedRecords one = Pair(inDoubt.GetRange(i, 1), every.Partners[i].GetRange(0, 1), rule, askersLeft, true);
+                    partners[placesInDoubt[i]] = new NearestPartner { Record = one.Partners[0][0], Distance = one.Distances[0] };
+                }
             }
             return partners;
         }

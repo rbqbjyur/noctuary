@@ -20,7 +20,8 @@ foreach ($actLeft in $HandHeldTables['ActionTraces']) {
                LeftKind = $actLeft['RecordKind']; LeftField = 'Act'; LeftTime = $actLeft['TimeField']
                RightKind = $actRight['RecordKind']; RightField = 'Act'; RightTime = $actRight['TimeField']
                Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'every'; BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
-               SameAccount = @(); SoleCandidate = $false; LeftLogReachesBack = $false; BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'
+               SameAccount = @(); AlsoEqual = @(); SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
+               BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'
                RestsOn = 'the tie between two records of one action' }
         )
     }

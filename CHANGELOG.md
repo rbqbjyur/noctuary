@@ -9,6 +9,24 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 
 ## Unreleased
 
+### Added
+- The files and folders a user opened are on the timeline, from the shortcuts in the
+  Recent folders and the automatic Jump Lists. One row stands for what a user's
+  records say of one path within a second, put down to the user whose profile holds
+  them. The records do not tell an opening from a saving, a closing, a creation or a
+  restoring, and the row says so.
+  - A shortcut has a row at its first time and one at its last. The first can have
+    been another file of the name, and has a caveat.
+  - A file most likely saved as a new one is a row of its own kind.
+  - The Descriptor has the file's name, and where it lies when that is a share, another
+    volume or another user's profile. Details have the full path, the volume, how often
+    it was noted at least, the program of the Jump List and the file's own times and
+    size.
+  - A caveat names the time at which a file or folder of the same path had been sent to
+    the Recycle Bin before.
+  - The Warnings name each setting in a user's registry, or for every user, that keeps
+    such records from being made.
+
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down
   to the user in the header of its record, in place of `not determined`. With one of
