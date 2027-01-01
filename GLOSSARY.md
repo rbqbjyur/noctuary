@@ -413,8 +413,8 @@ with it. Case indicators are given beside it.
 **Case indicator**:
 A literal value the analyst gives a run for one case, such as a file
 name, an address or an account, matched against the values of the
-run's rows before any noise rule drops one, and against the programs of
-the programs output. The knowledge base keeps
+run's rows before any noise rule drops one, against the programs of the
+programs output and against the items of the files output. The knowledge base keeps
 the word and never holds one.
 _Avoid_: IoC
 
@@ -990,8 +990,10 @@ indicators and the indicators on a file's name alone are tested on them.
 _Avoid_: program inventory, execution evidence
 
 **Files output**:
-The output, off the timeline, of the files, folders and addresses that a
-record names as opened, saved or chosen with no time of its own.
+The analyser's output of the files, folders and addresses that a record
+names with no time of its own and no row names, a line for each item of a
+user. They have no place on the timeline.
+_Avoid_: opened files, browser history
 
 **Overview**:
 The analyser's output that sums up one run for the analyst: the host
