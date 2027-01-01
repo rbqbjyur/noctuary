@@ -371,7 +371,10 @@ function Get-HostReleaseFact {
     if ($null -ne $revision) { $buildText += '.{0}' -f $revision }
     $data = @{ Product = $product; Release = $release; Build = [int]$build; Revision = $revision
         Edition = (Get-ValueData -Hive $Software -Place ($key + 'EditionID')) }
-    return (New-HostFact -Text ('{0} (build {1})' -f $text, $buildText) -Short $text -Data $data -AlsoCompared $data.Edition)
+    $note = ''
+    $between = @(Get-ReleaseNeighbour -Release $data)
+    if ($between.Count -eq 2) { $note = 'its build lies between {0} and {1}: a time that is UTC on both is expected to be UTC here' -f $between }
+    return (New-HostFact -Text ('{0} (build {1})' -f $text, $buildText) -Short $text -Data $data -Notes $note -AlsoCompared $data.Edition)
 }
 
 function Get-HostDomainFact {
@@ -964,4 +967,25 @@ function Get-ReadableReleaseName {
         if ($name.Length -gt $found.Length -and $product.StartsWith($start, [System.StringComparison]::Ordinal)) { $found = $name }
     }
     return $found
+}
+
+function Get-ReleaseNeighbour {
+    # The two releases of $ReleaseBuilds that the build of a host lies between,
+    # the older build first, of the host's own line, client or server; none
+    # where its release is one of $ReadableReleases, where its build is one of
+    # the table's or has no release on a side, or where -Release
+    # (Get-HostReleaseFact's Data) is $null. Pure.
+    param($Release)
+    if ($null -eq $Release -or (Get-ReadableReleaseName -Release $Release) -cne '') { return }
+    $isClient = Test-ClientRelease -Release $Release['Product']
+    $below = $null
+    $above = $null
+    foreach ($row in $ReleaseBuilds) {
+        if ((Test-ClientRelease -Release $row['Release']) -ne $isClient) { continue }
+        if ($row['Build'] -eq $Release['Build']) { return }
+        if ($row['Build'] -lt $Release['Build']) {
+            if ($null -eq $below -or $row['Build'] -gt $below['Build']) { $below = $row }
+        } elseif ($null -eq $above -or $row['Build'] -lt $above['Build']) { $above = $row }
+    }
+    if ($null -ne $below -and $null -ne $above) { $below['Release'], $above['Release'] }
 }
