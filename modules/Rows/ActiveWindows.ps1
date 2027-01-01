@@ -296,21 +296,13 @@ function Add-UnplacedDisconnect {
         }
         if ($before -eq 23 -or ($record['BootSpan'] -ge 0 -and $record['OrderTicks'] -ge 0)) { continue }
         $Change.Disconnects++
-        if ((Test-AtHost -Record $record) -or $null -ne $state['Away'] -or $null -eq $record['Time']) { continue }
+        if ((Get-OneFieldText -Record $record -Field 'EventXML/Address').Length -eq 0 -or $null -ne $state['Away'] -or $null -eq $record['Time']) { continue }
         $state['Away'] = @{
             Account = (Get-OneFieldText -Record $record -Field 'EventXML/User'); Sid = ''; Session = $entry['Number']; BootSpan = -1; Written = $true
             From = $record['Time'].Ticks; To = [long]::MaxValue; FromRecord = $record; ToRecord = $null
         }
         $Change.Untied.Add($state['Away'])
     }
-}
-
-function Test-AtHost {
-    # Whether a LocalSessionManager record's Address is the host's own console, or
-    # not written. Pure.
-    param([hashtable]$Record)
-    $address = Get-OneFieldText -Record $Record -Field 'EventXML/Address'
-    return $address.Length -eq 0 -or [string]::Equals($address, 'LOCAL', [StringComparison]::OrdinalIgnoreCase)
 }
 
 function Get-SessionChange {
@@ -327,9 +319,9 @@ function Get-SessionChange {
     # it between, and that 7001 to the last sign-in of its SID at most
     # $SignInSeconds before it (inferred). A 24 is a disconnect where the record of
     # its number before it, of 21 to 25, is no 23: after one it is the end of a
-    # logoff. It closes an active window only where its Address is another host's
-    # and that record is a 21, 22 or 25. A 25 opens one whatever its Address, which
-    # says where the user came back from. Pure.
+    # logoff. It closes an active window only where that record is a 21, 22 or 25
+    # and its Address is written: another host's, or LOCAL for the console. A 25
+    # opens one whatever its Address, which says where the user came back from. Pure.
     param($RecordsByKind, $Sessions)
     $change = @{
         Marks = [System.Collections.Generic.List[object]]::new(); Untied = [System.Collections.Generic.List[object]]::new()
@@ -386,8 +378,9 @@ function Get-SessionChange {
             $state['Away'] = $null
         }
         if ($eventId -ne 24 -and $eventId -ne 25) { continue }
-        $atHost = Test-AtHost -Record $record
-        if ($eventId -eq 24 -and ($atHost -or $before -eq 23)) { continue }
+        $address = Get-OneFieldText -Record $record -Field 'EventXML/Address'
+        $atConsole = [string]::Equals($address, 'LOCAL', [StringComparison]::OrdinalIgnoreCase)
+        if ($eventId -eq 24 -and ($address.Length -eq 0 -or $before -eq 23)) { continue }
 
         $session = $null
         $sid = ''
@@ -422,9 +415,10 @@ function Get-SessionChange {
         if ($eventId -eq 24) {
             $mark['Edge'] = 'closes'
             $mark['Because'] = 'disconnect'
+            if ($atConsole) { $mark['Because'] = 'switch away' }
             $change.TiedDisconnects++
         } else {
-            if ($atHost -and (Get-OneFieldText -Record $record -Field 'EventXML/Address').Length -gt 0) { $mark['Because'] = 'switch back' }
+            if ($atConsole) { $mark['Because'] = 'switch back' }
             $change.TiedReconnects++
         }
         $change.Marks.Add($mark)
