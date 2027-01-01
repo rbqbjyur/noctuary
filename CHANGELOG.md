@@ -90,6 +90,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     whose shortcut is gone or names another item now is a line of the files output.
 
 ### Changed
+- A scheduled task's run has a row at its start and one at its end, where its end is
+  recorded: `Scheduled task X started as Y, ended <time> (2 min 29 s)` and `Scheduled
+  task X ended, started <time> (2 min 29 s)`. The two differ in time and Descriptor alone.
+  A date window shows the one inside it, and the first where it lies between them.
+  In JSON Lines each has `Row`, `first` or `last`, and `Other row`, the other's time.
+- The console, the display and the overview count actions in place of rows, an action
+  with two rows once, and say how many rows they are on: `640 actions in 655 rows`. The
+  overview's items read `actions on the timeline`, `actions at level high` and so on, and
+  a new one counts the actions whose end is not recorded.
 - A case indicator that is a domain, a host's name or a host's address also matches a
   web address by its host: `example.org` is met by `https://example.org/a` and by
   `https://www.example.org/`. Before, only the whole address or its last part matched.

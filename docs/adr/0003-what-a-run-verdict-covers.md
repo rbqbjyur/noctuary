@@ -258,10 +258,12 @@ cannot be filled says so. The rule itself is unchanged.
   logs of a host hold none (amended 2026-12-22). A Warnings entry never
   changes the verdict.
   Just before the result block, in every mode, the console gives the
-  run's counts as the overview counts them: the timeline's rows, the
-  rows with an indicator match, the rows at each criticality level and
-  the noise file's rows (the last added 2026-12-22); they are shown,
-  never graded (amended 2026-12-12); a run that stopped, or whose input
+  run's counts as the overview counts them: the timeline's actions and the
+  number of rows they are on, the actions with an indicator match, those at
+  each criticality level and the noise file's (the last added 2026-12-22;
+  amended 2027-01-01: rows were counted, and an action can have two, ADR
+  0012); they are shown, never graded (amended 2026-12-12); a run that
+  stopped, or whose input
   did not match its reference hash, gives none (added 2026-12-22). On the
   display's last frame they are always there, in their own place or, in a
   low window, after the result (amended 2026-12-27, 2026-12-28,

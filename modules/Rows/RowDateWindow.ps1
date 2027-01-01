@@ -8,7 +8,7 @@
 # falls against it: modules\Common\DateWindow.ps1.
 
 function Get-RowPeriod {
-    # The time a row's action went on for, @{ Start; End; KnownUtc; Use }, or
+    # The time a row's action went on for, @{ Start; End; KnownUtc; Use; Ended }, or
     # $null for an action that is a moment, one whose end no record of the row
     # gives among them; where the action has no EndKinds, the end is that of its
     # connection, of the network logon or of the process, which a record taken in
@@ -20,7 +20,10 @@ function Get-RowPeriod {
     # after; 'from' too of a PowerShell engine with errors, which ran until the
     # last of them at least, and from the first where its start is not known: a
     # script blocked before the error whose row it is; of any other record that
-    # gives a period, ''. -EndKindsOf: Get-EndKind's. Pure.
+    # gives a period, ''. Ended: of a period that a record of the row, or one
+    # taken in, ends, that time as the record gives it, which End is not where the
+    # clock was set back in between: @{ Time; KnownUtc; Label; Record }.
+    # -EndKindsOf: Get-EndKind's. Pure.
     param($Row, [hashtable]$EndKindsOf, $UtcFields)
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
@@ -44,6 +47,7 @@ function Get-RowPeriod {
     }
     if ($null -eq $Row['Time']) { return $null }
     $ended = $null
+    $endRecord = $null
     $use = ''
     foreach ($action in $Row['Actions']) {
         if (-not $EndKindsOf.ContainsKey($action)) { continue }
@@ -52,6 +56,7 @@ function Get-RowPeriod {
                 if (-not $entry['TakenIn'] -or $null -eq $entry['Time']) { continue }
                 if ($entry['Via'] -cin $ConnectionEndedVia, $NetworkLogonEndedVia) { $use = 'ended by' } elseif ($entry['Via'] -cne $ProcessExit['Via']) { continue }
                 $ended = $entry['Time']
+                $endRecord = $entry['Record']
             }
             continue
         }
@@ -59,11 +64,12 @@ function Get-RowPeriod {
             $endKind = @($record['Kinds'] | Where-Object { $EndKindsOf[$action] -ccontains $_ })
             if ($endKind.Count -eq 0) { continue }
             $time = Get-RecordTime -Record $record -RecordKind $endKind[0] -Field $record['TimeField'] -UtcFields $UtcFields
-            if ($null -ne $time['Time'] -and ($null -eq $ended -or $time['Time'] -gt $ended['Time'])) { $ended = $time }
+            if ($null -ne $time['Time'] -and ($null -eq $ended -or $time['Time'] -gt $ended['Time'])) { $ended = $time; $endRecord = $record }
         }
     }
     if ($null -eq $ended) { return $null }
-    $period = @{ Start = $Row['Time']; End = $ended['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $ended['KnownUtc']); Use = $use }
+    $period = @{ Start = $Row['Time']; End = $ended['Time']; KnownUtc = ($Row['TimeKnownUtc'] -and $ended['KnownUtc']); Use = $use
+        Ended = @{ Time = $ended['Time']; KnownUtc = $ended['KnownUtc']; Label = $ended['Label']; Record = $endRecord } }
     # The host's clock was set back in it: from the lower time to the higher.
     if ($period['End'] -lt $period['Start']) { $period['Start'], $period['End'] = $period['End'], $period['Start'] }
     return $period

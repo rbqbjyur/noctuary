@@ -142,6 +142,52 @@ function Get-ProgramInPhrase {
     return $name
 }
 
+function Format-PhraseTime {
+    # A time as a Descriptor gives it, to the second: Details have it as the
+    # record does. Pure.
+    param([DateTime]$Time, [bool]$KnownUtc)
+    return (ConvertTo-TimeText -Time $Time -KnownUtc $KnownUtc) -creplace '\.[0-9]{7}', ''
+}
+
+function Format-ActionLength {
+    # How long an action went on, in its two largest units at most, what is
+    # smaller cut off: '3 d 4 h', '8 h 5 min', '2 min 29 s', '42 s', 'under 1 s'.
+    # Pure.
+    param([long]$Ticks)
+    $left = [long][Math]::Floor($Ticks / [TimeSpan]::TicksPerSecond)
+    if ($left -eq 0) { return 'under 1 s' }
+    $parts = @()
+    $isNext = $false
+    foreach ($unit in @(86400, 'd'), @(3600, 'h'), @(60, 'min'), @(1, 's')) {
+        $number = [long][Math]::Floor($left / $unit[0])
+        $left -= $number * $unit[0]
+        if ($number -gt 0) { $parts += [string]$number + ' ' + $unit[1] }
+        if ($isNext) { break }
+        $isNext = $number -gt 0
+    }
+    return $parts -join ' '
+}
+
+function Get-TwoRowPhrase {
+    # What $TwoRowPhrases has for -Part, 'first' or 'last' of an action's two
+    # rows or 'end', the other row's time and the length filled in: @{ Texts; End }; $null
+    # where the table has no such action. -Row: the action's own. Pure.
+    param([hashtable]$Row, [string]$Part)
+    $words = $null
+    foreach ($phrase in $TwoRowPhrases) { if ($phrase['Action'] -ceq $Row['Actions'][0]) { $words = $phrase[$Part] } }
+    if ($null -eq $words) { return $null }
+    $other = $Row
+    if ($Part -ceq 'first') { $other = $Row['OtherRow'] }
+    # Each of two rows has a time; the one row of an end alone may have none, and its words name none.
+    $time = ''
+    if ($Part -cne 'end') { $time = Format-PhraseTime -Time $other['Time'] -KnownUtc $other['TimeKnownUtc'] }
+    $length = ''
+    if ($Row['LastedTicks'] -ge 0) { $length = $words['Length'].Replace('{}', (Format-ActionLength -Ticks $Row['LastedTicks'])) }
+    $texts = @{}
+    foreach ($text in $words['Texts'].Keys) { $texts[$text] = $words['Texts'][$text].Replace('<time>', $time).Replace('<length>', $length) }
+    return @{ Texts = $texts; End = $words['End'].Replace('<time>', $time).Replace('<length>', $length) }
+}
+
 function Get-RowDescriptor {
     # The row's Descriptor (ADR 0011): the phrase of its first action. A piece
     # takes the first of its fields, by FieldPlace, that a record of the row
@@ -169,10 +215,14 @@ function Get-RowDescriptor {
     # ($SrumPeriodUse), in place of its program's piece. A PowerShell pipeline
     # with an 800 is told by that record alone ($PipelinePhrase).
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
-    # Pure.
-    param([hashtable]$Row, $Pieces, $ActionKinds, $NameOfSid = $null, $LoneSidFields = $null, $PathFields = $null, $FolderTests = $null, $AccountDomains = $null, $AccountFields = $null)
+    # -Part: of an action with two rows which one it is for, 'first' or 'last'
+    # (Get-TwoRowPhrase); any other for an action of one row. Pure.
+    param([hashtable]$Row, $Pieces, $ActionKinds, [string]$Part = '', $NameOfSid = $null, $LoneSidFields = $null, $PathFields = $null, $FolderTests = $null, $AccountDomains = $null, $AccountFields = $null)
     $action = $Row['Actions'][0]
     $phrase = $ActionKinds[$action][0]['Label']
+    $ofPart = $null
+    if ($Part -cin 'first', 'last', 'end') { $ofPart = Get-TwoRowPhrase -Row $Row -Part $Part }
+    if ($null -ne $ofPart -and $ofPart['Texts'].ContainsKey($phrase)) { $phrase = $ofPart['Texts'][$phrase] }
     $attempts = $Row['Attempts']
     if ($null -ne $attempts) {
         $number = Format-Count $attempts['Count']
@@ -226,6 +276,7 @@ function Get-RowDescriptor {
             }
             if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
             $text = $field['Text']
+            if ($null -ne $ofPart -and $ofPart['Texts'].ContainsKey($text)) { $text = $ofPart['Texts'][$text] }
             # The row's time is the first writing, in the form Details give the last.
             if ($number -eq 1 -and $action -ceq $SrumPeriodUse['Action'] -and $Row['Records'][0]['Fields'].ContainsKey('TimesRecorded')) {
                 $use = $Row['Records'][0]['Fields']
@@ -245,11 +296,11 @@ function Get-RowDescriptor {
     }
     if ($null -ne $attempts -and $null -ne $attempts['Spray']) { $phrase = Get-SprayPhrase -Row $Row }
     if ($null -ne $attempts) {
-        # To the second: Details have the time as the record gives it.
-        $phrase += ', until ' + ((ConvertTo-TimeText -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc']) -creplace '\.[0-9]{7}', '')
+        $phrase += ', until ' + (Format-PhraseTime -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc'])
         $inWindow = $CompiledHelperTypes['AttemptRunRow']::TellInWindow($Row)
         if ($inWindow -cne '') { $phrase += ', ' + $inWindow }
     }
+    if ($null -ne $ofPart) { $phrase += $ofPart['End'] }
     $before = $Row['RefusedBefore']
     if ($null -ne $before) {
         # Of its own account; those of other accounts beside them, or alone.

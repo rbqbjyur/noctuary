@@ -162,14 +162,14 @@ function Complete-UnendedRun {
 }
 
 function Get-TimelineCountText {
-    # How many rows the timeline has, and how many with a match, from
-    # $Run.RowCounts. Pure.
+    # How many actions the timeline has, on how many rows, and how many with a
+    # match, from $Run.RowCounts. Pure.
     param([hashtable]$Counts)
-    return (Format-RowCount $Counts['Rows']) + '; with an indicator match: ' + (Format-Count $Counts['WithMatch'])
+    return (Format-ActionCount -Actions $Counts['Rows'] -Rows $Counts['TimelineRows']) + '; with an indicator match: ' + (Format-Count $Counts['WithMatch'])
 }
 
 function Get-LevelCountText {
-    # '<level> <rows>' for each level of criticality, 0 too, a text each. Pure.
+    # '<level> <actions>' for each level of criticality, 0 too, a text each. Pure.
     param([hashtable]$Counts)
     foreach ($level in $CriticalityLevels) { $level.Substring(2) + ' ' + (Format-Count ([int]$Counts['ByCriticality'][$level])) }
 }
@@ -183,7 +183,7 @@ function Get-CountLine {
     $levels = @(Get-LevelCountText -Counts $counts)
     'Timeline'.PadRight(15) + (Get-TimelineCountText -Counts $counts)
     Split-ConsoleText -First 'Criticality'.PadRight(15) -Next (' ' * 15) -Text ($levels -join ', ') -Whole $levels
-    'Noise file'.PadRight(15) + (Format-RowCount $counts['Dropped'])
+    'Noise file'.PadRight(15) + (Format-ActionCount -Actions $counts['Dropped'] -Rows $counts['NoiseRows'])
 }
 
 function Get-SheetSplitLine {
