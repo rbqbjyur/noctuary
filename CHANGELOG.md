@@ -9,6 +9,64 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 
 ## Unreleased
 
+### Added
+- The files and folders a user opened are on the timeline, from the shortcuts in the
+  Recent folders and the automatic Jump Lists. One row stands for what a user's
+  records say of one path within a second, put down to the user whose profile holds
+  them. The records do not tell an opening from a saving, a closing, a creation or a
+  restoring, and the row says so.
+  - A shortcut has a row at its first time and one at its last. The first can have
+    been another file of the name, and has a caveat.
+  - A file most likely saved as a new one is a row of its own kind.
+  - The Descriptor has the file's name, and where it lies when that is a share, another
+    volume or another user's profile. Details have the full path, the volume, how often
+    it was noted at least, the program of the Jump List and the file's own times and
+    size.
+  - A caveat names the time at which a file or folder of the same path had been sent to
+    the Recycle Bin before.
+  - The Warnings name each setting in a user's registry, or for every user, that keeps
+    such records from being made.
+- Pages of Settings, Control Panel items, web addresses and other apps' addresses that
+  a user opened are rows, from the shortcuts in Recent and the automatic Jump Lists. A
+  shortcut and a list's entry of one opening are one row. A shortcut with a first and a
+  last opening gives a row at each, both times in Details. A row says that Windows was
+  asked to open the address, not that a page was reached or a setting changed. It is
+  put down to the user whose profile holds the record. Edge's first page in a new
+  profile is `not determined`, and so is a snip handed back to its app with no snip
+  before it. A Bing search most likely typed in Start has its words in Details. A new
+  noise rule takes two addresses the Xbox Game Bar opens in ordinary use.
+- The folders a user browsed, from the ShellBags in `UsrClass.dat` and `NTUSER.DAT`:
+  one row for those at one drive, host, site, device or profile with no pause over 5
+  minutes, put down to the user whose hives they are. The Descriptor names the folder,
+  or how many there were and the folder they have in common; Details list each with its
+  time and say which was opened for the first time. Browsing on the Windows volume
+  alone goes to noise, unless an indicator matches. The times that an upgrade of Windows
+  wrote are left out, for which RECmd is asked for two more values. The overview counts
+  the entries that make no row, by why.
+- Items sent to the Recycle Bin, by its `$I` files (RBCmd), are on the timeline: a row
+  for each at the time its record holds, `<name> was sent to the Recycle Bin`. Items of
+  one user and one folder, each at most a second after the one before, are one row,
+  `<n> items from <folder> were sent to the Recycle Bin`. Details give each one's
+  original path and size. The row is put down to the account whose Recycle Bin holds
+  the record, and is informational unless a case indicator matches.
+- Shortcut files outside the Recent folders, as on a desktop, in a Start menu or on the
+  taskbar, make a row each, when the file was created there: `Shortcut <name> was made,
+  which points to <program> with the arguments <arguments>`. Details have the whole
+  paths, the working directory, the profile, and the time the shortcut was last modified
+  where it is another; where that is the earlier one, the shortcut is a copy and Details
+  say so. A row is informational and `not determined`, since the records do not show who
+  or what made the shortcut. All of them go to the noise file by one new noise rule,
+  unless a case indicator matches or the shortcut is in a Startup folder. One in the
+  Default profile makes no row and is counted.
+- The files output, `<host>_files`: the files, folders and addresses that a record
+  names with no time of its own and no row names, a line for each item of a user. It is
+  a CSV, JSON Lines with `-JsonLines`, and a sheet `Files` of the results workbook with
+  `-Ods`. Case indicators are tested on it, and a date window does not limit it.
+- Web pages in the custom Jump Lists of Chrome, Edge and Internet Explorer are lines of
+  it, each with its list's own heading. A page under `Recently closed` was open in that
+  browser profile and was closed by the latest time given; one under `Most visited`,
+  `Top sites` or `Frequent` shows no visit.
+
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down
   to the user in the header of its record, in place of `not determined`. With one of

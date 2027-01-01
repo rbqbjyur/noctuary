@@ -166,7 +166,10 @@ see.
   never read.
 - **Shortcuts, Jump Lists, ShellBags, the Recycle Bin** (added 2026-12-31).
   One reading of the four tools' records tells for all of them whose a record
-  is, what it names and where that lies.
+  is, what it names and where that lies. Of a shortcut's or an entry's values a
+  row takes the path, the volume or share, the file's own times, size and MFT
+  entry, the arguments and the host's name; every other value stays in the
+  tool's output.
 
 ### Consequences
 

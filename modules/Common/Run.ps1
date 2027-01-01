@@ -119,6 +119,8 @@ function New-RunState {
                                     # @{ Text; Kind; User; ListedBy; Said; Latest; Record }: Text the path, address or name; Kind file, folder or
                                     # address; User Get-HiveUser's; ListedBy the kind of record in words; Said what it says of the item;
                                     # Latest the time it had happened by, or $null; Record the tool's
+        UntimedFiles  = @()         # the lines of the files output, @{ Items; NamedByRow; Matches; Note; DroppedBy }: Items of FileLines, one item of one user
+                                    # (Invoke-UntimedFile); a List[object] once made
         SrumUseTables = @()         # SRUM's application resource use and network use as read, @{ File; Table; OutputFile; Read }; @() once in Records
         UseRowCounts  = $null       # their rows that are no record of their own, by why, @{ Further; NoProgram; NoTime; NetworkAlone }
         UsePeriods    = $null       # the bounds of each period of use, by its record's Id (Read-SrumUse)
@@ -202,6 +204,7 @@ function New-RunState {
         CaseIndicatorRows = $null   # each value of -IndicatorPath to the rows it is on, 0 too, in the file's order: an ordered
                                     # dictionary; $null with no -IndicatorPath
         CaseIndicatorLines = $null  # and to the lines of the programs output it is on: as CaseIndicatorRows; $null with none tested
+        CaseIndicatorFileLines = $null # and to the lines of the files output it is on: as CaseIndicatorLines
         CaseIndicatorAttempts = $null # and to the attempts those rows stand for, a row of one being one: as CaseIndicatorRows
         ClearedSigns  = @()         # the signs known ordinary forms took off rows, @{ Indicator; Form; Grade; RestsOn; Rows }: a
                                     # List[object] once made

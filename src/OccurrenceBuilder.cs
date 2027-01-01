@@ -76,6 +76,15 @@ namespace Noctuary.Helpers {
 
         public bool IsFree(KeptRecord record) { return !OccurrenceOf.ContainsKey(record.Id) && !LeftApart.Contains(record.Id); }
 
+        public bool AreOfOneOccurrence(List<KeptRecord> records) {
+            Occurrence first;
+            if (!OccurrenceOf.TryGetValue(records[0].Id, out first)) { return false; }
+            return records.TrueForAll(delegate(KeptRecord record) {
+                Occurrence occurrence;
+                return OccurrenceOf.TryGetValue(record.Id, out occurrence) && occurrence == first;
+            });
+        }
+
         // An occurrence of one record, its seed.
         public Occurrence Start(string action, KeptRecord record, object trace) {
             Occurrence occurrence = new Occurrence { Action = action, Records = new object[] { record }, Traces = new object[] { trace } };

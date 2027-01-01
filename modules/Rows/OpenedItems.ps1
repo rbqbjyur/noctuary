@@ -267,6 +267,8 @@ function Get-OpenedPath {
     )
     if ($Class -ceq 'Control Panel item') { $forms = @($Target['Shell'], $listed) }
     $names = $forms
+    # One item can stand under a category and under All Control Panel Items.
+    if ($Class -ceq 'Control Panel item') { $names += 'Control Panel item: ' + ($Target['Shell'] -replace '\A.*\\', '') }
     if ($listed -match '\A(?<guid>knownfolder:\{[0-9A-Fa-f-]{36}\})') { $names = @($Matches['guid']) }
     return @{ Path = $forms[0]; Names = [string[]]@($names | Where-Object { $_ -ne '' } | ForEach-Object { $_.TrimEnd('\').ToUpperInvariant() } | Select-Object -Unique); Shell = $shell }
 }
@@ -284,14 +286,14 @@ function Get-DrivePlace {
     if ($set['Serial'] -ne '' -and $Context['Serial'] -ne '') { $onWindows = $set['Serial'].PadLeft(8, '0') -eq $Context['Serial'] }
     if (-not $onWindows) {
         $canTell = $Context['Letter'] -ne '' -or ($set['Serial'] -ne '' -and $Context['Serial'] -ne '')
-        if (-not $canTell) { return New-OpenedPlace -Place 'not known' -Set $set }
+        if (-not $canTell) { return New-OpenedPlace -Place 'not known' -At $letter -Set $set }
         if ($set['Serial'] -ne '') { return New-OpenedPlace -Place 'another volume' -At ($letter + $set['Serial']) -Set $set }
         return New-OpenedPlace -Place 'another drive' -At $letter -Set $set
     }
     if ($Path -match '\A[A-Za-z]:\\Users\\(?<name>[^\\]+)' -and $Context['Profiles'].Contains($Matches['name']) -and $Matches['name'] -ne $User['Folder']) {
         $set['Name'] = $Matches['name']
         # Whose a loose file is, is not known, so nor whether this is their own.
-        if ($User['ProfilePath'] -eq '') { return New-OpenedPlace -Place 'not known' -Set $set }
+        if ($User['ProfilePath'] -eq '') { return New-OpenedPlace -Place 'not known' -At $set['Name'] -Set $set }
         return New-OpenedPlace -Place 'profile of another user' -At $set['Name'] -Set $set
     }
     return New-OpenedPlace -Place 'Windows volume' -Set $set
@@ -326,7 +328,8 @@ function Get-OpenedPlace {
         'device' { return New-OpenedPlace -Place 'phone or camera' -At $shell['Name'] -Set @{ Name = $shell['Name'] } }
         'shell' { return New-OpenedPlace -Place 'Windows volume' }
     }
-    return New-OpenedPlace -Place 'not known'
+    # By its first name: two such places are not known to be one.
+    return New-OpenedPlace -Place 'not known' -At ($shell['Path'].TrimStart('\') -split '\\')[0]
 }
 
 function New-OpenedItem {
@@ -365,8 +368,8 @@ function New-OpenedItem {
 
 function Set-NewProfileClass {
     # Gives the entries that a new profile has of its own, which nobody made,
-    # the class 'known folder of a new profile': of a known folder, in Windows
-    # Explorer's list, with a count of 3, last used at most a second from
+    # the class 'known folder of a new profile': of a known folder or of the
+    # desktop, in Windows Explorer's list, with a count of 3, last used at most a second from
     # another of them in that list, or from when the list's file was made. Each
     # test tells some that the other does not.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
@@ -376,7 +379,9 @@ function Set-NewProfileClass {
     foreach ($item in $Items) {
         $values = $item['Record']['Values']
         if ($item['Kind'] -cne 'automatic list entry' -or $null -eq $item['Time'] -or $values['AppId'] -ne $ExplorerListId -or $values['InteractionCount'] -ne 3) { continue }
-        if ([string]$values['Path'] -notlike 'knownfolder:*') { continue }
+        # Of the desktop the list has the path.
+        $isDesktop = $item['User']['ProfilePath'] -ne '' -and $item['Names'] -ccontains ($item['User']['ProfilePath'] + '\Desktop').ToUpperInvariant()
+        if ([string]$values['Path'] -notlike 'knownfolder:*' -and -not $isDesktop) { continue }
         $list = $item['Record']['File']['InputPath']
         if (-not $ofLists.ContainsKey($list)) { $ofLists[$list] = [System.Collections.Generic.List[object]]::new() }
         $ofLists[$list].Add($item)
@@ -422,9 +427,9 @@ function Group-ActRecord {
     # user, have one of their Names in common and lie at most -Seconds apart,
     # never by the time alone. An item goes to the nearest that Leads or has an
     # Act already, one that Leads to such a one before it; of those with none so
-    # near, each is of one act with the one before it. -Items: Read-OpenedItem's, or hashtables with their User, Names,
-    # Time, Leads and Act; as Names does whatever belongs together, a folder's
-    # path or a place's Key.
+    # near, each is of one act with the one before it. -Items: Read-OpenedItem's, or
+    # hashtables with their User, Names, Time, Leads and Act; as Names does
+    # whatever belongs together, a folder's path or a place's Key.
     param([hashtable]$Run, [object[]]$Items, [double]$Seconds)
     $withTime = @($Items | Where-Object { $null -ne $_['Time'] })
     # Of two at one time the one read first: Windows PowerShell 5.1's Sort-Object keeps no order of equals.

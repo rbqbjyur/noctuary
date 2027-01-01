@@ -222,10 +222,12 @@ function Get-NamedText {
     # act's row took in among them, by the installation they can be of:
     # @{ current; previous }, a HashSet each. The installation is the record's
     # and, with one in Windows.old, the one that ran at the row's time, or both
-    # (-Bound: Get-InstallationBound's): a log can go on over an upgrade. Pure.
+    # (-Bound: Get-InstallationBound's): a log can go on over an upgrade. A row
+    # of one of $ActionsNamingNoProgram is passed over. Pure.
     param($Rows, [hashtable]$Bound)
     $texts = @{ current = [System.Collections.Generic.HashSet[string]]::new(); previous = [System.Collections.Generic.HashSet[string]]::new() }
     foreach ($row in $Rows) {
+        if ($ActionsNamingNoProgram -ccontains $row['Actions'][0]) { continue }
         $ran = 'current'
         if ($Bound['HasPrevious']) { $ran = Get-RunningInstallation -Row $row -Bound $Bound }
         $records = $row['Records']
