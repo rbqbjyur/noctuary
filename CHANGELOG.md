@@ -90,6 +90,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     whose shortcut is gone or names another item now is a line of the files output.
 
 ### Changed
+- On a Windows build between two listed releases, such as a preview build, a time that
+  is UTC on both releases counts as UTC, where every such time was of unknown zone. The
+  release's line in the overview names the two and says that UTC is expected there. Such
+  a host gets its clock steps, its uses by SRUM end at each start of Windows, and more
+  of its rows have an account. Builds older or newer than every listed release are as
+  before, as are the noise rules, which ask for a listed release.
 - A scheduled task's run has a row at its start and one at its end, where its end is
   recorded: `Scheduled task X started as Y, ended <time> (2 min 29 s)` and `Scheduled
   task X ended, started <time> (2 min 29 s)`. The two differ in time and Descriptor alone.

@@ -882,6 +882,7 @@ try {
         $Run.HostFacts = Get-HostFactSet -Readings $Run.HiveReadings -Records $Run.HiveRecords -LogHostName ([string]$Run.IntakeCheck['CollectorHost'])
         # Stage 2 looks tables up by it.
         $Run.HostFacts['Release'] = Get-ReadableReleaseName -Release $Run.HostFacts.Facts['Host release'].Data
+        $Run.HostFacts['Between'] = [string[]]@(Get-ReleaseNeighbour -Release $Run.HostFacts.Facts['Host release'].Data)
         Write-HostFactRecord -HostFacts $Run.HostFacts
     }
     # After the hives, whose reading gives the caches its rows are held against.

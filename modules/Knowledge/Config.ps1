@@ -461,7 +461,8 @@ $LogonSessionEndedVia = 'logon session ended'
 # zones of times on, one by one. A host's release, where
 # determined, is written as here. Where it is not, a time field counts as UTC,
 # and a trace held on some releases as held, only if every one of these is
-# among its releases.
+# among its releases; a time field of a build between two releases, if both are
+# ($ReleaseBuilds).
 $ReadableReleases = @(
     'Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703'
     'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004'
@@ -469,6 +470,38 @@ $ReadableReleases = @(
     'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2'
     'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016'
     'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025'
+)
+
+# The build of each of them that the knowledge base gives one for, those from
+# Windows 10 on. By it a host of a build between two releases of its own line,
+# client or server, is told (Get-ReleaseNeighbour): what both hold is expected
+# there, and of it the zone of a time alone is used (ADR 0001).
+$ReleaseBuilds = @(
+    @{ Release = 'Windows 10 1507'; Build = 10240 }
+    @{ Release = 'Windows 10 1511'; Build = 10586 }
+    @{ Release = 'Windows 10 1607'; Build = 14393 }
+    @{ Release = 'Windows 10 1703'; Build = 15063 }
+    @{ Release = 'Windows 10 1709'; Build = 16299 }
+    @{ Release = 'Windows 10 1803'; Build = 17134 }
+    @{ Release = 'Windows 10 1809'; Build = 17763 }
+    @{ Release = 'Windows 10 1903'; Build = 18362 }
+    @{ Release = 'Windows 10 1909'; Build = 18363 }
+    @{ Release = 'Windows 10 2004'; Build = 19041 }
+    @{ Release = 'Windows 10 20H2'; Build = 19042 }
+    @{ Release = 'Windows 10 21H1'; Build = 19043 }
+    @{ Release = 'Windows 10 21H2'; Build = 19044 }
+    @{ Release = 'Windows 10 22H2'; Build = 19045 }
+    @{ Release = 'Windows 11 21H2'; Build = 22000 }
+    @{ Release = 'Windows 11 22H2'; Build = 22621 }
+    @{ Release = 'Windows 11 23H2'; Build = 22631 }
+    @{ Release = 'Windows 11 24H2'; Build = 26100 }
+    @{ Release = 'Windows 11 25H2'; Build = 26200 }
+    @{ Release = 'Windows 11 26H1'; Build = 28000 }
+    @{ Release = 'Windows 11 26H2'; Build = 26300 }
+    @{ Release = 'Windows Server 2016'; Build = 14393 }
+    @{ Release = 'Windows Server 2019'; Build = 17763 }
+    @{ Release = 'Windows Server 2022'; Build = 20348 }
+    @{ Release = 'Windows Server 2025'; Build = 26100 }
 )
 
 # Stage 2: 2-joins/engine

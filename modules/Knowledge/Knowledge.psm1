@@ -46,6 +46,6 @@ Export-ModuleMember -Function @(
     'KnowledgePointInTime', 'KnownNormalCases', 'LogonSessionEndedVia', 'LogonTypes', 'MessageReferences', 'MessageTexts', 'NoiseContext'
     'NoiseRules', 'NoStrings', 'NotDeterminedActions', 'NotDeterminedPrograms', 'OpenValueLabels', 'OtherRecordKinds', 'OwnDescriptorPieces', 'OwnDetailFields'
     'OwnDetailOrder', 'PatternTimeLimit', 'ProgramFields', 'ProgramNames', 'ReadableReleases', 'RecordKinds', 'RecordKindTests', 'RecordParts'
-    'RecordUses', 'RuleSets', 'RulesFileTables', 'ServiceFiles', 'SharedFieldNames', 'SpecialValues', 'Tactics', 'TakenInRules', 'Techniques', 'TechniqueTies'
+    'RecordUses', 'ReleaseBuilds', 'RuleSets', 'RulesFileTables', 'ServiceFiles', 'SharedFieldNames', 'SpecialValues', 'Tactics', 'TakenInRules', 'Techniques', 'TechniqueTies'
     'TieStrengths', 'TimeFields', 'ToolCsvForms', 'ValueMeanings', 'VelociraptorCollectionRoot', 'WindowEdges', 'WindowsOwnSids', 'WindowsVolumeUse', 'WrittenAt'
 )
