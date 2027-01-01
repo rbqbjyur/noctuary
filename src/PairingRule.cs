@@ -85,6 +85,14 @@ namespace Noctuary.Helpers {
             });
         }
 
+        // Whether the rule ties all records with one value in one field, at any
+        // distance and in any order.
+        public bool TiesAllOfOneValue { get { return LeftField == RightField && !TakesNearest && Order == "any" && WindowTicks < 0; } }
+
+        // Whether that value is one act's alone: by an identifier that can be used
+        // again, such as a logon ID, two records may still be of two acts.
+        public bool IsByValueOfOneAct { get { return TiesAllOfOneValue && IsByIdentifier && Identifier == ""; } }
+
         // Whether both its times are one field of a record that is no event's,
         // read off one clock, so that the distance is taken as written, whatever
         // their zone and also where the clock was set back over them (ADR 0012,

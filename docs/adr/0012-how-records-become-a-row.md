@@ -473,6 +473,10 @@ repeat on most rows and give the analyst nothing to act on.
     noise file's rows among them, holds its path, whole or inside a command
     line, on a volume that does not contradict it, of the same installation. So
     a program that another one's command line only mentions is not here either.
+    A file opened, saved, browsed to or sent to the Recycle Bin, and the target of
+    a shortcut that was created, is not named by that row (added 2026-12-31): it
+    shows that the file was there or was pointed to, nothing of a run, and would
+    take what the programs output has of it from where an analyst looks.
     A path with an environment variable other than the Windows folder's, or in
     its 8.3 form, is not recognised as the same. The line stays, and says what the
     rows do have (added 2026-12-31): a run, a use or a launch of a file at its path
@@ -803,16 +807,122 @@ repeat on most rows and give the analyst nothing to act on.
   compares user, path and time, and gives the records of one act one value,
   by which the join rules tie them: a path has several forms and the bounds
   are below a second, which no join rule compares. Never by the time alone.
+  A record as near to two records of its act is in no doubt: both are in one row.
 - **A file or folder opened** (added 2026-12-31). From the Recent shortcuts
-  and the automatic Jump Lists.
+  and the automatic Jump Lists. Neither tells an opening from a saving, a
+  closing, a creation or a restoring (the knowledge base, inferred), so the
+  row names them all, and never says "last opened".
+  - A shortcut is written once for each name and again whenever an item of that
+    name is noted, so its own two times, by the collector's record of its file,
+    are two acts: a row at each where they are more than a second apart, both
+    times on both. The first can have been another item of the name and says so.
+    Where the item it names now was created over a second later, the first row has
+    the name alone. Within that second it tells nothing: a program that saves a
+    new file can have it noted before it makes it.
+  - An entry has its last use in that list alone. Entries and shortcuts of one
+    user and one path at most a second apart are one act; further apart each is
+    a row, and nothing is said of the gap. How often is the highest count of the
+    act's entries, as "at least", and is not given for a folder.
+  - A folder's records at most a second from a file that lies directly in it go
+    into the file's row: Windows notes both. Beside another file, or a file
+    further down, the folder keeps its row.
+  - A file whose record holds no time at which it was created was saved as a new
+    one, most likely: a narrower action. An entry tells so only where it was used
+    once at most and outside Windows Explorer's lists.
+  - A path that was sent to the Recycle Bin earlier, by any user, puts a caveat
+    on the row with that time: it can be of the restoring, or of another item.
+  - It is put down to the user whose profile holds the record, or to nobody where
+    the input does not show whose that is, never to the accounts active then.
+  - An item whose record does not tell a file from a folder, as one inside a zip
+    file, is a row of a file opened that says so in a caveat.
+  - No row: an entry Windows makes in a new profile, a library or a place of the
+    shell, and an entry with no time. A shortcut whose own times no collector
+    recorded is a line of the files output: LECmd's times are those of the copy
+    it read.
+  - Which program's a Jump List is comes from the names in UserAssist and
+    RecentApps that give the list's ID, else from the IDs the knowledge base
+    holds, always as most likely; otherwise the ID stands, with JLECmd's name
+    for it beside it.
+  - A setting that keeps such records from being made is told in the Warnings, by
+    user, only where its value is in the hive. Without one a missing record stays
+    unexplained.
 - **An address or a Control Panel item opened** (added 2026-12-31). From the
-  same records, told by its form.
+  same records, told by its form. A page of Settings, a web address and
+  any other app's address are told by how the address begins, an item of the
+  Control Panel by its place in Windows' shell, never by the file attributes.
+  The shortcut and the list's entry of one user are one row where they name
+  the same and lie at most 1 s apart. A shortcut made more than 1 s before it
+  was last modified gives a row at each time. It goes by its name, so a caveat
+  on the first says that this opening can have been of another item. The
+  address by which Windows hands a snip back is part of the snip's row where
+  it follows it by at most 15 s: it is the end of that act. The row says that
+  Windows was asked to open the item, never that something was changed there,
+  nor that a web page was reached. It is put down to the user whose profile
+  holds the record. Two are `not determined`, since most likely nobody asked:
+  Edge's first page in a new profile, and a snip handed back whose snip is not
+  among the records. A category of the Control Panel makes no row: it comes
+  with what was opened in it.
 - **Folders browsed** (added 2026-12-31). From ShellBags: the acts of one
-  user at one place, with no longer pause, are one row.
+  user at one place, a drive, a host, a site, a device or another user's
+  profile, with no pause over 5 minutes, are one row. The pause is the
+  analyser's own choice.
+  - An entry of `UsrClass.dat` gives the first opening of a place that lists
+    no other, and, where it is the first of its list, when the place, one below
+    it or the one it lies in was last opened or left (the knowledge base,
+    inferred). The row says which, and never "last opened". One act writes a
+    last time to every entry on the way to its place: of those at most 0.05 s
+    apart the deepest is the place, and none is where a first opening is as
+    near. The way is on that place's own drive, host or site or on the Windows
+    volume; an entry anywhere else is an act of its own. The last write of an entry that lists others is no time of its place.
+  - A place that `NTUSER.DAT` holds too is counted once, from `UsrClass.dat`.
+    One that `NTUSER.DAT` alone holds was opened at or before its time, which
+    the row says; where it lists others it has no time to give a row.
+  - An entry that changed between the two readings of a hive gives an act for
+    each time it had.
+  - An upgrade of Windows writes times of its own. None from the last write of
+    the newest key `Source OS` in SYSTEM to SOFTWARE's `InstallDate` is an act.
+    Where the hives do not tell either, nothing is left out and the overview
+    says so.
+  - A drive's letter names no disk: it can be a stick or a share. The row says
+    so, unless a shortcut or a Jump List's entry of the same user names the same
+    folder, made at the same time by at most 2 s: then it gives that one's
+    share, or volume. Such a record stays a row of its own. A folder's item with
+    an MFT entry number and no sequence number is of a file system other than NTFS,
+    which the row says (the knowledge base, inferred).
+  - Each act keeps its time in the row's Details. The records of a browse have
+    its start as their time, as those of a program's use do.
+  - It is put down to the user whose profile holds the hive, or to nobody where
+    the input does not show whose that is.
 - **An item sent to the Recycle Bin** (added 2026-12-31). From its $I file;
-  items sent in one go are one row.
+  items sent in one go are one row. "Sent" and never "deleted": the record
+  says neither that the item was destroyed nor that it is still there. One go
+  is one user's items from one folder, each at most a second after the one
+  before. That bound is our own: in one go, times at most 0.1 s apart were
+  seen, and none between that and a second. The row stands at the first one's
+  time, by which alone a date window takes it, and names the folder; Details
+  give each item's original path, its size and its time where that is another.
+  A folder sent is one record, which does not say that it is a folder, so its
+  row reads as a file's. Its size is that of all files below it (the knowledge
+  base, inferred).
+  The row is put down to the account whose SID names the $I file's folder, or
+  to nobody where the input does not show that folder, never to the accounts
+  active then; such a file is put together with no other. A script run by the
+  account leaves the same record, which the overview says once. No opening of
+  the same path is joined to it: that is another act.
 - **A shortcut created** (added 2026-12-31). From a shortcut outside the
-  Recent folders.
+  Recent folders. Each `.lnk` file is one row, when its own file was created
+  there, and is joined to nothing. The row says what the shortcut would open,
+  never that this was opened. It is `not determined` in a user's own profile
+  too: neither the profile nor the file's owner tells who made it, and most
+  come with a new profile or a program's installation (the knowledge base,
+  inferred). One last modified more than a second before it was created is a
+  copy, as one pinned to the taskbar can be: the time is the copying's, and
+  Details say so. Its modified time makes no second row. One in a Startup
+  folder says that it is opened at logon. One in the Default profile makes no
+  row and is counted. Those that a new profile gets as copies have rows: the
+  knowledge base leaves them out by when the profile's folder was created,
+  which nothing noctuary reads gives. One whose created time is not known is a
+  line of the files output.
 - **A file chosen in a dialog, a path entered, a term searched for** (added
   2026-12-31). From the lists in the user's hive.
 - **A document opened in Office** (added 2026-12-31). From Office's own

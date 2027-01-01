@@ -808,10 +808,109 @@ $FieldLabels = @(
     @{ Label = 'Source host'; Field = 'Workstation'; RecordKinds = @('Security 4776') }
     @{ Label = 'Workstation in the record'; Field = 'WorkstationName'; RecordKinds = @('Security 4624', 'Security 4625', 'Security 4649') }
     # Files and folders opened, new files.
+    @{ Label = 'Path'; Field = 'ItemPath'; RecordKinds = @('') }
+    @{ Label = 'Volume'; Field = 'ItemVolume'; RecordKinds = @('') }
+    @{ Label = 'Share'; Field = 'ItemShare'; RecordKinds = @('') }
+    @{ Label = 'Drive letter of the share'; Field = 'ShareLetter'; RecordKinds = @('') }
+    @{ Label = 'In the profile'; Field = 'UnknownProfile'; RecordKinds = @('') }
+    @{ Label = 'First noted under this name'; Field = 'FirstNoted'; RecordKinds = @('') }
+    @{ Label = 'Last noted'; Field = 'LastNoted'; RecordKinds = @('') }
+    @{ Label = 'Noted at least'; Field = 'NotedAtLeast'; RecordKinds = @('') }
+    @{ Label = 'Jump List of'; Field = 'ListProgram'; RecordKinds = @('') }
+    @{ Label = 'File created'; Field = 'ItemCreated'; RecordKinds = @('') }
+    @{ Label = 'File last modified'; Field = 'ItemModified'; RecordKinds = @('') }
+    @{ Label = 'File size'; Field = 'ItemSize'; RecordKinds = @('') }
+    @{ Label = 'MFT entry'; Field = 'ItemMftEntry'; RecordKinds = @('') }
+    @{ Label = 'Arguments'; Field = 'ItemArguments'; RecordKinds = @('') }
+    @{ Label = 'Host name in the record'; Field = 'HostInRecord'; RecordKinds = @('') }
+    @{ Label = 'In the profile of'; Field = 'SID'; RecordKinds = @(
+        'Recent shortcut', 'Recent shortcut, first time', 'automatic Jump List entry', 'Recent shortcut, new file', 'automatic Jump List entry, new file'
+        'Recent shortcut, folder', 'Recent shortcut, folder, first time', 'automatic Jump List entry, folder'
+        'Recent shortcut, folder of a file', 'Recent shortcut, folder of a file, first time', 'automatic Jump List entry, folder of a file'
+    ) }
+    @{ Label = 'Shortcut last modified'; Field = 'Modified'; RecordKinds = @('Recent shortcut', 'Recent shortcut, new file', 'Recent shortcut, folder') }
+    @{ Label = 'Shortcut created'; Field = 'Created'; RecordKinds = @('Recent shortcut, first time', 'Recent shortcut, folder, first time') }
+    @{ Label = 'Noted in a Jump List'; Field = 'LastModified'; RecordKinds = @('automatic Jump List entry', 'automatic Jump List entry, new file', 'automatic Jump List entry, folder') }
+    @{ Label = 'Folder shortcut too'; Field = 'Modified'; RecordKinds = @('Recent shortcut, folder of a file') }
+    @{ Label = 'Folder shortcut too'; Field = 'Created'; RecordKinds = @('Recent shortcut, folder of a file, first time') }
+    @{ Label = 'Folder in a Jump List too'; Field = 'LastModified'; RecordKinds = @('automatic Jump List entry, folder of a file') }
     # Settings, Control Panel, web and app addresses opened.
+    @{ Label = 'Address'; Field = 'Address'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Jump List entry, Settings page'
+        'Recent shortcut, web address', 'Recent shortcut, first time, web address', 'Jump List entry, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Jump List entry, app address'
+    ) }
+    @{ Label = 'Control Panel place'; Field = 'Address'; RecordKinds = @('Recent shortcut, Control Panel item', 'Recent shortcut, first time, Control Panel item', 'Jump List entry, Control Panel item') }
+    @{ Label = 'Address that handed the snip back'; Field = 'Address'; RecordKinds = @('Recent shortcut, snip handed back', 'Recent shortcut, first time, snip handed back', 'Jump List entry, snip handed back') }
+    @{ Label = 'Jump List ID'; Field = 'AppId'; RecordKinds = @(
+        'Jump List entry, Settings page', 'Jump List entry, Control Panel item', 'Jump List entry, web address'
+        'Jump List entry, app address', 'Jump List entry, snip handed back'
+    ) }
+    @{ Label = 'Shortcut created'; Field = 'Created'; RecordKinds = @(
+        'Recent shortcut, first time, Settings page', 'Recent shortcut, first time, Control Panel item'
+        'Recent shortcut, first time, web address', 'Recent shortcut, first time, app address'
+        'Recent shortcut, first time, snip handed back'
+    ) }
+    @{ Label = 'First opened, by the shortcut'; Field = 'FirstOpened'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Recent shortcut, Control Panel item'
+        'Recent shortcut, first time, Control Panel item', 'Recent shortcut, web address', 'Recent shortcut, first time, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Recent shortcut, snip handed back'
+        'Recent shortcut, first time, snip handed back'
+    ) }
+    @{ Label = 'Times opened, at least'; Field = 'InteractionCount'; RecordKinds = @(
+        'Jump List entry, Settings page', 'Jump List entry, Control Panel item', 'Jump List entry, web address'
+        'Jump List entry, app address', 'Jump List entry, snip handed back'
+    ) }
+    @{ Label = 'Item'; Field = 'Item'; RecordKinds = @('Recent shortcut, Control Panel item', 'Recent shortcut, first time, Control Panel item', 'Jump List entry, Control Panel item') }
+    @{ Label = 'Noted in a Jump List'; Field = 'LastModified'; RecordKinds = @(
+        'Jump List entry, Settings page', 'Jump List entry, Control Panel item', 'Jump List entry, web address'
+        'Jump List entry, app address', 'Jump List entry, snip handed back'
+    ) }
+    @{ Label = 'Last opened, by the shortcut'; Field = 'LastOpened'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Recent shortcut, Control Panel item'
+        'Recent shortcut, first time, Control Panel item', 'Recent shortcut, web address', 'Recent shortcut, first time, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Recent shortcut, snip handed back'
+        'Recent shortcut, first time, snip handed back'
+    ) }
+    @{ Label = 'Shortcut last modified'; Field = 'Modified'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, Control Panel item', 'Recent shortcut, web address'
+        'Recent shortcut, app address', 'Recent shortcut, snip handed back'
+    ) }
+    @{ Label = 'Searched for (most likely typed in Start)'; Field = 'SearchedFor'; RecordKinds = @('Recent shortcut, web address', 'Recent shortcut, first time, web address', 'Jump List entry, web address') }
+    @{ Label = 'Opened by'; Field = 'SID'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Jump List entry, Settings page'
+        'Recent shortcut, Control Panel item', 'Recent shortcut, first time, Control Panel item', 'Jump List entry, Control Panel item'
+        'Recent shortcut, web address', 'Recent shortcut, first time, web address', 'Jump List entry, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Jump List entry, app address'
+        'Recent shortcut, snip handed back', 'Recent shortcut, first time, snip handed back', 'Jump List entry, snip handed back'
+    ) }
     # Folders browsed.
+    # The path of a row's one place, where the Descriptor cuts it.
+    @{ Label = 'Path'; Field = 'FirstOpened'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Path'; Field = 'LastOpenedOrLeft'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Path'; Field = 'OpenedOrLeftBy'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Browsed'; Field = 'Browsed'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'In common'; Field = 'InCommon'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Folders'; Field = 'Folders'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Shell type'; Field = 'ShellType'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Place'; Field = 'Where'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'File system'; Field = 'FileSystem'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'MFT entry'; Field = 'MFTEntry'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'MFT sequence number'; Field = 'MFTSequenceNumber'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Profile'; Field = 'Profile'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Opened or left by'; Field = 'SID'; RecordKinds = @('ShellBags act') }
     # Items sent to the Recycle Bin.
+    @{ Label = 'Original path'; Field = 'ItemLine'; RecordKinds = @('Recycle Bin $I file') }
+    @{ Label = 'Recycle Bin of'; Field = 'SID'; RecordKinds = @('Recycle Bin $I file') }
     # Shortcuts created outside the Recent folders.
+    @{ Label = 'Shortcut'; Field = 'Shortcut'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Target'; Field = 'Target'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Arguments'; Field = 'Arguments'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Profile'; Field = 'Profile'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Working directory'; Field = 'WorkingDirectory'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Place of the target'; Field = 'TargetPlace'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Shortcut last modified'; Field = 'Modified'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Copied at this time from a shortcut last modified'; Field = 'CopiedFrom'; RecordKinds = @('shortcut outside the Recent folders') }
     # Dialogs, entered paths, searches, RecentDocs.
     # Documents opened or saved in Office.
 )

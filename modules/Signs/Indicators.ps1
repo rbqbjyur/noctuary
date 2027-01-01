@@ -632,6 +632,24 @@ function Invoke-ProgramSign {
 
 function Invoke-FileIndicator {
     # The step 'testing the case indicators on the files': each line of the
-    # files output against the case indicators.
+    # files output against the case indicators, by its path or address and its
+    # file's name, never by the program that lists it. An item that a row names is
+    # a line after all where a value it matches is on no row left once the date
+    # window is applied, and its Note says so. Counted in
+    # $Run.CaseIndicatorFileLines.
     param([hashtable]$Run)
+    if ($null -eq $Run.CaseIndicators -or $null -eq $Run.CaseIndicatorRows -or $Run.UntimedFiles.Count -eq 0) { return }
+    $set = New-CaseIndicatorSet -Values $Run.CaseIndicators
+    $Run.CaseIndicatorFileLines = $set['Rows']
+    $caseTester = $CompiledHelperTypes['CaseIndicators']::new($set, (Group-TableRow -Rows $FieldRoles -Field 'RecordKind'), $PatternTimeLimit)
+    foreach ($line in $Run.UntimedFiles) {
+        $values = @($caseTester.ValuesMetBy([string[]]@($line['Items'][0]['Text'])))
+        if ($line['NamedByRow']) {
+            if (@($values | Where-Object { $Run.CaseIndicatorRows[[string]$_] -eq 0 }).Count -eq 0) { continue }
+            $line['NamedByRow'] = $false
+            $line['Note'] = 'here for its match alone: a row names it, but no row matched'
+        }
+        $line['Matches'] = @(foreach ($value in $values) { $set['Matches'][$set['Places'][$value]] })
+        foreach ($value in $values) { $Run.CaseIndicatorFileLines[$value]++ }
+    }
 }

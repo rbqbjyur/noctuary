@@ -400,8 +400,9 @@ knowledge base has not yet decided.
 _Avoid_: finding
 
 **Browse** *(provisional)*:
-The folders that one user opened or left at one place, a volume, a host or a
-site, with no longer pause between them, as ShellBags has them: one row.
+The folders that one user opened or left at one place, a drive, a host, a site,
+a device or another user's profile, with no pause over 5 minutes between two of
+them, as ShellBags has them: one row.
 
 ### Inputs
 
@@ -412,8 +413,8 @@ with it. Case indicators are given beside it.
 **Case indicator**:
 A literal value the analyst gives a run for one case, such as a file
 name, an address or an account, matched against the values of the
-run's rows before any noise rule drops one, and against the programs of
-the programs output. The knowledge base keeps
+run's rows before any noise rule drops one, against the programs of the
+programs output and against the items of the files output. The knowledge base keeps
 the word and never holds one.
 _Avoid_: IoC
 
@@ -989,8 +990,10 @@ indicators and the indicators on a file's name alone are tested on them.
 _Avoid_: program inventory, execution evidence
 
 **Files output**:
-The output, off the timeline, of the files, folders and addresses that a
-record names as opened, saved or chosen with no time of its own.
+The analyser's output of the files, folders and addresses that a record
+names with no time of its own and no row names, a line for each item of a
+user. They have no place on the timeline.
+_Avoid_: opened files, browser history
 
 **Overview**:
 The analyser's output that sums up one run for the analyst: the host
