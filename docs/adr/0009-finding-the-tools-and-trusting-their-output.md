@@ -307,8 +307,9 @@ time on provenance alone.
   the plugin could not read something in it, which can be a deleted value that
   RECmd adds by default, and its other rows and the hive's other values stand
   (the knowledge base, inferred). The
-  values are read and kept; no row is made from them yet, and the overview
-  counts them as `not made into rows by this build` (added 2026-12-31).
+  values are read and kept; no row is made from the policies or from Paint's
+  list, and the overview counts them as `not made into rows by this build`
+  (added 2026-12-31).
 - **Hives and their transaction logs.** Each hive is read with its
   logs applied where they are in the input. RECmd's own lines show
   which hives it found holding changes not yet written into them and

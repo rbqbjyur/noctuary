@@ -39,6 +39,9 @@ $StepStampSeconds = 1
 # inferred, of the System log).
 $StampedAheadOfStep = 3
 
+# The records of a boot that tell of an unclean stop before it.
+$UncleanStopKinds = @('EventLog 6008', 'Kernel-Power 41')
+
 # How far apart a step over a stop of Windows puts its two sides: how long the
 # host was off is not known, so what is before it and what is after it are in
 # order and at no distance. More than any join's time limit (a day at most).
@@ -73,32 +76,88 @@ function New-ClockMap {
     return ,$map
 }
 
+function Get-StopBeforeStart {
+    # Each start of Windows (Kernel-General 12) with the clean stop
+    # (Kernel-General 13) numbered just ahead of it, as @{ Stop; Start;
+    # BootMissing }, EventLog's own records left out: one of those ahead of a
+    # start and dated after it is ordinary (the knowledge base, inferred).
+    # BootMissing: whether a record of the boot it begins tells of an unclean
+    # stop: a boot that left no record in this log can then lie between the two
+    # (the knowledge base, of starts it read so). -LogRecords: one System log's
+    # that have a number, none recovered, in its order. Pure.
+    param($LogRecords)
+    $ahead = $null
+    $pair = $null # of the boot the record is in, $null where no clean stop is just ahead of its start
+    foreach ($record in $LogRecords) {
+        $kind = $record['Kinds'][0]
+        if ($null -ne $pair -and $UncleanStopKinds -ccontains $kind) { $pair['BootMissing'] = $true }
+        if ($kind -clike 'EventLog *') { continue }
+        if ($kind -ceq 'Kernel-General 12') {
+            if ($null -ne $pair) { $pair }
+            $pair = $null
+            if ($null -ne $ahead -and $ahead['Kinds'][0] -ceq 'Kernel-General 13') { $pair = @{ Stop = $ahead; Start = $record; BootMissing = $false } }
+        }
+        $ahead = $record
+    }
+    if ($null -ne $pair) { $pair }
+}
+
 function Get-StepOverStop {
     # The steps of the clock made while Windows was not running, which no
     # Kernel-General 1 states, each as New-HostClock's Steps have it: a start of
-    # Windows (Kernel-General 12) dated before the stop (Kernel-General 13)
-    # numbered just ahead of it, EventLog's own records left out: one of those
-    # ahead of a start and dated after it is ordinary (the knowledge base,
-    # inferred). The step is from the one's time to the other's: how long the
-    # host was off is not known, so it was of that size or more. A clock set
-    # forward over a stop looks like time spent off. -LogRecords: one System
-    # log's that have a number, none recovered, in its order. Pure.
-    param($LogRecords, $UtcFields)
-    $ahead = $null
-    foreach ($record in $LogRecords) {
-        $kind = $record['Kinds'][0]
-        if ($kind -clike 'EventLog *') { continue }
-        if ($kind -ceq 'Kernel-General 12' -and $null -ne $ahead -and $ahead['Kinds'][0] -ceq 'Kernel-General 13' -and $ahead['Time'] -gt $record['Time']) {
-            # Each states a time of its own, a little before its writing at a start.
-            $old = $ahead['Time'].Ticks
-            $stopTime = Get-RecordTime -Record $ahead -RecordKind 'Kernel-General 13' -Field 'StopTime' -UtcFields $UtcFields
-            if ($stopTime['KnownUtc'] -and [Math]::Abs($stopTime['Time'].Ticks - $old) -le $SameActSeconds * [TimeSpan]::TicksPerSecond) { $old = [Math]::Max($old, $stopTime['Time'].Ticks) }
-            $new = $record['Time'].Ticks
-            $startTime = Get-RecordTime -Record $record -RecordKind 'Kernel-General 12' -Field 'StartTime' -UtcFields $UtcFields
-            if ($startTime['KnownUtc'] -and [Math]::Abs($startTime['Time'].Ticks - $new) -le $SameActSeconds * [TimeSpan]::TicksPerSecond) { $new = [Math]::Min($new, $startTime['Time'].Ticks) }
-            @{ Old = $old; New = $new; Number = $record['RecordNumber']; OverStop = $true }
-        }
-        $ahead = $record
+    # Windows dated before the stop numbered just ahead of it. The step is from
+    # the one's time to the other's: how long the host was off is not known, so
+    # it was of that size or more. A clock set forward over a stop looks like
+    # time spent off. -Stops: Get-StopBeforeStart's. Pure.
+    param($Stops, $UtcFields)
+    foreach ($pair in $Stops) {
+        $stop = $pair['Stop']
+        $start = $pair['Start']
+        if ($stop['Time'] -le $start['Time']) { continue }
+        # Each states a time of its own, a little before its writing at a start.
+        $old = $stop['Time'].Ticks
+        $stopTime = Get-RecordTime -Record $stop -RecordKind 'Kernel-General 13' -Field 'StopTime' -UtcFields $UtcFields
+        if ($stopTime['KnownUtc'] -and [Math]::Abs($stopTime['Time'].Ticks - $old) -le $SameActSeconds * [TimeSpan]::TicksPerSecond) { $old = [Math]::Max($old, $stopTime['Time'].Ticks) }
+        $new = $start['Time'].Ticks
+        $startTime = Get-RecordTime -Record $start -RecordKind 'Kernel-General 12' -Field 'StartTime' -UtcFields $UtcFields
+        if ($startTime['KnownUtc'] -and [Math]::Abs($startTime['Time'].Ticks - $new) -le $SameActSeconds * [TimeSpan]::TicksPerSecond) { $new = [Math]::Min($new, $startTime['Time'].Ticks) }
+        @{ Old = $old; New = $new; Number = $start['RecordNumber']; OverStop = $true }
+    }
+}
+
+function Limit-PlaceToRunning {
+    # Takes out of -Several (HostClockPlaces.cs) the places at which Windows was
+    # not running: no time was read off its clock then, so one that falls there
+    # is the record's by another stretch of the clock (noctuary's own rule: of
+    # 52 clean stops in eight collections with no such step beside them, none
+    # holds a record). Its log's order cannot show that: both places fit it.
+    # Such a place lies between a clean stop and the start after it, more than
+    # -ToleranceSeconds from either, no boot missing between them
+    # (Get-StopBeforeStart); after an unclean one it is not known when Windows
+    # stopped. A time with no other place keeps those it has. -Stops as there;
+    # -Places: Get-PlaceByNumber's.
+    param($Several, $Stops, $Places, [int]$ToleranceSeconds)
+    $tolerance = $ToleranceSeconds * [TimeSpan]::TicksPerSecond
+    $ends = [System.Collections.Generic.SortedDictionary[long, long]]::new() # where each stop begins to where it ends
+    foreach ($pair in $Stops) {
+        if ($pair['BootMissing'] -or -not $Places.ContainsKey($pair['Stop']['Id']) -or -not $Places.ContainsKey($pair['Start']['Id'])) { continue }
+        $from = $Places[$pair['Stop']['Id']] + $tolerance
+        $to = $Places[$pair['Start']['Id']] - $tolerance
+        if ($from -lt $to) { $ends[$from] = $to }
+    }
+    if ($ends.Count -eq 0) { return }
+    $froms = [long[]]@($ends.Keys)
+    $tos = [long[]]@($ends.Values)
+    foreach ($id in @($Several.Keys)) {
+        $places = $Several[$id]
+        if ($places.Length -lt 2) { continue }
+        $running = [long[]]@(foreach ($place in $places) {
+            $at = [Array]::BinarySearch($froms, $place)
+            # Not found: the complement of the next larger one's index.
+            if ($at -lt 0) { $at = (-bnot $at) - 1 }
+            if ($at -lt 0 -or $place -le $froms[$at] -or $place -ge $tos[$at]) { $place }
+        })
+        if ($running.Length -gt 0 -and $running.Length -lt $places.Length) { $Several[$id] = $running }
     }
 }
 
@@ -114,7 +173,7 @@ function Get-PlaceByNumber {
     # in long after its time. Nor have the kinds of $NumberedBeforeOlder.
     # A record that Windows takes in late can also stand after a set-back with
     # a time from before it that fits both; none was seen in ten collections.
-    # -LogRecords as Get-StepOverStop's; -Steps Get-LogStep's, by Number;
+    # -LogRecords as Get-StopBeforeStart's; -Steps Get-LogStep's, by Number;
     # -ClockMap: the stretches they make. Pure.
     param($LogRecords, $Steps, $ClockMap)
     $places = [System.Collections.Generic.Dictionary[int, long]]::new()
@@ -465,11 +524,12 @@ function Read-SystemLog {
 
 function Get-LogStep {
     # The steps of the clock that one System log shows: @{ Steps; OverStops;
-    # NotRead; InOrder }. Steps, a List[object] of @{ Old; New; Number; OverStop },
+    # NotRead; InOrder; Stops }. Steps, a List[object] of @{ Old; New; Number; OverStop },
     # by number: a Kernel-General 1 states one, and one over a stop shows in the
     # records' order (Get-StepOverStop). OverStops: how many of those. NotRead:
     # how many of the stated lack a time and are passed over. InOrder: the log's
-    # records that have a number, by it. -Log: Read-SystemLog's. -StatedKnownUtc:
+    # records that have a number, by it. Stops: Get-StopBeforeStart's, a
+    # List[object]. -Log: Read-SystemLog's. -StatedKnownUtc:
     # whether OldTime and NewTime are held in UTC on the host's release: else no
     # stated one is read. A step is taken out of TimeCreated, which must be. Pure.
     param($RecordsByKind, [hashtable]$Log, $UtcFields, [bool]$StatedKnownUtc)
@@ -492,18 +552,20 @@ function Get-LogStep {
     for ($i = 0; $i -lt $numbered.Length; $i++) { $numbers[$i] = $logRecords[$numbered[$i]]['RecordNumber'] }
     [Array]::Sort($numbers, $numbered)
     $inOrder = @(foreach ($i in $numbered) { $logRecords[$i] })
-    $overStops = @(Get-StepOverStop -LogRecords $inOrder -UtcFields $UtcFields)
+    $stops = [System.Collections.Generic.List[object]]::new()
+    foreach ($pair in (Get-StopBeforeStart -LogRecords $inOrder)) { $stops.Add($pair) }
+    $overStops = @(Get-StepOverStop -Stops $stops -UtcFields $UtcFields)
     if ($overStops.Count -gt 0) {
         foreach ($step in $overStops) { $steps.Add($step) }
         $steps = [System.Collections.Generic.List[object]]@($steps | Sort-Object -Property { $_['Number'] })
     }
-    return @{ Steps = $steps; OverStops = $overStops.Count; NotRead = $notRead; InOrder = $inOrder }
+    return @{ Steps = $steps; OverStops = $overStops.Count; NotRead = $notRead; InOrder = $inOrder; Stops = $stops }
 }
 
 function Add-SettledPlace {
     # Puts into the clock's Several and Settled the places of the records of one
-    # installation's clock whose time alone has more than one, as far as their
-    # logs' order leaves them. -Records: those that are of it; -Log:
+    # installation's clock whose time alone has more than one, as far as the
+    # stops of Windows and their logs' order leave them. -Records: those that are of it; -Log:
     # Read-SystemLog's; -LogSteps: Get-LogStep's; -Map: the map they make.
     param([hashtable]$HostClock, $ClockPlaces, $Records, [hashtable]$Log, [hashtable]$LogSteps, $Map, [System.Threading.CancellationToken]$Stop)
     $written = $ClockPlaces.WrittenPlacesOf($Records, $Stop)
@@ -515,6 +577,7 @@ function Add-SettledPlace {
         if (-not $byNumber.ContainsKey($id) -or ($written.Smallest[$i] -eq $byNumber[$id] -and -not $written.Several.ContainsKey($id))) { continue }
         $written.Several[$id] = [long[]]@($byNumber[$id])
     }
+    Limit-PlaceToRunning -Several $written.Several -Stops $LogSteps['Stops'] -Places $byNumber -ToleranceSeconds $LogOrderToleranceSeconds
     $limited = Limit-WrittenPlace -Records $Records -Smallest $written.Smallest -Several $written.Several `
         -ClockMap $Map -ToleranceSeconds $LogOrderToleranceSeconds -StampSeconds $StepStampSeconds `
         -NumberedBeforeOlder $NumberedBeforeOlder -SystemLog $Log['File'] -SystemLogToleranceSeconds $SystemLogOrderToleranceSeconds

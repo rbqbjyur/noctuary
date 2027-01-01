@@ -58,6 +58,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   or what made the shortcut. All of them go to the noise file by one new noise rule,
   unless a case indicator matches or the shortcut is in a Startup folder. One in the
   Default profile makes no row and is counted.
+- Documents in Office, from what Office keeps in a user's profile, each row put down to
+  the user whose profile holds the record:
+  - `<name> was opened or saved in <application>`, from the File MRU lists, and `... in
+    an Office application` from Office's own folder of shortcuts. Details say, where a
+    record tells, whether it was most likely opened or saved. Windows' own shortcut and
+    Jump List entries of that act are on the same row, and a new file's row names the
+    application.
+  - `<name> was closed in Word`, from Word's Reading Locations.
+  - `Editing was enabled for <name>` and `Content, such as macros, was enabled for
+    <name>`, from TrustRecords, at the level low. Neither shows that a macro ran.
 - The files output, `<host>_files`: the files, folders and addresses that a record
   names with no time of its own and no row names, a line for each item of a user. It is
   a CSV, JSON Lines with `-JsonLines`, and a sheet `Files` of the results workbook with
@@ -66,6 +76,18 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   it, each with its list's own heading. A page under `Recently closed` was open in that
   browser profile and was closed by the latest time given; one under `Most visited`,
   `Top sites` or `Frequent` shows no visit.
+- What the users' hives list of files and folders (OpenSavePidlMRU,
+  LastVisitedPidlMRU, TypedPaths, WordWheelQuery, RecentDocs). Each list dates its last
+  entry alone.
+  - A file chosen in a program's Open or Save dialog is in the row of its shortcut made
+    within a second, `Chosen in a dialog of: <program>` in its Details, else a row of
+    its own: `<name> was chosen in a program's Open or Save dialog by <program>`, or
+    `was named as a new file`, most likely. The lists of packaged programs, as Windows
+    11's Notepad, are read too. Earlier choices are lines of the files output.
+  - The last path a user entered in File Explorer's address bar and the last term
+    searched for there are a row each, with the older ones in Details.
+  - A value of RecentDocs is named in the row of its shortcut, `In RecentDocs`. One
+    whose shortcut is gone or names another item now is a line of the files output.
 
 ### Changed
 - A scheduled task's run has a row at its start and one at its end, where its end is
@@ -77,6 +99,13 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   with two rows once, and say how many rows they are on: `640 actions in 655 rows`. The
   overview's items read `actions on the timeline`, `actions at level high` and so on, and
   a new one counts the actions whose end is not recorded.
+- A case indicator that is a domain, a host's name or a host's address also matches a
+  web address by its host: `example.org` is met by `https://example.org/a` and by
+  `https://www.example.org/`. Before, only the whole address or its last part matched.
+- A case indicator that is a domain also matches the hosts in it where a field holds a
+  host's name alone: a DNS query (Sysmon 22), the other host of a connection, a logon or
+  a refused one. The domain of the examined network, given as an indicator, so raises
+  every row that names one of its hosts in full.
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down
   to the user in the header of its record, in place of `not determined`. With one of
   Windows' own accounts there, or none, it is as before, and so are a failed
@@ -334,8 +363,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   policies that can tell why an opening left no record (`Start_TrackDocs`,
   `NoRecentDocsHistory`, `ClearRecentDocsOnExit`, `NoRemoteDestinations`,
   `DisableSearchBoxSuggestions`), SOFTWARE's `NoRecentDocsHistory` too; and for Paint's
-  `Recent File List`. No row is made from them yet: the overview counts them as
-  `not made into rows by this build`.
+  `Recent File List`. No row is made from the policies or from Paint's list: the overview
+  counts them as `not made into rows by this build`.
 - The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
   profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
   the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview
@@ -485,6 +514,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A record of the System log stamped a few hundredths of a second past the time the
   clock was set back from was placed after the change, hours off, and the records
   before it lost their caveat. The log's record numbers now say on which side it is.
+- Where Windows started with its clock ahead and the clock was then set back, a record
+  of the boot could be taken for one from before the stop, hours early and in no known
+  boot: its time was on the clock twice, once while Windows was not running. That time
+  is no longer considered. A Remote Desktop disconnect there now ends its user's active
+  window, where rows of the days after it named that user, and fewer rows have the
+  caveat that the clock was set back over their time.
 - In logs other than the System log, a time the clock was set back over by less than
   five minutes can now be settled by the order the log was written in.
 - Where the clock was set back over a launch asked for in the shell, its records in

@@ -170,6 +170,14 @@ see.
   row takes the path, the volume or share, the file's own times, size and MFT
   entry, the arguments and the host's name; every other value stays in the
   tool's output.
+- **The users' lists of files** (added 2026-12-31). Of a dialog's item the
+  analyser reads the plugin's `Details` for three things alone: whether its
+  last part has a modified time, its MFT entry number, and the whole path of
+  an item in a library. A date in `Details` is in the analysis machine's
+  regional format and is never read. The values of RecentDocs,
+  TypedPaths and WordWheelQuery are read from RECmd's batch output, since their
+  key's last write is given there; the bytes of a RecentDocs value are read by
+  the analyser, and one in a form it does not know is counted as not read.
 
 ### Consequences
 
