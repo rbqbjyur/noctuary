@@ -625,11 +625,12 @@ searching, not reading, so it takes no time on row heights or colour
   are put together by the account, the logon type and the reason, those
   made on the examined host itself apart from those from a host the record
   does not name, and also end where a logon of that account on the
-  examined host itself
-  succeeds. The row's time is the first attempt's; the Descriptor says
-  how many there were and until when. Details gives the number, the
-  first and the last time and what all attempts share, and names each
-  field that differs and that noctuary has a label for, with how many
+  examined host itself succeeds. It has two rows (ADR 0012), at the first
+  attempt and at the last, whose Descriptors say how many there were and
+  until or since when (`First of 82 refused network logons (logon type 3) for
+  bob, from 203.0.113.50, until ...`; amended 2027-01-01: one row, at the
+  first). Details gives the number, the first and the last time and what all
+  attempts share, and names each field that differs and that noctuary has a label for, with how many
   values it has. An indicator is tested
   on each attempt and marks the row once, and the row has every
   attempt's caveats, bar that an indicator was not tested on one where
@@ -649,7 +650,8 @@ searching, not reading, so it takes no time on row heights or colour
   staged spray. An attempt whose record names no account is in none. A
   start or stop of the host and a clock set back end a spray; a logon that
   gets in does not. The Descriptor gives the accounts tried and how many
-  got in (`19 accounts tried from 203.0.113.50, 1 got in, until ...`), and
+  got in (`19 accounts tried from 203.0.113.50, 1 got in, first of 96 refused
+  logons, until ...`; its last row `last of` and `since`), and
   says nothing of who got in where no logon shows it. An account got in
   where its first logon from that place in the input, of the same logon
   type, is within the spray or up to 5 minutes after its last refused

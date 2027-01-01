@@ -17,6 +17,7 @@ namespace Noctuary.Helpers {
         private readonly Dictionary<int, long[]> several;
         private readonly Dictionary<int, long> settled;
         private readonly long sameActTicks;
+        private readonly List<IList> clockMaps = new List<IList>(); // New-ClockMap's, of either installation
 
         // Whether the host's clock was set, by either installation's System log:
         // where never, every time has one place.
@@ -31,6 +32,37 @@ namespace Noctuary.Helpers {
             settled = (Dictionary<int, long>)PowerShellValue.Unwrap(hostClock["Settled"]);
             sameActTicks = sameActSeconds * TimeSpan.TicksPerSecond;
             ClockWasSet = clockPlaces.WasSet;
+            clockMaps.Add((IList)PowerShellValue.Unwrap(hostClock["Map"]));
+            IDictionary previous = (IDictionary)PowerShellValue.Unwrap(hostClock["Previous"]);
+            if (previous != null) { clockMaps.Add((IList)PowerShellValue.Unwrap(previous["Map"])); }
+        }
+
+        // How long it was from one place to a later one, in ticks, -1 where that
+        // cannot be told. Places leave out every change to the clock. One forward
+        // from the hardware clock, as at a return from sleep, is time that passed
+        // while the clock stood still, and is counted. Of any other one forward by a
+        // minute or more the record does not tell whether the clock was slow or had
+        // stood still, and over a stop of Windows places are at no distance. An end
+        // at the very place of such a change can be on either side of it: a time the
+        // clock passed over, as SRUM's whole minutes can be, has the nearest place.
+        public long TimePassed(long from, long to) {
+            if (to < from) { return -1; }
+            long passed = to - from;
+            foreach (IList map in clockMaps) {
+                for (int i = 1; i < map.Count; i++) {
+                    IDictionary stretch = (IDictionary)PowerShellValue.Unwrap(map[i]);
+                    long shift = (long)PowerShellValue.Unwrap(stretch["Shift"]);
+                    long place = (long)PowerShellValue.Unwrap(stretch["From"]) - shift;
+                    if (place < from || place > to) { continue; }
+                    if (PowerShellValue.ReadFlag(stretch["OverStop"])) { return -1; }
+                    long forward = shift - (long)PowerShellValue.Unwrap(((IDictionary)PowerShellValue.Unwrap(map[i - 1]))["Shift"]);
+                    if (forward <= 0) { continue; }
+                    bool isHardwareClock = PowerShellValue.ReadFlag(stretch["HardwareClock"]);
+                    if (forward >= TimeSpan.TicksPerMinute && (!isHardwareClock || place == from || place == to)) { return -1; }
+                    if (isHardwareClock) { passed += forward; }
+                }
+            }
+            return passed;
         }
 
         // Every place of one time of a record, ascending, empty for none.

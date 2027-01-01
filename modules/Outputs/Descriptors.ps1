@@ -152,9 +152,17 @@ function Format-PhraseTime {
 function Format-ActionLength {
     # How long an action went on, in its two largest units at most, what is
     # smaller cut off: '3 d 4 h', '8 h 5 min', '2 min 29 s', '42 s', 'under 1 s'.
-    # Pure.
-    param([long]$Ticks)
+    # -AtMost: the longest it can have gone on, so what is smaller is rounded up,
+    # '1 s' the least. Pure.
+    param([long]$Ticks, [switch]$AtMost)
     $left = [long][Math]::Floor($Ticks / [TimeSpan]::TicksPerSecond)
+    if ($AtMost) {
+        $left = [Math]::Max([long]1, [long][Math]::Ceiling($Ticks / [TimeSpan]::TicksPerSecond))
+        # The smaller of the two units it is given in.
+        foreach ($unit in @(86400, 3600), @(3600, 60)) {
+            if ($left -ge $unit[0]) { $left = [long][Math]::Ceiling($left / $unit[1]) * $unit[1]; break }
+        }
+    }
     if ($left -eq 0) { return 'under 1 s' }
     $parts = @()
     $isNext = $false
@@ -182,7 +190,7 @@ function Get-TwoRowPhrase {
     $time = ''
     if ($Part -cne 'end') { $time = Format-PhraseTime -Time $other['Time'] -KnownUtc $other['TimeKnownUtc'] }
     $length = ''
-    if ($Row['LastedTicks'] -ge 0) { $length = $words['Length'].Replace('{}', (Format-ActionLength -Ticks $Row['LastedTicks'])) }
+    if ($Row['LastedTicks'] -ge 0) { $length = $words['Length'].Replace('{}', (Format-ActionLength -Ticks $Row['LastedTicks'] -AtMost:$words['AtMost'])) }
     $texts = @{}
     foreach ($text in $words['Texts'].Keys) { $texts[$text] = $words['Texts'][$text].Replace('<time>', $time).Replace('<length>', $length) }
     return @{ Texts = $texts; End = $words['End'].Replace('<time>', $time).Replace('<length>', $length) }
@@ -196,9 +204,10 @@ function Get-RowDescriptor {
     # value longer than $DescriptorValueLength is cut there and ends in '...';
     # of one longer than $LongValueLength only its length is given. The label
     # stands first unless a piece that replaces it has a value. A row of
-    # several attempts says how many first ($AttemptLabels) and until when
-    # last, with how many are in the date window where not all are; a logon that
-    # got in after refused ones, after how many,
+    # several attempts says first which of how many it stands at
+    # ($AttemptLabels) and last until when or since when they went on, with how
+    # many are in the date window where not all are; the first row of a logon
+    # that got in after refused ones, after how many,
     # 'from there' where the phrase gives the address, else from what the Host
     # cell gives. Each match's addition goes on the end. An account given by
     # its SID alone (-LoneSidFields, Get-LoneSidField's) is told by its name at
@@ -210,10 +219,8 @@ function Get-RowDescriptor {
     # hexadecimal with its decimal number after it. A program's path in a field
     # of -PathFields (Get-ProgramPathField's) is its file's name, unless its
     # folder tells how the row is rated (Get-ProgramInPhrase); Details have it
-    # whole (src\LeadingValues.cs). A use in SRUM recorded more
-    # than once says from when to when it was in use and how often
-    # ($SrumPeriodUse), in place of its program's piece. A PowerShell pipeline
-    # with an 800 is told by that record alone ($PipelinePhrase).
+    # whole (src\LeadingValues.cs). A PowerShell pipeline with an 800 is told by
+    # that record alone ($PipelinePhrase).
     # -Pieces: $DescriptorPieces by Action; -ActionKinds: $ActionKinds by Name.
     # -Part: of an action with two rows which one it is for, 'first' or 'last'
     # (Get-TwoRowPhrase); any other for an action of one row. Pure.
@@ -277,12 +284,6 @@ function Get-RowDescriptor {
             if ($value.Length -gt $DescriptorValueLength) { $value = Get-DescriptorValue -Value $value }
             $text = $field['Text']
             if ($null -ne $ofPart -and $ofPart['Texts'].ContainsKey($text)) { $text = $ofPart['Texts'][$text] }
-            # The row's time is the first writing, in the form Details give the last.
-            if ($number -eq 1 -and $action -ceq $SrumPeriodUse['Action'] -and $Row['Records'][0]['Fields'].ContainsKey('TimesRecorded')) {
-                $use = $Row['Records'][0]['Fields']
-                $text = $SrumPeriodUse['RepeatedText'] -f '{}', (ConvertTo-TimeText -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc']),
-                    $use['LastRecorded'], (Format-Count ([long]$use['TimesRecorded']))
-            }
             $filled[$number] = @{ Place = $field['FieldPlace']; RecordKind = $field['RecordKind']; Replaces = $field['InsteadOfLabel']; Text = $text.Replace('{}', $value) }
         }
         $said = $filled.Values
@@ -294,15 +295,22 @@ function Get-RowDescriptor {
             if ($piece['Replaces']) { $phrase = $piece['Text'] } else { $phrase += $piece['Text'] }
         }
     }
-    if ($null -ne $attempts -and $null -ne $attempts['Spray']) { $phrase = Get-SprayPhrase -Row $Row }
     if ($null -ne $attempts) {
-        $phrase += ', until ' + (Format-PhraseTime -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc'])
+        $isSpray = $null -ne $attempts['Spray']
+        if ($isSpray) { $phrase = Get-SprayPhrase -Row $Row }
+        if ($Part -ceq 'last') {
+            if ($isSpray) { $phrase += ', last of ' + (Format-Count $attempts['Count']) + ' refused logons' } else { $phrase = 'Last of ' + $phrase }
+            $phrase += ', since ' + (Format-PhraseTime -Time $Row['Time'] -KnownUtc $Row['TimeKnownUtc'])
+        } else {
+            if ($isSpray) { $phrase += ', first of ' + (Format-Count $attempts['Count']) + ' refused logons' } else { $phrase = 'First of ' + $phrase }
+            $phrase += ', until ' + (Format-PhraseTime -Time $attempts['Last']['Time'] -KnownUtc $attempts['Last']['KnownUtc'])
+        }
         $inWindow = $CompiledHelperTypes['AttemptRunRow']::TellInWindow($Row)
         if ($inWindow -cne '') { $phrase += ', ' + $inWindow }
     }
     if ($null -ne $ofPart) { $phrase += $ofPart['End'] }
     $before = $Row['RefusedBefore']
-    if ($null -ne $before) {
+    if ($null -ne $before -and $Part -cne 'last') {
         # Of its own account; those of other accounts beside them, or alone.
         $own = $before['Own']; $others = $before['Others']
         $told = $own

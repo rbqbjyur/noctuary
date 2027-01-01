@@ -1072,18 +1072,19 @@ $AttemptRuns = @(
        Anonymous = 'Security 4624 type 3 where TargetUserSid is S-1-5-7'; SpraySameFields = @('LogonType') }
 )
 
-# What a row of several attempts reads in place of its kind of action's Label
-# ($ActionKinds), {} their number (our own words).
+# What the two rows of several attempts read in place of their kind of action's
+# Label ($ActionKinds), after 'First of' or 'Last of', {} their number (our own
+# words).
 $AttemptLabels = @(
-    @{ Action = 'logon refused'; Label = '{} logons were refused' }
-    @{ Action = 'interactive logon refused'; Label = '{} interactive logons were refused (logon type 2)' }
-    @{ Action = 'network logon refused'; Label = '{} logons from the network were refused (logon type 3)' }
-    @{ Action = 'batch logon refused'; Label = '{} batch logons were refused (logon type 4)' }
-    @{ Action = 'service logon refused'; Label = '{} service logons were refused (logon type 5)' }
-    @{ Action = 'network cleartext logon refused'; Label = '{} logons from the network with a cleartext password were refused (logon type 8)' }
-    @{ Action = 'new credentials logon refused'; Label = '{} logons with new credentials for outbound connections were refused (logon type 9)' }
-    @{ Action = 'remote interactive logon refused'; Label = '{} Remote Desktop logons were refused (logon type 10)' }
-    @{ Action = 'cached interactive logon refused'; Label = '{} interactive logons with cached credentials were refused (logon type 11)' }
+    @{ Action = 'logon refused'; Label = '{} refused logons' }
+    @{ Action = 'interactive logon refused'; Label = '{} refused interactive logons (logon type 2)' }
+    @{ Action = 'network logon refused'; Label = '{} refused network logons (logon type 3)' }
+    @{ Action = 'batch logon refused'; Label = '{} refused batch logons (logon type 4)' }
+    @{ Action = 'service logon refused'; Label = '{} refused service logons (logon type 5)' }
+    @{ Action = 'network cleartext logon refused'; Label = '{} refused network logons with a cleartext password (logon type 8)' }
+    @{ Action = 'new credentials logon refused'; Label = '{} refused logons with new credentials for outbound connections (logon type 9)' }
+    @{ Action = 'remote interactive logon refused'; Label = '{} refused Remote Desktop logons (logon type 10)' }
+    @{ Action = 'cached interactive logon refused'; Label = '{} refused interactive logons with cached credentials (logon type 11)' }
 )
 
 # What Details gives after the ranked fields by our own choice, in

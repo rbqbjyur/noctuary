@@ -581,7 +581,9 @@ function Join-TakenInRow {
             $pair = $PairOf[$latest['Record']['Id']]
             $from = $timePlaces.Of($pair['Left'], $pair['Rule']['LeftTime'])
             $to = $timePlaces.Of($latest['Record'], $pair['Rule']['RightTime'])
-            if ($from.Length -eq 1 -and $to.Length -eq 1) { $latest['AtMostTicks'] = [long]($to[0] - $from[0]) }
+            if ($from.Length -ne 1 -or $to.Length -ne 1) { continue }
+            $passed = $timePlaces.TimePassed($from[0], $to[0])
+            if ($passed -ge 0) { $latest['AtMostTicks'] = $passed }
         }
         $Rows[$taker]['CrossReferences'] = [object[]]($Rows[$taker]['CrossReferences'] + $entriesOf[$taker].ToArray())
     }
