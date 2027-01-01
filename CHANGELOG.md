@@ -93,6 +93,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
 - A case indicator that is a domain, a host's name or a host's address also matches a
   web address by its host: `example.org` is met by `https://example.org/a` and by
   `https://www.example.org/`. Before, only the whole address or its last part matched.
+- A case indicator that is a domain also matches the hosts in it where a field holds a
+  host's name alone: a DNS query (Sysmon 22), the other host of a connection, a logon or
+  a refused one. The domain of the examined network, given as an indicator, so raises
+  every row that names one of its hosts in full.
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down
   to the user in the header of its record, in place of `not determined`. With one of
   Windows' own accounts there, or none, it is as before, and so are a failed

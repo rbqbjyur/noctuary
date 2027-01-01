@@ -379,6 +379,7 @@ function Invoke-IndicatorTest {
     $caseTester = $null
     if ($null -ne $caseIndicators) {
         $caseTester = $CompiledHelperTypes['CaseIndicators']::new($caseIndicators, (Group-TableRow -Rows $FieldRoles -Field 'RecordKind'), $PatternTimeLimit)
+        foreach ($row in $OwnHostNameFields) { $caseTester.ReadHostName($row['RecordKind'], $row['Field']) }
         if ($null -ne $Run.NameOfSid) {
             $loneSidFields = Get-LoneSidField -FieldRoles $FieldRoles -OtherRecordKinds $OtherRecordKinds
             $null = $loneSidFields.Add($SrumUse['RecordKind'] + "`n" + $SrumUse['SidField'])
