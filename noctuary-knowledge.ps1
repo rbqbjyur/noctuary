@@ -12294,7 +12294,6 @@ $NoiseRules = @(
                '4E-00-65-00-74-00-53-00-65-00-74-00-75-00-70-00-53-00-76-00-63-00-2F-00-34-00-00-00',
                '4E-00-67-00-63-00-43-00-74-00-6E-00-72-00-53-00-76-00-63-00-2F-00-34-00-00-00',
                '4E-00-67-00-63-00-53-00-76-00-63-00-2F-00-34-00-00-00',
-               '53-00-63-00-44-00-65-00-76-00-69-00-63-00-65-00-45-00-6E-00-75-00-6D-00-2F-00-34-00-00-00',
                '73-00-6D-00-70-00-68-00-6F-00-73-00-74-00-2F-00-34-00-00-00',
                '73-00-70-00-70-00-73-00-76-00-63-00-2F-00-34-00-00-00',
                '53-00-74-00-61-00-74-00-65-00-52-00-65-00-70-00-6F-00-73-00-69-00-74-00-6F-00-72-00-79-00-2F-00-34-00-00-00',
@@ -12312,7 +12311,7 @@ $NoiseRules = @(
                '42-00-49-00-54-00-53-00-2F-00-34-00-00-00',
                '6E-00-65-00-74-00-70-00-72-00-6F-00-66-00-6D-00-2F-00-34-00-00-00',
                '77-00-75-00-61-00-75-00-73-00-65-00-72-00-76-00-2F-00-34-00-00-00') }))
-       Words = 'one of 41 services by its key name, running'
+       Words = 'one of 40 services by its key name, running'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody: a start or stop by a person, a tool or an intruder looks the same, and so does another file put in the place of the service''s own'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'stop of a Windows service that comes and goes'; Kinds = @('System 7036'); Roles = @(); Releases = @()
@@ -12342,7 +12341,6 @@ $NoiseRules = @(
                '4E-00-65-00-74-00-53-00-65-00-74-00-75-00-70-00-53-00-76-00-63-00-2F-00-31-00-00-00',
                '4E-00-67-00-63-00-43-00-74-00-6E-00-72-00-53-00-76-00-63-00-2F-00-31-00-00-00',
                '4E-00-67-00-63-00-53-00-76-00-63-00-2F-00-31-00-00-00',
-               '53-00-63-00-44-00-65-00-76-00-69-00-63-00-65-00-45-00-6E-00-75-00-6D-00-2F-00-31-00-00-00',
                '73-00-6D-00-70-00-68-00-6F-00-73-00-74-00-2F-00-31-00-00-00',
                '73-00-70-00-70-00-73-00-76-00-63-00-2F-00-31-00-00-00',
                '53-00-74-00-61-00-74-00-65-00-52-00-65-00-70-00-6F-00-73-00-69-00-74-00-6F-00-72-00-79-00-2F-00-31-00-00-00',
@@ -12357,7 +12355,7 @@ $NoiseRules = @(
                '77-00-6D-00-69-00-41-00-70-00-53-00-72-00-76-00-2F-00-31-00-00-00',
                '57-00-4D-00-50-00-4E-00-65-00-74-00-77-00-6F-00-72-00-6B-00-53-00-76-00-63-00-2F-00-31-00-00-00',
                '57-00-50-00-44-00-42-00-75-00-73-00-45-00-6E-00-75-00-6D-00-2F-00-31-00-00-00') }))
-       Words = 'one of 38 services by its key name, stopped; not a stop of BITS, netprofm or wuauserv'
+       Words = 'one of 37 services by its key name, stopped; not a stop of BITS, netprofm or wuauserv'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody: a start or stop by a person, a tool or an intruder looks the same, and so does another file put in the place of the service''s own'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'stop of a Windows service near an end of Windows'; Kinds = @('System 7036'); Roles = @(); Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
@@ -13026,11 +13024,6 @@ $ServiceFiles = @(
        ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalSystemNetworkRestricted -p'
        ParametersDll = '%SystemRoot%\system32\ngcsvc.dll'; KeyDll = ''
        Releases = @('Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2019', 'Windows Server 2022')
-       Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
-    @{ Service = 'ScDeviceEnum'
-       ImagePath = '%SystemRoot%\system32\svchost.exe -k LocalSystemNetworkRestricted'
-       ParametersDll = '%SystemRoot%\System32\ScDeviceEnum.dll'; KeyDll = ''
-       Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022')
        Grade = 'inferred'; RestsOn = 'knowledge base' } # inferred
     @{ Service = 'smphost'
        ImagePath = '%SystemRoot%\System32\svchost.exe -k smphost'
