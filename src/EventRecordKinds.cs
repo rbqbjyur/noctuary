@@ -179,7 +179,7 @@ namespace Noctuary.Helpers {
             if (!PayloadTimes.TryGetValue(OwnKind, out timeFields)) { return; }
             foreach (string field in timeFields) {
                 object held;
-                if (!fields.TryGetValue(field, out held) || PayloadTime.Read(held).HasValue) { continue; }
+                if (!fields.TryGetValue(field, out held) || PayloadTime.Read(held).HasValue || PayloadTime.SaysNoTime(held)) { continue; }
                 string name = OwnKind + " " + field;
                 int before;
                 timesNotRead.TryGetValue(name, out before);
