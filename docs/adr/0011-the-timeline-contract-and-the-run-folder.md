@@ -263,8 +263,8 @@ searching, not reading, so it takes no time on row heights or colour
   names the accounts the action is attributed to, joined by `; `, each
   with its domain where the record gives one (`CORP\anna`): for a
   logon, or a logon session reconnected, disconnected, switched away
-  from or back to, or ended, the session's own account, with the
-  account that requested a logon in Details; for any other action the
+  from or back to, locked (added 2027-01-01) or ended, the session's own
+  account, with the account that requested a logon in Details; for any other action the
   account that acted, with an account acted on, or one a process runs
   as, in Details (reworded 2026-12-21: it had read "the accounts that
   acted", which for a logon could be taken as the requesting account,
@@ -490,7 +490,13 @@ searching, not reading, so it takes no time on row heights or colour
   the account the program ran as, which is mostly the computer's. A task
   made it where a TaskScheduler 200 of the same boot names its process ID
   in EnginePID, at most 1 s after the start, and the action's file name is
-  the program's. The service manager made it where the parent is
+  the program's. A task whose action is a handler has no program: it runs in
+  a taskhostw.exe, and its 200 names that process whether or not the run
+  started it. There the start, one in a 4688, is the task's whose TaskScheduler
+  129 names the process ID and the file, at most 1 s after the start; a 129 whose TaskName
+  begins with NT TASK counts for nothing, and with no 129 it is not known which
+  run started the process (added 2027-01-01). The service manager made it
+  where the parent is
   services.exe in System32: the service is the one whose last 7045 before
   the start has the start's whole command line as its ImagePath, letter case
   aside and Windows' own folder written out; with no command line
@@ -499,7 +505,12 @@ searching, not reading, so it takes no time on row heights or colour
   caveat says that the path alone tied it. Where
   services of two names fit, none is taken. What such a program starts
   itself is put down as it is, `not determined` included, while the two run
-  under one logon ID; in another logon session a person can have acted.
+  under one logon ID; in another logon session a person can have acted. What a
+  taskhostw.exe starts is so put down only until the first action of another
+  task has run in it: from then on no record says for which task it was, and it
+  is put down by what the taskhostw.exe would be without the 129 (added
+  2027-01-01; our own finding, not reviewed: on a staged host ngentask.exe
+  was started in a process that another task's run had started).
   A 4688 can name two accounts, its Subject and, as its Target, the one the
   program ran as, and is then put down, `definitive`, by the first of these
   that holds. (1) The Subject, where a person's: this comes before the
@@ -519,8 +530,8 @@ searching, not reading, so it takes no time on row heights or colour
   shows to be a computer's. The row cites the record that names the
   account. Any other start is as before: one by a program of Windows' own
   in a person's desktop session, above all, goes by active window. For a
-  start in a 4688 the knowledge base holds these ties: to a task's run; to a
-  service's installation, by the path alone too where one service has the
+  start in a 4688 the knowledge base holds these ties: to a task's run, by the
+  200 or the 129; to a service's installation, by the path alone too where one service has the
   file; (1); (2); and (3) below a start that (2) settles. They were read on
   Windows 11 25H2 and Windows Server 2022 alone. The rest is our own
   finding, measured on staged hosts and not reviewed: (3) below any other
