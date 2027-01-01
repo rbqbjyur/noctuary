@@ -336,6 +336,19 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   it started one of its own programs as SYSTEM, ten pairs of program and parent (some come
   again with a new Windows session), and a 4902 of a per-user audit policy table with no
   user in it. Any other program or parent, and a table with a user in it, stays.
+- The stops of 58 of Windows' own services (System 7036) from 30 seconds before an end
+  of Windows (Kernel-General 13) to 2 seconds after it go to the noise file, on Windows
+  Server 2022 and 2012 R2. A stop of any other service stays: one for security, remote
+  access, shadow copies or backup, one of a server role and one of another maker. A
+  stop that somebody asked for in that half minute is hidden with them, which the row
+  says.
+- So do, on Windows Server 2022, the stops and starts of the services Windows makes for
+  each user, such as `CDPUserSvc_3a5f1`: a stop at most 2 seconds from a logoff that
+  ended a session (Winlogon 7002), a start of `CDPUserSvc_` or `WpnUserService_` at most
+  30 seconds after a logon that opened one (7001), and one of `cbdhsvc_` at most 180
+  seconds after it. They are matched by time alone, which the row says. None of these
+  rules takes a record of `Windows.old`, whose release is not read.
+- RECmd reads the start type of each service (`Start`). Nothing uses it yet.
 - A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
   that Prefetch alone shows goes to the noise file, on the releases of Windows where the
   knowledge base holds it to be ordinary. On another release, on one that is not known,

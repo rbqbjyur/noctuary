@@ -467,6 +467,15 @@ Keys:
         DisablePlugin: true
         IncludeBinary: true
     -
+        Description: 'service start types'
+        HiveType: 'System'
+        Category: 'service start types'
+        KeyPath: 'ControlSet00*\Services\*'
+        ValueName: 'Start'
+        Recursive: false
+        DisablePlugin: true
+        IncludeBinary: true
+    -
         Description: 'BAM'
         HiveType: 'System'
         Category: 'BAM'

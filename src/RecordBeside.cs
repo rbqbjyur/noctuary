@@ -3,7 +3,8 @@
 //
 // A noise rule's 'a record beside': a record that the row of $NoiseContext
 // describes is within its seconds of the rule's own and, where the row asks it,
-// holds in RecordField what that one holds in Field, in any case.
+// holds in RecordField what that one holds in Field, in any case. A rule of some
+// releases of Windows, and of every role, takes no record of Windows.old.
 namespace Noctuary.Helpers {
     using System;
     using System.Collections;
@@ -15,8 +16,12 @@ namespace Noctuary.Helpers {
         private readonly Dictionary<string, List<long>> placesOf = new Dictionary<string, List<long>>(StringComparer.OrdinalIgnoreCase);
         private readonly long ticksBefore;
         private readonly long ticksAfter;
+        // The rule holds on some releases alone, and that of Windows.old is not read.
+        // One of some roles too, the anonymous logon's, takes its records all the same.
+        private readonly bool isForReleases;
 
-        internal RecordBeside(IDictionary row, RecordsOfKinds records) : base(row) {
+        internal RecordBeside(IDictionary row, IDictionary rule, RecordsOfKinds records) : base(row) {
+            isForReleases = PowerShellValue.ReadTexts(rule["Releases"]).Length > 0 && PowerShellValue.ReadTexts(rule["Roles"]).Length == 0;
             ticksBefore = PowerShellValue.ReadNumber(row["SecondsBefore"]) * TimeSpan.TicksPerSecond;
             ticksAfter = PowerShellValue.ReadNumber(row["SecondsAfter"]) * TimeSpan.TicksPerSecond;
             string field = PowerShellValue.ReadText(row["RecordField"]);
@@ -33,6 +38,7 @@ namespace Noctuary.Helpers {
 
         protected override bool IsMet(KeptRecord record, string value, Row row) {
             List<long> places;
+            if (isForReleases && record.Installation != "current") { return false; }
             if (!placesOf.TryGetValue(value, out places)) { return false; }
             // The first place from the earliest on, or where it would stand.
             int at = places.BinarySearch(record.OrderTicks - ticksBefore);

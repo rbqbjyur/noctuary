@@ -758,6 +758,11 @@ The span from one start of the operating system to its next shutdown,
 restart or crash. A fast-startup shutdown and start, and a hibernation
 and its resume, lie inside one boot: the kernel is not started again.
 
+**Per-user service** *(provisional)*:
+A service that Windows makes for a user at a logon, from a template, and
+deletes at the logoff. Its key name is the template's, `_` and hexadecimal
+digits.
+
 **Running period** *(knowledge base)*:
 A span in which the host was running, from a boot, a resume or a start
 from fast startup to the next sleep, hibernation, fast-startup

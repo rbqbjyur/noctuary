@@ -11806,7 +11806,8 @@ $HostRoleTests = @(
 # never by an account's SID alone (the owner, 2026-12-22). Any other form
 # stays. Roles: the host's, @() for every one: a rule on some applies only
 # where the host can be no other. Releases: those of Windows it applies on, @()
-# for every one; not where the host's is not determined.
+# for every one; not where the host's is not determined, nor, where the rule
+# asks for a record beside and is on every role, on a record of Windows.old.
 # Actions: every kind of action the rule covers, the narrower ones written out:
 # a row that shows another stays. Words: what it drops, for the overview.
 # Grade: how settled the knowledge is that it rests on; Caveat: what each row it
@@ -12171,8 +12172,107 @@ $NoiseRules = @(
                '77-00-6D-00-69-00-41-00-70-00-53-00-72-00-76-00-2F-00-31-00-00-00',
                '57-00-4D-00-50-00-4E-00-65-00-74-00-77-00-6F-00-72-00-6B-00-53-00-76-00-63-00-2F-00-31-00-00-00',
                '57-00-50-00-44-00-42-00-75-00-73-00-45-00-6E-00-75-00-6D-00-2F-00-31-00-00-00') }))
-       Words = 'one of 38 services by its key name, stopped; a stop of BITS, netprofm or wuauserv stays'
+       Words = 'one of 38 services by its key name, stopped; not a stop of BITS, netprofm or wuauserv'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody: a start or stop by a person, a tool or an intruder looks the same, and so does another file put in the place of the service''s own'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'stop of a Windows service near an end of Windows'; Kinds = @('System 7036'); Roles = @(); Releases = @('Windows Server 2012 R2', 'Windows Server 2022')
+       Actions = @('service stopped')
+       Clauses = @(
+           , @(@{ Field = 'Binary'; Test = 'equals'; Values = @(
+               '42-00-72-00-6F-00-6B-00-65-00-72-00-49-00-6E-00-66-00-72-00-61-00-73-00-74-00-72-00-75-00-63-00-74-00-75-00-72-00-65-00-2F-00-31-00-00-00',
+               '43-00-44-00-50-00-53-00-76-00-63-00-2F-00-31-00-00-00',
+               '63-00-6C-00-72-00-5F-00-6F-00-70-00-74-00-69-00-6D-00-69-00-7A-00-61-00-74-00-69-00-6F-00-6E-00-5F-00-76-00-34-00-2E-00-30-00-2E-00-33-00-30-00-33-00-31-00-39-00-5F-00-33-00-32-00-2F-00-31-00-00-00',
+               '63-00-6C-00-72-00-5F-00-6F-00-70-00-74-00-69-00-6D-00-69-00-7A-00-61-00-74-00-69-00-6F-00-6E-00-5F-00-76-00-34-00-2E-00-30-00-2E-00-33-00-30-00-33-00-31-00-39-00-5F-00-36-00-34-00-2F-00-31-00-00-00',
+               '43-00-6F-00-72-00-65-00-4D-00-65-00-73-00-73-00-61-00-67-00-69-00-6E-00-67-00-52-00-65-00-67-00-69-00-73-00-74-00-72-00-61-00-72-00-2F-00-31-00-00-00',
+               '43-00-72-00-79-00-70-00-74-00-53-00-76-00-63-00-2F-00-31-00-00-00',
+               '44-00-63-00-6F-00-6D-00-4C-00-61-00-75-00-6E-00-63-00-68-00-2F-00-31-00-00-00',
+               '44-00-68-00-63-00-70-00-2F-00-31-00-00-00',
+               '44-00-69-00-61-00-67-00-54-00-72-00-61-00-63-00-6B-00-2F-00-31-00-00-00',
+               '44-00-69-00-73-00-70-00-42-00-72-00-6F-00-6B-00-65-00-72-00-44-00-65-00-73-00-6B-00-74-00-6F-00-70-00-53-00-76-00-63-00-2F-00-31-00-00-00',
+               '44-00-6E-00-73-00-63-00-61-00-63-00-68-00-65-00-2F-00-31-00-00-00',
+               '44-00-50-00-53-00-2F-00-31-00-00-00',
+               '45-00-76-00-65-00-6E-00-74-00-53-00-79-00-73-00-74-00-65-00-6D-00-2F-00-31-00-00-00',
+               '46-00-6F-00-6E-00-74-00-43-00-61-00-63-00-68-00-65-00-2F-00-31-00-00-00',
+               '67-00-70-00-73-00-76-00-63-00-2F-00-31-00-00-00',
+               '49-00-4B-00-45-00-45-00-58-00-54-00-2F-00-31-00-00-00',
+               '69-00-70-00-68-00-6C-00-70-00-73-00-76-00-63-00-2F-00-31-00-00-00',
+               '4B-00-74-00-6D-00-52-00-6D-00-2F-00-31-00-00-00',
+               '4C-00-61-00-6E-00-6D-00-61-00-6E-00-53-00-65-00-72-00-76-00-65-00-72-00-2F-00-31-00-00-00',
+               '4C-00-61-00-6E-00-6D-00-61-00-6E-00-57-00-6F-00-72-00-6B-00-73-00-74-00-61-00-74-00-69-00-6F-00-6E-00-2F-00-31-00-00-00',
+               '6C-00-6D-00-68-00-6F-00-73-00-74-00-73-00-2F-00-31-00-00-00', '4C-00-53-00-4D-00-2F-00-31-00-00-00',
+               '4D-00-61-00-70-00-73-00-42-00-72-00-6F-00-6B-00-65-00-72-00-2F-00-31-00-00-00',
+               '4D-00-53-00-44-00-54-00-43-00-2F-00-31-00-00-00',
+               '4E-00-6C-00-61-00-53-00-76-00-63-00-2F-00-31-00-00-00', '6E-00-73-00-69-00-2F-00-31-00-00-00',
+               '50-00-63-00-61-00-53-00-76-00-63-00-2F-00-31-00-00-00',
+               '50-00-6C-00-75-00-67-00-50-00-6C-00-61-00-79-00-2F-00-31-00-00-00',
+               '50-00-6F-00-6C-00-69-00-63-00-79-00-41-00-67-00-65-00-6E-00-74-00-2F-00-31-00-00-00',
+               '50-00-6F-00-77-00-65-00-72-00-2F-00-31-00-00-00',
+               '50-00-72-00-6F-00-66-00-53-00-76-00-63-00-2F-00-31-00-00-00',
+               '52-00-70-00-63-00-45-00-70-00-74-00-4D-00-61-00-70-00-70-00-65-00-72-00-2F-00-31-00-00-00',
+               '52-00-70-00-63-00-53-00-73-00-2F-00-31-00-00-00', '53-00-61-00-6D-00-53-00-73-00-2F-00-31-00-00-00',
+               '53-00-63-00-68-00-65-00-64-00-75-00-6C-00-65-00-2F-00-31-00-00-00',
+               '73-00-65-00-63-00-6C-00-6F-00-67-00-6F-00-6E-00-2F-00-31-00-00-00',
+               '53-00-45-00-4E-00-53-00-2F-00-31-00-00-00',
+               '53-00-68-00-65-00-6C-00-6C-00-48-00-57-00-44-00-65-00-74-00-65-00-63-00-74-00-69-00-6F-00-6E-00-2F-00-31-00-00-00',
+               '73-00-6C-00-73-00-76-00-63-00-2F-00-31-00-00-00',
+               '53-00-70-00-6F-00-6F-00-6C-00-65-00-72-00-2F-00-31-00-00-00',
+               '53-00-74-00-6F-00-72-00-53-00-76-00-63-00-2F-00-31-00-00-00',
+               '53-00-79-00-73-00-4D-00-61-00-69-00-6E-00-2F-00-31-00-00-00',
+               '53-00-79-00-73-00-74-00-65-00-6D-00-45-00-76-00-65-00-6E-00-74-00-73-00-42-00-72-00-6F-00-6B-00-65-00-72-00-2F-00-31-00-00-00',
+               '54-00-42-00-53-00-2F-00-31-00-00-00', '54-00-68-00-65-00-6D-00-65-00-73-00-2F-00-31-00-00-00',
+               '74-00-69-00-6C-00-65-00-64-00-61-00-74-00-61-00-6D-00-6F-00-64-00-65-00-6C-00-73-00-76-00-63-00-2F-00-31-00-00-00',
+               '54-00-72-00-6B-00-57-00-6B-00-73-00-2F-00-31-00-00-00',
+               '55-00-41-00-4C-00-53-00-56-00-43-00-2F-00-31-00-00-00',
+               '55-00-73-00-65-00-72-00-4D-00-61-00-6E-00-61-00-67-00-65-00-72-00-2F-00-31-00-00-00',
+               '55-00-73-00-6F-00-53-00-76-00-63-00-2F-00-31-00-00-00',
+               '55-00-78-00-53-00-6D-00-73-00-2F-00-31-00-00-00',
+               '57-00-33-00-32-00-54-00-69-00-6D-00-65-00-2F-00-31-00-00-00',
+               '57-00-63-00-6D-00-73-00-76-00-63-00-2F-00-31-00-00-00',
+               '57-00-69-00-6E-00-6D-00-67-00-6D-00-74-00-2F-00-31-00-00-00',
+               '57-00-70-00-6E-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-2F-00-31-00-00-00',
+               '42-00-49-00-54-00-53-00-2F-00-31-00-00-00',
+               '6E-00-65-00-74-00-70-00-72-00-6F-00-66-00-6D-00-2F-00-31-00-00-00',
+               '77-00-75-00-61-00-75-00-73-00-65-00-72-00-76-00-2F-00-31-00-00-00') }))
+       Words = 'one of 58 of Windows'' own services by its key name, stopped from 30 s before an end of Windows (Kernel-General 13) to 2 s after it; a stop of a service for security, remote access, shadow copies or backup stays, as does one of a server role''s, of another maker''s or of any other service not listed'
+       Caveat = 'that such a stop is ordinary is inferred by the knowledge base; the record names nobody: a stop that a person, a tool or an intruder asked for in that half minute looks the same; who ended Windows is not told here, and a System 1074 can name the account; that the service still runs its own file is not checked'
+       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+    @{ Name = 'stop of a per-user service beside a logoff'; Kinds = @('System 7036'); Roles = @(); Releases = @('Windows Server 2022')
+       Actions = @('service stopped')
+       Clauses = @(
+           , @(@{ Field = 'Binary'; Test = 'matches'; Values = @(
+               '\A43-00-61-00-70-00-74-00-75-00-72-00-65-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A63-00-62-00-64-00-68-00-73-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A43-00-44-00-50-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A43-00-6F-00-6E-00-73-00-65-00-6E-00-74-00-55-00-78-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A43-00-72-00-65-00-64-00-65-00-6E-00-74-00-69-00-61-00-6C-00-45-00-6E-00-72-00-6F-00-6C-00-6C-00-6D-00-65-00-6E-00-74-00-4D-00-61-00-6E-00-61-00-67-00-65-00-72-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A44-00-65-00-76-00-69-00-63-00-65-00-41-00-73-00-73-00-6F-00-63-00-69-00-61-00-74-00-69-00-6F-00-6E-00-42-00-72-00-6F-00-6B-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A44-00-65-00-76-00-69-00-63-00-65-00-50-00-69-00-63-00-6B-00-65-00-72-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A44-00-65-00-76-00-69-00-63-00-65-00-73-00-46-00-6C-00-6F-00-77-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A50-00-69-00-6D-00-49-00-6E-00-64-00-65-00-78-00-4D-00-61-00-69-00-6E-00-74-00-65-00-6E-00-61-00-6E-00-63-00-65-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A50-00-72-00-69-00-6E-00-74-00-57-00-6F-00-72-00-6B-00-66-00-6C-00-6F-00-77-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A55-00-64-00-6B-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A55-00-6E-00-69-00-73-00-74-00-6F-00-72-00-65-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A55-00-73-00-65-00-72-00-44-00-61-00-74-00-61-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z',
+               '\A57-00-70-00-6E-00-55-00-73-00-65-00-72-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-31-00-00-00\z') }))
+       Words = 'an instance of one of 14 per-user services by its key name (the name, _ and hexadecimal digits), stopped at most 2 s before or after a logoff that ended a session (Winlogon 7002)'
+       Caveat = 'that such a stop is ordinary is inferred by the knowledge base; the record names nobody: a stop that a person, a tool or an intruder asked for within those seconds looks the same; the two are told to belong together by their times alone, so the session can be another user''s; a service that somebody gave a name of this form looks the same too'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'start of a per-user service after a logon'; Kinds = @('System 7036'); Roles = @(); Releases = @('Windows Server 2022')
+       Actions = @('service started')
+       Clauses = @(
+           , @(@{ Field = 'Binary'; Test = 'matches'; Values = @(
+               '\A43-00-44-00-50-00-55-00-73-00-65-00-72-00-53-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-34-00-00-00\z',
+               '\A57-00-70-00-6E-00-55-00-73-00-65-00-72-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-34-00-00-00\z') }))
+       Words = 'an instance of one of 2 per-user services that start automatically, by its key name (the name, _ and hexadecimal digits), running at most 30 s after a logon that opened a session (Winlogon 7001)'
+       Caveat = 'that such a start is ordinary is inferred by the knowledge base; the record names nobody: a start that a person, a tool or an intruder asked for within those seconds looks the same; the two are told to belong together by their times alone, so the session can be another user''s; a service that somebody gave a name of this form looks the same too'
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Name = 'delayed start of a per-user service after a logon'; Kinds = @('System 7036'); Roles = @(); Releases = @('Windows Server 2022')
+       Actions = @('service started')
+       Clauses = @(
+           , @(@{ Field = 'Binary'; Test = 'matches'; Values = @(
+               '\A63-00-62-00-64-00-68-00-73-00-76-00-63-00-5F-00(-(3[0-9]|[46][1-6])-00)+-2F-00-34-00-00-00\z') }))
+       Words = 'an instance of 1 per-user service that starts automatically but delayed, by its key name (the name, _ and hexadecimal digits), running at most 180 s after a logon that opened a session (Winlogon 7001)'
+       Caveat = 'that such a start is ordinary is inferred by the knowledge base; the record names nobody: a start that a person, a tool or an intruder asked for within those three minutes looks the same; the two are told to belong together by their times alone, so the session can be another user''s; a service that somebody gave a name of this form looks the same too'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'start of one of Windows'' own WMI providers'; Kinds = @('WMI-Activity 5857'); Roles = @(); Releases = @()
        Actions = @('WMI provider started', 'listed Windows WMI provider started')
@@ -12462,6 +12562,26 @@ $NoiseContext = @(
        Needs = 'the service''s own file'; Field = 'Binary'; RecordKind = ''; RecordField = ''
        Clauses = @()
        SecondsBefore = 0; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'stop of a Windows service near an end of Windows'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Kernel-General 13'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 2; SecondsAfter = 30
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'stop of a per-user service beside a logoff'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Winlogon 7002'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 2; SecondsAfter = 2
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'start of a per-user service after a logon'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Winlogon 7001'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 30; SecondsAfter = 0
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
+    @{ Rule = 'delayed start of a per-user service after a logon'
+       Needs = 'a record beside'; Field = ''; RecordKind = 'Winlogon 7001'; RecordField = ''
+       Clauses = @()
+       SecondsBefore = 180; SecondsAfter = 0
        Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Rule = 'stop of a PowerShell engine that Windows'' compatibility appraiser started'
        Needs = 'a dropped start of its engine'; Field = 'RunspaceId'; RecordKind = 'Windows PowerShell 400'; RecordField = 'RunspaceId'

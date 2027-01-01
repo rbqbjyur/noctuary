@@ -120,6 +120,25 @@ reach.
   tells the settings at the collection, not at the event, and not
   whether the file was replaced in place. Without the hive the list
   alone decides, and the rule's line says so (added 2026-12-25).
+- Windows stops its services as it ends, and no record says that Windows
+  asked for it. Such a stop is dropped by a second record: an end of Windows
+  (event 13 of Kernel-General) from 2 s before it to 30 s after it, on Windows
+  Server 2022 and 2012 R2. It is dropped only for a service the rule lists:
+  those that clean installs of Windows Server start automatically, with BITS,
+  `netprofm` and `wuauserv`. The stop of a service for security, remote
+  access, shadow copies or backup matters whoever asked for it, and stays.
+  Another maker's security agent is one of those, and no list can name them
+  all, so the rule lists what goes, not what stays; the services of a server
+  role stay with the rest until the knowledge base names them. On Windows
+  Server 2022 a per-user service is told the same way, by a name of its
+  template's, `_` and hexadecimal digits: its stop at most 2 s from a logoff
+  that ended a session (Winlogon 7002), and its start at most 30 s after a
+  logon that opened one (7001), or 180 s for one that starts delayed. One
+  whose template starts on demand keeps its start. All of this is told by
+  time alone, and a person's or an intruder's start or stop in those seconds
+  is dropped too, which the caveat on each row says. None of these rules
+  takes a record of `Windows.old`, whose release is not read (added
+  2027-01-01).
 - A rule can rest on records that are no events. A start or a run that
   Prefetch and BAM alone show, of a program Windows itself starts as a
   matter of course, is dropped by the program's path: a listed program
