@@ -835,6 +835,55 @@ $FieldLabels = @(
     @{ Label = 'Folder shortcut too'; Field = 'Created'; RecordKinds = @('Recent shortcut, folder of a file, first time') }
     @{ Label = 'Folder in a Jump List too'; Field = 'LastModified'; RecordKinds = @('automatic Jump List entry, folder of a file') }
     # Settings, Control Panel, web and app addresses opened.
+    @{ Label = 'Address'; Field = 'Address'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Jump List entry, Settings page'
+        'Recent shortcut, web address', 'Recent shortcut, first time, web address', 'Jump List entry, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Jump List entry, app address'
+    ) }
+    @{ Label = 'Control Panel place'; Field = 'Address'; RecordKinds = @('Recent shortcut, Control Panel item', 'Recent shortcut, first time, Control Panel item', 'Jump List entry, Control Panel item') }
+    @{ Label = 'Address that handed the snip back'; Field = 'Address'; RecordKinds = @('Recent shortcut, snip handed back', 'Recent shortcut, first time, snip handed back', 'Jump List entry, snip handed back') }
+    @{ Label = 'Jump List ID'; Field = 'AppId'; RecordKinds = @(
+        'Jump List entry, Settings page', 'Jump List entry, Control Panel item', 'Jump List entry, web address'
+        'Jump List entry, app address', 'Jump List entry, snip handed back'
+    ) }
+    @{ Label = 'Shortcut created'; Field = 'Created'; RecordKinds = @(
+        'Recent shortcut, first time, Settings page', 'Recent shortcut, first time, Control Panel item'
+        'Recent shortcut, first time, web address', 'Recent shortcut, first time, app address'
+        'Recent shortcut, first time, snip handed back'
+    ) }
+    @{ Label = 'First opened, by the shortcut'; Field = 'FirstOpened'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Recent shortcut, Control Panel item'
+        'Recent shortcut, first time, Control Panel item', 'Recent shortcut, web address', 'Recent shortcut, first time, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Recent shortcut, snip handed back'
+        'Recent shortcut, first time, snip handed back'
+    ) }
+    @{ Label = 'Times opened, at least'; Field = 'InteractionCount'; RecordKinds = @(
+        'Jump List entry, Settings page', 'Jump List entry, Control Panel item', 'Jump List entry, web address'
+        'Jump List entry, app address', 'Jump List entry, snip handed back'
+    ) }
+    @{ Label = 'Item'; Field = 'Item'; RecordKinds = @('Recent shortcut, Control Panel item', 'Recent shortcut, first time, Control Panel item', 'Jump List entry, Control Panel item') }
+    @{ Label = 'Noted in a Jump List'; Field = 'LastModified'; RecordKinds = @(
+        'Jump List entry, Settings page', 'Jump List entry, Control Panel item', 'Jump List entry, web address'
+        'Jump List entry, app address', 'Jump List entry, snip handed back'
+    ) }
+    @{ Label = 'Last opened, by the shortcut'; Field = 'LastOpened'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Recent shortcut, Control Panel item'
+        'Recent shortcut, first time, Control Panel item', 'Recent shortcut, web address', 'Recent shortcut, first time, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Recent shortcut, snip handed back'
+        'Recent shortcut, first time, snip handed back'
+    ) }
+    @{ Label = 'Shortcut last modified'; Field = 'Modified'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, Control Panel item', 'Recent shortcut, web address'
+        'Recent shortcut, app address', 'Recent shortcut, snip handed back'
+    ) }
+    @{ Label = 'Searched for (most likely typed in Start)'; Field = 'SearchedFor'; RecordKinds = @('Recent shortcut, web address', 'Recent shortcut, first time, web address', 'Jump List entry, web address') }
+    @{ Label = 'Opened by'; Field = 'SID'; RecordKinds = @(
+        'Recent shortcut, Settings page', 'Recent shortcut, first time, Settings page', 'Jump List entry, Settings page'
+        'Recent shortcut, Control Panel item', 'Recent shortcut, first time, Control Panel item', 'Jump List entry, Control Panel item'
+        'Recent shortcut, web address', 'Recent shortcut, first time, web address', 'Jump List entry, web address'
+        'Recent shortcut, app address', 'Recent shortcut, first time, app address', 'Jump List entry, app address'
+        'Recent shortcut, snip handed back', 'Recent shortcut, first time, snip handed back', 'Jump List entry, snip handed back'
+    ) }
     # Folders browsed.
     # Items sent to the Recycle Bin.
     # Shortcuts created outside the Recent folders.
