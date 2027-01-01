@@ -400,8 +400,9 @@ knowledge base has not yet decided.
 _Avoid_: finding
 
 **Browse** *(provisional)*:
-The folders that one user opened or left at one place, a volume, a host or a
-site, with no longer pause between them, as ShellBags has them: one row.
+The folders that one user opened or left at one place, a drive, a host, a site,
+a device or another user's profile, with no pause over 5 minutes between two of
+them, as ShellBags has them: one row.
 
 ### Inputs
 

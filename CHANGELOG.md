@@ -35,6 +35,14 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   profile is `not determined`, and so is a snip handed back to its app with no snip
   before it. A Bing search most likely typed in Start has its words in Details. A new
   noise rule takes two addresses the Xbox Game Bar opens in ordinary use.
+- The folders a user browsed, from the ShellBags in `UsrClass.dat` and `NTUSER.DAT`:
+  one row for those at one drive, host, site, device or profile with no pause over 5
+  minutes, put down to the user whose hives they are. The Descriptor names the folder,
+  or how many there were and the folder they have in common; Details list each with its
+  time and say which was opened for the first time. Browsing on the Windows volume
+  alone goes to noise, unless an indicator matches. The times that an upgrade of Windows
+  wrote are left out, for which RECmd is asked for two more values. The overview counts
+  the entries that make no row, by why.
 
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down

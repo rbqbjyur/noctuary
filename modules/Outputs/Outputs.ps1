@@ -885,6 +885,20 @@ $FieldLabels = @(
         'Recent shortcut, snip handed back', 'Recent shortcut, first time, snip handed back', 'Jump List entry, snip handed back'
     ) }
     # Folders browsed.
+    # The path of a row's one place, where the Descriptor cuts it.
+    @{ Label = 'Path'; Field = 'FirstOpened'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Path'; Field = 'LastOpenedOrLeft'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Path'; Field = 'OpenedOrLeftBy'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Browsed'; Field = 'Browsed'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'In common'; Field = 'InCommon'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Folders'; Field = 'Folders'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Shell type'; Field = 'ShellType'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Place'; Field = 'Where'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'File system'; Field = 'FileSystem'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'MFT entry'; Field = 'MFTEntry'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'MFT sequence number'; Field = 'MFTSequenceNumber'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Profile'; Field = 'Profile'; RecordKinds = @('ShellBags act') }
+    @{ Label = 'Opened or left by'; Field = 'SID'; RecordKinds = @('ShellBags act') }
     # Items sent to the Recycle Bin.
     # Shortcuts created outside the Recent folders.
     # Dialogs, entered paths, searches, RecentDocs.

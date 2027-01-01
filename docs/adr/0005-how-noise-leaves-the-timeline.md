@@ -322,13 +322,18 @@ reach.
   gap (amended 2026-12-22: a rule rested on the knowledge base's answer
   alone).
 - There is no parameter to turn dropping off or to add a rule.
-- **The Game Bar's addresses** (added 2026-12-31). A rule that a match with an
-  indicator overrules.
+- **The Game Bar's addresses, own folders browsed** (added 2026-12-31). One
+  rule each, which a match with an indicator overrules.
   - The Game Bar's addresses: two alone, its check of its list of games and its
     tips at a game's start, on an entry of its own Jump List or a Recent
     shortcut. The rule rests on these being the overlay's housekeeping in
     ordinary use, not on nobody having asked for them. Its other addresses
     stay: one can be an opening of the overlay itself.
+  - Own folders browsed: every folder of the row on the Windows volume and in no
+    other user's profile, or a place of Windows' own shell, such as the Control
+    Panel. An intruder at the user's session leaves the same, which each row it
+    drops says. A drive with another letter stays on the timeline though nothing
+    says what is behind it.
 
 ### Consequences
 
