@@ -10,6 +10,9 @@ namespace Noctuary.Helpers {
 
     public static class PayloadTime {
         private static readonly string[] forms = { "yyyy-MM-dd HH:mm:ss.fffffff", "yyyy-MM-dd'T'HH:mm:ss.fff'Z'", "yyyy-MM-dd HH:mm:ss.fff" };
+        // Where Windows' file times begin: Defender writes it for a detection it
+        // gives no time of (the knowledge base, inferred).
+        private const string NoTimeText = "1601-01-01T00:00:00.000Z";
         private const int BytesTextLength = 191; // 64 bytes, two digits each, a hyphen between two
         private static readonly Regex bytesText = new Regex(@"\A[0-9A-F]{2}(?:-[0-9A-F]{2}){63}\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
@@ -18,12 +21,16 @@ namespace Noctuary.Helpers {
         // nothing: whether it is UTC is the tables'.
         public static DateTime? Read(object held) {
             string text = held as string;
-            if (text == null) { return null; }
+            if (text == null || text == NoTimeText) { return null; }
             if (text.Length == BytesTextLength && bytesText.IsMatch(text)) { text = SecondSystemTime(text); }
             DateTime time;
             if (DateTime.TryParseExact(text, forms, CultureInfo.InvariantCulture, DateTimeStyles.None, out time)) { return time; }
             return null;
         }
+
+        // Whether the text says that no time is given: no time, and none that could
+        // not be read.
+        public static bool SaysNoTime(object held) { return (held as string) == NoTimeText; }
 
         // The second of two Windows SYSTEMTIMEs as a text of the last form: year,
         // month, day of the week, day, hour, minute, second and millisecond, the

@@ -26,7 +26,7 @@
 # the folders results/ and uploads/ (folders only in entry names, no
 # folder entry), the seven root files, and the results/ member of the
 # Uploads source (TargetsUploads, under results/).
-$KnowledgePointInTime = @{ Commit = '04853cda'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
+$KnowledgePointInTime = @{ Commit = 'f6a28217'; Build = 'build.py 0.31.0'; Grading = 'grading.py 0.15.1' }
 
 $KnowledgeGaps = @(
     @{
@@ -129,7 +129,7 @@ $KnowledgeGaps = @(
         Item    = 'host-current-control-set-conflict'
         State   = 'in-conflict'
         Grade   = 'inferred'
-        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at 04853cda'
+        Scope   = 'Windows 11 25H2 (lab run) against books naming no release or condition; an open conflict at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Which set was in use when Current names a set that is missing, or differs from the one in use: default for the stage session (1-host-facts)'
     }
@@ -137,7 +137,7 @@ $KnowledgeGaps = @(
         Item    = 'host-adapter-removed-other-cases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Open question; the run covers one card on Windows 11 25H2'
+        Scope   = 'Open question; the run covers one card on Windows 11 25H2; what a device''s return and a clock set back do to the removal time: inferred, device keys of any kind on used hosts (Windows 10 1511 to Windows 11 22H2 and Windows Server 2022), reach client Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'What signs an adapter''s removal, disabling or return leave in those cases is not held. Default: for the stage session (1-host-facts)'
     }
@@ -393,7 +393,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-audit-off'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 04853cda; lab, Windows 11 25H2'
+        Scope   = 'The knowledge base''s open question at f6a28217; lab, Windows 11 25H2'
         RestsOn = 'knowledge base'
         Gap     = 'A lock or unlock where Audit Other Logon/Logoff Events is off; default: for the stage session'
     }
@@ -401,7 +401,7 @@ $KnowledgeGaps = @(
         Item    = 'win-lock-other-releases'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open questions at 04853cda'
+        Scope   = 'The knowledge base''s open questions at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Lock and unlock records in every case but the run cases (other ways of locking and unlocking, other releases and accounts); default: for the stage session'
     }
@@ -409,7 +409,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-fast-startup-logon-id'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 04853cda'
+        Scope   = 'The knowledge base''s open question at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Logon ID uniqueness across a fast-startup stop; default: for the stage session'
     }
@@ -463,27 +463,27 @@ $KnowledgeGaps = @(
     }
     @{
         Item    = 'absence-as-tell'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'A search for absence as a tell; the README''s confirming-join rule'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'A search for absence as a tell; the README''s confirming-join rule; the RecentDocs case: inferred, one run on Windows 11 25H2 beside used hosts, reach client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
-        Gap     = 'No action shown in one artefact and missing from another that covers its time is held as a tell. Other absences are held as possible signs, among them a missing number in a run of MFT entry numbers (a file existed there and was deleted), gaps in a browser database''s record IDs (selective deletions) and missing or small Firefox files (browser data deleted, or Firefox not used), all research; missing PowerShell history or Startup folders (anti-forensics), the owner''s opinion. Default: for the stage session'
+        Gap     = 'Bar emptied recent items, no action shown in one artefact and missing from another that covers its time is held as a tell. Other absences are held as possible signs, among them a missing number in a run of MFT entry numbers (a file existed there and was deleted), gaps in a browser database''s record IDs (selective deletions) and missing or small Firefox files (browser data deleted, or Firefox not used), all research; missing PowerShell history or Startup folders (anti-forensics), the owner''s opinion. Default: for the stage session'
     }
     @{
         Item    = 'activity-initiated-by'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The property''s definition and the statements at 04853cda: the one of a person and the fifteen either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; a program started: client Windows 11 25H2; a program''s launch asked for: client Windows 11 25H2, its side with no person''s act shown by the Xbox Game Bar''s app alone, and the value says in whose shell, not whether that person acted; a program''s use of the network in a period: client Windows 11 25H2; a restore point created: client Windows 11 25H2 and Server 2019; a Windows update or servicing failure reported: client Windows 11 26H1 and Server 2025; the others unknown'
+        Scope   = 'The property''s definition and the statements at f6a28217: the six of a person, the one of the system and the seventeen either, each inferred, the releases of eight in noise-initiator-held; a program ran: client Windows 11 25H2, its side with no person''s act resting on one test VM; a program started: client Windows 11 25H2; a program''s launch asked for: client Windows 11 25H2, its side with no person''s act shown by the Xbox Game Bar''s app alone, and the value says in whose shell, not whether that person acted; a program''s use of the network in a period: client Windows 11 25H2; a restore point created: client Windows 11 25H2 and Server 2019; a Windows update or servicing failure reported: client Windows 11 26H1 and Server 2025; a command opened from the Run box: client Windows 10 1909 and Server 2019; editing or content enabled: client Windows 10 1511 and Server 2012 R2; an item chosen in a dialog and a new file named in a Save dialog: client Windows 11 25H2 and Server 2022; a path entered in the address bar: client Windows 11 25H2; a term searched for: client Windows 7; the check of protected accounts: client Windows 11 24H2 and Server 2025; a Defender setting changed (seen on one test VM) and a WMI operation ended in an error: client Windows 11 25H2; the others unknown'
         RestsOn = 'knowledge base'
-        Gap     = 'One activity alone is held as person-initiated, a command opened from the Run box, and none as system-initiated; where it is either, its records do not say which, and sixty-five are unknown; default: for the stage session'
+        Gap     = 'Six activities are held as person-initiated and one, the check of protected accounts, as system-initiated; where it is either, its records do not say which, and eighty-two are unknown; default: for the stage session'
     }
     @{
         Item    = 'xref-other-activities'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'A search for the property at this point in time; the task-run, error-report, PowerShell-error and Remote Desktop ties: client Windows 11 25H2 and Server 2022'
+        Scope   = 'A search for the property at this point in time; the task-run by name, error-report, PowerShell-error and Remote Desktop ties: client Windows 11 25H2 and Server 2022. The new ties: client Windows 11 25H2 and Server 2022 for the 4697, 4698, 4699, a service''s install by command line, a task''s process, the autostart 9708 to a 4688, the file opened to a 4688 and a 59''s ties to a 4688 and a 21; client Windows 11 25H2 and Server 2019 for 4700, 4701, 4702 and the given credentials; client Windows 11 25H2 alone for the 31001 and the ties to a Sysmon 1, but the 62409''s (client Windows 10 1809 and Server 2025, reasoned from the 9708''s, no log read); the 7045 to a network logon: Server 2022 alone, one staged run'
         RestsOn = 'knowledge base'
-        Gap     = 'No cross-reference is held for any other activity (a process start''s creator among them); default: for the stage session'
+        Gap     = 'No cross-reference is held for any other activity; for a process start itself only who asked for given credentials and a service''s install are held; default: for the stage session'
     }
     @{
         Item    = 'process-start-identifier-fields'
@@ -521,7 +521,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-values-differ'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details (its rule on the seed''s value has no statement grade), and its notes on a process''s start and on a Remote Desktop logon''s WorkstationName, at 04853cda. The process-start notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2). The WorkstationName note: inferred, reach client Windows 11 25H2 and Server 2022; over Kerberos the network logon had - in the knowledge base''s runs'
+        Scope   = 'The knowledge base''s README, descriptors, own times, joins and details (its rule on the seed''s value has no statement grade), and its notes on a process''s start and on a Remote Desktop logon''s WorkstationName, at f6a28217. The process-start notes state no scope and are graded inferred, from Windows 10 and 11 data sets and lab runs (the Prefetch one from Windows 10 21H2 alone, the account one from Windows 10 21H2 and Windows 11 25H2). The WorkstationName note: inferred, reach client Windows 11 25H2 and Server 2022; over Kerberos the network logon had - in the knowledge base''s runs'
         RestsOn = 'knowledge base'
         Gap     = 'Which value wins where different fields that carry one thing differ, outside a descriptor piece, a detail, the action''s own time and the process-start ties named, is not said; default: for the stage session'
     }
@@ -529,7 +529,7 @@ $KnowledgeGaps = @(
         Item    = 'dsc-no-value-not-researched'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s special values at 04853cda; the ParentProcessName value: inferred, reach client Windows 11 25H2 and Server 2022'
+        Scope   = 'The knowledge base''s special values at f6a28217; the ParentProcessName value: inferred, reach client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'Special values of 4648 TargetServerName and SubjectUserName, 4688 SubjectUserSid, 4756 MemberName and 5145 RelativeTargetName; default: the value shown as the record writes it (the knowledge base''s value rule)'
     }
@@ -561,7 +561,7 @@ $KnowledgeGaps = @(
         Item    = 'host-own-name-values'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The knowledge base''s special values at 04853cda. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022. The empty Address of LocalSessionManager 21 and 24: inferred, reach client Windows 10 1809'
+        Scope   = 'The knowledge base''s special values at f6a28217. localhost: TargetServerName documented (client Windows 10 20H2, Server 2019), TargetInfo inferred; the host''s own names in TargetServerName inferred; both client Windows 11 25H2 and Server 2022. The empty Address of LocalSessionManager 21 and 24: inferred, reach client Windows 10 1809'
         RestsOn = 'knowledge base'
         Gap     = 'No value is held that marks a host''s own non-loopback address or its own name, or an Address of LocalSessionManager that names the recording host (for 21 and 24 only the empty value is held, as no value); default: for the stage session'
     }
@@ -569,7 +569,7 @@ $KnowledgeGaps = @(
         Item    = 'host-equal-under'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at 04853cda. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
+        Scope   = 'The equivalence of the host-name and host-address identifiers is not researched. The compare forms: the join vocabulary and the joins held at f6a28217. The rename: run, lab, one Windows 11 25H2 Enterprise test VM, not a domain member, no primary DNS suffix'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -577,7 +577,7 @@ $KnowledgeGaps = @(
         Item    = 'host-intermediary'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 04853cda; the side is in the vocabulary'
+        Scope   = 'Searched at f6a28217; the side is in the vocabulary'
         RestsOn = 'knowledge base'
         Gap     = 'default: for the stage session'
     }
@@ -617,7 +617,7 @@ $KnowledgeGaps = @(
         Item    = 'multi-trace-activities-without-join'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The activities'' traces and joins at this point in time; the traces'' conditions: 4625 with Audit Logon (failure) or Audit Account Lockout (failure) on; 31001 where the SMB client made the refused logon, to a server; 4778 and 4801 with Audit Other Logon/Logoff Events (success) on; Sysmon 23 and 26 with Sysmon installed and its configuration''s FileDelete (23) or FileDeleteDetected (26) filter passing the record'
+        Scope   = 'The activities'' traces and joins at this point in time; the traces'' conditions: 4625 with Audit Logon (failure) or Audit Account Lockout (failure) on (for an account that was already locked out, Microsoft''s page names the latter); 31001 where the SMB client made the refused logon, to a server; 4778 and 4801 with Audit Other Logon/Logoff Events (success) on; Sysmon 23 and 26 with Sysmon installed and its configuration''s FileDelete (23) or FileDeleteDetected (26) filter passing the record'
         RestsOn = 'knowledge base'
         Gap     = 'No tie between those records is held; default: for the stage session'
     }
@@ -641,7 +641,7 @@ $KnowledgeGaps = @(
         Item    = 'task-run-joins'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Task Scheduler Operational log enabled; 119 only at a logon trigger''s launch; 102 and 201 only where the run''s action ended, whatever code it returned, or Task Scheduler ended a program''s run (where Task Scheduler says that the action failed to complete or to launch, other events stand in their place); data sets Server 2012 R2, Windows 10 1809, Server 2022; the four ties: reach client 10 1809 and Server 2022, on Windows 10 22H2 extrapolated; those of the six more: reach client Windows 11 25H2, and Server 2022 for 103, 202 and 329; 110 to 100 and the ties of 111, 328, 329 and 330 to the 201: reach client Windows 11 25H2, and Server 2022 for those of 110, 111 and 329, on Windows 10 22H2 interpolated, but that of 330 to the 201 is before the evidence there; the seed order: reach client Windows 10 1607 and Server 2016'
+        Scope   = 'Task Scheduler Operational log enabled; 119 only at a logon trigger''s launch; 102 and 201 only where the run''s action ended, whatever code it returned, or Task Scheduler ended a program''s run (where Task Scheduler says that the action failed to complete or to launch, other events stand in their place); data sets Server 2012 R2, Windows 10 1809, Server 2022; the four ties: reach client 10 1809 and Server 2022, on Windows 10 22H2 extrapolated; those of the six more: reach client Windows 11 25H2, and Server 2022 for 103, 202 and 329; 110 to 100 and the ties of 111, 328, 329 and 330 to the 201: reach client Windows 11 25H2, and Server 2022 for those of 110, 111 and 329, on Windows 10 22H2 interpolated, but that of 330 to the 201 is before the evidence there; 129 to 200: reach client Windows 11 25H2 and Server 2022, on Windows 10 22H2 interpolated; the 108: read on Windows 10 1809, Windows 11 25H2 and Server 2022, its GUID all zeros on the one Windows Server 2012 R2 read; the seed order: reach client Windows 10 1607 and Server 2016'
         RestsOn = 'knowledge base'
         Gap     = 'Whether the log of a previous installation (Windows.old) can hold a GUID that the current one holds too is not known, and none is expected; default: one GUID is one run, on the events the knowledge base names'
     }
@@ -711,11 +711,11 @@ $KnowledgeGaps = @(
     }
     @{
         Item    = 'ses-xref-account-not-held'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'The knowledge base''s cross-reference statements at 04853cda'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'The knowledge base''s cross-reference statements at f6a28217; the 31001''s tie: inferred, usually, reach client Windows 11 25H2; the given credentials'' one: inferred, client Windows 11 25H2 and Server 2019'
         RestsOn = 'knowledge base'
-        Gap     = 'No account comes to a row through its logon ID''s logon; default: for the stage session'
+        Gap     = 'No account comes to a row through its logon ID''s logon, bar a refused outgoing SMB connection''s (31001); default: for the stage session'
     }
     @{
         Item    = 'role-7045-header-user'
@@ -729,7 +729,7 @@ $KnowledgeGaps = @(
         Item    = 'role-task-106-140'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'At 04853cda. Our runs on Windows 11 25H2 (hosts in a workgroup), each act done on the host itself, two staged runs on Windows Server 2022 (one said to be in a workgroup), and used hosts (Windows Server 2022, Windows Server 2012 R2, Windows 10 1809). Not read beside its Security record: an act from another host or one by Group Policy. Not read at all, for a 140: a change made from another host or by Group Policy, and a change of the account itself (schtasks /change /ru, the Task Scheduler window); if such a 140 named the account the task ran as before, the one case would take that account for the changer. No 140 read is of a task whose definition is known to name a group'
+        Scope   = 'At f6a28217. Our runs on Windows 11 25H2 (hosts in a workgroup), each act done on the host itself, two staged runs on Windows Server 2022 (one said to be in a workgroup), and used hosts (Windows Server 2022, Windows Server 2012 R2, Windows 10 1809). Not read beside its Security record: an act from another host or one by Group Policy. Not read at all, for a 140: a change made from another host or by Group Policy, and a change of the account itself (schtasks /change /ru, the Task Scheduler window); if such a 140 named the account the task ran as before, the one case would take that account for the changer. No 140 read is of a task whose definition is known to name a group'
         RestsOn = 'knowledge base'
         Gap     = 'Outside the one case of a 140, which account the record names, and what decides it, is not held; default: shown as neither'
     }
@@ -737,7 +737,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-creator-tie-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s process start activity and field roles at 04853cda'
+        Scope   = 'The knowledge base''s process start activity and field roles at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'The tie from a process start to its creator''s own start record; default: the condition tested where that record is found, else no definitive attribution from that field'
     }
@@ -745,7 +745,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-sysmon5-user'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 04853cda'
+        Scope   = 'The knowledge base''s field role at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'The role of a process end''s User; default: for the stage session'
     }
@@ -753,7 +753,7 @@ $KnowledgeGaps = @(
         Item    = 'ses-role-terminal-session'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s field role at 04853cda'
+        Scope   = 'The knowledge base''s field role at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'The session of TerminalSessionId; default: for the stage session'
     }
@@ -761,9 +761,9 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-clients'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'PowerShell: only where no script impersonates in the process and it serves no JEA endpoint with a virtual or RunAs account; 4104, 40961 and 40962 only where the process is powershell.exe; no field of the records tells either. Observed: PowerShell on Windows 11 25H2, one workshop''s run; RDPClient, that it is who started mstsc.exe, on Windows 11 25H2, and that it is a user''s SID on 22H2 and Server 2022 too'
+        Scope   = 'PowerShell: only where no script impersonates in the process and it serves no JEA endpoint with a virtual or RunAs account; 4104, 40961 and 40962 only where the process is powershell.exe; no field of the records tells either. Observed: PowerShell on Windows 11 25H2, one workshop''s run, 4100 on client Windows 11 25H2 and Server 2022 (no record of a remote session among them: expected the same); RDPClient, that it is who started mstsc.exe, on Windows 11 25H2, and that it is a user''s SID on 22H2 and Server 2022 too'
         RestsOn = 'knowledge base'
-        Gap     = 'Whose account the header holds where a script impersonates, in a JEA endpoint with a virtual or RunAs account, or for 4104, 40961 and 40962 in another process than powershell.exe, is not held, and no field tells it; the row is put down to the header''s account all the same'
+        Gap     = 'Where a script impersonates the header is expected to name the account acted as, not the process''s (no record known to be of one was read); whose it holds in a JEA endpoint with a virtual or RunAs account, or for 4104, 40961 and 40962 in another process than powershell.exe, is not held; no field tells any of these, and the row is put down to the header''s account all the same'
     }
     @{
         Item    = 'rv-log-cleared-fields'
@@ -801,9 +801,9 @@ $KnowledgeGaps = @(
         Item    = 'rv-zone-defender-detection-time'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Release verdicts of the knowledge base at 04853cda; extrapolated is an expectation, not evidence'
+        Scope   = 'Every release, for a text that ends in Z (the knowledge base at f6a28217): the release verdicts it still computes from the records read (before the evidence on releases earlier than Windows 10 1709) are not needed for such a text'
         RestsOn = 'knowledge base'
-        Gap     = 'The zone on the releases before the evidence is not held; default: for the stage session'
+        Gap     = 'The zone of a Detection Time that does not end in Z is not held (none was seen); default: for the stage session'
     }
     @{
         Item    = 'rv-zone-unknown'
@@ -817,7 +817,7 @@ $KnowledgeGaps = @(
         Item    = 'role-header-user-not-settled'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 04853cda; the counts from ten collections and its own runs, inferred'
+        Scope   = 'The knowledge base''s open question at f6a28217; the counts from ten collections and its own runs, inferred; the installer transaction''s from used hosts and its own runs, Windows 7 to 11 25H2, Server 2012 R2 and 2022, inferred'
         RestsOn = 'knowledge base'
         Gap     = 'The header''s account is shown in Details, labelled as the record header''s account, and never attributed'
     }
@@ -825,7 +825,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-combine'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 04853cda'
+        Scope   = 'The knowledge base''s own schema and README at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'How several levels on one row combine; default: for the stage session'
     }
@@ -833,15 +833,15 @@ $KnowledgeGaps = @(
         Item    = 'crt-role-unknown'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every simple action held at 04853cda'
+        Scope   = 'Every simple action held at f6a28217'
         RestsOn = 'knowledge base'
-        Gap     = 'The level of these 15 actions where the role is unknown; default: for the stage session'
+        Gap     = 'The level of these 20 actions where the role is unknown; default: for the stage session'
     }
     @{
         Item    = 'crt-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Every composite action held at 04853cda'
+        Scope   = 'Every composite action held at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'The level of a composite action, which has only its steps''; default: for the stage session'
     }
@@ -849,7 +849,7 @@ $KnowledgeGaps = @(
         Item    = 'crt-case-composite'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Asked at 04853cda; not researched'
+        Scope   = 'Asked at f6a28217; not researched'
         RestsOn = 'knowledge base'
         Gap     = 'No level for a remote desktop session as a whole; default: for the stage session'
     }
@@ -857,7 +857,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-missing-field-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 04853cda'
+        Scope   = 'The rules for reading a test at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a negative test in a technique tie on an event holds, fails or is unknown on a record without the field; default: for the stage session'
     }
@@ -865,7 +865,7 @@ $KnowledgeGaps = @(
         Item    = 'eva-hex-odd-operands'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The rules for reading a test at 04853cda'
+        Scope   = 'The rules for reading a test at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'The reading of such a test value, and of a zero read in part; default: for the stage session'
     }
@@ -945,7 +945,7 @@ $KnowledgeGaps = @(
         Item    = 'ind-name-missing'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'At 04853cda'
+        Scope   = 'At f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'An image name for evil-winrm, jlaive and responder, and for the other four an indicator or why there is none; default: for the stage session'
     }
@@ -977,9 +977,9 @@ $KnowledgeGaps = @(
         Item    = 'noise-initiator-held'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'The one of a person and each of the fifteen inferred; reach (a program used in a period not given here): a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at; a failed update or servicing reported: Windows 11 26H1 and Server 2025, where that it comes with a person''s act and with none rests on Microsoft''s page on how Windows Update works, and what the callers'' names on the records say of who asked is not established; a process created, a program that used the network in a period, a program''s launch asked for in the shell: Windows 11 25H2, a client alone; a restore point created: Windows 11 25H2 and Server 2019. Counted over the 328 simple actions at 04853cda'
+        Scope   = 'The six of a person, the one of the system and each of the seventeen either inferred; reach (a program used in a period not given here): a PowerShell engine started, a WMI provider started: Windows 11 25H2 and Server 2022; a Windows error report created, a service''s start type changed: Windows 11 22H2 and Server 2022; an application error: Windows 11 26H2 and 26H1 and Server 2025; a scheduled task updated: Windows 11 25H2, a client alone; a software installation finished, software installed: Windows 11 26H1 and Server 2025, where that it comes with nobody acting rests on Microsoft''s page on Group Policy: no record of one with nobody acting was read; a program running: Windows 11 25H2, a client alone, the side with nobody acting seen on one test VM and other releases taken to do the same, none looked at; a failed update or servicing reported: Windows 11 26H1 and Server 2025, where that it comes with a person''s act and with none rests on Microsoft''s page on how Windows Update works, and what the callers'' names on the records say of who asked is not established; a process created, a program that used the network in a period, a program''s launch asked for in the shell: Windows 11 25H2, a client alone; a restore point created: Windows 11 25H2 and Server 2019; a Defender setting changed, a WMI operation ended in an error: Windows 11 25H2, a client alone; editing or content enabled for an Office document: Windows 10 1511 and Server 2012 R2; an item chosen in a dialog, a new file named in one: Windows 11 25H2 and Server 2022; a path entered in the address bar: Windows 11 25H2, a client alone; a term searched for: Windows 7, a client alone; the protected accounts checked: Windows 11 24H2 and Server 2025. Counted over the 354 simple actions at f6a28217'
         RestsOn = 'knowledge base'
-        Gap     = 'One action alone is held as a person''s, a command opened from the Run box, and none as the system''s: on fifteen both happen and the action''s records do not say which, on sixty-five it is unknown; default: for the stage session'
+        Gap     = 'Six actions are held as a person''s, each an act in a window of the desktop, and one as the system''s: on seventeen both happen and the action''s records do not say which, on eighty-two it is unknown; default: for the stage session'
     }
     @{
         Item    = 'noise-initiator-open'
@@ -1009,7 +1009,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-case-anonymous-logon'
         State   = 'holds'
         Grade   = 'opinion'
-        Scope   = 'At 04853cda. How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host. Reach Windows 11 24H2 and Server 2025. The kind with no address: record and tests inferred, three hosts (Windows 7, Windows 10 1511 to 1607, Windows Server 2012 R2)'
+        Scope   = 'At f6a28217. How normal it is: an opinion of the knowledge base''s, reasoned; the record and its test inferred. Written where the audit policy subcategory Audit Logon (success) is on and the logon came from another host. Reach Windows 11 24H2 and Server 2025. The kind with no address: record and tests inferred, three hosts (Windows 7, Windows 10 1511 to 1607, Windows Server 2012 R2)'
         RestsOn = 'knowledge base'
         Gap     = 'Who starts it is unknown; whether one with no address is ordinary on a workstation in a domain, on a member server of Windows Server 2012 R2, on Windows 10 1703 or on Windows Server 2012, 2016, 2019 or 2025 is not known; that one with no address comes from the host itself is inferred, near a start of Windows alone; default: for the stage session'
     }
@@ -1049,7 +1049,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-ordinary-counts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s README and every alert threshold held at 04853cda'
+        Scope   = 'The knowledge base''s README and every alert threshold held at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'No ordinary count is held. Default (ADR 0005): no rule with a bound'
     }
@@ -1073,7 +1073,7 @@ $KnowledgeGaps = @(
         Item    = 'noise-normal-on-events'
         State   = 'holds'
         Grade   = 'opinion'
-        Scope   = 'Counted at 04853cda. TaskScheduler 110: reach client Windows 11 25H2 and Server 2022'
+        Scope   = 'Counted at f6a28217. TaskScheduler 110: reach client Windows 11 25H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'For every other event how normal is read from the action, not the event; default: for the stage session'
     }
@@ -1097,7 +1097,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-words-restriction'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 04853cda'
+        Scope   = 'The knowledge base''s own schema and README at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'No test is held for a restriction held in words; default: for the stage session'
     }
@@ -1105,7 +1105,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-no-tie'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Counted over every event, action and indicator held at 04853cda'
+        Scope   = 'Counted over every event, action and indicator held at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Which technique these events, actions and indicators show is not held; default: for the stage session'
     }
@@ -1113,7 +1113,7 @@ $KnowledgeGaps = @(
         Item    = 'tec-strength-ties-order'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s own schema and README at 04853cda: its strength vocabulary and its rules of inheritance'
+        Scope   = 'The knowledge base''s own schema and README at f6a28217: its strength vocabulary and its rules of inheritance'
         RestsOn = 'knowledge base'
         Gap     = 'Order within a rank, the place of a tie with no strength, and two ties to one technique outside that one case; default: for the stage session'
     }
@@ -1121,9 +1121,9 @@ $KnowledgeGaps = @(
         Item    = 'tec-tactic-statements'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Every event (353), action (340) and indicator (2,505) held at 04853cda asked. The statements name no release'
+        Scope   = 'Every event (374), action (367) and indicator (2,517) held at f6a28217 asked. The statements name no release'
         RestsOn = 'knowledge base'
-        Gap     = 'The tactic served for the other 110 ties to a technique with several tactics; default: for the stage session'
+        Gap     = 'The tactic served for the other 111 ties to a technique with several tactics; default: for the stage session'
     }
     @{
         Item    = 'tec-case-tests-and-words'
@@ -1153,7 +1153,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-service-logon-names-open'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at 04853cda'
+        Scope   = 'Inferred, reach client Windows 11 25H2 and Server 2025. How often: the knowledge base''s open question at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'How often the type 5 logons of the three system accounts occur on a host of each role; default: for the stage session'
     }
@@ -1161,7 +1161,7 @@ $KnowledgeGaps = @(
         Item    = 'acc-first-user-rid'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 04853cda. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016; the defaultuser0 records inferred, reach client Windows 11 21H2'
+        Scope   = 'The knowledge base''s open question at f6a28217. The three statements beside it research, evidence reaching client Windows 10 1709 and Server 2016; the defaultuser0 records inferred, reach client Windows 11 21H2; the order of RIDs and 1001 inferred, reach client Windows 11 26H1 and Server 2025'
         RestsOn = 'knowledge base'
         Gap     = 'The RID of the first account made on a Windows 11 host; default: for the stage session'
     }
@@ -1169,23 +1169,23 @@ $KnowledgeGaps = @(
         Item    = 'acc-sids-not-held'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'Searched at 04853cda'
+        Scope   = 'Searched at f6a28217'
         RestsOn = 'knowledge base'
-        Gap     = 'A well-known SID outside the 44 has no name or kind; default: for the stage session'
+        Gap     = 'A well-known SID outside the 60 has no name or kind; default: for the stage session'
     }
     @{
         Item    = 'acc-name-compare'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'At 04853cda. The five session joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the four to a credential check reach no further than client Windows 11 25H2 and Server 2022, some only client Windows 10 20H2 or Server 2019; the reconnect''s name rule stands on a join that reaches client Windows 11 25H2 and Server 2022, the Remote Desktop logon''s tie on one that reaches client Windows 10 20H2 and Server 2022; the no-account values are each held on their own fields'
+        State   = 'holds'
+        Grade   = 'inferred'
+        Scope   = 'At f6a28217. The rule for names and domains: reach client Windows 11 24H2 and Server 2025, the cases not to be taken for one: client Windows 11 25H2 and Server 2022; the 4647''s join: client Windows 11 25H2 and Server 2022. The five session joins'' evidence reaches no further than client Windows 11 25H2 and Server 2022, some of them only client Windows 10 20H2; the four to a credential check reach no further than client Windows 11 25H2 and Server 2022, some only client Windows 10 20H2 or Server 2019; the reconnect''s name rule stands on a join that reaches client Windows 11 25H2 and Server 2022, the Remote Desktop logon''s tie on one that reaches client Windows 10 20H2 and Server 2022; the no-account values are each held on their own fields'
         RestsOn = 'knowledge base'
-        Gap     = 'The general rule for comparing account names and SIDs; default: for the stage session'
+        Gap     = 'No general rule of letter case for comparing SIDs, and which values name no account, are not held; default: for the stage session'
     }
     @{
         Item    = 'acc-names-localised'
         State   = 'holds'
         Grade   = 'opinion'
-        Scope   = 'At 04853cda. Groups: the signs on group changes (a member added to Administrators, a remote access group or a privileged domain group, or removed from a privileged domain group), inferred, evidence reaches client Windows 11 24H2 and Server 2025. SYSTEM and LOCAL SERVICE: the reasoning of a technique tie on 4616 (research, client Windows 10 1909 and Server 2019). SYSTEM on 141: the reasoning of the sign on a protecting task deleted, the knowledge base''s opinion, with no release. Window Manager: a note on its logon (inferred, client Windows 11 25H2 and Server 2022)'
+        Scope   = 'At f6a28217. Groups: the signs on group changes (a member added to Administrators, a remote access group or a privileged domain group, or removed from a privileged domain group), inferred, evidence reaches client Windows 11 24H2 and Server 2025. SYSTEM and LOCAL SERVICE: the reasoning of a technique tie on 4616 (research, client Windows 10 1909 and Server 2019). SYSTEM on 141: the reasoning of the sign on a protecting task deleted, the knowledge base''s opinion, with no release. Window Manager: a note on its logon (inferred, client Windows 11 25H2 and Server 2022)'
         RestsOn = 'knowledge base'
         Gap     = 'The names of system accounts and groups on a Windows of another language, and, but for SYSTEM and LOCAL SERVICE, whether the system accounts'' names differ; default (the owner''s rule for the logon rows): told by the SID'
     }
@@ -1193,7 +1193,7 @@ $KnowledgeGaps = @(
         Item    = 'jl-id-differ-open'
         State   = 'holds'
         Grade   = 'inferred'
-        Scope   = 'Inferred; the exports on Windows 11 25H2, one host. The rest is an open question at 04853cda'
+        Scope   = 'Inferred; the exports on Windows 11 25H2, one host. The rest is an open question at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Whether an export made with a query, or by Event Viewer, keeps each record''s EventRecordID and counts the header''s number from 1 is not known; default: for the stage session'
     }
@@ -1201,23 +1201,15 @@ $KnowledgeGaps = @(
         Item    = 'jl-pair-one-process'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s open question at 04853cda'
+        Scope   = 'The knowledge base''s open question at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Whether the CSV and the JSON of one process hold the same records in the same order; default: for the stage session'
-    }
-    @{
-        Item    = 'jl-recmd-equal-rows'
-        State   = 'not-held'
-        Grade   = $null
-        Scope   = 'At 04853cda. The plugin''s two rows: RECmd 2026.11.0, the .NET 10 build run on Linux, hives of clients up to Windows 11 22H2 and of Server 2022'
-        RestsOn = 'knowledge base'
-        Gap     = 'Whether a row of the batch CSV can be told by its values alone; default: for the stage session'
     }
     @{
         Item    = 'ovr-drl-match'
         State   = 'holds'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 04853cda, its reading of the DRL 1.1'
+        Scope   = 'The knowledge base''s README on licences at f6a28217, its reading of the DRL 1.1'
         RestsOn = 'knowledge base'
         Gap     = 'Whether naming each matched rule''s author once, away from the row, meets the condition is left open by the licence''s text; default: for the stage session'
     }
@@ -1225,7 +1217,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-drl-open'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The knowledge base''s README on licences at 04853cda'
+        Scope   = 'The knowledge base''s README on licences at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'Both questions are open in law; default: for the stage session'
     }
@@ -1233,7 +1225,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-licence-texts'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The knowledge base''s records of the three sources at 04853cda'
+        Scope   = 'The knowledge base''s records of the three sources at f6a28217'
         RestsOn = 'knowledge base'
         Gap     = 'The texts have to be taken from the named files and checked against the hashes; default: for the stage session'
     }
@@ -1249,7 +1241,7 @@ $KnowledgeGaps = @(
         Item    = 'ovr-logs-default-install'
         State   = 'unknown'
         Grade   = $null
-        Scope   = 'The open question, as held at 04853cda; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said'
+        Scope   = 'The open question, as held at f6a28217; Vista, 7, Windows 11 23H2, 25H2 and later and editions other than Pro and Standard not listed; whether the server listings are Server Core or Desktop Experience is not said; Shell-Core/Operational''s presence: inferred, reach client Windows 10 22H2 and 11 22H2 and Server 2022'
         RestsOn = 'knowledge base'
         Gap     = 'Whether a log that a collection does not hold would be there on that release, so whether its absence is normal; default: for the stage session'
     }
@@ -1257,9 +1249,9 @@ $KnowledgeGaps = @(
         Item    = 'ovr-log-file-names-open'
         State   = 'not-held'
         Grade   = $null
-        Scope   = 'The five channels with no file held: asked of the 31 channels held, at 04853cda. Sysmon/Operational''s file: run, reach Server 2022'
+        Scope   = 'The ten channels with no file held: asked of the 38 channels held, at f6a28217. Sysmon/Operational''s file: run, reach Server 2022'
         RestsOn = 'knowledge base'
-        Gap     = 'The log files of MBAM/Operational, WMI-Activity/Trace, DeviceManagement-Enterprise-Diagnostics-Provider/Admin and /Enrollment, and User Device Registration/Admin; default: for the stage session'
+        Gap     = 'The log files of MBAM/Operational, WMI-Activity/Trace, DeviceManagement-Enterprise-Diagnostics-Provider/Admin and /Enrollment, User Device Registration/Admin, GroupPolicy/Operational, Kernel-PnP/Device Management, Partition/Diagnostic, StorageVolume/Operational and Storsvc/Diagnostic; default: for the stage session'
     }
 )
 
@@ -1333,9 +1325,22 @@ $RecordKinds = @(
     @{ Name = 'Defender 5001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5001; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5004'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5004; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5007'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is empty and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_DisableAadDeviceIdQuery = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_TS_UseStrictOriginQuery = 0x0'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is empty and Old Value has the form one of 230 values'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is Default\ServiceStartStates = 0x0 and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\IsServiceRunning = 0x1 and Old Value is Default\IsServiceRunning = 0x0'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is one of 16 values, the first Default\Features\TamperProtection = 0x0 and Old Value is one of 16 values, the first HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 and Old Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5007 where New Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is one of 172 values'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is one of 16 values and Old Value is one of 16 values'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ProductType = 0x2 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\SSLOptions = 0x3'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001 and Old Value is Default\ServiceStartStates = 0x0'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value has the form \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Features\\EcsConfigs\\ETag\\Tag = "[+/=A-Za-z0-9]+"\z or \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\CoreService\\WdConfigHash = 0x[0-9A-F]+\z'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value has the form \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = %ProgramFiles%\\Windows Defender(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = %ProgramFiles%\\Windows Defender(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = %ProgramFiles%\\Windows Defender(?:\\)?\z or \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value has the form a text of 541 characters or a text of 694 characters'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'Defender 5007 where New Value has the form one of 230 values and New Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5007 where New Value starts with HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\InitializingComponentProgress ='; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5007 where New Value starts with HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\LastSignatureUpdateResult = 0x'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5007; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Defender 5010'; Provider = 'Microsoft-Windows-Windows Defender'; EventId = 5010; FieldsHeld = $true; Logs = @('Microsoft-Windows-Windows Defender/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1749,6 +1754,8 @@ $RecordKinds = @(
     # Its log: inferred.
     @{ Name = 'Sysmon 13'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 13; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
     # Its log: inferred.
+    @{ Name = 'Sysmon 13 where TargetObject has the form one of 15 values'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 13; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    # Its log: inferred.
     @{ Name = 'Sysmon 14'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 14; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Sysmon 15'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 15; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'Sysmon 15 where TargetFilename ends with :Zone.Identifier'; Provider = 'Microsoft-Windows-Sysmon'; EventId = 15; FieldsHeld = $true; Logs = @('Microsoft-Windows-Sysmon/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1784,6 +1791,8 @@ $RecordKinds = @(
     @{ Name = 'TaskScheduler 110'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 110; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 111'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 111; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 119'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 119; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 129'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 129; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'TaskScheduler 129 where TaskName does not start with NT TASK'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 129; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 140'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 140; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 141'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 141; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'TaskScheduler 200'; Provider = 'Microsoft-Windows-TaskScheduler'; EventId = 200; FieldsHeld = $true; Logs = @('Microsoft-Windows-TaskScheduler/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1798,9 +1807,10 @@ $RecordKinds = @(
     @{ Name = 'User32 1074 where param5 is restart'; Provider = 'User32'; EventId = 1074; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'UserPnp 20001'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20001; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'UserPnp 20003'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20003; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
-    @{ Name = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20003; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0 and AddServiceID/UpdateService is False'; Provider = 'Microsoft-Windows-UserPnp'; EventId = 20003; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'VHDMP 1'; Provider = 'Microsoft-Windows-VHDMP'; EventId = 1; FieldsHeld = $true; Logs = @('Microsoft-Windows-VHDMP/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'VHDMP 2'; Provider = 'Microsoft-Windows-VHDMP'; EventId = 2; FieldsHeld = $true; Logs = @('Microsoft-Windows-VHDMP/Operational'); Grade = 'none'; RestsOn = 'the event' }
+    @{ Name = 'WER-SystemErrorReporting 1001'; Provider = 'Microsoft-Windows-WER-SystemErrorReporting'; EventId = 1001; FieldsHeld = $true; Logs = @('System'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WLAN-AutoConfig 8001'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8001; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WLAN-AutoConfig 8002'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8002; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
     @{ Name = 'WLAN-AutoConfig 8003'; Provider = 'Microsoft-Windows-WLAN-AutoConfig'; EventId = 8003; FieldsHeld = $true; Logs = @('Microsoft-Windows-WLAN-AutoConfig/Operational'); Grade = 'none'; RestsOn = 'the event' }
@@ -1862,12 +1872,33 @@ $OtherRecordKinds = @(
 # for equals-field, and holds what the others compare with: exactly, or where
 # AnyCase is $true with a capital and its small letter alike.
 $RecordKindTests = @(
+    @{ RecordKind = 'Defender 5007 where New Value is empty and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_DisableAadDeviceIdQuery = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_TS_UseStrictOriginQuery = 0x0'; Field = 'New Value'; Test = 'equals'; Values = @(''); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is empty and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_DisableAadDeviceIdQuery = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_TS_UseStrictOriginQuery = 0x0'; Field = 'Old Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_DisableAadDeviceIdQuery = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_TS_UseStrictOriginQuery = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is empty and Old Value has the form one of 230 values'; Field = 'New Value'; Test = 'equals'; Values = @(''); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is empty and Old Value has the form one of 230 values'; Field = 'Old Value'; Test = 'matches'; Values = @('\\Policies\\Microsoft\\Windows Defender\\', '\\Exclusions\\', '\\Threats\\ThreatIDDefaultAction\\', '\\Threats\\ThreatSeverityDefaultAction\\', '\\Windows Defender Exploit Guard\\', '\\AdditionalActionTimeout = ', '\\AiAgentNetworkInspection = ', '\\AiAgentProtection = ', '\\AllowCloudProtection = ', '\\AllowDatagramProcessingOnWinServer = ', '\\AllowFastServiceStartup = ', '\\AllowIntrusionPreventionSystem = ', '\\AllowNetworkProtectionDownLevel = ', '\\AllowNetworkProtectionOnWinServer = ', '\\AllowPause = ', '\\AllowScriptScanning = ', '\\AllowSwitchToAsyncInspection = ', '\\ArchiveMaxDepth = ', '\\ArchiveMaxSize = ', '\\ASROnlyPerRuleExclusions = ', '\\ASSignatureDue = ', '\\AttackSurfaceReductionOnlyExclusions = ', '\\AttackSurfaceReductionRequireAdminToUnblock = ', '\\AttackSurfaceReductionRules = ', '\\AvgCPULoadFactor = ', '\\AVSignatureDue = ', '\\BehavioralNetworkBlocks = ', '\\CheckForSignaturesBeforeRunningScan = ', '\\CloudBlockLevel = ', '\\CloudExtendedTimeout = ', '\\ControlledFolderAccessAllowedApplications = ', '\\ControlledFolderAccessProtectedFolders = ', '\\CriticalFailureTimeout = ', '\\CustomDefaultActionToastString = ', '\\DataDuplicationDirectory = ', '\\DataDuplicationLocalRetentionPeriod = ', '\\DataDuplicationMaximumQuota = ', '\\DataDuplicationRemoteLocation = ', '\\DaysToRetainCleanedMalware = ', '\\DaysUntilAggressiveCatchupQuickScan = ', '\\DefaultEnforcement = ', '\\DefinitionUpdateFileSharesSources = ', '\\DeploymentChannel = ', '\\DeviceControl = ', '\\DeviceControlEnabled = ', '\\DisableAntiSpyware = ', '\\DisableAntiVirus = ', '\\DisableArchiveScanning = ', '\\DisableAutoExclusions = ', '\\DisableBehaviorMonitoring = ', '\\DisableBlockAtFirstSeen = ', '\\DisableCacheMaintenance = ', '\\DisableCatchupFullScan = ', '\\DisableCatchupQuickScan = ', '\\DisableCoreService1DSTelemetry = ', '\\DisableCoreServiceECSIntegration = ', '\\DisableCoreServiceTelemetry = ', '\\DisableCpuThrottleOnIdleScans = ', '\\DisableDatagramProcessing = ', '\\DisableDnsOverTcpParsing = ', '\\DisableDnsParsing = ', '\\DisableEmailScanning = ', '\\DisableEnhancedNotifications = ', '\\DisableFtpParsing = ', '\\DisableGenericRePorts = ', '\\DisableGradualRelease = ', '\\DisableHeuristics = ', '\\DisableHttpParsing = ', '\\DisableInboundConnectionFiltering = ', '\\DisableIntrusionPreventionSystem = ', '\\DisableIOAVProtection = ', '\\DisableLocalAdminMerge = ', '\\DisableNetworkFileAccessTimeRestoration = ', '\\DisableNetworkProtectionPerfTelemetry = ', '\\DisableOnAccessProtection = ', '\\DisablePackedExeScanning = ', '\\DisablePrivacyMode = ', '\\DisableProtocolRecognition = ', '\\DisableQuicParsing = ', '\\DisableRawWriteNotification = ', '\\DisableRdpParsing = ', '\\DisableRealtimeMonitoring = ', '\\DisableRemovableDriveScanning = ', '\\DisableReparsePointScanning = ', '\\DisableRestorePoint = ', '\\DisableRoutinelyTakingAction = ', '\\DisableScanningMappedNetworkDrivesForFullScan = ', '\\DisableScanningNetworkFiles = ', '\\DisableScanOnRealtimeEnable = ', '\\DisableScanOnUpdate = ', '\\DisableScheduledSignatureUpdateOnBattery = ', '\\DisableScriptScanning = ', '\\DisableSignatureRetirement = ', '\\DisableSmtpParsing = ', '\\DisableSshParsing = ', '\\DisableTlsParsing = ', '\\DisableUpdateOnStartupWithoutEngine = ', '\\EdrUpdateSourcesAndFallbackOrder = ', '\\EnableControlledFolderAccess = ', '\\EnableConvertWarnToBlock = ', '\\EnableDnsSinkhole = ', '\\EnableFileHashComputation = ', '\\EnableFullScanOnBatteryPower = ', '\\EnableLowCPUPriority = ', '\\EnableNetworkProtection = ', '\\EnablePackageInspection = ', '\\EnableUdpReceiveOffload = ', '\\EnableUdpSegmentationOffload = ', '\\EngineUpdatesChannel = ', '\\ExcludedExtensions = ', '\\ExcludedIpAddresses = ', '\\ExcludedPaths = ', '\\ExcludedProcesses = ', '\\ExclusionExtension = ', '\\ExclusionIpAddress = ', '\\ExclusionPath = ', '\\ExclusionProcess = ', '\\FallbackOrder = ', '\\ForceUpdateFromMU = ', '\\ForceUseProxyOnly = ', '\\HideExclusionsFromLocalAdmins = ', '\\HideExclusionsFromLocalUsers = ', '\\HighThreatDefaultAction = ', '\\IntelTDTEnabled = ', '\\IOAVMaxSize = ', '\\LocalSettingOverrideAvgCPULoadFactor = ', '\\LocalSettingOverrideDisableBehaviorMonitoring = ', '\\LocalSettingOverrideDisableIOAVProtection = ', '\\LocalSettingOverrideDisableOnAccessProtection = ', '\\LocalSettingOverrideDisableRealtimeMonitoring = ', '\\LocalSettingOverridePurgeItemsAfterDelay = ', '\\LocalSettingOverrideRealtimeScanDirection = ', '\\LocalSettingOverrideScan_ScheduleTime = ', '\\LocalSettingOverrideScanParameters = ', '\\LocalSettingOverrideScheduleDay = ', '\\LocalSettingOverrideScheduleQuickScanTime = ', '\\LocalSettingOverrideScheduleTime = ', '\\LocalSettingOverrideSpynetReporting = ', '\\LowCpuPriority = ', '\\LowThreatDefaultAction = ', '\\MAPSReporting = ', '\\MeteredConnectionUpdates = ', '\\MissedScheduledScanCountBeforeCatchup = ', '\\ModerateThreatDefaultAction = ', '\\MpCloudBlockLevel = ', '\\MpCloudExtendedTimeout = ', '\\MpEnablePus = ', '\\NetworkProtectionReputationMode = ', '\\NonCriticalTimeout = ', '\\Notification_Suppress = ', '\\OobeEnableRtpAndSigUpdate = ', '\\PassiveRemediation = ', '\\PerformanceModeStatus = ', '\\PlatformUpdatesChannel = ', '\\PromptEvidenceCollection = ', '\\ProxyBypass = ', '\\ProxyPacUrl = ', '\\ProxyServer = ', '\\PUAProtection = ', '\\PurgeItemsAfterDelay = ', '\\QuarantinePurgeItemsAfterDelay = ', '\\QuickScanIncludeExclusions = ', '\\QuickScanInterval = ', '\\RandomizeScheduleTaskTimes = ', '\\RealTimeScanDirection = ', '\\RealtimeSignatureDelivery = ', '\\RecentlyCleanedTimeout = ', '\\RemediationScheduleDay = ', '\\RemediationScheduleTime = ', '\\Reporting = ', '\\ReportingAdditionalActionTimeOut = ', '\\ReportingCriticalFailureTimeOut = ', '\\ReportingNonCriticalTimeOut = ', '\\Scan_ScheduleDay = ', '\\Scan_ScheduleTime = ', '\\ScanAvgCPULoadFactor = ', '\\ScanOnlyIfIdle = ', '\\ScanOnlyIfIdleEnabled = ', '\\ScanParameter = ', '\\ScanParameters = ', '\\ScanPurgeItemsAfterDelay = ', '\\ScanScheduleDay = ', '\\ScanScheduleOffset = ', '\\ScanScheduleQuickScanTime = ', '\\ScanScheduleTime = ', '\\ScheduleDay = ', '\\ScheduleQuickScanTime = ', '\\SchedulerRandomizationTime = ', '\\ScheduleScanDay = ', '\\ScheduleScanTime = ', '\\ScheduleSecurityIntelligenceUpdateDay = ', '\\ScheduleSecurityIntelligenceUpdateTime = ', '\\ScheduleTime = ', '\\SecuredDevicesConfiguration = ', '\\SecurityIntelligenceLocation = ', '\\SecurityIntelligenceLocationUpdateAtScheduledTimeOnly = ', '\\SecurityIntelligenceUpdatesChannel = ', '\\ServiceHealthReportInterval = ', '\\ServiceKeepAlive = ', '\\SevereThreatDefaultAction = ', '\\SharedSignaturesLocation = ', '\\SharedSignaturesPath = ', '\\SignatureAuGracePeriod = ', '\\SignatureBlobFileSharesSources = ', '\\SignatureBlobUpdateInterval = ', '\\SignatureDefinitionUpdateFileSharesSources = ', '\\SignatureDisableNotification = ', '\\SignatureDisableUpdateOnStartupWithoutEngine = ', '\\SignatureFallbackOrder = ', '\\SignatureFirstAuGracePeriod = ', '\\SignatureScheduleDay = ', '\\SignatureScheduleTime = ', '\\SignaturesUpdatesChannel = ', '\\SignatureUpdateCatchupInterval = ', '\\SignatureUpdateFallbackOrder = ', '\\SignatureUpdateFileSharesSources = ', '\\SignatureUpdateInterval = ', '\\SpynetReporting = ', '\\SubmitSamplesConsent = ', '\\SupportLogLocation = ', '\\SuppressRebootNotification = ', '\\TamperProtection = ', '\\ThreatSeverityDefaultAction = ', '\\ThrottleForScheduledScanOnly = ', '\\UILockdown = ', '\\UnknownThreatDefaultAction = ', '\\UpdateEdrFileShareSources = ', '\\UpdateOnStartUp = ', '\\WppTracingComponents = ', '\\WppTracingLevel = '); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is Default\ServiceStartStates = 0x0 and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001'; Field = 'New Value'; Test = 'equals'; Values = @('Default\ServiceStartStates = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is Default\ServiceStartStates = 0x0 and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001'; Field = 'Old Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801', 'HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\IsServiceRunning = 0x1 and Old Value is Default\IsServiceRunning = 0x0'; Field = 'New Value'; Test = 'equals'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\IsServiceRunning = 0x1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\IsServiceRunning = 0x1 and Old Value is Default\IsServiceRunning = 0x0'; Field = 'Old Value'; Test = 'equals'; Values = @('Default\IsServiceRunning = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is one of 16 values, the first Default\Features\TamperProtection = 0x0 and Old Value is one of 16 values, the first HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0'; Field = 'New Value'; Test = 'in'; Values = @('Default\Features\TamperProtection = 0x0', 'Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19', 'Default\Scan\ScheduleQuickScanTime = 0x0', 'Default\UX Configuration\UILockdown = 0x0', 'Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0', 'Default\Features\DlpDisablePrintDetours = 0x0', 'Default\Features\EnableCACS = 0x0', 'Default\Features\SCC\SCCAltSource = 0x0', 'Default\Features\SCC\SCCAltState = 0x0', 'Default\Features\SCC\SCCSource = 0x0', 'Default\Features\SCC\SCCState = 0x0', 'Default\HybridModeEnabled = 0x0', 'Default\Reporting\MputHighPriSampleRate = 0x64', 'Default\Reporting\MputNormalPriSampleRate = 0xA', 'Default\Signature Updates\ISUControlFlags = 0x0', 'Default\UUPFlags = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is one of 16 values, the first Default\Features\TamperProtection = 0x0 and Old Value is one of 16 values, the first HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0'; Field = 'Old Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\DlpDisablePrintDetours = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EnableCACS = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCAltSource = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCAltState = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCSource = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCState = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\HybridModeEnabled = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Reporting\MputHighPriSampleRate = 0x64', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Reporting\MputNormalPriSampleRate = 0xA', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\ISUControlFlags = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\UUPFlags = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 and Old Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Field = 'New Value'; Test = 'in'; Values = @('Default\Features\TamperProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0', 'Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E', 'Default\Scan\ScheduleQuickScanTime = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0', 'Default\UX Configuration\UILockdown = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0', 'Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 and Old Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Field = 'Old Value'; Test = 'not-in'; Values = @('Default\Features\TamperProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0', 'Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E', 'Default\Scan\ScheduleQuickScanTime = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0', 'Default\UX Configuration\UILockdown = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0', 'Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Defender 5007 where New Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA'; Field = 'New Value'; Test = 'in'; Values = @('Default\ManagedDefenderProductType = 0x0', 'Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender', 'Default\Features\TPExclusions = 0x0', 'Default\Real-Time Protection\DpaDisabled = 0x0', 'Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17', 'Default\Signature Updates\EnableUpdateResiliency = 0x0', 'Default\Signature Updates\SignatureType = 0x0', 'Default\SpyNet\MAPSconcurrency = 0x1', 'Default\SpyNet\MAPSconcurrencyDss = 0xA'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Defender 5007 where New Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA'; Field = 'Old Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is one of 172 values'; Field = 'New Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\EnableAdsSymlinkMitigation_MpRamp = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\EnableBmProcessInfoMetastoreMaintenance_MpRamp = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\EnableCIWorkaroundOnCFAEnabled_MpRamp = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\EnableSmsEmsOnArm64_MpRamp = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\EnableThreatIdKeyForSigExpiry_MpRamp = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MdDisableResController = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MdTimerInitalDelay = 0x493E2', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MdTimerMonitorInterval = 0x493E0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpCopyAcceleratorCancellableCopyState = 0x2', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDisableBmAiClient = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDisableBmHealthOneDsEvent = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDisableBmRescan = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDisableCmdLineNormalizationKC = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDisablePerProcessLoopbackTraffic = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDisablePropBagNotification = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDisableResourceMonitoring = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpDlpClipboardSettings = 0x18F', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpEnableNoMetaStoreProcessInfoContainer = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpEnablePurgeHipsCache = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AdvertiseLogonMinutesFeature = 0x7', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AdvertiseM365Feature = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AdvertiseM365PackBuild = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AdvertiseM365PackMajor = 0x67', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AdvertiseM365PackMinor = 0x2328', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AgentParallelScanTimeoutMs = 0x2710', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AgentPromptScanTelemetrySampleRate = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_AllowTrustAnchorsForTLS = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_CoreSvcEnableUpdateLogging = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_CoreSvc_ResMon_MemLimit = 0x191', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_AllowLockedSessionsAsLastLogon = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_AvailableOnServer = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_DisableAadDeviceIdQuery = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_EnableAadSidCache = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DisableTerminateNriWhenUnhealthy = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DisableTransportCallouts = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_AnyApp_Enable = 0x2', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_AnyApp_Enforcement = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_DetourVerifyProtection = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_DetourWinINET = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_Enable_EvidRequest_Optimization = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_EventThrotteIntervalInSec = 0xF', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_Explorer_MultiCopy_Supress_FalseAlarmEvents = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_OnDemandUserConfigFetchEnabled = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_OutlookAttachmentSubstitution_Flags = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_QuarantineItemAgeInSeconds = 0x3', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_QuarantineNetworkItemAgeInSeconds = 0x3', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Dlp_Reclassify_Enable = 0x3', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EcsConfigDownloadInterval = 0x3E', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableAIModelUpdates = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableAiPlatform = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableAvidGraphDeviceToken = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableCoreSvcUsageHistogram = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableDefenderBranding = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableDsMainInCoreSvc = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableImpersonationOnNetworkResourceScan = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableIpV6Reporting = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableManagedAgentInspection = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableMdeDiag = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableNetPromptMemscan = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableNisExternalInboundConnection = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableNisExternalInboundConnectionThrottle = 0xE10', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableNriRiskIQDetect = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableOnDemandScan1DSMetrics = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnablePassiveModeProcessInspection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnablePersistedScanV2 = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableRiskIQSensorTcp = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableRiskIQSensorUdp = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableRpcNtlmCoercionBlock = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableServiceRestartForSharedSigUpdates = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableTPExclusionsSCCMNonMDEAttach = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableUpdateTriggerForSharedSigUpdates = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableWDClipHelper = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnableWDClipRemediation = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_EnforceMpUxAgentHostParentCheck = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_DisableNormalKernelApcOnScan = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_EnableFolderGuardOnPostCreate = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_FolderHardeningOnCreate = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_HardenUxProcesses = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_PPLReduxMitigationFlags = 0x3', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_PreventBindfltAbuse = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_ReduceOfficeInjectRuleFP = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_SystemIoRequestWorkOnBehalfOf = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Kernel_VetoCldFltRegSyncRoot = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_M365CurrentPackVer = 0x96B4650', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_M365SsoCurrentVerRollout = 0x64', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_M365SsoFeature = 0x3', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_M365StablePackVer = 0x96B4268', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_M365ToastCurrentVerRollout = 0x64', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_M365ToastFeature = 0xF', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_ManagedAgentHooksTelemetrySampleRate = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Md1dsMaxMemorySize = 0x8', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_MdDisable1ds = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_MdEnableCoreService = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_MdEnableCoreSvcRemediation = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_MemScanPassLocalExceptionsToEngine = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NDREnablePacketMonitor = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NISDrv_Cleanup = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NisSrvEnableOneDSTelemetry = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NisSrvEnableParserTelemetry = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NisSrvEnableSensorPlatformParsers = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NisSrvWatchDogTimeoutSeconds = 0x78', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NisSrvWatchDogTimerFix = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_NisSrv_QueryConnectionVolume = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Nis_WdFilterProcessExclusions = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_RtpAggregateTelemetry = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_RtpEnableDefenderConfigMonitoring = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_SAC_ClientWaitForRpc = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_SCC_AcceptedSources = 0x7', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_SCC_FeatureAvailable = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_SCC_FeatureAvailable = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_SCC_SupportedSettings = 0x3', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_SCC_VerifyPayloadSignature = 0xFFFFFFEF', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_SupportThreatActionDetectionOnly = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_TS_UseStrictOriginQuery = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_Throttle_ScanThreads_Equally = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_WDClipRemediationMode = 0x2', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Disruption_ModularPolicyPublish = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Enable_AIRuntimeService_Agent = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_AnchorRenameParentOfTarget = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_CheckRenameLinkDestinationSymLink = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_DisableOfficeInjectUevSuppression = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_DlpIgnoreSystemFolder = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_DoNotResetExcludeOnModify = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_FailClosedLoopbackRenameSymlink = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_L2StateCache_DefaultStreamsOnly = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_L2StateCache_SupportGenericFileState = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_MaxAsyncWorkQueue = 0x400', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_SwapLoopbackRenameParentOfTarget = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_UseLowPriAsyncScansDevDrvOnly = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_Kernel_UseLowPrioThreadsForAsyncScans = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFc_SDPv2 = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpForceDllHostScanExeOnOpen = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\NIS_DisableTransportCallouts = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\NIS_EnableUsoSupport = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\HighThresholds = 45|90|90', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\HighThresholds = 45|95|20', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\HighThresholds = 45|95|20|40', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\HighThresholds = 95|95|95', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\LowThresholds = 10|10|10', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\LowThresholds = 45|95|20', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\LowThresholds = 45|95|20|40', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\MonitoredTargets = mpdefendercoreservice|msmpeng|nissrv', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CpuSensor\MonitoredTargets = mpdefendercoreservice|msmpeng|nissrv|mssense', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CrashSensor\MonitoredTargets = ', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\CrashSensor\MonitoredTargets = mpdefendercoreservice|msmpeng|nissrv', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\DiskSensor\HighThresholds = ', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\DiskSensor\LowThresholds = ', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\DiskSensor\MonitoredTargets = ', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdAlertMinInterval = 0x3C', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdAlertMonitorWindow = 0x19', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdDisableResController = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdEnableCoreSvcRemediation = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdEnableCoreSvcRemediation = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdEnableDailySensorChecks = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdTrustedRootCertThumbPrints = CB3CCBB76031E5E0138F8DD39A23F9DE47FFC35E43C1144CEA27D46A5AB1CB5F|4348A0E9444C78CB265E058D5E8944B4D84F9662BD26DB257F8934A443C70161', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MdTrustedSubjectOrgs = Microsoft Corporation|DigiCert Inc', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\EnableLeakDetector = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\HighThresholds = 16|2048|1024', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\HighThresholds = 30|1024|500', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\HighThresholds = 30|2048|1024', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\HighThresholds = 80|2024|200', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\HighThresholds = 80|2024|200|800', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\LowThresholds = 20|1024|128', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\LowThresholds = 20|600|128', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\LowThresholds = 4|1024|128', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\LowThresholds = 80|2024|200', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\LowThresholds = 80|2024|200|800', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\MonitoredTargets = mpdefendercoreservice|msmpeng|nissrv', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\MemorySensor\MonitoredTargets = mpdefendercoreservice|msmpeng|nissrv|mssense', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\SdpFeatures = ', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\WdTimerInitalDelay = 0x493E2', 'HKLM\SOFTWARE\Microsoft\Windows Defender\CoreService\WdTimerMonitorInterval = 0x493E0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is one of 16 values and Old Value is one of 16 values'; Field = 'New Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\DlpDisablePrintDetours = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EnableCACS = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCAltSource = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCAltState = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCSource = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\SCC\SCCState = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\HybridModeEnabled = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Reporting\MputHighPriSampleRate = 0x64', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Reporting\MputNormalPriSampleRate = 0xA', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\ISUControlFlags = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\UUPFlags = 0x0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'Defender 5007 where New Value is one of 16 values and Old Value is one of 16 values'; Field = 'Old Value'; Test = 'in'; Values = @('Default\Features\TamperProtection = 0x0', 'Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19', 'Default\Scan\ScheduleQuickScanTime = 0x0', 'Default\UX Configuration\UILockdown = 0x0', 'Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0', 'Default\Features\DlpDisablePrintDetours = 0x0', 'Default\Features\EnableCACS = 0x0', 'Default\Features\SCC\SCCAltSource = 0x0', 'Default\Features\SCC\SCCAltState = 0x0', 'Default\Features\SCC\SCCSource = 0x0', 'Default\Features\SCC\SCCState = 0x0', 'Default\HybridModeEnabled = 0x0', 'Default\Reporting\MputHighPriSampleRate = 0x64', 'Default\Reporting\MputNormalPriSampleRate = 0xA', 'Default\Signature Updates\ISUControlFlags = 0x0', 'Default\UUPFlags = 0x0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA'; Field = 'New Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA'; Field = 'Old Value'; Test = 'in'; Values = @('Default\ManagedDefenderProductType = 0x0', 'Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender', 'Default\Features\TPExclusions = 0x0', 'Default\Real-Time Protection\DpaDisabled = 0x0', 'Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17', 'Default\Signature Updates\EnableUpdateResiliency = 0x0', 'Default\Signature Updates\SignatureType = 0x0', 'Default\SpyNet\MAPSconcurrency = 0x1', 'Default\SpyNet\MAPSconcurrencyDss = 0xA'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ProductType = 0x2 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\SSLOptions = 0x3'; Field = 'New Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\ProductType = 0x2', 'HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\SSLOptions = 0x3'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001 and Old Value is Default\ServiceStartStates = 0x0'; Field = 'New Value'; Test = 'in'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1', 'HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801', 'HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001 and Old Value is Default\ServiceStartStates = 0x0'; Field = 'Old Value'; Test = 'equals'; Values = @('Default\ServiceStartStates = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value has the form \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Features\\EcsConfigs\\ETag\\Tag = "[+/=A-Za-z0-9]+"\z or \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\CoreService\\WdConfigHash = 0x[0-9A-F]+\z'; Field = 'New Value'; Test = 'matches'; Values = @('\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Features\\EcsConfigs\\ETag\\Tag = "[+/=A-Za-z0-9]+"\z', '\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\CoreService\\WdConfigHash = 0x[0-9A-F]+\z'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value has the form \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = %ProgramFiles%\\Windows Defender(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = %ProgramFiles%\\Windows Defender(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = %ProgramFiles%\\Windows Defender(?:\\)?\z or \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z'; Field = 'New Value'; Test = 'matches'; Values = @('\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = {ProgramFiles}\\Windows Defender(?:\\)?\z', '\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = {SystemDrive}\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z', '\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = {ProgramFiles}\\Windows Defender(?:\\)?\z', '\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = {SystemDrive}\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z', '\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = {ProgramFiles}\\Windows Defender(?:\\)?\z', '\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = {SystemDrive}\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value has the form a text of 541 characters or a text of 694 characters'; Field = 'New Value'; Test = 'matches'; Values = @('\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\SpyNet\\SpyNetReportingLocation = [, \u000D\u000A]+SOAP:https://wdcp\.microsoft\.com/WdCpSrvc\.asmx[, \u000D\u000A]+SOAP:https://wdcpalt\.microsoft\.com/WdCpSrvc\.asmx[, \u000D\u000A]+REST:https://wdcp\.microsoft\.com/wdcp\.svc/submitReport[, \u000D\u000A]+REST:https://wdcpalt\.microsoft\.com/wdcp\.svc/submitReport[, \u000D\u000A]+BOND:https://wdcp\.microsoft\.com/wdcp\.svc/bond/submitreport[, \u000D\u000A]+BOND:https://wdcpalt\.microsoft\.com/wdcp\.svc/bond/submitreport[, \u000D\u000A]*\z', '\AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\SpyNet\\SpyNetReportingLocation = [, \u000D\u000A]+SOAP:https://wdcp\.microsoft\.com/WdCpSrvc\.asmx[, \u000D\u000A]+SOAP:https://wdcpalt\.microsoft\.com/WdCpSrvc\.asmx[, \u000D\u000A]+REST:https://wdcp\.microsoft\.com/wdcp\.svc/submitReport[, \u000D\u000A]+REST:https://wdcpalt\.microsoft\.com/wdcp\.svc/submitReport[, \u000D\u000A]+BOND:https://wdcp\.microsoft\.com/wdcp\.svc/bond/submitreport[, \u000D\u000A]+BOND:https://wdcpalt\.microsoft\.com/wdcp\.svc/bond/submitreport[, \u000D\u000A]+ENTRAHB:https://wdcp\.microsoft\.com/wdcp\.svc/entraReport[, \u000D\u000A]+ENTRAHB:https://wdcpalt\.microsoft\.com/wdcp\.svc/entraReport[, \u000D\u000A]*\z'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value has the form one of 230 values and New Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Field = 'New Value'; Test = 'matches'; Values = @('\\Policies\\Microsoft\\Windows Defender\\', '\\Exclusions\\', '\\Threats\\ThreatIDDefaultAction\\', '\\Threats\\ThreatSeverityDefaultAction\\', '\\Windows Defender Exploit Guard\\', '\\AdditionalActionTimeout = ', '\\AiAgentNetworkInspection = ', '\\AiAgentProtection = ', '\\AllowCloudProtection = ', '\\AllowDatagramProcessingOnWinServer = ', '\\AllowFastServiceStartup = ', '\\AllowIntrusionPreventionSystem = ', '\\AllowNetworkProtectionDownLevel = ', '\\AllowNetworkProtectionOnWinServer = ', '\\AllowPause = ', '\\AllowScriptScanning = ', '\\AllowSwitchToAsyncInspection = ', '\\ArchiveMaxDepth = ', '\\ArchiveMaxSize = ', '\\ASROnlyPerRuleExclusions = ', '\\ASSignatureDue = ', '\\AttackSurfaceReductionOnlyExclusions = ', '\\AttackSurfaceReductionRequireAdminToUnblock = ', '\\AttackSurfaceReductionRules = ', '\\AvgCPULoadFactor = ', '\\AVSignatureDue = ', '\\BehavioralNetworkBlocks = ', '\\CheckForSignaturesBeforeRunningScan = ', '\\CloudBlockLevel = ', '\\CloudExtendedTimeout = ', '\\ControlledFolderAccessAllowedApplications = ', '\\ControlledFolderAccessProtectedFolders = ', '\\CriticalFailureTimeout = ', '\\CustomDefaultActionToastString = ', '\\DataDuplicationDirectory = ', '\\DataDuplicationLocalRetentionPeriod = ', '\\DataDuplicationMaximumQuota = ', '\\DataDuplicationRemoteLocation = ', '\\DaysToRetainCleanedMalware = ', '\\DaysUntilAggressiveCatchupQuickScan = ', '\\DefaultEnforcement = ', '\\DefinitionUpdateFileSharesSources = ', '\\DeploymentChannel = ', '\\DeviceControl = ', '\\DeviceControlEnabled = ', '\\DisableAntiSpyware = ', '\\DisableAntiVirus = ', '\\DisableArchiveScanning = ', '\\DisableAutoExclusions = ', '\\DisableBehaviorMonitoring = ', '\\DisableBlockAtFirstSeen = ', '\\DisableCacheMaintenance = ', '\\DisableCatchupFullScan = ', '\\DisableCatchupQuickScan = ', '\\DisableCoreService1DSTelemetry = ', '\\DisableCoreServiceECSIntegration = ', '\\DisableCoreServiceTelemetry = ', '\\DisableCpuThrottleOnIdleScans = ', '\\DisableDatagramProcessing = ', '\\DisableDnsOverTcpParsing = ', '\\DisableDnsParsing = ', '\\DisableEmailScanning = ', '\\DisableEnhancedNotifications = ', '\\DisableFtpParsing = ', '\\DisableGenericRePorts = ', '\\DisableGradualRelease = ', '\\DisableHeuristics = ', '\\DisableHttpParsing = ', '\\DisableInboundConnectionFiltering = ', '\\DisableIntrusionPreventionSystem = ', '\\DisableIOAVProtection = ', '\\DisableLocalAdminMerge = ', '\\DisableNetworkFileAccessTimeRestoration = ', '\\DisableNetworkProtectionPerfTelemetry = ', '\\DisableOnAccessProtection = ', '\\DisablePackedExeScanning = ', '\\DisablePrivacyMode = ', '\\DisableProtocolRecognition = ', '\\DisableQuicParsing = ', '\\DisableRawWriteNotification = ', '\\DisableRdpParsing = ', '\\DisableRealtimeMonitoring = ', '\\DisableRemovableDriveScanning = ', '\\DisableReparsePointScanning = ', '\\DisableRestorePoint = ', '\\DisableRoutinelyTakingAction = ', '\\DisableScanningMappedNetworkDrivesForFullScan = ', '\\DisableScanningNetworkFiles = ', '\\DisableScanOnRealtimeEnable = ', '\\DisableScanOnUpdate = ', '\\DisableScheduledSignatureUpdateOnBattery = ', '\\DisableScriptScanning = ', '\\DisableSignatureRetirement = ', '\\DisableSmtpParsing = ', '\\DisableSshParsing = ', '\\DisableTlsParsing = ', '\\DisableUpdateOnStartupWithoutEngine = ', '\\EdrUpdateSourcesAndFallbackOrder = ', '\\EnableControlledFolderAccess = ', '\\EnableConvertWarnToBlock = ', '\\EnableDnsSinkhole = ', '\\EnableFileHashComputation = ', '\\EnableFullScanOnBatteryPower = ', '\\EnableLowCPUPriority = ', '\\EnableNetworkProtection = ', '\\EnablePackageInspection = ', '\\EnableUdpReceiveOffload = ', '\\EnableUdpSegmentationOffload = ', '\\EngineUpdatesChannel = ', '\\ExcludedExtensions = ', '\\ExcludedIpAddresses = ', '\\ExcludedPaths = ', '\\ExcludedProcesses = ', '\\ExclusionExtension = ', '\\ExclusionIpAddress = ', '\\ExclusionPath = ', '\\ExclusionProcess = ', '\\FallbackOrder = ', '\\ForceUpdateFromMU = ', '\\ForceUseProxyOnly = ', '\\HideExclusionsFromLocalAdmins = ', '\\HideExclusionsFromLocalUsers = ', '\\HighThreatDefaultAction = ', '\\IntelTDTEnabled = ', '\\IOAVMaxSize = ', '\\LocalSettingOverrideAvgCPULoadFactor = ', '\\LocalSettingOverrideDisableBehaviorMonitoring = ', '\\LocalSettingOverrideDisableIOAVProtection = ', '\\LocalSettingOverrideDisableOnAccessProtection = ', '\\LocalSettingOverrideDisableRealtimeMonitoring = ', '\\LocalSettingOverridePurgeItemsAfterDelay = ', '\\LocalSettingOverrideRealtimeScanDirection = ', '\\LocalSettingOverrideScan_ScheduleTime = ', '\\LocalSettingOverrideScanParameters = ', '\\LocalSettingOverrideScheduleDay = ', '\\LocalSettingOverrideScheduleQuickScanTime = ', '\\LocalSettingOverrideScheduleTime = ', '\\LocalSettingOverrideSpynetReporting = ', '\\LowCpuPriority = ', '\\LowThreatDefaultAction = ', '\\MAPSReporting = ', '\\MeteredConnectionUpdates = ', '\\MissedScheduledScanCountBeforeCatchup = ', '\\ModerateThreatDefaultAction = ', '\\MpCloudBlockLevel = ', '\\MpCloudExtendedTimeout = ', '\\MpEnablePus = ', '\\NetworkProtectionReputationMode = ', '\\NonCriticalTimeout = ', '\\Notification_Suppress = ', '\\OobeEnableRtpAndSigUpdate = ', '\\PassiveRemediation = ', '\\PerformanceModeStatus = ', '\\PlatformUpdatesChannel = ', '\\PromptEvidenceCollection = ', '\\ProxyBypass = ', '\\ProxyPacUrl = ', '\\ProxyServer = ', '\\PUAProtection = ', '\\PurgeItemsAfterDelay = ', '\\QuarantinePurgeItemsAfterDelay = ', '\\QuickScanIncludeExclusions = ', '\\QuickScanInterval = ', '\\RandomizeScheduleTaskTimes = ', '\\RealTimeScanDirection = ', '\\RealtimeSignatureDelivery = ', '\\RecentlyCleanedTimeout = ', '\\RemediationScheduleDay = ', '\\RemediationScheduleTime = ', '\\Reporting = ', '\\ReportingAdditionalActionTimeOut = ', '\\ReportingCriticalFailureTimeOut = ', '\\ReportingNonCriticalTimeOut = ', '\\Scan_ScheduleDay = ', '\\Scan_ScheduleTime = ', '\\ScanAvgCPULoadFactor = ', '\\ScanOnlyIfIdle = ', '\\ScanOnlyIfIdleEnabled = ', '\\ScanParameter = ', '\\ScanParameters = ', '\\ScanPurgeItemsAfterDelay = ', '\\ScanScheduleDay = ', '\\ScanScheduleOffset = ', '\\ScanScheduleQuickScanTime = ', '\\ScanScheduleTime = ', '\\ScheduleDay = ', '\\ScheduleQuickScanTime = ', '\\SchedulerRandomizationTime = ', '\\ScheduleScanDay = ', '\\ScheduleScanTime = ', '\\ScheduleSecurityIntelligenceUpdateDay = ', '\\ScheduleSecurityIntelligenceUpdateTime = ', '\\ScheduleTime = ', '\\SecuredDevicesConfiguration = ', '\\SecurityIntelligenceLocation = ', '\\SecurityIntelligenceLocationUpdateAtScheduledTimeOnly = ', '\\SecurityIntelligenceUpdatesChannel = ', '\\ServiceHealthReportInterval = ', '\\ServiceKeepAlive = ', '\\SevereThreatDefaultAction = ', '\\SharedSignaturesLocation = ', '\\SharedSignaturesPath = ', '\\SignatureAuGracePeriod = ', '\\SignatureBlobFileSharesSources = ', '\\SignatureBlobUpdateInterval = ', '\\SignatureDefinitionUpdateFileSharesSources = ', '\\SignatureDisableNotification = ', '\\SignatureDisableUpdateOnStartupWithoutEngine = ', '\\SignatureFallbackOrder = ', '\\SignatureFirstAuGracePeriod = ', '\\SignatureScheduleDay = ', '\\SignatureScheduleTime = ', '\\SignaturesUpdatesChannel = ', '\\SignatureUpdateCatchupInterval = ', '\\SignatureUpdateFallbackOrder = ', '\\SignatureUpdateFileSharesSources = ', '\\SignatureUpdateInterval = ', '\\SpynetReporting = ', '\\SubmitSamplesConsent = ', '\\SupportLogLocation = ', '\\SuppressRebootNotification = ', '\\TamperProtection = ', '\\ThreatSeverityDefaultAction = ', '\\ThrottleForScheduledScanOnly = ', '\\UILockdown = ', '\\UnknownThreatDefaultAction = ', '\\UpdateEdrFileShareSources = ', '\\UpdateOnStartUp = ', '\\WppTracingComponents = ', '\\WppTracingLevel = '); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Defender 5007 where New Value has the form one of 230 values and New Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Field = 'New Value'; Test = 'not-in'; Values = @('Default\Features\TamperProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0', 'Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E', 'Default\Scan\ScheduleQuickScanTime = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0', 'Default\UX Configuration\UILockdown = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0', 'Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0', 'HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Defender 5007 where New Value starts with HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\InitializingComponentProgress ='; Field = 'New Value'; Test = 'starts-with'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\InitializingComponentProgress = '); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Defender 5007 where New Value starts with HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\LastSignatureUpdateResult = 0x'; Field = 'New Value'; Test = 'starts-with'; Values = @('HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\LastSignatureUpdateResult = 0x'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Kernel-Boot 27 where BootType is 1'; Field = 'BootType'; Test = 'equals'; Values = @('1'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2327,6 +2358,7 @@ $RecordKindTests = @(
     @{ RecordKind = 'Sysmon 3 where Initiated is True'; Field = 'Initiated'; Test = 'equals'; Values = @('True'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Sysmon 4 where State is Started'; Field = 'State'; Test = 'equals'; Values = @('Started'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Sysmon 4 where State is Stopped'; Field = 'State'; Test = 'equals'; Values = @('Stopped'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ RecordKind = 'Sysmon 13 where TargetObject has the form one of 15 values'; Field = 'TargetObject'; Test = 'matches'; Values = @('\AHKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Run\\', '\AHKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\', '\AHKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\RunOnceEx\\', '\AHKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\Run\\', '\AHKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run\\', '\AHKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\', '\AHKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\RunOnceEx\\', '\AHKU\\S-1-5-21-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\', '\AHKU\\S-1-5-21-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\', '\AHKU\\S-1-5-21-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnceEx\\', '\AHKU\\S-1-5-21-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\Run\\', '\AHKU\\S-1-12-1-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\Run\\', '\AHKU\\S-1-12-1-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce\\', '\AHKU\\S-1-12-1-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnceEx\\', '\AHKU\\S-1-12-1-[\s\S]*\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer\\Run\\'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Sysmon 15 where TargetFilename ends with :Zone.Identifier'; Field = 'TargetFilename'; Test = 'ends-with'; Values = @(':Zone.Identifier'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'Sysmon 23 where Archived is true'; Field = 'Archived'; Test = 'equals'; Values = @('true'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'System 7036 where Binary names one of 38 services, stopped'; Field = 'Binary'; Test = 'in'; Values = @('41-00-65-00-4C-00-6F-00-6F-00-6B-00-75-00-70-00-53-00-76-00-63-00-2F-00-31-00-00-00', '41-00-70-00-70-00-52-00-65-00-61-00-64-00-69-00-6E-00-65-00-73-00-73-00-2F-00-31-00-00-00', '41-00-70-00-70-00-58-00-53-00-76-00-63-00-2F-00-31-00-00-00', '63-00-61-00-6D-00-73-00-76-00-63-00-2F-00-31-00-00-00', '43-00-6C-00-69-00-70-00-53-00-56-00-43-00-2F-00-31-00-00-00', '43-00-4F-00-4D-00-53-00-79-00-73-00-41-00-70-00-70-00-2F-00-31-00-00-00', '64-00-65-00-66-00-72-00-61-00-67-00-73-00-76-00-63-00-2F-00-31-00-00-00', '44-00-65-00-76-00-69-00-63-00-65-00-49-00-6E-00-73-00-74-00-61-00-6C-00-6C-00-2F-00-31-00-00-00', '44-00-6D-00-45-00-6E-00-72-00-6F-00-6C-00-6C-00-6D-00-65-00-6E-00-74-00-53-00-76-00-63-00-2F-00-31-00-00-00', '44-00-6F-00-53-00-76-00-63-00-2F-00-31-00-00-00', '44-00-73-00-6D-00-53-00-76-00-63-00-2F-00-31-00-00-00', '65-00-64-00-67-00-65-00-75-00-70-00-64-00-61-00-74-00-65-00-2F-00-31-00-00-00', '66-00-64-00-50-00-48-00-6F-00-73-00-74-00-2F-00-31-00-00-00', '46-00-72-00-61-00-6D-00-65-00-53-00-65-00-72-00-76-00-65-00-72-00-2F-00-31-00-00-00', '46-00-72-00-61-00-6D-00-65-00-53-00-65-00-72-00-76-00-65-00-72-00-4D-00-6F-00-6E-00-69-00-74-00-6F-00-72-00-2F-00-31-00-00-00', '4D-00-69-00-63-00-72-00-6F-00-73-00-6F-00-66-00-74-00-45-00-64-00-67-00-65-00-45-00-6C-00-65-00-76-00-61-00-74-00-69-00-6F-00-6E-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-2F-00-31-00-00-00', '4D-00-4D-00-43-00-53-00-53-00-2F-00-31-00-00-00', '6D-00-73-00-69-00-73-00-65-00-72-00-76-00-65-00-72-00-2F-00-31-00-00-00', '4E-00-63-00-61-00-53-00-76-00-63-00-2F-00-31-00-00-00', '4E-00-63-00-62-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-2F-00-31-00-00-00', '4E-00-65-00-74-00-53-00-65-00-74-00-75-00-70-00-53-00-76-00-63-00-2F-00-31-00-00-00', '4E-00-67-00-63-00-43-00-74-00-6E-00-72-00-53-00-76-00-63-00-2F-00-31-00-00-00', '4E-00-67-00-63-00-53-00-76-00-63-00-2F-00-31-00-00-00', '53-00-63-00-44-00-65-00-76-00-69-00-63-00-65-00-45-00-6E-00-75-00-6D-00-2F-00-31-00-00-00', '73-00-6D-00-70-00-68-00-6F-00-73-00-74-00-2F-00-31-00-00-00', '73-00-70-00-70-00-73-00-76-00-63-00-2F-00-31-00-00-00', '53-00-74-00-61-00-74-00-65-00-52-00-65-00-70-00-6F-00-73-00-69-00-74-00-6F-00-72-00-79-00-2F-00-31-00-00-00', '54-00-72-00-75-00-73-00-74-00-65-00-64-00-49-00-6E-00-73-00-74-00-61-00-6C-00-6C-00-65-00-72-00-2F-00-31-00-00-00', '57-00-61-00-61-00-53-00-4D-00-65-00-64-00-69-00-63-00-53-00-76-00-63-00-2F-00-31-00-00-00', '57-00-64-00-69-00-53-00-65-00-72-00-76-00-69-00-63-00-65-00-48-00-6F-00-73-00-74-00-2F-00-31-00-00-00', '57-00-64-00-69-00-53-00-79-00-73-00-74-00-65-00-6D-00-48-00-6F-00-73-00-74-00-2F-00-31-00-00-00', '57-00-65-00-72-00-53-00-76-00-63-00-2F-00-31-00-00-00', '57-00-69-00-6E-00-48-00-74-00-74-00-70-00-41-00-75-00-74-00-6F-00-50-00-72-00-6F-00-78-00-79-00-53-00-76-00-63-00-2F-00-31-00-00-00', '77-00-69-00-73-00-76-00-63-00-2F-00-31-00-00-00', '77-00-6C-00-69-00-64-00-73-00-76-00-63-00-2F-00-31-00-00-00', '77-00-6D-00-69-00-41-00-70-00-53-00-72-00-76-00-2F-00-31-00-00-00', '57-00-4D-00-50-00-4E-00-65-00-74-00-77-00-6F-00-72-00-6B-00-53-00-76-00-63-00-2F-00-31-00-00-00', '57-00-50-00-44-00-42-00-75-00-73-00-45-00-6E-00-75-00-6D-00-2F-00-31-00-00-00'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2344,9 +2376,11 @@ $RecordKindTests = @(
     @{ RecordKind = 'System 7045 where Header/UserId is S-1-5-18 and ImagePath ends with }\MpKslDrv.sys and ImagePath starts with %SystemDrive%\ProgramData\Microsoft\Windows Defender\Definition Updates\{ and ServiceName starts with MpKsl and ServiceType is kernel mode driver and StartType is demand start'; Field = 'ServiceType'; Test = 'equals'; Values = @('kernel mode driver'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'System 7045 where Header/UserId is S-1-5-18 and ImagePath ends with }\MpKslDrv.sys and ImagePath starts with %SystemDrive%\ProgramData\Microsoft\Windows Defender\Definition Updates\{ and ServiceName starts with MpKsl and ServiceType is kernel mode driver and StartType is demand start'; Field = 'StartType'; Test = 'equals'; Values = @('demand start'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'System 7045 where ServiceType is kernel mode driver'; Field = 'ServiceType'; Test = 'equals'; Values = @('kernel mode driver'); AnyCase = $true; Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ RecordKind = 'TaskScheduler 129 where TaskName does not start with NT TASK'; Field = 'TaskName'; Test = 'not-starts-with'; Values = @('NT TASK'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'User32 1074 where param5 is power off'; Field = 'param5'; Test = 'equals'; Values = @('power off'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'User32 1074 where param5 is restart'; Field = 'param5'; Test = 'equals'; Values = @('restart'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
-    @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Field = 'AddServiceID/AddServiceStatus'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0 and AddServiceID/UpdateService is False'; Field = 'AddServiceID/AddServiceStatus'; Test = 'equals'; Values = @('0'); AnyCase = $false; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0 and AddServiceID/UpdateService is False'; Field = 'AddServiceID/UpdateService'; Test = 'equals'; Values = @('False'); AnyCase = $true; Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\cimwin32.dll'; Field = 'Operation_StartedOperational/Code'; Test = 'equals'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\cimwin32.dll'; Field = 'Operation_StartedOperational/ProviderPath'; Test = 'in'; Values = @('%systemroot%\system32\wbem\cimwin32.dll'); AnyCase = $true; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ RecordKind = 'WMI-Activity 5857 where Operation_StartedOperational/Code is 0x0 and Operation_StartedOperational/ProviderPath is %systemroot%\system32\wbem\mgmtprovider.dll'; Field = 'Operation_StartedOperational/Code'; Test = 'equals'; Values = @('0x0'); AnyCase = $false; Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -2432,11 +2466,14 @@ $TimeFields = @(
     @{ RecordKind = ''; Field = 'TimeCreated'; Verdict = 'shown'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1803', 'Windows 10 20H2', 'Windows 11 26H1', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2025'); Grade = 'research'; RestsOn = 'the zone of the field' }
     @{ RecordKind = ''; Field = 'TimeCreated'; Verdict = 'interpolated'; Releases = @('Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2022'); Grade = 'research'; RestsOn = 'the zone of the field' }
     @{ RecordKind = ''; Field = 'TimeCreated'; Verdict = 'extrapolated'; Releases = @('Windows 11 26H2'); Grade = 'research'; RestsOn = 'the zone of the field' }
+    # Held in UTC on a condition no field shows.
     @{ RecordKind = 'Defender 1013'; Field = 'Timestamp'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
-    @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
-    @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'extrapolated'; Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
-    @{ RecordKind = 'Defender 1117'; Field = 'Detection Time'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
-    @{ RecordKind = 'Defender 1117'; Field = 'Detection Time'; Verdict = 'extrapolated'; Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows 10 21H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'interpolated'; Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Verdict = 'extrapolated'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Detection Time'; Verdict = 'shown'; Releases = @('Windows 10 1709', 'Windows 10 21H2', 'Windows Server 2022'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Detection Time'; Verdict = 'interpolated'; Releases = @('Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Detection Time'; Verdict = 'extrapolated'; Releases = @('Windows 7', 'Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607', 'Windows 10 1703', 'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2', 'Windows 11 25H2', 'Windows 11 26H1', 'Windows 11 26H2', 'Windows Server 2008 R2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2025'); Grade = 'inferred'; RestsOn = 'the zone of the field' } # inferred
     @{ RecordKind = 'Defender 1118'; Field = 'Detection Time'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     @{ RecordKind = 'Defender 1119'; Field = 'Detection Time'; Verdict = 'not held'; Releases = @(); Grade = 'none'; RestsOn = 'no zone is held for the field' }
     # Bytes 16 to 31, the last time the host was known to be running: it stopped then or later.
@@ -2529,6 +2566,7 @@ $TimeFields = @(
 # name nothing or come back for another thing. 'logon ID' is compared as a
 # number, so 0x00000000000003e7 is 0x3e7.
 $IdentifierValues = @(
+    @{ Identifier = 'group policy run activity id'; Value = '{00000000-0000-0000-0000-000000000000}'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'the values of the identifier' } # inferred
     @{ Identifier = 'logon GUID'; Value = '{00000000-0000-0000-0000-000000000000}'; Means = 'no value'; Grade = 'documented'; RestsOn = 'the values of the identifier' }
     @{ Identifier = 'logon ID'; Value = '0x0'; Means = 'no value'; Grade = 'documented'; RestsOn = 'the values of the identifier' }
     @{ Identifier = 'logon ID'; Value = '0x3e4'; Means = 'recurs'; Grade = 'inferred'; RestsOn = 'the values of the identifier' } # inferred
@@ -2570,9 +2608,19 @@ $ActionTraces = @(
     # Needs: The audit policy subcategory Audit Detailed Directory Service Replication is audited, on a domain
     # controller.
     @{ Action = 'Active Directory replica source naming context removed'; RecordKind = 'Security 4929 where StatusCode is 0'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value has the form \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Features\\EcsConfigs\\ETag\\Tag = "[+/=A-Za-z0-9]+"\z or \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\CoreService\\WdConfigHash = 0x[0-9A-F]+\z'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value has the form \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = %ProgramFiles%\\Windows Defender(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\InstallLocation = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = %ProgramFiles%\\Windows Defender(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformLocation = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z, \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = %ProgramFiles%\\Windows Defender(?:\\)?\z or \AHKLM\\SOFTWARE\\Microsoft\\Windows Defender\\Diagnostics\\LastKnownGoodPlatformCandidate = %SystemDrive%\\ProgramData\\Microsoft\\Windows Defender\\Platform\\[.\-0-9]+(?:\\)?\z'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value has the form a text of 541 characters or a text of 694 characters'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is Default\ServiceStartStates = 0x0 and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\IsServiceRunning = 0x1 and Old Value is Default\IsServiceRunning = 0x0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ManagedDefenderProductType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TPExclusions = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Real-Time Protection\DpaDisabled = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\EnableUpdateResiliency = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Signature Updates\SignatureType = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrency = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\MAPSconcurrencyDss = 0xA and Old Value is Default\ManagedDefenderProductType = 0x0, Default\ProductAppDataPath = C:\ProgramData\Microsoft\Windows Defender, Default\Features\TPExclusions = 0x0, Default\Real-Time Protection\DpaDisabled = 0x0, Default\Scan\AggressiveCatchupQuickScanReattemptElapsed = 0x17, Default\Signature Updates\EnableUpdateResiliency = 0x0, Default\Signature Updates\SignatureType = 0x0, Default\SpyNet\MAPSconcurrency = 0x1 or Default\SpyNet\MAPSconcurrencyDss = 0xA'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ProductType = 0x2 or HKLM\SOFTWARE\Microsoft\Windows Defender\SpyNet\SSLOptions = 0x3'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x1, HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x801 or HKLM\SOFTWARE\Microsoft\Windows Defender\ServiceStartStates = 0x2001 and Old Value is Default\ServiceStartStates = 0x0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is empty and Old Value is HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_DC_DisableAadDeviceIdQuery = 0x1 or HKLM\SOFTWARE\Microsoft\Windows Defender\Features\EcsConfigs\MpFC_TS_UseStrictOriginQuery = 0x0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is one of 16 values and Old Value is one of 16 values'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is one of 16 values, the first Default\Features\TamperProtection = 0x0 and Old Value is one of 16 values, the first HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value is one of 172 values'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value starts with HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\InitializingComponentProgress ='; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'antimalware bookkeeping value changed'; RecordKind = 'Defender 5007 where New Value starts with HKLM\SOFTWARE\Microsoft\Windows Defender\Diagnostics\LastSignatureUpdateResult = 0x'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'antimalware configuration changed'; RecordKind = 'Defender 5007'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
@@ -2582,6 +2630,9 @@ $ActionTraces = @(
     @{ Action = 'antimalware scan finished'; RecordKind = 'Defender 1001'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'antimalware scan started'; RecordKind = 'Defender 1000'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'antimalware scan stopped'; RecordKind = 'Defender 1002'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ Action = 'antimalware setting changed'; RecordKind = 'Defender 5007 where New Value has the form one of 230 values and New Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware setting changed'; RecordKind = 'Defender 5007 where New Value is Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 and Old Value is not Default\Features\TamperProtection = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Features\TamperProtection = 0x0, Default\Scan\DaysUntilAggressiveCatchupQuickScan = 0x19, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\DaysUntilAggressiveCatchupQuickScan = 0x1E, Default\Scan\ScheduleQuickScanTime = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\Scan\ScheduleQuickScanTime = 0x0, Default\UX Configuration\UILockdown = 0x0, HKLM\SOFTWARE\Microsoft\Windows Defender\UX Configuration\UILockdown = 0x0, Default\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0 or HKLM\SOFTWARE\Microsoft\Windows Defender\Windows Defender Exploit Guard\Network Protection\EnableNetworkProtection = 0x0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    @{ Action = 'antimalware setting changed'; RecordKind = 'Defender 5007 where New Value is empty and Old Value has the form one of 230 values'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The audit policy subcategory Audit Filtering Platform Connection is audited for failure
     # (Microsoft lists the event as 5031(F)).
     @{ Action = 'application blocked from accepting connections'; RecordKind = 'Security 5031'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
@@ -2594,6 +2645,7 @@ $ActionTraces = @(
     # Enforce rules enforcement mode.
     @{ Action = 'AppLocker file blocked'; RecordKind = 'AppLocker 8004'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'audit policy changed'; RecordKind = 'Security 4719'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'autostart entry set'; RecordKind = 'Sysmon 13 where TargetObject has the form one of 15 values'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: Audit Computer Account Management is enabled for Success on the domain controller, by local or
     # group policy.
     @{ Action = 'computer account changed'; RecordKind = 'Security 4742'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
@@ -2652,7 +2704,7 @@ $ActionTraces = @(
     # Needs: The Microsoft-Windows-DriverFrameworks-UserMode/Operational log is enabled.
     @{ Action = 'device''s user-mode Plug and Play or power operation'; RecordKind = 'DriverFrameworks-UserMode 2106'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'device service add concluded'; RecordKind = 'UserPnp 20003'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
-    @{ Action = 'device service added'; RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'device service added'; RecordKind = 'UserPnp 20003 where AddServiceID/AddServiceStatus is 0 and AddServiceID/UpdateService is False'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: Audit Directory Service Changes is enabled for Success on the domain controller, by local or
     # group policy; The parent object's SACL has an entry that audits the creation.
     @{ Action = 'directory object created'; RecordKind = 'Security 5137'; Part = 'foundational'; Side = 'domain controller'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
@@ -2860,6 +2912,7 @@ $ActionTraces = @(
     # Needs: the audit policy subcategory Audit Special Logon (success); the account that logs on is a member
     # of a Special Group defined on the host.
     @{ Action = 'logon'; RecordKind = 'Security 4964'; Part = 'complementary'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 4; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
+    @{ Action = 'logon'; RecordKind = 'LocalSessionManager 21'; Part = 'complementary'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 0; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     @{ Action = 'logon'; RecordKind = 'LocalSessionManager 42'; Part = 'complementary'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 0; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled; A task with a
     # logon trigger matches the account that logged on.
@@ -2875,31 +2928,40 @@ $ActionTraces = @(
     # Needs: the refused logon was made by the SMB client, to a server.
     @{ Action = 'logon refused'; RecordKind = 'SMBClient 31001'; Part = 'foundational'; Side = 'source'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one.
     @{ Action = 'logon refused'; RecordKind = 'Security 4625'; Part = 'foundational'; Side = 'either'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one.
     @{ Action = 'batch logon refused'; RecordKind = 'Security 4625 type 4'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one.
     @{ Action = 'cached interactive logon refused'; RecordKind = 'Security 4625 type 11'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one.
     @{ Action = 'interactive logon refused'; RecordKind = 'Security 4625 type 2'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names; the logon attempt came from another host.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one; the logon attempt came from another host.
     @{ Action = 'network logon refused'; RecordKind = 'Security 4625 type 3'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'run'; RestsOn = 'the record that shows the action' }
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names; the logon attempt came from another host.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one; the logon attempt came from another host.
     @{ Action = 'network cleartext logon refused'; RecordKind = 'Security 4625 type 8'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one.
     @{ Action = 'new credentials logon refused'; RecordKind = 'Security 4625 type 9'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names; the logon attempt came from another host.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one; the logon attempt came from another host.
     @{ Action = 'remote interactive logon refused'; RecordKind = 'Security 4625 type 10'; Part = 'foundational'; Side = 'destination'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (failure), or Audit Account Lockout (failure), the two
-    # Microsoft's 4625 page names.
+    # Microsoft's 4625 page names; for an account that was already locked out its page on Audit Account
+    # Lockout names that one.
     @{ Action = 'service logon refused'; RecordKind = 'Security 4625 type 5'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: the audit policy subcategory Audit Logon (success).
     @{ Action = 'font driver host logon'; RecordKind = 'Security 4624 type 2 where TargetUserSid starts with S-1-5-96-0-'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
@@ -3248,6 +3310,7 @@ $ActionTraces = @(
     @{ Action = 'remote thread created'; RecordKind = 'Sysmon 8'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'reported'; RestsOn = 'the record that shows the action' } # reported
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'EventLog 6008'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 2; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
+    @{ Action = 'restart after unexpected shutdown'; RecordKind = 'WER-SystemErrorReporting 1001'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 3; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'restart initiated'; RecordKind = 'User32 1074 where param5 is restart'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
@@ -3295,6 +3358,8 @@ $ActionTraces = @(
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 111'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 11; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
     @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 110'; Part = 'complementary'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 12; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
+    # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
+    @{ Action = 'scheduled task ran'; RecordKind = 'TaskScheduler 129 where TaskName does not start with NT TASK'; Part = 'complementary'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 13; OwnTimePlace = 0; Releases = @(); Grade = 'inferred'; RestsOn = 'the record that shows the action' } # inferred
     # Needs: The Microsoft-Windows-TaskScheduler/Operational log (task history) is enabled.
     @{ Action = 'scheduled task updated'; RecordKind = 'TaskScheduler 140'; Part = 'foundational'; Side = 'local'; TimeField = 'TimeCreated'; SeedPlace = 1; OwnTimePlace = 0; Releases = @(); Grade = 'research'; RestsOn = 'the record that shows the action' }
     # Needs: Audit Other Object Access Events is enabled for Success, by local or group policy.
@@ -4508,6 +4573,15 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
+    @{ Name = 'restart after unexpected shutdown, Kernel-Power 41 and WER-SystemErrorReporting 1001 by time'; Action = 'restart after unexpected shutdown'
+       LeftKind = 'Kernel-Power 41'; LeftField = ''; LeftTime = 'TimeCreated'
+       RightKind = 'WER-SystemErrorReporting 1001'; RightField = ''; RightTime = 'TimeCreated'
+       Basis = 'time'; Identifier = ''; Compare = 'none'; Order = 'left first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 600; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
     @{ Name = 'scheduled task created, Security 4698 and TaskScheduler 106 by TaskName'; Action = 'scheduled task created'
        LeftKind = 'Security 4698'; LeftField = 'TaskName'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 106'; RightField = 'TaskName'; RightTime = 'TimeCreated'
@@ -4670,6 +4744,15 @@ $JoinRules = @(
        SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
        BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
     # Usually, never always.
+    @{ Name = 'scheduled task ran, TaskScheduler 129 where TaskName does not start with NT TASK and TaskScheduler 200 by ProcessID'; Action = 'scheduled task ran'
+       LeftKind = 'TaskScheduler 129 where TaskName does not start with NT TASK'; LeftField = 'ProcessID'; LeftTime = 'TimeCreated'
+       RightKind = 'TaskScheduler 200'; RightField = 'EnginePID'; RightTime = 'TimeCreated'
+       Basis = 'shared values'; Identifier = ''; Compare = 'equal'; Order = 'left first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 1; SameBoot = $true; SameAccount = @()
+       AlsoEqual = @()
+       SoleCandidate = $false; LeftLogReachesBack = $false; MeasuredAsWritten = $false
+       BothWays = $false; Candidate = $false; ShownOn = @(); Grade = 'inferred'; RestsOn = 'the tie between two records of one action' } # inferred
+    # Usually, never always.
     @{ Name = 'scheduled task ran, TaskScheduler 328 and TaskScheduler 100 by TaskInstanceId'; Action = 'scheduled task ran'
        LeftKind = 'TaskScheduler 328'; LeftField = 'TaskInstanceId'; LeftTime = 'TimeCreated'
        RightKind = 'TaskScheduler 100'; RightField = 'InstanceId'; RightTime = 'TimeCreated'
@@ -4824,275 +4907,279 @@ $ActionKinds = @(
     @{ Name = 'antimalware scan finished'; Label = 'An antimalware scan finished'; Place = 35; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'antimalware scan started'; Label = 'An antimalware scan started'; Place = 36; Grade = 'none'; RestsOn = 'the name of the action' }
     @{ Name = 'antimalware scan stopped'; Label = 'An antimalware scan was stopped before it finished'; Place = 37; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'application blocked from accepting connections'; Label = 'An application was blocked from accepting incoming network connections'; Place = 38; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'application error'; Label = 'An application failed with an error'; Place = 39; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'application hang'; Label = 'An application stopped responding'; Place = 40; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'AppLocker file allowed'; Label = 'A file was allowed to run by AppLocker'; Place = 41; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'AppLocker file blocked'; Label = 'A file was blocked from running by AppLocker'; Place = 42; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'audit policy changed'; Label = 'The computer''s audit policy was changed'; Place = 43; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'compatibility appraiser probe engine started'; Label = 'A PowerShell engine was started as SYSTEM with a command line of Windows'' compatibility appraiser'; Place = 44; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'computer account changed'; Label = 'A computer account was changed'; Place = 45; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'computer account created'; Label = 'A computer account was created'; Place = 46; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'computer account deleted'; Label = 'A computer account was deleted'; Place = 47; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'console session switched away from'; Label = 'A console session was switched away from'; Place = 48; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'credentials validated'; Label = 'An account''s credentials were checked by the host authoritative for them'; Place = 49; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'DCOM connection failed'; Label = 'DCOM could not communicate with another computer'; Place = 50; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'defender driver installed'; Label = 'A driver service was installed in the form of Microsoft Defender''s own (MpKsl)'; Place = 51; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'device driver install concluded'; Label = 'An attempt to install a device''s driver concluded'; Place = 52; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'device''s user-mode drivers loaded'; Label = 'A device''s drivers were loaded by the user-mode driver framework'; Place = 53; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'device enabled'; Label = 'A device was enabled'; Place = 54; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'device installation forbidden by policy'; Label = 'A device''s installation was forbidden by policy'; Place = 55; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'device''s user-mode Plug and Play or power operation'; Label = 'A Plug and Play or power operation was handled by a device''s user-mode driver host'; Place = 56; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'device service add concluded'; Label = 'An attempt to add a service for a device''s driver concluded'; Place = 57; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'device service added'; Label = 'A service was added for a device''s driver'; Place = 58; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'directory object created'; Label = 'A directory service object was created'; Place = 59; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'directory object deleted'; Label = 'A directory service object was deleted'; Place = 60; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'directory object modified'; Label = 'A directory service object was modified'; Place = 61; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'directory object moved'; Label = 'A directory service object was moved'; Place = 62; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'directory object operation performed'; Label = 'An operation on a directory service object was attempted'; Place = 63; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'directory object undeleted'; Label = 'A directory service object was undeleted'; Place = 64; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'distribution group changed'; Label = 'A distribution group was changed, or written unchanged before a member was added or removed'; Place = 65; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'distribution group created'; Label = 'A distribution group was created'; Place = 66; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'distribution group deleted'; Label = 'A distribution group was deleted'; Place = 67; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'distribution group member added'; Label = 'A member was added to a distribution group'; Place = 68; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'distribution group member removed'; Label = 'A member was removed from a distribution group'; Place = 69; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'DNS query made'; Label = 'A DNS query was made'; Place = 70; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'domain controller computer account created'; Label = 'A domain controller''s computer account was created'; Place = 71; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'DPAPI auditable data protection attempted'; Label = 'Protection of auditable data with the data protection API was attempted'; Place = 72; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'DPAPI auditable data unprotection attempted'; Label = 'Unprotection of auditable data with the data protection API was attempted'; Place = 73; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'DPAPI master key backup attempted'; Label = 'A backup of a data protection master key was attempted, or a new master key generated'; Place = 74; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'DPAPI master key recovery attempted'; Label = 'A recovery of a data protection master key was attempted'; Place = 75; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'driver loaded'; Label = 'A driver was loaded'; Place = 76; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'driver service installed'; Label = 'A driver service was installed'; Place = 77; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'event log cleared'; Label = 'An event log was cleared'; Place = 78; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'event log service started'; Label = 'The Event Log service started'; Place = 79; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'event log service stopped'; Label = 'The Event Log service stopped'; Place = 80; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'explicit credentials used'; Label = 'An account''s credentials were given explicitly for a logon'; Place = 81; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'external device recognised'; Label = 'A new external device was recognised'; Place = 82; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'fast startup failed'; Label = 'Fast Startup failed'; Place = 83; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'file created'; Label = 'A file was created or overwritten'; Place = 84; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'file creation time changed'; Label = 'A file''s creation time was changed'; Place = 85; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'file deleted'; Label = 'A file was deleted'; Place = 86; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'file deleted and archived'; Label = 'A file was deleted and a copy of it kept'; Place = 87; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'file signature verified'; Label = 'A file''s code signature was verified'; Place = 88; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'file system filter loaded'; Label = 'A file system filter driver was loaded'; Place = 89; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'group policy object created'; Label = 'A group policy object was created'; Place = 90; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'group policy object deleted'; Label = 'A group policy object was deleted'; Place = 91; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host entered hibernation'; Label = 'The host entered hibernation'; Place = 92; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host entered sleep'; Label = 'The host entered sleep'; Place = 93; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host resumed from hibernation'; Label = 'The host resumed from hibernation'; Place = 94; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host resumed from sleep'; Label = 'The host resumed from sleep'; Place = 95; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host shut down for fast startup'; Label = 'The host shut down with fast startup'; Place = 96; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host started from fast startup'; Label = 'The host started from fast startup'; Place = 97; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host started running'; Label = 'The host started running'; Place = 98; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'host stopped running'; Label = 'The host stopped running'; Place = 99; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'inbound network connection'; Label = 'An inbound network connection was received by a process'; Place = 100; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'inbound network connection blocked'; Label = 'An inbound network connection was blocked'; Place = 101; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'inbound network connection permitted'; Label = 'An inbound network connection was permitted'; Place = 102; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Kerberos pre-authentication failed'; Label = 'Kerberos pre-authentication failed'; Place = 103; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Kerberos replay detected'; Label = 'A Kerberos request replay was detected'; Place = 104; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Kerberos service ticket renewed'; Label = 'A Kerberos service ticket was renewed'; Place = 105; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'listed Windows program looked up group members'; Label = 'A listed program of Windows, as SYSTEM or NETWORK SERVICE, enumerated a local security group''s membership'; Place = 106; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'listed Windows program looked up own groups'; Label = 'A listed program of Windows enumerated the local group membership of the account it runs as'; Place = 107; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'listed Windows program looked up user groups'; Label = 'A listed program of Windows, as SYSTEM, enumerated a user''s local group membership'; Place = 108; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'listed Windows WMI provider started'; Label = 'A listed WMI provider of Windows was started'; Place = 109; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'local group membership enumerated'; Label = 'A local security group''s membership was enumerated'; Place = 110; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'logoff'; Label = 'A logon session ended'; Place = 111; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'logon'; Label = 'An account logged on'; Place = 112; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'logon refused'; Label = 'A logon was refused'; Place = 113; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'font driver host logon'; Label = 'A font driver host account logged on (UMFD-n)'; Place = 114; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'anonymous network logon'; Label = 'An anonymous logon from the network'; Place = 115; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'anonymous network logon with no address'; Label = 'An anonymous network logon with no address'; Place = 116; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network logon of SYSTEM to its own host'; Label = 'The host''s own SYSTEM account logged on to it over the network'; Place = 117; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network logon of a name ending in $'; Label = 'A network logon by an account whose name ends in $'; Place = 118; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service logon of the OpenSSH server''s own account'; Label = 'The OpenSSH server logged on its own account for a connection (sshd_n)'; Place = 119; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service logon of a built-in account'; Label = 'A built-in service account logged on as a service'; Place = 120; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'unlock logon'; Label = 'An account unlocked or reconnected to a session (logon type 7)'; Place = 121; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual machine account logon'; Label = 'A virtual machine''s account logged on as a service'; Place = 122; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'window manager logon'; Label = 'A window manager account logged on (DWM-n)'; Place = 123; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware action failed'; Label = 'An action on detected malware or potentially unwanted software failed'; Place = 124; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware action taken'; Label = 'Action was taken on detected malware or potentially unwanted software'; Place = 125; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware detected'; Label = 'Malware or potentially unwanted software was detected'; Place = 126; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware history deleted'; Label = 'Malware detection history was deleted'; Place = 127; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'malware scanning disabled'; Label = 'Scanning for malware and other potentially unwanted software was disabled'; Place = 128; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'mark-of-the-web added'; Label = 'A mark-of-the-web stream was added to a file'; Place = 129; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'module loaded'; Label = 'A module was loaded into a process'; Place = 130; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named pipe connected'; Label = 'A named pipe was connected to'; Place = 131; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named pipe created'; Label = 'A named pipe was created'; Place = 132; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'named stream created'; Label = 'A named file stream was created'; Place = 133; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network connection blocked'; Label = 'A network connection was blocked'; Place = 134; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network connection permitted'; Label = 'A network connection was permitted'; Place = 135; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network diagnostics ran'; Label = 'Windows Network Diagnostics ran'; Place = 136; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network packet blocked'; Label = 'A network packet was blocked'; Place = 137; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share accessed'; Label = 'Access to a network share was attempted'; Place = 138; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share accessed locally'; Label = 'Access to a network share was attempted from the same host'; Place = 139; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share created'; Label = 'A network share was created'; Place = 140; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share deleted'; Label = 'A network share was deleted'; Place = 141; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share file accessed'; Label = 'Access to a file or folder in a network share was checked'; Place = 142; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'network share modified'; Label = 'A network share was modified'; Place = 143; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object access requested'; Label = 'Access to an object was requested'; Place = 144; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object accessed'; Label = 'An object was accessed'; Place = 145; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object deleted'; Label = 'An object was deleted'; Place = 146; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'object permissions changed'; Label = 'Permissions on an object were changed'; Place = 147; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Office alert shown'; Label = 'An alert was shown to the user by an Office application'; Place = 148; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system shut down'; Label = 'The operating system shut down or restarted cleanly'; Place = 149; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system started'; Label = 'The operating system started'; Place = 150; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system started in safe mode'; Label = 'The operating system started in Safe Mode'; Place = 151; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system stopped'; Label = 'The operating system stopped'; Place = 152; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'operating system stopped uncleanly'; Label = 'The operating system stopped without a clean shutdown'; Place = 153; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection'; Label = 'An outbound network connection was made by a process'; Place = 154; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection blocked'; Label = 'An outbound network connection was blocked'; Place = 155; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'outbound network connection permitted'; Label = 'An outbound network connection was permitted'; Place = 156; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'per-user audit policy table created'; Label = 'The per-user audit policy table was created'; Place = 157; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'power off initiated'; Label = 'A power off of the system was initiated'; Place = 158; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell console started'; Label = 'A PowerShell console was started'; Place = 159; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell console started as SYSTEM with no argument'; Label = 'A PowerShell console was started as SYSTEM with nothing but the program on its command line'; Place = 160; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell engine started'; Label = 'A PowerShell engine was started'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell engine stopped'; Label = 'A PowerShell engine was stopped'; Place = 162; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell error logged'; Label = 'PowerShell logged an error'; Place = 163; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell IPC listener started'; Label = 'A PowerShell named pipe IPC listener was started'; Place = 164; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell pipeline executed'; Label = 'A PowerShell pipeline was run'; Place = 165; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider started'; Place = 166; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace created'; Label = 'A PowerShell runspace was created'; Place = 167; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace pool created'; Label = 'A PowerShell runspace pool was created'; Place = 168; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell runspace state changed'; Label = 'A PowerShell runspace changed state'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'PowerShell script block run'; Label = 'A PowerShell script block was run'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'privileged object operation attempted'; Label = 'A privileged operation was attempted on a protected subsystem object'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'privileged service called'; Label = 'A call to a privileged service was attempted'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process blocked from binding local port'; Label = 'A process was blocked from binding to a local network port'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process blocked from listening'; Label = 'A process was blocked from listening on a network port'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process created'; Label = 'A process was created'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process exited'; Label = 'A process exited'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process network connection'; Label = 'A network connection was made or received by a process'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process opened'; Label = 'A process was opened by another process'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process permitted to bind local port'; Label = 'A process was permitted to bind to a local network port'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'process permitted to listen'; Label = 'A process was permitted to listen on a network port'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'program launch asked for'; Label = 'A program''s launch was asked for in the shell'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'program running'; Label = 'A program was running'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop accepted connection ended'; Label = 'A connection to the remote desktop service ended'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop service reached'; Label = 'A connection reached the remote desktop service'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection, or a step of a try at one, ended'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was attempted'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'restore point created'; Label = 'A restore point was created'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task not started'; Label = 'A scheduled task did not start'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Security Center watch registered'; Label = 'A watch for changes to the antivirus, firewall and antispyware products was registered, in the form of the Security Center service'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Server Manager WMI provider started'; Label = 'Server Manager''s WMI provider was started'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service started'; Label = 'A service started'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became active'; Label = 'A session became active'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'share connection failed'; Label = 'A share could not be opened on a server'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB connection failed'; Label = 'A try to connect to a server for SMB failed'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed under LOCAL SERVICE, as the Windows Time service changes it'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user account written no change shown'; Label = 'A user account was written to, no change shown'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows start or session program started'; Label = 'A process was created'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 288; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM connection failed'; Label = 'WinRM''s client got an error'; Place = 289; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 290; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 291; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 292; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 293; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 294; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 295; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 296; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 297; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 298; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 299; Grade = 'none'; RestsOn = 'the name of the action' }
-    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 300; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'antimalware setting changed'; Label = 'A setting of Microsoft Defender Antivirus was changed'; Place = 38; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'application blocked from accepting connections'; Label = 'An application was blocked from accepting incoming network connections'; Place = 39; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'application error'; Label = 'An application failed with an error'; Place = 40; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'application hang'; Label = 'An application stopped responding'; Place = 41; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'AppLocker file allowed'; Label = 'A file was allowed to run by AppLocker'; Place = 42; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'AppLocker file blocked'; Label = 'A file was blocked from running by AppLocker'; Place = 43; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'audit policy changed'; Label = 'The computer''s audit policy was changed'; Place = 44; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'autostart entry set'; Label = 'An autostart entry was set'; Place = 45; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'compatibility appraiser probe engine started'; Label = 'A PowerShell engine was started as SYSTEM with a command line of Windows'' compatibility appraiser'; Place = 46; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'computer account changed'; Label = 'A computer account was changed'; Place = 47; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'computer account created'; Label = 'A computer account was created'; Place = 48; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'computer account deleted'; Label = 'A computer account was deleted'; Place = 49; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'console session switched away from'; Label = 'A console session was switched away from'; Place = 50; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'credentials validated'; Label = 'An account''s credentials were checked by the host authoritative for them'; Place = 51; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'DCOM connection failed'; Label = 'DCOM could not communicate with another computer'; Place = 52; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'defender driver installed'; Label = 'A driver service was installed in the form of Microsoft Defender''s own (MpKsl)'; Place = 53; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'device driver install concluded'; Label = 'An attempt to install a device''s driver concluded'; Place = 54; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'device''s user-mode drivers loaded'; Label = 'A device''s drivers were loaded by the user-mode driver framework'; Place = 55; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'device enabled'; Label = 'A device was enabled'; Place = 56; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'device installation forbidden by policy'; Label = 'A device''s installation was forbidden by policy'; Place = 57; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'device''s user-mode Plug and Play or power operation'; Label = 'A Plug and Play or power operation was handled by a device''s user-mode driver host'; Place = 58; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'device service add concluded'; Label = 'An attempt to add a service for a device''s driver concluded'; Place = 59; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'device service added'; Label = 'A service was added for a device''s driver'; Place = 60; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'directory object created'; Label = 'A directory service object was created'; Place = 61; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'directory object deleted'; Label = 'A directory service object was deleted'; Place = 62; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'directory object modified'; Label = 'A directory service object was modified'; Place = 63; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'directory object moved'; Label = 'A directory service object was moved'; Place = 64; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'directory object operation performed'; Label = 'An operation on a directory service object was attempted'; Place = 65; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'directory object undeleted'; Label = 'A directory service object was undeleted'; Place = 66; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'distribution group changed'; Label = 'A distribution group was changed, or written unchanged before a member was added or removed'; Place = 67; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'distribution group created'; Label = 'A distribution group was created'; Place = 68; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'distribution group deleted'; Label = 'A distribution group was deleted'; Place = 69; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'distribution group member added'; Label = 'A member was added to a distribution group'; Place = 70; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'distribution group member removed'; Label = 'A member was removed from a distribution group'; Place = 71; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'DNS query made'; Label = 'A DNS query was made'; Place = 72; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'domain controller computer account created'; Label = 'A domain controller''s computer account was created'; Place = 73; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'DPAPI auditable data protection attempted'; Label = 'Protection of auditable data with the data protection API was attempted'; Place = 74; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'DPAPI auditable data unprotection attempted'; Label = 'Unprotection of auditable data with the data protection API was attempted'; Place = 75; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'DPAPI master key backup attempted'; Label = 'A backup of a data protection master key was attempted, or a new master key generated'; Place = 76; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'DPAPI master key recovery attempted'; Label = 'A recovery of a data protection master key was attempted'; Place = 77; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'driver loaded'; Label = 'A driver was loaded'; Place = 78; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'driver service installed'; Label = 'A driver service was installed'; Place = 79; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'event log cleared'; Label = 'An event log was cleared'; Place = 80; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'event log service started'; Label = 'The Event Log service started'; Place = 81; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'event log service stopped'; Label = 'The Event Log service stopped'; Place = 82; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'explicit credentials used'; Label = 'An account''s credentials were given explicitly for a logon'; Place = 83; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'external device recognised'; Label = 'A new external device was recognised'; Place = 84; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'fast startup failed'; Label = 'Fast Startup failed'; Place = 85; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'file created'; Label = 'A file was created or overwritten'; Place = 86; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'file creation time changed'; Label = 'A file''s creation time was changed'; Place = 87; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'file deleted'; Label = 'A file was deleted'; Place = 88; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'file deleted and archived'; Label = 'A file was deleted and a copy of it kept'; Place = 89; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'file signature verified'; Label = 'A file''s code signature was verified'; Place = 90; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'file system filter loaded'; Label = 'A file system filter driver was loaded'; Place = 91; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'group policy object created'; Label = 'A group policy object was created'; Place = 92; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'group policy object deleted'; Label = 'A group policy object was deleted'; Place = 93; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host entered hibernation'; Label = 'The host entered hibernation'; Place = 94; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host entered sleep'; Label = 'The host entered sleep'; Place = 95; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host resumed from hibernation'; Label = 'The host resumed from hibernation'; Place = 96; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host resumed from sleep'; Label = 'The host resumed from sleep'; Place = 97; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host shut down for fast startup'; Label = 'The host shut down with fast startup'; Place = 98; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host started from fast startup'; Label = 'The host started from fast startup'; Place = 99; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host started running'; Label = 'The host started running'; Place = 100; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'host stopped running'; Label = 'The host stopped running'; Place = 101; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'inbound network connection'; Label = 'An inbound network connection was received by a process'; Place = 102; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'inbound network connection blocked'; Label = 'An inbound network connection was blocked'; Place = 103; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'inbound network connection permitted'; Label = 'An inbound network connection was permitted'; Place = 104; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Kerberos pre-authentication failed'; Label = 'Kerberos pre-authentication failed'; Place = 105; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Kerberos replay detected'; Label = 'A Kerberos request replay was detected'; Place = 106; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Kerberos service ticket renewed'; Label = 'A Kerberos service ticket was renewed'; Place = 107; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'listed Windows program looked up group members'; Label = 'A listed program of Windows, as SYSTEM or NETWORK SERVICE, enumerated a local security group''s membership'; Place = 108; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'listed Windows program looked up own groups'; Label = 'A listed program of Windows enumerated the local group membership of the account it runs as'; Place = 109; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'listed Windows program looked up user groups'; Label = 'A listed program of Windows, as SYSTEM, enumerated a user''s local group membership'; Place = 110; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'listed Windows WMI provider started'; Label = 'A listed WMI provider of Windows was started'; Place = 111; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'local group membership enumerated'; Label = 'A local security group''s membership was enumerated'; Place = 112; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'logoff'; Label = 'A logon session ended'; Place = 113; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'logon'; Label = 'An account logged on'; Place = 114; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'logon refused'; Label = 'A logon was refused'; Place = 115; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'font driver host logon'; Label = 'A font driver host account logged on (UMFD-n)'; Place = 116; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'anonymous network logon'; Label = 'An anonymous logon from the network'; Place = 117; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'anonymous network logon with no address'; Label = 'An anonymous network logon with no address'; Place = 118; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network logon of SYSTEM to its own host'; Label = 'The host''s own SYSTEM account logged on to it over the network'; Place = 119; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network logon of a name ending in $'; Label = 'A network logon by an account whose name ends in $'; Place = 120; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service logon of the OpenSSH server''s own account'; Label = 'The OpenSSH server logged on its own account for a connection (sshd_n)'; Place = 121; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service logon of a built-in account'; Label = 'A built-in service account logged on as a service'; Place = 122; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'unlock logon'; Label = 'An account unlocked or reconnected to a session (logon type 7)'; Place = 123; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual machine account logon'; Label = 'A virtual machine''s account logged on as a service'; Place = 124; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'window manager logon'; Label = 'A window manager account logged on (DWM-n)'; Place = 125; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware action failed'; Label = 'An action on detected malware or potentially unwanted software failed'; Place = 126; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware action taken'; Label = 'Action was taken on detected malware or potentially unwanted software'; Place = 127; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware detected'; Label = 'Malware or potentially unwanted software was detected'; Place = 128; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware history deleted'; Label = 'Malware detection history was deleted'; Place = 129; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'malware scanning disabled'; Label = 'Scanning for malware and other potentially unwanted software was disabled'; Place = 130; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'mark-of-the-web added'; Label = 'A mark-of-the-web stream was added to a file'; Place = 131; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'module loaded'; Label = 'A module was loaded into a process'; Place = 132; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named pipe connected'; Label = 'A named pipe was connected to'; Place = 133; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named pipe created'; Label = 'A named pipe was created'; Place = 134; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'named stream created'; Label = 'A named file stream was created'; Place = 135; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network connection blocked'; Label = 'A network connection was blocked'; Place = 136; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network connection permitted'; Label = 'A network connection was permitted'; Place = 137; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network diagnostics ran'; Label = 'Windows Network Diagnostics ran'; Place = 138; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network packet blocked'; Label = 'A network packet was blocked'; Place = 139; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share accessed'; Label = 'Access to a network share was attempted'; Place = 140; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share accessed locally'; Label = 'Access to a network share was attempted from the same host'; Place = 141; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share created'; Label = 'A network share was created'; Place = 142; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share deleted'; Label = 'A network share was deleted'; Place = 143; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share file accessed'; Label = 'Access to a file or folder in a network share was checked'; Place = 144; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'network share modified'; Label = 'A network share was modified'; Place = 145; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object access requested'; Label = 'Access to an object was requested'; Place = 146; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object accessed'; Label = 'An object was accessed'; Place = 147; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object deleted'; Label = 'An object was deleted'; Place = 148; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'object permissions changed'; Label = 'Permissions on an object were changed'; Place = 149; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Office alert shown'; Label = 'An alert was shown to the user by an Office application'; Place = 150; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system shut down'; Label = 'The operating system shut down or restarted cleanly'; Place = 151; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system started'; Label = 'The operating system started'; Place = 152; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system started in safe mode'; Label = 'The operating system started in Safe Mode'; Place = 153; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system stopped'; Label = 'The operating system stopped'; Place = 154; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'operating system stopped uncleanly'; Label = 'The operating system stopped without a clean shutdown'; Place = 155; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection'; Label = 'An outbound network connection was made by a process'; Place = 156; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection blocked'; Label = 'An outbound network connection was blocked'; Place = 157; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'outbound network connection permitted'; Label = 'An outbound network connection was permitted'; Place = 158; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'per-user audit policy table created'; Label = 'The per-user audit policy table was created'; Place = 159; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'power off initiated'; Label = 'A power off of the system was initiated'; Place = 160; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell console started'; Label = 'A PowerShell console was started'; Place = 161; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell console started as SYSTEM with no argument'; Label = 'A PowerShell console was started as SYSTEM with nothing but the program on its command line'; Place = 162; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell engine started'; Label = 'A PowerShell engine was started'; Place = 163; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell engine stopped'; Label = 'A PowerShell engine was stopped'; Place = 164; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell error logged'; Label = 'PowerShell logged an error'; Place = 165; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell IPC listener started'; Label = 'A PowerShell named pipe IPC listener was started'; Place = 166; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell pipeline executed'; Label = 'A PowerShell pipeline was run'; Place = 167; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell provider state changed'; Label = 'A PowerShell provider started'; Place = 168; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace created'; Label = 'A PowerShell runspace was created'; Place = 169; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace pool created'; Label = 'A PowerShell runspace pool was created'; Place = 170; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell runspace state changed'; Label = 'A PowerShell runspace changed state'; Place = 171; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'PowerShell script block run'; Label = 'A PowerShell script block was run'; Place = 172; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'privileged object operation attempted'; Label = 'A privileged operation was attempted on a protected subsystem object'; Place = 173; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'privileged service called'; Label = 'A call to a privileged service was attempted'; Place = 174; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process blocked from binding local port'; Label = 'A process was blocked from binding to a local network port'; Place = 175; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process blocked from listening'; Label = 'A process was blocked from listening on a network port'; Place = 176; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process created'; Label = 'A process was created'; Place = 177; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process exited'; Label = 'A process exited'; Place = 178; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process network connection'; Label = 'A network connection was made or received by a process'; Place = 179; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process opened'; Label = 'A process was opened by another process'; Place = 180; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process permitted to bind local port'; Label = 'A process was permitted to bind to a local network port'; Place = 181; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'process permitted to listen'; Label = 'A process was permitted to listen on a network port'; Place = 182; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'program launch asked for'; Label = 'A program''s launch was asked for in the shell'; Place = 183; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'program running'; Label = 'A program was running'; Place = 184; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'quarantine restore failed'; Label = 'Restoring an item from quarantine failed'; Place = 185; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'raw drive read'; Label = 'A drive was read directly'; Place = 186; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop accepted connection ended'; Label = 'A connection to the remote desktop service ended'; Place = 187; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop service reached'; Label = 'A connection reached the remote desktop service'; Place = 188; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection ended'; Label = 'A remote desktop connection, or a step of a try at one, ended'; Place = 189; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop connection started'; Label = 'A remote desktop connection was attempted'; Place = 190; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote desktop session disconnected'; Label = 'A remote desktop session was disconnected'; Place = 191; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'read-only domain controller computer account created'; Label = 'A read-only domain controller''s computer account was created'; Place = 192; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection disabled'; Label = 'Real-time protection was disabled'; Place = 193; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature configuration changed'; Label = 'A real-time protection feature''s configuration was changed'; Place = 194; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'real-time protection feature failed'; Label = 'A real-time protection feature failed'; Place = 195; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry object renamed'; Label = 'A registry key or value was renamed'; Place = 196; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value changed'; Label = 'A registry value was changed'; Place = 197; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'registry value set'; Label = 'A registry value was set'; Place = 198; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'logon from another host'; Label = 'An account logged on from another host'; Place = 199; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'remote thread created'; Label = 'A thread was created in another process'; Place = 200; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive dismounted'; Label = 'A removable drive was dismounted'; Place = 201; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'removable drive mounted'; Label = 'A removable drive was mounted'; Place = 202; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart after unexpected shutdown'; Label = 'The operating system restarted after an unexpected shutdown'; Place = 203; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restart initiated'; Label = 'A restart of the system was initiated'; Place = 204; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'restore point created'; Label = 'A restore point was created'; Place = 205; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task created'; Label = 'A scheduled task was created'; Place = 206; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task deleted'; Label = 'A scheduled task was deleted'; Place = 207; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task disabled'; Label = 'A scheduled task was disabled'; Place = 208; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task enabled'; Label = 'A scheduled task was enabled'; Place = 209; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task not started'; Label = 'A scheduled task did not start'; Place = 210; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task ran'; Label = 'A scheduled task ran'; Place = 211; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'scheduled task updated'; Label = 'A scheduled task was updated'; Place = 212; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver dismissed'; Label = 'A session''s screen saver was dismissed'; Place = 213; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'screen saver started'; Label = 'A session''s screen saver started'; Place = 214; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Security Center watch registered'; Label = 'A watch for changes to the antivirus, firewall and antispyware products was registered, in the form of the Security Center service'; Place = 215; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group changed'; Label = 'A security group was changed, or written unchanged before a member was added or removed'; Place = 216; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group created'; Label = 'A security group was created'; Place = 217; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group deleted'; Label = 'A security group was deleted'; Place = 218; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member added'; Label = 'A member was added to a security group'; Place = 219; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security group member removed'; Label = 'A member was removed from a security group'; Place = 220; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security intelligence update failed'; Label = 'A security intelligence update failed'; Place = 221; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log cleared'; Label = 'The Security event log was cleared'; Place = 222; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'security log full'; Label = 'The Security event log became full'; Place = 223; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Server Manager WMI provider started'; Label = 'Server Manager''s WMI provider was started'; Place = 224; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service connect timed out'; Label = 'A timeout was reached waiting for a service to connect'; Place = 225; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service control sent'; Label = 'A control was sent to a service'; Place = 226; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service installed'; Label = 'A service was installed'; Place = 227; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type changed'; Label = 'A service''s start type was changed'; Place = 228; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service start type set back and forth'; Label = 'The start type of BITS or the Windows Modules Installer was set between on demand and automatic'; Place = 229; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service started'; Label = 'A service started'; Place = 230; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service state changed'; Label = 'A service changed state'; Place = 231; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service stopped'; Label = 'A service stopped'; Place = 232; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service terminated unexpectedly'; Label = 'A service terminated unexpectedly'; Place = 233; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'service ticket requested'; Label = 'A Kerberos service ticket was requested from a domain controller'; Place = 234; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became active'; Label = 'A session became active'; Place = 235; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session became inactive'; Label = 'A session became inactive'; Place = 236; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'session locked'; Label = 'A session was locked'; Place = 237; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'share connection failed'; Label = 'A share could not be opened on a server'; Place = 238; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'shutdown or restart initiated'; Label = 'A shutdown or restart of the system was initiated'; Place = 239; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB connection failed'; Label = 'A try to connect to a server for SMB failed'; Place = 240; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB negotiation tampering detected'; Label = 'Tampering with an SMB negotiation was detected'; Place = 241; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB SPN check failed'; Label = 'An SMB service principal name check failed'; Place = 242; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'SMB unencrypted access denied'; Label = 'Unencrypted access to an encrypted SMB share was denied'; Place = 243; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation failed'; Label = 'A software installation failed'; Place = 244; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installation finished'; Label = 'A software installation finished'; Place = 245; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software installed'; Label = 'Software was installed'; Place = 246; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removal finished'; Label = 'A software removal finished'; Place = 247; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software removed'; Label = 'Software was removed'; Place = 248; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'software update installed'; Label = 'A software update was installed'; Place = 249; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'special privileges assigned to a System logon'; Label = 'Special privileges were assigned to a logon of the System account'; Place = 250; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'suspicious behaviour detected'; Label = 'Suspicious behaviour was detected'; Place = 251; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost system looked up user groups'; Label = 'svchost.exe as SYSTEM enumerated a user''s local group membership'; Place = 252; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'svchost vssvc system looked up group members'; Label = 'svchost.exe or VSSVC.exe as SYSTEM enumerated a local security group''s membership'; Place = 253; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon configuration changed'; Label = 'The Sysmon configuration was changed'; Place = 254; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service started'; Label = 'The Sysmon service started'; Place = 255; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service state changed'; Label = 'The Sysmon service''s state changed'; Place = 256; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Sysmon service stopped'; Label = 'The Sysmon service stopped'; Place = 257; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time adjusted to time zone'; Label = 'The system time was adjusted to a new time zone'; Place = 258; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed'; Label = 'The system time was changed'; Place = 259; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by application'; Label = 'The system time was changed by an application or system component'; Place = 260; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time changed by Windows time'; Label = 'The system time was changed under LOCAL SERVICE, as the Windows Time service changes it'; Place = 261; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'system time synchronised with hardware clock'; Label = 'The system time was synchronised with the hardware clock'; Place = 262; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'tamper protection blocked change'; Label = 'A change to an antimalware setting was blocked, ignored or reverted by tamper protection'; Place = 263; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone bias changed'; Label = 'The time zone bias changed'; Place = 264; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'time zone set'; Label = 'The system time zone was set'; Place = 265; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-mode driver package install began'; Label = 'Installation of a user-mode driver package on a device began'; Place = 266; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account changed'; Label = 'A user account was changed'; Place = 267; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account created'; Label = 'A user account was created'; Place = 268; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account deleted'; Label = 'A user account was deleted'; Place = 269; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account locked out'; Label = 'A user account was locked out'; Place = 270; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account unlocked'; Label = 'A user account was unlocked'; Place = 271; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user account written no change shown'; Label = 'A user account was written to, no change shown'; Place = 272; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user-initiated logoff'; Label = 'An account logged off'; Place = 273; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'user local group membership enumerated'; Label = 'A user''s local group membership was enumerated'; Place = 274; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk dismounted'; Label = 'A virtual hard disk was dismounted'; Place = 275; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virtual disk mounted'; Label = 'A virtual hard disk was mounted'; Place = 276; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'virus scanning disabled'; Label = 'Scanning for viruses was disabled'; Place = 277; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group created'; Label = 'A built-in group was created as SYSTEM or ANONYMOUS LOGON'; Place = 278; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows built in group written'; Label = 'A built-in group was written as SYSTEM or ANONYMOUS LOGON, its name as before'; Place = 279; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows default member added'; Label = 'A default member was added to a group as SYSTEM'; Place = 280; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows error report created'; Label = 'A Windows Error Reporting report was created'; Place = 281; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows own WMI consumer registered'; Label = 'Windows'' own permanent WMI event consumer was registered'; Place = 282; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes started'; Label = 'A service under the key name of a Windows service that comes and goes started'; Place = 283; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows service that comes and goes stopped'; Label = 'A service under the key name of a Windows service that comes and goes stopped'; Place = 284; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account created'; Label = 'WDAGUtilityAccount or defaultuser0 was created as SYSTEM'; Place = 285; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account deleted'; Label = 'defaultuser0 was deleted'; Place = 286; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account disabled'; Label = 'Administrator or Guest was disabled as SYSTEM before the computer had its name, or defaultuser0 was'; Place = 287; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows setup account written'; Label = 'A built-in account was written as SYSTEM with nothing set, or changed or disabled before the computer had its name'; Place = 288; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows start or session program started'; Label = 'A process was created'; Place = 289; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'Windows update or servicing failure reported'; Label = 'A failed update or servicing was reported'; Place = 290; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM connection failed'; Label = 'WinRM''s client got an error'; Place = 291; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM operation failed'; Label = 'A WinRM operation failed'; Place = 292; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WinRM session started'; Label = 'A WinRM session was started'; Place = 293; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless association started'; Label = 'Association with a wireless access point was started'; Place = 294; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connected'; Label = 'A wireless network was connected to'; Place = 295; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network connection failed'; Label = 'A connection to a wireless network failed'; Place = 296; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'wireless network disconnected'; Label = 'A wireless network was disconnected from'; Place = 297; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI permanent consumer registered'; Label = 'A permanent WMI event subscription was registered, or its filter or consumer modified'; Place = 298; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI program consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a program was registered, or its filter or consumer modified'; Place = 299; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI provider started'; Label = 'A WMI provider was started'; Place = 300; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI script consumer registered'; Label = 'A permanent WMI event subscription whose consumer runs a script was registered, or its filter or consumer modified'; Place = 301; Grade = 'none'; RestsOn = 'the name of the action' }
+    @{ Name = 'WMI temporary consumer registered'; Label = 'A temporary WMI event consumer was registered'; Place = 302; Grade = 'none'; RestsOn = 'the name of the action' }
 )
 
 # $BroaderActions: each kind of action and the next broader ones it is a case
 # of, a row a pair.
 $BroaderActions = @(
     @{ Narrower = 'antimalware bookkeeping value changed'; Broader = 'antimalware configuration changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'antimalware setting changed'; Broader = 'antimalware configuration changed'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
+    @{ Narrower = 'autostart entry set'; Broader = 'registry value set'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'compatibility appraiser probe engine started'; Broader = 'PowerShell engine started'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'console session switched away from'; Broader = 'session became inactive'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
     @{ Narrower = 'console session switched back to'; Broader = 'session became active'; Grade = 'inferred'; RestsOn = 'the broader action' } # inferred
@@ -5229,6 +5316,20 @@ $ActionsOfSeveralRecords = @(
 # values the row takes, @() where it only cites the record.
 $CrossReferences = @(
     # Usually, never always.
+    @{ Name = 'driver service installed, its logon session'
+       LeftKind = 'Security 4697 where ServiceType is 0x1, 0x2 or 0x8'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName', 'ProcessName', 'LogonProcessName', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'logon refused, its logon session'
+       LeftKind = 'SMBClient 31001'; LeftField = 'LogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('TargetUserSid', 'TargetUserName', 'TargetDomainName', 'LogonType', 'IpAddress', 'WorkstationName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
     @{ Name = 'malware action taken, its malware detected'
        LeftKind = 'Defender 1117'; LeftField = 'Detection ID'; LeftTime = 'TimeCreated'
        RightKind = 'Defender 1116'; RightField = 'Detection ID'; RightTime = 'TimeCreated'
@@ -5271,6 +5372,48 @@ $CrossReferences = @(
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = 86400; SameBoot = $true
        Via = 'remote desktop connection started'; Brings = @('Value'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
     # Usually, never always.
+    @{ Name = 'scheduled task created, its logon session'
+       LeftKind = 'Security 4698'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName', 'ProcessName', 'LogonProcessName', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task deleted, its logon session'
+       LeftKind = 'Security 4699'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName', 'ProcessName', 'LogonProcessName', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task disabled, its logon session'
+       LeftKind = 'Security 4701'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName', 'ProcessName', 'LogonProcessName', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task enabled, its logon session'
+       LeftKind = 'Security 4700'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName', 'ProcessName', 'LogonProcessName', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'scheduled task updated, its logon session'
+       LeftKind = 'Security 4702'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName', 'ProcessName', 'LogonProcessName', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
+    @{ Name = 'service installed, its logon session'
+       LeftKind = 'Security 4697'; LeftField = 'SubjectLogonId'; LeftTime = 'TimeCreated'
+       RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
+       Basis = 'identifier'; Identifier = 'logon ID'; Compare = 'number'; Order = 'right first'; Choice = 'nearest'
+       BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $true
+       Via = 'logon session'; Brings = @('LogonType', 'IpAddress', 'WorkstationName', 'ProcessName', 'LogonProcessName', 'AuthenticationPackageName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+    # Usually, never always.
     @{ Name = 'user-initiated logoff, its logon session'
        LeftKind = 'Security 4647'; LeftField = 'TargetLogonId'; LeftTime = 'TimeCreated'
        RightKind = 'Security 4624'; RightField = 'TargetLogonId'; RightTime = 'TimeCreated'
@@ -5283,14 +5426,14 @@ $CrossReferences = @(
        RightKind = 'Application Hang 1002'; RightField = 'ReportId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'any'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
-       Via = 'application hang'; Brings = @('TimeCreated'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+       Via = 'application hang'; Brings = @('TimeCreated', 'AppName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
     # Usually, never always.
     @{ Name = 'Windows error report created, its application error'
        LeftKind = 'Windows Error Reporting 1001'; LeftField = 'ReportId'; LeftTime = 'TimeCreated'
        RightKind = 'Application Error 1000'; RightField = 'IntegratorReportId'; RightTime = 'TimeCreated'
        Basis = 'identifier'; Identifier = ''; Compare = 'equal'; Order = 'right first'; Choice = 'nearest'
        BeforeLeftField = ''; NotAcross = ''; WindowSeconds = -1; SameBoot = $false
-       Via = 'application error'; Brings = @('TimeCreated', 'Header/UserId'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
+       Via = 'application error'; Brings = @('TimeCreated', 'Header/UserId', 'AppName'); Grade = 'inferred'; RestsOn = 'the tie to a record of another action' } # inferred
 )
 
 # $TakenInRules: a row whose record Windows writes as part of another act goes
@@ -5709,6 +5852,9 @@ $FieldRoles = @(
     @{ RecordKind = 'LocalSessionManager 25 where EventXML/Address is not LOCAL'; Field = 'EventXML/Address'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     # Holds where: No script impersonates in the process, and it serves no JEA endpoint with a virtual or
     # RunAs account. No field of the record tells it.
+    @{ RecordKind = 'PowerShell 4100'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    # Holds where: No script impersonates in the process, and it serves no JEA endpoint with a virtual or
+    # RunAs account. No field of the record tells it.
     @{ RecordKind = 'PowerShell 4103'; Field = 'Header/UserId'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     # Holds where: The process is powershell.exe; No script impersonates in the process, and it serves no JEA
     # endpoint with a virtual or RunAs account. The record does not name its process. No field of the record
@@ -5737,6 +5883,8 @@ $FieldRoles = @(
     @{ RecordKind = 'RemoteConnectionManager 1149'; Field = 'EventXML/Param3'; Party = 'host'; Form = 'address'; Side = 'source'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'SMBClient 30803'; Field = 'Address'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'SMBClient 30803'; Field = 'RemoteAddress'; Party = 'host'; Form = 'address'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'SMBClient 31001'; Field = 'ServerName'; Party = 'host'; Form = 'name'; Side = 'destination'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'SMBClient 31001'; Field = 'UserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 1102'; Field = 'LogFileCleared/SubjectDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 1102'; Field = 'LogFileCleared/SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 1102'; Field = 'LogFileCleared/SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
@@ -6205,10 +6353,10 @@ $FieldRoles = @(
     @{ RecordKind = 'Security 4799'; Field = 'SubjectLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4799'; Field = 'SubjectUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
     @{ RecordKind = 'Security 4799'; Field = 'SubjectUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    @{ RecordKind = 'Security 4800'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    @{ RecordKind = 'Security 4800'; Field = 'TargetLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
-    @{ RecordKind = 'Security 4800'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
-    @{ RecordKind = 'Security 4800'; Field = 'TargetUserSid'; Party = 'account'; Form = 'SID'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
+    @{ RecordKind = 'Security 4800'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4800'; Field = 'TargetLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4800'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
+    @{ RecordKind = 'Security 4800'; Field = 'TargetUserSid'; Party = 'account'; Form = 'SID'; Side = 'acted-on'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4801'; Field = 'TargetDomainName'; Party = 'account'; Form = 'domain'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4801'; Field = 'TargetLogonId'; Party = 'account'; Form = 'logon ID'; Side = 'acting'; OtherHostIn = ''; Grade = 'inferred'; RestsOn = 'whom the field names' } # inferred
     @{ RecordKind = 'Security 4801'; Field = 'TargetUserName'; Party = 'account'; Form = 'name'; Side = 'acting'; OtherHostIn = ''; Grade = 'documented'; RestsOn = 'whom the field names' }
@@ -6353,6 +6501,8 @@ $FieldRoles = @(
 $SpecialValues = @(
     @{ RecordKind = 'Application Error 1000'; Field = 'ModuleName'; Value = 'unknown'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'Application Error 1000'; Field = 'ModulePath'; Value = 'unknown'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1116'; Field = 'Detection Time'; Value = '1601-01-01T00:00:00.000Z'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'Defender 1117'; Field = 'Detection Time'; Value = '1601-01-01T00:00:00.000Z'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'LocalSessionManager 21'; Field = 'EventXML/Address'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'LocalSessionManager 22'; Field = 'EventXML/Address'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'LocalSessionManager 24'; Field = 'EventXML/Address'; Value = ''; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
@@ -6432,6 +6582,7 @@ $SpecialValues = @(
     @{ RecordKind = 'TaskScheduler 100'; Field = 'UserContext'; Value = '(NONE)'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'TaskScheduler 101'; Field = 'UserContext'; Value = '(default user)'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'TaskScheduler 102'; Field = 'UserContext'; Value = '(NONE)'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
+    @{ RecordKind = 'TaskScheduler 200'; Field = 'EnginePID'; Value = '0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'UserAssist shortcut'; Field = 'LastRunTime'; Value = '0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
     @{ RecordKind = 'UserAssist value'; Field = 'LastRunTime'; Value = '0'; Means = 'no value'; Grade = 'inferred'; RestsOn = 'what the value means' } # inferred
 )
@@ -6821,6 +6972,8 @@ $DescriptorPieces = @(
     @{ Action = 'antimalware definitions load failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Defender 2004'; Field = 'Error Description'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'antimalware engine update failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Defender 2003'; Field = 'Error Description'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'antimalware scan failed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Defender 1005'; Field = 'Error Code'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'antimalware setting changed'; Piece = 1; InsteadOfLabel = $false; Text = ' from {}'; FieldPlace = 1; RecordKind = 'Defender 5007'; Field = 'Old Value'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'antimalware setting changed'; Piece = 2; InsteadOfLabel = $false; Text = ' to {}'; FieldPlace = 1; RecordKind = 'Defender 5007'; Field = 'New Value'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'application blocked from accepting connections'; Piece = 1; InsteadOfLabel = $true; Text = 'Application {} was blocked from accepting incoming network connections'; FieldPlace = 1; RecordKind = 'Security 5031'; Field = 'Application'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'application error'; Piece = 1; InsteadOfLabel = $true; Text = '{} failed with an error'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'AppName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'application error'; Piece = 2; InsteadOfLabel = $false; Text = ' in module {}'; FieldPlace = 1; RecordKind = 'Application Error 1000'; Field = 'ModuleName'; NoValue = @('unknown'); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -6828,6 +6981,10 @@ $DescriptorPieces = @(
     @{ Action = 'application hang'; Piece = 1; InsteadOfLabel = $true; Text = '{} stopped responding'; FieldPlace = 1; RecordKind = 'Application Hang 1002'; Field = 'AppName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'audit policy changed'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Security 4719'; Field = 'AuditPolicyChanges'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'audit policy changed'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4719'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'autostart entry set'; Piece = 1; InsteadOfLabel = $true; Text = 'Autostart entry {} was set'; FieldPlace = 1; RecordKind = 'Sysmon 13'; Field = 'TargetObject'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'autostart entry set'; Piece = 2; InsteadOfLabel = $false; Text = ' to start {}'; FieldPlace = 1; RecordKind = 'Sysmon 13'; Field = 'Details'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'autostart entry set'; Piece = 3; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Sysmon 13'; Field = 'User'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'autostart entry set'; Piece = 4; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Sysmon 13'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'computer account changed'; Piece = 1; InsteadOfLabel = $true; Text = 'Computer account {} was changed'; FieldPlace = 1; RecordKind = 'Security 4742'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'computer account changed'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Security 4742'; Field = 'SubjectUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'computer account created'; Piece = 1; InsteadOfLabel = $true; Text = 'Computer account {} was created'; FieldPlace = 1; RecordKind = 'Security 4741'; Field = 'TargetUserName'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -7039,6 +7196,7 @@ $DescriptorPieces = @(
     @{ Action = 'malware detected'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 2; RecordKind = 'Defender 1006'; Field = 'Threat Name'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'malware detected'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 1; RecordKind = 'Defender 1116'; Field = 'Path'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'malware detected'; Piece = 2; InsteadOfLabel = $false; Text = ' ({})'; FieldPlace = 2; RecordKind = 'Defender 1006'; Field = 'Path Found'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'malware history deleted'; Piece = 1; InsteadOfLabel = $true; Text = 'Microsoft Defender removed its history older than {}'; FieldPlace = 1; RecordKind = 'Defender 1013'; Field = 'Timestamp'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'malware scanning disabled'; Piece = 1; InsteadOfLabel = $false; Text = ' in {}'; FieldPlace = 1; RecordKind = 'Defender 5010'; Field = 'Product Name'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'mark-of-the-web added'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'Sysmon 15'; Field = 'TargetFilename'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'mark-of-the-web added'; Piece = 2; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'Sysmon 15'; Field = 'Image'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -7178,6 +7336,7 @@ $DescriptorPieces = @(
     @{ Action = 'remote thread created'; Piece = 2; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'Sysmon 8'; Field = 'SourceImage'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'remote thread created'; Piece = 3; InsteadOfLabel = $false; Text = ', under account {}'; FieldPlace = 1; RecordKind = 'Sysmon 8'; Field = 'SourceUser'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'restart after unexpected shutdown'; Piece = 1; InsteadOfLabel = $false; Text = ' (bug check code {})'; FieldPlace = 1; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckCode'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
+    @{ Action = 'restart after unexpected shutdown'; Piece = 2; InsteadOfLabel = $false; Text = ', a memory dump saved in {}'; FieldPlace = 1; RecordKind = 'WER-SystemErrorReporting 1001'; Field = 'param2'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'restart initiated'; Piece = 1; InsteadOfLabel = $false; Text = ' by {}'; FieldPlace = 1; RecordKind = 'User32 1074'; Field = 'param7'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'restart initiated'; Piece = 2; InsteadOfLabel = $false; Text = ' using {}'; FieldPlace = 1; RecordKind = 'User32 1074'; Field = 'param1'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
     @{ Action = 'restore point created'; Piece = 1; InsteadOfLabel = $false; Text = ': {}'; FieldPlace = 1; RecordKind = 'System Restore 8194'; Field = 'Description'; NoValue = @(); Grade = 'opinion'; RestsOn = 'the phrase of the action' } # opinion
@@ -7482,6 +7641,10 @@ $DetailFields = @(
     @{ Action = 'audit policy changed'; RecordKind = 'Security 4719'; Field = 'SubjectUserSid'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'audit policy changed'; RecordKind = 'Security 4719'; Field = 'CategoryId'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'audit policy changed'; RecordKind = 'Security 4719'; Field = 'SubjectLogonId'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'autostart entry set'; RecordKind = 'Sysmon 13'; Field = 'TargetObject'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'autostart entry set'; RecordKind = 'Sysmon 13'; Field = 'Details'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'autostart entry set'; RecordKind = 'Sysmon 13'; Field = 'Image'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'autostart entry set'; RecordKind = 'Sysmon 13'; Field = 'User'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'computer account changed'; RecordKind = 'Security 4742'; Field = 'TargetUserName'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'computer account changed'; RecordKind = 'Security 4742'; Field = 'TargetDomainName'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'computer account changed'; RecordKind = 'Security 4742'; Field = 'TargetSid'; Rank = 3; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -8533,6 +8696,9 @@ $DetailFields = @(
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckParameter2'; Rank = 4; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckParameter3'; Rank = 5; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'restart after unexpected shutdown'; RecordKind = 'Kernel-Power 41'; Field = 'BugcheckParameter4'; Rank = 6; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'restart after unexpected shutdown'; RecordKind = 'WER-SystemErrorReporting 1001'; Field = 'param2'; Rank = 7; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'restart after unexpected shutdown'; RecordKind = 'WER-SystemErrorReporting 1001'; Field = 'param3'; Rank = 8; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
+    @{ Action = 'restart after unexpected shutdown'; RecordKind = 'WER-SystemErrorReporting 1001'; Field = 'param1'; Rank = 9; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Field = 'Description'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'restore point created'; RecordKind = 'System Restore 8194'; Field = 'CommandLine'; Rank = 2; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
     @{ Action = 'scheduled task created'; RecordKind = 'Security 4698'; Field = 'TaskContent'; Rank = 1; Grade = 'opinion'; RestsOn = 'the order of the values that matter' } # opinion
@@ -9789,6 +9955,19 @@ $TechniqueTies = @(
                '\Windows Defender\SpyNet\DisableBlockAtFirstSeen ') }),
            @(@{ Field = 'New Value'; Test = 'not-ends-with'; Values = @(' = 0x0') }))
        Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A Defender setting changed so that it scans, blocks or reports less'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Defender 5007')
+       Clauses = @(
+           @(@{ Field = 'New Value'; Test = 'ends-with'; Values = @('\EnableNetworkProtection = 0x0',
+               '\EnableNetworkProtection = 0x2', '\PUAProtection = 0x0', '\PUAProtection = 0x2') }),
+           @(@{ Field = 'Old Value'; Test = 'ends-with'; Values = @('\EnableNetworkProtection = 0x1',
+               '\PUAProtection = 0x1') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A Defender setting changed so that it scans, blocks or reports less'; Technique = 'T1685'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @('Defender 5007')
+       Clauses = @(
+           , @(@{ Field = 'New Value'; Test = 'ends-with'; Values = @('\Features\TamperProtection = 0x4') }))
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'A PowerShell pipeline''s record has DllImport and names Windows functions that put code in memory or change it there'; Technique = 'T1059.001'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
@@ -10124,6 +10303,10 @@ $TechniqueTies = @(
        Clauses = @()
        Grade = 'opinion'; RestsOn = 'knowledge base' }
     @{ Of = 'indicator'; Subject = 'A service installed by a call that gives 0 as its process or its parent'; Technique = 'T1543.003'; Strength = 'with others'
+       Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
+       Clauses = @()
+       Grade = 'opinion'; RestsOn = 'knowledge base' }
+    @{ Of = 'indicator'; Subject = 'A service is installed with a command that has no backslash'; Technique = 'T1543.003'; Strength = 'with others'
        Serves = @(); Roles = @(); FromOtherHost = $false; Kinds = @()
        Clauses = @()
        Grade = 'opinion'; RestsOn = 'knowledge base' }
@@ -11493,12 +11676,14 @@ $ActionLevels = @(
     @{ Action = 'antimalware scan finished'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'antimalware scan started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'antimalware scan stopped'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'antimalware setting changed'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'application blocked from accepting connections'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'application error'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'application hang'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'AppLocker file allowed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'AppLocker file blocked'; Roles = @(); Criticality = '3 medium'; Grade = 'catalogued'; RestsOn = 'knowledge base' } # catalogued
     @{ Action = 'audit policy changed'; Roles = @(); Criticality = '3 medium'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
+    @{ Action = 'autostart entry set'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'compatibility appraiser probe engine started'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'computer account changed'; Roles = @(); Criticality = '5 informational'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
     @{ Action = 'computer account created'; Roles = @(); Criticality = '4 low'; Grade = 'opinion'; RestsOn = 'knowledge base' } # opinion
@@ -12311,9 +12496,9 @@ $NoiseRules = @(
     @{ Name = 'bookkeeping value of Microsoft Defender Antivirus written'; Kinds = @('Defender 5007'); Roles = @(); Releases = @()
        Actions = @('antimalware bookkeeping value changed')
        Clauses = @()
-       Words = 'one of nine values set to its own default data or taken back from it, that the service began to run, a step of its start or the result of an intelligence update; a step of the clean-up of its parts stays'
+       Words = 'one of the values Defender writes for itself, with the data it gives them: its own default set or taken back, settings of its features and its core service, the place of its platform, that the service began to run, a step of its start or the result of an intelligence update; a step of the clean-up of its parts stays'
        Caveat = 'that these records are routine is inferred by the knowledge base; the record names nobody, and whoever can write these values can write one of them; a record that the service began to run goes too, and so does a failed intelligence update where the log has no 2001 of it'
-       Grade = 'inferred'; RestsOn = 'knowledge base, narrowed by our own unreviewed test' }
+       Grade = 'inferred'; RestsOn = 'knowledge base' }
     @{ Name = 'registration of Windows'' own permanent WMI event consumer'; Kinds = @('WMI-Activity 5861'); Roles = @(); Releases = @()
        Actions = @('Windows own WMI consumer registered')
        Clauses = @()
@@ -12420,9 +12605,9 @@ $NoiseRules = @(
     @{ Name = 'start of mscorsvw.exe, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @('Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607',
            'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903',
            'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2',
-           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2', 'Windows Server 2012',
-           'Windows Server 2012 R2', 'Windows Server 2016', 'Windows Server 2019', 'Windows Server 2022',
-           'Windows Server 2025')
+           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2',
+           'Windows 11 25H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
+           'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
        Actions = @('process created')
        Clauses = @(
            , @(@{ Field = 'FullPath'; Test = 'ends-with'; Values = @(
@@ -12431,10 +12616,11 @@ $NoiseRules = @(
        Words = 'mscorsvw.exe of .NET Framework 4, by its path in the Windows folder, on a row with no event and no launch asked for'
        Caveat = 'that these records are routine is inferred by the knowledge base; Prefetch names no parent, command line or account: a start by an intruder, a file put in the place of the program and an intruder''s code in it look the same; that native images of .NET code were made, as an installer or an intruder can ask for with ngen.exe, is dropped with it'
        Grade = 'inferred'; RestsOn = 'knowledge base' }
-    @{ Name = 'start of TiWorker.exe, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @('Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1703',
-           'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903', 'Windows 10 1909',
-           'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2', 'Windows 10 22H2',
-           'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 24H2', 'Windows Server 2012', 'Windows Server 2016',
+    @{ Name = 'start of TiWorker.exe, by Prefetch'; Kinds = @('Prefetch run'); Roles = @(); Releases = @('Windows 8', 'Windows 8.1', 'Windows 10 1507', 'Windows 10 1511', 'Windows 10 1607',
+           'Windows 10 1703', 'Windows 10 1709', 'Windows 10 1803', 'Windows 10 1809', 'Windows 10 1903',
+           'Windows 10 1909', 'Windows 10 2004', 'Windows 10 20H2', 'Windows 10 21H1', 'Windows 10 21H2',
+           'Windows 10 22H2', 'Windows 11 21H2', 'Windows 11 22H2', 'Windows 11 23H2', 'Windows 11 24H2',
+           'Windows 11 25H2', 'Windows Server 2012', 'Windows Server 2012 R2', 'Windows Server 2016',
            'Windows Server 2019', 'Windows Server 2022', 'Windows Server 2025')
        Actions = @('process created')
        Clauses = @(

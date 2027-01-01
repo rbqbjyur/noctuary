@@ -50,13 +50,13 @@ TLEFileNoctuary-LICENSE.txt, given out with the plugin.
 SigmaHQ: 1988 rules
   https://github.com/SigmaHQ/sigma
   commit 05d1031f537e830b76da53bae2400c5814c89165
-Hayabusa: 32 rules
+Hayabusa: 17 rules
   https://github.com/Yamato-Security/hayabusa-rules
   commit 97b3fd90cb87ad7087ed4259151839b64eadb978
 
 The rules are licensed under the Detection Rule License (DRL) 1.1, below.
 noctuary holds them changed: converted to its own form, in
-noctuary-rules.json. The file's other 142 indicators come from neither set.
+noctuary-rules.json. The file's other 153 indicators come from neither set.
 
 # Detection Rule License (DRL) 1.1
 
@@ -4879,34 +4879,10 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
     Sysmon_1_High_ProcExec_InhibitSystemRecovery.yml
       Susp CmdLine (Possible Inhibit System Recovery)
   Zach Mathis
-    Sysmon_10_High_ProcessAccess_RuleAlert.yml
-      Proc Access (Sysmon Alert)
-    Sysmon_10_Low_ProcAccess.yml
-      Proc Access
-    Sysmon_11_Med_FileCreated_RuleAlert.yml
-      File Created (Sysmon Alert)
-    Sysmon_13_RegKeyValueSet_RuleAlert.yml
-      Reg Key Value Set (Sysmon Alert)
-    Sysmon_15_ADS-Created_RuleAlert.yml
-      ADS Created (Sysmon Alert)
-    Sysmon_17_PipeCreated_RuleAlert.yml
-      Pipe Created (Sysmon Alert)
-    Sysmon_18_PipeConn_RuleAlert.yml
-      Pipe Connected (Sysmon Alert)
-    Sysmon_1_High_ProcExec_RuleAlert.yml
-      Proc Exec (Sysmon Alert)
     Sysmon_1_Low_ExeFileRenamed.yml
       Renamed Exe File
     Sysmon_1_ProcExec_High_LOLBAS-Rename.yml
       LOLBAS Renamed
-    Sysmon_22_Med_DNS-Query_RuleAlert.yml
-      DNS Query (Sysmon Alert)
-    Sysmon_23_Med_DeletedFileArchived_RuleAlert.yml
-      Deleted File Archived (Sysmon Alert)
-    Sysmon_26_Med_FileDeleted_RuleAlert.yml
-      File Deleted (Sysmon Alert)
-    Sysmon_3_Med_NetConn_RuleAlert.yml
-      Net Conn (Sysmon Alert)
     Sysmon_6_DrvLoaded_SuspPath.yml
       Driver Loaded (Suspicious Path)
     Sysmon_6_High_DrvLoaded_InvalidSig.yml
@@ -4917,9 +4893,3 @@ https://github.com/Yamato-Security/hayabusa-rules/blob/97b3fd90cb87ad7087ed42591
       Driver Loaded (Expired/Revoked Cert)
     Sysmon_6_Med_DrvLoaded_Unsigned.yml
       Driver Loaded (Unsigned)
-    Sysmon_7_Low_ImgLoaded_RuleAlert.yml
-      DLL Loaded (Sysmon Alert)
-    Sysmon_8_High_ProcInj_RuleAlert.yml
-      Proc Injection (Sysmon Alert)
-    Sysmon_8_Med_ProcInj.yml
-      Proc Injection

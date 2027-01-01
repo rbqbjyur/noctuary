@@ -348,6 +348,7 @@ $FieldLabels = @(
     @{ Label = 'WinRM operation'; Field = 'operationName'; RecordKinds = @('WinRM 142') }
     @{ Label = 'Operation type'; Field = 'OperationType'; RecordKinds = @('Security 4657', 'Security 4662', 'Security 5136') }
     @{ Label = 'Authentication package'; Field = 'PackageName'; RecordKinds = @('Security 4776') }
+    @{ Label = 'Bug check'; Field = 'param1'; RecordKinds = @('WER-SystemErrorReporting 1001') }
     @{ Label = 'Initiating process'; Field = 'param1'; RecordKinds = @('User32 1074') }
     @{ Label = 'Listener process ID'; Field = 'param1'; RecordKinds = @('PowerShell 53504') }
     @{ Label = 'New runspace state'; Field = 'param1'; RecordKinds = @('PowerShell 8197') }
@@ -356,12 +357,14 @@ $FieldLabels = @(
     @{ Label = 'Time-out (ms)'; Field = 'param1'; RecordKinds = @('System 7009') }
     @{ Label = 'Destination host'; Field = 'param1'; RecordKinds = @('DistributedCOM 10028') }
     @{ Label = 'Listener AppDomain'; Field = 'param2'; RecordKinds = @('PowerShell 53504') }
+    @{ Label = 'Memory dump file'; Field = 'param2'; RecordKinds = @('WER-SystemErrorReporting 1001') }
     @{ Label = 'New service state'; Field = 'param2'; RecordKinds = @('System 7036') }
     @{ Label = 'Old start type'; Field = 'param2'; RecordKinds = @('System 7040') }
     @{ Label = 'Service'; Field = 'param2'; RecordKinds = @('System 7009') }
     @{ Label = 'Shutdown host'; Field = 'param2'; RecordKinds = @('User32 1074') }
     @{ Label = 'Unexpected termination count'; Field = 'param2'; RecordKinds = @('System 7034') }
     @{ Label = 'Process ID (hexadecimal)'; Field = 'param2'; RecordKinds = @('DistributedCOM 10028') }
+    @{ Label = 'Crash report ID'; Field = 'param3'; RecordKinds = @('WER-SystemErrorReporting 1001') }
     @{ Label = 'New start type'; Field = 'param3'; RecordKinds = @('System 7040') }
     @{ Label = 'Shutdown reason'; Field = 'param3'; RecordKinds = @('User32 1074') }
     @{ Label = 'Process path'; Field = 'param3'; RecordKinds = @('DistributedCOM 10028') }
@@ -651,7 +654,7 @@ $FieldLabels = @(
     @{ Label = 'Subject account SID'; Field = 'SubjectUserSid'; RecordKinds = @('Security 4649', 'Security 4688') }
     @{ Label = 'Failure sub-status code'; Field = 'SubStatus'; RecordKinds = @('Security 4625') }
     @{ Label = 'Acting account domain'; Field = 'TargetDomainName'; RecordKinds = @(
-        'Security 4647', 'Security 4769', 'Security 4770', 'Security 4800', 'Security 4801', 'Security 4802', 'Security 4803'
+        'Security 4647', 'Security 4769', 'Security 4770', 'Security 4801', 'Security 4802', 'Security 4803'
     ) }
     @{ Label = 'Deleted account domain'; Field = 'TargetDomainName'; RecordKinds = @('Security 4726', 'Security 4743') }
     @{ Label = 'Disabled account domain'; Field = 'TargetDomainName'; RecordKinds = @('Security 4725') }
@@ -668,6 +671,7 @@ $FieldLabels = @(
     @{ Label = 'New account domain'; Field = 'TargetDomainName'; RecordKinds = @('Security 4720', 'Security 4741') }
     @{ Label = 'Renamed account domain'; Field = 'TargetDomainName'; RecordKinds = @('Security 4781') }
     @{ Label = 'Runs as domain'; Field = 'TargetDomainName'; RecordKinds = @('Security 4688') }
+    @{ Label = 'Session account domain'; Field = 'TargetDomainName'; RecordKinds = @('Security 4800') }
     @{ Label = 'Source host'; Field = 'TargetDomainName'; RecordKinds = @('Security 4740') }
     @{ Label = 'Target account domain'; Field = 'TargetDomainName'; RecordKinds = @(
         'Security 4625', 'Security 4649', 'Security 4723', 'Security 4724', 'Security 4738', 'Security 4742', 'Security 4768'
@@ -678,9 +682,9 @@ $FieldLabels = @(
     @{ Label = 'Target file name'; Field = 'TargetFileName'; RecordKinds = @('Defender 1015') }
     @{ Label = 'Target process path'; Field = 'TargetImage'; RecordKinds = @('Sysmon 8', 'Sysmon 10') }
     @{ Label = 'Linked logon ID'; Field = 'TargetLinkedLogonId'; RecordKinds = @('Security 4624') }
-    @{ Label = 'Acting logon ID'; Field = 'TargetLogonId'; RecordKinds = @('Security 4800', 'Security 4801', 'Security 4802', 'Security 4803') }
+    @{ Label = 'Acting logon ID'; Field = 'TargetLogonId'; RecordKinds = @('Security 4801', 'Security 4802', 'Security 4803') }
     @{ Label = 'Logon ID'; Field = 'TargetLogonId'; RecordKinds = @(
-        'Security 4624', 'Security 4627', 'Security 4634', 'Security 4647', 'Security 4964'
+        'Security 4624', 'Security 4627', 'Security 4634', 'Security 4647', 'Security 4800', 'Security 4964'
     ) }
     @{ Label = 'Runs as logon ID'; Field = 'TargetLogonId'; RecordKinds = @('Security 4688') }
     @{ Label = 'Old registry path'; Field = 'TargetObject'; RecordKinds = @('Sysmon 14') }
@@ -707,7 +711,7 @@ $FieldLabels = @(
     @{ Label = 'Power state before the wake'; Field = 'TargetState'; RecordKinds = @('Kernel-Power 107') }
     @{ Label = 'Target account'; Field = 'TargetUser'; RecordKinds = @('Sysmon 8', 'Sysmon 10') }
     @{ Label = 'Acting account'; Field = 'TargetUserName'; RecordKinds = @(
-        'Security 4647', 'Security 4769', 'Security 4770', 'Security 4800', 'Security 4801', 'Security 4802', 'Security 4803'
+        'Security 4647', 'Security 4769', 'Security 4770', 'Security 4801', 'Security 4802', 'Security 4803'
     ) }
     @{ Label = 'Deleted account'; Field = 'TargetUserName'; RecordKinds = @('Security 4726', 'Security 4743') }
     @{ Label = 'Disabled account'; Field = 'TargetUserName'; RecordKinds = @('Security 4725') }
@@ -724,17 +728,19 @@ $FieldLabels = @(
     @{ Label = 'Logged-on account'; Field = 'TargetUserName'; RecordKinds = @('Security 4624', 'Security 4627', 'Security 4964') }
     @{ Label = 'New account'; Field = 'TargetUserName'; RecordKinds = @('Security 4720', 'Security 4741') }
     @{ Label = 'Runs as'; Field = 'TargetUserName'; RecordKinds = @('Security 4688') }
+    @{ Label = 'Session account'; Field = 'TargetUserName'; RecordKinds = @('Security 4800') }
     @{ Label = 'Target account'; Field = 'TargetUserName'; RecordKinds = @(
         'Security 4625', 'Security 4649', 'Security 4723', 'Security 4724', 'Security 4738', 'Security 4742', 'Security 4768', 'Security 4771'
         'Security 4776', 'Security 4798'
     ) }
     @{ Label = 'Unlocked account'; Field = 'TargetUserName'; RecordKinds = @('Security 4767') }
     @{ Label = 'Acting account SID'; Field = 'TargetUserSid'; RecordKinds = @(
-        'Security 4647', 'Security 4800', 'Security 4801', 'Security 4802', 'Security 4803'
+        'Security 4647', 'Security 4801', 'Security 4802', 'Security 4803'
     ) }
     @{ Label = 'Logged-off account SID'; Field = 'TargetUserSid'; RecordKinds = @('Security 4634') }
     @{ Label = 'Logged-on account SID'; Field = 'TargetUserSid'; RecordKinds = @('Security 4624', 'Security 4627', 'Security 4964') }
     @{ Label = 'Runs as SID'; Field = 'TargetUserSid'; RecordKinds = @('Security 4688') }
+    @{ Label = 'Session account SID'; Field = 'TargetUserSid'; RecordKinds = @('Security 4800') }
     @{ Label = 'Target account SID'; Field = 'TargetUserSid'; RecordKinds = @('Security 4625') }
     @{ Label = 'Task XML'; Field = 'TaskContent'; RecordKinds = @('Security 4698', 'Security 4699', 'Security 4700', 'Security 4701') }
     @{ Label = 'New task XML'; Field = 'TaskContentNew'; RecordKinds = @('Security 4702') }
