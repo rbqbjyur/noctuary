@@ -57,10 +57,10 @@ function Get-LogonSession {
     # The logon sessions (ADR 0011), by StartTicks: a List[object] of
     # src\LogonSession.cs. src\LogonSessionFinder.cs makes them, and says
     # what one is; which end is a logon's own is Find-PairedRecord's. -LogonRows:
-    # a 4624's Id to the row of its logon.
-    param($Records, $Occurrences, $LogonRows, $IdentifierValues, [hashtable]$HostClock,
+    # a 4624's Id to the row of its logon. -AccountDomains: $Run's.
+    param($Records, $Occurrences, $LogonRows, $IdentifierValues, [hashtable]$HostClock, $AccountDomains = $null,
         [System.Threading.CancellationToken]$Stop = [System.Threading.CancellationToken]::None)
-    $finder = $CompiledHelperTypes['LogonSessionFinder']::new($IdentifierValues)
+    $finder = $CompiledHelperTypes['LogonSessionFinder']::new($IdentifierValues, $AccountDomains)
     $finder.Read($Records, $Occurrences, $Stop)
     if ($finder.Logons.Count -gt 0) {
         $rule = @{
@@ -86,6 +86,24 @@ function Get-LogonTypeOfLogoff {
     return ,$typeOf
 }
 
+function Set-AccountDomain {
+    # Keeps in $Run.AccountDomains the domains whose DNS name and short name the
+    # host's own registry or the records tie (src\AccountDomains.cs), $null for
+    # none, and names them in run.log.
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Writes to $Run, in memory, and to run.log.')]
+    param([hashtable]$Run, [System.Threading.CancellationToken]$Stop = [System.Threading.CancellationToken]::None)
+    $facts = $Run['HostFacts']
+    $hostDomain = $null
+    $hostName = ''
+    if ($null -ne $facts) { $hostDomain = $facts['Domain']; $hostName = [string]$facts['Name'] }
+    $domains = $CompiledHelperTypes['AccountDomains']::new($hostDomain, $hostName, $Run['RecordsByKind'], (Group-TableRow -Rows $FieldRoles -Field 'RecordKind'), $Stop)
+    $Run.AccountDomains = $null
+    if ($domains.Tied.Count -eq 0) { return }
+    $Run.AccountDomains = $domains
+    Write-RunLogField 'Domain names' ($domains.Tied -join "`n")
+}
+
 function Invoke-LogonSession {
     # Keeps the logon sessions in $Run.LogonSessions. The hosts of a logon's
     # row that the date window took out are named here, for its session alone:
@@ -97,6 +115,7 @@ function Invoke-LogonSession {
     if ($null -ne $Run.Progress.Stop) { $stop = $Run.Progress.Stop.Token }
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
+    Set-AccountDomain -Run $Run -Stop $stop
     $finderType = $CompiledHelperTypes['LogonSessionFinder']
     $outside = $finderType::LogonRowsOf($Run['RowsOutside'], $stop)
     if ($outside.Count -gt 0) {
@@ -106,7 +125,7 @@ function Invoke-LogonSession {
     }
     $logonRows = $finderType::RowsOfLogons($Run['Rows'], $outside, $counts, $stop)
     $Run.LogonSessions = Get-LogonSession -Records $Run['RecordsByKind'] -Occurrences $Run['SpanOccurrences'] -LogonRows $logonRows `
-        -IdentifierValues (Group-TableRow -Rows $IdentifierValues -Field 'Identifier') -HostClock $Run['HostClock'] -Stop $stop
+        -IdentifierValues (Group-TableRow -Rows $IdentifierValues -Field 'Identifier') -HostClock $Run['HostClock'] -AccountDomains $Run['AccountDomains'] -Stop $stop
     $notToldCount = 0
     foreach ($session in $Run.LogonSessions) { if ($session['EndNotTold']) { $notToldCount++ } }
     $Run.NotSettled['ends of logon sessions'] = $notToldCount
@@ -137,14 +156,14 @@ function Invoke-RowAccount {
     $counts = $Run.Progress.Counts
     if ($null -eq $counts) { $counts = [long[]]@(0, 0) }
     $creatorShown = Test-HeldOnRelease -Releases $CreatorSubjectReleases -Release $Run.HostFacts['Release'] -ReadableReleases $ReadableReleases
-    $nameOfSid = Get-NameOfSid -Sessions $Run.LogonSessions -WindowsOwnSids $WindowsOwnSids -RecordsByKind $Run.RecordsByKind
+    $nameOfSid = Get-NameOfSid -Sessions $Run.LogonSessions -WindowsOwnSids $WindowsOwnSids -RecordsByKind $Run.RecordsByKind -AccountDomains $Run.AccountDomains
     $Run.NameOfSid = $nameOfSid
     $tables = @{
         AttributionFields = (Group-TableRow -Rows $AttributionFields -Field 'Action'); NotDeterminedActions = (Group-TableRow -Rows $NotDeterminedActions -Field 'Action')
         BroaderActions = (Group-TableRow -Rows $BroaderActions -Field 'Narrower'); FieldRoles = (Group-TableRow -Rows $FieldRoles -Field 'RecordKind')
         SpecialValues = (Group-TableRow -Rows $SpecialValues -Field 'RecordKind'); IdentifierValues = (Group-TableRow -Rows $IdentifierValues -Field 'Identifier')
         CountedAccounts = (Group-TableRow -Rows (Get-CountedAccountField -FieldRoles $FieldRoles -GivenAccounts $GivenAccounts -ServiceAccountFields $ServiceAccountFields) -Field 'RecordKind')
-        CarriedOutActions = (Group-TableRow -Rows $CarriedOutActions -Field 'Action'); WindowsOwnSids = $WindowsOwnSids; DefenderSettings = $DefenderSettings
+        CarriedOutActions = (Group-TableRow -Rows $CarriedOutActions -Field 'Action'); WindowsOwnSids = $WindowsOwnSids; DefenderSettings = $DefenderSettings; AccountDomains = $Run.AccountDomains
     }
     $rowAttribution = $CompiledHelperTypes['RowAttribution']::new($tables, $nameOfSid, $TaskChangeVia, $creatorShown, [string]$Run.HostFacts['Name'])
     $rowAttribution.AttributeAll($Run.Rows, $counts, $stop)
@@ -158,8 +177,8 @@ function Get-NameOfSid {
     # computer's account; else that of the run's logon sessions; else that of
     # a record of the account's own creation, change, deletion or group
     # listing: one created and never logged on has no other. -Sessions:
-    # $Run.LogonSessions.
-    param($Sessions, $WindowsOwnSids, $RecordsByKind = $null)
+    # $Run.LogonSessions; -AccountDomains: $Run's.
+    param($Sessions, $WindowsOwnSids, $RecordsByKind = $null, $AccountDomains = $null)
     $nameOfSid = $CompiledHelperTypes['AccountNames']::new($Sessions)
     foreach ($own in $WindowsOwnSids) { if ($own['Name'] -cne '') { $nameOfSid.SetAtAnyTime($own['Sid'], $own['Name']) } }
     if ($null -eq $RecordsByKind) { return $nameOfSid }
@@ -173,7 +192,11 @@ function Get-NameOfSid {
             $name = $fields['TargetUserName']
             if ($name -isnot [string] -or $name.Length -eq 0 -or [string]::Equals($name, '-', [StringComparison]::Ordinal)) { continue }
             $domain = $fields['TargetDomainName']
-            if ($domain -is [string] -and $domain.Length -gt 0 -and -not [string]::Equals($domain, '-', [StringComparison]::Ordinal)) { $name = $domain + '\' + $name }
+            if ($domain -is [string] -and $domain.Length -gt 0 -and -not [string]::Equals($domain, '-', [StringComparison]::Ordinal)) {
+                $oneForm = $null
+                if ($null -ne $AccountDomains) { $oneForm = $AccountDomains.NameOf($record, $name, $domain, $sid) }
+                if ($null -ne $oneForm) { $name = $oneForm } else { $name = $domain + '\' + $name }
+            }
             $nameOfSid.AddAtAnyTime($sid, $name)
         }
     }
@@ -198,6 +221,18 @@ function Get-LoneSidField {
     }
     $null = $lone.RemoveWhere({ param($field) $named.Contains(($field -csplit "`n")[0]) })
     return ,$lone
+}
+
+function Get-QualifiedNameField {
+    # The fields that give an account's name with its domain, a user principal
+    # name left out: its part before the @ can be another than the account's
+    # name. A HashSet of "<kind of record>`n<field>". Pure.
+    param($FieldRoles)
+    $fields = [System.Collections.Generic.HashSet[string]]::new()
+    foreach ($role in $FieldRoles) {
+        if ($role['Party'] -ceq 'account' -and $role['Form'] -ceq 'qualified name' -and $role['Field'] -cne 'UserPrincipalName') { $null = $fields.Add($role['RecordKind'] + "`n" + $role['Field']) }
+    }
+    return ,$fields
 }
 
 function Get-ActionAndBroader {

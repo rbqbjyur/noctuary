@@ -1183,6 +1183,8 @@ function Invoke-TimelineOutput {
     $piecesByAction = Group-TableRow -Rows (Join-OwnTableRow -Held $DescriptorPieces -Own $OwnDescriptorPieces -Order 'Piece') -Field 'Action'
     $kindsByName = Group-TableRow -Rows $ActionKinds -Field 'Name'
     $sidTables = @{ NameOfSid = $Run.NameOfSid; LoneSidFields = (Get-LoneSidField -FieldRoles $FieldRoles -OtherRecordKinds $OtherRecordKinds) }
+    $sidTables.AccountDomains = $Run.AccountDomains
+    $sidTables.AccountFields = Get-QualifiedNameField -FieldRoles $FieldRoles
     $null = $sidTables.LoneSidFields.Add($SrumUse['RecordKind'] + "`n" + $SrumUse['SidField'])
     $pathTables = @{ PathFields = Get-ProgramPathField -ProgramFields $ProgramFields -SharedFieldNames $SharedFieldNames -ProgramPathFields $ProgramPathFields -OtherPathFields $OtherPathFields }
     $pathTables.FolderTests = Get-FolderTest -Tests $IndicatorTests -Cases $KnownNormalCases -PathFields $pathTables.PathFields

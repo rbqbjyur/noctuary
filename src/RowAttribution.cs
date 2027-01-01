@@ -68,7 +68,7 @@ namespace Noctuary.Helpers {
         // AttributionFields, NotDeterminedActions and CarriedOutActions by Action,
         // BroaderActions by Narrower, FieldRoles, CountedAccounts (Get-CountedAccountField) and
         // SpecialValues by RecordKind, IdentifierValues by Identifier; WindowsOwnSids
-        // and DefenderSettings as they stand. nameOfSid: Get-NameOfSid's. taskChangeVia: $TaskChangeVia.
+        // and DefenderSettings as they stand; AccountDomains, $Run's. nameOfSid: Get-NameOfSid's. taskChangeVia: $TaskChangeVia.
         // creatorShown: whether, on the host's release, a 4688 whose Target is set
         // is shown to name who started the process ($CreatorSubjectReleases); where
         // not, an account taken so has a caveat that says it. hostName: the examined
@@ -86,8 +86,9 @@ namespace Noctuary.Helpers {
             notDeterminedNotes = DetailTables.ReadGroups(tables["NotDeterminedActions"], delegate(IDictionary row) { return PowerShellValue.ReadText(row["Note"]); });
             carriedOutActions = DetailTables.ReadGroups(tables["CarriedOutActions"], delegate(IDictionary row) { return PowerShellValue.ReadText(row["Action"]); });
             broaderActions = DetailTables.ReadBroaderActions(tables["BroaderActions"]);
-            recordAccounts = new RecordAccounts(tables["FieldRoles"], tables["SpecialValues"]);
-            countedAccounts = new RecordAccounts(tables["CountedAccounts"], tables["SpecialValues"]);
+            AccountDomains domains = (AccountDomains)PowerShellValue.Unwrap(tables["AccountDomains"]);
+            recordAccounts = new RecordAccounts(tables["FieldRoles"], tables["SpecialValues"], domains);
+            countedAccounts = new RecordAccounts(tables["CountedAccounts"], tables["SpecialValues"], domains);
             ownSids = Array.ConvertAll(PowerShellValue.ReadList(tables["WindowsOwnSids"]), PowerShellValue.ReadTable);
             defenderSettings = Array.ConvertAll(PowerShellValue.ReadList(tables["DefenderSettings"]), delegate(object row) {
                 IDictionary setting = (IDictionary)row;

@@ -7,6 +7,7 @@
 // after its last \ or /; the address of one of a field that holds an address and
 // a port; the name of an account a record gives by its SID alone, or that name's
 // last part; or an account a definitive attribution gives the row, or its last part.
+// A domain account so named is tested by its domain's DNS name too.
 namespace Noctuary.Helpers {
     using System;
     using System.Collections;
@@ -26,6 +27,7 @@ namespace Noctuary.Helpers {
         private readonly Dictionary<string, List<string>> addressAndPortFields; // by kind of record
         private readonly Regex addressAndPort; // as HostNaming.cs reads it
         private readonly Dictionary<string, List<string>> loneSidFields = new Dictionary<string, List<string>>(); // by kind of record
+        private AccountDomains domains; // null where a name has one form alone
         private AccountNames nameOfSid; // null where only the SID itself is tested
 
         // set: New-CaseIndicatorSet's, whose Rows and Attempts are counted here.
@@ -53,6 +55,15 @@ namespace Noctuary.Helpers {
                 if (!loneSidFields.TryGetValue(parts[0], out ofKind)) { loneSidFields.Add(parts[0], ofKind = new List<string>()); }
                 ofKind.Add(parts[1]);
             }
+        }
+
+        // Has an account whose name is in the one form tested by its domain's DNS name too.
+        public void TestDnsNames(AccountDomains accountDomains) { domains = accountDomains; }
+
+        private void AddAccount(List<string> texts, string name) {
+            texts.Add(name);
+            string byDnsName = domains == null ? null : domains.ByDnsName(name);
+            if (byDnsName != null) { texts.Add(byDnsName); }
         }
 
         // Puts on each row, after its matches, those of the case indicators it
@@ -122,7 +133,9 @@ namespace Noctuary.Helpers {
                 attemptOf.Add(isTakenIn && row.Attempts != null ? (int)PowerShellValue.ReadNumber(reference["Attempt"]) : -1);
             }
             if (row.AttributionBasis == "definitive") {
-                sources.Add(new List<string>(row.Accounts));
+                List<string> accounts = new List<string>();
+                foreach (string account in row.Accounts) { AddAccount(accounts, account); }
+                sources.Add(accounts);
                 attemptOf.Add(-1);
             }
             return sources;
@@ -144,7 +157,7 @@ namespace Noctuary.Helpers {
                         if ((brings != null && Array.IndexOf(brings, field) < 0) || !record.Fields.TryGetValue(field, out held)) { continue; }
                         foreach (string sid in PowerShellValue.ReadTexts(held)) {
                             string name = nameOfSid.Find(sid, rowTicks);
-                            if (name != null) { texts.Add(name); }
+                            if (name != null) { AddAccount(texts, name); }
                         }
                     }
                 }

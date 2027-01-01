@@ -169,6 +169,7 @@ function New-RunState {
         SrumAccounts  = 0           # how many rows have the account a program ran as from SRUM (Invoke-SrumAccount)
         FileValues    = [ordered]@{}   # each source of values of a program's file ($FileValueSources) to how many rows took some (Invoke-FileValue)
         NotSettled    = [ordered]@{}   # what the steps after the joins looked for, to how many times its order or distance could not be told
+        AccountDomains = $null      # the domains whose two names are tied (src\AccountDomains.cs); $null for none
         LogonSessions = @()         # the logon sessions (src\LogonSession.cs); a List[object] once made
 
         # Stage 2: 2-logon-sessions/accounts
