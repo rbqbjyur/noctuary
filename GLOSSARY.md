@@ -807,7 +807,8 @@ own records name, such as the one that asked for it to be stopped; and a
 service's start: it is that of the account that installed the service, where a
 record of the installation is tied to the start. A program's start that a task
 or the service manager made is attributed as that run or start is, and so is
-what it starts itself in the same logon session. A start whose record names two
+what it starts itself in the same logon session, in a `taskhostw.exe` only
+until another task has run in it. A start whose record names two
 accounts is that of the person who had it run as the other, by that record, the
 logon's or the parent's; one that Sysmon alone recorded, that of its parent's
 account (ADR 0011). A role held

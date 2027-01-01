@@ -238,8 +238,12 @@ $ServiceNotTied = @{
 # What tells what started a program, or on whose account (Find-StartOrigin). The
 # names here are ours. Which of the ties the knowledge base holds, and which are
 # our own finding, not reviewed: ADR 0011.
-# ActionSeconds: the longest from a program's start to the TaskScheduler 200 of
-# the action it is. ServiceManager: below the Windows folder. HostPrograms: those
+# TaskRecords: the records of a task's run that name the process the run started,
+# and the fields that give its ID and file: the 200 of an action that is a program,
+# and the 129, which alone does for a handler (its 200 names the host it ran in,
+# whichever task that was started for). OfAuditAlone: whether it ties only a start
+# that a 4688 shows; to a Sysmon 1 by itself the knowledge used has no tie of the
+# 129. ActionSeconds: the longest from a program's start to either. ServiceManager: below the Windows folder. HostPrograms: those
 # that hold many services, or anything a caller names, so that their path alone
 # never tells which service it is. CredentialSeconds: the longest from a logon
 # session's 4624 to its first program, for the one who asked for the logon to be
@@ -249,6 +253,10 @@ $ServiceNotTied = @{
 # on had started from another host. LogonVia and StartVia: what the record that
 # names the account is cited as, the session's 4624 or another program's 4688.
 $StartOrigin = @{
+    TaskRecords = @(
+        @{ Kind = 'TaskScheduler 200'; ProcessId = 'EnginePID'; Program = 'ActionName'; OfAuditAlone = $false }
+        @{ Kind = 'TaskScheduler 129'; ProcessId = 'ProcessID'; Program = 'Path'; OfAuditAlone = $true }
+    )
     ActionSeconds = 1
     ServiceManager = '\System32\services.exe'
     HostPrograms = @('svchost.exe', 'dllhost.exe')

@@ -75,7 +75,8 @@ function Get-ProgramStart {
     # none; ProcessId, a number's digits; Program; Parent; Line, the command line
     # of either; Session, a key to the logon session it ran in, '' where that is
     # not told; NamesTwo, whether its 4688 names an account to run as beside the
-    # Subject; Origin, $null, Settled, $false, and MadeBy, $null
+    # Subject; Task, '', TaskOrigin, $null, and OtherTaskFrom, the last moment there
+    # is (Set-TaskOrigin); Origin, $null, Settled, $false, and MadeBy, $null
     # (Find-StartOrigin). One with no 4688 is placed by the time Sysmon gives the
     # start, which its record is written after. Pure.
     param($Occurrences, [hashtable]$HostClock)
@@ -110,6 +111,9 @@ function Get-ProgramStart {
         $start['NamesTwo'] = $target -cnotin '', '0'
         $start['Audit'] = $audit
         $start['Sysmon'] = $sysmon
+        $start['Task'] = ''
+        $start['TaskOrigin'] = $null
+        $start['OtherTaskFrom'] = [long]::MaxValue
         $start['Origin'] = $null
         $start['Settled'] = $false
         $start['MadeBy'] = $null
@@ -119,11 +123,17 @@ function Get-ProgramStart {
 }
 
 function Set-TaskOrigin {
-    # Gives each of -Starts that a task's run made its Origin: the run's
-    # TaskScheduler 200 names the process in EnginePID, in one boot and
-    # installation, the start being the latest of that process ID before it and at
-    # most $StartOrigin's seconds, and the action's file being the program's. The
-    # origin is what the run's row takes (Find-TaskChange).
+    # Gives each of -Starts that a task's run made its TaskOrigin: a record of the run
+    # names the process (TaskRecords), in one boot and installation, the start being
+    # the latest of that process ID before it and at most $StartOrigin's seconds, and
+    # the record's file being the program's. The origin is what the run's row takes
+    # (Find-TaskChange). A handler has no program of its own: it runs in a
+    # taskhostw.exe, which its 129 names where the run started it, and which then
+    # runs other tasks' handlers too. So a start has Task, the name of the task that
+    # made it, and OtherTaskFrom, when the first action of another task began in it:
+    # what it starts from then on is not known to be this task's. TaskOrigin is its
+    # Origin too, bar one that another task used: that is left to the other rules,
+    # for what it starts after.
     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
         Justification = 'Writes to hashtables in memory; changes nothing outside them.')]
     param($Starts, $Occurrences, [int]$BesideSeconds, [hashtable]$HostClock)
@@ -138,25 +148,46 @@ function Set-TaskOrigin {
 
     $made = [System.Collections.Generic.List[object]]::new() # the starts, and beside each its run
     $runs = [System.Collections.Generic.List[object]]::new()
+    $inHost = [System.Collections.Generic.List[object]]::new() # the actions in a process that they did not start: @{ Start; Action }
     foreach ($occurrence in $Occurrences['scheduled task ran']) {
+        $ofRun = [System.Collections.Generic.List[object]]::new()
         foreach ($record in $occurrence['Records']) {
-            if ($record['Kinds'] -cnotcontains 'TaskScheduler 200' -or $record['OrderTicks'] -lt 0) { continue }
-            $key = $record['Installation'], $record['BootSpan'], $CompiledHelperTypes['LogonIdNumber']::Of((Get-OneFieldText -Record $record -Field 'EnginePID')) -join "`n"
-            if (-not $byProcess.ContainsKey($key)) { continue }
-            $action = New-PlacedRecord -Record $record -HostClock $HostClock
-            $start = Find-LatestBefore -Candidates $byProcess[$key] -Placed $action
-            if ($null -eq $start -or $action['First'] - $start['First'] -gt $StartOrigin['ActionSeconds'] * [TimeSpan]::TicksPerSecond) { continue }
-            $file = Get-ProgramFileName -Text (Get-OneFieldText -Record $record -Field 'ActionName').Trim().Trim('"')
-            if (-not [string]::Equals($file, (Get-ProgramFileName -Text $start['Program']), [StringComparison]::OrdinalIgnoreCase)) { continue }
+            if ($record['OrderTicks'] -lt 0) { continue }
+            foreach ($names in $StartOrigin['TaskRecords']) {
+                if ($record['Kinds'] -cnotcontains $names['Kind']) { continue }
+                $key = $record['Installation'], $record['BootSpan'], $CompiledHelperTypes['LogonIdNumber']::Of((Get-OneFieldText -Record $record -Field $names['ProcessId'])) -join "`n"
+                if (-not $byProcess.ContainsKey($key)) { continue }
+                $placed = New-PlacedRecord -Record $record -HostClock $HostClock
+                $start = Find-LatestBefore -Candidates $byProcess[$key] -Placed $placed
+                if ($null -eq $start -or ($names['OfAuditAlone'] -and $null -eq $start['Audit'])) { continue }
+                $file = Get-ProgramFileName -Text (Get-OneFieldText -Record $record -Field $names['Program']).Trim().Trim('"')
+                if ($placed['First'] - $start['First'] -gt $StartOrigin['ActionSeconds'] * [TimeSpan]::TicksPerSecond -or
+                    -not [string]::Equals($file, (Get-ProgramFileName -Text $start['Program']), [StringComparison]::OrdinalIgnoreCase)) {
+                    $inHost.Add(@{ Start = $start; Action = $placed })
+                } elseif (-not $ofRun.Contains($start)) {
+                    $start['Task'] = Get-OneFieldText -Record $record -Field 'TaskName'
+                    $ofRun.Add($start)
+                }
+            }
+        }
+        foreach ($start in $ofRun) {
             $made.Add($start)
             $runs.Add(@{ Records = $occurrence['Records'] })
         }
     }
+    foreach ($one in $inHost) {
+        $start = $one['Start']
+        if ($start['Task'].Length -eq 0 -or (Get-OneFieldText -Record $one['Action']['Record'] -Field 'TaskName') -ceq $start['Task']) { continue }
+        $start['OtherTaskFrom'] = [Math]::Min($start['OtherTaskFrom'], $one['Action']['First'])
+    }
     $changes = Find-TaskChange -Rows $runs -Occurrences $Occurrences -BesideSeconds $BesideSeconds -HostClock $HostClock
     for ($i = 0; $i -lt $made.Count; $i++) {
-        $made[$i]['Origin'] = New-StartOrigin -Via $TaskChangeVia
-        if ($null -eq $changes[$i]) { continue }
-        if ($changes[$i]['OrderNotTold']) { $made[$i]['Origin']['OrderNotTold'] = $true } else { $made[$i]['Origin']['Entry'] = $changes[$i] }
+        $origin = New-StartOrigin -Via $TaskChangeVia
+        if ($null -ne $changes[$i]) {
+            if ($changes[$i]['OrderNotTold']) { $origin['OrderNotTold'] = $true } else { $origin['Entry'] = $changes[$i] }
+        }
+        $made[$i]['TaskOrigin'] = $origin
+        if ($made[$i]['OtherTaskFrom'] -eq [long]::MaxValue) { $made[$i]['Origin'] = $origin }
     }
 }
 
@@ -360,7 +391,8 @@ function Find-StartOrigin {
     # What the start of each program is put down by, the first of these that
     # settles it: a task's run made it; the service manager did; a person had it
     # run as another account (Set-GivenOrigin); what its parent, in one logon
-    # session, is put down by; an account that a record names (Get-AccountOrigin).
+    # session, is put down by, bar a task's host that another task has used
+    # (Set-TaskOrigin); an account that a record names (Get-AccountOrigin).
     # A Dictionary[int, hashtable], the Id of the start's 4688 and of its Sysmon 1
     # to New-StartOrigin's form. Of a task or a service: Via, that of what its row
     # takes, $TaskChangeVia or $ServiceInstallVia; Entry, that cross-reference,
@@ -405,12 +437,18 @@ function Find-StartOrigin {
         for ($i = $way.Count - 1; $i -ge 0; $i--) {
             $passed = $way[$i]
             $ofParent = $null
-            if ($null -ne $passed['MadeBy'] -and $passed['MadeBy']['IsInSession']) { $ofParent = $passed['MadeBy']['Start']['Origin'] }
+            if ($null -ne $passed['MadeBy'] -and $passed['MadeBy']['IsInSession']) {
+                $parent = $passed['MadeBy']['Start']
+                $ofParent = $parent['Origin']
+                if ($null -ne $parent['TaskOrigin'] -and $passed['Last'] -lt $parent['OtherTaskFrom']) { $ofParent = $parent['TaskOrigin'] }
+            }
             if ($null -ne $ofParent -and $ofParent['IsHandedOn']) { $passed['Origin'] = $ofParent }
             else { $passed['Origin'] = Get-AccountOrigin -Start $passed -LogonsOf $logonsOf -ComputerSids $ComputerSids }
         }
-        if ($null -eq $start['Origin']) { continue }
-        foreach ($record in $start['Audit'], $start['Sysmon']) { if ($null -ne $record) { $originById[$record['Id']] = $start['Origin'] } }
+        $origin = $start['TaskOrigin']
+        if ($null -eq $origin) { $origin = $start['Origin'] }
+        if ($null -eq $origin) { continue }
+        foreach ($record in $start['Audit'], $start['Sysmon']) { if ($null -ne $record) { $originById[$record['Id']] = $origin } }
     }
     return ,$originById
 }

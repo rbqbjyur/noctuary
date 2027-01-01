@@ -152,6 +152,9 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   program starts itself, in the same logon session, is put down the same way. A caveat
   says where a service is tied by the program's path alone. `run.log` counts them
   (`start by a task or a service`).
+- A `taskhostw.exe` that a scheduled task's run started, which Task Scheduler 129 tells,
+  is put down as that run is. What it starts itself is too, until another task has run
+  in it.
 - An account of an Active Directory domain has one form of its name throughout,
   `CORP\anna`. Windows writes the domain by its DNS name at a Kerberos logon and by its
   short name elsewhere, so one person's rows stood under `CORP.EXAMPLE\anna`,
