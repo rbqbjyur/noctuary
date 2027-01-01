@@ -294,7 +294,11 @@ searching, not reading, so it takes no time on row heights or colour
   definitive, wherever it acted from. So is one that a record taken in
   names (ADR 0012) where the row's own records name none, as in the
   start of a PowerShell engine, also where the knowledge base gives the
-  rule that ties the two in words alone (added 2026-12-27). A use that SRUM
+  rule that ties the two in words alone (added 2026-12-27). A lock
+  (Security 4800) is put down to the account of the session that was locked,
+  as a logoff or a disconnect is to its session's own. The record does not say
+  who locked it, and the accounts active then can be two, or another than the
+  one whose session it was (added 2027-01-01). A use that SRUM
   counts is its user's, where the account SRUM names is a user's, told by the
   beginning of its SID: SRUM names who ran the program, also where two people
   were active or no active window is known. It is `not determined (...)` where

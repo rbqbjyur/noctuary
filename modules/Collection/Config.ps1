@@ -89,8 +89,7 @@ $KapeStoredNames = @(
 # all UTC: Velociraptor's and latro's are marked Z, KAPE's by the columns' names
 # alone (the knowledge base, inferred). uploads.json, Velociraptor's own
 # record, has none: they are in the rows of the artifact that collected, of
-# Windows.Triage.Targets and of latro's own (read in one collection of latro
-# 2.5.0, a lead of ours, sent to the Librarian).
+# Windows.Triage.Targets and of latro's own.
 #   Record            - what the record is called
 #   Created, Modified - its columns
 #   Form              - how it writes a time, a regular expression: a text of

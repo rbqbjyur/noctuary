@@ -75,7 +75,10 @@ column as if it were known.
   release records (ADR 0006). Where the knowledge base does not carry
   it to that release, the time is of unknown zone (added 2026-12-21: a
   statement's scope alone was read, so a zone shown on later releases
-  only counted on earlier ones too). On a host whose release is not
+  only counted on earlier ones too). Where the knowledge base says that the
+  time's own text settles its zone, whatever the release, the time counts as
+  it says on every release: a Defender detection time that ends in `Z` is UTC
+  (added 2027-01-01). On a host whose release is not
   determined, only what the knowledge base holds for every release a
   run can read counts, a zone as well as any other knowledge that
   depends on the release (settled 2026-12-21: it had been left open).

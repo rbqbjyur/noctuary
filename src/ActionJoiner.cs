@@ -11,7 +11,10 @@
 //   2. A rule by time or shared values ties to the seed alone, one record of
 //      each kind at most. So a Prefetch run near a start's Sysmon 1 but too far
 //      from its 4688, the seed, has a row of its own: accepted, as the two events
-//      are nearly always milliseconds apart.
+//      are nearly always milliseconds apart. A kind that only adds to the action
+//      is otherwise where its one rule ties it to a kind that seeds after
+//      another, as the start of a scheduled task's process (129) to the action's
+//      start (200): it ties to that record, the seed or not.
 //   3. A rule by an identifier, or by the last record before one in its log,
 //      ties to any member, until none adds more.
 // A record several would take goes to the nearest.
@@ -40,13 +43,24 @@ namespace Noctuary.Helpers {
         private readonly HashSet<string> kindsToSeed = new HashSet<string>(); // whose records may still be free
         private readonly Dictionary<string, HashSet<int>> withoutSoleLeft = new Dictionary<string, HashSet<int>>(); // FindWithoutSoleLeft's answers by the rule's name
 
-        private ActionJoiner(List<PairingRule> rules, JoinSettings settings) {
+        private ActionJoiner(List<PairingRule> rules, List<ActionTrace> seedOrder, JoinSettings settings) {
             this.settings = settings;
             builder = new OccurrenceBuilder(settings);
             foreach (PairingRule rule in rules) {
                 builder.RuleCounts[rule.Name] = 0;
-                (rule.IsByIdentifier || rule.TakesLast ? memberRules : seedRules).Add(rule);
+                bool tiesMember = rule.IsByIdentifier || rule.TakesLast || IsOnlyTieToLaterSeed(rule.LeftKind, rule.RightKind, rules, seedOrder) ||
+                    IsOnlyTieToLaterSeed(rule.RightKind, rule.LeftKind, rules, seedOrder);
+                (tiesMember ? memberRules : seedRules).Add(rule);
             }
+        }
+
+        // Whether kind only adds to the action and one rule alone ties it, to a kind
+        // that seeds after another: tied to the seed alone, it would seldom be in a row.
+        private static bool IsOnlyTieToLaterSeed(string kind, string otherKind, List<PairingRule> rules, List<ActionTrace> seedOrder) {
+            int place = seedOrder.FindIndex(delegate(ActionTrace trace) { return trace.RecordKind == otherKind; });
+            ActionTrace own = seedOrder.Find(delegate(ActionTrace trace) { return trace.RecordKind == kind; });
+            return place > 0 && own != null && PowerShellValue.ReadText(PowerShellValue.ReadTable(own.Row)["Part"]) == "complementary" &&
+                rules.FindAll(delegate(PairingRule rule) { return rule.LeftKind == kind || rule.RightKind == kind; }).Count == 1;
         }
 
         // seedOrder: the action's traces in the order their kinds seed.
@@ -55,7 +69,7 @@ namespace Noctuary.Helpers {
         // actions those name, as far as there are any.
         public static JoinedAction Join(string action, List<ActionTrace> seedOrder, List<PairingRule> rules, Func<string, List<KeptRecord>> recordsOf,
                 List<WrittenAtRow> writtenAt, Dictionary<string, List<Occurrence>> laterOccurrences, JoinSettings settings) {
-            ActionJoiner joiner = new ActionJoiner(rules, settings);
+            ActionJoiner joiner = new ActionJoiner(rules, seedOrder, settings);
             List<Occurrence> occurrences = joiner.MakeOccurrences(action, seedOrder, recordsOf);
             OccurrenceBuilder.Complete(occurrences);
             foreach (WrittenAtRow row in writtenAt) {

@@ -237,9 +237,42 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   read` and `Not in the input` are gone from it: each progress row says how many files it
   has, or `no file to read`.
 - The knowledge is that of a later revision of the knowledge base:
-  - 78 converted detection rules are gone, most of them for signs of the knowledge
+  - 93 converted detection rules are gone: most of them for signs of the knowledge
     base's own, 14 in number, which read the same starts and script blocks with their
-    ordinary forms left out;
+    ordinary forms left out; two that met every remote thread and nearly every process
+    access that Sysmon records; and 13 that were shipped and never tested;
+  - a start of a program for remote access (TeamViewer, ZeroTier, Tailscale, NetBird), of
+    DumpIt or of Zenmap is a sign, at the level medium; of CCleaner, TrueCrypt or Image
+    Steganography, at low. So is a service installed with a command that has no backslash,
+    at medium. Each says the program's name or the command's form, not that anything was
+    done with it;
+  - a Defender setting that was changed (5007) reads as that, from its old to its new
+    value, at the level low, and is a sign where the change has Defender scan, block or
+    report less, tamper protection turned off in Windows Security among them (`0x4`; a
+    change to `0x0` stays at low, with no sign). The values that Defender writes for its
+    own bookkeeping, where its platform lies among them, go to noise;
+  - a bug check's own record (System 1001) is on the row of the restart after the stop,
+    which names the memory dump;
+  - a record of Defender's history cleared (1013) reads `Microsoft Defender removed its
+    history older than <time>`: the time is the purge's cut-off, which Defender sets as a
+    matter of course;
+  - a driver's service counts as added with a device (UserPnp 20003) only where the
+    installation did not update one that was there;
+  - the start of the process of a scheduled task (Task Scheduler 129) is read, and stands
+    on the row of the task's run;
+  - a service installed (Security 4697), a scheduled task created, changed, switched on or
+    off or deleted, and a logon that another host refused (SMBClient 31001) give the logon
+    they were done in, by logon ID: its type and where it came from;
+  - a Windows error report names the program of its application error or hang;
+  - a registry value that starts a program, in Sysmon 13, reads `Autostart entry <key> was
+    set to start <command>`;
+  - `TiWorker.exe` and `mscorsvw.exe` are ordinary on Windows 11 23H2 and 25H2 too, and
+    `TiWorker.exe` also on Windows 10 1607 and Windows Server 2012 R2;
+  - a lock (Security 4800) is its session's own account's, as before, though its record
+    does not say who locked it: its values read `Session account`, no longer `Acting
+    account`;
+  - a detection time of Defender 1116 and 1117 is UTC on every release, since its text
+    says so. One of 1601 is no time: the row then has the time its record was written;
   - a Remote Desktop client's row reads `A remote desktop connection was attempted to`,
     since its record does not show that the connection was made; the host's own reads `A
     connection reached the remote desktop service`, no longer `accepted`. The rows for
@@ -336,6 +369,22 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   it started one of its own programs as SYSTEM, ten pairs of program and parent (some come
   again with a new Windows session), and a 4902 of a per-user audit policy table with no
   user in it. Any other program or parent, and a table with a user in it, stays.
+- The stops of 58 of Windows' own services (System 7036) from 30 seconds before an end
+  of Windows (Kernel-General 13) to 2 seconds after it go to the noise file, on Windows
+  Server 2022 and 2012 R2. A stop of any other service stays: one for security, remote
+  access, shadow copies or backup, one of a server role and one of another maker. A
+  stop that somebody asked for in that half minute is hidden with them, which the row
+  says.
+- So do, on Windows Server 2022, the stops and starts of the services Windows makes for
+  each user, such as `CDPUserSvc_3a5f1`: a stop at most 2 seconds from a logoff that
+  ended a session (Winlogon 7002), a start of `CDPUserSvc_` or `WpnUserService_` at most
+  30 seconds after a logon that opened one (7001), and one of `cbdhsvc_` at most 180
+  seconds after it. They are matched by time alone, which the row says. None of these
+  rules takes a record of `Windows.old`, whose release is not read.
+- An anonymous network logon with no address that is a record of `Windows.old` stays on
+  the timeline: its noise rule holds on some releases of Windows alone, and that
+  installation's release is not read.
+- RECmd reads the start type of each service (`Start`). Nothing uses it yet.
 - A start of `mscorsvw.exe` of .NET Framework 4 or of a servicing stack's `TiWorker.exe`
   that Prefetch alone shows goes to the noise file, on the releases of Windows where the
   knowledge base holds it to be ordinary. On another release, on one that is not known,

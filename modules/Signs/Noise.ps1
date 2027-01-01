@@ -52,7 +52,7 @@ function Get-HostNoiseRule {
                         $hostTest = ConvertTo-HostTest -Test $test -WindowsFolder $root
                         if (-not [object]::ReferenceEquals($hostTest, $test)) {
                             $changed = $true
-                            if ($root -eq '' -and @($test['Values'] | Where-Object { -not (Test-HostFolderValue -Value $_) }).Count -eq 0) { $noFolder = $true }
+                            if ($root -eq '' -and @($test['Values'] | Where-Object { -not (Test-HostFolderValue -Value $_ -Test $test['Test']) }).Count -eq 0) { $noFolder = $true }
                         }
                         $hostTest
                     })
@@ -121,9 +121,14 @@ function Invoke-NoiseRule {
     $store = New-ClauseStore -Ways (Get-NoiseWay -Rules $hostRules) -RecordKinds $recordKinds -Reading $reading
     $previousStore = $null
     if ($null -ne $previousRules) { $previousStore = New-ClauseStore -Ways (Get-NoiseWay -Rules $previousRules) -RecordKinds $recordKinds -Reading $reading }
-    $kindTests = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $facts['SystemRoot']) -Field 'RecordKind'
+    $kindTests = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $facts['SystemRoot'] `
+            -ProgramFiles $facts['ProgramFiles'] -ProgramFilesX86 $facts['ProgramFilesX86']) -Field 'RecordKind'
     $previousKindTests = $null
-    if ($null -ne $previousFolder) { $previousKindTests = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $previousFolder) -Field 'RecordKind' }
+    if ($null -ne $previousFolder) {
+        $previousKindTests = Group-TableRow -Rows (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $previousFolder `
+                -ProgramFiles (Get-ProgramFolder -Records $Run['HiveRecords'] -ValueName 'ProgramFilesDir' -Previous) `
+                -ProgramFilesX86 (Get-ProgramFolder -Records $Run['HiveRecords'] -ValueName 'ProgramFilesDir (x86)' -Previous)) -Field 'RecordKind'
+    }
     $windowsPlaces = Get-WindowsPlaceByInstallation -Run $Run
     # By installation, what a row says where a rule went by a program's place on
     # another drive than C:.
