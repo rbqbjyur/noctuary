@@ -900,6 +900,8 @@ $FieldLabels = @(
     @{ Label = 'Profile'; Field = 'Profile'; RecordKinds = @('ShellBags act') }
     @{ Label = 'Opened or left by'; Field = 'SID'; RecordKinds = @('ShellBags act') }
     # Items sent to the Recycle Bin.
+    @{ Label = 'Original path'; Field = 'ItemLine'; RecordKinds = @('Recycle Bin $I file') }
+    @{ Label = 'Recycle Bin of'; Field = 'SID'; RecordKinds = @('Recycle Bin $I file') }
     # Shortcuts created outside the Recent folders.
     # Dialogs, entered paths, searches, RecentDocs.
     # Documents opened or saved in Office.
