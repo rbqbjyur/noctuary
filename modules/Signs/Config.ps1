@@ -14,6 +14,12 @@ $FieldWords = @(
     @{ Field = 'ParentProcessName'; Words = 'parent name' }
 )
 
+# The fields that hold a host's name and have no role in $FieldRoles: a case
+# indicator that is a domain is met by each host in it there too.
+$OwnHostNameFields = @(
+    @{ RecordKind = 'Sysmon 22'; Field = 'QueryName' }
+)
+
 # Why an indicator was not tested where a folder of the host is not known, as
 # UndecidedReason has it (src\IndicatorWays.cs).
 $FolderNotKnownReason = 'a folder of the host not known'

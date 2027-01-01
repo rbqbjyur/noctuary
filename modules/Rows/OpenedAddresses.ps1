@@ -103,6 +103,8 @@ function New-AddressField {
     #   AppId, InteractionCount   of a list's entry, as JLECmd has them; a count
     #                     of 0 is left out
     #   SearchedFor       Get-StartSearch's
+    #   RecentDocs        the values of RecentDocs that are of the shortcut
+    #                     (Add-RecentDocsValue), of its last opening
     #   SID               the user's whose profile holds it; left out where not known
     #   UserFolder        what tells one user's records from another's
     #   Act               what the records of one act have in common
@@ -120,6 +122,7 @@ function New-AddressField {
     }
     $words = Get-StartSearch -Address $Item['Path']
     if ($words -ne '') { $fields['SearchedFor'] = $words }
+    if (-not $Item['IsFirst'] -and [string]$Item['RecentDocs'] -ne '') { $fields['RecentDocs'] = $Item['RecentDocs'] }
     if ($Item['User']['Sid'] -ne '') { $fields['SID'] = $Item['User']['Sid'] }
     $fields['UserFolder'] = $Item['User']['Folder']
     $fields['Act'] = $Item['Act']
