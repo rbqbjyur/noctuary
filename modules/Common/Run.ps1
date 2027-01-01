@@ -56,7 +56,7 @@ function New-RunState {
         LaterStepsNotRunCause = $null # why no later step runs in a run that did not stop (a mismatch), else $null
         # Change 1-staging
         FilesToRead   = @()         # the files the run reads, one record each (New-FileToRead)
-        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null; ArtifactUploads = @() } # the listing rows of the collector's own records: Velociraptor's
+        CollectorRecords = @{ Uploads = $null; Log = $null; Manifest = $null; ArtifactUploads = @(); ArtifactMatches = @() } # the listing rows of the collector's own records: Velociraptor's
                                     # uploads.json and log.json, latro's collection.csv; for KAPE's output, Kape: Read-KapeRecord's
         RecycleBinItems = @()       # the deleted items the collection holds, by their paths on the host (Get-RecycleBinItem)
         CollectorRecordProblems = @() # each line, or file, of those that could not be read

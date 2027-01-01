@@ -354,7 +354,17 @@ time on provenance alone.
   SECURITY) the analyser looks at the logs itself, and each of these is a part
   read, processing WARN: a `.LOG1` or `.LOG2` that is not in the input or is
   empty; a log that gave no entry to apply; logs that hold an entry above the
-  sequence number the replay ended at. In four dirty SYSTEM hives the logs held
+  sequence number the replay ended at. One case is no part read (added
+  2027-01-01): a log that Velociraptor lists with 0 bytes on the host, in the
+  input or not, where the other log's first entry applied has the hive's own
+  sequence number. The size shows that the log held no later change as it was
+  read, the number that no earlier one is missing (the knowledge base,
+  inferred). Neither alone is enough: a log the collector does not list, or
+  lists with bytes, and an entry above the hive's number stay a part read. The
+  listing is `All_Matches_Metadata.json` of the artifact's results; the
+  listing and the copies are not of one instant, and a log written between the
+  two would not show. latro's script and KAPE record no such size, so there
+  the log stays a part read. In four dirty SYSTEM hives the logs held
   7 to 21 of 41 to 65 last program runs, and no host fact (the project's
   own measure). Logs with none of these signs are not shown whole, and
   the analyser does not say so (added 2026-12-24).
@@ -393,9 +403,8 @@ time on provenance alone.
   program's dialogs are in `UserClasses.dat` beside it, which is not read: SBECmd
   can leave out folders of one with no word of it (all the knowledge base,
   inferred). A `.LOG2` that is not in the input is no sign of a loss where such a
-  hive is not dirty; of a dirty one it is a part read, as of any other, though it
-  can have been empty on the host: its size there is in the `$MFT`, which the
-  analyser does not read (added 2026-12-31).
+  hive is not dirty; of a dirty one it is a part read, as of any other, by the
+  same exception (added 2026-12-31, changed 2027-01-01).
 - **The evidence.** No input is hashed again after a tool's run. No
   output path the run gives a tool may name a staged input or lie in a
   folder that holds one. No tool is started without its input option,

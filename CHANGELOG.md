@@ -444,6 +444,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   that host's clock.
 
 ### Fixed
+- A dirty registry hive with one transaction log that was empty on the host was `WARN`,
+  the log `not in the input` or `empty`, where Velociraptor does not copy an empty file.
+  It is no longer, where Velociraptor's own list (`All_Matches_Metadata.json`) gives that
+  log 0 bytes and the other log's entries begin at the hive's own sequence number, so
+  that no change is missing. In any other case the caveat stays. latro's script and KAPE
+  record no such size.
 - On a host with no BAM values the device name of Windows' volume was not known, so
   no noise rule on SRUM's uses that goes by the Windows folder dropped anything.
   It is now also read from SRUM's uses of `csrss.exe`, `lsass.exe` and

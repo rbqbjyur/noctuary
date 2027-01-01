@@ -393,7 +393,7 @@ function Invoke-ShellBagReading {
         # The logs of a hive not dirty are not opened: nothing is said of them.
         $logs = @()
         if ($hive.HasLog -and $hive.Readings[0].Reading -cin @('replayed', 'unreplayed')) {
-            try { $logs = @(Read-HiveLog -Files $hive.LogFiles) } catch { $hive.LogProblem = 'its transaction logs could not be read: {0}' -f (Get-ErrorMessage $_.Exception) }
+            try { $logs = @(Read-HiveLog -Files $hive.LogFiles -Hive $hive.File) } catch { $hive.LogProblem = 'its transaction logs could not be read: {0}' -f (Get-ErrorMessage $_.Exception) }
         }
         $judgement = Get-ShellBagJudgement -Readings $hive.Readings -Logs $logs
         if ($null -ne $hive.LogProblem) {
