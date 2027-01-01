@@ -379,8 +379,9 @@ The aim is the account a responder would hold responsible, in this order:
 - A program that a task or the service manager starts (Security 4688, Sysmon 1) is put
   down as the task's run or the service's start is, never to the account it ran as,
   and so is what it starts itself in the same logon session. The task is tied by the
-  process ID in TaskScheduler 200, the service by the command line in System 7045, or
-  by the program's path where no command line is recorded, which a caveat says.
+  process ID in TaskScheduler 200, or in 129 for a `taskhostw.exe`, whose own starts
+  count only until another task has run in it; the service by the command line in System
+  7045, or by the program's path where no command line is recorded, which a caveat says.
 - Where a start's Security 4688 names two accounts, the row is put down to the person
   who had the program run as the other: its Subject; the one who gave the credentials
   (runas), by the logon's 4624; the account its parent ran as; or, in the session of a
