@@ -58,6 +58,16 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   or what made the shortcut. All of them go to the noise file by one new noise rule,
   unless a case indicator matches or the shortcut is in a Startup folder. One in the
   Default profile makes no row and is counted.
+- Documents in Office, from what Office keeps in a user's profile, each row put down to
+  the user whose profile holds the record:
+  - `<name> was opened or saved in <application>`, from the File MRU lists, and `... in
+    an Office application` from Office's own folder of shortcuts. Details say, where a
+    record tells, whether it was most likely opened or saved. Windows' own shortcut and
+    Jump List entries of that act are on the same row, and a new file's row names the
+    application.
+  - `<name> was closed in Word`, from Word's Reading Locations.
+  - `Editing was enabled for <name>` and `Content, such as macros, was enabled for
+    <name>`, from TrustRecords, at the level low. Neither shows that a macro ran.
 - The files output, `<host>_files`: the files, folders and addresses that a record
   names with no time of its own and no row names, a line for each item of a user. It is
   a CSV, JSON Lines with `-JsonLines`, and a sheet `Files` of the results workbook with
@@ -292,8 +302,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   policies that can tell why an opening left no record (`Start_TrackDocs`,
   `NoRecentDocsHistory`, `ClearRecentDocsOnExit`, `NoRemoteDestinations`,
   `DisableSearchBoxSuggestions`), SOFTWARE's `NoRecentDocsHistory` too; and for Paint's
-  `Recent File List`. No row is made from them yet: the overview counts them as
-  `not made into rows by this build`.
+  `Recent File List`. No row is made yet from any but Office's and Word's: the overview
+  counts the others as `not made into rows by this build`.
 - The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
   profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
   the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview

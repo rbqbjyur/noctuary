@@ -913,6 +913,19 @@ $FieldLabels = @(
     @{ Label = 'Copied at this time from a shortcut last modified'; Field = 'CopiedFrom'; RecordKinds = @('shortcut outside the Recent folders') }
     # Dialogs, entered paths, searches, RecentDocs.
     # Documents opened or saved in Office.
+    @{ Label = 'Opened or saved'; Field = 'OpenedOrSaved'; RecordKinds = @('Office File MRU entry', 'Office shortcut', 'Office shortcut, first time') }
+    @{ Label = 'Application'; Field = 'OfficeApplication'; RecordKinds = @('Office File MRU entry', 'Office File MRU entry, new file', 'Office TrustRecords value') }
+    @{ Label = 'Office account key'; Field = 'OfficeAccountKey'; RecordKinds = @('Office File MRU entry', 'Office File MRU entry, new file') }
+    @{ Label = 'Closed, in the host''s local time'; Field = 'ClosedLocalTime'; RecordKinds = @('Word Reading Locations key') }
+    @{ Label = 'State, meaning not known'; Field = 'EnabledState'; RecordKinds = @('Office TrustRecords value') }
+    @{ Label = 'Name in TrustRecords'; Field = 'NameInRecord'; RecordKinds = @('Office TrustRecords value') }
+    @{ Label = 'In the profile of'; Field = 'SID'; RecordKinds = @(
+        'Office File MRU entry', 'Office File MRU entry, new file', 'Office shortcut', 'Office shortcut, new file', 'Office shortcut, first time'
+        'Office shortcut, new file, first time', 'Word Reading Locations key', 'Office TrustRecords value'
+    ) }
+    @{ Label = 'Noted in File MRU'; Field = 'EntryTime'; RecordKinds = @('Office File MRU entry', 'Office File MRU entry, new file') }
+    @{ Label = 'Office''s own shortcut last modified'; Field = 'Modified'; RecordKinds = @('Office shortcut', 'Office shortcut, new file') }
+    @{ Label = 'Office''s own shortcut created'; Field = 'Created'; RecordKinds = @('Office shortcut, first time', 'Office shortcut, new file, first time') }
 )
 
 # Stage 3: 5-csv/one-walk

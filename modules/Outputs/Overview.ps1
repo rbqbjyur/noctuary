@@ -52,6 +52,8 @@ $CaveatMeanings = @(
     @{ Holds = 'record: of another '; Means = 'the row is not of the file or folder that the shortcut names now: where this one lay is not known' }
     @{ Holds = 'record: most likely of another file of that name'; Means = 'the row is most likely not of the file that the shortcut names now: where this one lay is not known' }
     @{ Holds = 'of this path was sent to the Recycle Bin before this'; Means = 'the row can be of the restoring, or of another file or folder of that path' }
+    @{ Holds = 'time: to the minute, its seconds are not recorded'; Means = 'the act came within the minute that begins at the row''s time' }
+    @{ Holds = 'time: most likely that of enabling the content'; Means = 'the content may have been enabled later than the row''s time' }
     @{ Holds = 'time: of unknown zone'; Means = 'the time is as its source wrote it, not known to be UTC, so its place among the others is not sure' }
     @{ Holds = 'time: the last write of the Run box''s key'; Means = 'each command on the row was opened at or before its time, not known when' }
     @{ Holds = 'time: kept on the date window''s margin'; Means = 'the action may lie outside the date window' }
