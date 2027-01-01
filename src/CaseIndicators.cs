@@ -4,9 +4,11 @@
 // The case indicators (ADR 0008) a row meets. A value is met where it equals,
 // in any case, a value of one of the row's records, of one taken in from a row
 // that folded into it, or one a cross-reference brings; the part of such a value
-// after its last \ or /; the address of one of a field that holds an address and
-// a port; the name of an account a record gives by its SID alone, or that name's
-// last part; or an account a definitive attribution gives the row, or its last part.
+// after its last \ or /; the host of one that is a web address, its port and a
+// user's name before it left out, or a domain that host's name lies in; the
+// address of one of a field that holds an address and a port; the name of an
+// account a record gives by its SID alone, or that name's last part; or an
+// account a definitive attribution gives the row, or its last part.
 // A domain account so named is tested by its domain's DNS name too.
 namespace Noctuary.Helpers {
     using System;
@@ -26,6 +28,7 @@ namespace Noctuary.Helpers {
         private readonly IDictionary attemptsOf;
         private readonly Dictionary<string, List<string>> addressAndPortFields; // by kind of record
         private readonly Regex addressAndPort; // as HostNaming.cs reads it
+        private readonly Regex webAddress; // its host; one that Edge was opened with has a scheme of Edge's before it
         private readonly Dictionary<string, List<string>> loneSidFields = new Dictionary<string, List<string>>(); // by kind of record
         private AccountDomains domains; // null where a name has one form alone
         private AccountNames nameOfSid; // null where only the SID itself is tested
@@ -43,6 +46,7 @@ namespace Noctuary.Helpers {
                 return PowerShellValue.ReadText(role["Form"]) == "address and port" ? PowerShellValue.ReadText(role["Field"]) : null;
             });
             addressAndPort = new Regex(@"^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):[0-9]+\z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(patternTimeLimit));
+            webAddress = new Regex(@"^(?:microsoft-edge:)?https?://(?:[^/?#\\\s]*@)?([^/?#\\:@\s]+)", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, TimeSpan.FromMilliseconds(patternTimeLimit));
         }
 
         // Has a record that gives an account by its SID alone tested by the account's
@@ -182,9 +186,20 @@ namespace Noctuary.Helpers {
                     AddSource(meeting, text, i);
                     int cut = text.LastIndexOfAny(separators);
                     if (cut >= 0) { AddSource(meeting, text.Substring(cut + 1), i); }
+                    Match address = webAddress.Match(text);
+                    if (address.Success) { AddHost(meeting, address.Groups[1].Value, i); }
                 }
             }
             return meeting;
+        }
+
+        // A host's name, and each domain of two labels or more that it lies in; an
+        // IPv4 address, whose last label is digits alone, lies in none.
+        private void AddHost(SortedDictionary<int, SortedSet<int>> meeting, string host, int source) {
+            AddSource(meeting, host, source);
+            int last = host.LastIndexOf('.');
+            if (last < 0 || (last < host.Length - 1 && char.IsDigit(host[last + 1]))) { return; }
+            for (int dot = host.IndexOf('.'); dot < last; dot = host.IndexOf('.', dot + 1)) { AddSource(meeting, host.Substring(dot + 1), source); }
         }
 
         private void AddSource(SortedDictionary<int, SortedSet<int>> meeting, string text, int source) {

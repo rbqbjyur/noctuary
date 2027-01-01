@@ -368,7 +368,10 @@ name on every row would not help an analyst read it (added
   A case indicator matches a row's value when equal to it whole, or to a
   path's last part; one that is an IPv4 address also matches that
   address with a port, in a field known to hold the two (added
-  2026-12-22). An account that a record gives by its SID alone is met by
+  2026-12-22); one that is a host's name or address also matches a web
+  address by its host, and one that is a domain every host in it, never by
+  a part of a label, nor an address with other text before it, as in a
+  command line (added 2027-01-01). An account that a record gives by its SID alone is met by
   its SID and by the name the row shows for it (added 2026-12-31). A
   SHA-1 matches the one Amcache holds of the program's file, which a row
   takes by the file's path (ADR 0012); a hash that is

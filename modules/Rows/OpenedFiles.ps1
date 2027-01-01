@@ -278,6 +278,7 @@ function Join-FolderNote {
         if ($act -eq '' -or ($note['IsFirst'] -and $act -ceq $note['Last']['Act'])) { continue }
         $note['Act'] = $act
         $note['Of'] = 'folder of a file'
+        $note['Caveats'] = [string[]]@() # the row is the file's: whether its folder can be another of the name changes nothing there
     }
 }
 
