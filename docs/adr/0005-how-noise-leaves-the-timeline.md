@@ -322,8 +322,8 @@ reach.
   gap (amended 2026-12-22: a rule rested on the knowledge base's answer
   alone).
 - There is no parameter to turn dropping off or to add a rule.
-- **The Game Bar's addresses, own folders browsed** (added 2026-12-31). One
-  rule each, which a match with an indicator overrules.
+- **Shortcuts created, the Game Bar's addresses, own folders browsed** (added
+  2026-12-31). One rule each, which a match with an indicator overrules.
   - The Game Bar's addresses: two alone, its check of its list of games and its
     tips at a game's start, on an entry of its own Jump List or a Recent
     shortcut. The rule rests on these being the overlay's housekeeping in
@@ -334,6 +334,13 @@ reach.
     Panel. An intruder at the user's session leaves the same, which each row it
     drops says. A drive with another letter stays on the timeline though nothing
     says what is behind it.
+  - Shortcuts created: every one, wherever it points, but for one in a Startup
+    folder. Windows and programs make them as a matter of course, and nothing
+    in the record tells a person's or an intruder's from those. An intruder's
+    own shortcut with no known sign goes to noise too, so the noise file is
+    where to look for one. Each row there says so. Until signs are read on
+    what a shortcut points to, a case indicator alone keeps one on the
+    timeline, as the run log says.
 
 ### Consequences
 

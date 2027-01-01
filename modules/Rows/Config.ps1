@@ -195,6 +195,11 @@ $ProgramSources = @(
     @{ Name = 'RecentFileCache'; RecordKind = 'RecentFileCache entry'; SourceKey = ''; ByWords = ''; Action = ''; TimeField = ''; Caveat = '' }
 )
 
+# The kinds of action whose rows leave a program that they name one that no row
+# names (Get-NamedText): each shows that its file was there, or was pointed to,
+# and nothing of a run, which what the programs output has of it can tell.
+$ActionsNamingNoProgram = @('file opened', 'new file saved', 'folder opened', 'folders browsed', 'item sent to the Recycle Bin', 'shortcut made')
+
 # What comes of an entry of those sources, each of one: Fate, as the code calls
 # it; Words, the run log's; Note, the caveat of a line that is there for its case
 # indicator alone, '' where none is.

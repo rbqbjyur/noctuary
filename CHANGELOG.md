@@ -49,6 +49,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `<n> items from <folder> were sent to the Recycle Bin`. Details give each one's
   original path and size. The row is put down to the account whose Recycle Bin holds
   the record, and is informational unless a case indicator matches.
+- Shortcut files outside the Recent folders, as on a desktop, in a Start menu or on the
+  taskbar, make a row each, when the file was created there: `Shortcut <name> was made,
+  which points to <program> with the arguments <arguments>`. Details have the whole
+  paths, the working directory, the profile, and the time the shortcut was last modified
+  where it is another; where that is the earlier one, the shortcut is a copy and Details
+  say so. A row is informational and `not determined`, since the records do not show who
+  or what made the shortcut. All of them go to the noise file by one new noise rule,
+  unless a case indicator matches or the shortcut is in a Startup folder. One in the
+  Default profile makes no row and is counted.
 
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down
