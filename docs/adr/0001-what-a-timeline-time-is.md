@@ -82,6 +82,12 @@ column as if it were known.
   determined, only what the knowledge base holds for every release a
   run can read counts, a zone as well as any other knowledge that
   depends on the release (settled 2026-12-21: it had been left open).
+  One exception (added 2027-01-01): where the build of such a host lies
+  between two listed releases of its own line, client or server, as a
+  preview build does, a time that is UTC on both counts as UTC, as an
+  expectation. The release's line in the overview names the two releases
+  and says that it is expected. Nothing else that depends on the release
+  is taken from the two.
 - A time with no such basis is still placed, written as the tool gave
   it, unconverted and without a trailing `Z` (its value as the tool
   gave it, in the timeline's one form: amended 2026-12-12, ADR 0011),

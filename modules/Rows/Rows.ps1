@@ -428,8 +428,12 @@ function Get-UtcField {
     # The times known to be UTC on the host's release: a HashSet of
     # '<own kind>|<field>', '|TimeCreated' for that one. A field's rows of
     # $TimeFields name its releases together; a 'not held' one names none.
+    # -Between: the two releases around the build of a host whose release is not
+    # known by name (Get-ReleaseNeighbour), or none: a field that both hold.
     # Pure.
-    param([object[]]$TimeFields, [string]$Release, [string[]]$ReadableReleases)
+    param([object[]]$TimeFields, [string]$Release, [string[]]$ReadableReleases, [string[]]$Between = @())
+    $asked = $ReadableReleases
+    if ($null -ne $Between -and $Between.Count -gt 0) { $asked = $Between }
     $releasesByField = New-Object 'System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[string]]'
     foreach ($row in $TimeFields) {
         if ($row['Verdict'] -ceq 'not held') { continue }
@@ -439,7 +443,7 @@ function Get-UtcField {
     }
     $utcFields = New-Object 'System.Collections.Generic.HashSet[string]'
     foreach ($field in $releasesByField.GetEnumerator()) {
-        if (Test-HeldOnRelease -Releases $field.Value.ToArray() -Release $Release -ReadableReleases $ReadableReleases) {
+        if (Test-HeldOnRelease -Releases $field.Value.ToArray() -Release $Release -ReadableReleases $asked) {
             $null = $utcFields.Add($field.Key)
         }
     }
@@ -743,7 +747,7 @@ function Invoke-RecordKind {
     # (Read-OpenedItem and the parts after it, each for its records).
     param([hashtable]$Run)
     $release = $Run.HostFacts['Release']
-    $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases
+    $Run.UtcFields = Get-UtcField -TimeFields $TimeFields -Release $release -ReadableReleases $ReadableReleases -Between $Run.HostFacts['Between']
     $Run.HeldTraces = Get-HeldTrace -Traces $ActionTraces -Release $release -ReadableReleases $ReadableReleases -HostRoles $Run.HostFacts['Roles']
     $tracesByKind = Group-TableRow -Rows $Run.HeldTraces -Field 'RecordKind'
     $kindIndex = New-KindIndex -RecordKinds $RecordKinds -RecordKindTests (Get-HostKindTest -Tests $RecordKindTests -WindowsFolder $Run.HostFacts['SystemRoot'] `

@@ -178,6 +178,10 @@ $TableShapes = @{
     # fields' meaning is above each table, in the knowledge file or a module.
     # Stage 2: 2-row-values/reading
     ReadableReleases = @{ Form = 'strings' }
+    ReleaseBuilds = @{
+        Form   = 'rows'
+        Fields = @{ Release = 'string'; Build = 'integer' }
+    }
     CreatorSubjectReleases = @{ Form = 'strings' }
     RecordKinds = @{
         Form   = 'rows'
@@ -1419,7 +1423,7 @@ function Test-TableReference {
         @('TakenInRules', 'Action', 'kind of action', $false), @('TakenInRules', 'RightAction', 'kind of action', $false),
         @('TakenInRules', 'LeftKind', 'record kind', $false), @('TakenInRules', 'RightKind', 'record kind', $false),
         @('TakenInRules', 'FirstOf', 'record kind', $false), @('TakenInRules', 'Between', 'record kind', $false), @('TakenInRules', 'Identifier', 'identifier', $true), @('TakenInRules', 'Releases', 'release', $false),
-        @('TimeFields', 'Releases', 'release', $false),
+        @('TimeFields', 'Releases', 'release', $false), @('ReleaseBuilds', 'Release', 'release', $false),
         @('FieldRoles', 'RecordKind', 'record kind', $false), @('SpecialValues', 'RecordKind', 'record kind', $false),
         @('AttributionFields', 'Action', 'kind of action', $false), @('AttributionFields', 'RecordKind', 'record kind', $false),
         @('NotDeterminedActions', 'Action', 'kind of action', $false), @('CarriedOutActions', 'Action', 'kind of action', $false),
@@ -1794,7 +1798,7 @@ function Assert-TableReference {
     # together (Test-TableReference). Called once their shapes have been
     # checked, the rules file's by the project's tests (Assert-TableShape).
     $problems = Test-TableReference -Tables @{
-        EventsToRead = $EventsToRead; ReadableReleases = $ReadableReleases
+        EventsToRead = $EventsToRead; ReadableReleases = $ReadableReleases; ReleaseBuilds = $ReleaseBuilds
         RecordKinds = $RecordKinds; OtherRecordKinds = $OtherRecordKinds; RecordKindTests = $RecordKindTests; EventLogs = $EventLogs; TimeFields = $TimeFields
         IdentifierValues = $IdentifierValues; ActionTraces = $ActionTraces; JoinRules = $JoinRules; WrittenAt = $WrittenAt
         EitherActionRecords = $EitherActionRecords; RecordParts = $RecordParts
