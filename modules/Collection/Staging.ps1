@@ -457,6 +457,7 @@ function New-FileToRead {
         Decision     = $null            # what is done with it, and why (Get-UploadDecision's form, and its Ranges)
         HostTimes    = $null            # of a role whose TimesKept is $true: its own times on the host (Get-FileHostTime's), $null
                                         # where the collector recorded none
+        LogsListedEmpty = [string[]]@() # a hive's: the endings of its transaction logs that the collector lists with 0 bytes (Set-LogListedEmpty)
         # Set by staging:
         ToolsGoneWithout = [string[]]@() # those of Tools the run goes on without, at the analyst's request
         How          = $null            # 'in place', 'extracted', 'laid out', 'copied', 'not staged' (Processing
@@ -667,7 +668,7 @@ function Select-FileToRead {
     # The files of a listing that a run reads, by -Rules ($FilesToReadRules):
     # in a collection by name and host path; loose files, beside a
     # collection too, by name alone. Returns @{ Files; NotRead; UploadRecords;
-    # Log; Manifest; KapeLogs; ArtifactUploads; KindsNotRead; RecycleBinItems }:
+    # Log; Manifest; KapeLogs; ArtifactUploads; ArtifactMatches; KindsNotRead; RecycleBinItems }:
     # the main files' records by role, in the order of -Roles
     # ($FileRoles), then in the listing's, each followed by its side files,
     # ordered the same; rows for not-read.csv for the side files with no main
@@ -698,6 +699,8 @@ function Select-FileToRead {
     $collectorFiles = @{}
     $artifactUploadsNames = @(foreach ($name in $VelociraptorCollectionRoot[0]['TargetsUploads'], $LatroArtifactUploads) { $VelociraptorCollectionRoot[0]['ResultsFolder'] + $name })
     $artifactUploads = @()
+    $matchesListingNames = @(foreach ($name in $ArtifactMatchesNames) { $VelociraptorCollectionRoot[0]['ResultsFolder'] + $name })
+    $artifactMatches = @()
     $deletedNames = New-Object 'System.Collections.Generic.List[string]'   # stored names that can be a deleted item's, or lie below one
     $logLeftOut = $false
     $others = New-Object 'System.Collections.Generic.List[object]'   # files no rule chose, whose name is one of a kind not read
@@ -715,6 +718,7 @@ function Select-FileToRead {
         }
         if ($inCollection -and -not $storedName.Contains('/')) { $collectorFiles[$storedName] = $file; continue }
         if ($inCollection -and $artifactUploadsNames -contains $storedName) { $artifactUploads += $file }
+        if ($inCollection -and $matchesListingNames -contains $storedName) { $artifactMatches += $file }
         if ($inCollection -and $storedName.IndexOf('/$R', [StringComparison]::OrdinalIgnoreCase) -ge 0) { $deletedNames.Add($storedName) }
         $name = $storedName.Substring($storedName.LastIndexOf('/') + 1)
         if (-not $inCollection -and $name -match $VirtualDiskNamePattern) {
@@ -802,6 +806,7 @@ function Select-FileToRead {
     })
     $rolesWithTimes = @($Roles | Where-Object { $_['TimesKept'] } | ForEach-Object { $_['Role'] })
     if ($Layout -cne 'Velociraptor' -or @($chosen | Where-Object { $rolesWithTimes -ccontains $_.Role }).Count -eq 0) { $artifactUploads = @() }
+    if ($Layout -cne 'Velociraptor' -or @($chosen | Where-Object { $_.Role -cin @('hive', 'Amcache hive') }).Count -eq 0) { $artifactMatches = @() }
     $recycleBinItems = @()
     if ($byRole.ContainsKey('Recycle Bin $I file') -and $byRole['Recycle Bin $I file'].Count -gt 0) { $recycleBinItems = @(Get-RecycleBinItem -StoredNames $deletedNames -Layout $Layout) }
     $manifest = $null
@@ -813,7 +818,7 @@ function Select-FileToRead {
         KindsNotRead = @(Get-KindNotRead -Kinds $Kinds -Others $others)
         UploadRecords = $collectorFiles[$VelociraptorCollectionRoot[0]['Uploads']]
         Log = $collectorFiles[$VelociraptorCollectionRoot[0]['Log']]
-        ArtifactUploads = $artifactUploads; RecycleBinItems = $recycleBinItems
+        ArtifactUploads = $artifactUploads; ArtifactMatches = $artifactMatches; RecycleBinItems = $recycleBinItems
     }
 }
 
@@ -834,7 +839,7 @@ function Invoke-FileChoice {
         -CollectionRoot $Run.Intake['CollectionRoot'] -EventLogFiles @($EventLogs | ForEach-Object { $_['File'] }) -Layout ([string]$Run.Intake['Layout'])
     $Run.FilesToRead = $chosen.Files
     $Run.CollectorRecords = @{ Uploads = $chosen.UploadRecords; Log = $chosen.Log; Manifest = $chosen.Manifest; KapeLogs = $chosen.KapeLogs; Kape = $kapeRecord
-        ArtifactUploads = $chosen.ArtifactUploads }
+        ArtifactUploads = $chosen.ArtifactUploads; ArtifactMatches = $chosen.ArtifactMatches }
     $Run.RecycleBinItems = $chosen.RecycleBinItems
     $Run.FilesPassedOver = $chosen.NotRead
     $Run.KindsNotRead = $chosen.KindsNotRead
@@ -1075,6 +1080,34 @@ function ConvertFrom-ArtifactUploadText {
     return @{ Rows = $rows; Problems = $problems }
 }
 
+function ConvertFrom-ArtifactMatchText {
+    # The hive logs (.LOG1, .LOG2) that All_Matches_Metadata, JSON Lines
+    # (-Name: the file's, for a problem), gives 0 bytes in every row it has of
+    # them: EmptyLogs, a set (letter case aside) of their paths on the host;
+    # LogsWithBytes, one of those that any row gives more; and Problems, one line for each such row that could not be read. Any
+    # other file's row is not looked at, one of a shadow copy's is passed
+    # over. Pure.
+    param([string]$Text, [string]$Name)
+    $empty = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    $withBytes = New-Object 'System.Collections.Generic.HashSet[string]' -ArgumentList ([System.StringComparer]::OrdinalIgnoreCase)
+    $problems = @()
+    $lineNumber = 0
+    foreach ($line in $Text.Split("`n")) {
+        $lineNumber++
+        if ($line -notmatch '\.LOG[12]"') { continue }
+        try {
+            $record = ConvertFrom-Json -InputObject $line
+            $hostPath = ([string](Get-JsonField $record 'SourceFile')) -replace '^\\\\\.\\', ''
+            if ($hostPath -notmatch '^[a-z]:\\.') { continue }
+            if ((ConvertTo-ByteCount (Get-JsonField $record 'Size')) -eq 0) { $null = $empty.Add($hostPath) } else { $null = $withBytes.Add($hostPath) }
+        } catch {
+            $problems += ('{0} line {1} could not be read: {2}' -f $Name, $lineNumber, (Get-EvidenceErrorMessage $_.Exception))
+        }
+    }
+    $empty.ExceptWith($withBytes)
+    return @{ EmptyLogs = $empty; LogsWithBytes = $withBytes; Problems = $problems }
+}
+
 function ConvertFrom-CollectorTimeText {
     # A file's time as a collector wrote it, in the collector's own form
     # (-Form, $CollectorTimes'), to the tick and of kind Utc. $null for a text
@@ -1128,17 +1161,18 @@ function Get-ColumnText {
 
 function Read-UploadRecord {
     # What the collector recorded of its files: @{ Rows; PaddingMessages;
-    # Problems; ManifestRows; TimeRows }, from Velociraptor's uploads.json and log.json,
+    # Problems; ManifestRows; TimeRows; EmptyLogs }, from Velociraptor's uploads.json and log.json,
     # or latro's manifest (their listing rows, $null where the input holds
     # none), or KAPE's logs, read already (Read-KapeRecord). One that cannot be read is a problem named, and what it records is
     # not known. ManifestRows: the manifest's rows, in order. TimeRows: the rows
     # that hold the files' own times, by stored name, Velociraptor's by the path
-    # on the host and empty where none is needed.
+    # on the host and empty where none is needed. EmptyLogs: the paths on the
+    # host of the hive logs that Velociraptor's artifacts list with 0 bytes.
     param([hashtable]$Source, [hashtable]$CollectorRecords)
-    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @(); ManifestRows = @(); TimeRows = @{} }
+    $records = @{ Rows = @{}; PaddingMessages = @(); Problems = @(); ManifestRows = @(); TimeRows = @{}; EmptyLogs = @() }
     if ($null -ne $CollectorRecords['Kape']) {
         $kape = $CollectorRecords['Kape']
-        return @{ Rows = $kape.Rows; PaddingMessages = @(); Problems = $kape.Problems; ManifestRows = $kape.InOrder; TimeRows = $kape.Rows }
+        return @{ Rows = $kape.Rows; PaddingMessages = @(); Problems = $kape.Problems; ManifestRows = $kape.InOrder; TimeRows = $kape.Rows; EmptyLogs = @() }
     }
     if ($null -ne $CollectorRecords['Manifest']) {
         try {
@@ -1172,6 +1206,19 @@ function Read-UploadRecord {
             $records.Problems += ('{0} could not be read: {1}' -f $file.Path, (Get-EvidenceErrorMessage $_.Exception))
         }
     }
+    $logsWithBytes = @()   # in either artifact's listing: such a log is not empty, whatever the other says
+    foreach ($file in $CollectorRecords['ArtifactMatches']) {
+        if ($null -eq $file) { continue }
+        try {
+            $found = ConvertFrom-ArtifactMatchText -Text (Read-InputText -Source $Source -File $file) -Name $file.Path
+            $records.EmptyLogs += @($found.EmptyLogs)
+            $logsWithBytes += @($found.LogsWithBytes)
+            $records.Problems += $found.Problems
+        } catch {
+            $records.Problems += ('{0} could not be read: {1}' -f $file.Path, (Get-EvidenceErrorMessage $_.Exception))
+        }
+    }
+    $records.EmptyLogs = @($records.EmptyLogs | Where-Object { $logsWithBytes -notcontains $_ })
     if ($null -ne $CollectorRecords.Log) {
         try {
             $records.PaddingMessages = @(Select-PaddingLogMessage -Text (Read-InputText -Source $Source -File $CollectorRecords.Log))
@@ -1562,6 +1609,18 @@ function Set-HostTime {
     Write-RunLogField 'File times' ("files whose own times on the host are needed: {0},`nof them with a time in the collector's record: {1}" -f (Format-Count $files.Count), (Format-Count $known))
 }
 
+function Set-LogListedEmpty {
+    # Gives each main file of a collection the endings of its transaction logs
+    # that are in -EmptyLogs, paths on the host (Read-UploadRecord's).
+    [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSUseShouldProcessForStateChangingFunctions', '',
+        Justification = 'Sets fields of the run''s state in memory; changes nothing outside it.')]
+    param([object[]]$Files, $EmptyLogs)
+    foreach ($file in $Files) {
+        if ($null -ne $file.Main -or $file.Beside -or $null -eq $file.HostPath) { continue }
+        $file.LogsListedEmpty = [string[]]@(foreach ($ending in '.LOG1', '.LOG2') { if ($EmptyLogs -contains ($file.HostPath + $ending)) { $ending } })
+    }
+}
+
 function Set-FileDecision {
     # Decides what is done with each of $Run.FilesToRead: 'not needed' where
     # the run goes on without every tool that reads it; not staged where names
@@ -1742,6 +1801,7 @@ function Invoke-Staging {
         Set-CopiedAlways -Files $Run.FilesToRead -Roles $FileRoles
         Set-FileDecision -Run $Run -Source $source -UploadRecords $uploadRecords
         Set-HostTime -Run $Run -TimeRows $uploadRecords['TimeRows']
+        Set-LogListedEmpty -Files $Run.FilesToRead -EmptyLogs $uploadRecords['EmptyLogs']
         $counts = $Run.Progress.Counts
         $counts[1] = $Run.FilesToRead.Count
         $filesBefore = 0

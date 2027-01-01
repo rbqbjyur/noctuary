@@ -179,7 +179,14 @@ logons that follow one another, alike in what ADR 0011 names, are one
 action there: so many attempts over a period. One kind of row stands for
 no action: a file recorded in Amcache, or the files of one folder that
 Windows recorded there at once, which shows that a program's file was
-there and not that it ran (ADR 0012).
+there and not that it ran (ADR 0012). An action with two ends can have two
+rows, and is counted once (**First row** and **last row**).
+
+**First row** and **last row**:
+The two timeline rows of one action that went on over a time: the one at its
+start and the one at its end. They differ in time and Descriptor alone. Which
+kinds of action have them is in ADR 0012.
+_Avoid_: start event, end event, pair (for the action), duplicate
 
 **Source** (the column):
 The timeline's last column: a quick reference to the artefacts an

@@ -930,7 +930,10 @@ searching, not reading, so it takes no time on row heights or colour
     logon that got in after refused ones has `Refused before` for those of its
     own account, with `count`, `first` and `last`, and `Refused before for
     other accounts`, with `accounts` too, how many; either is left out
-    where there are none (amended 2026-12-30). A PowerShell engine that logged
+    where there are none (amended 2026-12-30). A row of an action with two
+    rows (ADR 0012) has `Row`, `first` or `last`, and `Other row`, the time of
+    the other, whether or not the date window leaves that one out (added
+    2027-01-01). A PowerShell engine that logged
     errors has `Errors in the engine`, with `count`, `blocked`, how many of them
     are scripts that an antivirus blocked, `first` and `last` (added 2026-12-31).
   - ODS with `-Ods`: `<host>_noctuary.ods`, sheets Overview, Timeline,
@@ -1200,8 +1203,9 @@ searching, not reading, so it takes no time on row heights or colour
   indicator match is never dropped.
 - **The contract**: the column names and their order, every format
   above, the JSON Lines keys, those inside Details, `Records`,
-  `Indicators not tested`, `Attempts`, `Refused before` and `Errors in the
-  engine` and the overview's own among them (added 2026-12-22), the file names and the
+  `Indicators not tested`, `Attempts`, `Refused before`, `Errors in the
+  engine`, `Row` and `Other row` and the overview's own
+  among them (added 2026-12-22), the file names and the
   noise files' rule column. A new column is a minor release and goes
   before Source; a column removed or renamed, or a format changed, is a
   major one. Which

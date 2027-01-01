@@ -90,6 +90,15 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
     whose shortcut is gone or names another item now is a line of the files output.
 
 ### Changed
+- A scheduled task's run has a row at its start and one at its end, where its end is
+  recorded: `Scheduled task X started as Y, ended <time> (2 min 29 s)` and `Scheduled
+  task X ended, started <time> (2 min 29 s)`. The two differ in time and Descriptor alone.
+  A date window shows the one inside it, and the first where it lies between them.
+  In JSON Lines each has `Row`, `first` or `last`, and `Other row`, the other's time.
+- The console, the display and the overview count actions in place of rows, an action
+  with two rows once, and say how many rows they are on: `640 actions in 655 rows`. The
+  overview's items read `actions on the timeline`, `actions at level high` and so on, and
+  a new one counts the actions whose end is not recorded.
 - A case indicator that is a domain, a host's name or a host's address also matches a
   web address by its host: `example.org` is met by `https://example.org/a` and by
   `https://www.example.org/`. Before, only the whole address or its last part matched.
@@ -413,6 +422,10 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   30 seconds after a logon that opened one (7001), and one of `cbdhsvc_` at most 180
   seconds after it. They are matched by time alone, which the row says. None of these
   rules takes a record of `Windows.old`, whose release is not read.
+- The starts and stops of the Smart Card Device Enumeration Service (`ScDeviceEnum`,
+  System 7036) stay on the timeline. They went to the noise file with those of the
+  services that Windows starts and stops by itself, but were read on one host alone,
+  an intruded one, beside Remote Desktop logons.
 - An anonymous network logon with no address that is a record of `Windows.old` stays on
   the timeline: its noise rule holds on some releases of Windows alone, and that
   installation's release is not read.
@@ -447,6 +460,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   that host's clock.
 
 ### Fixed
+- A dirty registry hive with one transaction log that was empty on the host was `WARN`,
+  the log `not in the input` or `empty`, where Velociraptor does not copy an empty file.
+  It is no longer, where Velociraptor's own list (`All_Matches_Metadata.json`) gives that
+  log 0 bytes and the other log's entries begin at the hive's own sequence number, so
+  that no change is missing. In any other case the caveat stays. latro's script and KAPE
+  record no such size.
 - On a host with no BAM values the device name of Windows' volume was not known, so
   no noise rule on SRUM's uses that goes by the Windows folder dropped anything.
   It is now also read from SRUM's uses of `csrss.exe`, `lsass.exe` and

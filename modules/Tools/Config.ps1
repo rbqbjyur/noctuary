@@ -349,7 +349,7 @@ $HiveConsoleLines = @(
     @{ Shows = 'a plugin''s error'; Pattern = '^Plugin (?<plugin>.+?) error\. Errors: (?<errors>.+)$'; Reading = $null; Caveat = $null }
     @{ Shows = 'counts'; Pattern = '^Found (?<rows>[0-9,]+) key/value pairs? across (?<hives>[0-9,]+) files?$'; Reading = $null; Caveat = $null }
     @{ Shows = 'nothing on the hive'; Pattern = '^(RECmd version |Author: |https://|Note: |Command line: |Found key |Total search time: |Saving batch mode JSON file to )'; Reading = $null; Caveat = $null }
-    @{ Shows = 'one log'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: (applied [0-9,]+ |its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
+    @{ Shows = 'one log'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: (applied [0-9,]+ (log entries \(sequence numbers (?<first>[0-9,]+) to )?|its entries \(from sequence number [0-9,]+\) are older than the hive )'; Reading = $null; Caveat = $null }
     @{ Shows = 'log with no entries'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: no log entries to apply$'; Reading = $null; Caveat = $null }
     @{ Shows = 'log not after the last'; Pattern = '^[^\\/:]+\.(?i:log)[12]?: its entries are not after the last one applied$'; Reading = $null; Caveat = $null }
     @{ Shows = 'data after the length in the header'; Pattern = '^(hbin header incorrect at absolute offset 0x(?<stop>[0-9A-F]+)!!! |Extra, non-zero data found beyond hive length! )'; Reading = $null; Caveat = $null }

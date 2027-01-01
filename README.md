@@ -571,6 +571,10 @@ the first tactic in the cell.
   and a caveat names the command. That none matches shows little: the program's own
   command line can hold more than was typed. A date window goes by the row's time, so
   the earlier commands are kept or left out with the newest.
+- **A scheduled task's run** has a row at its start and one at its end, where the logs
+  hold the end. They are one action, counted once, with the same Details; each names the
+  time of the other. Where no end is recorded there is the first row alone, which does not
+  show that the task still ran.
 - **A use from SRUM** shows that a program or an app was used in a period, not when it
   started or how many times. SRUM writes about once an hour and as Windows shuts down. A
   use is one row, at the first of those times. It lasts until SRUM writes without the

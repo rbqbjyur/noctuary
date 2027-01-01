@@ -129,14 +129,16 @@ $EngineError = @{ Name = 'PowerShell error logged (PowerShell 4100), of the row'
 #              reconnect's logoff is of its new logon
 #   EndLabel - what Details calls the time of that end; '' for the label of any
 #              other record's time, 'Record written'
+#   TwoRows  - whether the action has a row at each end (Invoke-RowPair), by its
+#              kind alone, never by how long it went on
 $ActionPeriods = @(
-    @{ Action = 'scheduled task ran'; EndLabel = 'Ended'
+    @{ Action = 'scheduled task ran'; EndLabel = 'Ended'; TwoRows = $true
        EndKinds = @('TaskScheduler 201', 'TaskScheduler 102', 'TaskScheduler 103', 'TaskScheduler 111', 'TaskScheduler 202', 'TaskScheduler 328', 'TaskScheduler 329', 'TaskScheduler 330') }
-    @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = '' }
-    @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = '' }
-    @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = '' }
-    @{ Action = 'network logon'; EndKinds = @(); EndLabel = '' }
-    @{ Action = 'process created'; EndKinds = @(); EndLabel = '' }
+    @{ Action = 'PowerShell script block run'; EndKinds = @('PowerShell 4106'); EndLabel = ''; TwoRows = $false }
+    @{ Action = 'remote interactive logon'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
+    @{ Action = 'remote desktop session reconnected'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
+    @{ Action = 'network logon'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
+    @{ Action = 'process created'; EndKinds = @(); EndLabel = ''; TwoRows = $false }
 )
 
 # What a row says that reaches past a bound of the date window (Get-PeriodCaveat).

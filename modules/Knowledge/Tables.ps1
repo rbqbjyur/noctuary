@@ -258,7 +258,7 @@ $TableShapes = @{
     }
     ActionPeriods = @{
         Form   = 'rows'
-        Fields = @{ Action = 'string'; EndKinds = 'string-list'; EndLabel = 'string' }
+        Fields = @{ Action = 'string'; EndKinds = 'string-list'; EndLabel = 'string'; TwoRows = 'boolean' }
     }
     RecordParts = @{
         Form   = 'rows'
