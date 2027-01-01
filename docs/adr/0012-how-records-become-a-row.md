@@ -931,9 +931,75 @@ repeat on most rows and give the analyst nothing to act on.
   which nothing noctuary reads gives. One whose created time is not known is a
   line of the files output.
 - **A file chosen in a dialog, a path entered, a term searched for** (added
-  2026-12-31). From the lists in the user's hive.
-- **A document opened in Office** (added 2026-12-31). From Office's own
-  lists.
+  2026-12-31). From the lists in the user's hive. A list is in the order of
+  use, and its key's last write dates the first entry alone (the knowledge
+  base, inferred). So each key gives one act at most, at that time.
+  - A program's Open or Save dialog writes the file under every ending and
+    under its own, at most 0.05 s apart: one choice. The program is the first of
+    its own list, written at most 0.05 s away in the same hive. An ID that a
+    program gave its dialog names no program.
+  - A choice at most 1 s from a shortcut of the same path in the same profile is
+    in the row of that file or folder, whose Details name the program. The row
+    keeps its words, since a choice does not show that the file was then opened
+    or saved. With no such shortcut the choice is a row of its own. The two
+    whole paths are compared, never the times alone: a library's item by the
+    path that the value also holds. A path through a known folder that the
+    shell calls by a name of its own (`Personal`) ties to none, since no record
+    read says which folder that is, and the choice is a row of its own.
+  - A file that had no modified time and MFT entry 0 when it was chosen was named
+    as a new one, most likely: a narrower action.
+  - A row of a choice alone has the caveat of a file opened after one of its path
+    was sent to the Recycle Bin.
+  - The earlier choices have no time and are lines of the files output. A
+    program in its list with no choice at its time gives no file, so no row.
+  - A path entered in File Explorer's address bar and a term searched for there
+    are each a row, with the older ones of the key in its Details: the files
+    output is no place for a search, and the Run box's row does the same. On
+    Windows 7 a term can have been typed in the Start menu, which the row
+    says. They are joined to nothing, and a key with no entry gives no row.
+  - A value of RecentDocs is no act of its own. It is in the row of the shortcut
+    it names in the same profile, where the item's own name is that of the
+    shortcut's item too: a shortcut goes by the name alone, and two values can
+    name one. Any other value is a line of the files output, the first of its key
+    with the key's last write as its latest time.
+  - All are put down to the user whose profile holds the hive, or to nobody where
+    the input does not show whose that is.
+- **A document opened in Office** (added 2026-12-31). From what Office itself
+  keeps in a user's profile. Three actions: opened or saved in an
+  application, closed in Word, and editing or content enabled.
+  - Each entry of an application's File MRU has a time of its own, so each is a
+    row, and not the first of the list alone. It names the application. A
+    shortcut in Office's own folder shows the same act without naming one.
+    Neither says whether the document was opened or saved (the knowledge base,
+    inferred), and nor does the row. Details say which was most likely, where a
+    record of the act holds when the document was last modified: at most a second
+    before it a saving, over a minute before it an opening. The minute is our
+    own.
+  - Records of one user and one path are one act: Windows' shortcut or Jump List
+    entry at most 5 s from the entry of File MRU, Office's shortcut at most 1 s
+    from it, and with no such entry Windows' records at most 1 s from Office's
+    shortcut. Office writes its list later than Windows notes the file, hence the
+    5 s. Further apart each is a row, and nothing is said of a second opening.
+    What Windows noted as one act, its shortcut and its list entry at most 1 s
+    apart, goes whole by the one of them that is near enough, here and at a
+    closing: half of it would be a second row of the same act.
+    Two applications are never one act. The row stands at the time of the entry,
+    else of Office's shortcut; that of a new file stays one of a new file, at its
+    own time, with the application.
+  - A closing is the last write of the document's own key in Reading Locations.
+    Word can write Windows' shortcut and list entries anew as it closes one, so
+    those at most 2 s after it are on its row, unless they are of an entry of
+    File MRU, of Office's shortcut or of a new file.
+  - A value of TrustRecords says what was enabled, to the minute, and is tied to
+    nothing. Its first time is when the file was created, and is never the row's.
+    Where content was enabled, a caveat says that the time is only most likely
+    that act's. No row says that a macro ran.
+  - A folder in Place MRU and a folder's shortcut in Office's folder make no row.
+  - On Windows Server the zone of the time in File MRU and TrustRecords is not
+    known, and the row says so.
+  - Each is put down to the user whose profile holds the record, or to nobody
+    where the input does not show whose that is. The account Office was signed in
+    to is in Details as the key's name, never as who did it.
 - **An opening and the start of its program** (added 2026-12-31). One row
   only where the records tie them.
 

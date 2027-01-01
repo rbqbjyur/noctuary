@@ -91,7 +91,7 @@ function Set-NamedByRow {
     $linesOf = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new([StringComparer]::OrdinalIgnoreCase)
     foreach ($line in $Lines) {
         $text = $line['Items'][0]['Text']
-        if ($line['Items'][0]['Kind'] -cne 'address' -and $text -notmatch '\A(?:[A-Za-z]:|\\)\\') { continue }
+        if ($line['Items'][0]['Kind'] -cne 'address' -and -not $text.Contains('\')) { continue }
         if (-not $linesOf.ContainsKey($text)) { $linesOf[$text] = [System.Collections.Generic.List[object]]::new() }
         $linesOf[$text].Add($line)
     }
