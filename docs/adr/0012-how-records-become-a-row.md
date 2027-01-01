@@ -924,7 +924,39 @@ repeat on most rows and give the analyst nothing to act on.
   which nothing noctuary reads gives. One whose created time is not known is a
   line of the files output.
 - **A file chosen in a dialog, a path entered, a term searched for** (added
-  2026-12-31). From the lists in the user's hive.
+  2026-12-31). From the lists in the user's hive. A list is in the order of
+  use, and its key's last write dates the first entry alone (the knowledge
+  base, inferred). So each key gives one act at most, at that time.
+  - A program's Open or Save dialog writes the file under every ending and
+    under its own, at most 0.05 s apart: one choice. The program is the first of
+    its own list, written at most 0.05 s away in the same hive. An ID that a
+    program gave its dialog names no program.
+  - A choice at most 1 s from a shortcut of the same path in the same profile is
+    in the row of that file or folder, whose Details name the program. The row
+    keeps its words, since a choice does not show that the file was then opened
+    or saved. With no such shortcut the choice is a row of its own. The two
+    whole paths are compared, never the times alone: a library's item by the
+    path that the value also holds. A path through a known folder that the
+    shell calls by a name of its own (`Personal`) ties to none, since no record
+    read says which folder that is, and the choice is a row of its own.
+  - A file that had no modified time and MFT entry 0 when it was chosen was named
+    as a new one, most likely: a narrower action.
+  - A row of a choice alone has the caveat of a file opened after one of its path
+    was sent to the Recycle Bin.
+  - The earlier choices have no time and are lines of the files output. A
+    program in its list with no choice at its time gives no file, so no row.
+  - A path entered in File Explorer's address bar and a term searched for there
+    are each a row, with the older ones of the key in its Details: the files
+    output is no place for a search, and the Run box's row does the same. On
+    Windows 7 a term can have been typed in the Start menu, which the row
+    says. They are joined to nothing, and a key with no entry gives no row.
+  - A value of RecentDocs is no act of its own. It is in the row of the shortcut
+    it names in the same profile, where the item's own name is that of the
+    shortcut's item too: a shortcut goes by the name alone, and two values can
+    name one. Any other value is a line of the files output, the first of its key
+    with the key's last write as its latest time.
+  - All are put down to the user whose profile holds the hive, or to nobody where
+    the input does not show whose that is.
 - **A document opened in Office** (added 2026-12-31). From what Office itself
   keeps in a user's profile. Three actions: opened or saved in an
   application, closed in Word, and editing or content enabled.

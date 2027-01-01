@@ -38,8 +38,7 @@ $KeyTimedFacts = @('RunMRU', 'RecentDocs', 'TypedPaths', 'WordWheelQuery', 'Read
 # The facts whose values are read and kept, and make no row in this build: they
 # are counted as such (Add-RowlessValueCount). A fact goes from here to
 # $RecordUses once a reader makes rows of it.
-$FactsWithNoRow = @('RecentDocs', 'TypedPaths', 'WordWheelQuery', 'OpenSavePidlMRU', 'LastVisitedPidlMRU', 'recent items',
-    'Paint Recent File List')
+$FactsWithNoRow = @('recent items', 'Paint Recent File List')
 
 # A plugin's error line as the Warnings have it: the plugin, and what it says. It
 # caught the error and went on, so the rows it gave and those of the other entries

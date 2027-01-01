@@ -76,6 +76,18 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   it, each with its list's own heading. A page under `Recently closed` was open in that
   browser profile and was closed by the latest time given; one under `Most visited`,
   `Top sites` or `Frequent` shows no visit.
+- What the users' hives list of files and folders (OpenSavePidlMRU,
+  LastVisitedPidlMRU, TypedPaths, WordWheelQuery, RecentDocs). Each list dates its last
+  entry alone.
+  - A file chosen in a program's Open or Save dialog is in the row of its shortcut made
+    within a second, `Chosen in a dialog of: <program>` in its Details, else a row of
+    its own: `<name> was chosen in a program's Open or Save dialog by <program>`, or
+    `was named as a new file`, most likely. The lists of packaged programs, as Windows
+    11's Notepad, are read too. Earlier choices are lines of the files output.
+  - The last path a user entered in File Explorer's address bar and the last term
+    searched for there are a row each, with the older ones in Details.
+  - A value of RecentDocs is named in the row of its shortcut, `In RecentDocs`. One
+    whose shortcut is gone or names another item now is a line of the files output.
 
 ### Changed
 - A finished installation (MsiInstaller 11707, or a 1033 with status 0) is put down
@@ -302,8 +314,8 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   policies that can tell why an opening left no record (`Start_TrackDocs`,
   `NoRecentDocsHistory`, `ClearRecentDocsOnExit`, `NoRemoteDestinations`,
   `DisableSearchBoxSuggestions`), SOFTWARE's `NoRecentDocsHistory` too; and for Paint's
-  `Recent File List`. No row is made yet from any but Office's and Word's: the overview
-  counts the others as `not made into rows by this build`.
+  `Recent File List`. No row is made from the policies or from Paint's list: the overview
+  counts them as `not made into rows by this build`.
 - The hive of a packaged program (`SystemAppData\Helium\User.dat` in its folder of a
   profile or, by the user's SID, of ProgramData) is read with its transaction logs, for
   the dialogs' keys, Paint's list and Office's `File MRU` and `Place MRU`. The overview

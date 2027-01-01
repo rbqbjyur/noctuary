@@ -339,6 +339,8 @@ function New-OpenedField {
     #   ListProgram, AppId   the program of an entry's list, and the list's ID
     #   ItemCreated, ItemModified, ItemSize, ItemMftEntry   Get-ItemFactField's
     #   ItemArguments   what stands after the path
+    #   RecentDocs      the values of RecentDocs that are of the shortcut
+    #                   (Add-RecentDocsValue), of its last time
     #   HostInRecord    the name the record gives the host, where not the
     #                   examined host's: most likely its name at the time
     #   ShortcutName    the shortcut's own file name, by which RecentDocs has it
@@ -387,6 +389,7 @@ function New-OpenedField {
         if ($place['Share'] -ne '' -and -not $path.StartsWith('\\', [StringComparison]::Ordinal)) { $set['ItemShare'] = $place['Share'] }
         if ($place['Place'] -ceq 'share') { $set['ShareLetter'] = $place['Letter'] }
         $set['ItemArguments'] = [string]$values['Arguments']
+        if (-not $Note['IsFirst']) { $set['RecentDocs'] = [string]$item['RecentDocs'] }
         if ($Note['NotedAtLeast'] -gt 1) { $set['NotedAtLeast'] = '{0} times' -f (Format-Count $Note['NotedAtLeast']) }
         if ($IsFirstOfAct -and -not $isFolder -and -not $Note['IsFirst']) {
             $facts = Get-ItemFactField -Record $item['Record']

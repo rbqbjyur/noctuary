@@ -912,6 +912,15 @@ $FieldLabels = @(
     @{ Label = 'Shortcut last modified'; Field = 'Modified'; RecordKinds = @('shortcut outside the Recent folders') }
     @{ Label = 'Copied at this time from a shortcut last modified'; Field = 'CopiedFrom'; RecordKinds = @('shortcut outside the Recent folders') }
     # Dialogs, entered paths, searches, RecentDocs.
+    @{ Label = 'Chosen in a dialog of'; Field = 'DialogOf'; RecordKinds = @('') }
+    @{ Label = 'Package'; Field = 'Package'; RecordKinds = @('OpenSavePidlMRU entry', 'OpenSavePidlMRU entry, new file') }
+    @{ Label = 'Dialog used'; Field = 'OpenedOn'; RecordKinds = @('OpenSavePidlMRU entry', 'OpenSavePidlMRU entry, new file', 'LastVisitedPidlMRU entry') }
+    @{ Label = 'Path'; Field = 'EnteredPath'; RecordKinds = @('') }
+    @{ Label = 'Entered before this'; Field = 'EnteredBefore'; RecordKinds = @('') }
+    @{ Label = 'Searched for'; Field = 'SearchTerm'; RecordKinds = @('') }
+    @{ Label = 'Searched for before this'; Field = 'SearchedBefore'; RecordKinds = @('') }
+    @{ Label = 'In RecentDocs'; Field = 'RecentDocs'; RecordKinds = @('') }
+    @{ Label = 'In the profile of'; Field = 'SID'; RecordKinds = @('OpenSavePidlMRU entry', 'OpenSavePidlMRU entry, new file', 'LastVisitedPidlMRU entry', 'TypedPaths key', 'WordWheelQuery key') }
     # Documents opened or saved in Office.
     @{ Label = 'Opened or saved'; Field = 'OpenedOrSaved'; RecordKinds = @('Office File MRU entry', 'Office shortcut', 'Office shortcut, first time') }
     @{ Label = 'Application'; Field = 'OfficeApplication'; RecordKinds = @('Office File MRU entry', 'Office File MRU entry, new file', 'Office TrustRecords value') }
