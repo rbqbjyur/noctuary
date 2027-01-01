@@ -1128,8 +1128,22 @@ searching, not reading, so it takes no time on row heights or colour
   read, the overview says once that an active window may run through a
   lock (added 2026-12-21), and likewise for a disconnect without
   Security 4778 or 4779, with the number of LocalSessionManager 24 and
-  25 records where any was read: they close and open no active window
-  by themselves (added 2026-12-22). Where a noise rule drops a logon
+  25 records where any was read. Where no 4778 or 4779 was read, those
+  records close and open active windows themselves (amended 2026-12-31: they
+  closed and opened none, so that an account was put forward for days after
+  its user had left). They name a session number and no logon ID. The logon
+  is that of the last System 7001 of the number in the same start of Windows,
+  with no 7002 of it between: the account's last sign-in (logon type 2, 7, 10
+  or 11) at most 60 s before that 7001 (inferred). A 24 closes the windows of
+  that logon and of its linked one where its address is another host's and the
+  record of the number before it is a 21, 22 or 25; after a 23 it is the end of
+  a logoff. A 25 opens them again, from another host or at the console. A 24 at
+  the console closes none. Where the logon of a disconnect is not known, nothing
+  is closed: a row in that time that names the account by an active window open
+  before it has a caveat with the times. Beside a clock set back the start of
+  Windows of a 24 can be unknown; its session number is then followed by its own
+  log's record numbers, and a row's time compared as written. The overview counts
+  the disconnects and reconnects read and those of a known logon. Where a noise rule drops a logon
   session's logon row, its active windows go to the accounts noise file
   instead, bar one that a row's Attribution names, which stays in the
   accounts output, where that name is looked up (amended 2026-12-22:

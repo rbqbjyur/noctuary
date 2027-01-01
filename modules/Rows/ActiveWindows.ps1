@@ -24,6 +24,13 @@
 # by time allow between Kernel-General 1 and Power-Troubleshooter 1.
 $SameResumeSeconds = 10
 
+# How long before a System 7001 the logon that opened its session can be, at most.
+$SignInSeconds = 60
+
+# The logon types of a sign-in: one that can open a session at the console or over
+# Remote Desktop.
+$SignInLogonTypes = [string[]]@('2', '7', '10', '11')
+
 # The logon types of a network logon: 8 is one whose password was passed on unhashed.
 $NetworkLogonTypes = [string[]]@('3', '8')
 
@@ -249,6 +256,183 @@ function Get-ComputerAccountSid {
     return ,$computers
 }
 
+function Add-UnplacedDisconnect {
+    # Puts into -Change (Get-SessionChange) each disconnect with no start of
+    # Windows or no place, as beside a clock set back: it is tied to no logon. The
+    # record of its session number before it and the one after are then those of its
+    # own log by record number, and From and To are times as written (Written).
+    # -Read: Get-SessionChange's entries.
+    param([hashtable]$Change, $Read)
+    $entries = [System.Collections.Generic.List[object]]::new()
+    $numbers = [System.Collections.Generic.List[long]]::new()
+    foreach ($entry in $Read) {
+        if ($entry['Record']['EventId'] -gt 25 -or $entry['Record']['RecordNumber'] -lt 0) { continue }
+        $entries.Add($entry)
+        $numbers.Add($entry['Record']['RecordNumber'])
+    }
+    if ($entries.Count -eq 0) { return }
+    $inOrder = $numbers.ToArray()
+    $positions = [int[]]@(0..($entries.Count - 1))
+    [Array]::Sort($inOrder, $positions)
+
+    $files = [System.Collections.Generic.Dictionary[object, hashtable]]::new()
+    foreach ($position in $positions) {
+        $entry = $entries[$position]
+        $record = $entry['Record']
+        if (-not $files.ContainsKey($record['File'])) { $files[$record['File']] = @{} }
+        $states = $files[$record['File']]
+        # No number, no session: such records are not one another's.
+        if (-not $states.ContainsKey($entry['Number']) -or $entry['Number'].Length -eq 0) { $states[$entry['Number']] = @{ Last = 0; Away = $null } }
+        $state = $states[$entry['Number']]
+        $before = $state['Last']
+        $state['Last'] = $record['EventId']
+        if ($record['EventId'] -ne 24) {
+            if ($null -ne $state['Away'] -and $null -ne $record['Time']) {
+                $state['Away']['ToRecord'] = $record
+                if ($record['Time'].Ticks -ge $state['Away']['From']) { $state['Away']['To'] = $record['Time'].Ticks }
+            }
+            $state['Away'] = $null
+            continue
+        }
+        if ($before -eq 23 -or ($record['BootSpan'] -ge 0 -and $record['OrderTicks'] -ge 0)) { continue }
+        $Change.Disconnects++
+        if ((Test-AtHost -Record $record) -or $null -ne $state['Away'] -or $null -eq $record['Time']) { continue }
+        $state['Away'] = @{
+            Account = (Get-OneFieldText -Record $record -Field 'EventXML/User'); Sid = ''; Session = $entry['Number']; BootSpan = -1; Written = $true
+            From = $record['Time'].Ticks; To = [long]::MaxValue; FromRecord = $record; ToRecord = $null
+        }
+        $Change.Untied.Add($state['Away'])
+    }
+}
+
+function Test-AtHost {
+    # Whether a LocalSessionManager record's Address is the host's own console, or
+    # not written. Pure.
+    param([hashtable]$Record)
+    $address = Get-OneFieldText -Record $Record -Field 'EventXML/Address'
+    return $address.Length -eq 0 -or [string]::Equals($address, 'LOCAL', [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Get-SessionChange {
+    # What LocalSessionManager shows of the sessions' disconnects and reconnects,
+    # for an input with no Security 4778 or 4779, whose logon IDs else tell it;
+    # nothing where one was read. @{ Marks; Untied; Disconnects; Reconnects;
+    # TiedDisconnects; TiedReconnects }: Marks, for Get-ActiveWindow; Untied, the
+    # times that a session was disconnected whose logon is not known, @{ Account;
+    # Sid; Session; BootSpan; Written; From; To; FromRecord; ToRecord }, To the
+    # clock's last place and ToRecord $null where nothing shows its end; for
+    # Written, Add-UnplacedDisconnect.
+    # A 24 and a 25 give a session number and no logon ID. The number leads to the
+    # logon by the last System 7001 of it in the same start of Windows, no 7002 of
+    # it between, and that 7001 to the last sign-in of its SID at most
+    # $SignInSeconds before it (inferred). A 24 is a disconnect where the record of
+    # its number before it, of 21 to 25, is no 23: after one it is the end of a
+    # logoff. It closes an active window only where its Address is another host's
+    # and that record is a 21, 22 or 25. A 25 opens one whatever its Address, which
+    # says where the user came back from. Pure.
+    param($RecordsByKind, $Sessions)
+    $change = @{
+        Marks = [System.Collections.Generic.List[object]]::new(); Untied = [System.Collections.Generic.List[object]]::new()
+        Disconnects = 0; Reconnects = 0; TiedDisconnects = 0; TiedReconnects = 0
+    }
+    if ($RecordsByKind.ContainsKey('Security 4778') -or $RecordsByKind.ContainsKey('Security 4779')) { return $change }
+    if (-not $RecordsByKind.ContainsKey('LocalSessionManager 24') -and -not $RecordsByKind.ContainsKey('LocalSessionManager 25')) { return $change }
+
+    $read = [System.Collections.Generic.List[object]]::new()
+    $keys = [System.Collections.Generic.List[string]]::new()
+    foreach ($kind in 'Winlogon 7001', 'Winlogon 7002', 'LocalSessionManager 21', 'LocalSessionManager 22', 'LocalSessionManager 23', 'LocalSessionManager 24', 'LocalSessionManager 25') {
+        if (-not $RecordsByKind.ContainsKey($kind)) { continue }
+        $field = 'EventXML/SessionID'
+        if ($kind -cin @('Winlogon 7001', 'Winlogon 7002')) { $field = 'TSId' }
+        foreach ($record in $RecordsByKind[$kind]) {
+            $number = Get-OneFieldText -Record $record -Field $field
+            $read.Add(@{ Kind = $kind; Record = $record; Number = $number })
+            $keys.Add($record['OrderTicks'].ToString('D19') + $record['Id'].ToString('D10'))
+        }
+    }
+    $inOrder = $keys.ToArray()
+    $positions = [int[]]@(0..($read.Count - 1))
+    [Array]::Sort($inOrder, $positions, [System.StringComparer]::Ordinal)
+
+    # The sign-ins by SID: a busy host has many thousand logon sessions.
+    $signIns = [System.Collections.Generic.Dictionary[string, System.Collections.Generic.List[object]]]::new([System.StringComparer]::OrdinalIgnoreCase)
+    foreach ($candidate in $Sessions) {
+        if (-not $candidate['StartKnown'] -or $candidate['Sid'].Length -eq 0 -or [Array]::IndexOf($SignInLogonTypes, $candidate['LogonType']) -lt 0) { continue }
+        if (-not $signIns.ContainsKey($candidate['Sid'])) { $signIns[$candidate['Sid']] = [System.Collections.Generic.List[object]]::new() }
+        $signIns[$candidate['Sid']].Add($candidate)
+    }
+
+    # By start of Windows and session number: @{ SignIn: the 7001 that no 7002
+    # ended, or $null; Last: the event ID before; Away: its entry in Untied }.
+    $states = [System.Collections.Generic.Dictionary[string, hashtable]]::new()
+    foreach ($position in $positions) {
+        $entry = $read[$position]
+        $record = $entry['Record']
+        $eventId = $record['EventId']
+        if ($eventId -eq 25) { $change.Reconnects++ }
+        $key = '{0}|{1}' -f $record['BootSpan'], $entry['Number']
+        # No number, no session: such records are not one another's.
+        if (-not $states.ContainsKey($key) -or $entry['Number'].Length -eq 0) { $states[$key] = @{ SignIn = $null; Last = 0; Away = $null } }
+        $state = $states[$key]
+        $before = $state['Last']
+        if ($record['BootSpan'] -lt 0 -or $record['OrderTicks'] -lt 0) { continue }
+        if ($eventId -eq 24 -and $before -ne 23) { $change.Disconnects++ }
+        if ($eventId -eq 7001) { $state['SignIn'] = $record; continue }
+        if ($eventId -eq 7002) { $state['SignIn'] = $null; continue }
+        $state['Last'] = $eventId
+        if ($null -ne $state['Away'] -and $eventId -ne 24) {
+            $state['Away']['To'] = $record['OrderTicks']
+            $state['Away']['ToRecord'] = $record
+            $state['Away'] = $null
+        }
+        if ($eventId -ne 24 -and $eventId -ne 25) { continue }
+        $atHost = Test-AtHost -Record $record
+        if ($eventId -eq 24 -and ($atHost -or $before -eq 23)) { continue }
+
+        $session = $null
+        $sid = ''
+        if ($null -ne $state['SignIn']) {
+            $sid = Get-OneFieldText -Record $state['SignIn'] -Field 'UserSid'
+            $signedInAt = $state['SignIn']['OrderTicks']
+            $candidates = $NoObjects
+            if ($signIns.ContainsKey($sid)) { $candidates = $signIns[$sid] }
+            foreach ($candidate in $candidates) {
+                $before7001 = $signedInAt - $candidate['StartTicks']
+                if ($candidate['BootSpan'] -ne $record['BootSpan'] -or $before7001 -lt 0 -or $before7001 -gt $SignInSeconds * [TimeSpan]::TicksPerSecond) { continue }
+                if ($null -eq $session -or $candidate['StartTicks'] -gt $session['StartTicks']) { $session = $candidate }
+            }
+        }
+        # A 24 with no 21, 22 or 25 of its number right before it is not shown to
+        # be a disconnect of the session that the 7001 opened.
+        if ($null -eq $session -or ($eventId -eq 24 -and @(21, 22, 25) -notcontains $before)) {
+            if ($eventId -eq 24 -and $null -eq $state['Away']) {
+                $state['Away'] = @{
+                    Account = (Get-OneFieldText -Record $record -Field 'EventXML/User'); Sid = $sid; Session = $entry['Number']; BootSpan = $record['BootSpan']; Written = $false
+                    From = $record['OrderTicks']; To = [long]::MaxValue; FromRecord = $record; ToRecord = $null
+                }
+                $change.Untied.Add($state['Away'])
+            }
+            continue
+        }
+        $mark = @{
+            Place = $record['OrderTicks']; Time = (Get-WrittenTime -Record $record); Edge = 'opens'; Because = 'reconnect'
+            Reaches = 'logon session'; LogonKey = (Get-LogonKey -BootSpan $session['BootSpan'] -LogonId $session['LogonId']); Reached = $NoObjects
+            Outside = ($record['Placement'] -ceq 'Outside'); Record = $record
+        }
+        if ($eventId -eq 24) {
+            $mark['Edge'] = 'closes'
+            $mark['Because'] = 'disconnect'
+            $change.TiedDisconnects++
+        } else {
+            if ($atHost -and (Get-OneFieldText -Record $record -Field 'EventXML/Address').Length -gt 0) { $mark['Because'] = 'switch back' }
+            $change.TiedReconnects++
+        }
+        $change.Marks.Add($mark)
+    }
+    Add-UnplacedDisconnect -Change $change -Read $read
+    return $change
+}
+
 function Get-ActiveWindow {
     # The active windows of the logon sessions, in their names' order. What
     # ends one: the first mark after its start that closes it, its end
@@ -269,9 +453,11 @@ function Get-ActiveWindow {
     # record, its end not recorded, and one with no known logon begins no
     # earlier than its own installation's System log, the current one's at
     # -CurrentFrom. Nor does an event of one installation, dated in the other's
-    # time, open or end any there. Pure.
+    # time, open or end any there. -SessionMarks: Get-SessionChange's Marks, which
+    # reach their logon session as an edge's do. Pure.
     param([object[]]$Sessions, [object[]]$Edges, $Occurrences, [long]$FirstTicks, [long]$LastTicks, [object[]]$WindowsOwnSids = @(), [long]$SecurityFrom = -1,
-        [System.Collections.Generic.HashSet[string]]$ComputerSids = [System.Collections.Generic.HashSet[string]]::new(), [hashtable]$Previous = $null, [long]$CurrentFrom = -1)
+        [System.Collections.Generic.HashSet[string]]$ComputerSids = [System.Collections.Generic.HashSet[string]]::new(), [hashtable]$Previous = $null, [long]$CurrentFrom = -1,
+        $SessionMarks = $NoObjects)
     $windows = [System.Collections.Generic.List[object]]::new()
 
     # Each logon session as the walk follows it. State: 'not begun',
@@ -294,6 +480,7 @@ function Get-ActiveWindow {
     }
 
     $marks = Get-EdgeMark -Edges $Edges -Occurrences $Occurrences
+    foreach ($mark in $SessionMarks) { $marks.Add($mark.Clone()) }
     foreach ($followed in $everyFollowed) {
         $session = $followed['Session']
         if ($session['StartKnown']) {
@@ -440,22 +627,24 @@ function Get-ActiveWindow {
 function Get-LockStatement {
     # The overview's line where no 4800 or 4801, or no 4778 or 4779, was read,
     # else ''. They are written only where auditing of them is on, and nothing
-    # else bounds an active window at a lock or a disconnect: no
-    # LocalSessionManager 24 or 25 is tied to a logon session without them,
-    # so those read are counted here. Pure.
-    param($RecordsByKind)
+    # else bounds an active window at a lock. At a disconnect a
+    # LocalSessionManager 24 or 25 does, where its logon is known: -Change
+    # (Get-SessionChange) counts those read and those tied. Pure.
+    param($RecordsByKind, [hashtable]$Change)
     $locks = $RecordsByKind.ContainsKey('Security 4800') -or $RecordsByKind.ContainsKey('Security 4801')
     $disconnects = $RecordsByKind.ContainsKey('Security 4778') -or $RecordsByKind.ContainsKey('Security 4779')
     if ($locks -and $disconnects) { return '' }
     if ($disconnects) { return 'no Security 4800 or 4801 read: an active window may run through a lock' }
     $statement = 'no Security 4778, 4779, 4800 or 4801 read: an active window may run through a lock or a disconnect'
     if ($locks) { $statement = 'no Security 4778 or 4779 read: an active window may run through a disconnect' }
-    $counts = foreach ($kind in 'LocalSessionManager 24', 'LocalSessionManager 25') {
-        if ($RecordsByKind.ContainsKey($kind)) { $RecordsByKind[$kind].Count } else { 0 }
+    if ($Change.Disconnects + $Change.Reconnects -eq 0) { return $statement }
+    $disconnected = Format-Count $Change.Disconnects
+    $reconnected = Format-Count $Change.Reconnects
+    if ($Change.TiedDisconnects + $Change.TiedReconnects -eq 0) {
+        return $statement + ('; LocalSessionManager 24 (disconnect): {0}, 25 (reconnect): {1}, neither closing nor opening one' -f $disconnected, $reconnected)
     }
-    if ($counts[0] + $counts[1] -eq 0) { return $statement }
-    return $statement + ('; LocalSessionManager 24 (disconnect): {0}, 25 (reconnect): {1}, neither closing nor opening one' -f
-        (Format-Count $counts[0]), (Format-Count $counts[1]))
+    return $statement + ('; LocalSessionManager 24 (disconnect): {0}, of a known logon: {1}; 25 (reconnect): {2}, of a known logon: {3}; only those of a known logon close and open one' -f
+        $disconnected, (Format-Count $Change.TiedDisconnects), $reconnected, (Format-Count $Change.TiedReconnects))
 }
 
 function Get-RowPlace {
@@ -692,7 +881,9 @@ function Invoke-ActiveWindow {
     $hostClock = $Run.HostClock
     if ($null -eq $hostClock) { $hostClock = New-EmptyHostClock }
 
-    $Run.LockStatement = Get-LockStatement -RecordsByKind $recordsByKind
+    $change = Get-SessionChange -RecordsByKind $recordsByKind -Sessions $Run.LogonSessions
+    $Run.UntiedDisconnects = $change.Untied.ToArray()
+    $Run.LockStatement = Get-LockStatement -RecordsByKind $recordsByKind -Change $change
     $bounds = Get-InputBound -Records $Run.Records -NoKindTimes $Run.NoKindTimes -HostClock $hostClock
     $dated = Get-DatedOccurrence -Edges $WindowEdges -Occurrences $occurrences -Traces (Group-TableRow -Rows $Run.HeldTraces -Field 'Action') `
         -BroaderActions (Group-TableRow -Rows $BroaderActions -Field 'Narrower') -TimeFields (Group-TableRow -Rows $TimeFields -Field 'RecordKind') `
@@ -717,7 +908,7 @@ function Invoke-ActiveWindow {
     Remove-WakeSleptAgain -Occurrences $dated -Wakes $Run.TimerWakes
     $Run.ActiveWindows = Get-ActiveWindow -Sessions $Run.LogonSessions -Edges $WindowEdges -Occurrences $dated `
         -FirstTicks $bounds.First -LastTicks $bounds.Last -WindowsOwnSids $WindowsOwnSids -SecurityFrom $securityFrom -ComputerSids $Run.ComputerAccountSids `
-        -Previous $hostClock['Previous'] -CurrentFrom $currentFrom
+        -Previous $hostClock['Previous'] -CurrentFrom $currentFrom -SessionMarks $change.Marks
 
     Set-WakeNotDetermined -Rows $Run.Rows -Wakes $Run.TimerWakes
     # A logon and a logoff are dated without their zone, which is every
@@ -838,6 +1029,37 @@ function Get-OpenWindowAttribution {
     }
 }
 
+function Get-DisconnectedCaveat {
+    # A caveat for each time in -Untied (Get-SessionChange) that a place lies in,
+    # of the account of an active window named in -Names that was open before it, in
+    # the same start of Windows: by its SID, else by its name. -Written: the row's
+    # time as written, for a time whose own place is not known; -1 for none.
+    # -WindowOf: the active windows by name. string[]. Pure.
+    param([object[]]$Untied, [long]$Place, [long]$Written, [string[]]$Names, [hashtable]$WindowOf, [bool]$WrittenKnownUtc)
+    $caveats = [System.Collections.Generic.List[string]]::new()
+    foreach ($away in $Untied) {
+        $at = $Place
+        if ($away['Written']) { $at = $Written }
+        if ($at -lt $away['From'] -or $at -gt $away['To']) { continue }
+        foreach ($name in $Names) {
+            $window = $WindowOf[$name]
+            $session = $window['Session']
+            if ($null -eq $session) { continue }
+            if ($away['Written']) {
+                if ($null -ne $window['Start'] -and $null -ne $window['Start']['Time'] -and $window['Start']['Time'].Ticks -gt $away['From']) { continue }
+            } elseif ($session['BootSpan'] -ne $away['BootSpan'] -or $window['StartTicks'] -gt $away['From']) { continue }
+            $same = [string]::Equals($window['Account'], $away['Account'], [StringComparison]::OrdinalIgnoreCase)
+            if ($away['Sid'].Length -gt 0 -and $session['Sid'].Length -gt 0) { $same = [string]::Equals($session['Sid'], $away['Sid'], [StringComparison]::OrdinalIgnoreCase) }
+            if (-not $same) { continue }
+            $times = 'from ' + (ConvertTo-TimeText -Time $away['FromRecord']['Time'] -KnownUtc $WrittenKnownUtc)
+            if ($null -ne $away['ToRecord']) { $times += ' to ' + (ConvertTo-TimeText -Time $away['ToRecord']['Time'] -KnownUtc $WrittenKnownUtc) }
+            $caveats.Add('account: LocalSessionManager shows {account} disconnected {times}; its logon is not known'.Replace('{account}', $away['Account']).Replace('{times}', $times))
+            break
+        }
+    }
+    return ,$caveats.ToArray()
+}
+
 function Test-AccountDiffers {
     # Whether an account of the active windows open at one of several places
     # had none at another. -OpenAtEach: int[] a place, positions in -Windows.
@@ -923,8 +1145,10 @@ function Get-WindowAttribution {
     # A row of a program of $NotDeterminedPrograms (Get-NotDeterminedProgram,
     # -WindowsPlaces) takes no account of an active window: it goes to nobody,
     # with that table's note.
+    # -Untied: Get-SessionChange's, whose times put a caveat on a row that names
+    # their account.
     param($Rows, $ActiveWindows, [bool]$WrittenKnownUtc, [System.Collections.Generic.HashSet[string]]$HostEdges, [hashtable]$LockSeconds = @{},
-        [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock), [hashtable]$WindowsPlaces = @{})
+        [long]$LogonRecordsFrom, [hashtable]$HostClock = (New-EmptyHostClock), [hashtable]$WindowsPlaces = @{}, [object[]]$Untied = @())
     $noPlace = @{
         Accounts = $NoStrings; Basis = 'not determined'; Note = 'the row''s time has no place on the host''s clock'
         ActiveWindows = $NoStrings; Caveats = $NoStrings
@@ -1013,7 +1237,8 @@ function Get-WindowAttribution {
 
     # That a noise rule dropped the logon's row takes no active window away.
     $windows = [System.Collections.Generic.List[object]]::new()
-    foreach ($window in $ActiveWindows) { $windows.Add($window) }
+    $windowOf = @{}
+    foreach ($window in $ActiveWindows) { $windows.Add($window); $windowOf[$window['Name']] = $window }
     $starts = [long[]]::new($windows.Count)
     $startPositions = [int[]]::new($windows.Count)
     $ends = [long[]]::new($windows.Count)
@@ -1112,6 +1337,15 @@ function Get-WindowAttribution {
                 $rowAnswer['Note'] = $entry['Note']
             }
         }
+        if ($Untied.Count -gt 0 -and $rowAnswer['Accounts'].Count -gt 0) {
+            $written = [long]-1
+            if ($null -ne $Rows[$positions[$k]]['Time']) { $written = $Rows[$positions[$k]]['Time'].Ticks }
+            $disconnected = Get-DisconnectedCaveat -Untied $Untied -Place $places[$k] -Written $written -Names $rowAnswer['ActiveWindows'] -WindowOf $windowOf -WrittenKnownUtc $WrittenKnownUtc
+            if ($disconnected.Length -gt 0) {
+                $rowAnswer = $rowAnswer.Clone()
+                $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + $disconnected)
+            }
+        }
         if ($placedByRecordTime.Contains($positions[$k]) -and $rowAnswer['Accounts'].Count -gt 0) {
             $rowAnswer = $rowAnswer.Clone()
             $rowAnswer['Caveats'] = [string[]]($rowAnswer['Caveats'] + 'time: active windows taken by when the record was written')
@@ -1167,7 +1401,8 @@ function Invoke-WindowAttribution {
         }
     }
     $answers = Get-WindowAttribution -Rows $Run['Rows'] -ActiveWindows $Run['ActiveWindows'] -WrittenKnownUtc $writtenKnownUtc `
-        -HostEdges $hostEdges -LockSeconds $lockSeconds -LogonRecordsFrom $logonRecordsFrom -HostClock $hostClock -WindowsPlaces (Get-WindowsPlaceByInstallation -Run $Run)
+        -HostEdges $hostEdges -LockSeconds $lockSeconds -LogonRecordsFrom $logonRecordsFrom -HostClock $hostClock -WindowsPlaces (Get-WindowsPlaceByInstallation -Run $Run) `
+        -Untied @($Run['UntiedDisconnects'])
     $byActiveWindow = 0
     $notDetermined = 0
     for ($i = 0; $i -lt $answers.Count; $i++) {

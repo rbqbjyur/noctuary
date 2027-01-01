@@ -181,6 +181,7 @@ function New-RunState {
         ActiveWindows = @()         # the active windows (New-HostSpan), in their names' order
         ComputerAccountSids = $null # HashSet[string]: the SIDs of computers' accounts (Get-ComputerAccountSid), once read
         LockStatement = ''          # the overview's line where no lock or no disconnect bounds an active window, else ''
+        UntiedDisconnects = @()     # the times LocalSessionManager shows a session disconnected whose logon is not known (Get-SessionChange)
 
         # Stage 2: 2-correlator
         ConditionCounts = @{}       # each condition over several actions, by name in the table's order: @{ Groups; Rows; NoKey };
