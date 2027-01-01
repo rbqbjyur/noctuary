@@ -157,11 +157,12 @@ Versions up to 1.0.x are the EVTX-only batch script `EvtxAnalyser.bat`. From
   `19 accounts tried from 203.0.113.50, 1 got in, until ...`; Details names the
   accounts refused and those let in. JSON Lines has them under the new key `Accounts
   tried`. An account tried as often as there are accounts keeps a row of its own.
-- A Remote Desktop disconnect closes the account's active window, and a reconnect opens
-  it again, also where the Security log has no 4778 or 4779: LocalSessionManager 24 and
-  25 are matched to their logon by the session number, through System 7001 and 7002.
-  Rows of the time between no longer name that account. Where the logon is not known,
-  the window stays open and the row's caveat gives the times of the disconnect.
+- A Remote Desktop disconnect or a switch of user at the console closes the account's
+  active window, and a reconnect or a switch back opens it again, also where the
+  Security log has no 4778 or 4779: LocalSessionManager 24 and 25 are matched to their
+  logon by the session number, through System 7001 and 7002. Rows of the time between no
+  longer name that account. Where the logon is not known, the window stays open and the
+  row's caveat gives the times of the disconnect.
 - A row by active window says which accounts only a network logon (logon type 3 or 8)
   shows active then: `account: only a network logon shown active for CORP\anna and 2
   more`. Every name stays. The overview's Warnings count such rows.
