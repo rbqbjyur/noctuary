@@ -473,6 +473,10 @@ repeat on most rows and give the analyst nothing to act on.
     noise file's rows among them, holds its path, whole or inside a command
     line, on a volume that does not contradict it, of the same installation. So
     a program that another one's command line only mentions is not here either.
+    A file opened, saved, browsed to or sent to the Recycle Bin, and the target of
+    a shortcut that was created, is not named by that row (added 2026-12-31): it
+    shows that the file was there or was pointed to, nothing of a run, and would
+    take what the programs output has of it from where an analyst looks.
     A path with an environment variable other than the Windows folder's, or in
     its 8.3 form, is not recognised as the same. The line stays, and says what the
     rows do have (added 2026-12-31): a run, a use or a launch of a file at its path
@@ -906,7 +910,19 @@ repeat on most rows and give the analyst nothing to act on.
   account leaves the same record, which the overview says once. No opening of
   the same path is joined to it: that is another act.
 - **A shortcut created** (added 2026-12-31). From a shortcut outside the
-  Recent folders.
+  Recent folders. Each `.lnk` file is one row, when its own file was created
+  there, and is joined to nothing. The row says what the shortcut would open,
+  never that this was opened. It is `not determined` in a user's own profile
+  too: neither the profile nor the file's owner tells who made it, and most
+  come with a new profile or a program's installation (the knowledge base,
+  inferred). One last modified more than a second before it was created is a
+  copy, as one pinned to the taskbar can be: the time is the copying's, and
+  Details say so. Its modified time makes no second row. One in a Startup
+  folder says that it is opened at logon. One in the Default profile makes no
+  row and is counted. Those that a new profile gets as copies have rows: the
+  knowledge base leaves them out by when the profile's folder was created,
+  which nothing noctuary reads gives. One whose created time is not known is a
+  line of the files output.
 - **A file chosen in a dialog, a path entered, a term searched for** (added
   2026-12-31). From the lists in the user's hive.
 - **A document opened in Office** (added 2026-12-31). From Office's own

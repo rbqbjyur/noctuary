@@ -903,6 +903,14 @@ $FieldLabels = @(
     @{ Label = 'Original path'; Field = 'ItemLine'; RecordKinds = @('Recycle Bin $I file') }
     @{ Label = 'Recycle Bin of'; Field = 'SID'; RecordKinds = @('Recycle Bin $I file') }
     # Shortcuts created outside the Recent folders.
+    @{ Label = 'Shortcut'; Field = 'Shortcut'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Target'; Field = 'Target'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Arguments'; Field = 'Arguments'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Profile'; Field = 'Profile'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Working directory'; Field = 'WorkingDirectory'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Place of the target'; Field = 'TargetPlace'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Shortcut last modified'; Field = 'Modified'; RecordKinds = @('shortcut outside the Recent folders') }
+    @{ Label = 'Copied at this time from a shortcut last modified'; Field = 'CopiedFrom'; RecordKinds = @('shortcut outside the Recent folders') }
     # Dialogs, entered paths, searches, RecentDocs.
     # Documents opened or saved in Office.
 )
